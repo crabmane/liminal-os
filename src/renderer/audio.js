@@ -16,10 +16,11 @@ const MIX = {
 export const LAYERS = ['hum', 'vent', 'lamp', 'traffic', 'rain'];
 const BASE = 0.12; // loudest a layer can get at 100 % volume
 
-export function mixFor(zone, { enabled, volume }) {
+// rainScale: how hard it is raining at the chosen place (1 = the usual soft rain, 0 = dry).
+export function mixFor(zone, { enabled, volume }, rainScale = 1) {
   const m = MIX[zone] ?? MIX.FORECOURT;
   const k = enabled ? BASE * Math.max(0, Math.min(100, volume)) / 100 : 0;
-  return Object.fromEntries(LAYERS.map((l) => [l, (m[l] ?? 0) * k]));
+  return Object.fromEntries(LAYERS.map((l) => [l, (m[l] ?? 0) * k * (l === 'rain' ? rainScale : 1)]));
 }
 
 function noise(ac, seconds = 3, brown = false) {
@@ -48,6 +49,7 @@ export function createAmbience({ storeAt = [0, 3, -20], lampAt = [0, 2, -34], tr
   let ac = null, out = null;
   const gains = {};
   let settings = { enabled: true, volume: 50 };
+  let rainScale = 1;
   let zone = 'FORECOURT', indoors = false;
 
   function build() {
@@ -80,8 +82,22 @@ export function createAmbience({ storeAt = [0, 3, -20], lampAt = [0, 2, -34], tr
 
   function apply() {
     if (!ac) return;
-    const m = mixFor(zone, settings);
+    const m = mixFor(zone, settings, rainScale);
     for (const l of LAYERS) gains[l].gain.setTargetAtTime(m[l], ac.currentTime, 0.8); // ~2 s fades
+  }
+
+  // Distant thunder: a low rumble that swells and fades over a few seconds, quieter indoors.
+  function thunder(delay = 0) {
+    if (!ac || !settings.enabled) return;
+    const t = ac.currentTime + delay, len = 3 + Math.random() * 2;
+    const src = noise(ac, len + 0.5, true);
+    const g = ac.createGain();
+    const peak = (indoors ? 0.18 : 0.35) * settings.volume / 100;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.15);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(filter(ac, 'lowpass', indoors ? 120 : 220)).connect(g).connect(out);
+    src.stop(t + len + 0.1);
   }
 
   // Short, quiet, filtered noise burst; tile indoors sounds brighter than wet asphalt outside.
@@ -102,6 +118,8 @@ export function createAmbience({ storeAt = [0, 3, -20], lampAt = [0, 2, -34], tr
     // Must be called from a user gesture (browser autoplay rules).
     start() { if (!ac) { build(); apply(); } else if (ac.state === 'suspended') ac.resume(); },
     setSettings(s) { settings = { ...settings, ...s }; apply(); },
+    setRain(scale) { if (scale !== rainScale) { rainScale = scale; apply(); } },
+    thunder,
     // Called every frame with the camera position and heading.
     update(x, y, z, yaw, newZone) {
       if (!ac) return;

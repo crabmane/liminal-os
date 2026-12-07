@@ -3,6 +3,21 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.18.0 — the world shows the live weather
+
+- With a place set in Settings, the forecourt and Project Row show the current conditions there (`src/renderer/weatherfx.js` turns the weather code into a look):
+  - drizzle, rain and heavy rain: falling streaks, denser as it gets heavier, slanting with the wind
+  - snow: drifting flakes, pushed by the wind
+  - fog: the view closes in to about 22 m
+  - clear sky: a little more distance and no rain sound
+  - thunderstorm: heavy rain, a sky flash every 6 to 20 seconds and thunder a moment later
+- Rain and snow fall only outdoors: a drop that would land under a roof is not drawn. Indoors you hear the weather, muffled, but see nothing.
+- The rain sound follows the actual rain, from silent on a dry night to about twice the usual level in a storm.
+- The HUD shows the live conditions next to the zone name, for example `PROJECT ROW · LEEDS 9°C RAIN`.
+- With weather off, or before the first update, the world keeps its usual damp night, with the same fog and soft rain sound as before.
+- The kernel now also fetches the current wind speed. It updates every 30 minutes; the world changes when an update arrives.
+- Tests: `test/weatherfx.test.mjs` covers the code-to-look mapping, the HUD label, wind, the fallback to the usual night, and the rain sound scaling without touching the other sound layers. 86 tests.
+
 ## v0.17.0 — day and week views, live weather (spec §83)
 
 - The Calendar has Day, Week, Month and Agenda views. Day and Week show an all-day row (weather and alerts), then the hours that have something, with 09:00 to 17:00 always shown. ‹ › move by a day, a week or a month. Double-click a day in Month to open it in Day.
@@ -217,7 +232,7 @@ The Claude agent can use all seven tools. New setting `maxTaskTokens` (default 3
 ## Commands
 
 - `npm start` — run from source
-- `npm test` — 83 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
+- `npm test` — 86 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
 - `npm run dist` — build the installer and portable exe into `dist\`
 - `npm run icon` — redraw `build/icon.png`
 - Smoke run (PowerShell), with throwaway data: `$env:LIMINAL_DATA="$env:TEMP\liminal-smoke"; $env:LIMINAL_SMOKE="$PWD\smoke.png"; npx electron .`

@@ -73,14 +73,14 @@ class Weather {
       const r = await this.get(`${FORECAST}?${new URLSearchParams({
         latitude: String(p.lat), longitude: String(p.lon), timezone: p.timezone, forecast_days: '16',
         daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max',
-        current: 'temperature_2m,weather_code',
+        current: 'temperature_2m,weather_code,wind_speed_10m',
       })}`);
       const d = r.daily ?? {};
       const days = (d.time ?? []).map((date, i) => ({
         date, code: d.weather_code?.[i] ?? null, tmax: d.temperature_2m_max?.[i] ?? null, tmin: d.temperature_2m_min?.[i] ?? null,
         precip: d.precipitation_sum?.[i] ?? null, gust: d.wind_gusts_10m_max?.[i] ?? null,
       })).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.code != null);
-      const cache = { place: p.name, fetchedAt: now, error: null, current: r.current ? { temp: r.current.temperature_2m, code: r.current.weather_code, text: describe(r.current.weather_code) } : null, days };
+      const cache = { place: p.name, fetchedAt: now, error: null, current: r.current ? { temp: r.current.temperature_2m, code: r.current.weather_code, wind: r.current.wind_speed_10m ?? null, text: describe(r.current.weather_code) } : null, days };
       this.k.setSetting('weatherCache', cache);
       return cache;
     } catch (e) {

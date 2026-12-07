@@ -6,6 +6,7 @@ import { resolveCircle, zoneAt } from './collision.js';
 import { initConsole } from './console.js';
 import { stageFor, siteGoal } from './construction.js';
 import { createAmbience } from './audio.js';
+import { lookFor, DEFAULT_LOOK } from './weatherfx.js';
 import { screenFor, DESKS, cartonLayout } from './districts.js';
 import { ORIGIN, HALL, ROOMS, EXIT, roomAt, roomContents, atDoor, atExit, doorOf } from './interior.js';
 
@@ -139,7 +140,8 @@ const C = {
 };
 const PRODUCT_COLORS = ['#8a3b33', '#c9b98f', '#5d6b4a', '#a8823c', '#6c7a86', '#b5523f', '#d8d2bf', '#4e5a62', '#9a8f6a', '#7d4a5b', '#c4a35a', '#3f5560'];
 
-scene.add(new THREE.HemisphereLight(0x3a4458, 0x14110e, 1.1));
+const skyLight = new THREE.HemisphereLight(0x3a4458, 0x14110e, 1.1);
+scene.add(skyLight);
 
 // ---------- exterior: forecourt, road, streetlight, car ----------
 plane(240, 240, 0, 0, 0, lam(0xffffff, { map: canvasTex(64, 64, speckle(C.asphalt, ['#232427', '#18191a', '#2b2b2c'], 500), 60, 60) }));
@@ -823,6 +825,7 @@ async function refreshWorld() {
     try {
       const [projects, agents, tasks, s, goals, settings, backups] = await Promise.all([api.call('listProjects'), api.call('listAgents'), api.call('listTasks'), api.call('status'), api.call('listGoals'), api.call('getSettings'), api.call('listBackups')]);
       ambience.setSettings({ enabled: settings.audioEnabled, volume: settings.audioVolume });
+      setWeather(lookFor(settings.weatherPlace ? settings.weatherCache?.current : null, settings.weatherPlace?.name));
       buildProjectRow(projects, goals);
       placeAgents(agents, tasks);
       buildDistricts(agents, tasks, backups);
@@ -945,6 +948,72 @@ function nearestStorefront() {
   return best;
 }
 
+// ---------- live weather (the place chosen in Settings) ----------
+// Rain and snow fall in a box that follows you outdoors; a drop that would land under a roof is parked out of sight.
+const FX_HALF = 22, FX_TOP = 12, RAIN_MAX = 2600, SNOW_MAX = 1400;
+const outdoor = (x, z) => { const zn = zoneAt(x, z); return zn === 'FORECOURT' || zn === 'PROJECT ROW'; };
+const rainPos = new Float32Array(RAIN_MAX * 6);
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMesh = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0x8fa3b8, transparent: true, opacity: 0.45, fog: true }));
+const snowPos = new Float32Array(SNOW_MAX * 3);
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snowMesh = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xdfe6ee, size: 0.07, transparent: true, opacity: 0.85, fog: true }));
+for (const m of [rainMesh, snowMesh]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
+let look = DEFAULT_LOOK, flash = 0, nextBolt = 8;
+function drop(arr, i, stride, randomHeight) {
+  const x = player.x + (Math.random() * 2 - 1) * FX_HALF, z = player.z + (Math.random() * 2 - 1) * FX_HALF;
+  const y = outdoor(x, z) ? (randomHeight ? Math.random() * FX_TOP : FX_TOP) : -100;
+  arr[i * stride] = x; arr[i * stride + 1] = y; arr[i * stride + 2] = z;
+}
+function setWeather(next) {
+  look = next;
+  scene.fog.near = look.fogNear; scene.fog.far = look.fogFar;
+  scene.fog.color.setHex(look.sky); scene.background.setHex(look.sky);
+  rainGeo.setDrawRange(0, Math.round(RAIN_MAX * look.rain) * 2);
+  snowGeo.setDrawRange(0, Math.round(SNOW_MAX * look.snow));
+  for (let i = 0; i < RAIN_MAX; i++) drop(rainPos, i, 6, true);
+  for (let i = 0; i < SNOW_MAX; i++) drop(snowPos, i, 3, true);
+  ambience.setRain(look.rainSound);
+}
+function weatherFrame(dt, outside) {
+  rainMesh.visible = outside && look.rain > 0;
+  snowMesh.visible = outside && look.snow > 0;
+  const lean = look.wind * 0.35; // metres of sideways travel per metre of fall
+  if (rainMesh.visible) {
+    const n = Math.round(RAIN_MAX * look.rain), fall = 16 * dt;
+    for (let i = 0; i < n; i++) {
+      const o = i * 6;
+      if (rainPos[o + 1] < -50) { if (Math.random() < 0.02) drop(rainPos, i, 6, false); else continue; } // parked under a roof
+      rainPos[o + 1] -= fall; rainPos[o] += fall * lean;
+      if (rainPos[o + 1] < 0 || Math.abs(rainPos[o] - player.x) > FX_HALF || Math.abs(rainPos[o + 2] - player.z) > FX_HALF) drop(rainPos, i, 6, false);
+      rainPos[o + 3] = rainPos[o] - 0.35 * lean; rainPos[o + 4] = rainPos[o + 1] + 0.35; rainPos[o + 5] = rainPos[o + 2]; // the streak
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+  if (snowMesh.visible) {
+    const n = Math.round(SNOW_MAX * look.snow), t = clock.elapsedTime;
+    for (let i = 0; i < n; i++) {
+      const o = i * 3;
+      if (snowPos[o + 1] < -50) { if (Math.random() < 0.02) drop(snowPos, i, 3, false); else continue; }
+      snowPos[o + 1] -= 1.1 * dt;
+      snowPos[o] += (Math.sin(t + i) * 0.3 + look.wind * 2.5) * dt;
+      if (snowPos[o + 1] < 0 || Math.abs(snowPos[o] - player.x) > FX_HALF || Math.abs(snowPos[o + 2] - player.z) > FX_HALF) drop(snowPos, i, 3, false);
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+  }
+  // Lightning: a sky flash every 6 to 20 s in a thunderstorm, thunder a moment later. Indoors you only hear it.
+  if (look.lightning) {
+    nextBolt -= dt;
+    if (nextBolt < 0) { nextBolt = 6 + Math.random() * 14; flash = 0.25; ambience.thunder(0.6 + Math.random() * 1.8); }
+  }
+  flash = Math.max(0, flash - dt);
+  const lit = outside && flash > 0 && (flash > 0.17 || flash < 0.08); // a double flicker
+  skyLight.intensity = lit ? 5 : 1.1;
+  scene.background.setHex(lit ? 0x2a3142 : look.sky);
+}
+
 // ---------- loop ----------
 const clock = new THREE.Clock();
 let bob = 0, flickerT = 0;
@@ -979,7 +1048,8 @@ function frame() {
   fixtures[0].material.color.set(off ? 0x5a5c56 : C.fluoro);
 
   const zone = inside ? 'PROJECT INTERIOR' : zoneAt(player.x, player.z);
-  zoneEl.textContent = inside ? `${(interiorProject?.name ?? inside.front.project.name).toUpperCase()} — ${roomAt(player.x - OX, player.z - OZ)?.name ?? 'BUILDING'}` : zone;
+  zoneEl.textContent = (inside ? `${(interiorProject?.name ?? inside.front.project.name).toUpperCase()} — ${roomAt(player.x - OX, player.z - OZ)?.name ?? 'BUILDING'}` : zone) + (look.label ? ` · ${look.label}` : '');
+  weatherFrame(dt, !inside && (zone === 'FORECOURT' || zone === 'PROJECT ROW'));
   ambience.update(player.x, EYE, player.z, player.yaw, zone);
 
   nearby = nearestStorefront();
