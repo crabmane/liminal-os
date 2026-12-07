@@ -1,5 +1,5 @@
 // Unified calendar (spec §83): real, time-stamped records only. Categories with no source in this app
-// (personal and public calendar events, weather alerts) are absent rather than invented.
+// (personal and public calendar events) are absent rather than invented. Weather comes from ./weather.
 // Read-only: conflicts are reported, never resolved by moving anything.
 const { nextRun } = require('./schedule');
 
@@ -7,7 +7,7 @@ const DAY = 86400e3;
 const MAX_SPAN = 400 * DAY;
 const MAX_PER_GOAL = 100; // occurrences of one repeating goal in a window
 const OVERLAP = 30 * 60e3; // two scheduled runs on one project closer than this compete for its folder
-const CATEGORIES = { milestone: 'Project milestones', workflow: 'Workflows', agent: 'Agent runs', maintenance: 'App maintenance' };
+const CATEGORIES = { milestone: 'Project milestones', workflow: 'Workflows', agent: 'Agent runs', maintenance: 'App maintenance', weather: 'Weather', alert: 'Weather alerts' };
 
 function calendarEvents(k, { from, to, now = Date.now() }) {
   if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from) throw new Error('Calendar range must be two times, the end after the start.');
@@ -38,8 +38,11 @@ function calendarEvents(k, { from, to, now = Date.now() }) {
   }
   for (const b of k.backups.list()) if (inRange(b.createdAt)) add({ id: `backup-${b.name}`, at: b.createdAt, kind: 'maintenance', title: `Backup ${b.name}`, status: 'done', projectId: null });
 
+  for (const w of k.weather.events(from, to)) add(w);
   events.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
-  return { from, to, events, conflicts: findConflicts(events), truncated, categories: CATEGORIES };
+  const wc = k.getSetting('weatherCache');
+  const weather = { place: k.getSetting('weatherPlace')?.name ?? null, fetchedAt: wc?.fetchedAt ?? null, error: wc?.error ?? null, current: wc?.current ?? null };
+  return { from, to, events, conflicts: findConflicts(events), truncated, categories: CATEGORIES, weather };
 }
 
 // Reported for the user to decide; nothing is rescheduled. A clash that repeats with the schedule is one

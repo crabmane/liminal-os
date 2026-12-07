@@ -46,6 +46,9 @@ const API = {
     title: String(g?.title ?? ''), outcome: String(g?.outcome ?? ''), criteria: String(g?.criteria ?? ''),
     priority: int(g?.priority ?? 3), deadline: g?.deadline ? int(g.deadline) : null, schedule: g?.schedule ?? null, projectId: int(g?.projectId),
   }),
+  weatherSearch: (name) => kernel.weather.search(String(name ?? '')),
+  setWeatherPlace: (p) => kernel.weather.setPlace(p ?? null),
+  refreshWeather: () => kernel.weather.refresh(Date.now(), { force: true }),
   setGoalSchedule: (id, s) => kernel.goals.setSchedule(int(id), s ?? null),
   planGoal: (id, steps) => kernel.goals.plan(int(id), Array.isArray(steps) && steps.length ? { steps: steps.map(String).slice(0, 10) } : {}),
   cancelGoal: (id) => kernel.goals.cancel(int(id)),
@@ -194,7 +197,10 @@ if (!app.requestSingleInstanceLock() && !process.env.LIMINAL_SMOKE) {
 
 // Schedules and deadline reminders run on real system time while the app is open or in the tray.
 let goalTimer = null;
-function goalTick() { try { kernel.goals.tick(); } catch (err) { console.error('goal schedule tick failed:', err); } }
+function goalTick() {
+  try { kernel.goals.tick(); } catch (err) { console.error('goal schedule tick failed:', err); }
+  kernel.weather.refresh().catch((err) => console.error('weather refresh failed:', err)); // fetches at most every 30 min, only with a place set
+}
 
 app.whenReady().then(() => {
   if (!app.hasSingleInstanceLock() && !process.env.LIMINAL_SMOKE) return;

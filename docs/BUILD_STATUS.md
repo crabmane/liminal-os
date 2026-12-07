@@ -3,6 +3,17 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.17.0 — day and week views, live weather (spec §83)
+
+- The Calendar has Day, Week, Month and Agenda views. Day and Week show an all-day row (weather and alerts), then the hours that have something, with 09:00 to 17:00 always shown. ‹ › move by a day, a week or a month. Double-click a day in Month to open it in Day.
+- **Weather**, off until you pick a place in Settings (search by name, then choose from the results). Uses Open-Meteo, which is free and needs no account. Searching sends the name you type; after that only the place's coordinates, rounded to 0.01°, are sent. Nothing is sent while no place is set.
+- The kernel fetches a 16-day forecast plus current conditions, at most every 30 minutes, from the main process's one-minute timer. Each day shows its conditions and low–high temperature as an all-day **Weather** item. The Calendar header shows the place, the current temperature, when it was updated, and an Update now button. A failed update keeps the last forecast and shows the error.
+- **Weather alerts** are a separate category, worked out from the forecast by fixed limits, and labelled as such. They are not official warnings (Open-Meteo issues none): thunderstorms, freezing rain, heavy snow, heavy rain or 30 mm or more, gusts of 75 km/h or more, 35°C or more, -15°C or less.
+- Weather items carry the privacy label `public`; everything else stays `local`.
+- Kernel: `src/kernel/weather.js`, settings `weatherPlace` and `weatherCache`, calls `weatherSearch`, `setWeatherPlace` and `refreshWeather`.
+- Fixed while building: the hour rows rendered as `[object HTMLDivElement]`, and an inline grid style was blocked by the page's security policy (now CSS classes).
+- Tests: `test/weather.test.js` (no requests without a place, only the typed name or coordinates sent, 30-minute cache, a failed update keeps the forecast, turning weather off stops requests, the alert limits) and week, day and step helpers in `test/calendar-view.test.mjs`. 83 tests.
+
 ## v0.16.0 — agents working inside project buildings (spec §22)
 
 - Every agent with a live task on a project (running, verifying or waiting for approval) now stands inside that project's building, in the room its work belongs to, with a label saying what it is doing. Its arm moves while it works.
@@ -206,7 +217,7 @@ The Claude agent can use all seven tools. New setting `maxTaskTokens` (default 3
 ## Commands
 
 - `npm start` — run from source
-- `npm test` — 77 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
+- `npm test` — 83 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
 - `npm run dist` — build the installer and portable exe into `dist\`
 - `npm run icon` — redraw `build/icon.png`
 - Smoke run (PowerShell), with throwaway data: `$env:LIMINAL_DATA="$env:TEMP\liminal-smoke"; $env:LIMINAL_SMOKE="$PWD\smoke.png"; npx electron .`
@@ -216,7 +227,7 @@ Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `creden
 ## Next (in order)
 
 1. First live Claude run with the user's credentials; then streaming output (the per-task token budget is done).
-2. Day/week calendar views and connecting a personal calendar (§83).
+2. Connecting a personal calendar (§83); official weather warnings where a free source exists (for example the US National Weather Service).
 3. Free-form shell commands with approval (fixed test commands, git diff and search are done).
 4. Code signing and update checks; release notes.
 5. World: more agents.

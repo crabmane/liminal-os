@@ -8,6 +8,7 @@ const { scanProjects } = require('../main/projects');
 const { Broker } = require('./broker');
 const { Tasks } = require('./tasks');
 const { Backups } = require('./backup');
+const { Weather, validPlace } = require('./weather');
 const { Providers } = require('./providers');
 const { Goals } = require('./goals');
 
@@ -28,12 +29,15 @@ const SETTINGS = {
   provider: { default: 'claude-code', check: (v) => ['api', 'claude-code'].includes(v) },
   cliModel: { default: '', check: (v) => typeof v === 'string' && /^([a-z0-9][a-z0-9.-]{1,80})?$/.test(v) },
   maxTaskTokens: { default: 300000, check: (v) => Number.isInteger(v) && v >= 1000 && v <= 5000000 },
+  // Calendar weather (§83): no place means no network requests at all.
+  weatherPlace: { default: null, check: (v) => validPlace(v) },
+  weatherCache: { default: null, check: (v) => v === null || (typeof v === 'object' && Array.isArray(v.days) && v.days.length <= 31) },
 };
 const ACTIVE_MS = 7 * 86400000;
 
 class Kernel {
   // secrets / createClient are injected so tests never touch real credentials or the network.
-  constructor({ dataDir, importRoot = '', secrets, createClient, runCli, findCli }) {
+  constructor({ dataDir, importRoot = '', secrets, createClient, runCli, findCli, fetch }) {
     this.dataDir = dataDir;
     fs.mkdirSync(dataDir, { recursive: true });
     this.dbFile = path.join(dataDir, 'liminal.db');
@@ -45,6 +49,7 @@ class Kernel {
     this.goals = new Goals(this);
     this.tasks = new Tasks(this);
     this.backups = new Backups(this);
+    this.weather = new Weather(this, fetch ? { fetch } : {});
     this.tasks.recover();
   }
 

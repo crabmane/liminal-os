@@ -21,3 +21,16 @@ test('events are grouped by local day, and hidden categories are left out', () =
   assert.equal(all.get('2027-1-5').length, 2);
   assert.deepEqual([...byDay(ev, new Set(['agent', 'milestone'])).values()].flat().map((e) => e.kind), ['workflow']);
 });
+
+test('week and day ranges, stepping, and all-day items first', async () => {
+  const { weekGrid, dayGrid, step, dayOrder } = await import('../src/renderer/calendar.js');
+  const w = weekGrid(new Date(2027, 0, 7, 15)); // a Thursday
+  assert.deepEqual(w.days.map((d) => d.getDate()), [4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(w.to, new Date(2027, 0, 11).getTime());
+  const d = dayGrid(new Date(2027, 0, 7, 15));
+  assert.deepEqual([d.from, d.to], [new Date(2027, 0, 7).getTime(), new Date(2027, 0, 8).getTime()]);
+  assert.equal(step('Week', new Date(2027, 0, 7), -1).getDate(), 31);
+  assert.equal(step('Day', new Date(2027, 0, 31), 1).getMonth(), 1);
+  assert.deepEqual([step('Month', new Date(2027, 0, 31), 1).getMonth(), step('Agenda', new Date(2027, 0, 31), 1).getDate()], [1, 1]);
+  assert.deepEqual(dayOrder([{ at: 5 }, { at: 9, allDay: true }, { at: 1 }]).map((e) => e.at), [9, 1, 5]);
+});

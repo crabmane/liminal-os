@@ -20,3 +20,25 @@ export function byDay(events, hidden = new Set()) {
   }
   return out;
 }
+
+// The Monday-first week containing the date, and the single day: same shape as monthGrid.
+export function weekGrid(date) {
+  const d = new Date(date), back = (d.getDay() + 6) % 7;
+  const days = Array.from({ length: 7 }, (_, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - back + i));
+  return { days, from: days[0].getTime(), to: new Date(d.getFullYear(), d.getMonth(), d.getDate() - back + 7).getTime() };
+}
+export function dayGrid(date) {
+  const d = new Date(date), start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return { days: [start], from: start.getTime(), to: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() };
+}
+
+// Moves the cursor by one view's length: a month, a week or a day. Agenda moves like Month.
+export function step(view, date, n) {
+  const d = new Date(date);
+  if (view === 'Week') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * n);
+  if (view === 'Day') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  return new Date(d.getFullYear(), d.getMonth() + n, 1);
+}
+
+// All-day items (weather, alerts) first, then by time.
+export const dayOrder = (list) => [...list].sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.at - b.at);

@@ -1,6 +1,6 @@
 // The OS console: a plain-DOM overlay over the world, opened with Tab.
 // Everything shown here comes from kernel calls; nothing is sample data.
-import { monthGrid, dayKey, byDay } from './calendar.js';
+import { monthGrid, weekGrid, dayGrid, step, dayOrder, dayKey, byDay } from './calendar.js';
 
 const api = window.liminal;
 
@@ -39,7 +39,7 @@ export function initConsole({ onOpen, onClose }) {
 
   let tab = 'Overview';
   let workspaceId = null; // project shown in the Workspace view
-  const cal = { view: 'Month', month: new Date(new Date().getFullYear(), new Date().getMonth(), 1), hidden: new Set() };
+  const cal = { view: 'Month', cursor: new Date(), hidden: new Set() };
   for (const t of TABS) {
     nav.append(h('button', { role: 'tab', 'data-tab': t, onclick: () => { tab = t; render(); } }, t));
   }
@@ -236,6 +236,7 @@ export function initConsole({ onOpen, onClose }) {
     },
     async Settings() {
       const [s, prov] = await Promise.all([api.call('getSettings'), api.call('providerInfo')]);
+      const wx = weatherSection(s);
       const key = h('input', { id: 'set-key', type: 'password', autocomplete: 'off', placeholder: prov.credential === 'stored' ? '•••• stored — paste a new key to replace' : 'sk-ant-…' });
       const model = h('input', { id: 'set-model', value: s.model, onchange: (e) => act(() => api.call('setSetting', 'model', e.target.value.trim()), 'Model saved.')() });
       const effort = h('select', { id: 'set-effort', onchange: (e) => act(() => api.call('setSetting', 'effort', e.target.value), 'Effort saved.')() },
@@ -285,50 +286,78 @@ export function initConsole({ onOpen, onClose }) {
         h('label', { for: 'set-conc' }, 'Tasks that may run at once'), conc,
         h('p', { class: 'note' }, 'Agents never start on their own when the app opens. Tasks interrupted by closing the app are marked "interrupted", not resumed.'),
         ...background(s),
+        ...wx,
         ...claude,
       ];
     },
     async Calendar() {
-      const y = cal.month.getFullYear(), m = cal.month.getMonth();
-      const grid = monthGrid(y, m);
+      const v = cal.view, cur = cal.cursor;
+      const grid = v === 'Week' ? weekGrid(cur) : v === 'Day' ? dayGrid(cur) : monthGrid(cur.getFullYear(), cur.getMonth());
+      const m = cur.getMonth();
       const c = await api.call('calendar', grid.from, grid.to);
       const days = byDay(c.events, cal.hidden);
+      const on = (d) => dayOrder(days.get(dayKey(d.getTime())) ?? []);
       const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const item = (e) => h('li', { class: `cal-item c-${e.kind}`, title: `${c.categories[e.kind]} · ${e.status}${e.projectName ? ' · ' + e.projectName : ''} · ${e.privacy}` },
-        h('span', { class: 'cal-cat' }, c.categories[e.kind]), ' ', time(e.at), ' ', e.title, e.status === 'missed' ? h('span', { class: 'overdue' }, ' (missed)') : '');
-      const go = (dm) => () => { cal.month = dm == null ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : new Date(y, m + dm, 1); render(); };
+      const item = (e) => h('li', { class: `cal-item c-${e.kind}`, title: `${c.categories[e.kind]} · ${e.status}${e.projectName ? ' · ' + e.projectName : ''}${e.place ? ' · ' + e.place : ''} · ${e.privacy}` },
+        h('span', { class: 'cal-cat' }, c.categories[e.kind]), ' ', e.allDay ? '' : `${time(e.at)}${e.end ? '–' + time(e.end) : ''} `, e.title, e.status === 'missed' ? h('span', { class: 'overdue' }, ' (missed)') : '');
+      const go = (n) => () => { cal.cursor = n == null ? new Date() : step(v, cur, n); render(); };
       const todayKey = dayKey(Date.now());
-      const body = cal.view === 'Month'
+      const dayClass = (d) => `${dayKey(d.getTime()) === todayKey ? ' today' : ''}`;
+      const label = (d, opts) => d.toLocaleDateString([], opts);
+      // Week and Day: an all-day row (weather, alerts), then the hours that have something, with 9 to 17 always shown.
+      const timeGrid = () => {
+        const hours = new Set([9, 10, 11, 12, 13, 14, 15, 16, 17]);
+        for (const d of grid.days) for (const e of on(d)) if (!e.allDay) hours.add(new Date(e.at).getHours());
+        const cell = (d, pick) => h('div', { class: `cal-slot${dayClass(d)}` }, h('ul', {}, on(d).filter(pick).map(item)));
+        return h('div', { class: `cal-time${v === 'Day' ? ' day' : ''}`, role: 'grid' },
+          h('div', { class: 'cal-head' }, ''), grid.days.map((d) => h('div', { class: `cal-head${dayClass(d)}`, role: 'columnheader' }, label(d, { weekday: 'short', day: 'numeric', month: 'short' }))),
+          h('div', { class: 'cal-hour' }, 'all day'), grid.days.map((d) => cell(d, (e) => e.allDay)),
+          [...hours].sort((a, b) => a - b).flatMap((hr) => [
+            h('div', { class: 'cal-hour' }, `${String(hr).padStart(2, '0')}:00`),
+            ...grid.days.map((d) => cell(d, (e) => !e.allDay && new Date(e.at).getHours() === hr))]));
+      };
+      const body = v === 'Month'
         ? h('div', { class: 'cal-grid', role: 'grid' },
           ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => h('div', { class: 'cal-head', role: 'columnheader' }, d)),
           grid.days.map((d) => {
-            const list = days.get(dayKey(d.getTime())) ?? [];
-            return h('div', { class: `cal-day${d.getMonth() !== m ? ' out' : ''}${dayKey(d.getTime()) === todayKey ? ' today' : ''}`, role: 'gridcell' },
+            const list = on(d);
+            return h('div', { class: `cal-day${d.getMonth() !== m ? ' out' : ''}${dayClass(d)}`, role: 'gridcell', ondblclick: () => { cal.view = 'Day'; cal.cursor = d; render(); }, title: 'Double-click for this day' },
               h('div', { class: 'cal-date' }, d.getDate()),
               h('ul', {}, list.slice(0, 4).map(item)), list.length > 4 ? h('div', { class: 'note' }, `+${list.length - 4} more`) : '');
           }))
-        : (() => {
+        : v === 'Agenda' ? (() => {
           const inMonth = grid.days.filter((d) => d.getMonth() === m && days.has(dayKey(d.getTime())));
           return inMonth.length ? h('dl', { class: 'cal-agenda' }, inMonth.flatMap((d) => [
-            h('dt', { class: dayKey(d.getTime()) === todayKey ? 'today' : '' }, d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })),
-            h('dd', {}, h('ul', {}, days.get(dayKey(d.getTime())).map(item)))]))
+            h('dt', { class: dayClass(d).trim() }, label(d, { weekday: 'long', day: 'numeric', month: 'long' })),
+            h('dd', {}, h('ul', {}, on(d).map(item)))]))
             : h('p', { class: 'note' }, 'Nothing this month.');
-        })();
+        })()
+          : timeGrid();
+      const title = v === 'Week' ? `${label(grid.days[0], { day: 'numeric', month: 'short' })} – ${label(grid.days[6], { day: 'numeric', month: 'short', year: 'numeric' })}`
+        : v === 'Day' ? label(cur, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : label(cur, { month: 'long', year: 'numeric' });
+      const unit = v === 'Week' ? 'week' : v === 'Day' ? 'day' : 'month';
+      const w = c.weather;
+      const weatherLine = !w.place ? h('p', { class: 'note' }, 'Weather is off. Choose a place in Settings to see the forecast and weather alerts here.')
+        : h('p', { class: 'cal-weather' }, h('strong', {}, w.place), w.current ? ` — now ${Math.round(w.current.temp)}°C, ${w.current.text.toLowerCase()}` : '',
+          h('span', { class: 'note' }, w.fetchedAt ? ` · updated ${new Date(w.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} from Open-Meteo` : ' · not fetched yet'),
+          w.error ? h('span', { class: 'error' }, ` · last update failed: ${w.error}`) : '', ' ',
+          h('button', { class: 'quiet', onclick: act(() => api.call('refreshWeather'), 'Weather updated.') }, 'Update now'));
       return [
         h('div', { class: 'row' },
-          h('button', { onclick: go(-1), 'aria-label': 'Previous month' }, '‹'),
-          h('strong', { class: 'cal-title' }, cal.month.toLocaleDateString([], { month: 'long', year: 'numeric' })),
-          h('button', { onclick: go(1), 'aria-label': 'Next month' }, '›'),
+          h('button', { onclick: go(-1), 'aria-label': `Previous ${unit}` }, '‹'),
+          h('strong', { class: 'cal-title' }, title),
+          h('button', { onclick: go(1), 'aria-label': `Next ${unit}` }, '›'),
           h('button', { class: 'quiet', onclick: go(null) }, 'Today'),
-          ['Month', 'Agenda'].map((v) => h('button', { class: cal.view === v ? '' : 'quiet', 'aria-pressed': String(cal.view === v), onclick: () => { cal.view = v; render(); } }, v))),
-        h('div', { class: 'row' }, Object.entries(c.categories).map(([k, label]) => h('label', { class: `check c-${k}` },
-          h('input', { type: 'checkbox', checked: !cal.hidden.has(k), onchange: (e) => { if (e.target.checked) cal.hidden.delete(k); else cal.hidden.add(k); render(); } }), ' ', label))),
+          ['Day', 'Week', 'Month', 'Agenda'].map((x) => h('button', { class: v === x ? '' : 'quiet', 'aria-pressed': String(v === x), onclick: () => { cal.view = x; render(); } }, x))),
+        h('div', { class: 'row' }, Object.entries(c.categories).map(([k, name]) => h('label', { class: `check c-${k}` },
+          h('input', { type: 'checkbox', checked: !cal.hidden.has(k), onchange: (e) => { if (e.target.checked) cal.hidden.delete(k); else cal.hidden.add(k); render(); } }), ' ', name))),
+        weatherLine,
         c.conflicts.length ? h('div', { class: 'approval' }, h('strong', {}, `${c.conflicts.length} conflict${c.conflicts.length > 1 ? 's' : ''}`),
           h('span', { class: 'note' }, ' — shown for you to decide; nothing is moved automatically.'),
-          h('ul', {}, c.conflicts.map((x) => h('li', {}, `${x.text}: ${x.count > 1 ? `${x.count} times this month, first ` : ''}${new Date(x.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`)))) : '',
-        c.truncated.map((t) => h('p', { class: 'note' }, `"${t.title}" repeats more often than shown; only its first ${t.shown} runs this month are listed.`)),
+          h('ul', {}, c.conflicts.map((x) => h('li', {}, `${x.text}: ${x.count > 1 ? `${x.count} times this ${unit}, first ` : ''}${new Date(x.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`)))) : '',
+        c.truncated.map((t) => h('p', { class: 'note' }, `"${t.title}" repeats more often than shown; only its first ${t.shown} runs this ${unit} are listed.`)),
         body,
-        h('p', { class: 'note' }, 'Shows goal deadlines, upcoming scheduled runs, agent runs and backups, all stored on this computer. Times are local. Personal and public calendars and weather alerts are not connected.'),
+        h('p', { class: 'note' }, 'Shows goal deadlines, upcoming scheduled runs, agent runs and backups (stored on this computer), and the forecast for your chosen place. Weather alerts are worked out from the forecast by fixed limits (storms, heavy rain or snow, freezing rain, gusts of 75 km/h or more, 35°C or more, -15°C or less); they are not official warnings. Times are local. Personal and public calendars are not connected.'),
       ];
     },
     async Backups() {
@@ -342,6 +371,28 @@ export function initConsole({ onOpen, onClose }) {
       ];
     },
   };
+
+  // Weather place: a name search, then the user picks one. Nothing is sent until they search or pick.
+  function weatherSection(s) {
+    const q = h('input', { id: 'set-wx', type: 'search', placeholder: 'Town or city, e.g. Leeds', maxlength: 100 });
+    const results = h('div', { class: 'row' });
+    const search = act(async () => {
+      const list = await api.call('weatherSearch', q.value);
+      results.replaceChildren(...(list.length ? list.map((p) => h('button', { class: 'quiet', onclick: act(() => api.call('setWeatherPlace', p), `Weather set to ${p.name}.`) }, p.name))
+        : [h('span', { class: 'note' }, 'No place found with that name.')]));
+    });
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
+    return [
+      h('h3', {}, 'Weather'),
+      h('p', { class: 'note' }, s.weatherPlace ? `Forecast for ${s.weatherPlace.name} (${s.weatherPlace.lat}, ${s.weatherPlace.lon}), shown in the Calendar and updated every 30 minutes while LIMINAL runs.`
+        : 'Off. Pick a place to see its forecast and weather alerts in the Calendar.'),
+      h('label', { for: 'set-wx' }, s.weatherPlace ? 'Change place' : 'Place'),
+      h('div', { class: 'row' }, q, h('button', { onclick: search }, 'Search'),
+        s.weatherPlace ? h('button', { class: 'quiet', onclick: act(() => api.call('setWeatherPlace', null), 'Weather turned off.') }, 'Turn weather off') : ''),
+      results,
+      h('p', { class: 'note' }, 'Uses Open-Meteo (free, no account). Searching sends the name you type; afterwards only the chosen place’s rounded coordinates are sent. Nothing else about you or your projects.'),
+    ];
+  }
 
   function background(s) {
     const box = (id, key, text) => h('label', { class: 'check', for: id },

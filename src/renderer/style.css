@@ -105,3 +105,18 @@ dl.report dd.answer { white-space: pre-wrap; }
 #console .c-agent { border-color: #a8c39a; color: #c4d6ba; }
 #console .c-maintenance { border-color: #8a8576; color: #b0ab9c; }
 #console label.check.c-milestone, #console label.check.c-workflow, #console label.check.c-agent, #console label.check.c-maintenance { border-left: 3px solid; padding-left: 6px; margin: 0; }
+
+#console .cal-time { display: grid; grid-template-columns: 4.5em repeat(7, 1fr); gap: 1px; background: #23272b; border: 1px solid #23272b; }
+#console .cal-hour { background: #15181b; color: #8a8576; font-size: 11px; padding: 3px 6px; text-align: right; }
+#console .cal-slot { background: #15181b; min-height: 22px; padding: 2px 4px; overflow: hidden; }
+#console .cal-slot.today, #console .cal-head.today { background: #1b1e20; }
+#console .cal-head.today { color: #f0dca8; }
+#console .cal-time.day .cal-item { white-space: normal; font-size: 13px; }
+#console .cal-time .cal-cat { display: none; }
+#console .cal-time.day .cal-cat { display: inline; }
+#console .cal-weather { margin: 6px 0; }
+#console .c-weather { border-color: #7a9cc6; color: #b4c8e0; }
+#console .c-alert { border-color: #e07a5f; color: #f0b4a0; font-weight: bold; }
+#console label.check.c-weather, #console label.check.c-alert { border-left: 3px solid; padding-left: 6px; margin: 0; }
+#console .cal-time.day { grid-template-columns: 4.5em 1fr; }
+#console .cal-slot ul { list-style: none; margin: 0; padding: 0; }
