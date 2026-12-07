@@ -3,6 +3,15 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.12.0 — modelled props (Blender)
+
+- `scripts/blender/props.py` builds five low-poly props in Blender and exports them to `src/renderer/models/props.glb` (76 KB): the parked car, the dumpster, and the office desk, chair and monitor. Rerun it inside Blender to change them: `exec(open(r'<repo>/scripts/blender/props.py').read())`.
+- `world.js` loads the GLB with three's GLTFLoader and gives every prop the world's flat PSX Lambert material, so they wobble and fog like everything else. The box stand-ins stay as the fallback until the file loads, or if it fails.
+- Office desks, chairs and monitors are the modelled ones. The glowing screen and its agent label stay data-driven in code, and colliders are unchanged.
+- `index.html` gains an import map for `three` (GLTFLoader imports it by name), allowed in the CSP by its exact hash. No `unsafe-inline`.
+- GLTFLoader and the two helpers it imports are vendored in `src/renderer/vendor/three/` by `npm run vendor` (`npm run dist` runs it first). electron-builder drops `node_modules/*/examples` from the installer, and the packaged app showed a black screen until this was fixed. The smoke check reported no errors for that failed module load, so it can miss a broken renderer: look at the screenshot.
+- Tests: `test/props.test.js` checks the GLB has the five named props at the origin, each standing on y = 0. It caught the car wheels and dumpster casters floating 1–2 cm, which are now fixed. 54 tests.
+
 ## v0.11.0 — service districts (spec §4)
 
 - A doorway in the back room's east wall opens onto a **service corridor** (x 5..18). It leads to an **office** (x 18..28) and then a **warehouse** (x 28..44). All three are walkable, with colliders, in the same low-poly night style.
@@ -136,7 +145,7 @@ The Claude agent can use all seven tools. New setting `maxTaskTokens` (default 3
 ## Commands
 
 - `npm start` — run from source
-- `npm test` — 53 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
+- `npm test` — 54 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
 - `npm run dist` — build the installer and portable exe into `dist\`
 - `npm run icon` — redraw `build/icon.png`
 - Smoke run (PowerShell), with throwaway data: `$env:LIMINAL_DATA="$env:TEMP\liminal-smoke"; $env:LIMINAL_SMOKE="$PWD\smoke.png"; npx electron .`

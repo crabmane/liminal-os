@@ -1,7 +1,7 @@
 {
   "name": "liminal-os",
   "productName": "LIMINAL OS",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "LIMINAL OS — an agentic OS shown as a walkable low-poly liminal world",
   "author": "LIMINAL OS",
   "main": "src/main/main.js",
@@ -10,7 +10,8 @@
     "start": "electron .",
     "test": "node --test test/",
     "icon": "node scripts/make-icon.js",
-    "dist": "electron-builder --win nsis portable"
+    "vendor": "node scripts/vendor-three.js",
+    "dist": "node scripts/vendor-three.js && electron-builder --win nsis portable"
   },
   "build": {
     "appId": "local.liminal-os",

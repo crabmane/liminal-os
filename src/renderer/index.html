@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-P0j8EA9MZx6HZ4ZkSQZueVKE4sNqZl4aJ+/+BvJkF+A='; style-src 'self'; img-src 'self' data: blob:">
   <title>LIMINAL OS</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -24,6 +24,7 @@
     <p>THE DREAMWORLD · P0 core</p>
     <p class="keys">Click to enter · WASD walk · mouse look · Shift jog · E inspect a storefront · Tab OS console · Esc release</p>
   </div>
+  <script type="importmap">{ "imports": { "three": "../../node_modules/three/build/three.module.js" } }</script>
   <script type="module" src="world.js"></script>
 </body>
 </html>

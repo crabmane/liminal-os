@@ -1,6 +1,7 @@
 // LIMINAL OS — milestone 1: a walkable low-poly night store, aisle and back room,
 // plus a row of storefronts, one per real project folder.
 import * as THREE from '../../node_modules/three/build/three.module.js';
+import { GLTFLoader } from './vendor/three/loaders/GLTFLoader.js';
 import { resolveCircle, zoneAt } from './collision.js';
 import { initConsole } from './console.js';
 import { stageFor, siteGoal } from './construction.js';
@@ -160,15 +161,17 @@ scene.add(street, street.target);
 
 // A parked car: simple boxes, no brand.
 const carMat = lam(0x4a5560);
-box(1.9, 0.7, 4.3, -6, 0.3, -4, carMat);
-box(1.7, 0.55, 2.3, -6, 1.0, -4.3, lam(0x151a1e), false);
+const stand_ins = { car: [], dumpster: [] }; // box versions, hidden once props.glb loads
+stand_ins.car.push(box(1.9, 0.7, 4.3, -6, 0.3, -4, carMat));
+stand_ins.car.push(box(1.7, 0.55, 2.3, -6, 1.0, -4.3, lam(0x151a1e), false));
 for (const [dx, dz] of [[-0.95, -1.4], [0.95, -1.4], [-0.95, 1.4], [0.95, 1.4]]) {
   const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.25, 8), lam(0x0e0e0f));
   wheel.rotation.z = Math.PI / 2;
   wheel.position.set(-6 + dx, 0.33, -4 + dz);
   scene.add(wheel);
+  stand_ins.car.push(wheel);
 }
-box(1.6, 0.12, 0.05, -6, 0.75, -6.16, glow(0x5a1a14), false); // dim tail lights
+stand_ins.car.push(box(1.6, 0.12, 0.05, -6, 0.75, -6.16, glow(0x5a1a14), false)); // dim tail lights
 
 // Shrubs and a dumpster for silhouette.
 const shrub = lam(0x23301f, { flatShading: true });
@@ -178,7 +181,36 @@ for (const [x, z, s] of [[-11.5, -9, 0.9], [-12.8, -12, 1.1], [11.6, -9, 0.8], [
   scene.add(m);
   colliders.push({ minX: x - s * 0.7, maxX: x + s * 0.7, minZ: z - s * 0.7, maxZ: z + s * 0.7 });
 }
-box(1.6, 1.3, 2.6, 13, 0, -19, lam(0x2f4034));
+stand_ins.dumpster.push(box(1.6, 1.3, 2.6, 13, 0, -19, lam(0x2f4034)));
+
+// ---------- modelled props (scripts/blender/props.py -> models/props.glb) ----------
+// Until the file loads, or if it fails, the box stand-ins above and in buildDistricts are used.
+const props = {};
+function prop(name, x, y, z, ry = 0) {
+  const t = props[name];
+  if (!t) return null;
+  const o = t.clone();
+  o.position.set(x, y, z);
+  o.rotation.y = ry;
+  o.traverse((m) => { m.userData.shared = true; }); // geometry and materials belong to the template
+  return o;
+}
+new GLTFLoader().load(new URL('./models/props.glb', import.meta.url).href, (gltf) => {
+  const mats = new Map();
+  gltf.scene.traverse((m) => {
+    if (!m.isMesh) return;
+    if (!mats.has(m.material.uuid)) { const l = lam(0xffffff, { flatShading: true }); l.color.copy(m.material.color); mats.set(m.material.uuid, l); }
+    m.material = mats.get(m.material.uuid);
+  });
+  for (const o of gltf.scene.children) props[o.name] = o;
+  for (const [name, at] of [['car', [-6, 0, -4]], ['dumpster', [13, 0, -19]]]) {
+    const o = prop(name, ...at);
+    if (!o) continue;
+    scene.add(o);
+    for (const b of stand_ins[name]) b.visible = false;
+  }
+  if (api) refreshWorld(); // rebuild the office with the modelled desks
+}, undefined, (e) => console.warn('props.glb not loaded; using stand-ins', e?.message ?? e));
 
 // ---------- the store: x -10..10, z -30..-10 ----------
 const SH = 4.5;
@@ -388,7 +420,10 @@ const districtGroup = new THREE.Group();
 scene.add(districtGroup);
 let districtColliders = [];
 function clearGroup(g) {
-  for (const m of g.children) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }
+  for (const m of g.children) {
+    if (m.userData.shared) continue; // a prop clone: its template keeps the GPU resources
+    m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose();
+  }
   g.clear();
 }
 function dBox(w, h, d, x, y, z, mat, solid = false) {
@@ -405,15 +440,23 @@ function buildDistricts(agents, tasks, backups) {
   agents.slice(0, DESKS.length).forEach((a, i) => {
     const [x, z] = DESKS[i], face = z < -34.4 ? 1 : -1; // desks face the walkway
     const scr = screenFor(a, tasks);
-    dBox(1.4, 0.06, 0.7, x, 0.72, z, lam(0x6b5a45), true);
-    for (const dx of [-0.62, 0.62]) dBox(0.06, 0.72, 0.6, x + dx, 0, z, lam(0x3a3c3f));
-    dBox(0.62, 0.42, 0.06, x, 0.98, z - face * 0.18, lam(0x1c1d1f)); // monitor
-    dBox(0.08, 0.2, 0.08, x, 0.78, z - face * 0.18, lam(0x1c1d1f));
-    dBox(0.54, 0.34, 0.01, x, 1.02, z - face * 0.18 + face * 0.035, glow(scr.color));
-    dBox(0.5, 0.45, 0.5, x, 0, z + face * 0.75, lam(0x2b2d30)); // chair
+    const ry = face > 0 ? 0 : Math.PI, mz = z - face * 0.18;
+    const desk = prop('desk', x, 0, z, ry), monitor = prop('monitor', x, 0.76, mz, ry), chair = prop('chair', x, 0, z + face * 0.75, ry);
+    if (desk && monitor && chair) {
+      districtGroup.add(desk, monitor, chair);
+      districtColliders.push({ minX: x - 0.7, maxX: x + 0.7, minZ: z - 0.35, maxZ: z + 0.35 });
+      dBox(0.54, 0.34, 0.01, x, 1.07, mz + face * 0.036, glow(scr.color)); // the live screen
+    } else {
+      dBox(1.4, 0.06, 0.7, x, 0.72, z, lam(0x6b5a45), true);
+      for (const dx of [-0.62, 0.62]) dBox(0.06, 0.72, 0.6, x + dx, 0, z, lam(0x3a3c3f));
+      dBox(0.62, 0.42, 0.06, x, 0.98, mz, lam(0x1c1d1f)); // monitor
+      dBox(0.08, 0.2, 0.08, x, 0.78, mz, lam(0x1c1d1f));
+      dBox(0.54, 0.34, 0.01, x, 1.02, mz + face * 0.035, glow(scr.color));
+      dBox(0.5, 0.45, 0.5, x, 0, z + face * 0.75, lam(0x2b2d30)); // chair
+    }
     const label = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.24), new THREE.MeshBasicMaterial({
       map: signTex(`${a.name.toUpperCase()} · ${scr.label}`, null, '#14161a', scr.state === 'idle' ? '#a8a08a' : '#8fd1c4', 384, 64), fog: true }));
-    label.position.set(x, 1.55, z - face * 0.18);
+    label.position.set(x, 1.65, mz);
     if (face < 0) label.rotation.y = Math.PI;
     districtGroup.add(label);
   });
