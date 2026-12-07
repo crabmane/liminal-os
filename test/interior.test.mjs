@@ -76,3 +76,17 @@ test('walking into a storefront door enters; walking into the lobby exit leaves'
   assert.ok(!atExit(-4.8, 0), 'where entering puts you');
   assert.ok(!atExit(-5.7, 2), 'beside the exit door');
 });
+
+test('each working agent stands in the room its last tool belongs to', async () => {
+  const { roomForAgent } = await import('../src/renderer/interior.js');
+  const at = (tool, status = 'running') => { const r = roomForAgent({ tool, status }); return `${r.room}:${r.doing}`; };
+  assert.equal(at('tests.run'), 'lab:RUNNING TESTS');
+  assert.equal(at('fs.search'), 'research:SEARCHING');
+  assert.equal(at('git.diff'), 'release:REVIEWING CHANGES');
+  assert.equal(at('fs.write'), 'dev:WRITING');
+  assert.equal(at(null), 'dev:WORKING', 'no tool call yet: at a desk');
+  assert.equal(at('tests.run', 'waiting_approval'), 'meeting:WAITING FOR YOU');
+  assert.equal(at('fs.read', 'verifying'), 'research:CHECKING THE GOAL');
+  const c = roomContents({ ...empty, agents: [{ name: 'Claude', status: 'running', title: 't', tool: 'tests.run' }] });
+  assert.deepEqual([c.dev.agents[0].room, c.dev.agents[0].doing], ['lab', 'RUNNING TESTS']);
+});

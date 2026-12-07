@@ -3,6 +3,22 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.16.0 — agents working inside project buildings (spec §22)
+
+- Every agent with a live task on a project (running, verifying or waiting for approval) now stands inside that project's building, in the room its work belongs to, with a label saying what it is doing. Its arm moves while it works.
+- The room comes from the last tool the task called, read from the kernel's audit log, never guessed:
+  - `tests.run` → testing laboratory (RUNNING TESTS)
+  - `fs.read`, `fs.search` → research room (READING, SEARCHING)
+  - `fs.list` → architecture room (LOOKING AROUND)
+  - `git.status`, `git.diff` → release room (CHECKING GIT, REVIEWING CHANGES)
+  - `fs.write`, a model call, or no tool yet → a desk on the development floor (WRITING, THINKING, WORKING)
+  - verifying a goal: the same room, labelled CHECKING THE GOAL
+  - waiting for your approval → the meeting area, labelled WAITING FOR YOU in amber
+- The development floor keeps one empty desk when nobody is working there.
+- Smoke runs can set stand-in agents with `window.__liminalDebug.agents([...])` (only with `?view=`), because tasks left running are marked interrupted when the app starts.
+- Fixed: clearing the building now frees the meshes inside grouped objects too.
+- Tests: the workspace test checks that only live tasks are listed, with their latest tool; the interior test checks every tool-to-room mapping. 77 tests.
+
 ## v0.15.0 — calendar (spec §83)
 
 - A Calendar tab in the console with a month grid and an agenda list, Monday-first, in local time. Previous, next and Today move by month.
@@ -190,7 +206,7 @@ The Claude agent can use all seven tools. New setting `maxTaskTokens` (default 3
 ## Commands
 
 - `npm start` — run from source
-- `npm test` — 75 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
+- `npm test` — 77 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
 - `npm run dist` — build the installer and portable exe into `dist\`
 - `npm run icon` — redraw `build/icon.png`
 - Smoke run (PowerShell), with throwaway data: `$env:LIMINAL_DATA="$env:TEMP\liminal-smoke"; $env:LIMINAL_SMOKE="$PWD\smoke.png"; npx electron .`
@@ -200,15 +216,14 @@ Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `creden
 ## Next (in order)
 
 1. First live Claude run with the user's credentials; then streaming output (the per-task token budget is done).
-2. Agents visibly working inside project buildings; day/week calendar views and connecting a personal calendar (§83).
+2. Day/week calendar views and connecting a personal calendar (§83).
 3. Free-form shell commands with approval (fixed test commands, git diff and search are done).
 4. Code signing and update checks; release notes.
-5. World: walkable project interiors, more agents.
+5. World: more agents.
 
 ## Known gaps and risks
 
 - The installer is unsigned, so Windows SmartScreen will warn on first run.
-- Not a git repository yet.
 - The agent figure is dark in the night scene and hard to see from far away.
 - Level 4 behaves like level 3; long-running limits (§10) are not built.
 - No performance budget measured yet.

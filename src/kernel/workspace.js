@@ -65,8 +65,9 @@ function projectWorkspace(k, projectId) {
   if (!project) throw new Error(`No project with id ${projectId}`);
   const tasks = k.db.prepare(`SELECT t.id, t.kind, t.title, t.status, t.error, t.created_at, t.finished_at, t.goal_id, a.name AS agent_name
     FROM tasks t LEFT JOIN agents a ON a.id = t.agent_id WHERE t.project_id = ? ORDER BY t.id DESC LIMIT 30`).all(projectId);
-  const agents = k.db.prepare(`SELECT DISTINCT a.name, t.status, t.title FROM tasks t JOIN agents a ON a.id = t.agent_id
-    WHERE t.project_id = ? AND t.status IN ('running','verifying','waiting_approval')`).all(projectId);
+  const agents = k.db.prepare(`SELECT a.name, t.id AS task_id, t.status, t.title,
+    (SELECT l.tool FROM execution_logs l WHERE l.task_id = t.id ORDER BY l.id DESC LIMIT 1) AS tool FROM tasks t JOIN agents a ON a.id = t.agent_id
+    WHERE t.project_id = ? AND t.status IN ('running','verifying','waiting_approval') ORDER BY t.id`).all(projectId);
   const history = k.db.prepare(`SELECT l.id, l.at, l.task_id, l.tool, l.decision, l.outcome, l.detail FROM execution_logs l
     JOIN tasks t ON t.id = l.task_id WHERE t.project_id = ? ORDER BY l.id DESC LIMIT 40`).all(projectId);
   const lastTest = k.db.prepare(`SELECT l.at, l.outcome, l.detail FROM execution_logs l JOIN tasks t ON t.id = l.task_id

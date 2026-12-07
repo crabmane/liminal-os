@@ -471,6 +471,8 @@ function boardTex(title, lines, empty) {
 const interiorGroup = new THREE.Group();
 scene.add(interiorGroup);
 let interiorColliders = [];
+let debugAgents = null; // smoke runs only, set through __liminalDebug.agents
+let interiorFigures = []; // agents standing inside, animated while they work
 function iBox(w, h, d, lx, y, lz, mat, solid = false) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(OX + lx, y + h / 2, OZ + lz);
@@ -497,23 +499,37 @@ function buildInterior(w) {
   iBoard(R.lobby, c.lobby.title, c.lobby.lines);
   iBox(2.4, 1.0, 0.7, -3, 0, -1.6, lam(C.beige), true); // reception desk
 
-  const [dx, dz] = mid(R.dev);
+  const [dx, dz] = mid(R.dev), [ax, az] = mid(R.arch), [rx, rz] = mid(R.research), [lx, lz] = mid(R.lab);
+  const [mx, mz] = mid(R.meeting), [sx, sz] = mid(R.release);
   iBoard(R.dev, 'TASKS', c.dev.tasks, c.dev.empty);
-  if (!c.dev.agents.length) { // an empty desk: nobody is working here now
+  const atDesk = c.dev.agents.filter((a) => a.room === 'dev');
+  if (!atDesk.length) { // an empty desk: nobody is working here now
     if (!iProp('desk', dx, dz - 0.6, Math.PI)) iBox(1.4, 0.76, 0.7, dx, 0, dz - 0.6, lam(0x6b5a45));
     interiorColliders.push({ minX: OX + dx - 0.7, maxX: OX + dx + 0.7, minZ: OZ + dz - 0.95, maxZ: OZ + dz - 0.25 });
   }
-  c.dev.agents.slice(0, 2).forEach((a, i) => {
+  atDesk.slice(0, 2).forEach((a, i) => {
     const x = dx + (i ? 1.3 : -1.3), z = dz - 0.6;
     if (!iProp('desk', x, z, Math.PI)) iBox(1.4, 0.06, 0.7, x, 0.72, z, lam(0x6b5a45));
     iProp('monitor', x, z + 0.18, Math.PI);
     iBox(0.54, 0.34, 0.01, x, 1.07, z + 0.18 - 0.036, glow(0x5fb3a6));
     interiorColliders.push({ minX: OX + x - 0.7, maxX: OX + x + 0.7, minZ: OZ + z - 0.35, maxZ: OZ + z + 0.35 });
-    const tag = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.24), new THREE.MeshBasicMaterial({ map: signTex(`${a.name.toUpperCase()} · WORKING`, null, '#14161a', '#8fd1c4', 384, 64), fog: true }));
-    tag.position.set(OX + x, 1.7, OZ + z + 0.2); tag.rotation.y = Math.PI; interiorGroup.add(tag);
   });
+  // Where each room's worker stands (local x, z, facing): at the desk, bench, table or shelves.
+  const spots = { dev: [[dx - 1.3, dz + 0.05, Math.PI], [dx + 1.3, dz + 0.05, Math.PI]], lab: [[lx, lz - 0.2, Math.PI]], research: [[rx, rz + 0.25, Math.PI]],
+    arch: [[ax, az, Math.PI / 2]], release: [[sx - 0.4, sz + 0.8, -Math.PI / 2]], meeting: [[mx - 0.6, mz - 0.5, 0], [mx + 0.6, mz - 0.5, 0]] };
+  const used = {};
+  interiorFigures = [];
+  for (const a of c.dev.agents) {
+    const list = spots[a.room] ?? spots.dev, n = used[a.room] = (used[a.room] ?? 0) + 1;
+    const [x, z, ry] = list[(n - 1) % list.length];
+    const fig = makeFigure(SHIRTS[(a.name.length * 5) % SHIRTS.length]);
+    fig.position.set(OX + x + (n > list.length ? 0.5 : 0), 0, OZ + z); fig.rotation.y = ry;
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTex(`${a.name.toUpperCase()} · ${a.doing}`, null, '#14161a', a.status === 'waiting_approval' ? '#f0dca8' : '#8fd1c4', 384, 64), fog: true }));
+    label.scale.set(1.8, 0.3, 1); label.position.y = 2.05; fig.add(label);
+    interiorGroup.add(fig);
+    interiorFigures.push({ fig, working: a.status !== 'waiting_approval' });
+  }
 
-  const [ax, az] = mid(R.arch);
   iBoard(R.arch, 'PROJECT FOLDER', c.arch.entries.slice(0, 11).map((e) => (e.type === 'dir' ? `${e.name}/` : e.name)).concat(c.arch.more ? [`+ ${c.arch.more} more`] : []), c.arch.empty);
   for (const side of [-1, 1]) iBox(0.5, 1.8, 3.4, ax + side * 2.2, 0, az, lam(0x9a968c), true); // shelving
   c.arch.entries.forEach((e, i) => {
@@ -522,19 +538,16 @@ function buildInterior(w) {
     iBox(s, s, s, ax + side * 2.2, 0.15 + level * 0.42, az - 1.4 + slot * 0.5, lam(big ? '#a8823c' : PRODUCT_COLORS[(e.name.length * 7) % PRODUCT_COLORS.length]));
   });
 
-  const [rx, rz] = mid(R.research);
   iBoard(R.research, 'READ AND SEARCHED', c.research.lines, c.research.empty);
   iBox(1.6, 0.74, 0.9, rx, 0, rz - 0.5, lam(C.wood), true);
   iBox(0.06, 0.4, 0.06, rx + 0.5, 0.74, rz - 0.5, lam(0x111111));
   iBox(0.3, 0.12, 0.3, rx + 0.5, 1.12, rz - 0.5, lam(0x3f5a3a));
 
-  const [lx, lz] = mid(R.lab);
   iBoard(R.lab, 'LAST TEST RUN', [c.lab.line], null, lx - 0.9);
   iBox(0.7, 0.7, 0.15, lx + 1.6, 1.3, R.lab.z1 - 0.2, lam(0x2a2b2e)); // signal housing
   iBox(0.5, 0.5, 0.05, lx + 1.6, 1.4, R.lab.z1 - 0.3, glow(c.lab.color));
   iBox(3.4, 0.9, 0.8, lx, 0, lz - 0.9, lam(0xb8b4a8), true); // bench
 
-  const [mx, mz] = mid(R.meeting);
   iBoard(R.meeting, 'GOALS', c.meeting.goals, c.meeting.empty);
   iBox(2.2, 0.74, 1.1, mx, 0, mz + 0.4, lam(C.woodDark), true);
 
@@ -544,7 +557,6 @@ function buildInterior(w) {
 
   const rel = c.release;
   iBoard(R.release, 'RELEASE', rel.isRepo ? [`branch ${rel.branch}`, `${rel.changed} uncommitted change${rel.changed === 1 ? '' : 's'}`, ...rel.commits] : [], rel.empty);
-  const [sx, sz] = mid(R.release);
   iBox(1.2, 0.9, 0.8, sx - 1.6, 0, sz + 0.8, lam(0x4a4d52), true); // shipping crate
 }
 
@@ -553,7 +565,7 @@ async function refreshInterior() {
   if (!inside || !api) return;
   if (interiorBusy) { interiorAgain = true; return; }
   interiorBusy = true;
-  try { const w = await api.call('projectWorkspace', inside.projectId); if (inside) buildInterior(w); } catch (e) { linkEl.textContent = `Project data error: ${e.message}`; }
+  try { const w = await api.call('projectWorkspace', inside.projectId); if (debugAgents) w.agents = debugAgents; if (inside) buildInterior(w); } catch (e) { linkEl.textContent = `Project data error: ${e.message}`; }
   interiorBusy = false;
   if (interiorAgain) { interiorAgain = false; setTimeout(refreshInterior, 1500); } // reading git on every event would be wasteful
 }
@@ -565,7 +577,7 @@ function enterProject(front) {
 function leaveProject() {
   const d = doorOf(inside.front);
   inside = null; interiorProject = null;
-  clearGroup(interiorGroup); interiorColliders = [];
+  clearGroup(interiorGroup); interiorColliders = []; interiorFigures = [];
   player.x = d.x; player.z = d.z - 1.3; player.yaw = 0; // on the pavement, back to the door
 }
 
@@ -574,10 +586,12 @@ const districtGroup = new THREE.Group();
 scene.add(districtGroup);
 let districtColliders = [];
 function clearGroup(g) {
-  for (const m of g.children) {
-    if (m.userData.shared) continue; // a prop clone: its template keeps the GPU resources
-    m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose();
-  }
+  const free = (m) => {
+    if (m.userData.shared) return; // a prop clone: its template keeps the GPU resources
+    if (m.geometry) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }
+    m.children.forEach(free); // a figure is a group of meshes
+  };
+  g.children.forEach(free);
   g.clear();
 }
 function dBox(w, h, d, x, y, z, mat, solid = false) {
@@ -736,10 +750,9 @@ function buildProjectRow(projects, goals = []) {
 const SHIRTS = [0x3f5c5a, 0x8a4a32, 0x4a4f7a];
 const IDLE_SPOTS = [[1.4, -35.2, -0.6], [-1.4, -35.0, 0.6], [0, -36.5, 0]];
 const figures = new Map();
-function figureFor(agent, i) {
-  if (figures.has(agent.id)) return figures.get(agent.id);
+function makeFigure(shirt) {
   const fig = new THREE.Group();
-  const mats = { legs: lam(0x2b2d30), shirt: lam(SHIRTS[i % SHIRTS.length]), skin: lam(0xc9a782) };
+  const mats = { legs: lam(0x2b2d30), shirt: lam(shirt), skin: lam(0xc9a782) };
   for (const [w, h, d, x, y, mat] of [[0.16, 0.8, 0.18, -0.11, 0, mats.legs], [0.16, 0.8, 0.18, 0.11, 0, mats.legs],
     [0.5, 0.6, 0.26, 0, 0.8, mats.shirt], [0.14, 0.56, 0.16, -0.33, 0.84, mats.shirt], [0.14, 0.56, 0.16, 0.33, 0.84, mats.shirt],
     [0.32, 0.32, 0.3, 0, 1.42, mats.skin]]) {
@@ -747,6 +760,11 @@ function figureFor(agent, i) {
     m.position.set(x, y + h / 2, 0);
     fig.add(m);
   }
+  return fig;
+}
+function figureFor(agent, i) {
+  if (figures.has(agent.id)) return figures.get(agent.id);
+  const fig = makeFigure(SHIRTS[i % SHIRTS.length]);
   const label = new THREE.Sprite(new THREE.SpriteMaterial({ fog: true }));
   label.scale.set(1.8, 0.3, 1);
   label.position.y = 2.05;
@@ -886,6 +904,7 @@ const view = new URLSearchParams(location.search).get('view');
 if (view) [player.x, player.z, player.yaw] = view.split(',').map(Number).map((v, i) => (i === 2 ? (v * Math.PI) / 180 : v));
 if (view) window.__liminalDebug = { // smoke runs only (?view=…): step inside a project and look around
   enter: (i = 0) => storefronts[i] && enterProject(storefronts[i]),
+  agents: (list) => { debugAgents = list; refreshInterior(); }, // stand-in agents, to see placement without running one
   place: (lx, lz, yawDeg) => { player.x = OX + lx; player.z = OZ + lz; player.yaw = (yawDeg * Math.PI) / 180; },
 };
 const keys = new Set();
@@ -931,6 +950,7 @@ const clock = new THREE.Clock();
 let bob = 0, flickerT = 0;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
+  for (const f of interiorFigures) if (f.working) f.fig.children[4].rotation.x = Math.sin(clock.elapsedTime * 6) * 0.5;
   for (const f of figures.values()) if (f.working) f.fig.children[4].rotation.x = Math.sin(clock.elapsedTime * 6) * 0.5; // working: arm moves
   if (locked()) {
     const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 4.6 : 2.6;

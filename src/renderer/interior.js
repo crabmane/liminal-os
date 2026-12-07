@@ -38,6 +38,19 @@ const ago = (t, now) => {
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 
+// Where an agent working on this project stands, and what its label says: from its task's status and the
+// last tool it called (the kernel's audit), never guessed. Waiting for approval: by the goal board.
+const TOOL_ROOM = {
+  'tests.run': ['lab', 'RUNNING TESTS'], 'fs.read': ['research', 'READING'], 'fs.search': ['research', 'SEARCHING'],
+  'fs.list': ['arch', 'LOOKING AROUND'], 'git.status': ['release', 'CHECKING GIT'], 'git.diff': ['release', 'REVIEWING CHANGES'],
+  'fs.write': ['dev', 'WRITING'], 'model.call': ['dev', 'THINKING'],
+};
+export function roomForAgent(a) {
+  if (a.status === 'waiting_approval') return { room: 'meeting', doing: 'WAITING FOR YOU' };
+  const [room, doing] = TOOL_ROOM[a.tool] ?? ['dev', 'WORKING'];
+  return { room, doing: a.status === 'verifying' ? 'CHECKING THE GOAL' : doing };
+}
+
 // workspace: the result of the kernel's projectWorkspace(). Returns what each room displays.
 export function roomContents(w, now = Date.now()) {
   const p = w.project;
@@ -48,7 +61,7 @@ export function roomContents(w, now = Date.now()) {
   return {
     lobby: { title: cut(p.name, 28).toUpperCase(), lines: [cut(p.path, 60), p.missing ? 'FOLDER MISSING' : p.active ? 'Active this week' : 'Quiet', `Last inspected ${ago(p.last_inspected_at, now)}`] },
     dev: {
-      agents: w.agents.map((a) => ({ name: a.name, status: a.status, task: cut(a.title, 40) })),
+      agents: w.agents.map((a) => ({ name: a.name, status: a.status, task: cut(a.title, 40), ...roomForAgent(a) })),
       tasks: w.tasks.slice(0, 8).map((t) => ({ text: cut(`#${t.id} ${t.title}`, 48), status: t.status, color: colorFor(t.status) })),
       empty: w.tasks.length ? null : 'No tasks yet',
     },

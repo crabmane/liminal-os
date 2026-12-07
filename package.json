@@ -1,7 +1,7 @@
 {
   "name": "liminal-os",
   "productName": "LIMINAL OS",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "LIMINAL OS — an agentic OS shown as a walkable low-poly liminal world",
   "author": "LIMINAL OS",
   "main": "src/main/main.js",

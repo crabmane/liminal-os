@@ -59,3 +59,23 @@ test('workspace collects files, docs, git, goals, tasks, history and the last te
   k.close();
   fs.rmSync(base, { recursive: true, force: true });
 });
+
+test('a working agent comes with the last tool its task called, so the building can place it', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-wa-'));
+  const proj = path.join(base, 'demo');
+  fs.mkdirSync(proj);
+  const k = new Kernel({ dataDir: path.join(base, 'data'), findCli: () => 'x' });
+  const p = k.addProject(proj);
+  const agent = k.db.prepare('SELECT id FROM agents ORDER BY id LIMIT 1').get();
+  const add = (status) => k.db.prepare(`INSERT INTO tasks (kind, title, status, project_id, agent_id, options, depends_on, created_at)
+    VALUES ('agent', 'Fix tests', ?, ?, ?, '{}', '[]', 1)`).run(status, p.id, agent.id).lastInsertRowid;
+  const t = add('running');
+  const log = (tool, at) => k.db.prepare(`INSERT INTO execution_logs (at, task_id, tool, category, args, decision) VALUES (?, ?, ?, 'x', '{}', 'allowed')`).run(at, t, tool);
+  assert.deepEqual(projectWorkspace(k, p.id).agents.map((a) => a.tool), [null], 'no tool yet');
+  log('fs.read', 1); log('tests.run', 2);
+  add('done');
+  const w = projectWorkspace(k, p.id);
+  assert.deepEqual(w.agents.map((a) => [a.task_id, a.status, a.tool]), [[t, 'running', 'tests.run']], 'only live tasks, latest tool');
+  k.close();
+  fs.rmSync(base, { recursive: true, force: true });
+});
