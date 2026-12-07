@@ -3,6 +3,19 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.13.0 — goals, part 2: recurring, conditional, deadlines (spec §7, §394, §2972, §3741)
+
+- **Recurring goals:** repeat daily or weekly at a local time, or every N hours (`src/kernel/schedule.js`). Run times are stored in UTC with the IANA zone, so 09:00 stays 09:00 across daylight-saving changes. A time in the spring-forward gap runs at the first real instant after it. Only real system time is used.
+- Each due slot is used once, never saved up as a backlog. A run still going, or a blocked goal, skips its slot with a note in the goal's history. A run repeats the stored plan; a goal never planned is planned first.
+- **Autonomy level 4 now means something:** unattended scheduled runs only start at level 4 ("continuous operations"). Below that, the run is held, logged, and you get a notification. Until now level 4 behaved the same as level 3.
+- **Conditional steps:** a plan step can carry `runIf: {step, contains}`. It runs only if that earlier step's answer contains the text (case-insensitive); otherwise it is marked `skipped`, which still satisfies the steps after it. Claude's planner is told about this, and typed steps can use `if 1 contains "red": fix what is red`. Verification still requires a tool-backed check.
+- **Deadline reminders:** one reminder 24 hours before the deadline and one when it passes, each logged once. Finished goals get none. They use the existing notifications, so quiet hours drop the notification but the history keeps the entry.
+- The app checks schedules and deadlines once a minute while it is open or in the tray (main process, `goals.tick`). Tests drive `tick(now)` with a fixed clock.
+- Console → Goals has a deadline field and a repeat picker (in your local zone), and shows the next run. Each card has a "Stop repeating" button and a greyed `skipped` badge.
+- Database schema 3 adds `goals.schedule`, `next_run_at` and `reminded`.
+- Tests: `test/schedule.test.js` covers DST in London and New York, the gap, and validation. `test/goals2.test.js` covers conditions both ways, the level-4 hold, no stacked runs, reminders once each, and setting and clearing a schedule. There is also a notification test. Breaking either the condition check or the level-4 gate makes its test fail. 65 tests.
+- Not done: walkable project interiors (§22) and a calendar view (§2985).
+
 ## v0.12.0 — modelled props (Blender)
 
 - `scripts/blender/props.py` builds five low-poly props in Blender and exports them to `src/renderer/models/props.glb` (76 KB): the parked car, the dumpster, and the office desk, chair and monitor. Rerun it inside Blender to change them: `exec(open(r'<repo>/scripts/blender/props.py').read())`.
@@ -145,7 +158,7 @@ The Claude agent can use all seven tools. New setting `maxTaskTokens` (default 3
 ## Commands
 
 - `npm start` — run from source
-- `npm test` — 54 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
+- `npm test` — 65 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
 - `npm run dist` — build the installer and portable exe into `dist\`
 - `npm run icon` — redraw `build/icon.png`
 - Smoke run (PowerShell), with throwaway data: `$env:LIMINAL_DATA="$env:TEMP\liminal-smoke"; $env:LIMINAL_SMOKE="$PWD\smoke.png"; npx electron .`
@@ -155,7 +168,7 @@ Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `creden
 ## Next (in order)
 
 1. First live Claude run with the user's credentials; then streaming output (the per-task token budget is done).
-2. Goals, part 2: recurring and conditional steps, deadline reminders; walkable project interiors (§22).
+2. Walkable project interiors (§22); a calendar/agenda view of goal deadlines and schedules (§2985).
 3. Free-form shell commands with approval (fixed test commands, git diff and search are done).
 4. Code signing and update checks; release notes.
 5. World: walkable project interiors, more agents.

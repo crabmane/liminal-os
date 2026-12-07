@@ -51,6 +51,12 @@ const MIGRATIONS = [
   ALTER TABLE tasks ADD COLUMN depends_on TEXT NOT NULL DEFAULT '[]';
   CREATE INDEX tasks_goal ON tasks(goal_id);
   `,
+  // 3: goals part 2 — recurring schedule (JSON, IANA zone kept), next run (UTC ms), deadline reminder stage.
+  `
+  ALTER TABLE goals ADD COLUMN schedule TEXT;
+  ALTER TABLE goals ADD COLUMN next_run_at INTEGER;
+  ALTER TABLE goals ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 function openDb(file) {

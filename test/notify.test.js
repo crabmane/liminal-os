@@ -53,3 +53,10 @@ test('only the events that matter become notifications', async () => {
   k.close();
   fs.rmSync(base, { recursive: true, force: true });
 });
+
+test('deadline reminders and held scheduled runs become notifications', () => {
+  const k = { goals: { get: () => ({ title: 'Ship it', status: 'active' }) } };
+  assert.deepEqual(notificationFor({ type: 'goal.deadline', data: { goalId: 1, stage: 'soon' } }, k), { title: 'LIMINAL OS · deadline tomorrow', body: 'Ship it (active)' });
+  assert.equal(notificationFor({ type: 'goal.deadline', data: { goalId: 1, stage: 'overdue' } }, k).title, 'LIMINAL OS · deadline passed');
+  assert.match(notificationFor({ type: 'goal.held', data: { goalId: 1 } }, k).body, /autonomy level 4/);
+});

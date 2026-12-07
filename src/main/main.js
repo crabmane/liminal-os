@@ -43,8 +43,9 @@ const API = {
   listGoals: () => kernel.goals.list(),
   createGoal: (g) => kernel.goals.create({
     title: String(g?.title ?? ''), outcome: String(g?.outcome ?? ''), criteria: String(g?.criteria ?? ''),
-    priority: int(g?.priority ?? 3), deadline: g?.deadline ? int(g.deadline) : null, projectId: int(g?.projectId),
+    priority: int(g?.priority ?? 3), deadline: g?.deadline ? int(g.deadline) : null, schedule: g?.schedule ?? null, projectId: int(g?.projectId),
   }),
+  setGoalSchedule: (id, s) => kernel.goals.setSchedule(int(id), s ?? null),
   planGoal: (id, steps) => kernel.goals.plan(int(id), Array.isArray(steps) && steps.length ? { steps: steps.map(String).slice(0, 10) } : {}),
   cancelGoal: (id) => kernel.goals.cancel(int(id)),
   cancelTask: (id) => kernel.tasks.cancel(int(id)),
@@ -190,6 +191,10 @@ if (!app.requestSingleInstanceLock() && !process.env.LIMINAL_SMOKE) {
   app.on('second-instance', () => showWindow());
 }
 
+// Schedules and deadline reminders run on real system time while the app is open or in the tray.
+let goalTimer = null;
+function goalTick() { try { kernel.goals.tick(); } catch (err) { console.error('goal schedule tick failed:', err); } }
+
 app.whenReady().then(() => {
   if (!app.hasSingleInstanceLock() && !process.env.LIMINAL_SMOKE) return;
   app.setAppUserModelId('local.liminal-os'); // lets Windows show notifications under the app's name
@@ -202,6 +207,8 @@ app.whenReady().then(() => {
     if (e.type === 'settings.changed' && e.data.key === 'startWithWindows') applyLoginItem();
     if (e.type.startsWith('task.') || e.type.startsWith('approval.') || e.type === 'settings.changed') updateTray();
   });
+  goalTick();
+  goalTimer = setInterval(goalTick, 60e3);
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
   tray.on('click', showWindow);
   updateTray();
@@ -214,4 +221,4 @@ app.on('window-all-closed', () => {
   if (quitting || !kernel?.getSetting('runInBackground') || process.env.LIMINAL_SMOKE) app.quit();
 });
 app.on('before-quit', () => { quitting = true; });
-app.on('will-quit', () => { try { kernel?.close(); } catch { /* already closed */ } });
+app.on('will-quit', () => { clearInterval(goalTimer); try { kernel?.close(); } catch { /* already closed */ } });

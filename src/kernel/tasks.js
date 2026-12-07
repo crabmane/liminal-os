@@ -10,7 +10,7 @@ const INSPECTOR = {
 };
 const { AGENT, runAgent } = require('./agent');
 const { runAgentCli } = require('./claudecode');
-const FINAL = new Set(['done', 'failed', 'cancelled', 'interrupted']);
+const FINAL = new Set(['done', 'failed', 'cancelled', 'interrupted', 'skipped']); // skipped: a goal step whose condition was false
 const REPORT_FILE = 'LIMINAL_REPORT.md';
 
 class Cancelled extends Error {}

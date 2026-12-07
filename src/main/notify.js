@@ -32,6 +32,12 @@ function notificationFor(e, k) {
         return { title: 'LIMINAL OS · goal complete', body: short(`${k.goals.get(e.data.goalId).title} (verified)`) };
       case 'goal.blocked':
         return { title: 'LIMINAL OS · goal blocked', body: short(`${k.goals.get(e.data.goalId).title}: ${e.data.entry ?? ''}`) };
+      case 'goal.deadline': {
+        const g = k.goals.get(e.data.goalId);
+        return { title: `LIMINAL OS · deadline ${e.data.stage === 'overdue' ? 'passed' : 'tomorrow'}`, body: short(`${g.title} (${g.status})`) };
+      }
+      case 'goal.held':
+        return { title: 'LIMINAL OS · scheduled run waiting', body: short(`${k.goals.get(e.data.goalId).title}: unattended runs need autonomy level 4. Run it yourself from Goals, or raise the level.`) };
       case 'provider.tested':
         return e.data.ok ? null : { title: 'LIMINAL OS · Claude connection failed', body: 'Open Settings to check the connection.' };
       default:

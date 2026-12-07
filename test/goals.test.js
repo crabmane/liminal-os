@@ -111,9 +111,10 @@ test('cancelling a goal cancels its open tasks; bad input is refused', async () 
   done();
 });
 
-test('the schema is at version 2 with goal columns on tasks', () => {
+test('the schema is at version 3 with goal columns on tasks and schedule columns on goals', () => {
   const { k, done } = setup(brainFor());
-  assert.equal(require('../src/kernel/db').schemaVersion(k.db), 2);
+  assert.equal(require('../src/kernel/db').schemaVersion(k.db), 3);
+  for (const c of ['schedule', 'next_run_at', 'reminded']) assert.ok(k.db.prepare("SELECT 1 FROM pragma_table_info('goals') WHERE name = ?").get(c), c);
   assert.ok(k.db.prepare("SELECT 1 FROM pragma_table_info('tasks') WHERE name = 'goal_id'").get());
   done();
 });

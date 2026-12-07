@@ -12,7 +12,7 @@ const LEVELS = [
 const TABS = ['Overview', 'Workspace', 'Goals', 'Projects', 'Tasks', 'Approvals', 'Audit', 'Events', 'Settings', 'Backups'];
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const CRED = { stored: 'API key stored (encrypted by Windows)', environment: 'ANTHROPIC_API_KEY environment variable', 'sdk-default': 'none stored — will try an "ant auth login" profile' };
-const FINAL = new Set(['done', 'failed', 'cancelled', 'interrupted']);
+const FINAL = new Set(['done', 'failed', 'cancelled', 'interrupted', 'skipped']);
 
 function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -122,10 +122,29 @@ export function initConsole({ onOpen, onClose }) {
         outcome: h('textarea', { id: 'g-outcome', rows: 2, maxlength: 1000, placeholder: 'What should be true when this is finished?' }),
         criteria: h('textarea', { id: 'g-criteria', rows: 2, maxlength: 1000, placeholder: 'How to check it, e.g. "npm test passes"' }),
         priority: h('select', { id: 'g-priority' }, [1, 2, 3, 4, 5].map((n) => h('option', { value: n, selected: n === 3 }, `${n}${n === 1 ? ' (highest)' : ''}`))),
-        steps: h('textarea', { id: 'g-steps', rows: 3, placeholder: 'Optional: your own steps, one per line, run in order. Leave empty to let Claude plan.' }),
+        steps: h('textarea', { id: 'g-steps', rows: 3, placeholder: 'Optional: your own steps, one per line, run in order. Leave empty to let Claude plan.\nA step can depend on an earlier one: if 1 contains "red": fix what is red' }),
+        deadline: h('input', { id: 'g-deadline', type: 'datetime-local' }),
+        every: h('select', { id: 'g-every' }, [['', 'Does not repeat'], ['day', 'Daily'], ['week', 'Weekly'], ['hours', 'Every N hours']].map(([v, t]) => h('option', { value: v }, t))),
+        at: h('input', { id: 'g-at', type: 'time', value: '09:00', 'aria-label': 'Time' }),
+        weekday: h('select', { id: 'g-weekday', 'aria-label': 'Weekday' }, ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => h('option', { value: i, selected: i === 1 }, d))),
+        hours: h('input', { id: 'g-hours', type: 'number', min: 1, max: 168, value: 24, 'aria-label': 'Hours between runs' }),
       };
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const schedule = () => {
+        const every = f.every.value;
+        if (!every) return null;
+        if (every === 'hours') return { every, hours: Number(f.hours.value) };
+        return { every, at: f.at.value, tz, ...(every === 'week' ? { weekday: Number(f.weekday.value) } : {}) };
+      };
+      const showRepeat = () => { // only the inputs the chosen repeat uses
+        const e = f.every.value;
+        f.weekday.hidden = e !== 'week'; f.at.hidden = e !== 'day' && e !== 'week'; f.hours.hidden = e !== 'hours';
+      };
+      f.every.addEventListener('change', showRepeat);
+      showRepeat();
       const create = act(async () => {
-        const g = await api.call('createGoal', { title: f.title.value, outcome: f.outcome.value, criteria: f.criteria.value, priority: Number(f.priority.value), projectId: Number(f.project.value) });
+        const g = await api.call('createGoal', { title: f.title.value, outcome: f.outcome.value, criteria: f.criteria.value, priority: Number(f.priority.value), projectId: Number(f.project.value),
+          deadline: f.deadline.value ? new Date(f.deadline.value).getTime() : null, schedule: schedule() });
         const steps = f.steps.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
         return api.call('planGoal', g.id, steps);
       }, (g) => `Goal #${g.id} created and ${g.status === 'planning' ? 'is being planned by Claude' : 'started'}.`);
@@ -133,11 +152,14 @@ export function initConsole({ onOpen, onClose }) {
         h('p', {}, badge(g.status), ` #${g.id} ${g.title} · priority ${g.priority} · ${projects.find((p) => p.id === g.project_id)?.name ?? '—'}`),
         g.outcome ? h('p', { class: 'note' }, 'Outcome: ', g.outcome) : '',
         g.criteria ? h('p', { class: 'note' }, 'Success criteria: ', g.criteria) : '',
+        g.deadline ? h('p', { class: g.deadline < Date.now() && g.status !== 'done' ? 'note overdue' : 'note' }, 'Deadline: ', new Date(g.deadline).toLocaleString(), g.deadline < Date.now() && g.status !== 'done' ? ' (passed)' : '') : '',
+        g.schedule ? h('p', { class: 'note' }, `Repeats ${g.scheduleText}`, g.next_run_at ? ` · next run ${new Date(g.next_run_at).toLocaleString()}` : '', ' · unattended runs need autonomy level 4') : '',
         g.tasks.length ? h('ol', {}, g.tasks.map((t) => h('li', {}, badge(t.status), ` ${t.purpose === 'step' ? '' : t.purpose + ': '}${t.title} (task #${t.id}${t.dependsOn.length ? ', after #' + t.dependsOn.join(', #') : ''})`))) : '',
         g.evidence ? h('p', { class: 'note' }, 'Evidence: ', g.evidence.evidence.join(' · ')) : '',
         g.history.length ? h('p', { class: 'note' }, 'Latest: ', g.history.at(-1).entry) : '',
         h('div', { class: 'row' },
           ['draft', 'blocked'].includes(g.status) ? h('button', { onclick: act(() => api.call('planGoal', g.id), 'Claude is planning it (a billed or plan-usage call per step).') }, g.status === 'draft' ? 'Plan with Claude' : 'Replan with Claude') : '',
+          g.schedule && g.status !== 'cancelled' ? h('button', { class: 'quiet', onclick: act(() => api.call('setGoalSchedule', g.id, null), 'This goal no longer repeats.') }, 'Stop repeating') : '',
           ['done', 'cancelled'].includes(g.status) ? '' : h('button', { class: 'quiet', onclick: act(() => api.call('cancelGoal', g.id), 'Goal cancelled.') }, 'Cancel goal')));
       return [
         h('div', { class: 'goal-form' },
@@ -145,6 +167,8 @@ export function initConsole({ onOpen, onClose }) {
           h('label', { for: 'g-outcome' }, 'Desired outcome'), f.outcome,
           h('label', { for: 'g-criteria' }, 'Success criteria (checked with tools before the goal counts as done)'), f.criteria,
           h('label', { for: 'g-steps' }, 'Steps'), f.steps,
+          h('div', { class: 'row' }, h('label', { for: 'g-deadline' }, 'Deadline (optional) '), f.deadline),
+          h('div', { class: 'row' }, h('label', { for: 'g-every' }, 'Repeat '), f.every, f.weekday, f.at, f.hours, h('span', { class: 'note' }, ` ${tz}`)),
           h('div', { class: 'row' }, h('span', {}, 'Project '), f.project, h('span', {}, ' Priority '), f.priority, h('button', { onclick: create }, 'Create and start'))),
         ...(goals.length ? goals.map(card) : [h('p', { class: 'note' }, 'No goals yet.')]),
       ];
