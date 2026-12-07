@@ -1,0 +1,85 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #050608; }
+body { font: 13px/1.4 "Consolas", "Courier New", monospace; color: #d8d2bf; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.hud { position: fixed; padding: 4px 8px; background: rgba(5, 6, 8, .55); letter-spacing: .08em; }
+#zone { top: 12px; left: 12px; }
+#link { bottom: 12px; right: 12px; max-width: 46ch; color: #8fb8b0; }
+#prompt { bottom: 22%; left: 50%; transform: translateX(-50%); color: #f0dca8; }
+#crosshair { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #d8d2bf; opacity: .6; }
+#start {
+  position: fixed; inset: 0; display: grid; place-content: center; text-align: center;
+  background: rgba(5, 6, 8, .82); cursor: pointer;
+}
+#start h1 { margin: 0; font-size: 42px; letter-spacing: .4em; color: #c9b98f; font-weight: normal; }
+#start p { margin: 6px 0; color: #8a8576; }
+#start .keys { margin-top: 24px; color: #d8d2bf; }
+#start:focus-visible, #panel:focus-visible { outline: 2px solid #6fa8a0; }
+#panel {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 360px;
+  padding: 16px 20px; background: #14161a; border: 1px solid #3a3f44;
+}
+#panel h2 { margin: 0 0 10px; font-size: 16px; color: #f0dca8; letter-spacing: .1em; font-weight: normal; }
+#panel dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+#panel dt { color: #8a8576; }
+#panel dd { margin: 0; word-break: break-all; }
+.hint { margin: 12px 0 0; color: #6b675c; }
+.hidden { display: none !important; }
+
+/* ---------- OS console ---------- */
+button { font: inherit; color: #d8d2bf; background: #2a2d31; border: 1px solid #4a4f55; padding: 4px 10px; cursor: pointer; }
+button:hover:not(:disabled) { background: #353a3f; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #6fa8a0; outline-offset: 1px; }
+button.quiet { background: transparent; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+#panel-msg { margin: 6px 0 0; color: #8fb8b0; min-height: 1em; }
+#console {
+  position: fixed; inset: 4vh 4vw; display: flex; flex-direction: column;
+  background: rgba(14, 16, 19, .97); border: 1px solid #3a3f44;
+}
+#console header { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-bottom: 1px solid #2c3035; }
+#console h2 { margin: 0; font-size: 14px; letter-spacing: .3em; font-weight: normal; color: #c9b98f; }
+#console nav { display: flex; gap: 2px; flex: 1; flex-wrap: wrap; }
+#console nav button { border-color: transparent; background: transparent; color: #8a8576; }
+#console nav button[aria-selected="true"] { color: #f0dca8; border-bottom: 2px solid #c9b98f; }
+#console .close { font-size: 18px; line-height: 1; }
+#console-msg { margin: 0; padding: 6px 14px; min-height: 1.4em; color: #8fb8b0; }
+#console-msg.error, .error { color: #e08a7a; }
+#console-body { flex: 1; overflow: auto; padding: 6px 14px 16px; }
+#console h3 { font-size: 13px; color: #c9b98f; font-weight: normal; letter-spacing: .1em; margin: 18px 0 6px; }
+#console table { border-collapse: collapse; width: 100%; }
+#console th, #console td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #23272b; vertical-align: top; }
+#console th { color: #8a8576; font-weight: normal; }
+#console table.small { font-size: 12px; }
+#console .path { color: #a39d8c; word-break: break-all; }
+#console .actions { white-space: nowrap; }
+#console .actions button { margin-right: 4px; }
+#console .note { color: #8a8576; }
+#console label { display: block; margin: 14px 0 4px; color: #8a8576; }
+#console select, #console input, #console textarea { font: inherit; color: #d8d2bf; background: #1b1e22; border: 1px solid #4a4f55; padding: 4px 6px; }
+dl.stats, dl.report { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 8px 0; }
+dl.stats dt, dl.report dt { color: #8a8576; }
+dl.stats dd, dl.report dd { margin: 0; word-break: break-word; }
+details.task { border-bottom: 1px solid #23272b; padding: 6px 0; }
+details.task summary { cursor: pointer; }
+details.task summary button { margin-left: 10px; }
+.approval { border: 1px solid #3a3f44; padding: 8px 12px; margin: 8px 0; }
+.approval p { margin: 4px 0; }
+.badge { display: inline-block; padding: 0 6px; margin-right: 4px; border: 1px solid #4a4f55; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.s-running, .s-verifying, .s-working { color: #8fd1c4; border-color: #3f6d66; }
+.s-queued, .s-waiting_approval { color: #f0dca8; border-color: #6b5e3a; }
+.s-done, .s-idle { color: #a8c39a; border-color: #46583d; }
+.s-failed, .s-interrupted { color: #e08a7a; border-color: #6b3a33; }
+.s-cancelled, .s-draft { color: #8a8576; }
+.s-blocked { color: #e0b27a; border-color: #6b5233; }
+.s-planning, .s-active { color: #8fd1c4; border-color: #3f6d66; }
+#console .goal-card { border: 1px solid #2c3035; padding: 8px 10px; margin: 10px 0; }
+#console .goal-card ol { margin: 6px 0 6px 18px; padding: 0; }
+#console .goal-form input[type=text], #console .goal-form textarea { width: 100%; box-sizing: border-box; }
+#console textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+#console .goal { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #2c3035; }
+dl.report dd.answer { white-space: pre-wrap; }
+#console label.check { display: flex; gap: 6px; align-items: baseline; color: #d8d2bf; margin: 8px 0; }
+#console .ws-sec { border-top: 1px solid #2c3035; margin-top: 12px; padding-top: 4px; }
+#console .ws-head h3 { font-size: 1.15em; margin-bottom: 2px; }
+#console .ws-sec ul { margin: 4px 0 4px 18px; padding: 0; }

@@ -1,0 +1,56 @@
+// Project workspace: everything shown comes from the folder, git and the kernel's records.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { Kernel } = require('../src/kernel/kernel');
+const { projectWorkspace } = require('../src/kernel/workspace');
+
+const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+
+test('workspace collects files, docs, git, goals, tasks, history and the last test run', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-w-'));
+  const proj = path.join(base, 'demo');
+  fs.mkdirSync(path.join(proj, 'docs'), { recursive: true });
+  fs.mkdirSync(path.join(proj, 'src'));
+  fs.writeFileSync(path.join(proj, 'README.md'), '# Demo app\n\nText');
+  fs.writeFileSync(path.join(proj, 'docs', 'design.md'), '## Design notes');
+  fs.writeFileSync(path.join(proj, 'package.json'), JSON.stringify({ scripts: { test: 'node -e "process.exit(1)"' } }));
+  assert.ok(fs.realpathSync(proj).startsWith(fs.realpathSync(os.tmpdir())));
+  const git = (...a) => execFileSync('git', a, { cwd: proj, env: cleanEnv, stdio: 'pipe' });
+  git('init', '-q');
+  git('-c', 'user.email=t@t', '-c', 'user.name=Tester', 'add', '.');
+  git('-c', 'user.email=t@t', '-c', 'user.name=Tester', 'commit', '-q', '-m', 'first commit');
+  fs.writeFileSync(path.join(proj, 'src', 'new.js'), 'x');
+
+  const k = new Kernel({ dataDir: path.join(base, 'data'), findCli: () => 'x', runCli: async (o) => (
+    o.input.includes('You called') ? { is_error: false, result: '{"action":"answer","text":"ran"}', usage: {} }
+      : { is_error: false, result: '{"action":"tool","tool":"run_tests","input":{}}', usage: {} }) });
+  const p = k.addProject(proj);
+  k.setSetting('autonomyLevel', 3);
+  const t = k.tasks.create({ kind: 'agent', projectId: p.id, options: { goal: 'run the tests' } });
+  await k.tasks.drain();
+  const approval = k.tasks.get(t.id).result.pendingApprovals[0];
+  await k.broker.decideApproval(approval, true);
+  k.goals.create({ title: 'Make tests pass', projectId: p.id });
+
+  const w = projectWorkspace(k, p.id);
+  assert.equal(w.project.name, 'demo');
+  assert.deepEqual(w.files.entries.map((f) => f.name), ['docs', 'src', 'package.json', 'README.md']);
+  assert.deepEqual(w.docs.map((d) => [d.path, d.firstLine]), [['README.md', 'Demo app'], ['docs/design.md', 'Design notes']]);
+  assert.equal(w.git.isRepo, true);
+  assert.equal(w.git.commits[0].subject, 'first commit');
+  assert.equal(w.git.commits[0].author, 'Tester');
+  assert.equal(w.git.changed, 1);
+  assert.equal(w.goals[0].title, 'Make tests pass');
+  assert.equal(w.tasks[0].id, t.id);
+  assert.match(w.tests.lastRun.detail, /^failed · npm test · exit 1/);
+  assert.ok(w.history.some((r) => r.tool === 'tests.run' && r.decision === 'approved'));
+  assert.deepEqual(w.agents, []);
+  assert.throws(() => projectWorkspace(k, 999), /No project/);
+
+  k.close();
+  fs.rmSync(base, { recursive: true, force: true });
+});

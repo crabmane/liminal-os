@@ -1,0 +1,46 @@
+{
+  "name": "liminal-os",
+  "productName": "LIMINAL OS",
+  "version": "0.11.0",
+  "description": "LIMINAL OS — an agentic OS shown as a walkable low-poly liminal world",
+  "author": "LIMINAL OS",
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/",
+    "icon": "node scripts/make-icon.js",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "build": {
+    "appId": "local.liminal-os",
+    "productName": "LIMINAL OS",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "three": "^0.187.0"
+  }
+}

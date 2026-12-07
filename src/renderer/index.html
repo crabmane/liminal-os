@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:">
+  <title>LIMINAL OS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="crosshair"></div>
+  <div id="zone" class="hud"></div>
+  <div id="link" class="hud"></div>
+  <div id="prompt" class="hud hidden"></div>
+  <div id="panel" class="hidden" role="dialog" aria-labelledby="panel-title">
+    <h2 id="panel-title"></h2>
+    <dl id="panel-body"></dl>
+    <div id="panel-actions" class="row"></div>
+    <p id="panel-msg" role="status"></p>
+    <p class="hint">E or Esc to close</p>
+  </div>
+  <div id="start" role="button" tabindex="0">
+    <h1>LIMINAL OS</h1>
+    <p>THE DREAMWORLD · P0 core</p>
+    <p class="keys">Click to enter · WASD walk · mouse look · Shift jog · E inspect a storefront · Tab OS console · Esc release</p>
+  </div>
+  <script type="module" src="world.js"></script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+# LIMINAL OS — build status
+
+Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
+Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
+
+## v0.11.0 — service districts (spec §4)
+
+- A doorway in the back room's east wall opens onto a **service corridor** (x 5..18). It leads to an **office** (x 18..28) and then a **warehouse** (x 28..44). All three are walkable, with colliders, in the same low-poly night style.
+- **Office:** one desk and monitor per agent, up to 6 desks. The screen shows that agent's live state from the task records (`screenFor` in `src/renderer/districts.js`):
+  - teal: working (running or verifying)
+  - amber: waiting for your approval
+  - dark: idle
+
+  Agents still wait in the back room when idle and walk to a storefront when working.
+- **Warehouse:** one carton per database backup, stacked on 8 pallets of 16 cartons each (`cartonLayout`). A wall sign shows the real count and the newest backup's date. Backups beyond 128 are counted on the sign as "not shown", never drawn as if present.
+- The HUD names SERVICE CORRIDOR, OFFICE and WAREHOUSE. Each area has its own ambient mix, and all three count as indoors for footsteps.
+- Offices and cartons are rebuilt on every kernel event, like the project row.
+- Tests: `test/districts.test.mjs` covers screen state, carton layout and overflow, zone names and corridor collisions. Smoke screenshots of the corridor, office and warehouse showed no renderer errors.
+
+## v0.10.0 — ambient audio (spec §31)
+
+- `src/renderer/audio.js` generates every sound with Web Audio; there are no sound files. The layers:
+  - fluorescent and electrical hum (60 + 120 Hz), placed at the store ceiling
+  - a thinner lamp buzz, placed at the back-room lamp
+  - ventilation (soft band-passed air)
+  - distant traffic (slowly swelling rumble, placed far off to one side)
+  - soft rain (band-limited hiss)
+  - quiet footsteps on each stride (brighter on tile, duller outside)
+- The hum, lamp buzz and traffic move as you turn. The mix depends on the zone (`mixFor`) and fades over about 2 seconds. Every layer is capped low, so nothing is startling.
+- Settings → Sound: on/off (`audioEnabled`, on by default, as the old hum was) and volume (`audioVolume`, 50 %). Sound starts on the first click into the world (browser autoplay rule).
+- This replaces the earlier fixed hum/wind, which had no off switch.
+- Tests: `test/audio.test.mjs` (silence when muted, each zone's character, low caps). A smoke run built the full audio graph with no errors. The sound itself was not listened to.
+
+## v0.9.0 — project workspace (spec §14, §22)
+
+- **How to open it:** press E at a building and choose "Open workspace", or click "Open" in the Projects tab. It appears as the console's Workspace tab.
+- **What it shows** (`src/kernel/workspace.js`, read-only, nothing invented):
+  - overview
+  - controls: inspect, give Claude a goal, new goal, open folder in Explorer, remove from LIMINAL
+  - active agents
+  - goals and their steps (the milestones)
+  - build and test status: the last `tests.run` result, now written to the audit log as "passed/failed · command · exit code"
+  - recent git changes: branch, uncommitted files, last 8 commits
+  - tasks
+  - files and docs: README, CHANGELOG and LICENSE, plus `docs/*.md` with their first lines
+  - execution history: the tool calls of this project's tasks
+- **Tests:** `test/workspace.test.js` uses a real git repo, an approved failing test run, docs and a goal. The smoke screenshot of this repository's own workspace showed no errors.
+- **Not built:** a separate walkable interior per project (§22 rooms). The workspace is a console panel.
+
+## v0.8.0 — background runtime and notifications (spec §26, §31)
+
+- **Tray icon.** It shows a live status line (running, queued, awaiting approval). Its menu has Open, "Keep running when the window is closed", Notifications and Quit. Quitting while tasks run asks first; those tasks are marked interrupted, as before.
+- **Closing the window closes only the 3D view.** The kernel and any running tasks keep going in the tray. This is the `runInBackground` setting, on by default; turn it off and closing the window quits.
+- **One copy at a time.** Opening the app again brings up the running copy.
+- **Start with Windows** (`startWithWindows`, off by default): the installed app registers itself with `--hidden` and starts in the tray. Agents never start on their own.
+- **Windows notifications** (`src/main/notify.js`): an approval is needed, a Claude task finished or failed, a goal is done or blocked, a connection test failed. Goal steps don't notify one by one. They can be switched off and silenced during quiet hours (`quietHours`, e.g. `22-7`).
+- **Verified:** `test/notify.test.js` covers quiet hours across midnight and which events notify. In a live run, closing the window left the app running with no window, and a second launch exited and reopened the first copy's window.
+- **Not verified:** a notification has not been seen on screen, and start-with-Windows has not been tried with the installed app. Audio (§31) is not built.
+
+## v0.7.0 — goals in the world (spec §14)
+
+- Each storefront on Project Row shows its latest non-cancelled goal as a construction site in front of it (`world.js` `buildSite`). The stage comes from `src/renderer/construction.js` `stageFor`, using only recorded state: draft or planning means survey stakes and a planning board; active goals go from foundation (0 steps done) to frame (under half) to walls with scaffolding (half or more); verifying means an enclosed building under inspection; done means a finished building with a lit window and no fence. A blocked goal keeps the stage it really reached and gets red barriers, a red work light and a "BLOCKED · NEEDS REPLAN" sign. Nothing advances with time.
+- Every agent has its own figure: the Inspector (teal shirt) and Claude (rust shirt). Each stands in the back room when idle and at its project's door when working. Storefront signs now say "AGENT WORKING" instead of "AGENT INSPECTING".
+- Tests: `test/construction.test.mjs` (stage mapping, maintenance state, choice of goal). Smoke screenshots with seeded goals at every stage showed no errors.
+
+## v0.6.0 — goals and plans (spec §7)
+
+| Spec §7 item | Where | Evidence |
+|---|---|---|
+| Goal record: ID, description, outcome, success criteria, priority, optional deadline, project, plan, state, history, evidence | migration 2 (`goals` table; `tasks.goal_id`, `tasks.depends_on`), `src/kernel/goals.js` | test "the schema is at version 2 with goal columns on tasks" |
+| Goals become task graphs: sequential, parallel and dependent steps | `Goals.plan` → Claude writes `{steps:[{title, instruction, dependsOn}]}`, or you type steps (run in order); steps wait as `blocked` until their dependencies are done | test "a goal is planned into a dependency graph…": the two branches start after step 1, the join after both |
+| Replan when blocked | a failed, cancelled or interrupted step blocks the goal and cancels the steps waiting on it; "Replan with Claude" plans again, told what is already done | test "a failing step blocks the goal…" |
+| Never complete on an agent's word | after the last step, a separate verify task checks the criteria with tools; the goal is done only if it answers `met: true` **and** made at least one successful tool call | test "an agent saying met without any tool evidence does not complete the goal" |
+| UI | console Goals tab: create (title, outcome, criteria, priority, project, optional steps), plan/replan, cancel; steps with status and dependencies; latest history; evidence | smoke screenshot |
+
+Not built yet from §7: conditional, recurring and long-running tasks; deadlines are stored but not acted on; assigning specific agents (every step uses the Claude agent).
+
+## v0.5.0 — run the agent on your Claude plan (default)
+
+Settings → "How the Claude agent connects" has two modes:
+
+- **My Claude plan (Pro, Max…) through Claude Code** (default). LIMINAL runs the user's own, unmodified Claude Code (`claude.exe`, found on PATH or in `%USERPROFILE%\.local\bin`), which the user signs in to themselves (`claude` once in a terminal). Anthropic's terms allow this: users may sign in to the unmodified Claude Code binary with their own subscription. They do not allow an app to offer claude.ai login itself or reuse plan credentials, so LIMINAL never reads, stores or passes that login. Each step is one `claude -p --output-format json --tools "" --strict-mcp-config --no-session-persistence --max-turns 1 --system-prompt …` call. Claude Code's own tools and MCP servers are off, and the model answers with one JSON decision (a tool call or an answer) that LIMINAL carries out through the broker. Approvals, autonomy levels, the audit trail, the step limit and the token budget all apply. `ANTHROPIC_API_KEY` is removed from the child's environment so the plan, not a key, is used. Runs count against the plan's usage limits.
+- **Anthropic API key** (milestone 3): billed separately via the Claude Console.
+
+Verified: 36 tests (`test/claudecode.test.js` uses a fake runner), and one real call through Claude Code 2.1.337 on this machine: signed in, answered on claude-opus-5-5, about 2.4k tokens.
+
+## v0.4.0 — more brokered tools and a token budget
+
+| Tool | Category | Notes |
+|---|---|---|
+| `fs.search` | read | literal text search; skips hidden folders, node_modules and symlinks; 100 matches / 2,000 files max |
+| `git.diff` | read | uncommitted changes vs HEAD; runs with `--no-ext-diff --no-textconv` so a repository's config cannot make it run programs |
+| `tests.run` | shell | runs one of four fixed commands (npm test, python -m pytest, cargo test, go test) detected from project files; refused below level 3, always asks at 3–4 |
+
+The Claude agent can use all seven tools. New setting `maxTaskTokens` (default 300,000): a task that passes it is stopped before its next model call; a final answer already received is kept. Tests: `test/tools.test.js` plus a budget test (31 tests in total).
+
+## Milestone 3 — Claude connected (done, v0.3.0)
+
+| Requirement | Where | Evidence |
+|---|---|---|
+| Provider registry (§11) | `src/kernel/providers.js` (Anthropic) | credential source, model, effort and last test shown in Settings and Overview |
+| Key storage outside the database | `main.js` `fileSecrets`: Electron `safeStorage` (Windows DPAPI) → `data/credentials.json` | test "the API key stays out of the database, events and audit"; smoke run: the file holds only ciphertext |
+| Free connection test | `Providers.test()` → `models.retrieve` | smoke run: no credentials and a rejected key both give a readable message |
+| Model-backed agent through the broker | `src/kernel/agent.js` (manual tool loop, strict tool schemas) | tests: tool loop + audit, approval wait/finish, denied/invalid calls, refusal, step limit, missing credentials, cancel |
+| Settings | `model` (claude-opus-5-5), `effort` (medium), `maxAgentSteps` (12) | console Settings |
+| UI | Projects tab "Give the Claude agent a goal"; Tasks tab shows the answer, tokens and evidence | smoke screenshot of Settings |
+
+## Milestone 2 — P0 core (done, v0.2.0)
+
+| P0 requirement | Where | Evidence |
+|---|---|---|
+| Secure desktop shell | `src/main/main.js`, `preload.js` | context isolation, sandbox, CSP, no navigation; renderer can call only the whitelisted `API` methods |
+| Local persistence with migrations (§28) | `src/kernel/db.js` (built-in `node:sqlite`, WAL) | test "migrations apply once and reopen cleanly"; refuses databases from a newer schema |
+| Settings (§26) | `kernel.js` `SETTINGS` | test "settings are validated and persisted"; console Settings tab |
+| Project registry (§13) | `kernel.js` add / remove / import / `resolveInProject` | test "project registry rejects bad paths and keeps tools inside the project" |
+| Tool registry + broker (§12) | `src/kernel/broker.js`: `fs.list`, `fs.read`, `git.status`, `fs.write` | validation, timeouts and per-call audit; tests "broker denies, audits and asks for approval" |
+| Autonomy levels and approvals (§10) | `broker.js` `POLICY` | test "autonomy policy matrix"; console Approvals tab |
+| Audit trail and event log (§6, §30) | `execution_logs`, `events` tables | every tool call and state change is stored; console Audit and Events tabs |
+| Agent and task lifecycle (§7, §8) | `src/kernel/tasks.js` | queue, concurrency limit, cancel, failure isolation, restart recovery (tests) |
+| One verified agent workflow | Inspector: observe → plan → act → verify → learn | tests; live run on `E:\claude\MULTIVERSE` found Python, its README and branch `main` |
+| Backup / restore (§28) | `src/kernel/backup.js` (`VACUUM INTO`) | test "backup and restore round-trip, with a safety backup first" |
+| Windows packaging (§27) | `npm run dist` (electron-builder) | `dist\LIMINAL OS Setup 0.2.0.exe` (118 MB), `dist\LIMINAL OS-0.2.0-portable.exe` (106 MB); packaged exe smoke run: 0 errors |
+| World shows real state (§0, §8) | `world.js` `buildProjectRow`, `placeAgent` | storefront per registered project; sign shows the last task's state; the Inspector figure stands in the back room when idle and at the project's door while working |
+
+### Decisions
+
+- **Plain JavaScript instead of React/TypeScript/Vite (spec §26).** The kernel lives in the main process, where the UI framework makes no difference. The console is ~250 lines of DOM code. Revisit when the UI grows (workflow builder, dashboards).
+- **Claude goes through the broker, not around it.** The agent's four tools map 1:1 to broker tools, so autonomy levels, approvals and the audit trail apply unchanged. Every model call is audited as `model.call` with the model that answered and token counts. The Inspector stays rule-based.
+- **File contents are untrusted.** The agent's system prompt says to treat what it reads as data and to report embedded instructions instead of following them.
+- **Server-side fallbacks are on** (`server-side-fallback-2026-07-01`, `fallbacks: "default"`): an overloaded model may be answered by a fallback; the audit row records which.
+- **Credentials:** a stored key wins; otherwise the SDK's own lookup (`ANTHROPIC_API_KEY`, or an `ant auth login` profile). The key never reaches the renderer, events or logs, and is not in backups.
+- **Agents never start on their own.** Tasks that were running when the app closed are marked `interrupted`, not resumed.
+- **Autonomy policy.** Level 0–1: read only. Level 2 (default): changes ask first. Level 3–4: writes inside a project are allowed; delete, shell and network ask first. No delete, shell or network tools exist yet.
+- **Approval rows keep the project and agent**, so an approved call runs in the same scope it was requested in.
+
+## Commands
+
+- `npm start` — run from source
+- `npm test` — 53 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
+- `npm run dist` — build the installer and portable exe into `dist\`
+- `npm run icon` — redraw `build/icon.png`
+- Smoke run (PowerShell), with throwaway data: `$env:LIMINAL_DATA="$env:TEMP\liminal-smoke"; $env:LIMINAL_SMOKE="$PWD\smoke.png"; npx electron .`
+
+Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `credentials.json`, which is encrypted and not included in backups). Uninstalling keeps it.
+
+## Next (in order)
+
+1. First live Claude run with the user's credentials; then streaming output (the per-task token budget is done).
+2. Goals, part 2: recurring and conditional steps, deadline reminders; walkable project interiors (§22).
+3. Free-form shell commands with approval (fixed test commands, git diff and search are done).
+4. Code signing and update checks; release notes.
+5. World: walkable project interiors, more agents.
+
+## Known gaps and risks
+
+- The installer is unsigned, so Windows SmartScreen will warn on first run.
+- Not a git repository yet.
+- The agent figure is dark in the night scene and hard to see from far away.
+- Level 4 behaves like level 3; long-running limits (§10) are not built.
+- No performance budget measured yet.
+- The Claude agent has only run against a scripted fake model; no billed run has been made.
