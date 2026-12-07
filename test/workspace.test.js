@@ -36,7 +36,12 @@ test('workspace collects files, docs, git, goals, tasks, history and the last te
   await k.broker.decideApproval(approval, true);
   k.goals.create({ title: 'Make tests pass', projectId: p.id });
 
+  const log = k.db.prepare("INSERT INTO execution_logs (at, task_id, tool, category, args, decision, outcome) VALUES (?, ?, ?, 'fs', ?, 'allowed', 'ok')");
+  log.run(Date.now(), t.id, 'fs.read', JSON.stringify({ path: 'README.md', note: 'not shown' }));
+  log.run(Date.now(), t.id, 'fs.write', JSON.stringify({ path: 'src/x.js', content: 'SECRET FILE BODY' }));
   const w = projectWorkspace(k, p.id);
+  assert.deepEqual(w.research.map((r) => [r.tool, r.what]), [['fs.read', 'README.md']], 'only reads, and only the path');
+  assert.ok(!JSON.stringify(w.research).includes('SECRET') && !JSON.stringify(w.research).includes('not shown'));
   assert.equal(w.project.name, 'demo');
   assert.deepEqual(w.files.entries.map((f) => f.name), ['docs', 'src', 'package.json', 'README.md']);
   assert.deepEqual(w.docs.map((d) => [d.path, d.firstLine]), [['README.md', 'Demo app'], ['docs/design.md', 'Design notes']]);

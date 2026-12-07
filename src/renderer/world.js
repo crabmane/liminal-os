@@ -7,6 +7,7 @@ import { initConsole } from './console.js';
 import { stageFor, siteGoal } from './construction.js';
 import { createAmbience } from './audio.js';
 import { screenFor, DESKS, cartonLayout } from './districts.js';
+import { ORIGIN, HALL, ROOMS, EXIT, roomAt, roomContents, atDoor, atExit, doorOf } from './interior.js';
 
 const LOW_RES = 3; // render at 1/3 resolution, scaled up with hard pixels
 const EYE = 1.6;
@@ -415,6 +416,159 @@ for (const [x, z] of PALLETS) box(1.35, 0.15, 1.35, x, 0, z, lam(C.wood));
 box(2.6, 2.2, 0.15, 43.85, 0, -35, lam(0x4a4d52), false); // roll-up door, shut
 wallSign('WAREHOUSE', 'DATABASE BACKUPS', 27.83, 2.55, -34.4, -Math.PI / 2);
 
+// ---------- project interiors (spec §22, interior.js): one building, off the map, furnished per project ----------
+const OX = ORIGIN.x, OZ = ORIGIN.z, IH = 3;
+const iwall = (axis, fixed, a, b, gaps = []) => wall(axis, axis === 'x' ? OZ + fixed : OX + fixed, (axis === 'x' ? OX : OZ) + a, (axis === 'x' ? OX : OZ) + b, IH, 0.2,
+  interiorWall, gaps.map(([s0, e0, sill, head]) => [(axis === 'x' ? OX : OZ) + s0, (axis === 'x' ? OX : OZ) + e0, sill, head]));
+const interiorWall = lam(0xffffff, { map: canvasTex(32, 32, speckle('#8c8878', ['#928e7e', '#848070'], 70), 6, 2) });
+{
+  const lobby = ROOMS[0], north = ROOMS.filter((r) => r.side > 0), south = ROOMS.filter((r) => r.side < 0);
+  const door = (r) => { const c = (r.x0 + r.x1) / 2; return [c - 0.8, c + 0.8, 0, 2.3]; };
+  iwall('z', lobby.x0, lobby.z0, lobby.z1); // exit door is drawn on it; walking into it leaves
+  iwall('x', lobby.z1, lobby.x0, lobby.x1);
+  iwall('x', lobby.z0, lobby.x0, lobby.x1);
+  iwall('x', HALL.z1, HALL.x0, HALL.x1, north.map(door));
+  iwall('x', HALL.z0, HALL.x0, HALL.x1, south.map(door));
+  iwall('z', HALL.x1, HALL.z0, HALL.z1);
+  for (const r of north) { iwall('z', r.x0, r.z0, r.z1); iwall('x', r.z1, r.x0, r.x1); }
+  iwall('z', north.at(-1).x1, north.at(-1).z0, north.at(-1).z1);
+  for (const r of south) { iwall('z', r.x0, r.z0, r.z1); iwall('x', r.z0, r.x0, r.x1); }
+  iwall('z', south.at(-1).x1, south.at(-1).z0, south.at(-1).z1);
+  // the lobby joins the hall between the first rooms' side walls (x = 0), which close its east side
+  plane(30, 14, OX + 8, 0.012, OZ, lam(0xffffff, { map: canvasTex(16, 16, (g) => {
+    g.fillStyle = '#7d7a6e'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#737064'; g.fillRect(0, 0, 8, 8); g.fillRect(8, 8, 8, 8);
+  }, 24, 12) }));
+  lid(30, 14, OX + 8, IH - 0.01, OZ, lam(0xffffff, { map: canvasTex(16, 16, speckle('#b8b3a3', ['#a6a191', '#c2bdad'], 40), 16, 8) }));
+  for (const r of ROOMS) box(0.5, 0.05, 1.6, OX + (r.x0 + r.x1) / 2, IH - 0.07, OZ + (r.z0 + r.z1) / 2, glow(C.fluoro), false);
+  for (const x of [5.5, 11, 16.5]) box(1.6, 0.05, 0.4, OX + x, IH - 0.07, OZ, glow(C.fluoro), false);
+  for (const [x, z] of [[-3, 0], [5.5, 0], [16.5, 0]]) {
+    const l = new THREE.PointLight(0xeef0e6, 8, 11, 1.3);
+    l.position.set(OX + x, IH - 0.4, OZ + z);
+    scene.add(l);
+  }
+  box(0.08, 2.2, 1.2, OX + EXIT.x + 0.12, 0, OZ + EXIT.z, lam(0x3b281a), false); // the way out
+  box(0.02, 0.18, 0.5, OX + EXIT.x + 0.17, 2.35, OZ + EXIT.z, glow(0x6fa860), false); // EXIT light
+  wallSign('EXIT', 'BACK TO PROJECT ROW', OX + EXIT.x + 0.2, 2.6, OZ + EXIT.z, Math.PI / 2, 1.4, 0.26);
+  for (const r of ROOMS.slice(1)) wallSign(r.name, null, OX + (r.x0 + r.x1) / 2, 2.55, OZ + (r.side > 0 ? HALL.z1 - 0.12 : HALL.z0 + 0.12), r.side > 0 ? Math.PI : 0, 1.9, 0.26);
+}
+
+// A notice board: title and lines (with an optional coloured dot each), or an honest empty state.
+function boardTex(title, lines, empty) {
+  // Large type: the world renders at a third of screen resolution, so small text turns to mush.
+  return canvasTex(768, 512, (g, w, h) => {
+    g.fillStyle = '#1b1c1a'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#4a4636'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#e8dcb4'; g.font = 'bold 46px monospace'; g.textBaseline = 'top'; g.fillText(title, 26, 20, w - 52);
+    g.font = '34px monospace';
+    if (!lines.length) { g.fillStyle = '#8a8470'; g.fillText(empty ?? '—', 26, 96, w - 52); return; }
+    lines.slice(0, 9).forEach((l, i) => {
+      const y = 90 + i * 44, item = typeof l === 'string' ? { text: l } : l;
+      if (item.color != null) { g.fillStyle = '#' + item.color.toString(16).padStart(6, '0'); g.fillRect(26, y + 6, 22, 22); }
+      g.fillStyle = '#d8ceac'; g.fillText(item.text, item.color != null ? 62 : 26, y, w - (item.color != null ? 88 : 52));
+    });
+  });
+}
+const interiorGroup = new THREE.Group();
+scene.add(interiorGroup);
+let interiorColliders = [];
+function iBox(w, h, d, lx, y, lz, mat, solid = false) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(OX + lx, y + h / 2, OZ + lz);
+  interiorGroup.add(m);
+  if (solid) interiorColliders.push({ minX: OX + lx - w / 2, maxX: OX + lx + w / 2, minZ: OZ + lz - d / 2, maxZ: OZ + lz + d / 2 });
+  return m;
+}
+function iBoard(r, title, lines, empty, at = null) {
+  const back = r.side > 0 ? r.z1 - 0.12 : r.side < 0 ? r.z0 + 0.12 : r.z1 - 0.12;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.85, 1.9), new THREE.MeshBasicMaterial({ map: boardTex(title, lines, empty), fog: true }));
+  m.position.set(OX + (at ?? (r.x0 + r.x1) / 2), 1.65, OZ + back);
+  m.rotation.y = r.side < 0 ? 0 : Math.PI; // faces back toward the hall (lobby: faces south)
+  interiorGroup.add(m);
+}
+function iProp(name, lx, lz, ry) { const o = prop(name, OX + lx, 0, OZ + lz, ry); if (o) interiorGroup.add(o); return o; }
+let interiorProject = null;
+function buildInterior(w) {
+  clearGroup(interiorGroup);
+  interiorColliders = [];
+  interiorProject = w.project;
+  const c = roomContents(w), R = Object.fromEntries(ROOMS.map((r) => [r.key, r]));
+  const mid = (r) => [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
+
+  iBoard(R.lobby, c.lobby.title, c.lobby.lines);
+  iBox(2.4, 1.0, 0.7, -3, 0, -1.6, lam(C.beige), true); // reception desk
+
+  const [dx, dz] = mid(R.dev);
+  iBoard(R.dev, 'TASKS', c.dev.tasks, c.dev.empty);
+  if (!c.dev.agents.length) { // an empty desk: nobody is working here now
+    if (!iProp('desk', dx, dz - 0.6, Math.PI)) iBox(1.4, 0.76, 0.7, dx, 0, dz - 0.6, lam(0x6b5a45));
+    interiorColliders.push({ minX: OX + dx - 0.7, maxX: OX + dx + 0.7, minZ: OZ + dz - 0.95, maxZ: OZ + dz - 0.25 });
+  }
+  c.dev.agents.slice(0, 2).forEach((a, i) => {
+    const x = dx + (i ? 1.3 : -1.3), z = dz - 0.6;
+    if (!iProp('desk', x, z, Math.PI)) iBox(1.4, 0.06, 0.7, x, 0.72, z, lam(0x6b5a45));
+    iProp('monitor', x, z + 0.18, Math.PI);
+    iBox(0.54, 0.34, 0.01, x, 1.07, z + 0.18 - 0.036, glow(0x5fb3a6));
+    interiorColliders.push({ minX: OX + x - 0.7, maxX: OX + x + 0.7, minZ: OZ + z - 0.35, maxZ: OZ + z + 0.35 });
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.24), new THREE.MeshBasicMaterial({ map: signTex(`${a.name.toUpperCase()} · WORKING`, null, '#14161a', '#8fd1c4', 384, 64), fog: true }));
+    tag.position.set(OX + x, 1.7, OZ + z + 0.2); tag.rotation.y = Math.PI; interiorGroup.add(tag);
+  });
+
+  const [ax, az] = mid(R.arch);
+  iBoard(R.arch, 'PROJECT FOLDER', c.arch.entries.slice(0, 11).map((e) => (e.type === 'dir' ? `${e.name}/` : e.name)).concat(c.arch.more ? [`+ ${c.arch.more} more`] : []), c.arch.empty);
+  for (const side of [-1, 1]) iBox(0.5, 1.8, 3.4, ax + side * 2.2, 0, az, lam(0x9a968c), true); // shelving
+  c.arch.entries.forEach((e, i) => {
+    const side = i % 2 ? 1 : -1, k = Math.floor(i / 2), level = k % 4, slot = Math.floor(k / 4);
+    const big = e.type === 'dir', s = big ? 0.36 : 0.24;
+    iBox(s, s, s, ax + side * 2.2, 0.15 + level * 0.42, az - 1.4 + slot * 0.5, lam(big ? '#a8823c' : PRODUCT_COLORS[(e.name.length * 7) % PRODUCT_COLORS.length]));
+  });
+
+  const [rx, rz] = mid(R.research);
+  iBoard(R.research, 'READ AND SEARCHED', c.research.lines, c.research.empty);
+  iBox(1.6, 0.74, 0.9, rx, 0, rz - 0.5, lam(C.wood), true);
+  iBox(0.06, 0.4, 0.06, rx + 0.5, 0.74, rz - 0.5, lam(0x111111));
+  iBox(0.3, 0.12, 0.3, rx + 0.5, 1.12, rz - 0.5, lam(0x3f5a3a));
+
+  const [lx, lz] = mid(R.lab);
+  iBoard(R.lab, 'LAST TEST RUN', [c.lab.line], null, lx - 0.9);
+  iBox(0.7, 0.7, 0.15, lx + 1.6, 1.3, R.lab.z1 - 0.2, lam(0x2a2b2e)); // signal housing
+  iBox(0.5, 0.5, 0.05, lx + 1.6, 1.4, R.lab.z1 - 0.3, glow(c.lab.color));
+  iBox(3.4, 0.9, 0.8, lx, 0, lz - 0.9, lam(0xb8b4a8), true); // bench
+
+  const [mx, mz] = mid(R.meeting);
+  iBoard(R.meeting, 'GOALS', c.meeting.goals, c.meeting.empty);
+  iBox(2.2, 0.74, 1.1, mx, 0, mz + 0.4, lam(C.woodDark), true);
+
+  const [ox, oz] = mid(R.docs);
+  iBoard(R.docs, 'DOCUMENTATION', c.docs.lines, c.docs.empty);
+  iBox(0.6, 1.3, 0.6, ox + 2.2, 0, oz + 1.2, lam(0x4d5157), true); // filing cabinet
+
+  const rel = c.release;
+  iBoard(R.release, 'RELEASE', rel.isRepo ? [`branch ${rel.branch}`, `${rel.changed} uncommitted change${rel.changed === 1 ? '' : 's'}`, ...rel.commits] : [], rel.empty);
+  const [sx, sz] = mid(R.release);
+  iBox(1.2, 0.9, 0.8, sx - 1.6, 0, sz + 0.8, lam(0x4a4d52), true); // shipping crate
+}
+
+let interiorBusy = false, interiorAgain = false, inside = null;
+async function refreshInterior() {
+  if (!inside || !api) return;
+  if (interiorBusy) { interiorAgain = true; return; }
+  interiorBusy = true;
+  try { const w = await api.call('projectWorkspace', inside.projectId); if (inside) buildInterior(w); } catch (e) { linkEl.textContent = `Project data error: ${e.message}`; }
+  interiorBusy = false;
+  if (interiorAgain) { interiorAgain = false; setTimeout(refreshInterior, 1500); } // reading git on every event would be wasteful
+}
+function enterProject(front) {
+  inside = { front, projectId: front.project.id };
+  player.x = OX + EXIT.x + 1.2; player.z = OZ + EXIT.z; player.yaw = -Math.PI / 2; // facing into the building
+  refreshInterior();
+}
+function leaveProject() {
+  const d = doorOf(inside.front);
+  inside = null; interiorProject = null;
+  clearGroup(interiorGroup); interiorColliders = [];
+  player.x = d.x; player.z = d.z - 1.3; player.yaw = 0; // on the pavement, back to the door
+}
+
 // Data-driven pieces of the districts, rebuilt like the project row.
 const districtGroup = new THREE.Group();
 scene.add(districtGroup);
@@ -654,6 +808,7 @@ async function refreshWorld() {
       buildProjectRow(projects, goals);
       placeAgents(agents, tasks);
       buildDistricts(agents, tasks, backups);
+      refreshInterior();
       linkEl.textContent = `Kernel: ${s.projects} projects · ${s.tasksRunning} running · ${s.tasksQueued} queued · ${s.approvalsPending} awaiting approval · autonomy ${s.autonomyLevel}. Tab: console`;
       if (!panel.classList.contains('hidden') && panelProject) {
         const p = projects.find((x) => x.id === panelProject.id);
@@ -709,6 +864,7 @@ function showPanel(p) {
   actions.replaceChildren(
     btn('Inspect', run(false), busy || p.missing),
     btn('Inspect + save report', run(true), busy || p.missing),
+    btn('Go inside', () => { const s = storefronts.find((f) => f.project.id === p.id); closePanel(); if (s) enterProject(s); enter(); }, p.missing),
     btn('Open workspace', () => { closePanel(); con.openProject(p.id); }),
     btn('Open console', () => { closePanel(); con.open('Tasks'); }),
   );
@@ -728,6 +884,10 @@ const player = { x: 0, z: 6, yaw: 0, pitch: 0 };
 // ?view=x,z,yawDegrees places the camera, for screenshots and checks.
 const view = new URLSearchParams(location.search).get('view');
 if (view) [player.x, player.z, player.yaw] = view.split(',').map(Number).map((v, i) => (i === 2 ? (v * Math.PI) / 180 : v));
+if (view) window.__liminalDebug = { // smoke runs only (?view=…): step inside a project and look around
+  enter: (i = 0) => storefronts[i] && enterProject(storefronts[i]),
+  place: (lx, lz, yawDeg) => { player.x = OX + lx; player.z = OZ + lz; player.yaw = (yawDeg * Math.PI) / 180; },
+};
 const keys = new Set();
 const locked = () => document.pointerLockElement === canvas;
 const overlayOpen = () => !panel.classList.contains('hidden') || !!con?.isOpen();
@@ -784,7 +944,9 @@ function frame() {
       bob += dt * speed * 3.2;
       if (before > 0 && Math.sin(bob) <= 0) ambience.footstep(); // one step per bob cycle
     }
-    resolveCircle(player, RADIUS, colliders.concat(rowColliders, districtColliders));
+    resolveCircle(player, RADIUS, colliders.concat(rowColliders, districtColliders, interiorColliders));
+    if (!inside) { const s = storefronts.find((f) => !f.project.missing && atDoor(player, f)); if (s) enterProject(s); }
+    else if (atExit(player.x - OX, player.z - OZ)) leaveProject();
   }
   camera.position.set(player.x, EYE + Math.sin(bob) * 0.03, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
@@ -796,13 +958,13 @@ function frame() {
   storeLights[0].intensity = off ? 2 : 14;
   fixtures[0].material.color.set(off ? 0x5a5c56 : C.fluoro);
 
-  const zone = zoneAt(player.x, player.z);
-  zoneEl.textContent = zone;
+  const zone = inside ? 'PROJECT INTERIOR' : zoneAt(player.x, player.z);
+  zoneEl.textContent = inside ? `${(interiorProject?.name ?? inside.front.project.name).toUpperCase()} — ${roomAt(player.x - OX, player.z - OZ)?.name ?? 'BUILDING'}` : zone;
   ambience.update(player.x, EYE, player.z, player.yaw, zone);
 
   nearby = nearestStorefront();
   promptEl.classList.toggle('hidden', !nearby || overlayOpen());
-  if (nearby) promptEl.textContent = `E — inspect ${nearby.project.name}`;
+  if (nearby) promptEl.textContent = nearby.project.missing ? `E — inspect ${nearby.project.name}` : `E — inspect ${nearby.project.name} · walk into the door to go inside`;
 
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

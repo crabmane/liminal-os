@@ -11,6 +11,7 @@ const MIX = {
   'SERVICE CORRIDOR': { hum: 0.2, vent: 0.5, lamp: 0, traffic: 0.02, rain: 0.04 },
   OFFICE: { hum: 0.35, vent: 0.25, lamp: 0, traffic: 0.02, rain: 0.06 },
   WAREHOUSE: { hum: 0.12, vent: 0.2, lamp: 0, traffic: 0.06, rain: 0.3 }, // rain on the metal roof
+  'PROJECT INTERIOR': { hum: 0.3, vent: 0.3, lamp: 0, traffic: 0, rain: 0.03 },
 };
 export const LAYERS = ['hum', 'vent', 'lamp', 'traffic', 'rain'];
 const BASE = 0.12; // loudest a layer can get at 100 % volume

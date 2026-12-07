@@ -3,6 +3,24 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.14.0 — project interiors (spec §22)
+
+- Walk into a storefront's door on Project Row (or use "Go inside" in its E panel) to enter that project's building. Walk into the lobby's EXIT door to come back out on the pavement. A project whose folder is missing can't be entered.
+- The building has the eight rooms of §22 along one hallway: lobby, development floor, architecture room, research room, testing laboratory, meeting area, documentation office and release room. The HUD names the project and the room you're in.
+- Every room shows the project's real records (`src/renderer/interior.js`, from the kernel's `projectWorkspace`), with an honest empty state when there's nothing:
+  - **Lobby:** name, path, active or quiet, when it was last inspected
+  - **Development floor:** recent tasks with coloured status; a desk per agent working on this project now, otherwise one empty desk
+  - **Architecture room:** the top-level files and folders, listed on the board and stocked on the shelves (folders as larger cartons)
+  - **Research room:** what agents read or searched in this project. Only the path or search term leaves the kernel, never file contents, and never writes.
+  - **Testing laboratory:** the last recorded test run, with a green or red signal light, or grey if there's no run (a timeout counts as a failure)
+  - **Meeting area:** the goal board with statuses
+  - **Documentation office:** the README and docs, each with its first line
+  - **Release room:** branch, uncommitted changes, and the recent commits
+- The building sits far off the map where the fog hides the outside. It is one shared shell, furnished for whichever project you entered. The furnishing rebuilds when kernel data changes; that reads git, so it runs at most about every 1.5 seconds.
+- Notice boards use large type, because the world renders at a third of screen resolution.
+- Smoke runs can step inside with `window.__liminalDebug`, which exists only when the app is started with the `?view=` parameter (`LIMINAL_VIEW`).
+- Tests: `test/interior.test.mjs` covers the eight rooms, no overlaps, every room reachable from the hall, empty states, real records in each room, a timeout not counting as a pass, and the entry and exit triggers (including no bounce back in). The workspace test checks that the research data carries only read paths and never file contents. 69 tests.
+
 ## v0.13.0 — goals, part 2: recurring, conditional, deadlines (spec §7, §394, §2972, §3741)
 
 - **Recurring goals:** repeat daily or weekly at a local time, or every N hours (`src/kernel/schedule.js`). Run times are stored in UTC with the IANA zone, so 09:00 stays 09:00 across daylight-saving changes. A time in the spring-forward gap runs at the first real instant after it. Only real system time is used.
@@ -158,7 +176,7 @@ The Claude agent can use all seven tools. New setting `maxTaskTokens` (default 3
 ## Commands
 
 - `npm start` — run from source
-- `npm test` — 65 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
+- `npm test` — 69 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
 - `npm run dist` — build the installer and portable exe into `dist\`
 - `npm run icon` — redraw `build/icon.png`
 - Smoke run (PowerShell), with throwaway data: `$env:LIMINAL_DATA="$env:TEMP\liminal-smoke"; $env:LIMINAL_SMOKE="$PWD\smoke.png"; npx electron .`
@@ -168,7 +186,7 @@ Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `creden
 ## Next (in order)
 
 1. First live Claude run with the user's credentials; then streaming output (the per-task token budget is done).
-2. Walkable project interiors (§22); a calendar/agenda view of goal deadlines and schedules (§2985).
+2. A calendar/agenda view of goal deadlines and schedules (§2985); agents visibly working inside project buildings.
 3. Free-form shell commands with approval (fixed test commands, git diff and search are done).
 4. Code signing and update checks; release notes.
 5. World: walkable project interiors, more agents.

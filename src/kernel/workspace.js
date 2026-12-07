@@ -71,6 +71,14 @@ function projectWorkspace(k, projectId) {
     JOIN tasks t ON t.id = l.task_id WHERE t.project_id = ? ORDER BY l.id DESC LIMIT 40`).all(projectId);
   const lastTest = k.db.prepare(`SELECT l.at, l.outcome, l.detail FROM execution_logs l JOIN tasks t ON t.id = l.task_id
     WHERE t.project_id = ? AND l.tool = 'tests.run' AND l.outcome IS NOT NULL ORDER BY l.id DESC LIMIT 1`).get(projectId) ?? null;
+  // What agents read or searched here (§22 research room). Only the path or search term leaves the
+  // kernel, never file contents or other arguments.
+  const research = k.db.prepare(`SELECT l.at, l.tool, l.args, l.outcome FROM execution_logs l JOIN tasks t ON t.id = l.task_id
+    WHERE t.project_id = ? AND l.tool IN ('fs.read', 'fs.search', 'fs.list') ORDER BY l.id DESC LIMIT 12`).all(projectId).map((r) => {
+    let a = {};
+    try { a = JSON.parse(r.args) ?? {}; } catch { /* unreadable args */ }
+    return { at: r.at, tool: r.tool, outcome: r.outcome, what: String(a.path ?? a.pattern ?? a.query ?? '.').slice(0, 80) };
+  });
   const goals = k.goals.list().filter((g) => g.project_id === projectId);
   const live = !project.missing;
   return {
@@ -79,6 +87,7 @@ function projectWorkspace(k, projectId) {
     tasks,
     agents,
     history,
+    research,
     tests: { lastRun: lastTest },
     files: live ? files(project.path) : { entries: [], total: 0 },
     docs: live ? docs(project.path) : [],
