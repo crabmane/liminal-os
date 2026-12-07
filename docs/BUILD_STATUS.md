@@ -3,6 +3,20 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.15.0 — calendar (spec §83)
+
+- A Calendar tab in the console with a month grid and an agenda list, Monday-first, in local time. Previous, next and Today move by month.
+- It shows only real, time-stamped records, each labelled with its category:
+  - **Project milestones:** goal deadlines (due, met or missed) and the moment a goal's success criteria were verified
+  - **Workflows:** upcoming runs of repeating goals, expanded from their schedule (at most 100 per goal per view, with a note when more are hidden)
+  - **Agent runs:** tasks that started in the range, with their status and end time
+  - **App maintenance:** backups
+- Categories with no source in this app (personal and public calendars, weather alerts) are left out rather than faked, and the page says so.
+- Each category can be switched off. Every item carries a privacy label (`local`: it never leaves this computer), shown on hover with its status and project.
+- Conflicts are reported, never resolved: two different goals scheduled within 30 minutes of each other on the same project, and a scheduled run after its goal's deadline. A clash that repeats with the schedule is one entry with a count. Nothing is rescheduled.
+- Kernel: `src/kernel/calendar.js` (`calendarEvents(k, {from, to})`, at most 400 days); console layout helpers in `src/renderer/calendar.js`.
+- Tests: `test/calendar.test.js` (empty install, categories, expansion from the schedule, runs before the window skipped, cancelled goals, the 100-run cap, conflicts grouped, and the calendar leaving every schedule untouched) and `test/calendar-view.test.mjs` (month grid, DST, grouping and filters). 75 tests.
+
 ## v0.14.0 — project interiors (spec §22)
 
 - Walk into a storefront's door on Project Row (or use "Go inside" in its E panel) to enter that project's building. Walk into the lobby's EXIT door to come back out on the pavement. A project whose folder is missing can't be entered.
@@ -176,7 +190,7 @@ The Claude agent can use all seven tools. New setting `maxTaskTokens` (default 3
 ## Commands
 
 - `npm start` — run from source
-- `npm test` — 69 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
+- `npm test` — 75 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
 - `npm run dist` — build the installer and portable exe into `dist\`
 - `npm run icon` — redraw `build/icon.png`
 - Smoke run (PowerShell), with throwaway data: `$env:LIMINAL_DATA="$env:TEMP\liminal-smoke"; $env:LIMINAL_SMOKE="$PWD\smoke.png"; npx electron .`
@@ -186,7 +200,7 @@ Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `creden
 ## Next (in order)
 
 1. First live Claude run with the user's credentials; then streaming output (the per-task token budget is done).
-2. A calendar/agenda view of goal deadlines and schedules (§2985); agents visibly working inside project buildings.
+2. Agents visibly working inside project buildings; day/week calendar views and connecting a personal calendar (§83).
 3. Free-form shell commands with approval (fixed test commands, git diff and search are done).
 4. Code signing and update checks; release notes.
 5. World: walkable project interiors, more agents.

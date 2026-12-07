@@ -41,6 +41,7 @@ const API = {
   projectWorkspace: (id) => require('../kernel/workspace').projectWorkspace(kernel, int(id)),
   openProjectFolder: async (id) => { const err = await shell.openPath(kernel.getProject(int(id)).path); if (err) throw new Error(err); return true; },
   listGoals: () => kernel.goals.list(),
+  calendar: (from, to) => require('../kernel/calendar').calendarEvents(kernel, { from: int(from), to: int(to) }),
   createGoal: (g) => kernel.goals.create({
     title: String(g?.title ?? ''), outcome: String(g?.outcome ?? ''), criteria: String(g?.criteria ?? ''),
     priority: int(g?.priority ?? 3), deadline: g?.deadline ? int(g.deadline) : null, schedule: g?.schedule ?? null, projectId: int(g?.projectId),

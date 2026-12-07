@@ -1,5 +1,7 @@
 // The OS console: a plain-DOM overlay over the world, opened with Tab.
 // Everything shown here comes from kernel calls; nothing is sample data.
+import { monthGrid, dayKey, byDay } from './calendar.js';
+
 const api = window.liminal;
 
 const LEVELS = [
@@ -9,7 +11,7 @@ const LEVELS = [
   'Controlled — read and write inside projects; other actions ask you first',
   'Continuous — as Controlled (long-running limits not built yet)',
 ];
-const TABS = ['Overview', 'Workspace', 'Goals', 'Projects', 'Tasks', 'Approvals', 'Audit', 'Events', 'Settings', 'Backups'];
+const TABS = ['Overview', 'Workspace', 'Goals', 'Calendar', 'Projects', 'Tasks', 'Approvals', 'Audit', 'Events', 'Settings', 'Backups'];
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const CRED = { stored: 'API key stored (encrypted by Windows)', environment: 'ANTHROPIC_API_KEY environment variable', 'sdk-default': 'none stored — will try an "ant auth login" profile' };
 const FINAL = new Set(['done', 'failed', 'cancelled', 'interrupted', 'skipped']);
@@ -37,6 +39,7 @@ export function initConsole({ onOpen, onClose }) {
 
   let tab = 'Overview';
   let workspaceId = null; // project shown in the Workspace view
+  const cal = { view: 'Month', month: new Date(new Date().getFullYear(), new Date().getMonth(), 1), hidden: new Set() };
   for (const t of TABS) {
     nav.append(h('button', { role: 'tab', 'data-tab': t, onclick: () => { tab = t; render(); } }, t));
   }
@@ -283,6 +286,49 @@ export function initConsole({ onOpen, onClose }) {
         h('p', { class: 'note' }, 'Agents never start on their own when the app opens. Tasks interrupted by closing the app are marked "interrupted", not resumed.'),
         ...background(s),
         ...claude,
+      ];
+    },
+    async Calendar() {
+      const y = cal.month.getFullYear(), m = cal.month.getMonth();
+      const grid = monthGrid(y, m);
+      const c = await api.call('calendar', grid.from, grid.to);
+      const days = byDay(c.events, cal.hidden);
+      const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const item = (e) => h('li', { class: `cal-item c-${e.kind}`, title: `${c.categories[e.kind]} · ${e.status}${e.projectName ? ' · ' + e.projectName : ''} · ${e.privacy}` },
+        h('span', { class: 'cal-cat' }, c.categories[e.kind]), ' ', time(e.at), ' ', e.title, e.status === 'missed' ? h('span', { class: 'overdue' }, ' (missed)') : '');
+      const go = (dm) => () => { cal.month = dm == null ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : new Date(y, m + dm, 1); render(); };
+      const todayKey = dayKey(Date.now());
+      const body = cal.view === 'Month'
+        ? h('div', { class: 'cal-grid', role: 'grid' },
+          ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => h('div', { class: 'cal-head', role: 'columnheader' }, d)),
+          grid.days.map((d) => {
+            const list = days.get(dayKey(d.getTime())) ?? [];
+            return h('div', { class: `cal-day${d.getMonth() !== m ? ' out' : ''}${dayKey(d.getTime()) === todayKey ? ' today' : ''}`, role: 'gridcell' },
+              h('div', { class: 'cal-date' }, d.getDate()),
+              h('ul', {}, list.slice(0, 4).map(item)), list.length > 4 ? h('div', { class: 'note' }, `+${list.length - 4} more`) : '');
+          }))
+        : (() => {
+          const inMonth = grid.days.filter((d) => d.getMonth() === m && days.has(dayKey(d.getTime())));
+          return inMonth.length ? h('dl', { class: 'cal-agenda' }, inMonth.flatMap((d) => [
+            h('dt', { class: dayKey(d.getTime()) === todayKey ? 'today' : '' }, d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })),
+            h('dd', {}, h('ul', {}, days.get(dayKey(d.getTime())).map(item)))]))
+            : h('p', { class: 'note' }, 'Nothing this month.');
+        })();
+      return [
+        h('div', { class: 'row' },
+          h('button', { onclick: go(-1), 'aria-label': 'Previous month' }, '‹'),
+          h('strong', { class: 'cal-title' }, cal.month.toLocaleDateString([], { month: 'long', year: 'numeric' })),
+          h('button', { onclick: go(1), 'aria-label': 'Next month' }, '›'),
+          h('button', { class: 'quiet', onclick: go(null) }, 'Today'),
+          ['Month', 'Agenda'].map((v) => h('button', { class: cal.view === v ? '' : 'quiet', 'aria-pressed': String(cal.view === v), onclick: () => { cal.view = v; render(); } }, v))),
+        h('div', { class: 'row' }, Object.entries(c.categories).map(([k, label]) => h('label', { class: `check c-${k}` },
+          h('input', { type: 'checkbox', checked: !cal.hidden.has(k), onchange: (e) => { if (e.target.checked) cal.hidden.delete(k); else cal.hidden.add(k); render(); } }), ' ', label))),
+        c.conflicts.length ? h('div', { class: 'approval' }, h('strong', {}, `${c.conflicts.length} conflict${c.conflicts.length > 1 ? 's' : ''}`),
+          h('span', { class: 'note' }, ' — shown for you to decide; nothing is moved automatically.'),
+          h('ul', {}, c.conflicts.map((x) => h('li', {}, `${x.text}: ${x.count > 1 ? `${x.count} times this month, first ` : ''}${new Date(x.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`)))) : '',
+        c.truncated.map((t) => h('p', { class: 'note' }, `"${t.title}" repeats more often than shown; only its first ${t.shown} runs this month are listed.`)),
+        body,
+        h('p', { class: 'note' }, 'Shows goal deadlines, upcoming scheduled runs, agent runs and backups, all stored on this computer. Times are local. Personal and public calendars and weather alerts are not connected.'),
       ];
     },
     async Backups() {
