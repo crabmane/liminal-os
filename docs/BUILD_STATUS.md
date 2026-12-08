@@ -3,6 +3,16 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.22.0 — more modelled props (Blender)
+
+- `scripts/blender/props.py` now also models the streetlight, the shrubs, the store's shelf bays, the checkout counter, the back-room cabinet and the warehouse pallets. They ship in the same `models/props.glb` (11 props, about 1,000 faces in all).
+- world.js keeps every box-built version as a stand-in and swaps in the modelled prop once the file loads, at the same place and size; colliders are unchanged. If the file fails to load, the boxes stay.
+- Shelves are four 3 m bays per run, with price-rail lips and a header; the products still sit on the same levels. Shrubs keep their sizes, each turned differently. Pallets keep their footprint, so the backup cartons still stand on them.
+- The streetlight lens and the till screen stay glowing boxes in code, since the props are drawn with plain matte materials.
+- Fixed: the monitor inside a project building stood under the desk; it now stands on it.
+- Not modelled yet: walls, floors and terrain (still built in code on purpose), the back-room table with its plaid cloth, storefront blocks and awnings, interior tables and benches, construction-site pieces.
+- Tests: `test/props.test.js` checks the GLB holds all 11 props at the origin, each standing on the floor. 97 tests.
+
 ## v0.21.0 — agent swarms
 
 - A new **Swarms** tab: pick a project, describe the work, tick at least two roles and start. Each role is its own Claude agent with its own brief:

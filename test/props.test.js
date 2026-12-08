@@ -12,7 +12,7 @@ test('props.glb holds every prop world.js asks for, standing on the floor', () =
   const gltf = JSON.parse(buf.toString('utf8', 20, 20 + len));
   const roots = gltf.scenes[gltf.scene ?? 0].nodes.map((i) => gltf.nodes[i]);
   const names = roots.map((n) => n.name).sort();
-  assert.deepEqual(names, ['car', 'chair', 'desk', 'dumpster', 'monitor']);
+  assert.deepEqual(names, ['cabinet', 'car', 'chair', 'checkout', 'desk', 'dumpster', 'monitor', 'pallet', 'shelf', 'shrub', 'streetlight']);
   for (const n of roots) assert.ok(!n.translation || n.translation.every((v) => Math.abs(v) < 1e-6), `${n.name} exported at the origin`);
   for (const n of roots) {
     const prims = gltf.meshes[n.mesh].primitives;

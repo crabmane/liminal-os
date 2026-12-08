@@ -152,11 +152,14 @@ for (let x = -110; x < 110; x += 4) plane(1.8, 0.12, x, 0.012, 8, glow(0x5c5233)
 box(240, 0.15, 0.3, 0, 0, 4.4, lam(C.concrete), false); // curbs
 box(240, 0.15, 0.3, 0, 0, 11.6, lam(C.concrete), false);
 
-// Streetlight with a warm pool of light on the forecourt.
+// Static furniture built from boxes until props.glb loads; then each entry's prop replaces its stand-ins.
+// [prop name, stand-in meshes, x, y, z, turn about y, scale (number or [x, y, z])]
+const swaps = [];
+
+// Streetlight with a warm pool of light on the forecourt; the lit lens stays a glowing box.
 const pole = lam(0x2e3033);
-box(0.18, 6, 0.18, 9.5, 0, -5, pole);
-box(2.2, 0.12, 0.14, 8.5, 5.9, -5, pole, false);
-box(0.7, 0.18, 0.35, 7.5, 5.75, -5, glow(0xffd39a), false);
+swaps.push(['streetlight', [box(0.18, 6, 0.18, 9.5, 0, -5, pole), box(2.2, 0.12, 0.14, 8.5, 5.9, -5, pole, false)], 9.5, 0, -5, 0, 1]);
+box(0.62, 0.08, 0.3, 7.5, 5.83, -5, glow(0xffd39a), false);
 const street = new THREE.SpotLight(C.amber, 140, 22, 0.8, 0.7, 1.5);
 street.position.set(7.5, 5.7, -5);
 street.target.position.set(6.5, 0, -4.5);
@@ -164,7 +167,7 @@ scene.add(street, street.target);
 
 // A parked car: simple boxes, no brand.
 const carMat = lam(0x4a5560);
-const stand_ins = { car: [], dumpster: [] }; // box versions, hidden once props.glb loads
+const stand_ins = { car: [], dumpster: [] };
 stand_ins.car.push(box(1.9, 0.7, 4.3, -6, 0.3, -4, carMat));
 stand_ins.car.push(box(1.7, 0.55, 2.3, -6, 1.0, -4.3, lam(0x151a1e), false));
 for (const [dx, dz] of [[-0.95, -1.4], [0.95, -1.4], [-0.95, 1.4], [0.95, 1.4]]) {
@@ -182,9 +185,11 @@ for (const [x, z, s] of [[-11.5, -9, 0.9], [-12.8, -12, 1.1], [11.6, -9, 0.8], [
   const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), shrub);
   m.position.set(x, s * 0.7, z);
   scene.add(m);
+  swaps.push(['shrub', [m], x, 0, z, x * 1.7, s * 1.2]);
   colliders.push({ minX: x - s * 0.7, maxX: x + s * 0.7, minZ: z - s * 0.7, maxZ: z + s * 0.7 });
 }
 stand_ins.dumpster.push(box(1.6, 1.3, 2.6, 13, 0, -19, lam(0x2f4034)));
+swaps.push(['car', stand_ins.car, -6, 0, -4, 0, 1], ['dumpster', stand_ins.dumpster, 13, 0, -19, 0, 1]);
 
 // ---------- modelled props (scripts/blender/props.py -> models/props.glb) ----------
 // Until the file loads, or if it fails, the box stand-ins above and in buildDistricts are used.
@@ -206,11 +211,12 @@ new GLTFLoader().load(new URL('./models/props.glb', import.meta.url).href, (gltf
     m.material = mats.get(m.material.uuid);
   });
   for (const o of gltf.scene.children) props[o.name] = o;
-  for (const [name, at] of [['car', [-6, 0, -4]], ['dumpster', [13, 0, -19]]]) {
-    const o = prop(name, ...at);
+  for (const [name, standIns, x, y, z, ry, scale] of swaps) {
+    const o = prop(name, x, y, z, ry);
     if (!o) continue;
+    if (Array.isArray(scale)) o.scale.set(...scale); else o.scale.setScalar(scale);
     scene.add(o);
-    for (const b of stand_ins[name]) b.visible = false;
+    for (const b of standIns) b.visible = false; // colliders stay: the props keep the same footprint
   }
   if (api) refreshWorld(); // rebuild the office with the modelled desks
 }, undefined, (e) => console.warn('props.glb not loaded; using stand-ins', e?.message ?? e));
@@ -257,9 +263,8 @@ const items = [];
 const LEVELS = [0.12, 0.55, 0.98, 1.41];
 for (const sx of [-6.5, -3, 3, 6.5]) {
   const z0 = -27, z1 = -15, len = z1 - z0, zc = (z0 + z1) / 2;
-  box(1.1, 0.12, len, sx, 0, zc, lam(0x55524b));
-  box(0.08, 1.9, len, sx, 0, zc, shelfMat, false);
-  for (const y of LEVELS) box(1.0, 0.04, len, sx, y, zc, shelfMat, false);
+  const run = [box(1.1, 0.12, len, sx, 0, zc, lam(0x55524b)), box(0.08, 1.9, len, sx, 0, zc, shelfMat, false), ...LEVELS.map((y) => box(1.0, 0.04, len, sx, y, zc, shelfMat, false))];
+  for (let b = 0; b < 4; b++) swaps.push(['shelf', b ? [] : run, sx, 0, z0 + 1.5 + b * 3, 0, 1]); // four 3 m bays per run
   for (const side of [-1, 1]) {
     for (const y of LEVELS) {
       let z = z0 + 0.1;
@@ -281,8 +286,7 @@ items.forEach((it, i) => {
 scene.add(products);
 
 // Checkout counter by the windows.
-box(4, 1, 0.9, -6, 0, -12.6, lam(C.beige));
-box(0.5, 0.35, 0.4, -7, 1, -12.6, lam(0x303235), false);
+swaps.push(['checkout', [box(4, 1, 0.9, -6, 0, -12.6, lam(C.beige)), box(0.5, 0.35, 0.4, -7, 1, -12.6, lam(0x303235), false)], -6, 0, -12.6, 0, 1]);
 box(0.3, 0.2, 0.05, -7, 1.3, -12.78, glow(0x3c6b62), false); // register screen, system-teal accent
 
 // ---------- back room: x -5..5, z -38..-30 ----------
@@ -330,7 +334,7 @@ for (const [x, z, c] of [[0.1, -34.2, '#8a3b33'], [0.22, -34.3, '#6c7a86'], [0.5
   scene.add(can);
 }
 // Cabinet against the back wall, with boxes.
-box(2.6, 1.6, 0.5, -2.8, 0, -37.6, lam(C.woodDark));
+swaps.push(['cabinet', [box(2.6, 1.6, 0.5, -2.8, 0, -37.6, lam(C.woodDark))], -2.8, 0, -37.6, 0, 1]);
 for (let i = 0; i < 6; i++) box(0.3, 0.25, 0.3, -3.8 + i * 0.38, 1.6, -37.6, lam(PRODUCT_COLORS[(i * 5) % PRODUCT_COLORS.length]), false);
 // Hanging green-shaded lamp: the only warm light in the room.
 box(0.02, 0.95, 0.02, 0, RH - 0.95, -34, lam(0x111111), false);
@@ -414,7 +418,7 @@ for (const [x, z] of [[32, -35], [40, -35]]) {
   scene.add(l);
 }
 const PALLETS = [[31, -43.5], [34.5, -43.5], [38, -43.5], [41.5, -43.5], [31, -26.5], [34.5, -26.5], [38, -26.5], [41.5, -26.5]];
-for (const [x, z] of PALLETS) box(1.35, 0.15, 1.35, x, 0, z, lam(C.wood));
+for (const [x, z] of PALLETS) swaps.push(['pallet', [box(1.35, 0.15, 1.35, x, 0, z, lam(C.wood))], x, 0, z, 0, [1.125, 1.2, 1.35]]);
 box(2.6, 2.2, 0.15, 43.85, 0, -35, lam(0x4a4d52), false); // roll-up door, shut
 wallSign('WAREHOUSE', 'DATABASE BACKUPS', 27.83, 2.55, -34.4, -Math.PI / 2);
 
@@ -489,7 +493,7 @@ function iBoard(r, title, lines, empty, at = null) {
   m.rotation.y = r.side < 0 ? 0 : Math.PI; // faces back toward the hall (lobby: faces south)
   interiorGroup.add(m);
 }
-function iProp(name, lx, lz, ry) { const o = prop(name, OX + lx, 0, OZ + lz, ry); if (o) interiorGroup.add(o); return o; }
+function iProp(name, lx, lz, ry, y = 0) { const o = prop(name, OX + lx, y, OZ + lz, ry); if (o) interiorGroup.add(o); return o; }
 let interiorProject = null;
 function buildInterior(w) {
   clearGroup(interiorGroup);
@@ -512,7 +516,7 @@ function buildInterior(w) {
   atDesk.slice(0, 2).forEach((a, i) => {
     const x = dx + (i ? 1.3 : -1.3), z = dz - 0.6;
     if (!iProp('desk', x, z, Math.PI)) iBox(1.4, 0.06, 0.7, x, 0.72, z, lam(0x6b5a45));
-    iProp('monitor', x, z + 0.18, Math.PI);
+    iProp('monitor', x, z + 0.18, Math.PI, 0.76); // on the desk top, not under it
     iBox(0.54, 0.34, 0.01, x, 1.07, z + 0.18 - 0.036, glow(0x5fb3a6));
     interiorColliders.push({ minX: OX + x - 0.7, maxX: OX + x + 0.7, minZ: OZ + z - 0.35, maxZ: OZ + z + 0.35 });
   });
