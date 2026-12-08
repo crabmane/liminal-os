@@ -12,7 +12,7 @@ const LEVELS = [
   'Controlled — read and write inside projects; other actions ask you first',
   'Continuous — as Controlled (long-running limits not built yet)',
 ];
-const TABS = ['Overview', 'Claude', 'Workspace', 'Goals', 'Calendar', 'Projects', 'Tasks', 'Approvals', 'Audit', 'Events', 'Settings', 'Backups'];
+const TABS = ['Overview', 'Claude', 'Swarms', 'Workspace', 'Goals', 'Calendar', 'Projects', 'Tasks', 'Approvals', 'Audit', 'Events', 'Settings', 'Backups'];
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const CRED = { stored: 'API key stored (encrypted by Windows)', environment: 'ANTHROPIC_API_KEY environment variable', 'sdk-default': 'none stored — will try an "ant auth login" profile' };
 const FINAL = new Set(['done', 'failed', 'cancelled', 'interrupted', 'skipped']);
@@ -43,6 +43,9 @@ export function initConsole({ onOpen, onClose }) {
   // Claude tab: the chosen project and chat, and one message box kept across re-renders (the console
   // re-renders on every kernel event, which must not wipe or blur what you are typing).
   const talk = { projectId: null, chatId: null };
+  // Swarms tab: the chosen project, the roles ticked, which member answers are unfolded, and its own request box.
+  const hive = { projectId: null, roles: new Set(['researcher', 'implementer', 'reviewer']), open: new Set() };
+  const swarmInput = h('textarea', { id: 'swarm-input', rows: 3, maxlength: 4000, placeholder: 'What should the swarm work on? Ctrl+Enter starts it.' });
   const chatInput = h('textarea', { id: 'chat-input', rows: 3, maxlength: 8000, placeholder: 'Ask Claude about this project, or ask it to change something. Ctrl+Enter sends.' });
   const cal = { view: 'Month', cursor: new Date(), hidden: new Set() };
   for (const t of TABS) {
@@ -117,6 +120,51 @@ export function initConsole({ onOpen, onClose }) {
             h('button', { onclick: send, disabled: busy }, 'Send'),
             busy ? h('button', { class: 'quiet', onclick: act(() => api.call('cancelTask', view.liveTask.id), 'Cancelling…') }, 'Cancel reply') : '',
             h('span', { class: 'note' }, `Runs on ${via}. Autonomy level ${st.autonomyLevel}: ${st.autonomyLevel < 2 ? 'Claude can only read.' : st.autonomyLevel === 2 ? 'every change asks you first (Approvals tab).' : 'Claude may change files in this project; running tests asks you first.'}`))))];
+    },
+    async Swarms() {
+      const [projects, s, st, roles] = await Promise.all([api.call('listProjects'), api.call('getSettings'), api.call('status'), api.call('swarmRoles')]);
+      const live = projects.filter((p) => !p.missing);
+      if (!live.length) return [h('p', { class: 'note' }, 'Add a project first (Projects tab). A swarm works inside one project folder.')];
+      if (!live.some((p) => p.id === hive.projectId)) hive.projectId = live[0].id;
+      const swarms = await api.call('listSwarms', hive.projectId);
+      const start = act(async () => {
+        const request = swarmInput.value.trim();
+        if (!request) return;
+        await api.call('startSwarm', { projectId: hive.projectId, request, roles: [...hive.roles] });
+        swarmInput.value = '';
+      }, 'Swarm started.');
+      swarmInput.onkeydown = (e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); start(); } };
+      const member = (w, m) => {
+        const key = `${w.id}:${m.role}`;
+        const text = m.answer ?? m.error ?? (m.status === 'queued' ? 'Waiting for a free slot…' : m.status === 'running' ? `Working… ${m.doing ?? ''}` : '');
+        return h('details', { class: 'swarm-member', open: hive.open.has(key), ontoggle: (e) => { if (e.target.open) hive.open.add(key); else hive.open.delete(key); } },
+          h('summary', {}, badge(m.status), ` ${m.name}`, m.status === 'running' && m.doing ? h('small', {}, ` · ${m.doing}`) : '',
+            m.pendingApprovals.length ? h('small', {}, ` · waiting for approval ${m.pendingApprovals.map((a) => `#${a}`).join(', ')}`) : ''),
+          h('div', { class: 'swarm-answer' }, text || '—'));
+      };
+      const card = (w) => h('div', { class: 'swarm' },
+        h('div', { class: 'swarm-head' }, badge(w.status), h('strong', {}, w.request.length > 160 ? `${w.request.slice(0, 157)}…` : w.request), h('small', {}, ` #${w.id} · ${when(w.createdAt)}`)),
+        [...w.members, ...(w.coordinator ? [w.coordinator] : [])].map((m) => member(w, m)),
+        w.answer ? h('div', { class: 'chat-claude' }, h('div', { class: 'chat-who' }, 'Combined answer'), w.answer) : '',
+        w.error ? h('div', { class: 'chat-notice' }, w.error) : '',
+        w.status === 'running' || w.status === 'combining'
+          ? h('button', { class: 'quiet', onclick: act(() => api.call('cancelSwarm', w.id), 'Swarm cancelled.') }, 'Cancel swarm') : '');
+      const via = s.provider === 'claude-code' ? 'your Claude plan, through Claude Code' : 'your API key';
+      return [
+        h('div', { class: 'swarm-new' },
+          h('div', { class: 'row' }, h('label', { for: 'swarm-project' }, 'Project '),
+            h('select', { id: 'swarm-project', onchange: (e) => { hive.projectId = Number(e.target.value); render(); } },
+              live.map((p) => h('option', { value: p.id, selected: p.id === hive.projectId }, p.name)))),
+          swarmInput,
+          h('div', { class: 'swarm-roles', role: 'group', 'aria-label': 'Roles' }, roles.map((r) => h('label', { title: r.brief },
+            h('input', { type: 'checkbox', checked: hive.roles.has(r.key), onchange: (e) => { if (e.target.checked) hive.roles.add(r.key); else hive.roles.delete(r.key); } }),
+            ` ${r.name}`))),
+          h('div', { class: 'row' },
+            h('button', { onclick: start }, 'Start swarm'),
+            h('span', { class: 'note' }, `Each role is its own Claude agent and task, on ${via}; ${s.maxConcurrentTasks} run at a time (Settings), and a coordinator combines their answers. A swarm of three uses about four replies' worth of your plan. Autonomy level ${st.autonomyLevel}: ${st.autonomyLevel < 2 ? 'agents can only read.' : st.autonomyLevel === 2 ? 'every change asks you first.' : 'agents may change files; running tests asks you first.'}`))),
+        h('h3', {}, 'Swarms in this project'),
+        ...(swarms.length ? swarms.map(card) : [h('p', { class: 'note' }, 'None yet. Tick at least two roles, describe the work and start one.')]),
+      ];
     },
     async Workspace() {
       if (!workspaceId) return [h('p', { class: 'note' }, 'Open a project from the Projects tab, or walk up to its building and press E.')];

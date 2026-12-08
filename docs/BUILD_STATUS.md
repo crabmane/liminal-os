@@ -3,6 +3,21 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.21.0 — agent swarms
+
+- A new **Swarms** tab: pick a project, describe the work, tick at least two roles and start. Each role is its own Claude agent with its own brief:
+  - Researcher: finds what in the project bears on the request; reads only
+  - Implementer: makes the change, as the autonomy level allows
+  - Reviewer: looks for problems and names file and line; reads only
+  - Tester: finds or writes the tests and runs them if allowed
+- Each member runs as an ordinary agent task, so approvals, the audit log and the task budget apply to each one. Members run side by side, as many at once as Settings → concurrent tasks allows (2 by default); the rest wait their turn.
+- When every member has ended (done, failed, or waiting for approval), a coordinator task, run by the Claude agent, combines their answers into one reply: what was found, what changed, what still needs you, and where the members disagree. If no member finishes, the swarm ends as failed without a coordinator.
+- The tab shows each member's status, what it is doing right now (its last tool and path, never file contents), its answer when unfolded, approvals it left waiting, and the combined answer. Cancel swarm stops its agents and cancels the changes they left waiting.
+- In the world, each role gets its own figure and shirt once a swarm has run: they wait in the back room, sit at the office desks, and line up at the project's door in two rows while they work.
+- A swarm of three uses about four replies' worth of your plan; the tab says so.
+- Schema version 5 adds the `swarms` table.
+- Tests: `test/swarm.test.js` covers a three-role swarm (separate role agents, never more at once than the limit, the coordinator after all members, its goal carrying each answer and the waiting approval, an approval decided later), bad input, a swarm whose members all fail, cancelling, and a swarm cut off by a restart ending instead of hanging. All with a fake Claude. 97 tests.
+
 ## v0.20.0 — talk to Claude from the console
 
 - A new **Claude** tab in the console: pick a project, type a message, press Send (or Ctrl+Enter). Claude reads, searches and, as the autonomy level allows, changes files and runs the project's tests. Conversations are kept per project and listed on the left; New chat starts another, and a finished chat can be deleted.
@@ -275,3 +290,4 @@ Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `creden
 - Level 4 behaves like level 3; long-running limits (§10) are not built.
 - No performance budget measured yet.
 - The Claude agent has only run against a scripted fake model; no billed run has been made.
+- Tasks still queued when the app closes stay queued after a restart until another task starts (agents never start on their own at launch), so a swarm with queued members waits until then.

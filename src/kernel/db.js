@@ -67,6 +67,13 @@ const MIGRATIONS = [
   );
   CREATE INDEX chat_messages_chat ON chat_messages(chat_id);
   `,
+  // 5: agent swarms; members and the coordinator are ordinary agent tasks.
+  `
+  CREATE TABLE swarms (
+    id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL, request TEXT NOT NULL, members TEXT NOT NULL DEFAULT '[]',
+    coordinator_task_id INTEGER, status TEXT NOT NULL, answer TEXT, error TEXT, created_at INTEGER NOT NULL, finished_at INTEGER
+  );
+  `,
 ];
 
 function openDb(file) {

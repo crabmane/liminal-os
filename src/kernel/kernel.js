@@ -10,6 +10,7 @@ const { Tasks } = require('./tasks');
 const { Backups } = require('./backup');
 const { Weather, validPlace } = require('./weather');
 const { Chat } = require('./chat');
+const { Swarms } = require('./swarm');
 const { Providers } = require('./providers');
 const { Goals } = require('./goals');
 
@@ -53,6 +54,7 @@ class Kernel {
     this.backups = new Backups(this);
     this.weather = new Weather(this, fetch ? { fetch } : {});
     this.chat = new Chat(this);
+    this.swarms = new Swarms(this); // before recover(), so a swarm sees its interrupted members
     this.tasks.recover();
   }
 

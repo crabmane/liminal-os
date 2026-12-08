@@ -10,6 +10,7 @@ const INSPECTOR = {
 };
 const { AGENT, runAgent } = require('./agent');
 const { runAgentCli } = require('./claudecode');
+const { ROLES } = require('./swarm');
 const FINAL = new Set(['done', 'failed', 'cancelled', 'interrupted', 'skipped']); // skipped: a goal step whose condition was false
 const REPORT_FILE = 'LIMINAL_REPORT.md';
 
@@ -60,12 +61,14 @@ class Tasks {
     } else if (kind === 'agent') {
       const goal = typeof options.goal === 'string' ? options.goal.trim() : '';
       const chatId = Number.isInteger(options.chatId) ? options.chatId : null;
-      const max = goalId ? 8000 : chatId ? 24000 : 2000; // a chat turn carries the conversation so far
+      const swarmId = Number.isInteger(options.swarmId) ? options.swarmId : null;
+      // a chat turn carries the conversation so far; a swarm's coordinator carries its members' answers
+      const max = goalId ? 8000 : chatId ? 24000 : swarmId ? 16000 : 2000;
       if (!goal || goal.length > max) throw new Error(`Give the agent a goal (up to ${max} characters).`);
-      opts = { goal, ...(goalId ? { purpose: options.purpose ?? 'step' } : {}), ...(chatId ? { chatId } : {}) };
-      const shown = chatId && options.title ? String(options.title) : goal;
+      opts = { goal, ...(goalId ? { purpose: options.purpose ?? 'step' } : {}), ...(chatId ? { chatId } : {}), ...(swarmId ? { swarmId, swarmRole: String(options.swarmRole) } : {}) };
+      const shown = (chatId || swarmId) && options.title ? String(options.title) : goal;
       title = goalId && options.title ? String(options.title).slice(0, 200) : `${project.name}: ${shown.length > 60 ? shown.slice(0, 57) + '…' : shown}`;
-      agentName = AGENT.name;
+      agentName = swarmId && ROLES[options.swarmRole] ? ROLES[options.swarmRole].name : AGENT.name; // the coordinator is Claude itself
     } else throw new Error(`Unknown task kind: ${kind}`);
     const deps = dependsOn.map((d) => this.get(d));
     const status = deps.every((d) => d.status === 'done') ? 'queued' : 'blocked';

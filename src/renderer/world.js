@@ -748,9 +748,9 @@ function buildProjectRow(projects, goals = []) {
 
 // ---------- the Inspector agent, placed by its real state ----------
 // Idle: sitting out of the way in the back room. Working: at the door of the project it inspects.
-// One figure per agent: the Inspector (teal shirt) and Claude (rust shirt).
-const SHIRTS = [0x3f5c5a, 0x8a4a32, 0x4a4f7a];
-const IDLE_SPOTS = [[1.4, -35.2, -0.6], [-1.4, -35.0, 0.6], [0, -36.5, 0]];
+// One figure per agent: the Inspector (teal shirt), Claude (rust) and, once a swarm has run, its roles.
+const SHIRTS = [0x3f5c5a, 0x8a4a32, 0x4a4f7a, 0x6a5a2e, 0x5a3f5c, 0x3f5a3a];
+const IDLE_SPOTS = [[1.4, -35.2, -0.6], [-1.4, -35.0, 0.6], [0, -36.5, 0], [3.2, -34.6, -1.3], [-3.3, -35.6, 1.3], [3.6, -36.6, -0.8]];
 const figures = new Map();
 function makeFigure(shirt) {
   const fig = new THREE.Group();
@@ -789,7 +789,7 @@ function placeAgent(agent, tasks, entry) {
   const front = current && storefronts.find((s) => s.project.id === current.project_id);
   let text;
   if (current && front) {
-    agentFig.position.set(front.x + 2.3 + entry.slot * 0.7, 0, front.z - 1.3);
+    agentFig.position.set(front.x + 2.3 + ((entry.slot % 3) - 1) * 0.7, 0, front.z - 1.3 - Math.floor(entry.slot / 3) * 0.8); // a swarm queues at the door in two rows
     agentFig.rotation.y = Math.PI; // facing the door
     text = current.status === 'waiting_approval' ? `${agent.name.toUpperCase()} · WAITING FOR YOU` : `${agent.name.toUpperCase()} · ${agent.name === 'Inspector' ? 'INSPECTING' : 'WORKING'}`;
   } else {
