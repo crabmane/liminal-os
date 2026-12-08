@@ -12,7 +12,7 @@ const LEVELS = [
   'Controlled — read and write inside projects; other actions ask you first',
   'Continuous — as Controlled (long-running limits not built yet)',
 ];
-const TABS = ['Overview', 'Workspace', 'Goals', 'Calendar', 'Projects', 'Tasks', 'Approvals', 'Audit', 'Events', 'Settings', 'Backups'];
+const TABS = ['Overview', 'Claude', 'Workspace', 'Goals', 'Calendar', 'Projects', 'Tasks', 'Approvals', 'Audit', 'Events', 'Settings', 'Backups'];
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const CRED = { stored: 'API key stored (encrypted by Windows)', environment: 'ANTHROPIC_API_KEY environment variable', 'sdk-default': 'none stored — will try an "ant auth login" profile' };
 const FINAL = new Set(['done', 'failed', 'cancelled', 'interrupted', 'skipped']);
@@ -40,6 +40,10 @@ export function initConsole({ onOpen, onClose }) {
 
   let tab = 'Overview';
   let workspaceId = null; // project shown in the Workspace view
+  // Claude tab: the chosen project and chat, and one message box kept across re-renders (the console
+  // re-renders on every kernel event, which must not wipe or blur what you are typing).
+  const talk = { projectId: null, chatId: null };
+  const chatInput = h('textarea', { id: 'chat-input', rows: 3, maxlength: 8000, placeholder: 'Ask Claude about this project, or ask it to change something. Ctrl+Enter sends.' });
   const cal = { view: 'Month', cursor: new Date(), hidden: new Set() };
   for (const t of TABS) {
     nav.append(h('button', { role: 'tab', 'data-tab': t, onclick: () => { tab = t; render(); } }, t));
@@ -67,6 +71,52 @@ export function initConsole({ onOpen, onClose }) {
           prov.lastTest ? ` · last test ${prov.lastTest.ok ? 'OK' : 'failed: ' + prov.lastTest.error}` : ' · not tested yet (Settings)'),
         h('p', { class: 'note' }, 'The Inspector agent is rule-based and uses no model. The Claude agent works toward goals you give it, through the same brokered tools.'),
       ];
+    },
+    async Claude() {
+      const [projects, s, st] = await Promise.all([api.call('listProjects'), api.call('getSettings'), api.call('status')]);
+      const live = projects.filter((p) => !p.missing);
+      if (!live.length) return [h('p', { class: 'note' }, 'Add a project first (Projects tab). Claude works inside one project folder at a time.')];
+      if (!live.some((p) => p.id === talk.projectId)) { talk.projectId = live[0].id; talk.chatId = null; }
+      const chats = await api.call('listChats', talk.projectId);
+      if (talk.chatId != null && !chats.some((c) => c.id === talk.chatId)) talk.chatId = null;
+      const view = talk.chatId != null ? await api.call('getChat', talk.chatId) : null;
+      const busy = !!view?.liveTask;
+      const send = act(async () => {
+        const text = chatInput.value.trim();
+        if (!text) return;
+        const r = await api.call('sendChat', { chatId: talk.chatId, projectId: talk.projectId, text });
+        talk.chatId = r.chatId;
+        chatInput.value = '';
+      });
+      chatInput.onkeydown = (e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); send(); } };
+      const msg = (m) => {
+        if (m.role === 'user') return h('div', { class: 'chat-user' }, m.text);
+        if (m.role === 'assistant') return h('div', { class: 'chat-claude' }, h('div', { class: 'chat-who' }, 'Claude'), m.text);
+        if (m.role === 'notice') return h('div', { class: 'chat-notice' }, m.text);
+        return h('div', { class: 'chat-step' }, m.text);
+      };
+      const log = h('div', { class: 'chat-log', role: 'log', 'aria-live': 'polite' },
+        view ? view.messages.map(msg) : h('p', { class: 'note' }, 'A new conversation. Claude can read this project, search it and, as your autonomy level allows, change files and run its tests. Every action is in the Audit tab.'),
+        busy ? h('div', { class: 'chat-step working' }, view.liveTask.status === 'queued' ? 'Waiting for a free slot…' : 'Working…') : '');
+      requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+      const via = s.provider === 'claude-code' ? 'your Claude plan, through Claude Code' : 'your API key';
+      return [h('div', { class: 'chat' },
+        h('aside', { class: 'chat-side' },
+          h('label', { for: 'chat-project' }, 'Project'),
+          h('select', { id: 'chat-project', onchange: (e) => { talk.projectId = Number(e.target.value); talk.chatId = null; render(); } },
+            live.map((p) => h('option', { value: p.id, selected: p.id === talk.projectId }, p.name))),
+          h('button', { class: talk.chatId == null ? '' : 'quiet', onclick: () => { talk.chatId = null; render(); chatInput.focus(); } }, 'New chat'),
+          h('ul', { class: 'chat-list' }, chats.map((c) => h('li', {},
+            h('button', { class: c.id === talk.chatId ? 'chat-pick on' : 'chat-pick', onclick: () => { talk.chatId = c.id; render(); } },
+              h('span', {}, c.title), h('small', {}, c.last))))),
+          view && !busy ? h('button', { class: 'quiet', onclick: act(async () => { await api.call('deleteChat', talk.chatId); talk.chatId = null; }, 'Chat deleted.') }, 'Delete this chat') : ''),
+        h('section', { class: 'chat-main' },
+          log,
+          chatInput,
+          h('div', { class: 'row' },
+            h('button', { onclick: send, disabled: busy }, 'Send'),
+            busy ? h('button', { class: 'quiet', onclick: act(() => api.call('cancelTask', view.liveTask.id), 'Cancelling…') }, 'Cancel reply') : '',
+            h('span', { class: 'note' }, `Runs on ${via}. Autonomy level ${st.autonomyLevel}: ${st.autonomyLevel < 2 ? 'Claude can only read.' : st.autonomyLevel === 2 ? 'every change asks you first (Approvals tab).' : 'Claude may change files in this project; running tests asks you first.'}`))))];
     },
     async Workspace() {
       if (!workspaceId) return [h('p', { class: 'note' }, 'Open a project from the Projects tab, or walk up to its building and press E.')];
@@ -453,7 +503,12 @@ export function initConsole({ onOpen, onClose }) {
     try {
       const open = new Set([...body.querySelectorAll('details[open] summary')].map((s) => s.textContent));
       const nodes = await views[tab]();
+      const focused = document.activeElement, caret = focused?.selectionStart != null ? [focused.selectionStart, focused.selectionEnd] : null;
       body.replaceChildren(...nodes);
+      if (focused && focused !== document.body && body.contains(focused) && document.activeElement !== focused) {
+        focused.focus();
+        if (caret) focused.setSelectionRange(...caret);
+      }
       for (const s of body.querySelectorAll('details summary')) if (open.has(s.textContent)) s.parentElement.open = true;
     } catch (e) { say(e.message, true); }
     rendering = false;

@@ -106,18 +106,41 @@ async function runAgent(tasks, task, isCancelled) {
   return { status: pending.length ? 'waiting_approval' : 'done', result };
 }
 
+// What a step is about, for live progress: a path or search term, never file contents.
+function stepWhat(name, input = {}) {
+  const where = typeof input.path === 'string' ? input.path.slice(0, 120) : '';
+  if (name === 'fs_search') return `"${String(input.query ?? '').slice(0, 60)}" in ${where || '.'}`;
+  if (name === 'fs_write') return `${where} (${typeof input.content === 'string' ? input.content.length : 0} characters)`;
+  return where;
+}
+function stepSummary(result) {
+  if (result == null || typeof result !== 'object') return 'done';
+  if (typeof result.text === 'string') return `${result.text.length} characters${result.truncated ? ' (first part)' : ''}`;
+  if (Array.isArray(result.matches)) return `${result.matches.length} match${result.matches.length === 1 ? '' : 'es'}`;
+  if (Array.isArray(result.entries)) return `${result.entries.length} entries`;
+  if (Array.isArray(result)) return `${result.length} entries`;
+  if (Number.isFinite(result.bytes)) return `${result.bytes} bytes written`;
+  if (typeof result.outcome === 'string') return result.outcome.slice(0, 80);
+  return 'done';
+}
+
 async function callTool(k, ctx, block, pending) {
   const tool = TOOL_MAP[block.name];
   const reply = (content, isError = false) => ({ type: 'tool_result', tool_use_id: block.id, content, ...(isError ? { is_error: true } : {}) });
+  const progress = (data) => k.emit('task.progress', { ...ctx, tool: block.name, ...data });
   if (!tool) return reply(`Unknown tool ${block.name}.`, true);
+  progress({ phase: 'tool', what: stepWhat(block.name, block.input) });
   try {
     const r = await k.broker.invoke(ctx, tool, block.input);
     if (r.pending) {
       pending.push(r.approvalId);
+      progress({ phase: 'result', ok: true, summary: `waiting for your approval #${r.approvalId}` });
       return reply(`Waiting for the user's approval (#${r.approvalId}). It has not happened yet; do not retry.`);
     }
+    progress({ phase: 'result', ok: true, summary: stepSummary(r.result) });
     return reply(JSON.stringify(r.result));
   } catch (err) {
+    progress({ phase: 'result', ok: false, summary: String(err.message).slice(0, 200) });
     return reply(err.message, true);
   }
 }

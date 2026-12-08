@@ -59,10 +59,12 @@ class Tasks {
       agentName = INSPECTOR.name;
     } else if (kind === 'agent') {
       const goal = typeof options.goal === 'string' ? options.goal.trim() : '';
-      const max = goalId ? 8000 : 2000;
+      const chatId = Number.isInteger(options.chatId) ? options.chatId : null;
+      const max = goalId ? 8000 : chatId ? 24000 : 2000; // a chat turn carries the conversation so far
       if (!goal || goal.length > max) throw new Error(`Give the agent a goal (up to ${max} characters).`);
-      opts = { goal, ...(goalId ? { purpose: options.purpose ?? 'step' } : {}) };
-      title = goalId && options.title ? String(options.title).slice(0, 200) : `${project.name}: ${goal.length > 60 ? goal.slice(0, 57) + '…' : goal}`;
+      opts = { goal, ...(goalId ? { purpose: options.purpose ?? 'step' } : {}), ...(chatId ? { chatId } : {}) };
+      const shown = chatId && options.title ? String(options.title) : goal;
+      title = goalId && options.title ? String(options.title).slice(0, 200) : `${project.name}: ${shown.length > 60 ? shown.slice(0, 57) + '…' : shown}`;
       agentName = AGENT.name;
     } else throw new Error(`Unknown task kind: ${kind}`);
     const deps = dependsOn.map((d) => this.get(d));

@@ -9,6 +9,7 @@ const { Broker } = require('./broker');
 const { Tasks } = require('./tasks');
 const { Backups } = require('./backup');
 const { Weather, validPlace } = require('./weather');
+const { Chat } = require('./chat');
 const { Providers } = require('./providers');
 const { Goals } = require('./goals');
 
@@ -51,6 +52,7 @@ class Kernel {
     this.tasks = new Tasks(this);
     this.backups = new Backups(this);
     this.weather = new Weather(this, fetch ? { fetch } : {});
+    this.chat = new Chat(this);
     this.tasks.recover();
   }
 

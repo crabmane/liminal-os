@@ -57,6 +57,16 @@ const MIGRATIONS = [
   ALTER TABLE goals ADD COLUMN next_run_at INTEGER;
   ALTER TABLE goals ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0;
   `,
+  // 4: Claude chat (conversations in the console); each turn runs as an agent task.
+  `
+  CREATE TABLE chats (
+    id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL, title TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE chat_messages (
+    id INTEGER PRIMARY KEY, chat_id INTEGER NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, task_id INTEGER, at INTEGER NOT NULL
+  );
+  CREATE INDEX chat_messages_chat ON chat_messages(chat_id);
+  `,
 ];
 
 function openDb(file) {

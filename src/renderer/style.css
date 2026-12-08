@@ -122,3 +122,19 @@ dl.report dd.answer { white-space: pre-wrap; }
 #console label.check.c-weather, #console label.check.c-alert { border-left: 3px solid; padding-left: 6px; margin: 0; }
 #console .cal-time.day { grid-template-columns: 4.5em 1fr; }
 #console .cal-slot ul { list-style: none; margin: 0; padding: 0; }
+
+#console .chat { display: grid; grid-template-columns: 15em 1fr; gap: 14px; min-height: 60vh; }
+#console .chat-side select, #console .chat-side > button { width: 100%; margin-bottom: 8px; }
+#console .chat-list { list-style: none; margin: 4px 0 10px; padding: 0; max-height: 46vh; overflow: auto; }
+#console .chat-pick { display: block; width: 100%; text-align: left; border-color: transparent; background: transparent; color: #a39d8c; padding: 5px 6px; }
+#console .chat-pick span { display: block; color: #d8d2bf; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#console .chat-pick small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+#console .chat-pick.on { border-color: #4a4f55; background: #1b1e22; }
+#console .chat-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#console .chat-log { flex: 1; min-height: 40vh; max-height: 56vh; overflow: auto; border: 1px solid #2c3035; padding: 10px 12px; background: #111316; }
+#console .chat-user { margin: 10px 0 6px auto; max-width: 78%; width: fit-content; background: #2a2d22; border: 1px solid #5b5536; padding: 6px 10px; white-space: pre-wrap; color: #f0e6c8; }
+#console .chat-claude { margin: 6px 0 10px; max-width: 92%; white-space: pre-wrap; border-left: 3px solid #8fd1c4; padding: 4px 10px; color: #d8d2bf; }
+#console .chat-who { font-size: 11px; letter-spacing: .1em; color: #8fd1c4; text-transform: uppercase; margin-bottom: 2px; }
+#console .chat-step { font-size: 12px; color: #7d796c; margin: 1px 0 1px 14px; font-family: ui-monospace, monospace; }
+#console .chat-step.working { color: #8fd1c4; }
+#console .chat-notice { margin: 6px 0; color: #f0dca8; border-left: 3px solid #6b5e3a; padding: 2px 10px; }

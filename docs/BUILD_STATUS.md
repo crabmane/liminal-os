@@ -3,6 +3,17 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.20.0 — talk to Claude from the console
+
+- A new **Claude** tab in the console: pick a project, type a message, press Send (or Ctrl+Enter). Claude reads, searches and, as the autonomy level allows, changes files and runs the project's tests. Conversations are kept per project and listed on the left; New chat starts another, and a finished chat can be deleted.
+- Each message runs as an ordinary agent task, so the broker applies unchanged: autonomy levels, approvals, the audit log and the task budget. It runs on your Claude plan through Claude Code by default, or on an API key if Settings says so; the tab says which.
+- Steps appear as Claude works: "Thinking…", what it reads or searches, how many characters or matches came back, what it writes and whether that is waiting for approval. Steps show paths, search terms and counts, never file contents.
+- One reply per message. If a change waits for approval, the reply says which approvals to look at in the Approvals tab, and when you decide them the chat notes the outcome. A failed, cancelled or interrupted turn says so in the chat. While a reply is running, Send is off and Cancel reply stops it.
+- Claude sees the conversation so far with each new message, newest turns first, up to about 12,000 characters; older turns are left out and it is told so.
+- The reply text arrives when the turn ends, not word by word: Claude Code answers one decision per step.
+- Schema version 4 adds the `chats` and `chat_messages` tables.
+- Tests: `test/chat.test.js` covers a turn with a tool call and its live steps (a secret in the file never reaches the chat or the progress events), the second turn carrying the conversation, a turn refused while one runs, the history limit, bad input, another project's chat, a failure, deleting a chat, and an approval noted once decided. All with a fake Claude. 94 tests.
+
 ## v0.19.0 — US weather: °F, mph and official NWS alerts
 
 - A place in the United States now shows °F, mph and inches by default; elsewhere °C, km/h and mm. Settings → Weather → Units can force either. The place search records each result's country.
@@ -251,7 +262,7 @@ Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `creden
 
 ## Next (in order)
 
-1. First live Claude run with the user's credentials; then streaming output (the per-task token budget is done).
+1. First live Claude run with your plan (needs your OK; the chat is built and tested with a fake Claude); word-by-word replies.
 2. Connecting a personal calendar (§83); official weather warnings outside the US (no free source used yet).
 3. Free-form shell commands with approval (fixed test commands, git diff and search are done).
 4. Code signing and update checks; release notes.
