@@ -287,7 +287,7 @@ Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `creden
 
 ## Next (in order)
 
-1. First live Claude run with your plan (needs your OK; the chat is built and tested with a fake Claude); word-by-word replies.
+1. A live swarm and a live write with approval (needs your OK); word-by-word replies.
 2. Connecting a personal calendar (§83); official weather warnings outside the US (no free source used yet).
 3. Free-form shell commands with approval (fixed test commands, git diff and search are done).
 4. Code signing and update checks; release notes.
@@ -299,5 +299,5 @@ Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `creden
 - The agent figure is dark in the night scene and hard to see from far away.
 - Level 4 behaves like level 3; long-running limits (§10) are not built.
 - No performance budget measured yet.
-- The Claude agent has only run against a scripted fake model; no billed run has been made.
+- One live run so far (2026-12-07): a read-only chat turn on the user's plan through Claude Code, about this repository. It read src/kernel/swarm.js through the broker and answered correctly in 14 s (2 model calls, about 13,500 input and 430 output tokens). Writes, approvals and swarms have not run live yet.
 - Tasks still queued when the app closes stay queued after a restart until another task starts (agents never start on their own at launch), so a swarm with queued members waits until then.
