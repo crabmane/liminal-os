@@ -4,6 +4,9 @@
 // and say so; they are not issued by a weather service.
 const GEO = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
+// Official alerts for US places: the National Weather Service (free, no key; it asks callers to name themselves).
+const NWS = 'https://api.weather.gov/alerts/active';
+const NWS_AGENT = 'LIMINAL-OS desktop app (weather alerts)';
 const REFRESH_MS = 30 * 60e3;
 
 // WMO weather codes, as Open-Meteo reports them.
@@ -16,23 +19,32 @@ const CODES = {
 };
 const describe = (code) => CODES[code] ?? 'Unknown';
 
-// Fixed thresholds; each returns the reason, or null.
-function alertsFor(d) {
+// 'us' (°F, mph, in) or 'metric' (°C, km/h, mm). 'auto' follows the place: US places get US units.
+const unitsFor = (place, pref = 'auto') => (pref === 'us' || pref === 'metric' ? pref : place?.country === 'US' ? 'us' : 'metric');
+const fmt = {
+  temp: (c, u) => (c == null ? '?' : `${Math.round(u === 'us' ? c * 9 / 5 + 32 : c)}°${u === 'us' ? 'F' : 'C'}`),
+  speed: (k, u) => (u === 'us' ? `${Math.round(k / 1.609)} mph` : `${Math.round(k)} km/h`),
+  rain: (mm, u) => (mm == null ? '?' : u === 'us' ? `${(mm / 25.4).toFixed(1)} in` : `${mm} mm`),
+};
+
+// Fixed thresholds (in metric, as the forecast comes); the text uses the user's units.
+function alertsFor(d, u = 'metric') {
   const out = [];
   if ([95, 96, 99].includes(d.code)) out.push(describe(d.code));
   if ([66, 67].includes(d.code)) out.push('Freezing rain');
   if ([75, 86].includes(d.code)) out.push('Heavy snow');
-  if ([65, 82].includes(d.code) || d.precip >= 30) out.push(`Heavy rain (${d.precip ?? '?'} mm)`);
-  if (d.gust >= 75) out.push(`Wind gusts to ${Math.round(d.gust)} km/h`);
-  if (d.tmax >= 35) out.push(`Heat, up to ${Math.round(d.tmax)}°C`);
-  if (d.tmin <= -15) out.push(`Severe cold, down to ${Math.round(d.tmin)}°C`);
+  if ([65, 82].includes(d.code) || d.precip >= 30) out.push(`Heavy rain (${fmt.rain(d.precip, u)})`);
+  if (d.gust >= 75) out.push(`Wind gusts to ${fmt.speed(d.gust, u)}`);
+  if (d.tmax >= 35) out.push(`Heat, up to ${fmt.temp(d.tmax, u)}`);
+  if (d.tmin <= -15) out.push(`Severe cold, down to ${fmt.temp(d.tmin, u)}`);
   return [...new Set(out)];
 }
 
 function validPlace(p) {
   return p === null || (p && typeof p === 'object' && typeof p.name === 'string' && p.name.length > 0 && p.name.length <= 160
     && Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lon) && Math.abs(p.lon) <= 180
-    && typeof p.timezone === 'string' && /^[A-Za-z0-9_+\-/]{1,64}$/.test(p.timezone));
+    && typeof p.timezone === 'string' && /^[A-Za-z0-9_+\-/]{1,64}$/.test(p.timezone)
+    && (p.country === undefined || /^[A-Z]{2}$/.test(p.country)));
 }
 
 class Weather {
@@ -47,6 +59,7 @@ class Weather {
     return (r.results ?? []).map((p) => ({
       name: [p.name, p.admin1, p.country].filter(Boolean).join(', ').slice(0, 160),
       lat: Math.round(p.latitude * 100) / 100, lon: Math.round(p.longitude * 100) / 100, timezone: p.timezone ?? 'auto',
+      ...(/^[A-Z]{2}$/.test(p.country_code ?? '') ? { country: p.country_code } : {}),
     })).filter(validPlace);
   }
 
@@ -80,7 +93,8 @@ class Weather {
         date, code: d.weather_code?.[i] ?? null, tmax: d.temperature_2m_max?.[i] ?? null, tmin: d.temperature_2m_min?.[i] ?? null,
         precip: d.precipitation_sum?.[i] ?? null, gust: d.wind_gusts_10m_max?.[i] ?? null,
       })).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.code != null);
-      const cache = { place: p.name, fetchedAt: now, error: null, current: r.current ? { temp: r.current.temperature_2m, code: r.current.weather_code, wind: r.current.wind_speed_10m ?? null, text: describe(r.current.weather_code) } : null, days };
+      const official = await this.official(p, prev);
+      const cache = { place: p.name, fetchedAt: now, error: null, ...official, current: r.current ? { temp: r.current.temperature_2m, code: r.current.weather_code, wind: r.current.wind_speed_10m ?? null, text: describe(r.current.weather_code) } : null, days };
       this.k.setSetting('weatherCache', cache);
       return cache;
     } catch (e) {
@@ -90,29 +104,67 @@ class Weather {
     }
   }
 
-  async get(url) {
-    const res = await this.fetch(url, { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
+  // US places only. A failure keeps the alerts from the last good update and says so; the forecast still updates.
+  async official(p, prev) {
+    if (p.country !== 'US') return { official: [], officialError: null };
+    try {
+      const r = await this.get(`${NWS}?point=${p.lat},${p.lon}`, { 'user-agent': NWS_AGENT, accept: 'application/geo+json' });
+      const official = (r.features ?? []).map((f) => f.properties ?? {}).filter((a) => a.event).slice(0, 20).map((a) => ({
+        id: String(a.id ?? a.event).slice(0, 200), event: String(a.event).slice(0, 80), severity: String(a.severity ?? 'Unknown').slice(0, 20),
+        headline: String(a.headline ?? a.event).slice(0, 300),
+        onset: Date.parse(a.onset ?? a.effective) || null, ends: Date.parse(a.ends ?? a.expires) || null,
+      }));
+      return { official, officialError: null };
+    } catch (e) {
+      return { official: prev?.place === p.name ? prev.official ?? [] : [], officialError: String(e.message).slice(0, 200) };
+    }
+  }
+
+  async get(url, headers = { accept: 'application/json' }) {
+    const res = await this.fetch(url, { signal: AbortSignal.timeout(15000), headers });
     if (!res.ok) throw new Error(`Weather service answered ${res.status}`);
     return res.json();
   }
 
   // Calendar items for the days in [from, to): one forecast item a day, plus one alert item per day that has any.
   // A day is placed at local noon, so it falls on the right date in this computer's time zone.
+  units() { return unitsFor(this.place(), this.k.getSetting('weatherUnits')); }
+
+  // Official alerts in force at a moment (for the world's HUD).
+  activeOfficial(now = Date.now()) {
+    const c = this.k.getSetting('weatherCache');
+    return (c?.official ?? []).filter((a) => (a.onset ?? 0) <= now && (a.ends == null || a.ends > now));
+  }
+
   events(from, to) {
     const c = this.k.getSetting('weatherCache');
     if (!c) return [];
+    const u = this.units();
     const out = [];
+    const officialDays = new Set();
+    // An official alert shows on every local day it covers, until it ends.
+    for (const a of c.official ?? []) {
+      const start = new Date(a.onset ?? c.fetchedAt), last = a.ends ?? (a.onset ?? c.fetchedAt);
+      for (let d = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12); d.getTime() - 12 * 3600e3 < last; d.setDate(d.getDate() + 1)) {
+        const at = d.getTime();
+        if (at < from || at >= to) continue;
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        officialDays.add(key);
+        const until = a.ends ? `, until ${new Date(a.ends).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
+        out.push({ id: `nws-${a.id}-${key}`, at, allDay: true, kind: 'alert', title: `${a.event} (NWS${until})`, detail: a.headline, status: `official · ${a.severity}`, official: true, projectId: null, place: c.place, privacy: 'public' });
+      }
+    }
     for (const d of c.days) {
       const [y, m, day] = d.date.split('-').map(Number);
       const at = new Date(y, m - 1, day, 12).getTime();
       if (at < from || at >= to) continue;
-      const temps = d.tmax != null ? ` ${Math.round(d.tmin)}–${Math.round(d.tmax)}°C` : '';
+      const temps = d.tmax != null ? ` ${fmt.temp(d.tmin, u).replace(/°.$/, '')}–${fmt.temp(d.tmax, u)}` : '';
       out.push({ id: `weather-${d.date}`, at, allDay: true, kind: 'weather', title: `${describe(d.code)}${temps}`, status: 'forecast', projectId: null, place: c.place, privacy: 'public' });
-      const a = alertsFor(d);
-      if (a.length) out.push({ id: `alert-${d.date}`, at, allDay: true, kind: 'alert', title: a.join(' · '), status: 'derived from forecast', projectId: null, place: c.place, privacy: 'public' });
+      const a = alertsFor(d, u);
+      if (a.length && !officialDays.has(d.date)) out.push({ id: `alert-${d.date}`, at, allDay: true, kind: 'alert', title: a.join(' · '), status: 'derived from forecast', projectId: null, place: c.place, privacy: 'public' });
     }
     return out;
   }
 }
 
-module.exports = { Weather, alertsFor, describe, validPlace, REFRESH_MS };
+module.exports = { Weather, alertsFor, describe, validPlace, unitsFor, fmt, REFRESH_MS };

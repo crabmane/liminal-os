@@ -6,7 +6,7 @@ import { resolveCircle, zoneAt } from './collision.js';
 import { initConsole } from './console.js';
 import { stageFor, siteGoal } from './construction.js';
 import { createAmbience } from './audio.js';
-import { lookFor, DEFAULT_LOOK } from './weatherfx.js';
+import { worldWeather, DEFAULT_LOOK } from './weatherfx.js';
 import { screenFor, DESKS, cartonLayout } from './districts.js';
 import { ORIGIN, HALL, ROOMS, EXIT, roomAt, roomContents, atDoor, atExit, doorOf } from './interior.js';
 
@@ -825,7 +825,7 @@ async function refreshWorld() {
     try {
       const [projects, agents, tasks, s, goals, settings, backups] = await Promise.all([api.call('listProjects'), api.call('listAgents'), api.call('listTasks'), api.call('status'), api.call('listGoals'), api.call('getSettings'), api.call('listBackups')]);
       ambience.setSettings({ enabled: settings.audioEnabled, volume: settings.audioVolume });
-      setWeather(lookFor(settings.weatherPlace ? settings.weatherCache?.current : null, settings.weatherPlace?.name));
+      setWeather(worldWeather(settings));
       buildProjectRow(projects, goals);
       placeAgents(agents, tasks);
       buildDistricts(agents, tasks, backups);

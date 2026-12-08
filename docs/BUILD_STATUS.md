@@ -3,6 +3,16 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## v0.19.0 — US weather: °F, mph and official NWS alerts
+
+- A place in the United States now shows °F, mph and inches by default; elsewhere °C, km/h and mm. Settings → Weather → Units can force either. The place search records each result's country.
+- For US places the kernel also asks the National Weather Service (api.weather.gov, free, no key) for the alerts in force at the place's coordinates, on every weather update (at most every 30 minutes). Places outside the US never contact the NWS.
+- Official alerts appear in the calendar as Weather alerts marked NWS, on every day they cover, with their end time and the NWS headline on hover. On those days they replace the forecast-derived alerts.
+- The Calendar shows an "Official alerts in force" box, and the world's HUD names the most severe warning in force, for example `PROJECT ROW · JUNEAU 37°F LIGHT DRIZZLE · ⚠ WINTER STORM WARNING`.
+- If the NWS cannot be reached, the forecast still updates, the last official alerts are kept, and the Calendar says the alerts could not be checked.
+- Places saved before this version have no country, so they show metric units until they are picked again in Settings.
+- Tests: US units in the forecast and derived alerts, NWS alerts spanning days and replacing derived ones, which alerts are in force, no NWS request outside the US, an NWS failure keeping the forecast, and the HUD label. 90 tests.
+
 ## v0.18.0 — the world shows the live weather
 
 - With a place set in Settings, the forecourt and Project Row show the current conditions there (`src/renderer/weatherfx.js` turns the weather code into a look):
@@ -232,7 +242,7 @@ The Claude agent can use all seven tools. New setting `maxTaskTokens` (default 3
 ## Commands
 
 - `npm start` — run from source
-- `npm test` — 86 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
+- `npm test` — 90 tests (kernel, broker, tasks, goals, backups, Claude agent loop with scripted fake models, collision, folder scan)
 - `npm run dist` — build the installer and portable exe into `dist\`
 - `npm run icon` — redraw `build/icon.png`
 - Smoke run (PowerShell), with throwaway data: `$env:LIMINAL_DATA="$env:TEMP\liminal-smoke"; $env:LIMINAL_SMOKE="$PWD\smoke.png"; npx electron .`
@@ -242,7 +252,7 @@ Data lives in `%APPDATA%\LIMINAL OS\data` (`liminal.db`, `backups\`, and `creden
 ## Next (in order)
 
 1. First live Claude run with the user's credentials; then streaming output (the per-task token budget is done).
-2. Connecting a personal calendar (§83); official weather warnings where a free source exists (for example the US National Weather Service).
+2. Connecting a personal calendar (§83); official weather warnings outside the US (no free source used yet).
 3. Free-form shell commands with approval (fixed test commands, git diff and search are done).
 4. Code signing and update checks; release notes.
 5. World: more agents.

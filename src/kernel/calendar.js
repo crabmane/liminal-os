@@ -41,7 +41,8 @@ function calendarEvents(k, { from, to, now = Date.now() }) {
   for (const w of k.weather.events(from, to)) add(w);
   events.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
   const wc = k.getSetting('weatherCache');
-  const weather = { place: k.getSetting('weatherPlace')?.name ?? null, fetchedAt: wc?.fetchedAt ?? null, error: wc?.error ?? null, current: wc?.current ?? null };
+  const weather = { place: k.getSetting('weatherPlace')?.name ?? null, fetchedAt: wc?.fetchedAt ?? null, error: wc?.error ?? null, current: wc?.current ?? null,
+    units: k.weather.units(), official: k.weather.activeOfficial(), officialError: wc?.officialError ?? null };
   return { from, to, events, conflicts: findConflicts(events), truncated, categories: CATEGORIES, weather };
 }
 

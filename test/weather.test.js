@@ -90,3 +90,44 @@ test('alert thresholds', () => {
   assert.deepEqual(alertsFor({ ...calm, code: 67 }), ['Freezing rain']);
   assert.deepEqual(alertsFor({ ...calm, gust: 74.9 }), []);
 });
+
+const DENVER = { name: 'Denver, Colorado, United States', lat: 39.74, lon: -104.98, timezone: 'America/Denver', country: 'US' };
+const NWS = (onset, ends) => ({ features: [{ properties: { id: 'urn:1', event: 'Winter Storm Warning', severity: 'Severe', headline: 'Winter Storm Warning until Wednesday', onset: new Date(onset).toISOString(), ends: new Date(ends).toISOString() } }] });
+
+test('a US place gets °F and mph, and official NWS alerts replace the derived ones on their days', async () => {
+  const onset = new Date(2027, 0, 5, 18).getTime(), ends = new Date(2027, 0, 6, 9).getTime();
+  const { k, calls, done } = setup((url) => (url.startsWith('https://api.weather.gov/') ? NWS(onset, ends) : FORECAST));
+  await k.weather.setPlace(DENVER);
+  const nws = calls.find((u) => u.startsWith('https://api.weather.gov/alerts/active?point=39.74,-104.98'));
+  assert.ok(nws, 'asked the NWS for this point only');
+  const c = calendarEvents(k, { from: new Date(2027, 0, 1).getTime(), to: new Date(2027, 1, 1).getTime() });
+  assert.equal(c.weather.units, 'us');
+  assert.deepEqual(c.events.filter((e) => e.kind === 'weather').map((e) => e.title), ['Overcast 30–39°F', 'Thunderstorm 37–48°F', 'Light rain -4–36°F']);
+  const alerts = c.events.filter((e) => e.kind === 'alert');
+  assert.deepEqual(alerts.map((e) => [new Date(e.at).getDate(), e.official ?? false]), [[5, true], [6, true]], 'the NWS alert covers the 5th and 6th, so the derived ones are left out');
+  assert.match(alerts[0].title, /^Winter Storm Warning \(NWS, until /);
+  assert.deepEqual([alerts[0].status, alerts[0].detail], ['official · Severe', 'Winter Storm Warning until Wednesday']);
+  assert.deepEqual(k.weather.activeOfficial(onset + 3600e3).map((a) => a.event), ['Winter Storm Warning']);
+  assert.deepEqual(k.weather.activeOfficial(ends + 1), []);
+  k.setSetting('weatherUnits', 'metric');
+  assert.equal(calendarEvents(k, { from: new Date(2027, 0, 1).getTime(), to: new Date(2027, 1, 1).getTime() }).events[0].title, 'Overcast -1–4°C', 'the user can choose metric');
+  done();
+});
+
+test('outside the US no NWS request is made; an NWS failure keeps the forecast and the last alerts', async () => {
+  let nwsDown = false;
+  const { k, calls, done } = setup((url) => (url.startsWith('https://api.weather.gov/') ? (nwsDown ? 500 : NWS(Date.now() - 3600e3, Date.now() + 3600e3)) : FORECAST));
+  await k.weather.setPlace(PLACE);
+  assert.ok(!calls.some((u) => u.includes('weather.gov')));
+  await k.weather.setPlace(DENVER);
+  nwsDown = true;
+  const c = await k.weather.refresh(Date.now(), { force: true });
+  assert.deepEqual([c.days.length, c.error, c.official.length], [3, null, 1]);
+  assert.match(c.officialError, /answered 500/);
+  done();
+});
+
+test('derived alert text follows the units', () => {
+  assert.deepEqual(alertsFor({ code: 2, precip: 40, gust: 80, tmax: 36, tmin: -20 }, 'us'),
+    ['Heavy rain (1.6 in)', 'Wind gusts to 50 mph', 'Heat, up to 97°F', 'Severe cold, down to -4°F']);
+});

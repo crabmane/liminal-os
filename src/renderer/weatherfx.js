@@ -30,13 +30,29 @@ export function kindFor(code) {
   return 'cloudy';
 }
 
-export function lookFor(current, place = '') {
+// Same rule as the kernel's: US places get °F unless the user chose otherwise in Settings.
+export const unitsFor = (place, pref = 'auto') => (pref === 'us' || pref === 'metric' ? pref : place?.country === 'US' ? 'us' : 'metric');
+export const tempText = (c, u) => `${Math.round(u === 'us' ? c * 9 / 5 + 32 : c)}°${u === 'us' ? 'F' : 'C'}`;
+
+// The world's view of the stored weather: settings as getSettings returns them, and the time now.
+export function worldWeather(settings, now = Date.now()) {
+  const p = settings.weatherPlace, c = settings.weatherCache;
+  if (!p || !c) return DEFAULT_LOOK;
+  const official = (c.official ?? []).filter((a) => (a.onset ?? 0) <= now && (a.ends == null || a.ends > now));
+  return lookFor(c.current, p.name, { units: unitsFor(p, settings.weatherUnits), official });
+}
+
+export function lookFor(current, place = '', { units = 'metric', official = [] } = {}) {
   if (!current) return DEFAULT_LOOK;
   const kind = kindFor(current.code);
   if (kind === 'default') return DEFAULT_LOOK;
   const where = place ? place.split(',')[0].toUpperCase() : '';
-  const temp = Number.isFinite(current.temp) ? ` ${Math.round(current.temp)}°C` : '';
+  const temp = Number.isFinite(current.temp) ? ` ${tempText(current.temp, units)}` : '';
+  // An official warning in force is named in the HUD, the most severe first.
+  const RANK = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3 };
+  const warn = [...official].sort((a, b) => (RANK[a.severity] ?? 4) - (RANK[b.severity] ?? 4))[0];
   // Wind tilts the rain and pushes the snow: 0 at calm, 1 at 60 km/h or more.
   const wind = Number.isFinite(current.wind) ? Math.min(1, Math.max(0, current.wind / 60)) : 0;
-  return { kind, lightning: false, ...LOOKS[kind], wind, label: `${where}${temp} ${String(current.text ?? '').toUpperCase()}`.trim() };
+  const label = `${where}${temp} ${String(current.text ?? '').toUpperCase()}`.trim() + (warn ? ` · ⚠ ${warn.event.toUpperCase()}${official.length > 1 ? ` +${official.length - 1}` : ''}` : '');
+  return { kind, lightning: false, ...LOOKS[kind], wind, label, warning: !!warn };
 }

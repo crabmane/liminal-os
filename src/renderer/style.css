@@ -116,6 +116,8 @@ dl.report dd.answer { white-space: pre-wrap; }
 #console .cal-time.day .cal-cat { display: inline; }
 #console .cal-weather { margin: 6px 0; }
 #console .c-weather { border-color: #7a9cc6; color: #b4c8e0; }
+#console .cal-official { border: 1px solid #a0442f; background: #2a1611; padding: 6px 10px; margin: 8px 0; }
+#console .cal-official strong { color: #f0b4a0; }
 #console .c-alert { border-color: #e07a5f; color: #f0b4a0; font-weight: bold; }
 #console label.check.c-weather, #console label.check.c-alert { border-left: 3px solid; padding-left: 6px; margin: 0; }
 #console .cal-time.day { grid-template-columns: 4.5em 1fr; }

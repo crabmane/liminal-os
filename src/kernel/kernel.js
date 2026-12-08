@@ -31,6 +31,7 @@ const SETTINGS = {
   maxTaskTokens: { default: 300000, check: (v) => Number.isInteger(v) && v >= 1000 && v <= 5000000 },
   // Calendar weather (§83): no place means no network requests at all.
   weatherPlace: { default: null, check: (v) => validPlace(v) },
+  weatherUnits: { default: 'auto', check: (v) => ['auto', 'us', 'metric'].includes(v) },
   weatherCache: { default: null, check: (v) => v === null || (typeof v === 'object' && Array.isArray(v.days) && v.days.length <= 31) },
 };
 const ACTIVE_MS = 7 * 86400000;

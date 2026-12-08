@@ -1,5 +1,6 @@
 // The OS console: a plain-DOM overlay over the world, opened with Tab.
 // Everything shown here comes from kernel calls; nothing is sample data.
+import { tempText } from './weatherfx.js';
 import { monthGrid, weekGrid, dayGrid, step, dayOrder, dayKey, byDay } from './calendar.js';
 
 const api = window.liminal;
@@ -298,7 +299,7 @@ export function initConsole({ onOpen, onClose }) {
       const days = byDay(c.events, cal.hidden);
       const on = (d) => dayOrder(days.get(dayKey(d.getTime())) ?? []);
       const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const item = (e) => h('li', { class: `cal-item c-${e.kind}`, title: `${c.categories[e.kind]} · ${e.status}${e.projectName ? ' · ' + e.projectName : ''}${e.place ? ' · ' + e.place : ''} · ${e.privacy}` },
+      const item = (e) => h('li', { class: `cal-item c-${e.kind}`, title: `${e.detail ? e.detail + ' · ' : ''}${c.categories[e.kind]} · ${e.status}${e.projectName ? ' · ' + e.projectName : ''}${e.place ? ' · ' + e.place : ''} · ${e.privacy}` },
         h('span', { class: 'cal-cat' }, c.categories[e.kind]), ' ', e.allDay ? '' : `${time(e.at)}${e.end ? '–' + time(e.end) : ''} `, e.title, e.status === 'missed' ? h('span', { class: 'overdue' }, ' (missed)') : '');
       const go = (n) => () => { cal.cursor = n == null ? new Date() : step(v, cur, n); render(); };
       const todayKey = dayKey(Date.now());
@@ -338,10 +339,13 @@ export function initConsole({ onOpen, onClose }) {
       const unit = v === 'Week' ? 'week' : v === 'Day' ? 'day' : 'month';
       const w = c.weather;
       const weatherLine = !w.place ? h('p', { class: 'note' }, 'Weather is off. Choose a place in Settings to see the forecast and weather alerts here.')
-        : h('p', { class: 'cal-weather' }, h('strong', {}, w.place), w.current ? ` — now ${Math.round(w.current.temp)}°C, ${w.current.text.toLowerCase()}` : '',
+        : h('p', { class: 'cal-weather' }, h('strong', {}, w.place), w.current ? ` — now ${tempText(w.current.temp, w.units)}, ${w.current.text.toLowerCase()}` : '',
           h('span', { class: 'note' }, w.fetchedAt ? ` · updated ${new Date(w.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} from Open-Meteo` : ' · not fetched yet'),
           w.error ? h('span', { class: 'error' }, ` · last update failed: ${w.error}`) : '', ' ',
           h('button', { class: 'quiet', onclick: act(() => api.call('refreshWeather'), 'Weather updated.') }, 'Update now'));
+      const official = w.official?.length ? h('div', { class: 'cal-official', role: 'alert' }, h('strong', {}, `Official alerts in force (National Weather Service): ${w.official.length}`),
+        h('ul', {}, w.official.map((a) => h('li', {}, `${a.event} — ${a.severity}. ${a.headline}`))))
+        : w.officialError ? h('p', { class: 'error' }, `Official alerts could not be checked: ${w.officialError}`) : '';
       return [
         h('div', { class: 'row' },
           h('button', { onclick: go(-1), 'aria-label': `Previous ${unit}` }, '‹'),
@@ -351,13 +355,13 @@ export function initConsole({ onOpen, onClose }) {
           ['Day', 'Week', 'Month', 'Agenda'].map((x) => h('button', { class: v === x ? '' : 'quiet', 'aria-pressed': String(v === x), onclick: () => { cal.view = x; render(); } }, x))),
         h('div', { class: 'row' }, Object.entries(c.categories).map(([k, name]) => h('label', { class: `check c-${k}` },
           h('input', { type: 'checkbox', checked: !cal.hidden.has(k), onchange: (e) => { if (e.target.checked) cal.hidden.delete(k); else cal.hidden.add(k); render(); } }), ' ', name))),
-        weatherLine,
+        weatherLine, official,
         c.conflicts.length ? h('div', { class: 'approval' }, h('strong', {}, `${c.conflicts.length} conflict${c.conflicts.length > 1 ? 's' : ''}`),
           h('span', { class: 'note' }, ' — shown for you to decide; nothing is moved automatically.'),
           h('ul', {}, c.conflicts.map((x) => h('li', {}, `${x.text}: ${x.count > 1 ? `${x.count} times this ${unit}, first ` : ''}${new Date(x.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`)))) : '',
         c.truncated.map((t) => h('p', { class: 'note' }, `"${t.title}" repeats more often than shown; only its first ${t.shown} runs this ${unit} are listed.`)),
         body,
-        h('p', { class: 'note' }, 'Shows goal deadlines, upcoming scheduled runs, agent runs and backups (stored on this computer), and the forecast for your chosen place. Weather alerts are worked out from the forecast by fixed limits (storms, heavy rain or snow, freezing rain, gusts of 75 km/h or more, 35°C or more, -15°C or less); they are not official warnings. Times are local. Personal and public calendars are not connected.'),
+        h('p', { class: 'note' }, 'Shows goal deadlines, upcoming scheduled runs, agent runs and backups (stored on this computer), and the forecast for your chosen place. For places in the United States, weather alerts are the official ones from the National Weather Service (marked NWS). Other alerts are worked out from the forecast by fixed limits (storms, heavy rain or snow, freezing rain, gusts of 75 km/h or 47 mph, 35°C or 95°F, -15°C or 5°F); they are not official warnings. Times are local. Personal and public calendars are not connected.'),
       ];
     },
     async Backups() {
@@ -386,11 +390,14 @@ export function initConsole({ onOpen, onClose }) {
       h('h3', {}, 'Weather'),
       h('p', { class: 'note' }, s.weatherPlace ? `Forecast for ${s.weatherPlace.name} (${s.weatherPlace.lat}, ${s.weatherPlace.lon}), shown in the Calendar and updated every 30 minutes while LIMINAL runs.`
         : 'Off. Pick a place to see its forecast and weather alerts in the Calendar.'),
+      h('label', { for: 'set-units' }, 'Units'),
+      h('select', { id: 'set-units', onchange: (e) => act(() => api.call('setSetting', 'weatherUnits', e.target.value), 'Units saved.')() },
+        [['auto', 'Automatic: °F and mph for places in the United States, °C and km/h elsewhere'], ['us', '°F, mph, inches'], ['metric', '°C, km/h, millimetres']].map(([v, t]) => h('option', { value: v, selected: s.weatherUnits === v }, t))),
       h('label', { for: 'set-wx' }, s.weatherPlace ? 'Change place' : 'Place'),
       h('div', { class: 'row' }, q, h('button', { onclick: search }, 'Search'),
         s.weatherPlace ? h('button', { class: 'quiet', onclick: act(() => api.call('setWeatherPlace', null), 'Weather turned off.') }, 'Turn weather off') : ''),
       results,
-      h('p', { class: 'note' }, 'Uses Open-Meteo (free, no account). Searching sends the name you type; afterwards only the chosen place’s rounded coordinates are sent. Nothing else about you or your projects.'),
+      h('p', { class: 'note' }, 'Uses Open-Meteo (free, no account), and for places in the United States also the National Weather Service for official alerts. Searching sends the name you type; afterwards only the chosen place’s rounded coordinates are sent. Nothing else about you or your projects.'),
     ];
   }
 

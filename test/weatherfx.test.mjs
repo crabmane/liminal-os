@@ -28,3 +28,17 @@ test('the rain sound follows the weather, and stays as it was without live weath
   assert.equal(mixFor('FORECOURT', on, 2).rain, base * 2);
   assert.equal(mixFor('FORECOURT', on, 2).hum, mixFor('FORECOURT', on).hum, 'other layers untouched');
 });
+
+test('the world uses the place’s units and names an official warning in force', async () => {
+  const { worldWeather } = await import('../src/renderer/weatherfx.js');
+  const now = Date.now();
+  const settings = { weatherUnits: 'auto', weatherPlace: { name: 'Denver, Colorado, United States', country: 'US' },
+    weatherCache: { current: { temp: -5, code: 73, text: 'Snow' }, official: [
+      { event: 'Winter Weather Advisory', severity: 'Moderate', onset: now - 1, ends: now + 1e6 },
+      { event: 'Winter Storm Warning', severity: 'Severe', onset: now - 1, ends: now + 1e6 },
+      { event: 'Old Warning', severity: 'Extreme', onset: now - 2e6, ends: now - 1e6 }] } };
+  const look = worldWeather(settings, now);
+  assert.equal(look.label, 'DENVER 23°F SNOW · ⚠ WINTER STORM WARNING +1');
+  assert.equal(worldWeather({ ...settings, weatherUnits: 'metric' }, now).label.startsWith('DENVER -5°C'), true);
+  assert.equal(worldWeather({ ...settings, weatherPlace: null }, now), DEFAULT_LOOK);
+});
