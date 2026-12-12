@@ -1,5 +1,6 @@
 import { ROOMS, accessible, walkPath, drawMap } from './map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
+import { graphPanel } from './graph-panel.mjs';
 import { staffPanel } from './staff-panel.mjs';
 import { expeditionPanel } from './expedition.mjs';
 import { layoutPanel } from './layout-panel.mjs';
@@ -14,7 +15,7 @@ const notes = $('notice');
 const controls = $('directory'), panel = $('panel'), picture = $('mall-map'), stop = $('stop');
 const asText = (status) => ({ choice:'Needs your choice', blocked:'Blocked', review:'Patch ready for review' })[status] ?? status;
 const jobText={queued:'Queued',finished:'Receipt ready',missed:'Window closed',cancelled:'Cancelled',blocked:'Blocked'};
-const receiptMode={'workflow-offline':'Workflow · offline check','scripted-offline':'Offline rehearsal','scheduled-offline':'Night Shift · offline check','local-ollama':'Local Ollama','local-model-attempt':'Local model unavailable'};
+const receiptMode={'workflow-graph':'Workflow Graph · offline check','workflow-offline':'Workflow · offline check','scripted-offline':'Offline rehearsal','scheduled-offline':'Night Shift · offline check','local-ollama':'Local Ollama','local-model-attempt':'Local model unavailable'};
 const projectLabel = (id) => data.projects.find((p)=>p.id===id)?.label ?? 'Sample project';
 const date = (x) => new Date(x).toLocaleString();
 const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
@@ -124,7 +125,7 @@ function openPanel(name){
 }
 function mountSection(holder,id){
   const ctx={call,act,say,node,button,row,text,box,projectId:selected,room,receipts:data.receipts};
-  const modules={workflows:workflowPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel};
+  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -222,7 +223,7 @@ function render(){
   });
   const content=[];
   if(overlay){
-    const captions={workflows:'Workflow Stockroom',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance'};
+    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance'};
     const holder=node('section');
     panel.replaceChildren(title(captions[overlay]),row(button('Back to mall',()=>go('atrium'))),holder);
     mountSection(holder,overlay);
@@ -238,7 +239,7 @@ function render(){
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
       content.push(node('h3','Latest recorded activity'),list);
     }
-    content.push(node('h3','Mall tools'),row(button('Staff Tower',()=>openPanel('staff')),button('Workflows',()=>openPanel('workflows')),
+    content.push(node('h3','Mall tools'),row(button('Staff Tower',()=>openPanel('staff')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){

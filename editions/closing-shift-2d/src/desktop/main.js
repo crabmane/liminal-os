@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Multiverse } = require('../core/multiverse');
 const { Workflows } = require('../core/workflows');
+const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
 const { LayoutStore } = require('../core/layout');
 const { Ecosystem } = require('../core/ecosystem');
@@ -36,7 +37,7 @@ function tools(){
       receipts:(pid)=>current.summary().receipts.filter(x=>x.project===pid),
     });
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
-    modules.set(id,{layout,staff,eco,workflow:new Workflows(current)});
+    modules.set(id,{layout,staff,eco,workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -89,6 +90,21 @@ const api = {
     }finally{worker.revoke(grant.grantId);try{await transport?.close();}finally{activeLoopback=false;}}
   },
   workflowSummary:(id)=>tools().workflow.list(id),
+  graphList:(project)=>tools().graphs.list(project),
+  graphSave:(input)=>tools().graphs.save(input),
+  graphPreview:(project,id)=>tools().graphs.preview(project,id),
+  graphStart:(project,input)=>tools().graphs.start(project,input),
+  graphReplay:(project,run)=>tools().graphs.replay(project,run),
+  graphDecide:(project,input)=>tools().graphs.decide(project,input),
+  graphExport:async(project,input)=>{
+    const draft=tools().graphs.artifact(project,input);
+    const save=await dialog.showSaveDialog(win,{title:'Export a new local workflow draft',defaultPath:draft.filename,
+      filters:[{name:'Markdown',extensions:['md']}]});
+    if(save.canceled||!save.filePath)return false;
+    try{fs.writeFileSync(save.filePath,draft.markdown,{encoding:'utf8',flag:'wx'});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; no file was overwritten.':'Could not save the draft.');}
+    return true;
+  },
   workflowSave:(input)=>tools().workflow.save(input),
   workflowDry:(project,id)=>tools().workflow.dryRun(project,id),
   workflowRun:(project,input)=>tools().workflow.execute(project,input),

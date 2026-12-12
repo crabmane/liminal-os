@@ -219,6 +219,12 @@ class Mall {
     });
   }
 
+  // Only the desktop graph runner calls this within its own SQLite transaction.
+  saveGraphCheck(project,snapshot){
+    this.assertApproved(true);
+    return this.saveReceipt(project,stage(snapshot,null),performance.now(),{mode:'workflow-graph'});
+  }
+
   // Caller commits the receipt, linked audit event and any schedule state together.
   saveReceipt(id, staged, start, {parentId=null,choice=null,mode='scripted-offline',model=null,jobId=null,note=null}={}) {
     const { proposed: _draft, ...evidence } = staged;

@@ -48,7 +48,7 @@ function session(db){
 function safe(row,includeCounts){
   const p=JSON.parse(row.payload);
   const status=['review','choice','blocked'].includes(p.status)?p.status:'unknown';
-  const mode=['scripted-offline','scheduled-offline','local-ollama','local-model-attempt','workflow-offline'].includes(p.mode)?p.mode:'unknown';
+  const mode=['scripted-offline','scheduled-offline','local-ollama','local-model-attempt','workflow-offline','workflow-graph'].includes(p.mode)?p.mode:'unknown';
   return {id:row.id,mode,status,...(includeCounts?{brokenBefore:p.before?.filter(x=>x.exists===false).length??0,
     checkedAfter:p.after?.filter(x=>x.exists===true).length??0,patchAvailable:typeof p.patch==='string'}:{})};
 }

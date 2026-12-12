@@ -36,3 +36,8 @@ button:hover:not(:disabled){background:#483b70}
 .desk input[type=checkbox]{accent-color:#e3b575}
 .desk input:not([type=checkbox]),.desk textarea{max-width:100%;font:inherit;color:inherit;border:1px solid #77689c;background:#251d3e;padding:.35rem .5rem;border-radius:3px}
 .desk textarea{width:100%;min-height:4.5rem;resize:vertical}
+
+/* A compact dependency board for the scoped workflow graph. */
+.graph-steps { list-style:none; padding-left:0!important; display:grid; gap:.4rem; }
+.graph-steps li { padding:.48rem .65rem; border:1px solid #645b89; border-left:3px solid #a68bd9; background:#221d39; }
+.graph-steps li p { margin:.12rem 0; font-size:.8rem; }

@@ -1,5 +1,9 @@
 # Build status
 
+## v0.3.2 · Workflow Graph
+A scoped [dependency editor](WORKFLOW_GRAPH.md) now validates real step dependencies, saves immutable revisions, and pauses before a user-approved offline handoff. Five additional automated tests cover cycles, durable approval, stale input, rollback, and renderer controls. No live provider or native Windows claim.
+
+
 ## v0.3.1 · Integrated milestone preview
 The release evidence and the remaining acceptance gates for M1–M9 are tracked in [MILESTONES.md](MILESTONES.md). The notes below describe earlier slices.
 
