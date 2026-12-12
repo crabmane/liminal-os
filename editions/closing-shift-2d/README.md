@@ -5,7 +5,7 @@ A standalone, offline isometric mall for Windows-first testing. It is not an upd
 
 ![Actual renderer map export: the Central Atrium, Storefront, Arcade QA and Customer Service](preview/Mall-Map.svg)
 
-The neon skylight, fountain, elevator, blossoms and lavender storefronts are original in-app art based on the supplied vision. The elevator and escalators are scenery. Exchange, Network, Academy, Studios and Multiverse are roadmap items, not working integrations.
+The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles, and a fixed two-unit pixel grid. Change the character maps in `src/ui/sprites.mjs` to redraw the sprites. The elevator and escalators are scenery. Exchange, Network, Academy, Studios and Multiverse are roadmap items, not working integrations.
 
 ## Windows quick start
 

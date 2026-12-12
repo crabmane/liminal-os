@@ -1,3 +1,4 @@
+import { SPRITES, PX, snap, stamp } from './sprites.mjs';
 export const ROOMS = {
   atrium: { label: 'Atrium', code: '01', at: [5, 8], tag: [4, 10], color: '#ffd69f' },
   shop: { label: 'Storefront', code: '02', at: [3, 4], tag: [1, 4], color: '#fd9cdc' },
@@ -36,14 +37,40 @@ export function walkPath(from, to) {
   return [];
 }
 const iso = (x,y,z=0) => [360+28*(x-y), 74+14*(x+y)-z];
-const points = (...p) => p.map((t) => t.join(',')).join(' ');
+function stairOutline(vertices) {
+  const p=vertices.map(([x,y])=>[snap(x)/PX,snap(y)/PX]);
+  let d=`M${p[0][0]*PX},${p[0][1]*PX}`;
+  for(let i=1;i<=p.length;i++){
+    const [ax,ay]=p[i-1], [bx,by]=p[i%p.length], delta=by-ay, n=Math.abs(delta);
+    if(!n || ax===bx){d+=`L${bx*PX},${by*PX}`;continue;}
+    for(let j=1;j<=n;j++){
+      const prev=ax+(bx-ax)*(j-.5)/n;
+      d+=`H${Math.round(prev)*PX}V${(ay+Math.sign(delta)*j)*PX}`;
+    }
+    d+=`H${bx*PX}`;
+  }
+  return d+'Z';
+}
 function svg(tag, attrs = {}, label = '') {
   const el = document.createElementNS('http://www.w3.org/2000/svg',tag);
   Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k,v));
   if (label) el.textContent = label;
   return el;
 }
-const poly = (fill, ...args) => svg('polygon', {points:points(...args), fill});
+const poly = (fill, ...args) => svg('path', {d:stairOutline(args), fill, 'shape-rendering':'crispEdges'});
+function pixels(g, name, x, y, options){
+  const piece=svg('g',{class:'pixel-sprite','data-sprite':name,'shape-rendering':'crispEdges'});
+  for(const data of stamp(SPRITES[name],x,y,options))piece.append(svg('path',data));
+  g.append(piece);
+  return piece;
+}
+function square(g,x,y,w,h,fill){g.append(svg('rect',{x:snap(x),y:snap(y),width:snap(w),height:snap(h),fill,'shape-rendering':'crispEdges'}));}
+function shimmer(g,x,y,blue=false){
+  const ink=blue?'#c6f5ff':'#efb7e9';
+  square(g,x,y,2,2,ink);
+  square(g,x+4,y-2,4,2,ink);
+  square(g,x+8,y-4,2,2,ink);
+}
 const line = (a,b,stroke,width=1) => svg('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke,'stroke-width':width});
 function backdrop(){
   const g=svg('g',{'aria-hidden':'true',class:'architecture'});
@@ -73,10 +100,10 @@ function fountain(){
     svg('ellipse',{cx:x,cy:y-2,rx:54,ry:18,fill:'#325981',stroke:'#bae9fb','stroke-width':2}),
     svg('ellipse',{cx:x,cy:y-3,rx:39,ry:12,fill:'#438bbd',stroke:'#8ddbf0','stroke-width':2}),
     svg('ellipse',{cx:x,cy:y-6,rx:19,ry:7,fill:'#81b8d9',stroke:'#b5f2fb','stroke-width':1}));
-  for(const d of [-24,-15,-8,0,8,15,24]){
-    g.append(svg('path',{d:`M ${x+d} ${y-7} Q ${x+d} ${y-27-Math.abs(d)/3} ${x+d/2} ${y-37}`,
-      fill:'none',stroke:'#ddf9ff','stroke-width':1.2,opacity:.75,class:'jet'}));
-  }
+  pixels(g,'spark',x-16,y-33);
+  pixels(g,'spark',x-35,y-26);
+  pixels(g,'spark',x+1,y-26,{flip:true});
+  shimmer(g,x-36,y-1,true); shimmer(g,x+19,y-6,true); shimmer(g,x-15,y+8,true);
   g.append(poly('#dca8fd',[x,y-61],[x+16,y-50],[x,y-39],[x-16,y-50]));
   g.append(poly('#9269d1',[x-16,y-50],[x,y-39],[x,y-29],[x-16,y-40]));
   g.append(poly('#6f81d4',[x,y-39],[x+16,y-50],[x+16,y-40],[x,y-29]));
@@ -100,18 +127,13 @@ function block(x,y,h,color,kind) {
     for(const dz of [8,22,36,50])g.append(svg('ellipse',{cx,cy:cy+dz,rx:14,ry:4,fill:'none',stroke:'#b5d8ff','stroke-width':1}));
     g.append(svg('rect',{x:cx-3,y:cy+14,width:5,height:39,fill:'#e2c393'}));
   }
-  if(kind==='blossom'){
-    g.append(svg('rect',{x:cx-2,y:cy-17,width:5,height:18,fill:'#6f4e58'}));
-    for(const [dx,dy,fill] of [[-17,-22,'#9a487a'],[-10,-29,'#d67ca9'],[0,-34,'#e993c3'],[11,-29,'#d87ca7'],[20,-23,'#c3739f'],[0,-19,'#f0a7d1'],[10,-15,'#9c4a7c']]){
-      g.append(svg('rect',{x:cx+dx-7,y:cy+dy-5,width:14,height:10,fill}));
-    }
-  }
+  if(kind==='blossom') pixels(g,'blossom',cx-20,cy-33);
   if(kind==='escalator'){
     for(const t of [.24,.41,.58,.75])g.append(line(iso(x+.16,y+t,h+1),iso(x+.88,y+t,h+1),'#d1c0e4',1.7));
     g.append(line(iso(x+.1,y+.1,h+3),iso(x+.1,y+.9,h+3),'#91b7ee',2.1));
   }
-  if(kind==='monitor') g.append(svg('rect',{x:cx-10,y:cy-8,width:20,height:10,fill:'#1a3234'}),svg('rect',{x:cx-8,y:cy-7,width:16,height:6,fill:'#afe8c0'}));
-  if(kind==='plant') g.append(svg('rect',{x:cx-6,y:cy-12,width:12,height:11,fill:'#40695b'}),svg('rect',{x:cx-3,y:cy-20,width:7,height:13,fill:'#85b084'}));
+  if(kind==='monitor') pixels(g,'cabinet',cx-16,cy-23);
+  if(kind==='plant') pixels(g,'fern',cx-14,cy-24);
   if(kind==='shelf') g.append(svg('rect',{x:cx-10,y:cy-2,width:20,height:3,fill:'#d0a475'}));
   return g;
 }
@@ -122,44 +144,69 @@ function floorColor(x,y) {
   if(y>6 && x>7) return light?'#607da1':'#536d91';
   return light?'#8a8caa':'#747897';
 }
-function pawn(x,y) {
+function pawn(x,y,{flip=false,step=0}={}) {
   const [a,b]=iso(x+.5,y+.5);
   const g=svg('g',{id:'walker','aria-hidden':'true'});
-  g.append(svg('ellipse',{cx:a,cy:b+1,rx:11,ry:4,fill:'#192126',opacity:'.8'}),
-    svg('rect',{x:a-5,y:b-11,width:10,height:9,fill:'#1b3137'}),
-    svg('rect',{x:a-7,y:b-20,width:14,height:12,fill:'#d9aa78'}),
-    svg('rect',{x:a-4,y:b-28,width:9,height:9,fill:'#eac6a2'}),
-    svg('rect',{x:a-4,y:b-29,width:9,height:3,fill:'#344248'}),
-    svg('rect',{x:a+2,y:b-25,width:2,height:2,fill:'#344248'}));
+  square(g,a-8,b+2,16,4,'#292741');
+  square(g,a-5,b,14,3,'#292741');
+  pixels(g,'actor',a-14,b-30,{flip,step});
   return g;
 }
-export function drawMap(root, location, room, markers, onTile) {
-  const floor=svg('g'), props=svg('g'), signs=svg('g');
-  floor.append(poly('#2b3839', iso(0,12),iso(12,12),iso(12,12,-14),iso(0,12,-14)),
-    poly('#1e2b2e',iso(12,0),iso(12,12),iso(12,12,-14),iso(12,0,-14)));
-  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+const scenes = new WeakMap();
+function buildScene(root){
+  const floor=svg('g'), props=svg('g'), signs=svg('g'), roof=backdrop();
+  floor.append(poly('#32304f', iso(0,12),iso(12,12),iso(12,12,-14),iso(0,12,-14)),
+    poly('#232240',iso(12,0),iso(12,12),iso(12,12,-14),iso(12,0,-14)));
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     const tile=poly(floorColor(x,y),iso(x,y),iso(x+1,y),iso(x+1,y+1),iso(x,y+1));
     tile.setAttribute('class',accessible(x,y)?'tile walkable':'tile');
     tile.setAttribute('data-tile',key(x,y));
-    if(accessible(x,y)) tile.addEventListener('click',()=>onTile([x,y]));
+    if(accessible(x,y))tile.addEventListener('click',()=>scenes.get(root).onTile([x,y]));
     floor.append(tile);
-    if((x*9+y*7)%4===0) floor.append(svg('line',{
-      x1:iso(x+.18,y+.25)[0],y1:iso(x+.18,y+.25)[1],x2:iso(x+.68,y+.25)[0],y2:iso(x+.68,y+.25)[1],
-      stroke:y<5?'#f4abd9':'#d4e6ff',opacity:.45,'stroke-width':.7,'pointer-events':'none'
-    }));
+    const details=svg('g',{'pointer-events':'none'});
+    const [a,b]=iso(x+.50,y+.50);
+    const shade=y<5?'#ab87aa':y>6&&x>7?'#83a1be':'#a4a1bd';
+    square(details,a-12,b-2,2,2,shade);square(details,a+10,b,2,2,shade);
+    if((x*9+y*7)%3===0) shimmer(details,a-6,b+3,y>4);
+    if((x+y)%2===0){square(details,a-4,b-6,2,2,shade);square(details,a+4,b+6,2,2,shade);}
+    floor.append(details);
   }
   const ordered=objects.filter((p)=>p[4]!=='pool').map(([x,y,h,c,k])=>[x+y,x,block(x,y,h,c,k)]);
   ordered.push([12.9,6,fountain()]);
-  ordered.push([location[0]+location[1],location[0],pawn(...location)]);
-  ordered.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach((item)=>props.append(item[2]));
+  ordered.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  for(const row of ordered)props.append(row[2]);
+  root.replaceChildren(roof,floor,props,signs);
+  return {props,signs,ordered,player:null,previous:null,flip:false,current:null,key:null};
+}
+export function drawMap(root, location, room, markers, onTile) {
+  let scene=scenes.get(root);
+  if(!scene){scene=buildScene(root);scenes.set(root,scene);}
+  scene.onTile=onTile;
+  const positionKey=location.join(':');
+  if(scene.key!==positionKey){
+    if(scene.previous){
+      const [x,y]=location,[oldX,oldY]=scene.previous;
+      if(x-oldX!==y-oldY) scene.flip=x-oldX<y-oldY;
+    }
+    scene.player?.remove();
+    scene.player=pawn(...location,{flip:scene.flip,step:scene.previous?(location[0]+location[1])%2:0});
+    const next=scene.ordered.find(([depth,x])=>depth>location[0]+location[1]||
+      (depth===location[0]+location[1] && x>location[0]));
+    scene.props.insertBefore(scene.player,next?.[2]??null);
+    scene.key=positionKey;scene.previous=[...location];
+  }
+  const signature=room+JSON.stringify(markers);
+  if(signature===scene.current)return;
+  scene.current=signature;
+  const signs=scene.signs;
+  signs.replaceChildren();
   for(const [id,r] of Object.entries(ROOMS)){
     const [x,y]=iso(r.tag[0]+.55,r.tag[1]+.5,40);
     const w=r.label.length*6.55+24;
     const g=svg('g',{class:'map-label'+(room===id?' current':'')});
     g.append(svg('rect',{x:x-w/2,y:y-14,width:w,height:23,rx:3,fill:'#211937',stroke:markers[id]?'#ffdeb0':r.color}),
       svg('text',{x,y:y+1,fill:r.color,'text-anchor':'middle'},r.label.toUpperCase()));
-    g.addEventListener('click',()=>onTile(r.at,id));
+    g.addEventListener('click',()=>scene.onTile(r.at,id));
     signs.append(g);
   }
-  root.replaceChildren(backdrop(),floor,props,signs);
 }

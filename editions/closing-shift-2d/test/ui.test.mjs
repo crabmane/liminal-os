@@ -5,8 +5,33 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseHTML } from 'linkedom';
 import shift from '../src/core/shift.js';
-import { ROOMS, accessible, walkPath } from '../src/ui/map.mjs';
+import { ROOMS, accessible, walkPath, drawMap } from '../src/ui/map.mjs';
+import { SPRITES, stamp } from '../src/ui/sprites.mjs';
 const { Mall } = shift;
+
+test('original bitmap sprites use defined colors and an integer pixel grid', ()=>{
+  for(const [name,sprite] of Object.entries(SPRITES)){
+    assert.ok(sprite.rows.length>10,name);
+    for(const row of sprite.rows)for(const glyph of row)assert.ok(glyph==='.'||Object.hasOwn(sprite.colors,glyph),name+' '+glyph);
+    const paths=stamp(sprite,1,3);
+    assert.ok(paths.length>3,name);
+    for(const {d} of paths)assert.ok((d.match(/-?\d+/g)??[]).every((n)=>Number(n)%2===0));
+  }
+  assert.notDeepEqual(stamp(SPRITES.actor,0,0,{flip:true}),stamp(SPRITES.actor,0,0));
+});
+
+test('map movement reuses the artwork and moves the pixel actor on the new tile', ()=>{
+  const {window}=parseHTML('<html><body><svg id="map"></svg></body></html>');
+  globalThis.document=window.document;
+  const root=document.getElementById('map');
+  drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{});
+  const tile=root.querySelector('.tile'), roof=root.querySelector('.architecture');
+  const before=root.querySelector('#walker .pixel-sprite').innerHTML;
+  drawMap(root,[5,9],'atrium',{},()=>{});
+  assert.equal(root.querySelector('.tile'),tile);
+  assert.equal(root.querySelector('.architecture'),roof);
+  assert.notEqual(root.querySelector('#walker .pixel-sprite').innerHTML,before);
+});
 
 test('every pair of room markers is connected by valid four-way steps', ()=>{
   for(const a of Object.values(ROOMS)) for(const b of Object.values(ROOMS)){

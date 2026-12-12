@@ -1,0 +1,114 @@
+// Editable, original bitmap sprites. Each character is one pixel, '.' is transparent.
+const actor = {
+  colors: { k:'#19192f', h:'#46334f', H:'#795160', s:'#edb186', S:'#ffca9d', e:'#49344d', c:'#435aa0', C:'#92a5e5', b:'#302d55', W:'#e6c9eb', t:'#6e7ead' },
+  rows: [
+    '.....kkkk.......',
+    '...kkhhhhkk.....',
+    '..khHHHHhhhk....',
+    '..khHHhhhhhk....',
+    '..khhhhssshk....',
+    '...khhsssSek....',
+    '....khssSsskk...',
+    '.....ksssskk....',
+    '....kCCcck......',
+    '...kCCcckkk.....',
+    '..kccCtccsk.....',
+    '..kccctcskk.....',
+    '..kkccbcksk.....',
+    '...kbbtbk.......',
+    '...kbkkbkk......',
+    '...kWk.kWk......',
+    '...kkk.kkk......',
+  ],
+};
+const cabinet = {
+  colors: { k:'#1d183a', p:'#64478c', P:'#9459b7', l:'#e49af3', n:'#322951', b:'#2e617f', C:'#58cfe9', W:'#d9f9ed', A:'#ffdb92', m:'#b05191' },
+  rows: [
+    '....kkkkkkkk....',
+    '...kPlPlPlPpk...',
+    '..kPllllllllpk..',
+    '..kPnnnnnnnnpk..',
+    '..kPnCCCCCCnpk..',
+    '..kPnCCWWWbnpk..',
+    '..kPnCWWCCbnpk..',
+    '..kPnbbbbbbnpk..',
+    '..kPnnnnnnnnpk..',
+    '..kPmAApmmpPpk..',
+    '.kPllWWmPppPpk..',
+    '.kPPmmmmpppPpk..',
+    '..kPpnnnpppPpk..',
+    '..kPpnAnnppPpk..',
+    '..kPpnnnpppPpk..',
+    '..kPPppppppPpk..',
+    '...kkkkkkkkkk...',
+  ],
+};
+const blossom = {
+  colors: { k:'#4f2d58', d:'#895375', p:'#b45f96', P:'#dc81b7', H:'#ffc2d7', w:'#ffe1e8', b:'#8f616e', B:'#bd8a87' },
+  rows: [
+    '..........w.........',
+    '........HPHH........',
+    '.....ppPPwHPpp......',
+    '....PdPHHHPpPPp.....',
+    '...PPPHwPPPpHHPp....',
+    '.ppHwPPPHHPppPPp....',
+    'PPPPPHHPPPPhPHwHP...',
+    'pPPHwPPPHpPPPHHPp...',
+    'kpPPPHpPpPPHPPppk...',
+    '.kpPPPppPPPPpPPp....',
+    '..kpPppbdpPPpppk....',
+    '...kkkpBbppppk......',
+    '.....kkBbk..........',
+    '.......Bbk..........',
+    '......bBbk..........',
+    '......bBbk..........',
+    '.....bbBbk..........',
+    '.....kkkkk..........',
+  ].map((row)=>row.replaceAll('h','H')),
+};
+const fern = {
+  colors:{ k:'#233a3c', d:'#35615e', m:'#488b78', L:'#81b18d', h:'#b7d28f', p:'#8d7084', S:'#cab0af' },
+  rows:[
+    '.......h.......','..L....L.......','...Lm..L..Lh...',
+    '....Lm.L.mL....','hLL..mmm.md....','..Lmmmmmmmm....',
+    '...m.mLdmm.LL..','....mmLmd..m...','....d.mdm......',
+    '...kSSSSSSk....','...kpSSSSpk....','....kppppk.....',
+    '....kppppk.....','.....kkkk......',
+  ],
+};
+const spark = {
+  colors:{ w:'#e2faff',c:'#85deee',b:'#4bafdb',d:'#67bdd9' },
+  rows:[
+    '........w........','.......wcw.......','........c........',
+    '..w.....b.....w..','..c..w..d..w..c..','.b..c...d...c..b.',
+    '.d..b...c...b..d.','b...d...b...d...b','d..b....b....b..d',
+    '...d....d....d...','....c..w.w..c....','.....dbbdbbd.....',
+  ],
+};
+export const SPRITES = Object.freeze({ actor, cabinet, blossom, fern, spark });
+export const PX = 2;
+export const snap = (v)=>Math.round(v/PX)*PX;
+
+// Merge same-color runs into a single path per palette entry. The source art stays
+// on a 2-unit raster grid at every zoom; no blur or pixelation filter is applied.
+export function stamp(sprite, originX, originY, { flip = false, step = 0 } = {}) {
+  const width=Math.max(...sprite.rows.map((r)=>r.length));
+  const paths={};
+  const x=snap(originX), y=snap(originY);
+  sprite.rows.forEach((source, r)=>{
+    let pixels=source.padEnd(width,'.');
+    if(flip) pixels=[...pixels].reverse().join('');
+    for(let c=0;c<width;){
+      let end=c+1;
+      while(end<width && pixels[end]===pixels[c])end++;
+      const color=sprite.colors[pixels[c]];
+      if(color){
+        const span=(end-c)*PX;
+        const bounce=r>=sprite.rows.length-3 && step ? ((c+end)>width?PX:0) : 0;
+        paths[color]=(paths[color]||'')+`M${x+c*PX},${y+r*PX+bounce}h${span}v${PX}h-${span}z`;
+      }
+      c=end;
+    }
+  });
+  return Object.entries(paths).map(([fill,d])=>({fill,d}));
+}

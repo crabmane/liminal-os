@@ -26,3 +26,9 @@ button:hover:not(:disabled){background:#483b70}
 .workflow{padding:0;list-style:none}.workflow li{display:flex;gap:.55rem;align-items:baseline;padding:4px 0}.workflow span{min-width:1rem;color:var(--accent);font-family:ui-monospace,monospace}
 .roadmap{margin-top:1rem;border-top:1px solid var(--edge);padding-top:.75rem}.roadmap summary{cursor:pointer;font-weight:650}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+
+/* Pixels describe the world, while system text stays crisp and accessible. */
+.canvas svg{filter:none}
+.tile{shape-rendering:crispEdges;stroke-width:1;stroke:#403b61}
+.pixel-sprite,.architecture rect{shape-rendering:crispEdges}
+.pixel-sprite path{shape-rendering:crispEdges}

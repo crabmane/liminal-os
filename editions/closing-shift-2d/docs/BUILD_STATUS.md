@@ -1,5 +1,9 @@
 # Build status
 
+## Pixel edition
+- Original bitmap character, arcade machine, blossom, fern, and fountain spray sprites. Tiles, floor reflections, and prop silhouettes use a fixed grid. On movement, the map keeps its static scenery and redraws only the walking sprite and any changed signage.
+- The pixel preview is exported from the app map. Navigable rooms and all Closing Shift evidence behavior are unchanged. Tests verify sprite palettes and grid alignment, route integrity, scene reuse, and persisted receipts.
+
 ## Visual polish: The Dreamworld
 - Original in-app neon atrium with glass roof, rainy backdrop, fountain centerpiece, blossom trees, elevator and escalator scenery. Department signage reflects actual destinations; the receipt checklist is derived from check evidence.
 - The five ecosystem modules appear only as a clearly marked roadmap. No source artwork, private chat or pretend product screenshot is shipped. Preview image is generated from the real map renderer.
