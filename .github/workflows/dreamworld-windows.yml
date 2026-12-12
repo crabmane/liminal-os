@@ -2,7 +2,12 @@
 name: Dreamworld Windows acceptance
 on:
   push:
-    branches: [dreamworld/closing-shift-2d]
+    branches: [main, dreamworld/closing-shift-2d]
+    paths:
+      - 'editions/closing-shift-2d/**'
+      - '.github/workflows/dreamworld-windows.yml'
+  pull_request:
+    branches: [main]
     paths:
       - 'editions/closing-shift-2d/**'
       - '.github/workflows/dreamworld-windows.yml'
