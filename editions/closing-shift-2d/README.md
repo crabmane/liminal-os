@@ -1,0 +1,33 @@
+# LIMINAL OS: The Dreamworld
+## Closing Shift (2D)
+
+A standalone, offline isometric mall for Windows-first testing. It is not an update to the 3D LIMINAL OS and uses its own local profile. No account, AI subscription, or cloud service is needed.
+
+![Actual renderer map export: the Central Atrium, Storefront, Arcade QA and Customer Service](preview/Mall-Map.svg)
+
+The neon skylight, fountain, elevator, blossoms and lavender storefronts are original in-app art based on the supplied vision. The elevator and escalators are scenery. Exchange, Network, Academy, Studios and Multiverse are roadmap items, not working integrations.
+
+## Windows quick start
+
+1. Install **Node.js 24** (includes npm). Git is recommended so the test suite can verify that the exported patch is accepted by Git.
+2. Extract the entire ZIP to a normal folder, not directly into another project. Double-click **Setup-Windows.cmd**. Setup downloads the pinned Electron and test dependencies and runs the checks.
+3. Double-click **Start-Closing-Shift.cmd**. If Electron has not downloaded its binary yet, the first launch also needs Internet.
+4. In the **Atrium**, visit **Storefront** and click **Claim sample**. Visit **Arcade QA**, read the scope, and click **Approve and run local check**.
+5. **Customer Service** opens with the failing original link, passing draft and exact patch. **Export patch…** creates a new file you choose. It does not edit the original. Close the app, reopen, visit **Customer Service → Open latest receipt** to verify the saved result.
+6. Try **Claim two-guide sample**. The check will ask which guide is intended and will not produce a patch until you choose. Both guides remain intact.
+
+Use WASD or arrow keys to walk, click a floor tile to walk there, and press E at a room marker to enter. The directory buttons give keyboard-accessible direct travel. **Stop new jobs** blocks new check dispatches without hiding receipts. It does not cancel the millisecond-scale synchronous check after one starts; there are no background jobs in this slice.
+
+## CLI / troubleshooting
+
+- **Setup hangs or cannot find npm:** reopen the folder after installing Node and run `node --version`. Use Node 24. If workspace restrictions prevent downloading Electron, try the offline kernel from PowerShell with `node src/core/rehearse.js`.
+- **Inspect a receipt without graphics:** run `npm.cmd run rehearse`. It prints the real before/after evidence and the path to a disposable profile. Pass an explicit scratch directory with `node src/core/rehearse.js <folder>` to reuse it.
+- **Choose a separate test profile:** set `$env:LIMINAL_2D_PROFILE = Join-Path $env:TEMP ("liminal-2d-" + [guid]::NewGuid())` in PowerShell before `npm.cmd start`. Reuse that terminal to see the same receipts. The normal profile is the application's Electron user-data directory plus `closing-shift`.
+- **Export refuses the filename:** pick a new filename. The app will not overwrite existing files.
+- **A saved guide choice was rejected:** the sample changed or a guide was already selected. Start another check rather than reusing a stale receipt.
+
+## Verified and not verified
+
+Automated tests ran on Linux: real fixture files, SQLite reopen, actual Git patch application to a scratch copy, all 12 directed room-to-room routes, ambiguity, stale choice, scope checks, pause/recovery, and renderer controls through an automated DOM bridge connected to the real kernel. That bridge is not an Electron IPC or native window test. Windows launch, the native Save As, and in-window movement/rendering need a native smoke test. The cloud sandbox blocked Electron's startup socket.
+
+This is a scripted rehearsal, not a working AI shift. It works only on disposable sample files; there is no AI provider, scheduler, live agent integration, workspace editing, publishing, or paid feature. No real checkout is read or changed. No auto-merge. More in [Build status](docs/BUILD_STATUS.md).

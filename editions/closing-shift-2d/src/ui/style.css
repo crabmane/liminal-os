@@ -1,0 +1,28 @@
+:root{color-scheme:dark;--fg:#e7e3cf;--muted:#adc0b8;--edge:#405350;--bg:#131b1e;--accent:#f1c584;--green:#acdbc0;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg)}button,select{font:inherit;color:inherit;background:#263a3a;border:1px solid #516964;min-height:36px;padding:.4rem .7rem;border-radius:3px}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button:hover:not(:disabled){background:#38504c}button.primary{background:#e3b575;color:#1d2420;border-color:#e3b575;font-weight:650}button.primary:hover:not(:disabled){background:#f5cd92}button.stop{border-color:#a77269;background:#432f32;color:#ffe1cd}
+.mast{min-height:68px;display:flex;align-items:center;justify-content:space-between;padding:12px 22px;border-bottom:1px solid #495653;background:#182426;gap:12px}.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.12em}.brand small,.hour small{display:block;font-size:10px;font-weight:550;letter-spacing:.13em;color:var(--muted);margin-top:3px}.mark{color:var(--accent);font-size:32px}.stamp,.eyebrow,.instructions,footer,.hour,.receipt-id{font:11px/1.5 ui-monospace,monospace;letter-spacing:.1em}.stamp span,.status-dot{display:inline-block;width:7px;height:7px;background:var(--green);margin-right:6px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);min-height:calc(100vh - 68px)}.world{min-width:0;padding:22px clamp(10px,3vw,34px);background:radial-gradient(ellipse at 42% 53%,#2a3b3d,#131d21 69%)}.world-head{display:flex;justify-content:space-between;align-items:end}.eyebrow{color:var(--muted)}h1{font:600 clamp(29px,4vw,49px)/1.1 Georgia,serif;margin:.1em 0}.hour{text-align:right;color:var(--accent)}.canvas{margin:8px auto 0;width:100%;max-width:810px;min-height:220px}.canvas svg{display:block;width:100%;filter:drop-shadow(0 12px 24px #080c0d88)}.tile{stroke:#1e3032;stroke-width:.7;shape-rendering:geometricPrecision}.walkable:hover{stroke:#f0d08f;stroke-width:1.5;cursor:pointer}.map-label{cursor:pointer}.map-label text{font:600 10px ui-monospace,monospace;letter-spacing:.045em}.map-label.current rect{stroke-width:2}.prop,#walker{pointer-events:none}
+#directory{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#directory button[aria-current="location"]{border-color:var(--accent);color:var(--accent)}.instructions{text-align:center;color:var(--muted);margin-top:15px;letter-spacing:0}
+.desk{display:flex;flex-direction:column;min-width:0;border-left:1px solid var(--edge);background:#1b282a;padding:18px}.paper-head{display:flex;justify-content:space-between;align-items:center;gap:5px;padding-bottom:13px;border-bottom:1px solid var(--edge)}#notice{min-height:22px;color:#f9cf95;margin:.7rem 0 .2rem;font-size:13px}.desk h2{font:600 27px/1.12 Georgia,serif;margin:.25rem 0 .7rem}.desk h3{font-size:13px;color:var(--green);margin:1rem 0 .25rem;text-transform:uppercase;letter-spacing:.08em}.desk p,.desk li,.desk label{font-size:14px;line-height:1.5}.desk ul{padding-left:1.15rem}.row{display:flex;flex-wrap:wrap;gap:8px;margin:.75rem 0}.muted{color:var(--muted)}.readout{background:#142023;border:1px solid var(--edge);border-radius:3px;padding:8px 12px}.desk pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111c20;border:1px solid var(--edge);padding:10px;font-size:11px;line-height:1.5;max-height:170px;overflow:auto}.desk select{max-width:100%}footer{display:flex;justify-content:space-between;color:var(--muted);gap:8px;border-top:1px solid var(--edge);margin-top:auto;padding-top:12px}.desk #panel{padding-bottom:16px}.small{font-size:12px!important}
+@media(max-width:800px){main{grid-template-columns:1fr}.desk{border-left:0;border-top:1px solid var(--edge)}.stamp{display:none}.world{padding:14px}.canvas{max-width:650px}}
+
+/* Dreamworld concept pass: violet storefronts, rain glass and warm wayfinding. */
+:root{--fg:#f3eaff;--muted:#c8c0df;--edge:#5b5279;--bg:#1a1930;--accent:#ffd69f;--green:#c4edeb}
+body{background:var(--bg)}
+.mast{background:linear-gradient(90deg,#281d43,#1b2140 66%,#2c224b);border-color:#645784}
+.mark{color:#e0b5ff;text-shadow:0 0 14px #cf8dff88}
+.world{background:radial-gradient(ellipse at 51% 48%,#3c3360 0%,#222542 57%,#151828 100%)}
+.desk{background:linear-gradient(155deg,#292241,#1c2037 68%);border-left-color:#625683}
+button,select{background:#322d54;border-color:#76689c}
+button:hover:not(:disabled){background:#483b70}
+.readout,.desk pre{background:#211c39}
+.tile{stroke:#35304b}.walkable:hover{stroke:#fff0c2;stroke-width:2}
+.map-label text,.atrium-marquee{font:700 10px ui-monospace,monospace;letter-spacing:.075em}
+.map-label.current rect{stroke:#ffd69f;stroke-width:2.2}
+.map-label:hover rect{stroke:#fff0c2;stroke-width:2}
+.status-dot,.stamp span{box-shadow:0 0 9px #bfeaff77}
+.floorstrap{display:flex;align-items:center;gap:12px;font:11px ui-monospace,monospace;color:#dfd1ff}
+.floorstrap span{display:inline-block;background:#3a2d56;border:1px solid #645583;padding:6px 9px}
+.workflow{padding:0;list-style:none}.workflow li{display:flex;gap:.55rem;align-items:baseline;padding:4px 0}.workflow span{min-width:1rem;color:var(--accent);font-family:ui-monospace,monospace}
+.roadmap{margin-top:1rem;border-top:1px solid var(--edge);padding-top:.75rem}.roadmap summary{cursor:pointer;font-weight:650}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none';">
+<title>LIMINAL OS · Closing Shift</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header class="mast">
+  <div class="brand"><span class="mark" aria-hidden="true">◈</span><span>LIMINAL OS<small>THE DREAMWORLD · 2D EDITION</small></span></div>
+  <div class="stamp"><span></span> LOCAL WORKSPACE</div>
+  <button id="stop" class="stop">Stop new jobs</button>
+</header>
+<main>
+  <section class="world" aria-labelledby="world-title">
+    <div class="world-head"><div><div class="eyebrow">DISTRICT 01 / AFTER HOURS</div><h1 id="world-title">The Dreamworld</h1><div class="floorstrap"><span>CLOSING SHIFT</span> 2D / ATRIUM PREVIEW</div></div><div class="hour">11:00 PM<small>STORY CLOCK</small></div></div>
+    <div class="canvas"><svg id="mall-map" viewBox="0 0 720 460" role="img" aria-label="Isometric mall map. Use the directory below to visit its rooms."></svg></div>
+    <nav id="directory" aria-label="Mall directory"></nav>
+    <div class="instructions">WASD / arrow keys to walk · E to enter · use the directory to travel directly</div>
+  </section>
+  <aside class="desk" aria-label="Current room">
+    <div class="paper-head"><span class="eyebrow">MALL DIRECTORY / OPERATOR DESK</span><span class="status-dot"></span></div>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <div id="panel"></div>
+    <footer><span>OFFLINE REHEARSAL</span><span>NO MODEL · $0 CLOUD</span></footer>
+  </aside>
+</main>
+</body></html>

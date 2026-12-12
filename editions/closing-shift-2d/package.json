@@ -1,0 +1,19 @@
+{
+  "name": "liminal-os-closing-shift-2d",
+  "version": "0.1.1",
+  "private": true,
+  "description": "An offline, isometric LIMINAL OS slice",
+  "main": "src/desktop/main.js",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "rehearse": "node src/core/rehearse.js"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "linkedom": "0.18.15"
+  }
+}

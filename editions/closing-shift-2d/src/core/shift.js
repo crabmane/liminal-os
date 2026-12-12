@@ -1,0 +1,178 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomUUID, createHash } = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+const leafPattern = /^docs\/[a-z][a-z0-9-]{0,60}\.md$/;
+const titlePattern = /^# (Getting Started|Quick Start)\s*$/;
+const hash = (value) => createHash('sha256').update(value).digest('hex');
+const validId = (x) => typeof x === 'string' && /^[a-f0-9-]{36}$/.test(x);
+
+function readBounded(root, rel) {
+  const file = path.join(root, rel);
+  if (path.relative(root, fs.realpathSync(file)) !== rel.split('/').join(path.sep)) throw Error('The sample file was redirected.');
+  const info = fs.lstatSync(file);
+  if (!info.isFile() || info.isSymbolicLink()) throw Error('Only regular sample files can be read.');
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > 16384) throw Error('Sample files must be small and local.');
+    const data = Buffer.alloc(16385);
+    const n = fs.readSync(fd, data, 0, data.length, 0);
+    if (n >= data.length) throw Error('Sample file exceeds 16 KB.');
+    return new TextDecoder('utf-8', { fatal: true }).decode(data.subarray(0, n));
+  } finally { fs.closeSync(fd); }
+}
+
+function check(readme, docs) {
+  return readme.split('\n').flatMap((line, i) => Array.from(
+    line.matchAll(/(?<!!)\[[^\]\n]+\]\((docs\/[a-z][a-z0-9-]{0,60}\.md)\)/g),
+    (m) => ({ line: i + 1, target: m[1], exists: Object.hasOwn(docs, m[1]), offset: m.index + m[0].lastIndexOf('(') + 1 })
+  ));
+}
+function stage({ readme, docs, digest }, choice) {
+  const before = check(readme, docs);
+  const broken = before.filter((x) => !x.exists);
+  const candidates = Object.keys(docs).filter((key) => titlePattern.test(docs[key].split('\n', 1)[0])).sort();
+  const base = { digest, before, after: null, candidates, patch: null, proposed: null };
+  if (broken.length !== 1 || !candidates.length) return { ...base, status: 'blocked' };
+  if (choice != null && !candidates.includes(choice)) throw Error('That guide is not an approved candidate.');
+  if (candidates.length > 1 && choice == null) return { ...base, status: 'choice' };
+
+  const target = choice ?? candidates[0];
+  const { line, target: missing, offset } = broken[0];
+  const lines = readme.split('\n');
+  const old = lines[line - 1];
+  lines[line - 1] = old.slice(0, offset) + target + old.slice(offset + missing.length);
+  const proposed = lines.join('\n');
+  const after = check(proposed, docs);
+  if (before.length !== after.length || after.some((x) => !x.exists) || readme === proposed) return { ...base, after, status: 'blocked' };
+  const lead = line > 1 ? [' ' + lines[line - 2]] : [];
+  const tail = line < lines.length - 1 ? [' ' + lines[line]] : [];
+  const span = `${line - lead.length},${lead.length + tail.length + 1}`;
+  const patch = ['diff --git a/README.md b/README.md', '--- a/README.md', '+++ b/README.md',
+    `@@ -${span} +${span} @@`, ...lead, '-' + old, '+' + lines[line - 1], ...tail, ''].join('\n');
+  return { ...base, after, proposed, patch, status: 'review' };
+}
+
+class Mall {
+  constructor(profile) {
+    fs.mkdirSync(profile, { recursive: true });
+    this.root = fs.realpathSync(profile);
+    this.db = new DatabaseSync(path.join(this.root, 'mall.db'));
+    this.db.exec(`
+      PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;
+      CREATE TABLE IF NOT EXISTS runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0);
+      INSERT OR IGNORE INTO runtime(id) VALUES (1);
+      CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),
+        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,
+        project TEXT, receipt INTEGER REFERENCES receipts(id));
+    `);
+  }
+  close() { this.db.close(); }
+  events() { return this.db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 12').all(); }
+  summary() {
+    const receipts = this.db.prepare('SELECT id, project, parent, choice, payload FROM receipts ORDER BY id DESC LIMIT 40').all()
+      .map(({ payload, ...r }) => {
+        const { status, created, elapsedMs } = JSON.parse(payload);
+        return { ...r, status, created, elapsedMs };
+      });
+    return {
+      paused: !!this.db.prepare('SELECT paused FROM runtime WHERE id=1').get().paused,
+      projects: this.db.prepare('SELECT * FROM projects ORDER BY created DESC, rowid DESC').all(),
+      events: this.events(), receipts,
+    };
+  }
+  audit(kind, project = null, receipt = null) {
+    this.db.prepare('INSERT INTO audit(at,kind,project,receipt) VALUES(?,?,?,?)').run(Date.now(), kind, project, receipt);
+  }
+  transaction(fn) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try { const result = fn(); this.db.exec('COMMIT'); return result; }
+    catch (err) { this.db.exec('ROLLBACK'); throw err; }
+  }
+  pause(paused) {
+    if (typeof paused !== 'boolean') throw Error('Invalid dispatch state.');
+    this.transaction(() => {
+      const changes = this.db.prepare('UPDATE runtime SET paused=? WHERE id=1 AND paused<>?').run(Number(paused), Number(paused));
+      if (changes.changes) this.audit(paused ? 'dispatch.paused' : 'dispatch.resumed');
+    });
+    return this.summary();
+  }
+  claim(mode) {
+    if (!['single', 'two'].includes(mode)) throw Error('Choose a supported sample.');
+    if (this.db.prepare('SELECT COUNT(*) AS n FROM projects').get().n >= 12) throw Error('This slice can hold 12 sample projects. Use a fresh profile for more.');
+    const id = randomUUID();
+    const folder = path.join(this.root, id);
+    fs.mkdirSync(folder);
+    fs.mkdirSync(path.join(folder, 'docs'));
+    const write = (name, text) => fs.writeFileSync(path.join(folder, name), text, { flag: 'wx' });
+    write('README.md', '# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n');
+    write('docs/getting-started.md', '# Getting Started\n\nWalk from the atrium to the shop.\n');
+    if (mode === 'two') write('docs/quick-start.md', '# Quick Start\n\nOpen the directory to find Customer Service.\n');
+    return this.transaction(() => {
+      const label = mode === 'two' ? 'After Hours Annex' : 'Relay Electronics';
+      this.db.prepare('INSERT INTO projects(id,label,mode,created) VALUES(?,?,?,?)').run(id, label, mode, Date.now());
+      this.audit('storefront.claimed', id);
+      return this.project(id);
+    });
+  }
+  project(id) {
+    if (!validId(id)) throw Error('Invalid project.');
+    const p = this.db.prepare('SELECT * FROM projects WHERE id=?').get(id);
+    if (!p) throw Error('Unknown sample project.');
+    return p;
+  }
+  snapshot(id) {
+    this.project(id);
+    const directory = path.join(this.root, id);
+    if (fs.realpathSync(directory) !== directory) throw Error('The sample folder was redirected.');
+    const docRoot = path.join(directory, 'docs');
+    if (fs.realpathSync(docRoot) !== docRoot) throw Error('The guides folder was redirected.');
+    const entries = fs.readdirSync(docRoot).sort();
+    if (entries.length > 24) throw Error('Too many sample files.');
+    const docs = Object.fromEntries(entries.map((x) => 'docs/' + x).filter((x) => leafPattern.test(x))
+      .map((x) => [x, readBounded(directory, x)]));
+    const readme = readBounded(directory, 'README.md');
+    if (readme.includes('\r') || readme.includes('\0') || !readme.endsWith('\n')) throw Error('Expected a plain LF-terminated sample README.');
+    return { readme, docs, digest: hash(JSON.stringify([id, readme, docs])) };
+  }
+  receipt(id) {
+    if (!Number.isSafeInteger(id) || id < 1) throw Error('Invalid receipt.');
+    const row = this.db.prepare('SELECT id,project,parent,choice,payload FROM receipts WHERE id=?').get(id);
+    if (!row) throw Error('Receipt not found.');
+    const { payload, ...record } = row;
+    return { ...record, ...JSON.parse(payload) };
+  }
+  run(id, approved, parentId = null, choice = null) {
+    if (approved !== true) throw Error('Review and approve the read-only scope first.');
+    if (this.db.prepare('SELECT paused FROM runtime WHERE id=1').get().paused) throw Error('Dispatch is stopped. Resume explicitly to start a rehearsal.');
+    const start = performance.now();
+    const sample = this.snapshot(id);
+    if (parentId !== null) {
+      const parent = this.receipt(parentId);
+      if (parent.status !== 'choice' || parent.project !== id || !parent.candidates.includes(choice)) throw Error('That choice does not match this receipt.');
+      if (parent.digest !== sample.digest) throw Error('The sample changed. Start another check before choosing.');
+      const existing = this.db.prepare('SELECT id,choice FROM receipts WHERE parent=?').get(parentId);
+      if (existing) {
+        if (existing.choice !== choice) throw Error('A different choice was already saved.');
+        return this.receipt(existing.id);
+      }
+    } else if (choice !== null) throw Error('Use a waiting receipt to choose a guide.');
+
+    const result = { ...stage(sample, choice), created: Date.now(),
+      elapsedMs: Math.round((performance.now() - start) * 100) / 100, cloudUsd: 0, mode: 'scripted-offline' };
+    // Stage results are data; no project files are written or commands run.
+    delete result.proposed;
+    return this.transaction(() => {
+      const receiptId = Number(this.db.prepare('INSERT INTO receipts(project,parent,choice,payload) VALUES(?,?,?,?)')
+        .run(id, parentId, choice, JSON.stringify(result)).lastInsertRowid);
+      this.audit('check.' + result.status, id, receiptId);
+      return this.receipt(receiptId);
+    });
+  }
+}
+module.exports = { Mall, check };
