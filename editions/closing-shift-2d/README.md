@@ -1,0 +1,49 @@
+# LIMINAL OS: The Dreamworld
+## Closing Shift (2D)
+
+A standalone, offline isometric mall for Windows-first testing. It is not an update to the 3D LIMINAL OS and uses its own local profile. No account, AI subscription, or cloud service is needed.
+
+![Actual renderer map export: the Central Atrium, Storefront, Arcade QA and Customer Service](preview/Mall-Map.svg)
+
+The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles, and a fixed two-unit pixel grid. Change the character maps in `src/ui/sprites.mjs` to redraw the sprites. The elevator and escalators are scenery. Exchange, Network, Academy, Studios and Multiverse are roadmap items, not working integrations.
+
+## Windows quick start
+
+1. Install **Node.js 24** (includes npm). Git is recommended so the test suite can verify that the exported patch is accepted by Git.
+2. Extract the entire ZIP to a normal folder, not directly into another project. Double-click **Setup-Windows.cmd**. Setup downloads the pinned Electron and test dependencies and runs the checks.
+3. Double-click **Start-Closing-Shift.cmd**. If Electron has not downloaded its binary yet, the first launch also needs Internet.
+4. In the **Atrium**, visit **Storefront** and click **Claim sample**. Visit **Arcade QA**, read the scope, and click **Approve and run local check**.
+5. **Customer Service** opens with the failing original link, passing draft and exact patch. **Export patch…** creates a new file you choose. It does not edit the original. Close the app, reopen, visit **Customer Service → Open latest receipt** to verify the saved result.
+6. Try **Claim two-guide sample**. The check will ask which guide is intended and will not produce a patch until you choose. Both guides remain intact.
+
+Use WASD or arrow keys to walk, click a floor tile to walk there, and press E at a room marker to enter. The directory buttons give keyboard-accessible direct travel. **Stop All** pauses new dispatch and cancels the app's local model request. An independent Ollama process may take time to stop computing. You can still read existing receipts.
+
+## M2 preview: Night Shift and local inference
+
+- **Night Shift:** At **Arcade QA**, choose a time and approve one offline run for the selected sample. The app must be open to execute. A one-time job can start during the 15 minutes beginning at the chosen time; afterward it is marked missed. It never runs new or changed sample contents without fresh approval. Cancel a queued job or use **Stop All**. No automatic wake, startup, recurring schedule, model, or cloud service.
+- **Local model:** An Ollama daemon must already be running at `127.0.0.1:11434` with a local GGUF model installed. Disable its cloud features according to [Ollama’s instructions](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features). At Arcade QA, choose **Find installed models**, confirm the setting, select a model, and approve the run. The app sends only sample guide paths and first lines, validates the model’s selected path independently, and records the model name and reported token counts. It does not install or pull models, run commands, fall back to a provider, or modify the sample. The checkbox confirms your daemon configuration; the app does not enforce Ollama's OS-level outbound traffic policy.
+- **Live acceptance:** On a host with Ollama already configured, run `node scripts/smoke-local-model.js YOUR_MODEL:TAG --ollama-cloud-disabled`. This checks the normal and renamed samples and verifies that an ambiguous sample goes to human choice without invoking the model. It creates a disposable local profile. No paid service is needed.
+
+## CLI / troubleshooting
+
+- **Setup hangs or cannot find npm:** reopen the folder after installing Node and run `node --version`. Use Node 24. If workspace restrictions prevent downloading Electron, try the offline kernel from PowerShell with `node src/core/rehearse.js`.
+- **Inspect a receipt without graphics:** run `npm.cmd run rehearse`. It prints the real before/after evidence and the path to a disposable profile. Pass an explicit scratch directory with `node src/core/rehearse.js <folder>` to reuse it.
+- **Choose a separate test profile:** set `$env:LIMINAL_2D_PROFILE = Join-Path $env:TEMP ("liminal-2d-" + [guid]::NewGuid())` in PowerShell before `npm.cmd start`. Reuse that terminal to see the same receipts. The normal profile is the application's Electron user-data directory plus `closing-shift`.
+- **Export refuses the filename:** pick a new filename. The app will not overwrite existing files.
+- **A saved guide choice was rejected:** the sample changed or a guide was already selected. Start another check rather than reusing a stale receipt.
+
+## Beyond Closing Shift
+
+From the Atrium, open **Staff Tower**, **Workflows**, **Workflow Graph**, **Layout Studio**, **Ecosystem**, **World Directory**, or **Maintenance**. Every new world starts paused and keeps its own project IDs, database, and layout. **Stop All** pauses every world. Use the World Directory’s private-worker check only if you want to send the selected disposable sample to a temporary authenticated receiver on the same computer.
+
+Outbox can independently apply a verified receipt in a temporary Git worktree with local Git installed. It never changes the original sample or another repository. Maintenance exports a new checksum-verified backup directory containing the active world’s workflow database, samples, Staff records, housing, and ecosystem data. You can restore the backup to a new paused profile using the CLI described in the [milestone evidence](docs/MILESTONES.md).
+
+The [Workflow Graph guide](docs/WORKFLOW_GRAPH.md) covers the visual dependency editor, versioned plans, saved review gates, and local handoff draft export.
+
+Walk across the **Passage Gate** in the atrium and furnish a generated wing. Staff Tower can attach a locally previewed CLI transcript summary. Optional Academy enrollment adds three synthetic checker gates before promotion. Customer Service can also seal an approved receipt summary to an encrypted file for manual transfer; sharing a file never creates a receipt on the other end.
+
+## Verified and not verified
+
+The v0.3.4 graphics pass ran 86 automated tests on Linux: real fixture files, SQLite reopen, actual Git patch application to a scratch copy, all 12 directed room-to-room routes, ambiguity, stale choice, scope checks, pause/recovery, and renderer controls through an automated DOM bridge connected to the real kernel. That bridge is not an Electron IPC or native window test. [Hosted Windows acceptance](docs/MILESTONES.md#hosted-windows-evidence) for v0.3.3 passed all 85 tests and opened and reopened the packaged app in a native window. Native Save As, hands-on movement, and a manual receipt reopen remain unverified.
+
+The standard path remains a scripted rehearsal. The optional Ollama path and one-time scheduler are an M2 preview: provider responses were exercised using a test transport, not live inference. No real checkout is read or changed. No auto-merge, unattended inference, live team agents, publishing, or paid feature. The disposable worktree check is not a general repository manager. More in [Build status](docs/BUILD_STATUS.md).

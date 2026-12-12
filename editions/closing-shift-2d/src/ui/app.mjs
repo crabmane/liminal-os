@@ -1,0 +1,382 @@
+import { ROOMS, accessible, walkPath, drawMap } from './map.mjs';
+import { workflowPanel } from './workflow-panel.mjs';
+import { graphPanel } from './graph-panel.mjs';
+import { staffPanel } from './staff-panel.mjs';
+import { expeditionPanel } from './expedition.mjs';
+import { layoutPanel } from './layout-panel.mjs';
+import { ecosystemPanel } from './ecosystem-panel.mjs';
+import { mountWorlds } from './worlds-panel.mjs';
+import { sealedReceiptSource,sealedReceiptInbox } from './sealed-receipt-panel.mjs';
+
+const $ = (id) => document.getElementById(id);
+const call = (name,...args) => window.mall.scopedCall && data.worldId &&
+    !['summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'].includes(name)
+  ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
+const notes = $('notice');
+const controls = $('directory'), panel = $('panel'), picture = $('mall-map'), expeditionWorld = $('expedition-world'), stop = $('stop');
+const asText = (status) => ({ choice:'Needs your choice', blocked:'Blocked', review:'Patch ready for review' })[status] ?? status;
+const jobText={queued:'Queued',finished:'Receipt ready',missed:'Window closed',cancelled:'Cancelled',blocked:'Blocked'};
+const receiptMode={'workflow-graph':'Workflow Graph · offline check','workflow-offline':'Workflow · offline check','scripted-offline':'Offline rehearsal','scheduled-offline':'Night Shift · offline check','local-ollama':'Local Ollama','local-model-attempt':'Local model unavailable'};
+const projectLabel = (id) => data.projects.find((p)=>p.id===id)?.label ?? 'Sample project';
+const date = (x) => new Date(x).toLocaleString();
+const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
+let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
+let models=[], modelName='', cloudDisabled=false, whenValue='', delayMessage='';
+function localDate(mins=2){
+  const d=new Date(Date.now()+mins*60000);
+  return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+let overlay=null, mount=null, workerResult=null, expedition=null;
+let room='atrium', pos=[...ROOMS.atrium.at], selected=null, receipt=null, moving=0, busy=false;
+
+function node(tag,text,attrs={}) {
+  const e=document.createElement(tag);
+  if(text!=null) e.textContent=text;
+  for(const [k,v] of Object.entries(attrs)) if(v!=null && v!==false) e.setAttribute(k,v===true?'':String(v));
+  return e;
+}
+function button(text,fn,primary=false,disabled=false) {
+  const b=node('button',text,{class:primary?'primary':null,disabled});
+  b.addEventListener('click',fn); return b;
+}
+function title(text) { return node('h2',text,{tabindex:-1}); }
+function row(...items) { const r=node('div',null,{class:'row'}); r.append(...items); return r; }
+function box(...items) { const b=node('div',null,{class:'readout'}); b.append(...items); return b; }
+function text(value,muted=false) { return node('p',value,{class:muted?'muted':null}); }
+const dirs={};
+for(const [id,r] of Object.entries(ROOMS)){
+  const b=button(r.code+' '+r.label,()=>go(id));
+  controls.append(b); dirs[id]=b;
+}
+function say(msg=''){ notes.textContent=msg; }
+async function refresh(){
+  const prior=data.worldId;
+  data=await call('summary');
+  if(prior && prior!==data.worldId){
+    receipt=null; selected=null; workerResult=null; expedition=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
+  }
+  if(!data.projects.some((p)=>p.id===selected)) selected=data.projects[0]?.id??null;
+}
+function focusTitle(){ panel.querySelector('h2')?.focus(); }
+async function act(fn){
+  if(busy) return;
+  busy=true;
+  try { say(''); await fn(); await refresh(); render(); focusTitle(); }
+  catch(err){ say(err.message); }
+  finally { busy=false; }
+}
+function go(id,arrival=ROOMS[id].at){
+  overlay=null;
+  if(room==='passage'&&id!=='passage')expedition=null;
+  moving++; room=id; pos=[...arrival]; say(''); render();
+  if(id==='passage')expeditionWorld.querySelector('svg')?.focus(); else focusTitle();
+}
+async function travel(to,id){
+  if(!accessible(...to)) return;
+  const trip=++moving, steps=walkPath(pos,to);
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+    if(steps.length){pos=to;renderMap();}
+    if(id)go(id);
+    return;
+  }
+  if(!steps.length && pos.join(':')!==to.join(':')) return;
+  for(const step of steps){
+    if(trip!==moving) return;
+    pos=step; renderMap();
+    await new Promise((resolve)=>setTimeout(resolve,46));
+  }
+  if(id && trip===moving) go(id);
+}
+function renderMap(){
+  const inPassage=room==='passage';
+  picture.toggleAttribute('hidden',inPassage);expeditionWorld.hidden=!inPassage;
+  if(inPassage)return;
+  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout);
+}
+async function showReceipt(id){
+  if(id!==null) receipt=await call('receipt',id); else receipt=null;
+  go('outbox');
+}
+function evidence(label,records) {
+  const el=node('div',null,{class:'readout'});
+  el.append(node('h3',label));
+  if(!records?.length){el.append(text('No link evidence.',true));return el;}
+  const list=node('ul');
+  for(const x of records) list.append(node('li',`README.md:${x.line} → ${x.target}: ${x.exists?'found':'missing'}`));
+  el.append(list); return el;
+}
+function checklist(items){
+  const list=node('ol',null,{class:'workflow'});
+  for(const [status,label] of items){
+    const li=node('li');
+    li.append(node('span',status==='done'?'✓':status==='waiting'?'…':'·',{'aria-hidden':'true'}),node('div',status==='done'?label+' · Recorded':status==='waiting'?label+' · Waiting':label));
+    list.append(li);
+  }
+  return list;
+}
+function projectOptions(){
+  const list=node('select',null,{id:'project-select','aria-label':'Current rehearsal project'});
+  for(const p of data.projects) list.append(node('option',p.label+' · '+p.id.slice(0,6),{value:p.id,selected:p.id===selected}));
+  list.addEventListener('change',()=>{selected=list.value; render(); $('project-select')?.focus();});
+  return list;
+}
+function receiptOptions(){
+  const current=receipt?.id, list=node('select',null,{id:'receipt-select','aria-label':'Saved receipts'});
+  for(const r of data.receipts) list.append(node('option',`#${r.id} · ${asText(r.status)}`,{value:r.id,selected:r.id===current}));
+  list.addEventListener('change',()=>act(async()=>{await showReceipt(Number(list.value)); $('receipt-select')?.focus();}));
+  return list;
+}
+function openPanel(name){
+  overlay=name; say(''); render();focusTitle();
+}
+function mountSection(holder,id){
+  const ctx={call,act,say,node,button,row,text,box,projectId:selected,room,receipts:data.receipts};
+  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel};
+  if(id==='worlds'){
+    const catalogue=node('div');
+    holder.append(catalogue);
+    mount=mountWorlds(catalogue,{
+      list:()=>call('worldsList'),create:(label)=>call('worldsCreate',label),
+      switchWorld:(target)=>call('worldsSwitch',target),stopAll:()=>call('pause',true),
+      archive:(target)=>call('worldsArchive',target),restore:(target)=>call('worldsRestore',target),
+      onChange:()=>act(async()=>{say('World selection updated.');})
+    });
+    void mount.refresh();
+    holder.append(node('h3','Private Worker · this device only'),text('Approve sending the selected disposable README and guide filenames to a temporary authenticated loopback receiver. No other device, shell or files are involved. The listener closes immediately after the check.',true));
+    if(!selected) holder.append(text('Claim a storefront before trying the private worker or importing evidence.'));
+    else {
+      holder.append(button('Approve one local worker check',()=>act(async()=>{
+        workerResult=await call('workerCheck',selected,true);
+        say(workerResult.status==='complete'?'Authenticated worker response verified.':'No verified worker result; nothing was retried.');
+      }),false,data.paused));
+      if(workerResult)holder.append(box(text(workerResult.status==='complete'?
+        workerResult.count+' link(s) checked · '+workerResult.missing.length+' missing':'Worker outcome: '+workerResult.status,true)));
+      const inbox=node('section'); holder.append(inbox); void shareInbox(inbox,selected).catch(e=>{if(inbox.isConnected)inbox.append(text(e.message));});
+      const sealedInbox=node('section'); holder.append(sealedInbox);
+      void sealedReceiptInbox(sealedInbox,{...ctx,projectId:selected}).catch(e=>{if(sealedInbox.isConnected)sealedInbox.append(text(e.message));});
+    }
+    return;
+  }
+  if(id==='maintenance'){
+    holder.append(text('Back up this world’s workflows, receipts, sample files, Staff, housing, installs and Studio records. Other worlds and imported cross-world summaries are not included. Keep the backup private.',true),
+      button('Export verified world backup…',()=>act(async()=>{
+        const r=await call('backupWorld');say(r?'Verified backup saved ('+r.files+' files).':'Backup cancelled.');
+      }),true));
+    return;
+  }
+  Promise.resolve().then(()=>modules[id](ctx)).then(section=>{
+    if(holder.isConnected && section)holder.replaceChildren(section);
+  }).catch(err=>{if(holder.isConnected) holder.replaceChildren(text(err.message));});
+}
+async function shareInbox(host,projectId){
+  host.append(node('h3','Cross-world evidence'),text('Only counts, status, and source receipt provenance can be imported into this project. No patch or raw files.',true));
+  const overview=await call('shareList',projectId);
+  if(!host.isConnected)return;
+  for(const item of overview.incoming){
+    const card=box(text(item.sourceLabel+' offers receipt #'+item.receiptId));
+    card.append(button('Preview this evidence summary',async()=>{
+      try{
+        const plan=await call('sharePreview',item.token,projectId);
+        const s=plan.summary;
+        card.replaceChildren(text('Receipt #'+s.sourceReceiptId+' · '+s.status),
+          text((s.before?.broken??0)+' missing before · '+(s.after?.checked??0)+' checked after.',true),
+          button('Approve import into this project',()=>act(async()=>{
+            await call('shareImport',item.token,{projectId,fingerprint:plan.fingerprint,approved:true});say('Summary imported into this project.');
+          }),true));
+      }catch(e){say(e.message);}
+    }));
+    host.append(card);
+  }
+  if(!overview.incoming.length)host.append(text('No pending offers from other worlds.',true));
+  for(const saved of overview.saved)host.append(box(text('Imported receipt #'+saved.summary.sourceReceiptId+' · '+saved.summary.status),
+    text('Evidence fingerprint '+saved.fingerprint,true)));
+}
+async function sourceShare(host,r){
+  const listing=await call('worldsList');
+  if(!host.isConnected)return;
+  const destinations=listing.worlds.filter(x=>!x.archived&&x.id!==listing.activeId);
+  if(!destinations.length){host.replaceChildren(text('Create another world before sharing a summary.'));return;}
+  const list=node('select',null,{'aria-label':'Destination world'});
+  for(const w of destinations)list.append(node('option',w.label,{value:w.id}));
+  host.replaceChildren(text('Share only this receipt’s counts and status. The destination project must approve the import within ten minutes.',true),
+    row(list,button('Approve offering summary',()=>act(async()=>{
+      await call('shareStage',{receiptId:r.id,destinationId:list.value,approved:true});
+      say('Summary offered. Open World Directory in the destination and approve it there.');
+    }),true)));
+}
+function render(){
+  mount?.destroy?.();mount=null;
+  renderMap();
+  $('floor-context').textContent=room==='passage'?'PIXEL EDITION / GENERATED WINGS':'PIXEL EDITION / ATRIUM';
+  $('map-instructions').textContent=room==='passage'
+    ?'Focus the wing map for WASD / arrows · walk through edge gates · E at the hub to return'
+    :'WASD / arrow keys to walk · E to enter · use the directory to travel directly';
+  const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
+  stop.textContent=data.paused?'Resume dispatch':'Stop All';
+  stop.setAttribute('aria-pressed',String(data.paused));
+  Object.entries(dirs).forEach(([id,el])=>{
+    if(id===room) el.setAttribute('aria-current','location'); else el.removeAttribute('aria-current');
+  });
+  const content=[];
+  if(overlay){
+    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance'};
+    const holder=node('section');
+    panel.replaceChildren(title(captions[overlay]),row(button('Back to mall',()=>go('atrium'))),holder);
+    mountSection(holder,overlay);
+    return;
+  }
+  if(room==='atrium'){
+    content.push(title('Atrium'),text('The shutters are down, but the directory is still lit. Claim a disposable storefront, run a real documentation check, and collect the receipt at Customer Service.'),
+      row(button('Visit storefront',()=>go('shop'),true),button('Walk to Passage Gate',()=>travel(ROOMS.passage.at,'passage'))),
+      node('h3','Local workspace'), box(text(data.projects.length+' sample storefront(s) · '+data.receipts.length+' check receipt(s)'),
+        text(data.paused?'Dispatch is stopped. Existing receipts are still readable.':'Checks run only with your approval. Night Shift only runs while the app is open.',true)));
+    if(data.events.length){ const list=node('ul');
+      const names={'storefront.claimed':'Storefront claimed','check.review':'Patch verified','check.choice':'Waiting for a guide choice','check.blocked':'Check blocked','dispatch.paused':'Dispatch stopped','dispatch.resumed':'Dispatch resumed'};
+      for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
+      content.push(node('h3','Latest recorded activity'),list);
+    }
+    content.push(node('h3','Mall tools'),row(button('Staff Tower',()=>openPanel('staff')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
+      button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
+      button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
+  }else if(room==='shop'){
+    content.push(title('Storefront'),text('Open a disposable shop. The sample is stored locally, separate from your repositories.'),
+      row(button('Claim sample',()=>act(async()=>{selected=(await call('claim','single')).id; say('Storefront claimed.');}),true),
+        button('Claim two-guide sample',()=>act(async()=>{selected=(await call('claim','two')).id; say('Two-guide storefront claimed.');})),
+        button('Claim varied sample',()=>act(async()=>{selected=(await call('claim','varied')).id; say('Directory Workshop claimed.');}))));
+    if(data.projects.length){
+      content.push(node('h3','Current project'),projectOptions(),row(button('Go to Arcade QA',()=>go('arcade'),true),
+        button('Open Staff Tower',()=>openPanel('staff')),button('Open Workflows',()=>openPanel('workflows'))));
+    }
+  }else if(room==='arcade'){
+    content.push(title('Arcade QA'),text('Before dispatch, review the scope. This is a deterministic offline check, not an AI run.'),
+      checklist([['pending','Check the original documentation link'],['pending','Draft the fix without touching the original'],['pending','Verify the proposed link'],['pending','Leave the diff at Customer Service']]));
+    if(!selected){content.push(text('Claim a sample storefront first.'),button('Go to Storefront',()=>go('shop')));}
+    else{
+      content.push(box(node('h3',projectLabel(selected)),text('Read only README.md and docs/*.md in the sample. Check the original, test an in-memory draft and record the evidence. No shell, network, model, writes to the sample or merges.'),text('Cloud limit: $0. No schedule.',true)),
+        row(button('Approve and run local check',()=>act(async()=>{const result=await call('run',selected,true); await refresh(); await showReceipt(result.id);}),true,data.paused)));
+      if(data.paused) content.push(text('Dispatch is stopped. Use Resume dispatch to allow a check.',true));
+      content.push(modelControls(),nightControls());
+    }
+  }else if(room==='outbox'){
+    content.push(title('Customer Service'),text('Outbox receipts are local and persist after closing the app.',true));
+    if(!data.receipts.length){content.push(text('The Outbox is empty.'),button('Go to Arcade QA',()=>go('arcade')));}
+    else if(!receipt){
+      content.push(button('Open latest receipt',()=>act(()=>showReceipt(data.receipts[0].id)),true));
+      for(const item of data.receipts.slice(1,5)) content.push(button('Open receipt #'+item.id,()=>act(()=>showReceipt(item.id))));
+    }else{
+      const r=receipt;
+      content.push(receiptOptions(),node('h3',asText(r.status)),node('p',`#${r.id} · ${projectLabel(r.project)} · ${date(r.created)} · ${r.elapsedMs} ms · $0 cloud`,{class:'small muted'}),
+        checklist([[r.before.some((x)=>!x.exists)?'done':'pending','Broken link found'],
+          [r.patch?'done':r.status==='choice'?'waiting':'pending','Patch prepared'],
+          [r.after?.length&&r.after.every((x)=>x.exists)?'done':'pending','Draft link verified'],
+          ['done','Receipt saved']]),
+        evidence('Original check',r.before));
+      content.push(text(receiptMode[r.mode]||'Offline check',true));
+      if(r.note)content.push(text(r.note));
+      if(r.model)content.push(text(`${r.model.model} · input tokens ${r.model.promptTokens??'unreported'} · output tokens ${r.model.outputTokens??'unreported'}`,true));
+      if(r.after) content.push(evidence('Draft check',r.after));
+      if(r.status==='choice'){
+        const follow=data.receipts.find((item)=>item.parent===r.id);
+        content.push(text(follow?'A guide choice is already on file.':'More than one guide fits. No patch was prepared. Choose the intended target.'));
+        if(follow) content.push(button('Open follow-up receipt #'+follow.id,()=>act(()=>showReceipt(follow.id)),true));
+        else for(const guide of r.candidates) content.push(row(button('Use '+guide,()=>act(async()=>{const next=await call('choose',r.id,guide); await refresh(); await showReceipt(next.id);}),false,data.paused)));
+      }
+      if(r.status==='blocked') content.push(text('Expected one missing link and a matching start guide. No patch was prepared.'));
+      if(r.patch){
+        const share=node('div');
+        if(data.worldId)content.push(row(button('Prepare cross-world summary',()=>sourceShare(share,r).catch(e=>say(e.message)))),share,
+          sealedReceiptSource({call,node,button,box,text,say},r));
+        content.push(button('Check evidence through local MCP',()=>act(async()=>{
+          const proof=await call('mcpEvidence',r.id,true);
+          say('MCP confirmed: '+proof.brokenBefore+' missing before · '+proof.checkedAfter+' verified after.');
+        }),false,data.paused));
+        content.push(text('The proposed copy passed. The original files were not changed.'),node('pre',r.patch,{id:'patch'}),
+          button('Export patch…',()=>act(async()=>{if(await call('export',r.id)) say('Patch exported.'); else say('Export cancelled.');}),true),
+          text('Optional: use local Git to apply the snapshot patch in a disposable worktree. The original is untouched and the scratch folder is removed.',true),
+          button('Approve Git worktree check',()=>act(async()=>{receipt=await call('worktree',r.id,true);say('Verified in a disposable worktree.');}),false,data.paused));
+        if(r.worktree) content.push(box(text('Git worktree verified · only '+r.worktree.changedPaths.join(', ')+' changed'),text('Temporary checkout cleaned up.',true)));
+      }
+    }
+  }else if(room==='passage'){
+    const key=(data.worldId||'local')+':'+(data.layout?.seed||'after-hours');
+    if(expedition?.key!==key)expedition={key,element:expeditionPanel({
+      node,button,row,text,box,seed:data.layout?.seed,worldId:data.worldId,mapHost:expeditionWorld,
+      onExit:()=>go('atrium',ROOMS.passage.at),
+      loadFurnishing:(seed,coords)=>call('wingFurnishing',seed,coords),
+      saveFurnishing:(seed,coords,item)=>call('furnishWing',seed,coords,item)
+    })};
+    content.push(title('Passage Gate'),expedition.element);
+  }else{
+    content.push(title(ROOMS[room]?.label||'Mall wing'),text('Furniture is scenery and does not grant new permissions.',true),
+      row(button('Open this room’s layout editor',()=>openPanel('layout'))));
+    if(room==='transit')content.push(row(button('Walk to Passage Gate',()=>travel(ROOMS.passage.at,'passage')),
+      button('Open World Directory',()=>openPanel('worlds'),true)));
+  }
+  panel.replaceChildren(...content);
+}
+stop.addEventListener('click',async()=>{
+  try{
+    const pausing=!data.paused;
+    await call('pause',pausing); await refresh(); render(); focusTitle();
+    say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');
+  }catch(error){say(error.message);}
+});
+function modelControls(){
+  const items=[node('h3','Local model · optional'),text('Only the missing filename, nearby sample guide filenames, and their first lines go to Ollama at 127.0.0.1. No project shell, cloud-model fallback, or file writes.',true)];
+  items.push(button('Find installed models',()=>act(async()=>{
+    models=await call('models',true);
+    modelName=models.some((x)=>x.name===modelName)?modelName:(models[0]?.name??'');
+    say(models.length?'Local model list loaded.':'No eligible local model is installed.');
+  }),false,data.paused));
+  if(models.length){
+    const selection=node('select',null,{'aria-label':'Installed local model'});
+    for(const m of models)selection.append(node('option',m.name,{value:m.name,selected:m.name===modelName}));
+    selection.addEventListener('change',()=>{modelName=selection.value;});
+    const guard=node('input',null,{type:'checkbox',id:'cloud-off',checked:cloudDisabled});
+    const guardLabel=node('label',' I disabled Ollama cloud features.',{for:'cloud-off'}); guardLabel.prepend(guard);
+    const run=button('Approve and run local model',()=>act(async()=>{
+      say('Waiting for the local model. Use Stop All to cancel.');
+      const r=await call('runModel',selected,{model:modelName,approved:true,cloudDisabled});
+      await refresh(); await showReceipt(r.id);
+    }),true,data.paused||!cloudDisabled);
+    guard.addEventListener('change',()=>{cloudDisabled=guard.checked;run.disabled=data.paused||!cloudDisabled;});
+    items.push(row(selection),guardLabel,row(run));
+  }
+  return box(...items);
+}
+function nightControls(){
+  const field=node('input',null,{type:'datetime-local',id:'night-when','aria-label':'Night Shift start on this computer'});
+  field.value=whenValue||localDate();
+  field.addEventListener('input',()=>{whenValue=field.value;});
+  const schedule=button('Approve one-time Night Shift',()=>act(async()=>{
+    const due=new Date(field.value).getTime();
+    await call('schedule',selected,{due,approved:true});
+    say('One-time offline check queued. Keep this application open.');
+  }),true,data.paused);
+  const items=[node('h3','Night Shift · offline only'),text('Runs one check on the unchanged sample at the chosen local time. Keep the app open. If it reopens after the 15-minute dispatch window, the job is marked missed. No model, shell or network.',true),row(field,schedule)];
+  for(const job of data.jobs.filter(j=>j.project===selected).slice(0,8)){
+    items.push(text(`#${job.id} · ${date(job.due)} · ${jobText[job.status]}${job.reason?' · '+job.reason:''}`));
+    if(job.status==='queued')items.push(button('Cancel shift #'+job.id,()=>act(async()=>{await call('cancelJob',job.id);say('Scheduled shift cancelled.');})));
+    if(job.receipt)items.push(button('Open scheduled receipt #'+job.receipt,()=>act(()=>showReceipt(job.receipt))));
+  }
+  return box(...items);
+}
+window.mall?.onUpdate?.(async(note)=>{
+  if(note){delayMessage=note;say(note);}
+  if(busy)return;
+  try{await refresh();render();if(delayMessage)say(delayMessage);}catch(e){say(e.message);}
+});
+const keys={w:[0,-1],ArrowUp:[0,-1],a:[-1,0],ArrowLeft:[-1,0],s:[0,1],ArrowDown:[0,1],d:[1,0],ArrowRight:[1,0]};
+window.addEventListener('keydown',(e)=>{
+  if(room==='passage'||isControl(e.target)||e.altKey||e.ctrlKey||e.metaKey) return;
+  const m=keys[e.key]??keys[e.key?.toLowerCase()];
+  if(m){
+    e.preventDefault(); const p=[pos[0]+m[0],pos[1]+m[1]];
+    if(accessible(...p)){moving++;pos=p;renderMap();}
+  }else if(e.key?.toLowerCase()==='e'){
+    const local=Object.keys(ROOMS).find((id)=>ROOMS[id].at.join(':')===pos.join(':'));
+    if(local) go(local); else say('Walk to a room marker or use the directory.');
+  }
+});
+try { await refresh(); render(); }
+catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }

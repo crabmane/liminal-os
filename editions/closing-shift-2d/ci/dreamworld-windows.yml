@@ -1,0 +1,42 @@
+# Installed at .github/workflows/dreamworld-windows.yml on the Dreamworld branch.
+name: Dreamworld Windows acceptance
+on:
+  push:
+    branches: [dreamworld/closing-shift-2d]
+    paths:
+      - 'editions/closing-shift-2d/**'
+      - '.github/workflows/dreamworld-windows.yml'
+permissions:
+  contents: read
+concurrency:
+  group: dreamworld-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows-x64:
+    if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: editions/closing-shift-2d
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm run rehearse
+      - name: Install the pinned Electron runtime
+        run: node node_modules/electron/install.js
+      - run: npm run package:win
+      - name: Verify package and attempt native window reopen
+        shell: pwsh
+        run: |
+          $package = (Get-ChildItem release -Directory | Select-Object -First 1).FullName
+          if (!$package) { throw 'The portable package was not created.' }
+          node scripts/package-win.js --verify $package
+          if ($LASTEXITCODE -ne 0) { throw 'Portable file verification failed.' }
+          & (Join-Path $package smoke-windows.ps1) -CheckWindowOnly -TimeoutSeconds 60
