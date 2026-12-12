@@ -10,11 +10,12 @@ const { LayoutStore } = require('../core/layout');
 const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
-const { importSessionTranscript } = require('../core/session-import');
+const { importSessionTranscript, transcriptProviderLabel } = require('../core/session-import');
 const { renderStudioReleaseCard } = require('../core/studio-artifact');
 const { previewShare,commitShare,listShares } = require('../core/world-share');
 const {randomUUID}=require('node:crypto');
 const transfers=new Map();
+const {sealedReceiptApi}=require('./sealed-receipt-api');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -27,6 +28,19 @@ let worker, activeLoopback, dispatchEpoch=0;
 let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
+const sealedReceipts=sealedReceiptApi({
+  scope:mall,
+  selectOutput:async(id)=>{
+    const selected=await dialog.showSaveDialog(win,{title:'Export a new encrypted receipt file',
+      defaultPath:'dreamworld-receipt-'+id+'.liminalreceipt',filters:[{name:'Encrypted Dreamworld receipt',extensions:['liminalreceipt']}]});
+    return selected.canceled?null:selected.filePath;
+  },
+  selectInput:async()=>{
+    const selected=await dialog.showOpenDialog(win,{title:'Open an encrypted receipt summary',
+      properties:['openFile'],filters:[{name:'Encrypted Dreamworld receipt',extensions:['liminalreceipt']}]});
+    return selected.canceled?null:selected.filePaths[0];
+  }
+});
 function tools(){
   const id=worlds.activeId, current=mall();
   if(!modules.has(id)){
@@ -41,7 +55,19 @@ function tools(){
   }
   return modules.get(id);
 }
+let staffPickerOpen=false;
+async function pickStaffTranscript(provider){
+  const label=transcriptProviderLabel(provider);
+  if(staffPickerOpen)throw Error('A transcript picker is already open.');
+  staffPickerOpen=true;
+  try{
+    const selected=await dialog.showOpenDialog(win,{title:'Select a local '+label+' JSONL capture for aggregate-only inspection',
+      filters:[{name:label+' JSONL',extensions:['jsonl']}],properties:['openFile']});
+    return selected.canceled?null:selected.filePaths[0]??null;
+  }finally{staffPickerOpen=false;}
+}
 const api = {
+  ...sealedReceipts.actions,
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
   runModel: (id, options) => mall().runModel(id, options),
@@ -53,13 +79,14 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;worker?.revokeAll();}
+    if(value){dispatchEpoch++;worker?.revokeAll();sealedReceipts.clear();}
     return value?worlds.stopAll():mall().pause(false);
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>worlds.switch(id),
+  worldsSwitch:(id)=>{sealedReceipts.clear();return worlds.switch(id);},
   worldsArchive:(id)=>{
+    sealedReceipts.clear();
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();modules.delete(id);}
     return next;
@@ -128,12 +155,22 @@ const api = {
   staffTransition:(id,input)=>tools().staff.transition(id,input),
   staffDiscover:()=>tools().staff.discover(),
   staffDiagnose:(tool,approved)=>tools().staff.diagnose(tool,approved),
-  staffImportTranscript:async(approved)=>{
+  staffImportTranscript:async(provider,approved)=>{
     if(approved!==true)throw Error('Approve a read-only transcript import first.');
-    const selected=await dialog.showOpenDialog(win,{title:'Select a local Codex JSONL transcript for aggregate-only inspection',
-      filters:[{name:'Codex JSONL',extensions:['jsonl']}],properties:['openFile']});
-    if(selected.canceled||!selected.filePaths[0])return null;
-    return importSessionTranscript(selected.filePaths[0],true);
+    const original=worlds.activeId;
+    const chosen=await pickStaffTranscript(provider);
+    if(!chosen)return null;
+    if(original!==worlds.activeId)throw Error('The active world changed. Reopen Staff Tower.');
+    return importSessionTranscript(chosen,true,provider);
+  },
+  staffAttachTranscript:async(project,target,options)=>{
+    if(options?.approved!==true)throw Error('Approve a read-only transcript import first.');
+    const provider=options.provider, original=worlds.activeId, desk=tools().staff;
+    desk.checkTraceTarget(project,target);
+    const chosen=await pickStaffTranscript(provider);
+    if(!chosen)return null;
+    if(original!==worlds.activeId)throw Error('The active world changed. Reopen Staff Tower.');
+    return desk.attachTrace(project,target,{pickedPath:chosen,approved:true,provider});
   },
   layoutState:()=>tools().layout.state(),
   layoutSet:(slot,value)=>tools().layout.set(slot,value),
@@ -141,6 +178,8 @@ const api = {
   layoutExport:()=>tools().layout.export(),
   layoutImport:(serialized)=>tools().layout.import(serialized),
   layoutUndo:()=>tools().layout.undo(),
+  wingFurnishing:(seed,coords)=>tools().layout.wingState(seed,coords),
+  furnishWing:(seed,coords,furnishing)=>tools().layout.wingSet(seed,coords,furnishing),
   'ecosystem.summary':()=>tools().eco.summary(),
   'ecosystem.preview':(manifest,digest)=>tools().eco.preview(manifest,digest),
   'ecosystem.install':(manifest,digest,permissions)=>tools().eco.install(manifest,digest,permissions),
@@ -151,6 +190,11 @@ const api = {
   },
   'ecosystem.link':(id,receiptId)=>tools().eco.linkReceipt(id,receiptId),
   'ecosystem.evaluate':(id,receiptId)=>tools().eco.evaluate(id,receiptId),
+  'ecosystem.enroll':(id,approved)=>tools().eco.enroll(id,approved),
+  'ecosystem.assess':(id,evaluation,approved)=>{
+    mall().assertApproved(approved);
+    return tools().eco.assess(id,evaluation,approved);
+  },
   'ecosystem.promote':(id,evaluation,approved)=>tools().eco.promote(id,evaluation,approved),
   'ecosystem.revert':(id,evaluation,approved)=>tools().eco.revert(id,evaluation,approved),
   'ecosystem.releaseCard':async(id,evaluation,approved)=>{
@@ -189,9 +233,10 @@ const api = {
     return inserted;
   },
   backupWorld:async()=>{
-    const source=mall();
-    const dest=await dialog.showOpenDialog(win,{title:'Choose where to save a new workflow backup folder',properties:['openDirectory']});
+    const worldId=worlds.activeId,source=mall();
+    const dest=await dialog.showOpenDialog(win,{title:'Choose where to save a new backup for this world',properties:['openDirectory']});
     if(dest.canceled||!dest.filePaths[0])return null;
+    if(worlds.activeId!==worldId||mall()!==source)throw Error('The active world changed. Reopen Maintenance and export again.');
     return exportBackup(source,dest.filePaths[0]);
   },
   export: async (id) => {
@@ -244,7 +289,7 @@ else app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => {
-  clearInterval(nightTimer);worker?.revokeAll();
+  clearInterval(nightTimer);worker?.revokeAll();sealedReceipts.clear();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();}
   worlds?.close();
 });

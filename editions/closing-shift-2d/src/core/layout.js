@@ -8,6 +8,8 @@ const SLOTS = Object.freeze(['a', 'b', 'c', 'd']);
 const FURNISHINGS = Object.freeze(['empty', 'sofa', 'plant', 'terminal', 'lamp']);
 const HISTORY = 12;
 const MAX_IMPORT = 2048;
+const MAX_WING_COORD = 4096;
+const MAX_WING_FURNISHINGS = 256;
 const seedFormat = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$/;
 
 function records(value, fields) {
@@ -65,6 +67,10 @@ class LayoutStore {
       PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;
       CREATE TABLE IF NOT EXISTS layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS wing_furnishing (
+        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,
+        PRIMARY KEY (seed,x,y)
+      ) WITHOUT ROWID;
     `);
     this.db.prepare('INSERT OR IGNORE INTO layout(singleton,body) VALUES (1,?)').run(JSON.stringify(defaultLayout()));
   }
@@ -105,6 +111,37 @@ class LayoutStore {
       this.db.prepare('DELETE FROM history WHERE id=?').run(last.id);
     });
     return this.state();
+  }
+  wingCoords(seed, coords) {
+    if (validSeed(seed) !== this.current().seed) throw Error('The passage seed changed. Re-enter the gate first.');
+    if (!Array.isArray(coords) || coords.length !== 2 ||
+        ![coords[0],coords[1]].every(n => Number.isSafeInteger(n) && Math.abs(n)<=MAX_WING_COORD) ||
+        (coords[0]===0 && coords[1]===0)) {
+      throw Error('Choose a generated wing inside the supported passage.');
+    }
+    return coords;
+  }
+  wingState(seed, coords) {
+    const [x,y]=this.wingCoords(seed,coords);
+    const row=this.db.prepare('SELECT furnishing FROM wing_furnishing WHERE seed=? AND x=? AND y=?').get(seed,x,y);
+    return FURNISHINGS.includes(row?.furnishing) ? row.furnishing : 'empty';
+  }
+  wingSet(seed, coords, furnishing) {
+    if (!FURNISHINGS.includes(furnishing)) throw Error('Choose a listed passage furnishing.');
+    return this.transaction(()=>{
+      const [x,y]=this.wingCoords(seed,coords);
+      if(furnishing==='empty') {
+        this.db.prepare('DELETE FROM wing_furnishing WHERE seed=? AND x=? AND y=?').run(seed,x,y);
+      } else {
+        const prior=this.db.prepare('SELECT 1 FROM wing_furnishing WHERE seed=? AND x=? AND y=?').get(seed,x,y);
+        if(!prior && this.db.prepare('SELECT COUNT(*) AS total FROM wing_furnishing').get().total>=MAX_WING_FURNISHINGS) {
+          throw Error('This world has 256 furnished wings. Clear an existing nook before adding another.');
+        }
+        this.db.prepare(`INSERT INTO wing_furnishing(seed,x,y,furnishing) VALUES (?,?,?,?)
+          ON CONFLICT(seed,x,y) DO UPDATE SET furnishing=excluded.furnishing`).run(seed,x,y,furnishing);
+      }
+      return furnishing;
+    });
   }
   close() { if (!this.closed) { this.closed=true; this.db.close(); } }
 }

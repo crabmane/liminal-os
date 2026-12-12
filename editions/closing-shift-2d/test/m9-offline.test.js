@@ -2,6 +2,9 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {spawnSync}=require('node:child_process');
 const {Multiverse}=require('../src/core/multiverse');
+const {Mall}=require('../src/core/shift');
+const {exportBackup,restoreBackup}=require('../src/core/backup');
+const {sealReceipt,ReceiptInbox,listSealedReceipts}=require('../src/core/sealed-receipt');
 const {Ecosystem}=require('../src/core/ecosystem');
 const {Workflows}=require('../src/core/workflows');
 const {StaffDesk}=require('../src/core/staff');
@@ -38,6 +41,9 @@ test('M9 offline integration: isolated world, approved pack, real workflow, revi
   eco.linkReceipt(studio.id,r.id);
   const accepted=eco.evaluate(studio.id,r.id);
   assert.equal(accepted.verdict,'pass');
+  eco.enroll(studio.id,true);
+  assert.throws(()=>eco.promote(studio.id,accepted.id,true),/holdouts/);
+  assert.equal(eco.assess(studio.id,accepted.id,true).verdict,'pass');
   assert.equal(eco.promote(studio.id,accepted.id,true).changed,true);
   assert.equal(renderStudioReleaseCard(eco,studio.id,accepted.id).receiptId,r.id);
   const offer=previewShare(worlds,added.id,r.id,'default',old.id);
@@ -49,11 +55,27 @@ test('M9 offline integration: isolated world, approved pack, real workflow, revi
   if(spawnSync('git',['--version']).status===0) assert.equal(mall.verifyWorktree(r.id,true).worktree.engine,'git-worktree');
   else t.diagnostic('Git unavailable: worktree check was skipped in this integration test.');
   assert.equal(fs.readFileSync(readme,'utf8'),original);
-  assert.equal(source.summary().receipts.length,0);
+  const envelope=sealReceipt(source,{receiptId:source.run(old.id,true).id,approved:true});
+  const inbox=new ReceiptInbox();
+  const previewed=inbox.preview(mall,p.id,{...envelope,approved:true});
+  assert.equal(inbox.import(mall,p.id,{...previewed,approved:true}).alreadyImported,false);
+  assert.equal(listSealedReceipts(mall,p.id).length,1);
   assert.equal(mall.summary().receipts.length,1);
   assert.equal(layout.state().version,1);
   worlds.stopAll();
   assert.equal(mall.isPaused(),true);
+  const backup=exportBackup(mall,temp);
+  const restoredPath=restoreBackup(backup.folder,path.join(temp,'restored'));
+  const restored=new Mall(restoredPath);
+  const restoredEco=new Ecosystem(restored.root,{receiptFor:id=>restored.receipt(id),projectFor:id=>restored.project(id)});
+  try {
+    assert.equal(restored.isPaused(),true);
+    assert.equal(restoredEco.academyAttempt(studio.id,accepted.id).verdict,'pass');
+    assert.equal(renderStudioReleaseCard(restoredEco,studio.id,accepted.id).receiptId,r.id);
+    assert.equal(listSealedReceipts(restored,p.id).length,1);
+    assert.equal(restored.summary().receipts.length,1);
+    assert.throws(()=>restored.project(old.id),/Unknown/);
+  } finally {restoredEco.close();restored.close();}
   eco.close();eco=null;staff.close();staff=null;layout.close();layout=null;
   worlds.close();worlds=new Multiverse(temp);
   assert.equal(worlds.activeId,added.id);

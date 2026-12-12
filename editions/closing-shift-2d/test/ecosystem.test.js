@@ -112,3 +112,89 @@ test('Renderer previews textual assets without interpreting markup',async()=>{
   await new Promise(resolve=>setTimeout(resolve,0));
   assert.deepEqual(operations.find(c=>c[0]==='ecosystem.install')?.slice(-1),[['notes:read']]);
 });
+
+test('Academy enrollment binds independent repair, abstain and block checks to an exact evaluation across restart',t=>{
+  const root=profile(t), mall=new Mall(root);
+  let changedReceipt=null;
+  const options={
+    receiptFor:id=>{
+      const receipt=mall.receipt(id);
+      return id===changedReceipt?{...receipt,digest:'0'.repeat(64)}:receipt;
+    },projectFor:id=>mall.project(id),now:()=>301,
+  };
+  let academy=new Ecosystem(root,options);
+  t.after(()=>{academy.close();mall.close();});
+  const project=mall.claim('varied'),studio=academy.createStudio('documentation-release','Weather Room',project.id);
+  const receipt=mall.run(project.id,true);
+  academy.linkReceipt(studio.id,receipt.id);
+  const evaluation=academy.evaluate(studio.id,receipt.id);
+  assert.throws(()=>academy.assess(studio.id,evaluation.id,true),/Enroll/);
+  assert.throws(()=>academy.enroll(studio.id,false),/Confirm/);
+  academy.enroll(studio.id,true);
+  assert.throws(()=>academy.assess(studio.id,evaluation.id,false),/Approve/);
+  assert.throws(()=>academy.promote(studio.id,evaluation.id,true),/passing holdouts/);
+  const snapshot=mall.snapshot(project.id);
+  const proof=academy.assess(studio.id,evaluation.id,true);
+  assert.equal(proof.verdict,'pass');
+  assert.match(proof.fixtureDigest,/^[a-f0-9]{64}$/);
+  assert.equal(proof.linkedDigest,evaluation.details.linkedDigest);
+  assert.deepEqual(proof.results.map(x=>[x.status,x.verdict]),[['review','pass'],['choice','pass'],['blocked','pass']]);
+  assert.equal(new Set(proof.results.map(x=>x.sourceDigest)).size,3);
+  assert.deepEqual(mall.snapshot(project.id),snapshot);
+  assert.equal(mall.summary().receipts.length,1);
+  assert.equal(academy.assess(studio.id,evaluation.id,true).changed,false);
+  assert.throws(()=>academy.db.exec('DELETE FROM academy_attempts'),/Append-only/);
+  academy.close();
+  academy=new Ecosystem(root,options);
+  assert.equal(academy.summary().studios[0].evaluations[0].academy.fixtureDigest,proof.fixtureDigest);
+  changedReceipt=receipt.id;
+  assert.throws(()=>academy.promote(studio.id,evaluation.id,true),/underlying receipt changed/);
+  changedReceipt=null;
+  assert.equal(academy.promote(studio.id,evaluation.id,true).changed,true);
+  const next=mall.run(project.id,true);
+  academy.linkReceipt(studio.id,next.id);
+  const newEvaluation=academy.evaluate(studio.id,next.id);
+  assert.throws(()=>academy.promote(studio.id,newEvaluation.id,true),/passing holdouts/);
+  assert.equal(academy.summary().studios[0].activeEvaluation,evaluation.id);
+});
+
+test('Academy panel enrolls a real studio, then runs holdouts before offering promotion',async t=>{
+  const root=profile(t),mall=new Mall(root),project=mall.claim('single');
+  const academy=new Ecosystem(root,{receiptFor:id=>mall.receipt(id),projectFor:id=>mall.project(id)});
+  t.after(()=>{academy.close();mall.close();});
+  const studio=academy.createStudio('documentation-release','Front Counter',project.id),receipt=mall.run(project.id,true);
+  academy.linkReceipt(studio.id,receipt.id);
+  const evaluation=academy.evaluate(studio.id,receipt.id);
+  const {parseHTML}=require('linkedom');
+  const {document}=parseHTML('<html><body></body></html>');
+  const {ecosystemPanel}=await import('../src/ui/ecosystem-panel.mjs');
+  const node=(tag,content,attributes={})=>{
+    const el=document.createElement(tag);
+    if(content!=null)el.textContent=content;
+    for(const [key,value] of Object.entries(attributes))el.setAttribute(key,value);
+    return el;
+  };
+  const container=(...children)=>{const el=node('div');el.append(...children);return el;};
+  let pending;
+  const render=async()=>{
+    const methods={summary:'summary',enroll:'enroll',assess:'assess',promote:'promote'};
+    document.body.replaceChildren(ecosystemPanel({
+      section:'academy',projectId:project.id,node,row:container,box:container,text:x=>node('p',x),say:()=>{},
+      call:async(name,...args)=>academy[methods[name.split('.')[1]]](...args),
+      act:fn=>{pending=Promise.resolve().then(fn).then(render);},
+      button:(label,action)=>{const el=node('button',label);el.addEventListener('click',action);return el;},
+    }));
+    await Promise.resolve();
+  };
+  const find=label=>[...document.querySelectorAll('button')].find(el=>el.textContent===label);
+  const click=async label=>{assert.ok(find(label),label);find(label).click();await pending;};
+  await render();
+  document.querySelector('input[type=checkbox]').checked=true;
+  await click('Enroll in documentation holdouts');
+  assert.equal(find('Promote evaluation'),undefined);
+  await click('Run holdouts for evaluation #'+evaluation.id);
+  assert.match(document.body.textContent,/Synthetic holdout results: PASS/);
+  document.querySelector('input[type=checkbox]').checked=true;
+  await click('Promote evaluation');
+  assert.equal(academy.summary().studios[0].activeEvaluation,evaluation.id);
+});

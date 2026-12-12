@@ -6,13 +6,14 @@ import { expeditionPanel } from './expedition.mjs';
 import { layoutPanel } from './layout-panel.mjs';
 import { ecosystemPanel } from './ecosystem-panel.mjs';
 import { mountWorlds } from './worlds-panel.mjs';
+import { sealedReceiptSource,sealedReceiptInbox } from './sealed-receipt-panel.mjs';
 
 const $ = (id) => document.getElementById(id);
 const call = (name,...args) => window.mall.scopedCall && data.worldId &&
     !['summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'].includes(name)
   ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
 const notes = $('notice');
-const controls = $('directory'), panel = $('panel'), picture = $('mall-map'), stop = $('stop');
+const controls = $('directory'), panel = $('panel'), picture = $('mall-map'), expeditionWorld = $('expedition-world'), stop = $('stop');
 const asText = (status) => ({ choice:'Needs your choice', blocked:'Blocked', review:'Patch ready for review' })[status] ?? status;
 const jobText={queued:'Queued',finished:'Receipt ready',missed:'Window closed',cancelled:'Cancelled',blocked:'Blocked'};
 const receiptMode={'workflow-graph':'Workflow Graph · offline check','workflow-offline':'Workflow · offline check','scripted-offline':'Offline rehearsal','scheduled-offline':'Night Shift · offline check','local-ollama':'Local Ollama','local-model-attempt':'Local model unavailable'};
@@ -64,9 +65,11 @@ async function act(fn){
   catch(err){ say(err.message); }
   finally { busy=false; }
 }
-function go(id){
+function go(id,arrival=ROOMS[id].at){
   overlay=null;
-  moving++; room=id; pos=[...ROOMS[id].at]; say(''); render(); focusTitle();
+  if(room==='passage'&&id!=='passage')expedition=null;
+  moving++; room=id; pos=[...arrival]; say(''); render();
+  if(id==='passage')expeditionWorld.querySelector('svg')?.focus(); else focusTitle();
 }
 async function travel(to,id){
   if(!accessible(...to)) return;
@@ -85,6 +88,9 @@ async function travel(to,id){
   if(id && trip===moving) go(id);
 }
 function renderMap(){
+  const inPassage=room==='passage';
+  picture.toggleAttribute('hidden',inPassage);expeditionWorld.hidden=!inPassage;
+  if(inPassage)return;
   drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout);
 }
 async function showReceipt(id){
@@ -146,28 +152,14 @@ function mountSection(holder,id){
       if(workerResult)holder.append(box(text(workerResult.status==='complete'?
         workerResult.count+' link(s) checked · '+workerResult.missing.length+' missing':'Worker outcome: '+workerResult.status,true)));
       const inbox=node('section'); holder.append(inbox); void shareInbox(inbox,selected).catch(e=>{if(inbox.isConnected)inbox.append(text(e.message));});
+      const sealedInbox=node('section'); holder.append(sealedInbox);
+      void sealedReceiptInbox(sealedInbox,{...ctx,projectId:selected}).catch(e=>{if(sealedInbox.isConnected)sealedInbox.append(text(e.message));});
     }
     return;
   }
-  if(id==='staff'){
-    const wrapped=node('section'), source=node('div');
-    source.append(node('h3','Supervised Codex transcript import'),text('Read only aggregate event counts from a local JSONL file you select. No process is attached, and no prompt, path or action is shown or replayed.',true),
-      button('Approve and select Codex transcript…',async()=>{
-        try{
-          const r=await call('staffImportTranscript',true);
-          if(!r){say('Transcript selection cancelled.');return;}
-          source.querySelector('pre')?.remove();
-          source.append(node('pre',JSON.stringify(r,null,2)));
-          say('Read-only transcript summary loaded.');
-        }catch(e){say(e.message);}
-      }));
-    wrapped.append(source);holder.append(wrapped);
-    Promise.resolve(staffPanel(ctx)).then(element=>{if(holder.isConnected&&element)wrapped.append(element);}).catch(e=>say(e.message));
-    return;
-  }
   if(id==='maintenance'){
-    holder.append(text('Back up this world’s workflow database, receipts and disposable sample files. Staff, layout and ecosystem side stores are not included.',true),
-      button('Export verified workflow backup…',()=>act(async()=>{
+    holder.append(text('Back up this world’s workflows, receipts, sample files, Staff, housing, installs and Studio records. Other worlds and imported cross-world summaries are not included. Keep the backup private.',true),
+      button('Export verified world backup…',()=>act(async()=>{
         const r=await call('backupWorld');say(r?'Verified backup saved ('+r.files+' files).':'Backup cancelled.');
       }),true));
     return;
@@ -215,6 +207,10 @@ async function sourceShare(host,r){
 function render(){
   mount?.destroy?.();mount=null;
   renderMap();
+  $('floor-context').textContent=room==='passage'?'PIXEL EDITION / GENERATED WINGS':'PIXEL EDITION / ATRIUM';
+  $('map-instructions').textContent=room==='passage'
+    ?'Focus the wing map for WASD / arrows · walk through edge gates · E at the hub to return'
+    :'WASD / arrow keys to walk · E to enter · use the directory to travel directly';
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
   stop.textContent=data.paused?'Resume dispatch':'Stop All';
   stop.setAttribute('aria-pressed',String(data.paused));
@@ -231,7 +227,7 @@ function render(){
   }
   if(room==='atrium'){
     content.push(title('Atrium'),text('The shutters are down, but the directory is still lit. Claim a disposable storefront, run a real documentation check, and collect the receipt at Customer Service.'),
-      row(button('Visit storefront',()=>go('shop'),true)),
+      row(button('Visit storefront',()=>go('shop'),true),button('Walk to Passage Gate',()=>travel(ROOMS.passage.at,'passage'))),
       node('h3','Local workspace'), box(text(data.projects.length+' sample storefront(s) · '+data.receipts.length+' check receipt(s)'),
         text(data.paused?'Dispatch is stopped. Existing receipts are still readable.':'Checks run only with your approval. Night Shift only runs while the app is open.',true)));
     if(data.events.length){ const list=node('ul');
@@ -288,7 +284,8 @@ function render(){
       if(r.status==='blocked') content.push(text('Expected one missing link and a matching start guide. No patch was prepared.'));
       if(r.patch){
         const share=node('div');
-        if(data.worldId)content.push(row(button('Prepare cross-world summary',()=>sourceShare(share,r).catch(e=>say(e.message)))),share);
+        if(data.worldId)content.push(row(button('Prepare cross-world summary',()=>sourceShare(share,r).catch(e=>say(e.message)))),share,
+          sealedReceiptSource({call,node,button,box,text,say},r));
         content.push(button('Check evidence through local MCP',()=>act(async()=>{
           const proof=await call('mcpEvidence',r.id,true);
           say('MCP confirmed: '+proof.brokenBefore+' missing before · '+proof.checkedAfter+' verified after.');
@@ -300,14 +297,20 @@ function render(){
         if(r.worktree) content.push(box(text('Git worktree verified · only '+r.worktree.changedPaths.join(', ')+' changed'),text('Temporary checkout cleaned up.',true)));
       }
     }
+  }else if(room==='passage'){
+    const key=(data.worldId||'local')+':'+(data.layout?.seed||'after-hours');
+    if(expedition?.key!==key)expedition={key,element:expeditionPanel({
+      node,button,row,text,box,seed:data.layout?.seed,worldId:data.worldId,mapHost:expeditionWorld,
+      onExit:()=>go('atrium',ROOMS.passage.at),
+      loadFurnishing:(seed,coords)=>call('wingFurnishing',seed,coords),
+      saveFurnishing:(seed,coords,item)=>call('furnishWing',seed,coords,item)
+    })};
+    content.push(title('Passage Gate'),expedition.element);
   }else{
-    content.push(title(ROOMS[room]?.label||'Mall wing'),text('This room has a persistent layout. Furniture does not grant new permissions.',true),
+    content.push(title(ROOMS[room]?.label||'Mall wing'),text('Furniture is scenery and does not grant new permissions.',true),
       row(button('Open this room’s layout editor',()=>openPanel('layout'))));
-    if(room==='transit'){
-      const key=(data.worldId||'local')+':'+(data.layout?.seed||'after-hours');
-      if(expedition?.key!==key) expedition={key,element:expeditionPanel({node,button,row,text,box,seed:data.layout?.seed,worldId:data.worldId})};
-      content.push(row(button('Open World Directory',()=>openPanel('worlds'),true)),expedition.element);
-    }
+    if(room==='transit')content.push(row(button('Walk to Passage Gate',()=>travel(ROOMS.passage.at,'passage')),
+      button('Open World Directory',()=>openPanel('worlds'),true)));
   }
   panel.replaceChildren(...content);
 }
@@ -365,7 +368,7 @@ window.mall?.onUpdate?.(async(note)=>{
 });
 const keys={w:[0,-1],ArrowUp:[0,-1],a:[-1,0],ArrowLeft:[-1,0],s:[0,1],ArrowDown:[0,1],d:[1,0],ArrowRight:[1,0]};
 window.addEventListener('keydown',(e)=>{
-  if(isControl(e.target)||e.altKey||e.ctrlKey||e.metaKey) return;
+  if(room==='passage'||isControl(e.target)||e.altKey||e.ctrlKey||e.metaKey) return;
   const m=keys[e.key]??keys[e.key?.toLowerCase()];
   if(m){
     e.preventDefault(); const p=[pos[0]+m[0],pos[1]+m[1]];

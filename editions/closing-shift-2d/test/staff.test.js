@@ -155,3 +155,83 @@ test('native --version is fixed, explicit, isolated, and bounded; scripts and un
   assert.equal((await active).status,'timed-out');
   assert.equal(launches[2].child.killed,'SIGKILL');
 });
+
+test('authorized file evidence stays with its project, session and staff history revision through restart',t=>{
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'closing-staff-trace-'));
+  const mall=new Mall(folder);
+  const opts={project:id=>mall.project(id),receipt:id=>mall.receipt(id)};
+  let desk=new StaffDesk(folder,opts);
+  t.after(()=>{desk?.close();mall.close();fs.rmSync(folder,{recursive:true,force:true});});
+  const project=mall.claim('single').id, foreign=mall.claim('single').id;
+  const staff=desk.create(project,{label:'Claude Reviewer',role:'Reviewer'});
+  const receipt=mall.run(project,true).id;
+  const input={staff,receipt,title:'Read captured activity',scope:'Only aggregate metadata'};
+  const session=desk.assign(project,input), other=desk.assign(project,input);
+  const current=()=>desk.summary(project).sessions.find(s=>s.id===session);
+  const expected=current().version;
+  const file=path.join(folder,'private-filename.jsonl');
+  const raw=JSON.stringify({type:'system',subtype:'init',session_id:'private-provider-id',cwd:'/credential-dir'});
+  fs.writeFileSync(file,raw);
+  const choose={pickedPath:file,approved:true,provider:'claude'};
+  assert.throws(()=>desk.attachTrace(project,{session,expected},{...choose,approved:'yes'}),/Approve/);
+  assert.throws(()=>desk.attachTrace(foreign,{session,expected},choose),/from this project/);
+  assert.throws(()=>desk.attachTrace(project,{session,expected:expected+1},choose),/Refresh/);
+  assert.throws(()=>desk.attachTrace(project,{session,expected},{...choose,provider:'codex'}),/No supported Codex/);
+  assert.deepEqual(current().traces,[]);
+  const summary=desk.attachTrace(project,{session,expected},choose);
+  assert.equal(summary.format,'claude-stream-jsonl');
+  assert.equal(current().status,'queued');
+  assert.equal(current().receipt,receipt);
+  assert.equal(current().version,expected);
+  assert.equal(desk.summary(project).sessions.find(s=>s.id===other).traces.length,0);
+  desk.transition(project,{session,expected,next:'active',note:'Inspect verified receipt separately'});
+  assert.throws(()=>desk.attachTrace(project,{session,expected},choose),/Refresh/);
+  for(let n=1;n<12;n++)desk.attachTrace(project,{session,expected:current().version},choose);
+  assert.throws(()=>desk.attachTrace(project,{session,expected:current().version},choose),/12 transcript summaries/);
+  desk.close();desk=null;
+  desk=new StaffDesk(folder,opts);
+  assert.equal(current().traces.length,12);
+  assert.deepEqual(current().traces.at(-1).summary,summary);
+  assert.equal(current().traces.at(-1).revision,expected);
+  assert.doesNotMatch(JSON.stringify(desk.db.prepare('SELECT aggregate FROM staff_trace_summaries').all()),/private-provider-id|credential-dir|private-filename/);
+  assert.equal(fs.readFileSync(file,'utf8'),raw);
+});
+
+test('the rendered Staff Tower requires a user action, attaches via scoped picker route and shows only aggregate counts',async t=>{
+  const {parseHTML}=require('linkedom'), {staffPanel}=await import('../src/ui/staff-panel.mjs');
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'closing-staff-trace-ui-'));
+  const mall=new Mall(folder), desk=new StaffDesk(folder,{project:id=>mall.project(id),receipt:id=>mall.receipt(id)});
+  t.after(()=>{desk.close();mall.close();fs.rmSync(folder,{recursive:true,force:true});});
+  const projectId=mall.claim('single').id, staff=desk.create(projectId,{label:'Review',role:'Reviewer'});
+  const session=desk.assign(projectId,{staff,title:'Trace review',scope:'Aggregates only',receipt:mall.run(projectId,true).id});
+  const file=path.join(folder,'private-file.jsonl');
+  fs.writeFileSync(file,JSON.stringify({type:'result',subtype:'success',session_id:'private-token',is_error:false,result:'private output'}));
+  const {document}=parseHTML('<html><body></body></html>');
+  const node=(tag,content,attrs={})=>{
+    const e=document.createElement(tag); if(content!=null)e.textContent=content;
+    for(const [k,v] of Object.entries(attrs))if(v!=null&&v!==false)e.setAttribute(k,v===true?'':v); return e;
+  };
+  const wrap=(...items)=>{const e=node('div');e.append(...items);return e;};
+  let next, cancel=true, calls=[];
+  const ctx={projectId,node,text:s=>node('p',s),box:wrap,row:wrap,say:()=>{},
+    button:(label,fn)=>{const el=node('button',label);el.addEventListener('click',()=>{next=fn();});return el;},act:fn=>fn(),
+    call:async(name,...args)=>{
+      calls.push([name,...args]);
+      if(name==='staffSummary')return desk.summary(...args);
+      const [project,target,options]=args;
+      assert.equal(name,'staffAttachTranscript'); assert.equal(project,projectId); assert.equal(target.session,session);
+      assert.deepEqual(options,{provider:'claude',approved:true});
+      if(cancel)return null;
+      return desk.attachTrace(project,target,{...options,pickedPath:file});
+    }};
+  let el=await staffPanel(ctx);
+  assert.deepEqual(calls,[['staffSummary',projectId]]);
+  const attach=()=>Array.from(el.querySelectorAll('button')).find(b=>b.textContent==='Approve and attach Claude Code capture…').click();
+  attach();await next;
+  assert.deepEqual(desk.summary(projectId).sessions[0].traces,[]);
+  cancel=false; attach(); await next;
+  el=await staffPanel(ctx);
+  assert.match(el.textContent,/CLI trace summaries \(1\)/);
+  assert.match(el.textContent,/1 successful result record/);
+  assert.doesNotMatch(el.textContent,/private-file|private-token|private output/);
+});

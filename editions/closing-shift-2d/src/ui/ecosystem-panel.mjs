@@ -100,6 +100,17 @@ export function ecosystemPanel({call,act,say,node,button,row,text,box,projectId,
       if(!s.studios.length) area.append(text('Create a studio and link a Closing Shift receipt first.',true));
       for(const studio of s.studios) {
         const card=box(node('h4',studio.label));
+        if(studio.enrollment) {
+          card.append(text('Documentation holdout track · Enrolled. New promotions require a passing holdout result.',true));
+        } else {
+          const [label,answer]=approve('Require synthetic holdouts before new promotions in this studio');
+          card.append(text('Receipt-only track. Existing promotions remain valid if you enroll.',true),label,
+            button('Enroll in documentation holdouts',()=>act(async()=>{
+              confirm(answer,'Confirm this studio’s holdout requirement first.');
+              await call('ecosystem.enroll',studio.id,true);
+              say('Academy enrollment recorded.');
+            })));
+        }
         if(!studio.links.length) card.append(text('Link a real Closing Shift receipt in Studios.',true));
         for(const r of studio.links) if(!studio.evaluations.some(e=>e.receipt===r.receipt))
           card.append(row(text('Receipt #'+r.receipt),button('Evaluate receipt #'+r.receipt,()=>act(async()=>{
@@ -113,11 +124,26 @@ export function ecosystemPanel({call,act,say,node,button,row,text,box,projectId,
             exactlyOneMissingBefore:'Exactly one missing link before',allLinksFoundAfter:'All links present afterwards',unchangedKnownLinks:'Other links unchanged'};
           for(const [key,ok] of Object.entries(e.details.checks)) details.append(text((labels[key]||key)+': '+(ok?'Pass':'Fail')));
           card.append(text('Evaluation #'+e.id+' · Receipt #'+e.receipt+' · '+e.verdict.toUpperCase()+(active?' · Current promotion':'')),details);
+          if(e.academy) {
+            const report=node('details');
+            report.append(node('summary','Synthetic holdout results: '+e.academy.verdict.toUpperCase()),
+              text('Fixture SHA-256: '+e.academy.fixtureDigest,true));
+            const cases={'observatory-renamed-guide':'Repair the renamed guide',
+              'greenhouse-ambiguous-guides':'Ask rather than guess between guides',
+              'weather-station-multiple-missing':'Block when multiple links are missing'};
+            for(const c of e.academy.results) report.append(text((cases[c.id]||c.id)+': '+c.verdict+' ('+c.status+')'));
+            card.append(report);
+          } else if(studio.enrollment&&e.verdict==='pass') {
+            card.append(button('Run holdouts for evaluation #'+e.id,()=>act(async()=>{
+              const result=await call('ecosystem.assess',studio.id,e.id,true);
+              say('Local synthetic holdouts: '+result.verdict+'.');
+            })));
+          }
           if(active)card.append(button('Export verified release card…',()=>act(async()=>{
             const result=await call('ecosystem.releaseCard',studio.id,e.id,true);
             say(result?'Local release card exported for receipt #'+result.receiptId+'.':'Export cancelled.');
           })));
-          if(e.verdict==='pass') {
+          if(e.verdict==='pass' && (active || !studio.enrollment || e.academy?.verdict==='pass')) {
             const [label,approval]=approve((active?'Confirm rollback of ':'Approve locally promoting ')+'evaluation #'+e.id);
             card.append(label,button(active?'Roll back promotion':'Promote evaluation',()=>act(async()=>{
               confirm(approval,'Confirm this exact decision first.');

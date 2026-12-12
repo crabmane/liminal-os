@@ -8,6 +8,7 @@ export const ROOMS = {
   archive: { label: 'Archive', code: '06', at: [5, 2], tag: [5, 1], color: '#ffc996' },
   transit: { label: 'Transit', code: '07', at: [11, 3], tag: [11, 4], color: '#a9e9f9' },
   residence: { label: 'Residences', code: '08', at: [8, 11], tag: [6, 11], color: '#ffb4be' },
+  passage: { label: 'Passage Gate', code: '09', at: [11, 8], tag: [11, 9], color: '#ffcf8d' },
 };
 const N = 12;
 const objects = [
@@ -153,6 +154,7 @@ function block(x,y,h,color,kind) {
 }
 function floorColor(x,y) {
   const light = (x+y)%2===0;
+  if(x===ROOMS.passage.at[0]&&y===ROOMS.passage.at[1]) return '#ba854e';
   if((x===5||x===6)&&y<3) return light?'#ad8e96':'#89778b';
   if(x<2&&y>=5&&y<=7) return light?'#779e8d':'#608678';
   if(x>=10&&y>=2&&y<=6) return light?'#7898b3':'#64809f';
@@ -179,7 +181,7 @@ function buildScene(root){
     const tile=poly(floorColor(x,y),iso(x,y),iso(x+1,y),iso(x+1,y+1),iso(x,y+1));
     tile.setAttribute('class',accessible(x,y)?'tile walkable':'tile');
     tile.setAttribute('data-tile',key(x,y));
-    if(accessible(x,y))tile.addEventListener('click',()=>scenes.get(root).onTile([x,y]));
+    if(accessible(x,y))tile.addEventListener('click',()=>scenes.get(root).onTile([x,y],x===ROOMS.passage.at[0]&&y===ROOMS.passage.at[1] ? 'passage' : undefined));
     floor.append(tile);
     const details=svg('g',{'pointer-events':'none'});
     const [a,b]=iso(x+.50,y+.50);

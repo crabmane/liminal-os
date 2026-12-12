@@ -48,3 +48,6 @@ button:hover:not(:disabled){background:#483b70}
 .graph-card fieldset { min-width: 0; margin: 0 0 .4rem; }
 .graph-card label { display: flex; align-items: baseline; gap: .4em; margin-bottom: .2em; }
 .graph-builder input[type="checkbox"] { width: auto; flex: none; }
+#mall-map[hidden],#expedition-world[hidden]{display:none}
+#expedition-world svg{max-height:520px;margin-inline:auto}
+#expedition-world svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

@@ -135,3 +135,25 @@ test('a failed atomic scheduled write is recoverable without duplicates',t=>{
   assert.ok(reopened.tick()?.id);
   assert.equal(reopened.tick(),null);
 });
+
+test('M2 acceptance command applies all three gates without retaining or printing sample data',async()=>{
+  const {acceptance}=require('../scripts/smoke-local-model');
+  let dir,calls=0;
+  await assert.rejects(acceptance(NAME,'--skip-consent'),/Usage/);
+  const report=await acceptance(NAME,'--ollama-cloud-disabled',[],profile=>{
+    dir=profile;
+    return new Mall(profile,{ollama:new Ollama(async(route,payload)=>{
+      if(route==='tags')return {models:[local]};
+      calls++;
+      return result(JSON.parse(payload.messages[1].content).guides.find(g=>g.heading==='# Getting Started').path);
+    })});
+  });
+  assert.equal(calls,2);
+  assert.equal(report.passed,true);
+  assert.equal(report.daemonEgressVerified,false);
+  assert.deepEqual(report.cases.map(r=>r.status),['review','review','choice']);
+  assert.match(report.modelDigest,/^[a-f0-9]{64}$/);
+  assert.ok(report.cases.every(r=>r.originalUnchanged));
+  assert.equal(fs.existsSync(dir),false);
+  assert.ok(!JSON.stringify(report).includes('README.md'));
+});

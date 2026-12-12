@@ -5,6 +5,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { randomUUID } = require('node:crypto');
 const { spawn } = require('node:child_process');
 const os = require('node:os');
+const {importSessionTranscript}=require('./session-import');
 
 const ROLES = new Set(['Coordinator','Builder','Reviewer','Researcher']);
 const STATES = { queued: ['active','blocked'], active: ['blocked','review'], blocked: ['queued','active'], review: ['active','done'], done: [] };
@@ -46,6 +47,12 @@ class StaffDesk {
         staff TEXT NOT NULL REFERENCES staff_profiles(id), status TEXT NOT NULL,
         receipt INTEGER NOT NULL, note TEXT NOT NULL, prior TEXT REFERENCES staff_profiles(id)
       );
+      CREATE TABLE IF NOT EXISTS staff_trace_summaries(
+        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),
+        history INTEGER NOT NULL REFERENCES staff_history(id), imported INTEGER NOT NULL,
+        aggregate TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS staff_trace_session ON staff_trace_summaries(session,id);
       CREATE INDEX IF NOT EXISTS staff_session_project ON staff_sessions(project,created);
       CREATE INDEX IF NOT EXISTS staff_history_session ON staff_history(session,id);
     `);
@@ -130,6 +137,28 @@ class StaffDesk {
       return session.id;
     });
   }
+  checkTraceTarget(project,target){
+    this.checkProject(project);
+    input(target,['session','expected']);
+    if(!uuid(target.session)||!Number.isSafeInteger(target.expected)||target.expected<1)throw Error('Choose a current staff session.');
+    const row=this.db.prepare(`SELECT h.id FROM staff_sessions s JOIN staff_history h ON h.session=s.id
+      WHERE s.project=? AND s.id=? ORDER BY h.id DESC LIMIT 1`).get(project,target.session);
+    if(!row)throw Error('Choose a session from this project.');
+    if(row.id!==target.expected)throw Error('This session changed. Refresh before attaching evidence.');
+    if(this.db.prepare('SELECT count(*) AS n FROM staff_trace_summaries WHERE session=?').get(target.session).n>=12)
+      throw Error('This session already has 12 transcript summaries.');
+  }
+  attachTrace(project,target,{pickedPath,approved,provider}={}){
+    if(approved!==true)throw Error('Approve a metadata-only import first.');
+    this.checkTraceTarget(project,target);
+    const aggregate=importSessionTranscript(pickedPath,approved,provider);
+    return this.tx(()=>{
+      this.checkTraceTarget(project,target);
+      this.db.prepare('INSERT INTO staff_trace_summaries(session,history,imported,aggregate) VALUES(?,?,?,?)')
+        .run(target.session,target.expected,this.now(),JSON.stringify(aggregate));
+      return aggregate;
+    });
+  }
   summary(project){
     if(project==null) return { profiles:[], sessions:[], receipts:[] };
     this.checkProject(project);
@@ -137,7 +166,9 @@ class StaffDesk {
     const sessions=this.db.prepare("SELECT * FROM staff_sessions WHERE project=? ORDER BY status='done',created DESC,rowid DESC LIMIT 60").all(project)
       .map(s=>{
         const history=this.db.prepare('SELECT id,at,kind,staff,status,receipt,note,prior FROM staff_history WHERE session=? ORDER BY id DESC LIMIT 60').all(s.id);
-        return {...s,version:history[0].id,next:STATES[s.status],history:history.reverse()};
+        const traces=this.db.prepare('SELECT history,imported,aggregate FROM staff_trace_summaries WHERE session=? ORDER BY id DESC')
+          .all(s.id).map(t=>({revision:t.history,at:t.imported,summary:JSON.parse(t.aggregate)}));
+        return {...s,version:history[0].id,next:STATES[s.status],history:history.reverse(),traces};
       });
     const receipts=(this.receipts?.(project)??[]).filter(r=>r.project===project && Number.isSafeInteger(r.id)).slice(0,40).map(r=>({id:r.id,status:r.status}));
     return { profiles, sessions, receipts };

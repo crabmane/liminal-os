@@ -331,4 +331,4 @@ class Mall {
     });
   }
 }
-module.exports = { Mall, check };
+module.exports = { Mall, check, stage };

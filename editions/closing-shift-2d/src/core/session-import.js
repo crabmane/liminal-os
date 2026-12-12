@@ -8,7 +8,17 @@ const EVENT_TYPES = Object.freeze([
   'thread.started', 'turn.started', 'turn.completed', 'turn.failed',
   'item.started', 'item.updated', 'item.completed', 'error',
 ]);
-const eventTypes = new Set(EVENT_TYPES);
+const FORMATS=Object.freeze({
+  codex:{id:'codex-exec-jsonl',label:'Codex',types:new Set(EVENT_TYPES)},
+  // Claude Code's documented non-interactive stdout format, not internal project history:
+  // https://code.claude.com/docs/en/headless#stream-responses
+  // https://code.claude.com/docs/en/agent-sdk/typescript#sdkmessage
+  claude:{id:'claude-stream-jsonl',label:'Claude Code',types:new Set(['system','assistant','user','result','stream_event'])},
+});
+function transcriptFormat(provider){
+  if(typeof provider!=='string'||!Object.hasOwn(FORMATS,provider))throw Error('Choose Claude Code or Codex.');
+  return FORMATS[provider];
+}
 const MAX_BYTES = 1_048_576;
 const MAX_LINE_BYTES = 131_072;
 const MAX_RECORDS = 5_000;
@@ -23,8 +33,10 @@ function timestamp(value) {
   const ms = Date.parse(canonical);
   return Number.isFinite(ms) && new Date(ms).toISOString()===canonical ? ms : null;
 }
-function aggregate(buf) {
+function aggregate(buf,format) {
   const events = {};
+  const claude=format.id===FORMATS.claude.id;
+  let marker=false,successfulResults=0,errorResults=0;
   let unknownEvents=0,totalEvents=0,timestampCount=0,first=Infinity,last=-Infinity;
   let offset=0,lineNumber=0,known=0;
   const decoder = new TextDecoder('utf-8',{fatal:true});
@@ -44,14 +56,23 @@ function aggregate(buf) {
     if(!entry||typeof entry!=='object'||Array.isArray(entry)||!Object.hasOwn(entry,'type')||typeof entry.type!=='string')
       throw Error('Expected a typed JSONL event on line '+lineNumber+'.');
     totalEvents++;
-    if(!eventTypes.has(entry.type)){unknownEvents++;continue;}
+    if(!format.types.has(entry.type)){unknownEvents++;continue;}
+    if(claude){
+      const init=entry.type==='system'&&entry.subtype==='init';
+      const result=entry.type==='result'&&typeof entry.is_error==='boolean';
+      if((init||result)&&typeof entry.session_id==='string'&&entry.session_id.length>0){
+        marker=true;
+        if(result){if(entry.is_error)errorResults++;else if(entry.subtype==='success')successfulResults++;}
+      }
+    }
     known++;
     events[entry.type]=(events[entry.type]??0)+1;
     const ms = Object.hasOwn(entry,'timestamp')?timestamp(entry.timestamp):null;
     if(ms!==null){timestampCount++;first=Math.min(first,ms);last=Math.max(last,ms);}
   }
-  if(!known)throw Error('No supported Codex events found. Choose an exported Codex exec JSONL transcript.');
-  return {format:'codex-exec-jsonl',events,unknownEvents,totalEvents,timestampCount,
+  if(!known||(claude&&!marker))throw Error('No supported '+format.label+' events found. Choose a '+format.label+' JSONL stdout capture.');
+  return {format:format.id,events,unknownEvents,totalEvents,timestampCount,
+    ...(claude?{successfulResults,errorResults}:{}),
     firstTimestamp:timestampCount?new Date(first).toISOString():null,
     lastTimestamp:timestampCount?new Date(last).toISOString():null};
 }
@@ -59,8 +80,9 @@ function readPickedFile(pickedPath){
   let fd;
   try{
     const source=fs.lstatSync(pickedPath);
+    if(!source.isFile()||source.isSymbolicLink()||source.nlink!==1)throw Error('Choose a regular local JSONL file.');
     const canonical=fs.realpathSync(pickedPath);
-    if(!source.isFile()||source.isSymbolicLink()||source.nlink!==1||remotePrefix.test(canonical)||path.extname(canonical).toLowerCase()!=='.jsonl')
+    if(remotePrefix.test(canonical)||path.extname(canonical).toLowerCase()!=='.jsonl')
       throw Error('Choose a regular local JSONL file.');
     if(source.size>MAX_BYTES)throw Error('The transcript exceeds the 1 MiB limit.');
     fd=fs.openSync(canonical,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0)|(fs.constants.O_NONBLOCK||0));
@@ -82,10 +104,10 @@ function readPickedFile(pickedPath){
     throw err;
   }finally{if(fd!==undefined)fs.closeSync(fd);}
 }
-function importSessionTranscript(pickedPath,approved){
+function importSessionTranscript(pickedPath,approved,provider='codex'){
   if(approved!==true)throw Error('Approve a metadata-only import first.');
   if(typeof pickedPath!=='string'||pickedPath.includes('\0')||!path.isAbsolute(pickedPath)||remotePrefix.test(pickedPath)||path.extname(pickedPath).toLowerCase()!=='.jsonl')
     throw Error('Choose a local .jsonl transcript in the file picker.');
-  return aggregate(readPickedFile(pickedPath));
+  return aggregate(readPickedFile(pickedPath),transcriptFormat(provider));
 }
-module.exports={importSessionTranscript};
+module.exports={importSessionTranscript,transcriptProviderLabel:provider=>transcriptFormat(provider).label};

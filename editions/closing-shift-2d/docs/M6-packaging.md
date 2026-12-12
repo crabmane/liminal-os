@@ -40,3 +40,25 @@ Seed and inspect the sample in the older version. The second launch is the curre
 - Linux tests verify packaging/copy rules with a synthetic PE fixture and verify tamper detection. They do not create or authenticate the actual Electron distribution.
 - The cross-assembled Windows x64 build was checked against the pinned official Electron distribution and its file manifest. A Windows release remains pending until native launch, reopen, and upgrade are observed. Nothing is signed or published by this kit.
 - For each native run record Windows edition/build, architecture, app/Electron versions, archive SHA-256, first launch/reopen result, previous release tested, any warnings, and remaining blockers. Do not mark upgrade passed when only the same version was reopened.
+
+## Recover a selected world's backup
+
+In the 2D app, switch to the world you want and open **Maintenance → Export verified world backup…**. Select a parent directory you control. The app creates a new `liminal-world-backup-…` folder. Keep the entire folder together and private: notes, receipts, local sample content and Studio evidence are not encrypted by the backup.
+
+The new format includes the selected world's workflow/receipt database, its allowlisted sample files and any initialized Staff Tower, housing and ecosystem databases. It captures SQLite state through standalone snapshots (including committed data still in the WAL), not by copying live database files and sidecars. It does not copy the multiverse catalogue, other worlds, imported cross-world summaries (bound to the original world identity), raw session transcripts, arbitrary external files, or in-memory model/worker capabilities. Export refuses oversized or redirected inputs. It is a selected-world snapshot, not a whole-computer backup.
+
+To recover a backup you created, close the app. With Node.js 24 installed, open PowerShell in the source checkout and run:
+
+```powershell
+node scripts/restore-backup.js 'C:\Backups\liminal-world-backup-EXAMPLE' 'C:\Backups\Liminal-Recovery'
+$env:LIMINAL_2D_PROFILE = 'C:\Backups\Liminal-Recovery'
+npm start
+```
+
+Replace both paths with your own. The parent of the destination must already exist; the destination itself must not. Launch with that variable only from the recovery terminal. A trusted portable copy can also use this recovered profile by launching its bundled Windows script from that same terminal. Close that terminal or run `Remove-Item Env:LIMINAL_2D_PROFILE` to return to the normal profile on the next launch.
+
+Restore verifies the listed file checksums, their project scope, and database integrity. It opens the recovered world separately as a default world with dispatch paused and queued Night Shift jobs cancelled. There is no automatic replay, merge, or change to the original world. A later action needs fresh approval. Older version-1 workflow-only backups are supported and cannot restore side stores they never captured. Only restore backups you recognize and control; SHA-256 here detects accidental changes, not a maliciously rewritten manifest or an untrusted publisher.
+
+## Windows CI vs. acceptance
+
+The Dreamworld branch has a Windows-hosted workflow for the locked dependency install, tests, rehearsal, portable assembly and manifest verification. Its window-only probe checks that the portable binary opens and reopens on the same disposable profile if a desktop session is available. It does not perform the interactive movement, receipt, Save As or upgrade checks. Treat CI as unverified until GitHub records a run on the exact commit.

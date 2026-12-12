@@ -36,12 +36,14 @@ Use WASD or arrow keys to walk, click a floor tile to walk there, and press E at
 
 From the Atrium, open **Staff Tower**, **Workflows**, **Workflow Graph**, **Layout Studio**, **Ecosystem**, **World Directory**, or **Maintenance**. Every new world starts paused and keeps its own project IDs, database, and layout. **Stop All** pauses every world. Use the World Directory’s private-worker check only if you want to send the selected disposable sample to a temporary authenticated receiver on the same computer.
 
-Outbox can independently apply a verified receipt in a temporary Git worktree with local Git installed. It never changes the original sample or another repository. Maintenance exports a new checksum-verified backup directory containing the active world's workflow database and sample files only. You can restore the backup to a new paused profile using the CLI described in the [milestone evidence](docs/MILESTONES.md).
+Outbox can independently apply a verified receipt in a temporary Git worktree with local Git installed. It never changes the original sample or another repository. Maintenance exports a new checksum-verified backup directory containing the active world’s workflow database, samples, Staff records, housing, and ecosystem data. You can restore the backup to a new paused profile using the CLI described in the [milestone evidence](docs/MILESTONES.md).
 
-The [Workflow Graph guide](docs/WORKFLOW_GRAPH.md) covers versioned dependency plans, saved review gates, and local handoff draft export.
+The [Workflow Graph guide](docs/WORKFLOW_GRAPH.md) covers the visual dependency editor, versioned plans, saved review gates, and local handoff draft export.
+
+Walk across the **Passage Gate** in the atrium and furnish a generated wing. Staff Tower can attach a locally previewed CLI transcript summary. Optional Academy enrollment adds three synthetic checker gates before promotion. Customer Service can also seal an approved receipt summary to an encrypted file for manual transfer; sharing a file never creates a receipt on the other end.
 
 ## Verified and not verified
 
-All 68 automated tests ran on Linux: real fixture files, SQLite reopen, actual Git patch application to a scratch copy, all 12 directed room-to-room routes, ambiguity, stale choice, scope checks, pause/recovery, and renderer controls through an automated DOM bridge connected to the real kernel. That bridge is not an Electron IPC or native window test. Windows launch, the native Save As, and in-window movement/rendering need a native smoke test. The cloud sandbox blocked Electron's startup socket.
+All 85 automated tests ran on Linux: real fixture files, SQLite reopen, actual Git patch application to a scratch copy, all 12 directed room-to-room routes, ambiguity, stale choice, scope checks, pause/recovery, and renderer controls through an automated DOM bridge connected to the real kernel. That bridge is not an Electron IPC or native window test. Windows launch, the native Save As, and in-window movement/rendering need a native smoke test. The cloud sandbox blocked Electron's startup socket.
 
 The standard path remains a scripted rehearsal. The optional Ollama path and one-time scheduler are an M2 preview: provider responses were exercised using a test transport, not live inference. No real checkout is read or changed. No auto-merge, unattended inference, live team agents, publishing, or paid feature. The disposable worktree check is not a general repository manager. More in [Build status](docs/BUILD_STATUS.md).

@@ -11,6 +11,7 @@ export function visualGraphEditor({node,button,text,editor}){
   const known=(s)=>s&&typeof s.id==='string'&&Object.hasOwn(labels,s.kind)&&
     Array.isArray(s.after)&&s.after.every(x=>typeof x==='string');
   const message=(value)=>{notice.textContent=value;};
+  let writeInPlace=false;
   function redraw(){
     controls.replaceChildren();
     let data;
@@ -27,7 +28,11 @@ export function visualGraphEditor({node,button,text,editor}){
     };
     const name=node('input',null,{type:'text',maxlength:'90','aria-label':'Recipe name'});
     name.value=data.name;
-    name.addEventListener('change',()=>{data.name=name.value;write('Recipe name');});
+    name.addEventListener('input',()=>{
+      data.name=name.value;
+      writeInPlace=true;
+      try{write();}finally{writeInPlace=false;}
+    });
     const nameLabel=node('label','Recipe name');nameLabel.append(name);controls.append(nameLabel);
     const cards=node('div',null,{class:'graph-cards'});controls.append(cards);
     const isUpstream=(id,target,seen=new Set())=>{
@@ -87,7 +92,7 @@ export function visualGraphEditor({node,button,text,editor}){
     });
     controls.append(kinds,add);
   }
-  editor.addEventListener('input',()=>redraw());
+  editor.addEventListener('input',()=>{if(!writeInPlace)redraw();});
   redraw();
   return {host,redraw};
 }

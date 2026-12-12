@@ -48,3 +48,35 @@ test('format, bounds and approval fail closed without path or transcript leakage
   assert.throws(()=>importSessionTranscript(write('many.jsonl','{"type":"error"}\n'.repeat(5001)),true),/line or record/);
   assert.throws(()=>importSessionTranscript(write('broken.jsonl',Buffer.from([0xff])),true),/UTF-8/);
 });
+
+test('Claude Code stdout JSONL exposes record counts and bounded outcome metadata, never content',t=>{
+  const write=temp(t);
+  const id='private-provider-session-id';
+  const records=[
+    {type:'system',subtype:'init',session_id:id,cwd:'/private-project',tools:['private-tool']},
+    {type:'assistant',message:{content:[{type:'thinking',thinking:'private thought'}]},timestamp:'2026-12-12T12:21:00Z'},
+    {type:'user',message:{content:[{type:'tool_result',content:'private tool result'}]},timestamp:'2026-12-12T12:21:01Z'},
+    {type:'result',subtype:'success',session_id:id,is_error:false,result:'private answer',total_cost_usd:12},
+    {type:'stream_event',event:{delta:{text:'private delta'}}},
+    {type:'result',subtype:'error_during_execution',session_id:id,is_error:true,errors:['private error']},
+    {type:'unrecognized-private-key',timestamp:'2026-12-13T01:01:00Z'},
+  ].map(x=>JSON.stringify(x)).join('\n');
+  const file=write('private-filename.jsonl',records);
+  assert.deepEqual(importSessionTranscript(file,true,'claude'),{
+    format:'claude-stream-jsonl',events:{system:1,assistant:1,user:1,result:2,stream_event:1},
+    unknownEvents:1,totalEvents:7,timestampCount:2,successfulResults:1,errorResults:1,
+    firstTimestamp:'2026-12-12T12:21:00.000Z',lastTimestamp:'2026-12-12T12:21:01.000Z'
+  });
+  assert.equal(fs.readFileSync(file,'utf8'),records);
+  assert.throws(()=>importSessionTranscript(file,true,'codex'),/No supported Codex/);
+  assert.throws(()=>importSessionTranscript(file,true,'__proto__'),/Choose Claude Code or Codex/);
+  const partial=write('partial.jsonl',records.split('\n')[0]);
+  assert.equal(importSessionTranscript(partial,true,'claude').successfulResults,0);
+  const native=write('private-history.jsonl',JSON.stringify({type:'user',sessionId:id,message:{content:'not a stdout export'}}));
+  assert.throws(()=>importSessionTranscript(native,true,'claude'),/No supported Claude Code/);
+  if(process.platform!=='win32'){
+    const linked=path.join(path.dirname(file),'hardlink.jsonl');
+    fs.linkSync(file,linked);
+    assert.throws(()=>importSessionTranscript(linked,true,'claude'),/regular local/);
+  }
+});

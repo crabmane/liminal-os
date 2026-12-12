@@ -33,7 +33,7 @@ test('graph controls preview the rule, stop at the approval gate, then collect t
   await render();
   const name=host.querySelector('input[aria-label="Recipe name"]');
   name.value='Two-branch handoff';
-  name.dispatchEvent(new document.defaultView.Event('change'));
+  name.dispatchEvent(new document.defaultView.Event('input'));
   await click('Add step');
   assert.match(host.querySelector('[role=status]').textContent,/Added inspect before owner-review/);
   let extra=host.querySelector('input[aria-label="owner-review after inspect"]');

@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, randomUUID } = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
+const { runHoldouts, policy:academyPolicy, fixtureDigest } = require('./academy');
 
 const permissions = ['notes:read', 'template:read'];
 const templates = Object.freeze([
@@ -106,8 +107,17 @@ class Ecosystem {
         evaluation INTEGER REFERENCES evaluations(id), kind TEXT NOT NULL CHECK(kind IN ('promotion','rollback')),
         previous INTEGER REFERENCES evaluations(id), at INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS academy_enrollments (
+        studio TEXT PRIMARY KEY REFERENCES studios(id), at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS academy_attempts (
+        studio TEXT NOT NULL REFERENCES academy_enrollments(studio),
+        evaluation INTEGER NOT NULL REFERENCES evaluations(id), policy TEXT NOT NULL,
+        payload TEXT NOT NULL, at INTEGER NOT NULL,
+        PRIMARY KEY(studio,evaluation,policy)
+      );
     `);
-    for(const table of ['pack_versions','pack_actions','studios','studio_receipts','evaluations','promotion_actions'])
+    for(const table of ['pack_versions','pack_actions','studios','studio_receipts','evaluations','promotion_actions','academy_enrollments','academy_attempts'])
       for(const verb of ['UPDATE','DELETE'])
         this.db.exec(`CREATE TRIGGER IF NOT EXISTS prevent_${verb}_${table} BEFORE ${verb} ON ${table}
           BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END;`);
@@ -224,14 +234,55 @@ class Ecosystem {
       return {id:Number(result.lastInsertRowid),studio:entry.id,receipt:receiptId,policy,verdict,details,at};
     });
   }
+  enroll(studioId,approved) {
+    if(approved!==true) bad('Confirm this studio’s holdout requirement first.');
+    this.studio(studioId);
+    return this.tx(()=>{
+      this.db.prepare('INSERT OR IGNORE INTO academy_enrollments(studio,at) VALUES(?,?)').run(studioId,this.now());
+      return this.db.prepare('SELECT * FROM academy_enrollments WHERE studio=?').get(studioId);
+    });
+  }
+  academyAttempt(studioId,evaluationId) {
+    const row=this.db.prepare('SELECT payload,at FROM academy_attempts WHERE studio=? AND evaluation=? AND policy=?')
+      .get(studioId,evaluationId,academyPolicy);
+    return row?{...JSON.parse(row.payload),at:row.at}:null;
+  }
+  passingEvaluation(studio,evaluationId) {
+    const e=this.db.prepare('SELECT * FROM evaluations WHERE studio=? AND id=?').get(studio.id,checkNumber(evaluationId));
+    if(!e||e.verdict!=='pass') bad('Only a passing evaluation from this studio is eligible.');
+    const linkedDigest=JSON.parse(e.details).linkedDigest;
+    if(digest(this.evidence(studio,e.receipt))!==linkedDigest) bad('The underlying receipt changed; use new evidence.');
+    return {e,linkedDigest};
+  }
+  assess(studioId,evaluationId,approved) {
+    if(approved!==true) bad('Approve the local Academy check first.');
+    const studio=this.studio(studioId);
+    return this.tx(()=>{
+      if(!this.db.prepare('SELECT 1 FROM academy_enrollments WHERE studio=?').get(studio.id)) bad('Enroll this studio first.');
+      const {e,linkedDigest}=this.passingEvaluation(studio,evaluationId);
+      const prior=this.academyAttempt(studio.id,e.id);
+      if(prior)return {...prior,changed:false};
+      const result={...runHoldouts(),evaluation:e.id,linkedDigest};
+      const at=this.now();
+      this.db.prepare('INSERT INTO academy_attempts(studio,evaluation,policy,payload,at) VALUES(?,?,?,?,?)')
+        .run(studio.id,e.id,academyPolicy,JSON.stringify(result),at);
+      return {...result,at,changed:true};
+    });
+  }
   promote(studioId,evaluationId,approved) {
     if(approved!==true) bad('Explicit approval is required to promote.');
-    this.studio(studioId); checkNumber(evaluationId);
+    const studio=this.studio(studioId); checkNumber(evaluationId);
     return this.tx(()=>{
       const e=this.db.prepare('SELECT * FROM evaluations WHERE studio=? AND id=?').get(studioId,evaluationId);
       if(!e||e.verdict!=='pass') bad('Only a passing evaluation from this studio can be promoted.');
       const current=this.db.prepare('SELECT evaluation FROM promotion_actions WHERE studio=? ORDER BY id DESC LIMIT 1').get(studioId)?.evaluation ?? null;
       if(current===evaluationId) return {studio:studioId,evaluation:evaluationId,changed:false};
+      if(this.db.prepare('SELECT 1 FROM academy_enrollments WHERE studio=?').get(studioId)){
+        const {linkedDigest}=this.passingEvaluation(studio,evaluationId);
+        const attempt=this.academyAttempt(studioId,evaluationId);
+        if(!attempt || attempt.verdict!=='pass' || attempt.fixtureDigest!==fixtureDigest || attempt.linkedDigest!==linkedDigest)
+          bad('An enrolled studio requires passing holdouts for this evaluation.');
+      }
       this.db.prepare('INSERT INTO promotion_actions(studio,evaluation,kind,previous,at) VALUES(?,?,?,?,?)')
         .run(studioId,evaluationId,'promotion',current,this.now());
       return {studio:studioId,evaluation:evaluationId,changed:true};
@@ -258,10 +309,11 @@ class Ecosystem {
     });
     const studios=this.db.prepare('SELECT * FROM studios ORDER BY at DESC,rowid DESC').all().map(s=>({
       ...s,
+      enrollment:this.db.prepare('SELECT at FROM academy_enrollments WHERE studio=?').get(s.id)??null,
       links:this.db.prepare('SELECT receipt,digest,evidence,at FROM studio_receipts WHERE studio=? ORDER BY at DESC,receipt DESC').all(s.id)
         .map(({evidence,...link})=>{const e=JSON.parse(evidence);return {...link,status:e.status,mode:e.mode};}),
       evaluations:this.db.prepare('SELECT * FROM evaluations WHERE studio=? ORDER BY id DESC').all(s.id)
-        .map(({details,...e})=>({...e,details:JSON.parse(details)})),
+        .map(({details,...e})=>({...e,details:JSON.parse(details),academy:this.academyAttempt(s.id,e.id)})),
       activeEvaluation:this.db.prepare('SELECT evaluation FROM promotion_actions WHERE studio=? ORDER BY id DESC LIMIT 1').get(s.id)?.evaluation ?? null,
       decisions:this.db.prepare('SELECT id,evaluation,kind,previous,at FROM promotion_actions WHERE studio=? ORDER BY id DESC LIMIT 20').all(s.id)
     }));

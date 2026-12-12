@@ -1,4 +1,5 @@
 const roles=['Coordinator','Builder','Reviewer','Researcher'];
+const providers=[['claude','Claude Code'],['codex','Codex']];
 const stageNames={queued:'Queued',active:'Active',blocked:'Blocked',review:'Review',done:'Done',handoff:'Hand off'};
 export async function staffPanel({call,act,say,projectId,node,button,row,text,box}){
   const out=node('div',null,{class:'staff-desk'});
@@ -23,6 +24,24 @@ export async function staffPanel({call,act,say,projectId,node,button,row,text,bo
       })));
     } catch(e){say(e.message);}
   }),diagActions));
+  const preview=node('div');
+  function traceSummary(r){
+    const provider=r.format==='claude-stream-jsonl'?'Claude Code':'Codex';
+    const counts=Object.entries(r.events).map(([event,count])=>event+': '+count).join(' · ');
+    const range=r.timestampCount?text(r.firstTimestamp+' to '+r.lastTimestamp+' ('+r.timestampCount+' timestamped records)',true):text('No supported UTC timestamps in this capture.',true);
+    const details=[text(provider+' · '+r.totalEvents+' records · '+r.unknownEvents+' unrecognized',true),text(counts),range];
+    if(r.format==='claude-stream-jsonl')details.push(text(r.successfulResults+' successful result record(s) · '+r.errorResults+' error result record(s)',true));
+    return box(...details);
+  }
+  out.append(box(node('h3','Supervised CLI transcript import'),text('Choose a local stdout capture to see aggregate counts only. This does not launch or connect to either CLI. Raw prompts, IDs, paths, tool activity and results are not shown or saved.',true),
+    row(...providers.map(([id,label])=>button('Approve and preview '+label+' capture…',async()=>{
+      try{
+        const r=await call('staffImportTranscript',id,true);
+        if(!r){say('Transcript selection cancelled.');return;}
+        preview.replaceChildren(traceSummary(r));
+        say('Read-only transcript summary loaded. It has not been attached.');
+      }catch(e){say(e.message);}
+    }))),preview));
   if(!projectId){out.append(text('Claim a storefront to set up its staff desk.'));return out;}
   const {profiles,sessions,receipts=[]}=await call('staffSummary',projectId);
   const names=new Map(profiles.map(p=>[p.id,p.label]));
@@ -62,6 +81,15 @@ export async function staffPanel({call,act,say,projectId,node,button,row,text,bo
       history.append(node('li',when+' · '+label+' · Receipt #'+h.receipt+' · '+h.note));
     }
     details.append(history); section.append(details);
+    const traces=node('details');
+    traces.append(node('summary','CLI trace summaries ('+(s.traces?.length??0)+')'),
+      text('These are user-selected file summaries, not verified run evidence. Attachment does not change staff status or the Outbox receipt.',true));
+    for(const trace of s.traces??[])traces.append(text('Attached '+new Date(trace.at).toLocaleString()+' · Staff history entry #'+trace.revision,true),traceSummary(trace.summary));
+    traces.append(row(...providers.map(([id,label])=>button('Approve and attach '+label+' capture…',()=>act(async()=>{
+      const r=await call('staffAttachTranscript',projectId,{session:s.id,expected:s.version},{provider:id,approved:true});
+      say(r?'Local trace summary attached. Raw transcript was not saved.':'Transcript selection cancelled.');
+    })),false,(s.traces?.length??0)>=12)));
+    section.append(traces);
     if(s.status!=='done'){
       const note=input('What changed, or what should the next person do?',240);
       const to=select([...s.next.map(a=>[a,stageNames[a]]),...(profiles.length>1?[['handoff','Hand off']]:[])]);
