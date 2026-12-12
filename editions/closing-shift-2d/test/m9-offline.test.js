@@ -6,6 +6,8 @@ const {Ecosystem}=require('../src/core/ecosystem');
 const {Workflows}=require('../src/core/workflows');
 const {StaffDesk}=require('../src/core/staff');
 const {LayoutStore}=require('../src/core/layout');
+const {renderStudioReleaseCard}=require('../src/core/studio-artifact');
+const {previewShare,commitShare,listShares}=require('../src/core/world-share');
 const manifest={schema:1,id:'release-fixture',version:'1.0.0',name:'Release Fixture',description:'Offline documentation proof.',
   permissions:['notes:read'],assets:[{path:'handoff.txt',text:'Review only the verified documentation receipt.'}]};
 test('M9 offline integration: isolated world, approved pack, real workflow, reviewed receipt, and no writes to the sample',t=>{
@@ -37,6 +39,12 @@ test('M9 offline integration: isolated world, approved pack, real workflow, revi
   const accepted=eco.evaluate(studio.id,r.id);
   assert.equal(accepted.verdict,'pass');
   assert.equal(eco.promote(studio.id,accepted.id,true).changed,true);
+  assert.equal(renderStudioReleaseCard(eco,studio.id,accepted.id).receiptId,r.id);
+  const offer=previewShare(worlds,added.id,r.id,'default',old.id);
+  commitShare(worlds,{sourceWorldId:added.id,receiptId:r.id,destinationId:'default',projectId:old.id,
+    fingerprint:offer.fingerprint,sourceApproved:true,destinationApproved:true});
+  assert.equal(listShares(worlds,'default',old.id)[0].summary.status,'review');
+  assert.equal(listShares(worlds,'default',old.id)[0].summary.patch,undefined);
   assert.throws(()=>eco.createStudio('documentation-release','Cross-world is denied',old.id),/Unknown/);
   if(spawnSync('git',['--version']).status===0) assert.equal(mall.verifyWorktree(r.id,true).worktree.engine,'git-worktree');
   else t.diagnostic('Git unavailable: worktree check was skipped in this integration test.');

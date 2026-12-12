@@ -40,6 +40,6 @@ Outbox can independently apply a verified receipt in a temporary Git worktree wi
 
 ## Verified and not verified
 
-Automated tests ran on Linux: real fixture files, SQLite reopen, actual Git patch application to a scratch copy, all 12 directed room-to-room routes, ambiguity, stale choice, scope checks, pause/recovery, and renderer controls through an automated DOM bridge connected to the real kernel. That bridge is not an Electron IPC or native window test. Windows launch, the native Save As, and in-window movement/rendering need a native smoke test. The cloud sandbox blocked Electron's startup socket.
+All 63 automated tests ran on Linux: real fixture files, SQLite reopen, actual Git patch application to a scratch copy, all 12 directed room-to-room routes, ambiguity, stale choice, scope checks, pause/recovery, and renderer controls through an automated DOM bridge connected to the real kernel. That bridge is not an Electron IPC or native window test. Windows launch, the native Save As, and in-window movement/rendering need a native smoke test. The cloud sandbox blocked Electron's startup socket.
 
 The standard path remains a scripted rehearsal. The optional Ollama path and one-time scheduler are an M2 preview: provider responses were exercised using a test transport, not live inference. No real checkout is read or changed. No auto-merge, unattended inference, live team agents, publishing, or paid feature. The disposable worktree check is not a general repository manager. More in [Build status](docs/BUILD_STATUS.md).

@@ -8,6 +8,19 @@ const { StaffDesk } = require('../core/staff');
 const { LayoutStore } = require('../core/layout');
 const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
+const { mcpEvidence } = require('../core/mcp-client');
+const { importSessionTranscript } = require('../core/session-import');
+const { renderStudioReleaseCard } = require('../core/studio-artifact');
+const { previewShare,commitShare,listShares } = require('../core/world-share');
+const {randomUUID}=require('node:crypto');
+const transfers=new Map();
+function incomingTransfer(id){
+  const now=Date.now();
+  for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
+  const entry=transfers.get(id);
+  if(!entry||entry.destinationId!==worlds.activeId)throw Error('Transfer is expired or belongs to a different world.');
+  return entry;
+}
 const { PrivateWorker, listenPrivateWorker, loopbackPrivateTransport, runPrivateCheck } = require('../core/private-worker');
 let worker, activeLoopback, dispatchEpoch=0;
 let worlds, win, nightTimer;
@@ -52,6 +65,12 @@ const api = {
   },
   worldsRestore:(id)=>worlds.restore(id),
   worktree:(id,approved)=>mall().verifyWorktree(id,approved),
+  mcpEvidence:(receipt,approved)=>{
+    const scoped=mall();
+    scoped.assertApproved(approved);
+    scoped.receipt(receipt);
+    return mcpEvidence({profile:scoped.root,receipt,approved});
+  },
   workerCheck:async(id,approved)=>{
     const scoped=mall(), worldId=worlds.activeId, authorizedEpoch=dispatchEpoch;
     scoped.assertApproved(approved);
@@ -93,6 +112,13 @@ const api = {
   staffTransition:(id,input)=>tools().staff.transition(id,input),
   staffDiscover:()=>tools().staff.discover(),
   staffDiagnose:(tool,approved)=>tools().staff.diagnose(tool,approved),
+  staffImportTranscript:async(approved)=>{
+    if(approved!==true)throw Error('Approve a read-only transcript import first.');
+    const selected=await dialog.showOpenDialog(win,{title:'Select a local Codex JSONL transcript for aggregate-only inspection',
+      filters:[{name:'Codex JSONL',extensions:['jsonl']}],properties:['openFile']});
+    if(selected.canceled||!selected.filePaths[0])return null;
+    return importSessionTranscript(selected.filePaths[0],true);
+  },
   layoutState:()=>tools().layout.state(),
   layoutSet:(slot,value)=>tools().layout.set(slot,value),
   layoutSeed:(value)=>tools().layout.seed(value),
@@ -111,6 +137,41 @@ const api = {
   'ecosystem.evaluate':(id,receiptId)=>tools().eco.evaluate(id,receiptId),
   'ecosystem.promote':(id,evaluation,approved)=>tools().eco.promote(id,evaluation,approved),
   'ecosystem.revert':(id,evaluation,approved)=>tools().eco.revert(id,evaluation,approved),
+  'ecosystem.releaseCard':async(id,evaluation,approved)=>{
+    if(approved!==true)throw Error('Approve a new local release card first.');
+    const card=renderStudioReleaseCard(tools().eco,id,evaluation);
+    const selected=await dialog.showSaveDialog(win,{title:'Export a new local release card',defaultPath:card.filename,
+      filters:[{name:'Self-contained HTML',extensions:['html']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,card.html,{encoding:'utf8',flag:'wx'});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the release card.');}
+    return {sha256:card.sha256,receiptId:card.receiptId};
+  },
+  shareStage:({receiptId,destinationId,approved}={})=>{
+    if(approved!==true||destinationId===worlds.activeId||!worlds.list().worlds.some(x=>x.id===destinationId&&!x.archived))throw Error('Approve sending the summary to a different active world.');
+    for(const [token,value] of transfers)if(value.expires<=Date.now())transfers.delete(token);
+    if(transfers.size>=12)throw Error('Wait for an outstanding transfer to expire or complete it first.');
+    const r=mall().receipt(receiptId);
+    const token=randomUUID();
+    transfers.set(token,{sourceWorldId:worlds.activeId,destinationId,receiptId:r.id,expires:Date.now()+10*60000});
+    return true;
+  },
+  shareList:(projectId)=>{
+    mall().project(projectId);
+    return {incoming:[...transfers.entries()].filter(([,t])=>t.destinationId===worlds.activeId&&t.expires>Date.now())
+      .map(([token,t])=>({token,receiptId:t.receiptId,sourceLabel:worlds.list().worlds.find(w=>w.id===t.sourceWorldId)?.label||'Source world'})),
+      saved:listShares(worlds,worlds.activeId,projectId)};
+  },
+  sharePreview:(token,projectId)=>{
+    const t=incomingTransfer(token);
+    return previewShare(worlds,t.sourceWorldId,t.receiptId,t.destinationId,projectId);
+  },
+  shareImport:(token,{projectId,fingerprint,approved}={})=>{
+    const t=incomingTransfer(token);
+    const inserted=commitShare(worlds,{...t,projectId,fingerprint,sourceApproved:true,destinationApproved:approved});
+    transfers.delete(token);
+    return inserted;
+  },
   backupWorld:async()=>{
     const source=mall();
     const dest=await dialog.showOpenDialog(win,{title:'Choose where to save a new workflow backup folder',properties:['openDirectory']});

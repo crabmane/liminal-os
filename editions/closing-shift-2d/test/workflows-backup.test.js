@@ -83,3 +83,14 @@ test('local release drafting preserves verified provenance and flags marketing c
   assert.throws(()=>workflow.releaseRead(b.id,report.id),/not found/);
   assert.equal(workflow.list(a.id).drafts.length,1);
 });
+
+test('the desktop MCP client runs the bundled subprocess only and reads redacted evidence',async t=>{
+  const {profile,mall}=make(t);
+  const {mcpEvidence}=require('../src/core/mcp-client');
+  const r=mall.run(mall.claim('single').id,true);
+  assert.throws(()=>mcpEvidence({profile,receipt:r.id,approved:false}),/Approve/);
+  const result=await mcpEvidence({profile,receipt:r.id,approved:true});
+  assert.equal(result.status,'review');
+  assert.equal(result.patchAvailable,true);
+  assert.equal(result.patch,undefined);
+});

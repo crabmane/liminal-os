@@ -113,6 +113,10 @@ export function ecosystemPanel({call,act,say,node,button,row,text,box,projectId,
             exactlyOneMissingBefore:'Exactly one missing link before',allLinksFoundAfter:'All links present afterwards',unchangedKnownLinks:'Other links unchanged'};
           for(const [key,ok] of Object.entries(e.details.checks)) details.append(text((labels[key]||key)+': '+(ok?'Pass':'Fail')));
           card.append(text('Evaluation #'+e.id+' · Receipt #'+e.receipt+' · '+e.verdict.toUpperCase()+(active?' · Current promotion':'')),details);
+          if(active)card.append(button('Export verified release card…',()=>act(async()=>{
+            const result=await call('ecosystem.releaseCard',studio.id,e.id,true);
+            say(result?'Local release card exported for receipt #'+result.receiptId+'.':'Export cancelled.');
+          })));
           if(e.verdict==='pass') {
             const [label,approval]=approve((active?'Confirm rollback of ':'Approve locally promoting ')+'evaluation #'+e.id);
             card.append(label,button(active?'Roll back promotion':'Promote evaluation',()=>act(async()=>{

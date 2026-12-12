@@ -1,6 +1,6 @@
 # Build status
 
-## v0.3.0 · Integrated milestone preview
+## v0.3.1 · Integrated milestone preview
 The release evidence and the remaining acceptance gates for M1–M9 are tracked in [MILESTONES.md](MILESTONES.md). The notes below describe earlier slices.
 
 

@@ -136,7 +136,7 @@ function mountSection(holder,id){
     });
     void mount.refresh();
     holder.append(node('h3','Private Worker · this device only'),text('Approve sending the selected disposable README and guide filenames to a temporary authenticated loopback receiver. No other device, shell or files are involved. The listener closes immediately after the check.',true));
-    if(!selected) holder.append(text('Claim a storefront before trying the private worker.'));
+    if(!selected) holder.append(text('Claim a storefront before trying the private worker or importing evidence.'));
     else {
       holder.append(button('Approve one local worker check',()=>act(async()=>{
         workerResult=await call('workerCheck',selected,true);
@@ -144,7 +144,24 @@ function mountSection(holder,id){
       }),false,data.paused));
       if(workerResult)holder.append(box(text(workerResult.status==='complete'?
         workerResult.count+' link(s) checked · '+workerResult.missing.length+' missing':'Worker outcome: '+workerResult.status,true)));
+      const inbox=node('section'); holder.append(inbox); void shareInbox(inbox,selected).catch(e=>{if(inbox.isConnected)inbox.append(text(e.message));});
     }
+    return;
+  }
+  if(id==='staff'){
+    const wrapped=node('section'), source=node('div');
+    source.append(node('h3','Supervised Codex transcript import'),text('Read only aggregate event counts from a local JSONL file you select. No process is attached, and no prompt, path or action is shown or replayed.',true),
+      button('Approve and select Codex transcript…',async()=>{
+        try{
+          const r=await call('staffImportTranscript',true);
+          if(!r){say('Transcript selection cancelled.');return;}
+          source.querySelector('pre')?.remove();
+          source.append(node('pre',JSON.stringify(r,null,2)));
+          say('Read-only transcript summary loaded.');
+        }catch(e){say(e.message);}
+      }));
+    wrapped.append(source);holder.append(wrapped);
+    Promise.resolve(staffPanel(ctx)).then(element=>{if(holder.isConnected&&element)wrapped.append(element);}).catch(e=>say(e.message));
     return;
   }
   if(id==='maintenance'){
@@ -157,6 +174,42 @@ function mountSection(holder,id){
   Promise.resolve().then(()=>modules[id](ctx)).then(section=>{
     if(holder.isConnected && section)holder.replaceChildren(section);
   }).catch(err=>{if(holder.isConnected) holder.replaceChildren(text(err.message));});
+}
+async function shareInbox(host,projectId){
+  host.append(node('h3','Cross-world evidence'),text('Only counts, status, and source receipt provenance can be imported into this project. No patch or raw files.',true));
+  const overview=await call('shareList',projectId);
+  if(!host.isConnected)return;
+  for(const item of overview.incoming){
+    const card=box(text(item.sourceLabel+' offers receipt #'+item.receiptId));
+    card.append(button('Preview this evidence summary',async()=>{
+      try{
+        const plan=await call('sharePreview',item.token,projectId);
+        const s=plan.summary;
+        card.replaceChildren(text('Receipt #'+s.sourceReceiptId+' · '+s.status),
+          text((s.before?.broken??0)+' missing before · '+(s.after?.checked??0)+' checked after.',true),
+          button('Approve import into this project',()=>act(async()=>{
+            await call('shareImport',item.token,{projectId,fingerprint:plan.fingerprint,approved:true});say('Summary imported into this project.');
+          }),true));
+      }catch(e){say(e.message);}
+    }));
+    host.append(card);
+  }
+  if(!overview.incoming.length)host.append(text('No pending offers from other worlds.',true));
+  for(const saved of overview.saved)host.append(box(text('Imported receipt #'+saved.summary.sourceReceiptId+' · '+saved.summary.status),
+    text('Evidence fingerprint '+saved.fingerprint,true)));
+}
+async function sourceShare(host,r){
+  const listing=await call('worldsList');
+  if(!host.isConnected)return;
+  const destinations=listing.worlds.filter(x=>!x.archived&&x.id!==listing.activeId);
+  if(!destinations.length){host.replaceChildren(text('Create another world before sharing a summary.'));return;}
+  const list=node('select',null,{'aria-label':'Destination world'});
+  for(const w of destinations)list.append(node('option',w.label,{value:w.id}));
+  host.replaceChildren(text('Share only this receipt’s counts and status. The destination project must approve the import within ten minutes.',true),
+    row(list,button('Approve offering summary',()=>act(async()=>{
+      await call('shareStage',{receiptId:r.id,destinationId:list.value,approved:true});
+      say('Summary offered. Open World Directory in the destination and approve it there.');
+    }),true)));
 }
 function render(){
   mount?.destroy?.();mount=null;
@@ -233,6 +286,12 @@ function render(){
       }
       if(r.status==='blocked') content.push(text('Expected one missing link and a matching start guide. No patch was prepared.'));
       if(r.patch){
+        const share=node('div');
+        if(data.worldId)content.push(row(button('Prepare cross-world summary',()=>sourceShare(share,r).catch(e=>say(e.message)))),share);
+        content.push(button('Check evidence through local MCP',()=>act(async()=>{
+          const proof=await call('mcpEvidence',r.id,true);
+          say('MCP confirmed: '+proof.brokenBefore+' missing before · '+proof.checkedAfter+' verified after.');
+        }),false,data.paused));
         content.push(text('The proposed copy passed. The original files were not changed.'),node('pre',r.patch,{id:'patch'}),
           button('Export patch…',()=>act(async()=>{if(await call('export',r.id)) say('Patch exported.'); else say('Export cancelled.');}),true),
           text('Optional: use local Git to apply the snapshot patch in a disposable worktree. The original is untouched and the scratch folder is removed.',true),

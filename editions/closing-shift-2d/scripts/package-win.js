@@ -129,6 +129,7 @@ function assemblePortable({projectRoot,electronDist,output,arch}){
     },null,2)+'\n');
     write(staged,LAUNCH,'@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\nstart "" "%~dp0electron.exe"\r\n');
     copy(path.join(root,'scripts','smoke-windows.ps1'),staged,'smoke-windows.ps1');
+    if(fs.existsSync(path.join(root,'scripts','mcp-receipts.js')))copy(path.join(root,'scripts','mcp-receipts.js'),staged,'resources/app/scripts/mcp-receipts.js');
     copy(path.join(root,'docs','M6-packaging.md'),staged,'PORTABLE-READ-ME.md');
     if(fs.existsSync(path.join(root,'LICENSE')))copy(path.join(root,'LICENSE'),staged,'resources/app/LICENSE');
     const manifest={format:1,platform:'win32',arch,appVersion:pkg.version,electronVersion,
