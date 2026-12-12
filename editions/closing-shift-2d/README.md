@@ -16,7 +16,13 @@ The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles,
 5. **Customer Service** opens with the failing original link, passing draft and exact patch. **Export patch…** creates a new file you choose. It does not edit the original. Close the app, reopen, visit **Customer Service → Open latest receipt** to verify the saved result.
 6. Try **Claim two-guide sample**. The check will ask which guide is intended and will not produce a patch until you choose. Both guides remain intact.
 
-Use WASD or arrow keys to walk, click a floor tile to walk there, and press E at a room marker to enter. The directory buttons give keyboard-accessible direct travel. **Stop new jobs** blocks new check dispatches without hiding receipts. It does not cancel the millisecond-scale synchronous check after one starts; there are no background jobs in this slice.
+Use WASD or arrow keys to walk, click a floor tile to walk there, and press E at a room marker to enter. The directory buttons give keyboard-accessible direct travel. **Stop All** pauses new dispatch and cancels the app's local model request. An independent Ollama process may take time to stop computing. You can still read existing receipts.
+
+## M2 preview: Night Shift and local inference
+
+- **Night Shift:** At **Arcade QA**, choose a time and approve one offline run for the selected sample. The app must be open to execute. A one-time job can start during the 15 minutes beginning at the chosen time; afterward it is marked missed. It never runs new or changed sample contents without fresh approval. Cancel a queued job or use **Stop All**. No automatic wake, startup, recurring schedule, model, or cloud service.
+- **Local model:** An Ollama daemon must already be running at `127.0.0.1:11434` with a local GGUF model installed. Disable its cloud features according to [Ollama’s instructions](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features). At Arcade QA, choose **Find installed models**, confirm the setting, select a model, and approve the run. The app sends only sample guide paths and first lines, validates the model’s selected path independently, and records the model name and reported token counts. It does not install or pull models, run commands, fall back to a provider, or modify the sample. The checkbox confirms your daemon configuration; the app does not enforce Ollama's OS-level outbound traffic policy.
+- **Live acceptance:** On a host with Ollama already configured, run `node scripts/smoke-local-model.js YOUR_MODEL:TAG --ollama-cloud-disabled`. This checks the normal and renamed samples and verifies that an ambiguous sample goes to human choice without invoking the model. It creates a disposable local profile. No paid service is needed.
 
 ## CLI / troubleshooting
 
@@ -30,4 +36,4 @@ Use WASD or arrow keys to walk, click a floor tile to walk there, and press E at
 
 Automated tests ran on Linux: real fixture files, SQLite reopen, actual Git patch application to a scratch copy, all 12 directed room-to-room routes, ambiguity, stale choice, scope checks, pause/recovery, and renderer controls through an automated DOM bridge connected to the real kernel. That bridge is not an Electron IPC or native window test. Windows launch, the native Save As, and in-window movement/rendering need a native smoke test. The cloud sandbox blocked Electron's startup socket.
 
-This is a scripted rehearsal, not a working AI shift. It works only on disposable sample files; there is no AI provider, scheduler, live agent integration, workspace editing, publishing, or paid feature. No real checkout is read or changed. No auto-merge. More in [Build status](docs/BUILD_STATUS.md).
+The standard path remains a scripted rehearsal. The optional Ollama path and one-time scheduler are an M2 preview: provider responses were exercised using a test transport, not live inference. No real checkout is read or changed. No auto-merge, Git worktree manager, unattended inference, team agents, publishing, or paid feature. More in [Build status](docs/BUILD_STATUS.md).

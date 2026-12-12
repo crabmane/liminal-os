@@ -1,5 +1,11 @@
 # Build status
 
+## M2: Closing Shift and Night Shift (implementation preview)
+- Implemented a one-time, app-open, offline scheduler. A sample fingerprint binds approval; receipt, status, and audit complete atomically. Fake-clock tests cover restart, duplicate prevention, cutoff, pause, cancellation, changed inputs and recovery from an interrupted transaction. The scheduler is not activated for any real user job.
+- Optional Ollama adapter: only the literal loopback address, bounded requests and response, 90-second chat timeout, no proxy/redirect/fallback path, and local GGUF model catalog validation. The model proposes a doc path from minimized fixture evidence; an independent deterministic check verifies it. Ambiguity does not call the model. Stop All cancels the request and rejects late responses. The draft stays isolated in memory; the original is untouched.
+- Verified: automated core, renderer and simulated transport tests; a real Git patch check/applied only in a scratch copy. No live model/daemonic egress or Windows smoke claim. The cloud development host has no Ollama installation or local model. Run the live acceptance command in README on an authorized local-model host.
+- Remaining M2 gates: real model run on both fixtures, actual Windows cold launch and native export, an app-managed Git worktree, and native scheduler sleep/resume smoke. A fixed one-time execution window is implemented; recurring scheduling and unattended inference are not. M3 is not marked complete or started by this change.
+
 ## Pixel edition
 - Original bitmap character, arcade machine, blossom, fern, and fountain spray sprites. Tiles, floor reflections, and prop silhouettes use a fixed grid. On movement, the map keeps its static scenery and redraws only the walking sprite and any changed signage.
 - The pixel preview is exported from the app map. Navigable rooms and all Closing Shift evidence behavior are unchanged. Tests verify sprite palettes and grid alignment, route integrity, scene reuse, and persisted receipts.

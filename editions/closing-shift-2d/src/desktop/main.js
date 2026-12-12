@@ -3,9 +3,13 @@ const { app, BrowserWindow, ipcMain, session, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Mall } = require('../core/shift');
-let mall, win;
+let mall, win, nightTimer;
 const api = {
   summary: () => mall.summary(),
+  models: (approved) => mall.models(approved),
+  runModel: (id, options) => mall.runModel(id, options),
+  schedule: (id, options) => mall.schedule(id, options),
+  cancelJob: (id) => mall.cancelJob(id),
   claim: (mode) => mall.claim(mode),
   run: (id, approved) => mall.run(id, approved),
   receipt: (id) => mall.receipt(id),
@@ -38,8 +42,23 @@ else app.whenReady().then(() => {
     try { return { value: await api[name](...args) }; }
     catch (err) { return { error: err.code ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
   });
+  nightTimer = setInterval(() => {
+    try {
+      const prior=mall.events()[0]?.id;
+      mall.tick();
+      const eventId=mall.events()[0]?.id;
+      if(eventId!==prior && win && !win.isDestroyed()){
+        win.webContents.send('liminal2d:updated');
+      }
+    } catch {
+      // A failed atomic transaction leaves the scheduled job pending. Stop this
+      // timer instead of retrying a failing database action on a loop.
+      clearInterval(nightTimer);
+      if(win && !win.isDestroyed()) win.webContents.send('liminal2d:updated','Night Shift paused after a storage error. Restart to recover.');
+    }
+  },5000);
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
   win.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
 });
 app.on('window-all-closed', () => app.quit());
-app.on('will-quit', () => mall?.close());
+app.on('will-quit', () => { clearInterval(nightTimer); mall?.close(); });

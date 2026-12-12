@@ -32,3 +32,5 @@ button:hover:not(:disabled){background:#483b70}
 .tile{shape-rendering:crispEdges;stroke-width:1;stroke:#403b61}
 .pixel-sprite,.architecture rect{shape-rendering:crispEdges}
 .pixel-sprite path{shape-rendering:crispEdges}
+.desk input[type=datetime-local]{max-width:100%;min-height:36px;padding:4px;background:#292442;color:inherit;border:1px solid #756795;border-radius:3px}
+.desk input[type=checkbox]{accent-color:#e3b575}

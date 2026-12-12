@@ -5,10 +5,17 @@ const call = (...args) => window.mall.call(...args);
 const notes = $('notice');
 const controls = $('directory'), panel = $('panel'), picture = $('mall-map'), stop = $('stop');
 const asText = (status) => ({ choice:'Needs your choice', blocked:'Blocked', review:'Patch ready for review' })[status] ?? status;
+const jobText={queued:'Queued',finished:'Receipt ready',missed:'Window closed',cancelled:'Cancelled',blocked:'Blocked'};
+const receiptMode={'scripted-offline':'Offline rehearsal','scheduled-offline':'Night Shift · offline check','local-ollama':'Local Ollama','local-model-attempt':'Local model unavailable'};
 const projectLabel = (id) => data.projects.find((p)=>p.id===id)?.label ?? 'Sample project';
 const date = (x) => new Date(x).toLocaleString();
 const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
-let data = { projects:[], receipts:[], events:[], paused:false };
+let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
+let models=[], modelName='', cloudDisabled=false, whenValue='', delayMessage='';
+function localDate(mins=2){
+  const d=new Date(Date.now()+mins*60000);
+  return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
 let room='atrium', pos=[...ROOMS.atrium.at], selected=null, receipt=null, moving=0, busy=false;
 
 function node(tag,text,attrs={}) {
@@ -109,7 +116,7 @@ function receiptOptions(){
 }
 function render(){
   renderMap();
-  stop.textContent=data.paused?'Resume dispatch':'Stop new jobs';
+  stop.textContent=data.paused?'Resume dispatch':'Stop All';
   stop.setAttribute('aria-pressed',String(data.paused));
   Object.entries(dirs).forEach(([id,el])=>{
     if(id===room) el.setAttribute('aria-current','location'); else el.removeAttribute('aria-current');
@@ -119,7 +126,7 @@ function render(){
     content.push(title('Atrium'),text('The shutters are down, but the directory is still lit. Claim a disposable storefront, run a real documentation check, and collect the receipt at Customer Service.'),
       row(button('Visit storefront',()=>go('shop'),true)),
       node('h3','Local workspace'), box(text(data.projects.length+' sample storefront(s) · '+data.receipts.length+' check receipt(s)'),
-        text(data.paused?'Dispatch is stopped. Existing receipts are still readable.':'No background jobs. A check runs only when you approve it.',true)));
+        text(data.paused?'Dispatch is stopped. Existing receipts are still readable.':'Checks run only with your approval. Night Shift only runs while the app is open.',true)));
     if(data.events.length){ const list=node('ul');
       const names={'storefront.claimed':'Storefront claimed','check.review':'Patch verified','check.choice':'Waiting for a guide choice','check.blocked':'Check blocked','dispatch.paused':'Dispatch stopped','dispatch.resumed':'Dispatch resumed'};
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
@@ -129,7 +136,8 @@ function render(){
   }else if(room==='shop'){
     content.push(title('Storefront'),text('Open a disposable shop. The sample is stored locally, separate from your repositories.'),
       row(button('Claim sample',()=>act(async()=>{selected=(await call('claim','single')).id; say('Storefront claimed.');}),true),
-        button('Claim two-guide sample',()=>act(async()=>{selected=(await call('claim','two')).id; say('Two-guide storefront claimed.');}))));
+        button('Claim two-guide sample',()=>act(async()=>{selected=(await call('claim','two')).id; say('Two-guide storefront claimed.');})),
+        button('Claim varied sample',()=>act(async()=>{selected=(await call('claim','varied')).id; say('Directory Workshop claimed.');}))));
     if(data.projects.length){
       content.push(node('h3','Current project'),projectOptions(),row(button('Go to Arcade QA',()=>go('arcade'),true)));
     }
@@ -141,6 +149,7 @@ function render(){
       content.push(box(node('h3',projectLabel(selected)),text('Read only README.md and docs/*.md in the sample. Check the original, test an in-memory draft and record the evidence. No shell, network, model, writes to the sample or merges.'),text('Cloud limit: $0. No schedule.',true)),
         row(button('Approve and run local check',()=>act(async()=>{const result=await call('run',selected,true); await refresh(); await showReceipt(result.id);}),true,data.paused)));
       if(data.paused) content.push(text('Dispatch is stopped. Use Resume dispatch to allow a check.',true));
+      content.push(modelControls(),nightControls());
     }
   }else{
     content.push(title('Customer Service'),text('Outbox receipts are local and persist after closing the app.',true));
@@ -156,6 +165,9 @@ function render(){
           [r.after?.length&&r.after.every((x)=>x.exists)?'done':'pending','Draft link verified'],
           ['done','Receipt saved']]),
         evidence('Original check',r.before));
+      content.push(text(receiptMode[r.mode]||'Offline check',true));
+      if(r.note)content.push(text(r.note));
+      if(r.model)content.push(text(`${r.model.model} · input tokens ${r.model.promptTokens??'unreported'} · output tokens ${r.model.outputTokens??'unreported'}`,true));
       if(r.after) content.push(evidence('Draft check',r.after));
       if(r.status==='choice'){
         const follow=data.receipts.find((item)=>item.parent===r.id);
@@ -172,7 +184,58 @@ function render(){
   }
   panel.replaceChildren(...content);
 }
-stop.addEventListener('click',()=>act(async()=>{await call('pause',!data.paused);say(data.paused?'Dispatch resumed.':'New checks are stopped.');}));
+stop.addEventListener('click',async()=>{
+  try{
+    const pausing=!data.paused;
+    await call('pause',pausing); await refresh(); render(); focusTitle();
+    say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');
+  }catch(error){say(error.message);}
+});
+function modelControls(){
+  const items=[node('h3','Local model · optional'),text('Only the missing filename, nearby sample guide filenames, and their first lines go to Ollama at 127.0.0.1. No project shell, cloud-model fallback, or file writes.',true)];
+  items.push(button('Find installed models',()=>act(async()=>{
+    models=await call('models',true);
+    modelName=models.some((x)=>x.name===modelName)?modelName:(models[0]?.name??'');
+    say(models.length?'Local model list loaded.':'No eligible local model is installed.');
+  }),false,data.paused));
+  if(models.length){
+    const selection=node('select',null,{'aria-label':'Installed local model'});
+    for(const m of models)selection.append(node('option',m.name,{value:m.name,selected:m.name===modelName}));
+    selection.addEventListener('change',()=>{modelName=selection.value;});
+    const guard=node('input',null,{type:'checkbox',id:'cloud-off',checked:cloudDisabled});
+    const guardLabel=node('label',' I disabled Ollama cloud features.',{for:'cloud-off'}); guardLabel.prepend(guard);
+    const run=button('Approve and run local model',()=>act(async()=>{
+      say('Waiting for the local model. Use Stop All to cancel.');
+      const r=await call('runModel',selected,{model:modelName,approved:true,cloudDisabled});
+      await refresh(); await showReceipt(r.id);
+    }),true,data.paused||!cloudDisabled);
+    guard.addEventListener('change',()=>{cloudDisabled=guard.checked;run.disabled=data.paused||!cloudDisabled;});
+    items.push(row(selection),guardLabel,row(run));
+  }
+  return box(...items);
+}
+function nightControls(){
+  const field=node('input',null,{type:'datetime-local',id:'night-when','aria-label':'Night Shift start on this computer'});
+  field.value=whenValue||localDate();
+  field.addEventListener('input',()=>{whenValue=field.value;});
+  const schedule=button('Approve one-time Night Shift',()=>act(async()=>{
+    const due=new Date(field.value).getTime();
+    await call('schedule',selected,{due,approved:true});
+    say('One-time offline check queued. Keep this application open.');
+  }),true,data.paused);
+  const items=[node('h3','Night Shift · offline only'),text('Runs one check on the unchanged sample at the chosen local time. Keep the app open. If it reopens after the 15-minute dispatch window, the job is marked missed. No model, shell or network.',true),row(field,schedule)];
+  for(const job of data.jobs.filter(j=>j.project===selected).slice(0,8)){
+    items.push(text(`#${job.id} · ${date(job.due)} · ${jobText[job.status]}${job.reason?' · '+job.reason:''}`));
+    if(job.status==='queued')items.push(button('Cancel shift #'+job.id,()=>act(async()=>{await call('cancelJob',job.id);say('Scheduled shift cancelled.');})));
+    if(job.receipt)items.push(button('Open scheduled receipt #'+job.receipt,()=>act(()=>showReceipt(job.receipt))));
+  }
+  return box(...items);
+}
+window.mall?.onUpdate?.(async(note)=>{
+  if(note){delayMessage=note;say(note);}
+  if(busy)return;
+  try{await refresh();render();if(delayMessage)say(delayMessage);}catch(e){say(e.message);}
+});
 const keys={w:[0,-1],ArrowUp:[0,-1],a:[-1,0],ArrowLeft:[-1,0],s:[0,1],ArrowDown:[0,1],d:[1,0],ArrowRight:[1,0]};
 window.addEventListener('keydown',(e)=>{
   if(isControl(e.target)||e.altKey||e.ctrlKey||e.metaKey) return;

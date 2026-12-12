@@ -47,7 +47,7 @@ test('every pair of room markers is connected by valid four-way steps', ()=>{
 
 test('renderer controls drive a real check, ambiguity and the restored Outbox through a test bridge', async (t)=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-2d-ui-'));
-  let mall=new Mall(dir);
+  let wall=Date.now(), mall=new Mall(dir,{now:()=>wall});
   t.after(()=>{ mall.close(); fs.rmSync(dir,{recursive:true,force:true}); });
   const bindings=()=>{
     const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
@@ -82,7 +82,17 @@ test('renderer controls drive a real check, ambiguity and the restored Outbox th
   assert.ok(has('Draft link verified · Recorded'));
   assert.equal(mall.summary().receipts.length,2);
 
-  mall.close(); mall=new Mall(dir);
+  await click('03 Arcade QA');
+  const night=document.getElementById('night-when');
+  const date=new Date(wall+120000);
+  night.value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  await click('Approve one-time Night Shift');
+  await until(()=>has('Queued'),'queued shift in the renderer');
+  assert.equal(mall.jobs()[0].status,'queued');
+  await click('Cancel shift #'+mall.jobs()[0].id);
+  await until(()=>has('Cancelled'),'cancelled shift in the renderer');
+
+  mall.close(); mall=new Mall(dir,{now:()=>wall});
   bindings();
   await import('../src/ui/app.mjs?reopened');
   await click('04 Customer Service');

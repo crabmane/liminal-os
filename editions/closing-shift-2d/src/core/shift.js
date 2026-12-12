@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID, createHash } = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
+const { Ollama } = require('./ollama');
 
 const leafPattern = /^docs\/[a-z][a-z0-9-]{0,60}\.md$/;
 const titlePattern = /^# (Getting Started|Quick Start)\s*$/;
@@ -57,7 +58,8 @@ function stage({ readme, docs, digest }, choice) {
 }
 
 class Mall {
-  constructor(profile) {
+  constructor(profile, {now = Date.now, ollama = new Ollama()} = {}) {
+    this.now = now; this.ollama = ollama; this.activeModel = null; this.closed = false;
     fs.mkdirSync(profile, { recursive: true });
     this.root = fs.realpathSync(profile);
     this.db = new DatabaseSync(path.join(this.root, 'mall.db'));
@@ -70,9 +72,17 @@ class Mall {
         parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,
         project TEXT, receipt INTEGER REFERENCES receipts(id));
+      CREATE TABLE IF NOT EXISTS night_jobs (
+        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,
+        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,
+        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),
+        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT
+      );
+      CREATE INDEX IF NOT EXISTS night_jobs_due ON night_jobs(status,due,id);
+      CREATE UNIQUE INDEX IF NOT EXISTS night_one_per_slot ON night_jobs(project,due) WHERE status IN ('queued','finished');
     `);
   }
-  close() { this.db.close(); }
+  close() { this.closed = true; this.activeModel?.abort(); this.db.close(); }
   events() { return this.db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 12').all(); }
   summary() {
     const receipts = this.db.prepare('SELECT id, project, parent, choice, payload FROM receipts ORDER BY id DESC LIMIT 40').all()
@@ -83,11 +93,11 @@ class Mall {
     return {
       paused: !!this.db.prepare('SELECT paused FROM runtime WHERE id=1').get().paused,
       projects: this.db.prepare('SELECT * FROM projects ORDER BY created DESC, rowid DESC').all(),
-      events: this.events(), receipts,
+      events: this.events(), receipts, jobs: this.jobs(),
     };
   }
   audit(kind, project = null, receipt = null) {
-    this.db.prepare('INSERT INTO audit(at,kind,project,receipt) VALUES(?,?,?,?)').run(Date.now(), kind, project, receipt);
+    this.db.prepare('INSERT INTO audit(at,kind,project,receipt) VALUES(?,?,?,?)').run(this.now(), kind, project, receipt);
   }
   transaction(fn) {
     this.db.exec('BEGIN IMMEDIATE');
@@ -96,6 +106,7 @@ class Mall {
   }
   pause(paused) {
     if (typeof paused !== 'boolean') throw Error('Invalid dispatch state.');
+    if(paused) this.activeModel?.abort();
     this.transaction(() => {
       const changes = this.db.prepare('UPDATE runtime SET paused=? WHERE id=1 AND paused<>?').run(Number(paused), Number(paused));
       if (changes.changes) this.audit(paused ? 'dispatch.paused' : 'dispatch.resumed');
@@ -103,18 +114,21 @@ class Mall {
     return this.summary();
   }
   claim(mode) {
-    if (!['single', 'two'].includes(mode)) throw Error('Choose a supported sample.');
+    if (!['single', 'two', 'varied'].includes(mode)) throw Error('Choose a supported sample.');
     if (this.db.prepare('SELECT COUNT(*) AS n FROM projects').get().n >= 12) throw Error('This slice can hold 12 sample projects. Use a fresh profile for more.');
     const id = randomUUID();
     const folder = path.join(this.root, id);
     fs.mkdirSync(folder);
     fs.mkdirSync(path.join(folder, 'docs'));
     const write = (name, text) => fs.writeFileSync(path.join(folder, name), text, { flag: 'wx' });
-    write('README.md', '# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n');
-    write('docs/getting-started.md', '# Getting Started\n\nWalk from the atrium to the shop.\n');
+    const missing = mode === 'varied' ? 'docs/old-directory.md' : 'docs/start.md';
+    const guide = mode === 'varied' ? 'docs/orientation.md' : 'docs/getting-started.md';
+    write('README.md', '# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](' + missing + ')\n');
+    write(guide, '# Getting Started\n\nWalk from the atrium to the shop.\n');
+    if (mode === 'varied') write('docs/repair-notes.md', '# Maintenance Notes\n\nFor the facilities team only.\n');
     if (mode === 'two') write('docs/quick-start.md', '# Quick Start\n\nOpen the directory to find Customer Service.\n');
     return this.transaction(() => {
-      const label = mode === 'two' ? 'After Hours Annex' : 'Relay Electronics';
+      const label = mode === 'two' ? 'After Hours Annex' : mode === 'varied' ? 'Directory Workshop' : 'Relay Electronics';
       this.db.prepare('INSERT INTO projects(id,label,mode,created) VALUES(?,?,?,?)').run(id, label, mode, Date.now());
       this.audit('storefront.claimed', id);
       return this.project(id);
@@ -147,9 +161,14 @@ class Mall {
     const { payload, ...record } = row;
     return { ...record, ...JSON.parse(payload) };
   }
-  run(id, approved, parentId = null, choice = null) {
+  assertApproved(approved) {
     if (approved !== true) throw Error('Review and approve the read-only scope first.');
-    if (this.db.prepare('SELECT paused FROM runtime WHERE id=1').get().paused) throw Error('Dispatch is stopped. Resume explicitly to start a rehearsal.');
+    if (this.isPaused()) throw Error('Dispatch is stopped. Resume explicitly to start a rehearsal.');
+  }
+  isPaused() { return this.db.prepare('SELECT paused FROM runtime WHERE id=1').get().paused === 1; }
+
+  run(id, approved, parentId = null, choice = null) {
+    this.assertApproved(approved);
     const start = performance.now();
     const sample = this.snapshot(id);
     if (parentId !== null) {
@@ -163,15 +182,112 @@ class Mall {
       }
     } else if (choice !== null) throw Error('Use a waiting receipt to choose a guide.');
 
-    const result = { ...stage(sample, choice), created: Date.now(),
-      elapsedMs: Math.round((performance.now() - start) * 100) / 100, cloudUsd: 0, mode: 'scripted-offline' };
-    // Stage results are data; no project files are written or commands run.
-    delete result.proposed;
-    return this.transaction(() => {
-      const receiptId = Number(this.db.prepare('INSERT INTO receipts(project,parent,choice,payload) VALUES(?,?,?,?)')
-        .run(id, parentId, choice, JSON.stringify(result)).lastInsertRowid);
-      this.audit('check.' + result.status, id, receiptId);
-      return this.receipt(receiptId);
+    return this.transaction(()=>this.saveReceipt(id, stage(sample,choice), start, {parentId,choice}));
+  }
+
+  // Caller commits the receipt, linked audit event and any schedule state together.
+  saveReceipt(id, staged, start, {parentId=null,choice=null,mode='scripted-offline',model=null,jobId=null,note=null}={}) {
+    const { proposed: _draft, ...evidence } = staged;
+    const result = { ...evidence, created: this.now(),
+      elapsedMs: Math.round((performance.now() - start) * 100) / 100, cloudUsd: 0, mode, model, jobId, note };
+    const receiptId = Number(this.db.prepare('INSERT INTO receipts(project,parent,choice,payload) VALUES(?,?,?,?)')
+      .run(id,parentId,choice,JSON.stringify(result)).lastInsertRowid);
+    this.audit('check.' + result.status,id,receiptId);
+    return this.receipt(receiptId);
+  }
+
+  async models(approved) {
+    this.assertApproved(approved);
+    return this.ollama.models();
+  }
+
+  async runModel(id, {model,approved,cloudDisabled}={}) {
+    this.assertApproved(approved);
+    if(cloudDisabled!==true) throw Error('Confirm Ollama cloud features are disabled first.');
+    if(this.activeModel) throw Error('Another local-model check is running.');
+    const start=performance.now(), sample=this.snapshot(id);
+    const baseline=stage(sample,null);
+    if(baseline.status!=='review') {
+      // Deterministic safety gate: do not guess when two guides fit.
+      return this.transaction(()=>this.saveReceipt(id,baseline,start,{
+        note:'The independent checker could not select one guide. No model call was made.'}));
+    }
+    const controller=new AbortController();
+    this.activeModel=controller;
+    let proposal;
+    try{
+      proposal=await this.ollama.propose({
+        model, missing:baseline.before.find((x)=>!x.exists).target,
+        guides:Object.entries(sample.docs).map(([path,text])=>({path,heading:text.split('\n',1)[0].slice(0,140)})),
+        signal:controller.signal,
+      });
+      if(this.closed || controller.signal.aborted || this.isPaused()) throw Error('The local model run was stopped.');
+      if(this.snapshot(id).digest!==sample.digest) throw Error('The sample changed while the model was running.');
+      const valid=baseline.candidates.includes(proposal.target);
+      const staged=valid?stage(sample,proposal.target):{...baseline,patch:null,proposed:null,after:null,status:'blocked'};
+      return this.transaction(()=>this.saveReceipt(id,staged,start,{mode:'local-ollama',model:proposal,
+        note:valid?'Model choice independently verified. Patch staged in memory.':'Independent verification rejected the model choice. No patch was produced.'}));
+    }catch(error){
+      if(this.closed || controller.signal.aborted) throw Error('The local model run was stopped.');
+      if(proposal) throw error; // A stale snapshot or failed persistence must not create another receipt.
+      const reason=typeof error.message==='string'?error.message.slice(0,180):'Local model request failed.';
+      const blocked={...baseline,patch:null,proposed:null,after:null,status:'blocked'};
+      return this.transaction(()=>this.saveReceipt(id,blocked,start,{mode:'local-model-attempt',note:reason}));
+    }finally{this.activeModel=null;}
+  }
+
+  jobs(){return this.db.prepare('SELECT id,project,due,cutoff,created,status,receipt,reason FROM night_jobs ORDER BY id DESC LIMIT 30').all();}
+
+  schedule(id,{due,approved}={}){
+    this.assertApproved(approved);
+    const now=this.now();
+    if(!Number.isSafeInteger(due) || due<now+5000 || due>now+7*86400000) throw Error('Choose a start 5 seconds to 7 days from now.');
+    const snapshot=this.snapshot(id);
+    return this.transaction(()=>{
+      const old=this.db.prepare("SELECT id FROM night_jobs WHERE project=? AND due=? AND status IN ('queued','finished')").get(id,due);
+      if(old) return old.id;
+      if(this.db.prepare("SELECT COUNT(*) AS n FROM night_jobs WHERE status='queued'").get().n>=12) throw Error('Night Shift is limited to 12 queued jobs.');
+      const job=Number(this.db.prepare("INSERT INTO night_jobs(project,fingerprint,due,cutoff,created,status) VALUES(?,?,?,?,?,'queued')")
+        .run(id,snapshot.digest,due,due+15*60000,now).lastInsertRowid);
+      this.audit('night.queued',id);
+      return job;
+    });
+  }
+
+  cancelJob(id){
+    if(!Number.isSafeInteger(id)||id<1) throw Error('Invalid scheduled shift.');
+    return this.transaction(()=>{
+      const active=this.db.prepare("SELECT project FROM night_jobs WHERE id=? AND status='queued'").get(id);
+      if(!active)return false;
+      this.db.prepare("UPDATE night_jobs SET status='cancelled',reason='Cancelled before dispatch.' WHERE id=?").run(id);
+      this.audit('night.cancelled',active.project);
+      return true;
+    });
+  }
+
+  tick(){
+    const now=this.now();
+    return this.transaction(()=>{
+      const expired=this.db.prepare("SELECT id,project FROM night_jobs WHERE status='queued' AND cutoff<=?").all(now);
+      for(const job of expired){
+        this.db.prepare("UPDATE night_jobs SET status='missed',reason='The dispatch window closed.' WHERE id=?").run(job.id);
+        this.audit('night.missed',job.project);
+      }
+      if(this.isPaused()) return null;
+      const job=this.db.prepare("SELECT * FROM night_jobs WHERE status='queued' AND due<=? ORDER BY due,id LIMIT 1").get(now);
+      if(!job)return null;
+      const start=performance.now();
+      let sample;
+      try{sample=this.snapshot(job.project);}catch{ /* locally missing or invalid sample */ }
+      if(!sample || sample.digest!==job.fingerprint){
+        this.db.prepare("UPDATE night_jobs SET status='blocked',reason='The approved sample is unavailable or changed.' WHERE id=?").run(job.id);
+        this.audit('night.blocked',job.project);
+        return null;
+      }
+      const receipt=this.saveReceipt(job.project,stage(sample,null),start,{mode:'scheduled-offline',jobId:job.id});
+      this.db.prepare("UPDATE night_jobs SET status='finished',receipt=? WHERE id=? AND status='queued'").run(receipt.id,job.id);
+      this.audit('night.finished',job.project,receipt.id);
+      return receipt;
     });
   }
 }

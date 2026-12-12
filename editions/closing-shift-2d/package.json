@@ -1,6 +1,6 @@
 {
   "name": "liminal-os-closing-shift-2d",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "description": "An offline, isometric LIMINAL OS slice",
   "main": "src/desktop/main.js",
