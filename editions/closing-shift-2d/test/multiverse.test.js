@@ -6,9 +6,12 @@ const path=require('node:path');
 const os=require('node:os');
 const {Multiverse}=require('../src/core/multiverse');
 const {Mall}=require('../src/core/shift');
+const worldsForTest=new WeakMap();
 const box=(t)=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'m8-multiverse-'));
-  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const onClose=worldsForTest.get(t)||[];
+  worldsForTest.set(t,onClose);
+  t.after(()=>{for(const close of onClose.splice(0).reverse())close();fs.rmSync(root,{recursive:true,force:true});});
   return root;
 };
 test('legacy Mall keeps data in place; active world and separate on-disk Mall persist',t=>{
@@ -37,7 +40,7 @@ test('legacy Mall keeps data in place; active world and separate on-disk Mall pe
   assert.equal(worlds.authorizeProject(inner.id,legacyProject.id),false);
   worlds.close();
   worlds=new Multiverse(root);
-  t.after(()=>worlds.close());
+  worldsForTest.get(t).push(()=>worlds.close());
   assert.equal(worlds.activeId,inner.id);
   assert.equal(worlds.active.project(second.id).id,second.id);
   assert.equal(worlds.get('default').receipt(1).project,legacyProject.id);
@@ -47,7 +50,7 @@ test('legacy Mall keeps data in place; active world and separate on-disk Mall pe
 test('timers run against each world and Stop all pauses every dispatch',t=>{
   let now=100_000;
   const worlds=new Multiverse(box(t),{now:()=>now});
-  t.after(()=>worlds.close());
+  worldsForTest.get(t).push(()=>worlds.close());
   const id=worlds.create('Warehouse').id;
   const first=worlds.get('default');
   const next=worlds.get(id);
@@ -86,7 +89,7 @@ test('world picker changes real scopes, safely displays names and pauses worlds'
   const {parseHTML}=require('linkedom');
   const {mountWorlds}=await import('../src/ui/worlds-panel.mjs');
   const worlds=new Multiverse(box(t));
-  t.after(()=>worlds.close());
+  worldsForTest.get(t).push(()=>worlds.close());
   const {document,Event}=parseHTML('<section id="holder"></section>');
   const container=document.querySelector('#holder');
   const panel=mountWorlds(container,{
@@ -142,7 +145,7 @@ test('archiving persists without exposing or deleting a world; restoring it pres
   assert.deepEqual(worlds.tick(),[]);
   worlds.close();
   worlds=new Multiverse(root,{now:()=>now});
-  t.after(()=>worlds.close());
+  worldsForTest.get(t).push(()=>worlds.close());
   assert.equal(worlds.list().worlds.find(w=>w.id===id).archived,true);
   worlds.restore(id);
   assert.equal(worlds.activeId,'default');

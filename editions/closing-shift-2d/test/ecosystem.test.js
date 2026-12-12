@@ -7,14 +7,17 @@ const os=require('node:os');
 const {Ecosystem}=require('../src/core/ecosystem');
 const {Mall}=require('../src/core/shift');
 
+const releases=new WeakMap();
 function profile(t) {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'ecosystem-test-'));
-  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const close=[];
+  releases.set(t,close);
+  t.after(()=>{for(const release of close.reverse())release();fs.rmSync(root,{recursive:true,force:true});});
   return root;
 }
 test('Exchange validates data-only manifest, hashes and exact permissions; versions roll back', t=>{
   const root=profile(t), e=new Ecosystem(root,{now:()=>101});
-  t.after(()=>e.close());
+  releases.get(t).push(()=>e.close());
   const v1=e.preview('sample:1.0.0'),v2=e.preview('sample:1.1.0');
   assert.match(v1.digest,/^[a-f0-9]{64}$/);
   assert.equal(e.preview(JSON.stringify({...v1.manifest,assets:[...v1.manifest.assets].reverse()}),v1.digest).matched,true);
@@ -40,7 +43,7 @@ test('Exchange validates data-only manifest, hashes and exact permissions; versi
 test('Academy accepts only native same-project Closing Shift evidence, stores immutable verdicts and records rollbacks', t=>{
   const root=profile(t), m=new Mall(root);
   const e=new Ecosystem(root,{receiptFor:id=>m.receipt(id),projectFor:id=>m.project(id),now:()=>201});
-  t.after(()=>{e.close();m.close();});
+  releases.get(t).push(()=>{e.close();m.close();});
   const project=m.claim('two'), other=m.claim('single');
   const studio=e.createStudio('documentation-release','Arcade Handoff',project.id);
   assert.equal(e.createStudio('documentation-release','Arcade Handoff',project.id).id,studio.id);
@@ -72,7 +75,7 @@ test('Academy accepts only native same-project Closing Shift evidence, stores im
   assert.deepEqual(installed.evaluations.map(x=>x.verdict),['pass','fail']);
   assert.throws(()=>e.db.prepare('UPDATE evaluations SET verdict=? WHERE id=?').run('pass',failure.id),/Append-only/);
   const reopened=new Ecosystem(root,{receiptFor:id=>m.receipt(id)});
-  t.after(()=>reopened.close());
+  releases.get(t).push(()=>reopened.close());
   assert.deepEqual(reopened.summary().studios[0].evaluations.map(x=>x.id),[pass.id,failure.id]);
 });
 test('Renderer previews textual assets without interpreting markup',async()=>{
@@ -123,7 +126,7 @@ test('Academy enrollment binds independent repair, abstain and block checks to a
     },projectFor:id=>mall.project(id),now:()=>301,
   };
   let academy=new Ecosystem(root,options);
-  t.after(()=>{academy.close();mall.close();});
+  releases.get(t).push(()=>{academy.close();mall.close();});
   const project=mall.claim('varied'),studio=academy.createStudio('documentation-release','Weather Room',project.id);
   const receipt=mall.run(project.id,true);
   academy.linkReceipt(studio.id,receipt.id);
@@ -161,7 +164,7 @@ test('Academy enrollment binds independent repair, abstain and block checks to a
 test('Academy panel enrolls a real studio, then runs holdouts before offering promotion',async t=>{
   const root=profile(t),mall=new Mall(root),project=mall.claim('single');
   const academy=new Ecosystem(root,{receiptFor:id=>mall.receipt(id),projectFor:id=>mall.project(id)});
-  t.after(()=>{academy.close();mall.close();});
+  releases.get(t).push(()=>{academy.close();mall.close();});
   const studio=academy.createStudio('documentation-release','Front Counter',project.id),receipt=mall.run(project.id,true);
   academy.linkReceipt(studio.id,receipt.id);
   const evaluation=academy.evaluate(studio.id,receipt.id);

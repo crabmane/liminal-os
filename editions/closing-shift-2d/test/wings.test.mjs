@@ -60,9 +60,9 @@ test('world furnishing limit accepts updates and can free a slot',t=>{
 });
 
 test('main mall floor gate enters the generated canvas, saves a real prop and returns to the same tile',async t=>{
-  const dir=temp(t);
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-wings-'));
   const mall=new Mall(dir), layout=new LayoutStore(dir);
-  t.after(()=>{mall.close();layout.close();});
+  t.after(()=>{layout.close();mall.close();fs.rmSync(dir,{recursive:true,force:true});});
   let wingReads=0;
   const start=async key=>{
     const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));

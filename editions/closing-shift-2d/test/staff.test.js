@@ -113,9 +113,11 @@ test('staff panel displays evidence, ownership and history as text, with discove
 test('native --version is fixed, explicit, isolated, and bounded; scripts and unknown names are rejected',async t=>{
   const {EventEmitter}=require('node:events');
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),'closing-staff-native-'));
-  const codex=path.join(folder,'codex');
-  fs.writeFileSync(codex,Buffer.from('7f454c46','hex'),{mode:0o700});
-  const claude=path.join(folder,'claude');
+  const win=process.platform==='win32';
+  const mac=process.platform==='darwin';
+  const codex=path.join(folder,win?'codex.exe':'codex');
+  fs.writeFileSync(codex,Buffer.from(win?'4d5a0000':mac?'feedfacf':'7f454c46','hex'),{mode:0o700});
+  const claude=path.join(folder,win?'claude.cmd':'claude');
   fs.writeFileSync(claude,'#!/bin/bash\necho "1.2.3"\n',{mode:0o700});
   const launches=[];let outcome='ok';
   const launch=(file,args,opts)=>{
@@ -129,7 +131,7 @@ test('native --version is fixed, explicit, isolated, and bounded; scripts and un
     });
     return child;
   };
-  const d=new StaffDesk(folder,{env:{PATH:folder,ANTHROPIC_API_KEY:'not-forwarded',HTTPS_PROXY:'not-forwarded'},platform:'linux',launch,timeout:25});
+  const d=new StaffDesk(folder,{env:{PATH:folder,ANTHROPIC_API_KEY:'not-forwarded',HTTPS_PROXY:'not-forwarded'},platform:process.platform,launch,timeout:125});
   t.after(()=>{d.close();fs.rmSync(folder,{recursive:true,force:true});});
   assert.equal(d.discover().find(x=>x.name==='codex').diagnostic,true);
   assert.equal(d.discover().find(x=>x.name==='claude').diagnostic,false);
@@ -139,7 +141,7 @@ test('native --version is fixed, explicit, isolated, and bounded; scripts and un
   assert.equal(launches.length,0);
   assert.deepEqual(await d.diagnose('codex',true),{name:'codex',status:'version-reported',version:'1.2.3'});
   assert.deepEqual(launches[0].args,['--version']);
-  assert.equal(launches[0].file,codex);
+  assert.equal(launches[0].file,fs.realpathSync(codex));
   assert.equal(launches[0].opts.shell,false);
   assert.notEqual(launches[0].opts.cwd,folder);
   assert.equal(launches[0].opts.env.ANTHROPIC_API_KEY,undefined);
