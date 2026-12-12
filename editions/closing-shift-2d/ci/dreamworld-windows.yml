@@ -29,6 +29,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run rehearse
+      - name: Install the pinned Electron runtime
+        run: node node_modules/electron/install.js
       - run: npm run package:win
       - name: Verify package and attempt native window reopen
         shell: pwsh
