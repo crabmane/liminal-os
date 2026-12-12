@@ -1,7 +1,7 @@
 # Build status
 
 ## v0.3.3 · Milestone hardening
-Visual workflow editing, opted-in CLI trace summaries, walkable persistent passage nooks, selected-world recovery, Academy holdouts and an encrypted receipt-summary inbox. See the [milestone evidence](MILESTONES.md) and residual acceptance gates.
+Visual workflow editing, opted-in CLI trace summaries, walkable persistent passage nooks, selected-world recovery, Academy holdouts and an encrypted receipt-summary inbox. See the [milestone evidence](MILESTONES.md), including the successful hosted Windows launch and reopen, and residual acceptance gates.
 
 ## v0.3.2 · Workflow Graph
 A scoped [dependency editor](WORKFLOW_GRAPH.md) now validates real step dependencies, saves immutable revisions, and pauses before a user-approved offline handoff. Five additional automated tests cover cycles, durable approval, stale input, rollback, and renderer controls. No live provider or native Windows claim.
