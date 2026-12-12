@@ -31,7 +31,22 @@ test('graph controls preview the rule, stop at the approval gate, then collect t
     target.click();await work;
   }
   await render();
+  const name=host.querySelector('input[aria-label="Recipe name"]');
+  name.value='Two-branch handoff';
+  name.dispatchEvent(new document.defaultView.Event('change'));
+  await click('Add step');
+  assert.match(host.querySelector('[role=status]').textContent,/Added inspect before owner-review/);
+  let extra=host.querySelector('input[aria-label="owner-review after inspect"]');
+  assert.equal(extra.checked,true);
+  extra.checked=false;
+  extra.dispatchEvent(new document.defaultView.Event('change'));
+  assert.equal(host.querySelector('input[aria-label="owner-review after inspect"]').checked,false);
+  extra=host.querySelector('input[aria-label="owner-review after inspect"]');
+  extra.checked=true;
+  extra.dispatchEvent(new document.defaultView.Event('change'));
   await click('Save new graph');
+  assert.equal(graphs.list(p.id).versions[0].definition.name,'Two-branch handoff');
+  assert.ok(graphs.list(p.id).versions[0].definition.steps.find(s=>s.id==='owner-review').after.includes('inspect'));
   await click('Preview scope');
   assert.equal(mall.summary().receipts.length,0);
   await click('Approve and run this graph');
@@ -40,4 +55,10 @@ test('graph controls preview the rule, stop at the approval gate, then collect t
   await click('Approve reviewed evidence');
   assert.match(host.textContent,/Collected with Outbox receipt #1/);
   assert.match(host.querySelector('pre').textContent,/No changes were applied/);
+  await click('Remove inspect');
+  await click('Save new revision');
+  const versions=graphs.list(p.id).versions;
+  assert.equal(versions[0].revision,2);
+  assert.ok(!versions[0].definition.steps.some(s=>s.id==='inspect'));
+  assert.ok(versions[1].definition.steps.some(s=>s.id==='inspect'));
 });

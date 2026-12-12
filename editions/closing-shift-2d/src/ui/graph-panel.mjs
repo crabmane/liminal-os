@@ -1,5 +1,5 @@
+import {labels,visualGraphEditor} from './graph-editor.mjs';
 const cache=new Map();
-const labels={check:'Check links',verify:'Verify evidence',inspect:'Inspect scope',review:'Owner review',draft:'Draft handoff',collect:'Collect artifacts'};
 export async function graphPanel({call,act,say,node,button,row,text,box,projectId}){
   const el=node('section',null,{'aria-label':'Workflow Graph'});
   if(!projectId){el.append(text('Claim a storefront first.'));return el;}
@@ -10,6 +10,8 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
   const editor=node('textarea',null,{'aria-label':'Editable workflow definition',maxlength:8192,rows:10});
   editor.value=state.editor??JSON.stringify(active()?.definition??data.template,null,2);
   editor.addEventListener('input',()=>{state.editor=editor.value;});
+  const visual=visualGraphEditor({node,button,text,editor});
+  const advanced=node('details');advanced.append(node('summary','Advanced JSON'),editor);
   const versions=node('select',null,{'aria-label':'Graph version'});
   versions.append(node('option','New recipe',{value:'',selected:state.version===null}));
   for(const v of data.versions)versions.append(node('option',v.definition.name+' · v'+v.revision+' (#'+v.id+')',{value:v.id,selected:state.version===v.id}));
@@ -17,7 +19,7 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
   versions.addEventListener('change',()=>{
     state.version=versions.value?Number(versions.value):null;
     state.preview=null;state.editor=JSON.stringify(active()?.definition??data.template,null,2);
-    editor.value=state.editor;previewHost.replaceChildren();
+    editor.value=state.editor;visual.redraw();previewHost.replaceChildren();
   });
   function stepList(steps,record=[]){
     const list=node('ol',null,{class:'graph-steps'});
@@ -41,7 +43,7 @@ export async function graphPanel({call,act,say,node,button,row,text,box,projectI
     say('Scope previewed. No check was run.');
   });
   el.append(text('Connect local checks, evidence review and draft collection. These steps cannot run arbitrary commands, use a model, publish or contact the network.',true),
-    node('h3','Recipe editor'),versions,editor,row(button('Save new graph',submit(false)),button('Save new revision',submit(true)),
+    node('h3','Recipe editor'),versions,visual.host,advanced,row(button('Save new graph',submit(false)),button('Save new revision',submit(true)),
       button('Preview scope',preview())));
   if(state.preview?.project===projectId&&state.preview.version===state.version){
     const plan=state.preview;

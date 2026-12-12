@@ -4,6 +4,7 @@ param(
     [string]$Package = $PSScriptRoot,
     [string]$PreviousPackage,
     [switch]$VerifyOnly,
+    [switch]$CheckWindowOnly,
     [ValidateRange(10,180)][int]$TimeoutSeconds = 45
 )
 $ErrorActionPreference = 'Stop'
@@ -88,6 +89,7 @@ function Invoke-WindowSmoke([string]$Root,[string]$Profile,[string]$Chromium,[st
             Start-Sleep -Milliseconds 300
         }
         if (!$shown) { throw 'A LIMINAL OS window and its test-profile database did not become ready.' }
+        if ($CheckWindowOnly) { return }
         Write-Host $Prompt
         $answer = Read-Host 'Type yes after checking the window, or no to stop'
         if ($answer -ne 'yes') { throw 'Window check not confirmed.' }
@@ -112,6 +114,9 @@ if ($PreviousPackage) {
         throw 'Choose a separate old package with the same architecture.'
     }
 }
+if ($CheckWindowOnly -and $PreviousPackage) {
+    throw 'Window-only smoke cannot verify an upgrade. Run the interactive test for upgrades.'
+}
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ('liminal-native-smoke-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 $profile = Join-Path $work 'profile'
@@ -130,7 +135,9 @@ try {
     if ($success) { Remove-Item -LiteralPath $work -Recurse -Force }
     else { Write-Warning "Smoke artifacts were kept for diagnosis: $work" }
 }
-if ($prior) {
+if ($CheckWindowOnly) {
+    Write-Host "Native window opened and reopened on the same disposable profile: $($current.Version). No manual UI or receipt check was run."
+} elseif ($prior) {
     Write-Host "Native install-over-profile smoke confirmed by tester: $($prior.Version) -> $($current.Version)."
 } else {
     Write-Host "Native launch and persistence smoke confirmed by tester: $($current.Version)."

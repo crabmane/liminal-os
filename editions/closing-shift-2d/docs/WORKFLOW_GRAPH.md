@@ -1,8 +1,8 @@
 # Workflow Graph
 
-From the Atrium, claim a disposable storefront and open **Workflow Graph**. The starting recipe is already in the editor.
+From the Atrium, claim a disposable storefront and open **Workflow Graph**. The starting recipe is already in the editor. Use the step cards to edit dependencies, or expand Advanced JSON for direct editing.
 
-1. Save it as a new graph, or change its JSON and save a revision. Prior versions keep their original content and SHA-256.
+1. Save it as a new graph, or edit the name, steps and dependencies and save a revision. Prior versions keep their original content and SHA-256.
 2. Preview the scope. The dependency board shows exactly which steps wait on which earlier steps. Previewing does not start work.
 3. Approve the exact revision. The checker creates a real Outbox receipt from the sample. The verification and scope branches record separate evidence.
 4. Open the linked receipt number in Customer Service and read its patch. Return to the graph and approve or decline. The review survives restart. A stale sample or denied review cannot produce a handoff.
