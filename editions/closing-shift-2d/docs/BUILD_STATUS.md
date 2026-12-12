@@ -1,5 +1,10 @@
 # Build status
 
+## v0.3.4 · Rose-glass atrium
+Original pixel art inspired by the supplied five-view mall concept sheet. Added a barrel skylight at mauve dusk, raised gallery façades with vines, the Dreamworld door-banner, a rose-and-brass directory kiosk with three glass screens, broken floor reflections, a clearly visible Passage Gate arch, and a cream-colored boxhead avatar. No original concept images, private links, extra NPC activity, or collision changes ship with the app.
+
+The map still uses a cached static scene and moves only the avatar or updates room indicators. The export comes from the app renderer. The polished art is not a new room, agent capability, or second floor.
+
 ## v0.3.3 · Milestone hardening
 Visual workflow editing, opted-in CLI trace summaries, walkable persistent passage nooks, selected-world recovery, Academy holdouts and an encrypted receipt-summary inbox. See the [milestone evidence](MILESTONES.md), including the successful hosted Windows launch and reopen, and residual acceptance gates.
 

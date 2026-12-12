@@ -20,6 +20,21 @@ test('original bitmap sprites use defined colors and an integer pixel grid', ()=
   assert.notDeepEqual(stamp(SPRITES.actor,0,0,{flip:true}),stamp(SPRITES.actor,0,0));
 });
 
+test('decorative art preserves the tile grid and the real Passage Gate hit target',()=>{
+  const {document,Event}=parseHTML('<svg id="map"></svg>');
+  globalThis.document=document;
+  const root=document.querySelector('#map'), calls=[];
+  drawMap(root,ROOMS.atrium.at,'atrium',{},(...args)=>calls.push(args));
+  assert.equal(root.querySelectorAll('[data-tile]').length,144);
+  for(const key of ['rose-glass-vault','upper-gallery','dreamworld-banner','directory-kiosk','passage-arch','floor-glint'])
+    assert.ok(root.querySelector('[data-scenery="'+key+'"]'),key);
+  assert.equal(root.querySelector('.architecture').getAttribute('pointer-events'),'none');
+  assert.ok(root.querySelectorAll('[data-scenery="floor-glint"]').length<60);
+  const at=ROOMS.passage.at;
+  root.querySelector('[data-tile="'+at.join(':')+'"]').dispatchEvent(new Event('click'));
+  assert.deepEqual(calls,[[at,'passage']]);
+});
+
 test('map movement reuses the artwork and moves the pixel actor on the new tile', ()=>{
   const {window}=parseHTML('<html><body><svg id="map"></svg></body></html>');
   globalThis.document=window.document;
