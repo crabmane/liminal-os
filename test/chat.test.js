@@ -107,3 +107,38 @@ test('a write waiting for approval says so once, and the decision is noted when 
   assert.ok(k.chat.get(chatId).messages.some((m) => m.text === 'Writing NOTES.md (5 characters)'));
   done();
 });
+
+test('the reply streams into the chat word by word, then becomes the one stored reply', async () => {
+  const words = ['{"action":"answer","text":"', 'It ', 'is ', 'a ', 'demo.', '"}'];
+  const during = [];
+  const { k, p, events, settle, done } = setup([
+    async (o) => {
+      await new Promise((r) => setImmediate(r)); // a real Claude Code answers after send() has returned
+      let t = '';
+      for (const w of words) { t += w; o.onText(t); during.push(k.chat.get(k.chat.list()[0].id).liveTask?.partial ?? null); }
+      return reply({ action: 'answer', text: 'It is a demo.' });
+    },
+  ]);
+  const { chatId: chat } = k.chat.send({ projectId: p.id, text: 'What is this?' });
+  await settle();
+  assert.deepEqual(events.filter((e) => e.type === 'task.delta').map((e) => e.data.text), ['It ', 'It is ', 'It is a ', 'It is a demo.']);
+  assert.deepEqual(during, [null, 'It ', 'It is ', 'It is a ', 'It is a demo.', 'It is a demo.']);
+  const { messages, liveTask } = k.chat.get(chat);
+  assert.equal(liveTask, null);
+  assert.deepEqual(messages.filter((m) => m.role === 'assistant').map((m) => m.text), ['It is a demo.'], 'streamed text is not stored twice');
+  assert.equal(k.chat.partial.size, 0, 'the partial reply is dropped once the turn ends');
+  assert.equal(k.db.prepare("SELECT COUNT(*) AS n FROM events WHERE type = 'task.delta'").get().n, 0, 'deltas are broadcast, not stored');
+  done();
+});
+
+test('a tool decision never streams into the chat', async () => {
+  const { k, p, events, settle, done } = setup([
+    (o) => { o.onText('{"action":"tool","tool":"fs_read","input":{"path":"README.md"}}'); return reply({ action: 'tool', tool: 'fs_read', input: { path: 'README.md' } }); },
+    reply({ action: 'answer', text: 'Done.' }),
+  ]);
+  k.chat.send({ projectId: p.id, text: 'Read it' });
+  await settle();
+  assert.equal(events.filter((e) => e.type === 'task.delta').length, 0);
+  assert.ok(!JSON.stringify(events).includes(SECRET));
+  done();
+});

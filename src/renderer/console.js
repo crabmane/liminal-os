@@ -100,7 +100,8 @@ export function initConsole({ onOpen, onClose }) {
       };
       const log = h('div', { class: 'chat-log', role: 'log', 'aria-live': 'polite' },
         view ? view.messages.map(msg) : h('p', { class: 'note' }, 'A new conversation. Claude can read this project, search it and, as your autonomy level allows, change files and run its tests. Every action is in the Audit tab.'),
-        busy ? h('div', { class: 'chat-step working' }, view.liveTask.status === 'queued' ? 'Waiting for a free slot…' : 'Working…') : '');
+        busy && view.liveTask.partial ? h('div', { class: 'chat-claude streaming' }, h('div', { class: 'chat-who' }, 'Claude'), view.liveTask.partial)
+          : busy ? h('div', { class: 'chat-step working' }, view.liveTask.status === 'queued' ? 'Waiting for a free slot…' : 'Working…') : '');
       requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
       const via = s.provider === 'claude-code' ? 'your Claude plan, through Claude Code' : 'your API key';
       return [h('div', { class: 'chat' },

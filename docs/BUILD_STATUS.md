@@ -3,6 +3,14 @@
 Source spec: `LIMINAL_OS_Version_14.0_Infinite_Mall_Colony_Master_Prompt.txt` (Downloads), 3,688 lines.
 Order agreed with the user: walkable world (milestone 1, done) → P0 core (milestone 2, done) → AI model (milestone 3, done) → next items below.
 
+## Unreleased — Claude replies stream word by word
+
+- On your Claude plan, each step now runs Claude Code with `--output-format stream-json --verbose --include-partial-messages`. Once a step is known to be the final answer, its text appears in the Claude tab as it arrives, with a blinking cursor (still under reduced motion, no blink). Tool decisions never stream; steps still show as before.
+- The streamed text is broadcast as `task.delta` with `Kernel.signal`, which reaches listeners without being stored in the events table. The chat keeps it in memory only; when the turn ends, the usual single reply is stored.
+- The API-key path still answers at the end of the turn. The connection test in Settings still uses plain `json` output.
+- Not yet verified against a real Claude Code run: the parser expects `stream_event` lines whose `content_block_delta` carries a `text_delta`, and the final `result` line.
+- Tests: reading a partial answer (escapes cut in half), a fake `claude` writing stream-json in split chunks, the stream flags, the chat streaming word by word without storing it twice, and a tool decision never streaming. 102 tests.
+
 ## v0.22.0 — more modelled props (Blender)
 
 - `scripts/blender/props.py` now also models the streetlight, the shrubs, the store's shelf bays, the checkout counter, the back-room cabinet and the warehouse pallets. They ship in the same `models/props.glb` (11 props, about 1,000 faces in all).
@@ -35,7 +43,7 @@ Order agreed with the user: walkable world (milestone 1, done) → P0 core (mile
 - Steps appear as Claude works: "Thinking…", what it reads or searches, how many characters or matches came back, what it writes and whether that is waiting for approval. Steps show paths, search terms and counts, never file contents.
 - One reply per message. If a change waits for approval, the reply says which approvals to look at in the Approvals tab, and when you decide them the chat notes the outcome. A failed, cancelled or interrupted turn says so in the chat. While a reply is running, Send is off and Cancel reply stops it.
 - Claude sees the conversation so far with each new message, newest turns first, up to about 12,000 characters; older turns are left out and it is told so.
-- The reply text arrives when the turn ends, not word by word: Claude Code answers one decision per step.
+- The reply text arrives when the turn ends, not word by word: Claude Code answers one decision per step. (Streaming came later; see Unreleased.)
 - Schema version 4 adds the `chats` and `chat_messages` tables.
 - Tests: `test/chat.test.js` covers a turn with a tool call and its live steps (a secret in the file never reaches the chat or the progress events), the second turn carrying the conversation, a turn refused while one runs, the history limit, bad input, another project's chat, a failure, deleting a chat, and an approval noted once decided. All with a fake Claude. 94 tests.
 

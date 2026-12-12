@@ -137,6 +137,9 @@ dl.report dd.answer { white-space: pre-wrap; }
 #console .chat-who { font-size: 11px; letter-spacing: .1em; color: #8fd1c4; text-transform: uppercase; margin-bottom: 2px; }
 #console .chat-step { font-size: 12px; color: #7d796c; margin: 1px 0 1px 14px; font-family: ui-monospace, monospace; }
 #console .chat-step.working { color: #8fd1c4; }
+#console .chat-claude.streaming::after { content: "▍"; color: #8fd1c4; animation: chat-blink 1s steps(2) infinite; }
+@keyframes chat-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #console .chat-claude.streaming::after { animation: none; } }
 #console .chat-notice { margin: 6px 0; color: #f0dca8; border-left: 3px solid #6b5e3a; padding: 2px 10px; }
 .s-combining { color: #8fd1c4; border-color: #3f6d66; }
 #console .swarm-new { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }

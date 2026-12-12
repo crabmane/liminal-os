@@ -72,6 +72,14 @@ class Kernel {
     }
     return event;
   }
+  // A passing event, such as reply text still arriving: broadcast to listeners but not stored.
+  signal(type, { projectId = null, taskId = null, agentId = null, ...data } = {}) {
+    const event = { id: null, at: Date.now(), type, projectId, taskId, agentId, data };
+    for (const fn of this.listeners) {
+      try { fn(event); } catch { /* a broken listener must not stop the kernel */ }
+    }
+    return event;
+  }
   onEvent(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   listEvents({ limit = 100, type } = {}) {
     const rows = type

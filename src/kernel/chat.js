@@ -12,6 +12,7 @@ class Chat {
   constructor(k) {
     this.k = k;
     this.db = k.db;
+    this.partial = new Map(); // taskId -> reply text streamed so far; kept in memory, never stored
     k.onEvent((e) => this.onEvent(e));
   }
 
@@ -26,7 +27,7 @@ class Chat {
     if (!chat) throw new Error(`No chat with id ${chatId}`);
     const messages = this.db.prepare('SELECT id, role, text, task_id, at FROM chat_messages WHERE chat_id = ? ORDER BY id').all(chatId);
     const live = this.liveTask(chatId);
-    return { chat, messages, liveTask: live ? { id: live.id, status: live.status } : null };
+    return { chat, messages, liveTask: live ? { id: live.id, status: live.status, partial: this.partial.get(live.id) ?? null } : null };
   }
 
   liveTask(chatId) {
@@ -107,10 +108,11 @@ class Chat {
     const chatId = this.chatOf(e.taskId);
     if (chatId == null) return;
     const d = e.data ?? {};
-    if (e.type === 'task.step' && d.n === 1) this.add(chatId, 'step', 'Thinking…', e.taskId);
+    if (e.type === 'task.delta') this.partial.set(e.taskId, String(d.text ?? '').slice(0, 20000));
+    else if (e.type === 'task.step' && d.n === 1) this.add(chatId, 'step', 'Thinking…', e.taskId);
     else if (e.type === 'task.progress' && d.phase === 'tool') this.add(chatId, 'step', `${TOOL_WORDS[d.tool] ?? d.tool} ${d.what ?? ''}`.trim(), e.taskId);
     else if (e.type === 'task.progress' && d.phase === 'result') this.add(chatId, 'step', `${d.ok ? '→' : '✗'} ${d.summary}`, e.taskId);
-    else if (e.type.startsWith('task.') && ENDS.has(e.type.slice(5))) this.finish(chatId, e.taskId, e.type.slice(5));
+    else if (e.type.startsWith('task.') && ENDS.has(e.type.slice(5))) { this.partial.delete(e.taskId); this.finish(chatId, e.taskId, e.type.slice(5)); }
   }
 
   // Exactly one reply per turn; a later "done" after approvals adds a short note instead.

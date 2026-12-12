@@ -23,8 +23,10 @@ function findClaude() {
   return fs.existsSync(local) ? local : null;
 }
 
-// Runs `claude -p` once. Returns the parsed --output-format json object.
-function runClaudeCli({ exe, args, input, timeoutMs = STEP_TIMEOUT_MS }) {
+// Runs `claude -p` once. Returns the parsed result object (the --output-format json object, or the
+// final "result" line of --output-format stream-json). With stream-json, onText gets the model's text
+// so far each time a partial text delta arrives.
+function runClaudeCli({ exe, args, input, timeoutMs = STEP_TIMEOUT_MS, onText = null }) {
   return new Promise((resolve, reject) => {
     const env = { ...process.env };
     // Use the subscription the user signed in with, not an API key that happens to be set,
@@ -34,14 +36,34 @@ function runClaudeCli({ exe, args, input, timeoutMs = STEP_TIMEOUT_MS }) {
     delete env.CLAUDECODE;
     const child = spawn(exe, args, { env, windowsHide: true });
     let out = '', err = '';
+    const streaming = args.includes('stream-json');
+    let buf = '', text = '', result = null;
+    const line = (l) => {
+      let ev;
+      try { ev = JSON.parse(l); } catch { return; }
+      if (ev?.type === 'result') result = ev;
+      const d = ev?.type === 'stream_event' && ev.event?.type === 'content_block_delta' ? ev.event.delta : null;
+      if (d?.type === 'text_delta' && typeof d.text === 'string') {
+        text += d.text;
+        if (onText) { try { onText(text); } catch { /* a listener's error must not end the call */ } }
+      }
+    };
     const timer = setTimeout(() => { child.kill(); reject(new Error(`Claude Code did not answer within ${Math.round(timeoutMs / 1000)} s.`)); }, timeoutMs);
-    child.stdout.on('data', (d) => { out += d; });
+    child.stdout.on('data', (d) => {
+      out += d;
+      if (!streaming) return;
+      buf += d;
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      lines.forEach(line);
+    });
     child.stderr.on('data', (d) => { err += d; });
     child.on('error', (e) => { clearTimeout(timer); reject(new Error(`Could not start Claude Code: ${e.message}`)); });
     child.on('close', (code) => {
       clearTimeout(timer);
-      let json;
-      try { json = JSON.parse(out); } catch {
+      if (streaming && buf.trim()) line(buf);
+      let json = streaming ? result : null;
+      try { if (!json) json = JSON.parse(out); } catch {
         const hint = /log ?in|auth|credential/i.test(out + err) ? ' Sign in by running "claude" once in a terminal.' : '';
         reject(new Error(`Claude Code exited with code ${code}: ${(err || out).trim().slice(0, 300)}${hint}`));
         return;
@@ -52,8 +74,10 @@ function runClaudeCli({ exe, args, input, timeoutMs = STEP_TIMEOUT_MS }) {
   });
 }
 
-const cliArgs = (k, sys) => {
-  const args = ['-p', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--max-turns', '1', '--system-prompt', sys];
+// stream: ask for stream-json with partial messages, so the reply text can be shown as it arrives.
+const cliArgs = (k, sys, { stream = false } = {}) => {
+  const format = stream ? ['--output-format', 'stream-json', '--verbose', '--include-partial-messages'] : ['--output-format', 'json'];
+  const args = ['-p', ...format, '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--max-turns', '1', '--system-prompt', sys];
   const model = k.getSetting('cliModel');
   if (model) args.push('--model', model);
   return args;
@@ -74,6 +98,30 @@ function parseDecision(text) {
   const end = s.lastIndexOf('}');
   if (start < 0 || end <= start) return null;
   try { return JSON.parse(s.slice(start, end + 1)); } catch { return null; }
+}
+
+// The final answer's text so far, read from a decision that is still arriving, such as
+// '{"action":"answer","text":"Hel'. Null until the decision is known to be an answer.
+function answerSoFar(partial) {
+  const s = String(partial ?? '');
+  if (!/"action"\s*:\s*"answer"/.test(s)) return null;
+  const m = /"text"\s*:\s*"/.exec(s);
+  if (!m) return '';
+  let out = '';
+  for (let i = m.index + m[0].length; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"') break;
+    if (c !== '\\') { out += c; continue; }
+    const e = s[i + 1];
+    if (e === undefined) break; // an escape cut in half: wait for the rest
+    if (e === 'u') {
+      const hex = s.slice(i + 2, i + 6);
+      if (!/^[0-9a-fA-F]{4}$/.test(hex)) break;
+      out += String.fromCharCode(parseInt(hex, 16)); i += 5; continue;
+    }
+    out += { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f' }[e] ?? e; i++;
+  }
+  return out;
 }
 
 async function runAgentCli(tasks, task, isCancelled) {
@@ -97,7 +145,12 @@ async function runAgentCli(tasks, task, isCancelled) {
     const start = Date.now();
     let out;
     try {
-      out = await k.providers.runCli({ exe, args: cliArgs(k, sys), input: transcript.join('\n\n') });
+      let shown = '';
+      const onText = (t) => {
+        const a = answerSoFar(t);
+        if (a && a.length > shown.length) { shown = a; k.signal('task.delta', { ...ctx, text: a }); }
+      };
+      out = await k.providers.runCli({ exe, args: cliArgs(k, sys, { stream: true }), input: transcript.join('\n\n'), onText });
     } catch (err) {
       k.broker.log(ctx, 'model.call', 'model', { via: 'claude-code' }, 'allowed', 'error', err.message, Date.now() - start);
       throw err;
@@ -133,4 +186,4 @@ async function runAgentCli(tasks, task, isCancelled) {
   return { status: pending.length ? 'waiting_approval' : 'done', result };
 }
 
-module.exports = { findClaude, runClaudeCli, runAgentCli, parseDecision, cliArgs };
+module.exports = { findClaude, runClaudeCli, runAgentCli, parseDecision, answerSoFar, cliArgs };

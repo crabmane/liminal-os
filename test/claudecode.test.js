@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { Kernel } = require('../src/kernel/kernel');
-const { parseDecision, cliArgs } = require('../src/kernel/claudecode');
+const { parseDecision, cliArgs, answerSoFar, runClaudeCli } = require('../src/kernel/claudecode');
 
 const reply = (obj, extra = {}) => ({ type: 'result', subtype: 'success', is_error: false, result: typeof obj === 'string' ? obj : JSON.stringify(obj),
   usage: { input_tokens: 100, output_tokens: 20 }, modelUsage: { 'claude-sonnet-5-5': {} }, ...extra });
@@ -95,4 +95,39 @@ test('parseDecision reads a JSON object out of surrounding text', () => {
   assert.deepEqual(parseDecision('Sure:\n{"action":"answer","text":"hi"}'), { action: 'answer', text: 'hi' });
   assert.equal(parseDecision('no json here'), null);
   assert.equal(parseDecision('{broken'), null);
+});
+
+test('answerSoFar reads the answer text out of a decision still arriving', () => {
+  assert.equal(answerSoFar('{"action":"tool","tool":"fs_read","input":{"path":"a"'), null);
+  assert.equal(answerSoFar('{"action":"answer","te'), '');
+  assert.equal(answerSoFar('{"action":"answer","text":"Hel'), 'Hel');
+  assert.equal(answerSoFar('{"action":"answer","text":"a\\"b\\nc\\u00e9'), 'a"b\ncé');
+  assert.equal(answerSoFar('{"action":"answer","text":"cut \\'), 'cut ', 'half an escape waits for the rest');
+  assert.equal(answerSoFar('{"action":"answer","text":"x \\u00'), 'x ', 'half a \\u escape waits too');
+  assert.equal(answerSoFar('{"action":"answer","text":"done"}'), 'done');
+});
+
+test('runClaudeCli streams text deltas from stream-json and returns the result line', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-stream-'));
+  const script = path.join(dir, 'fake-claude.js');
+  const delta = (text) => JSON.stringify({ type: 'stream_event', event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } } });
+  const lines = [JSON.stringify({ type: 'system', subtype: 'init' }), delta('{"action":"ans'), delta('wer","text":"Hi'), delta(' there"}'),
+    JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: '{"action":"answer","text":"Hi there"}', usage: { input_tokens: 3, output_tokens: 2 } })];
+  // Writes each line in two pieces, so the parser must join lines split across chunks.
+  fs.writeFileSync(script, `const L=${JSON.stringify(lines)};(async()=>{for(const l of L){const h=l.length>>1;process.stdout.write(l.slice(0,h));await new Promise(r=>setTimeout(r,5));process.stdout.write(l.slice(h)+'\\n');}})();`);
+  const seen = [];
+  const out = await runClaudeCli({ exe: process.execPath, args: [script, '--output-format', 'stream-json'], input: '', onText: (t) => seen.push(t) });
+  assert.deepEqual(seen, ['{"action":"ans', '{"action":"answer","text":"Hi', '{"action":"answer","text":"Hi there"}']);
+  assert.equal(out.result, '{"action":"answer","text":"Hi there"}');
+  assert.equal(out.usage.output_tokens, 2);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('agent steps ask Claude Code for partial messages', () => {
+  const { k, done } = setup([]);
+  const a = cliArgs(k, 'sys', { stream: true });
+  assert.equal(a[a.indexOf('--output-format') + 1], 'stream-json');
+  assert.ok(a.includes('--include-partial-messages') && a.includes('--verbose'));
+  assert.equal(cliArgs(k, 'sys')[cliArgs(k, 'sys').indexOf('--output-format') + 1], 'json', 'the connection test stays plain json');
+  done();
 });
