@@ -1,5 +1,9 @@
 # Build status
 
+## v0.3.0 · Integrated milestone preview
+The release evidence and the remaining acceptance gates for M1–M9 are tracked in [MILESTONES.md](MILESTONES.md). The notes below describe earlier slices.
+
+
 ## M2: Closing Shift and Night Shift (implementation preview)
 - Implemented a one-time, app-open, offline scheduler. A sample fingerprint binds approval; receipt, status, and audit complete atomically. Fake-clock tests cover restart, duplicate prevention, cutoff, pause, cancellation, changed inputs and recovery from an interrupted transaction. The scheduler is not activated for any real user job.
 - Optional Ollama adapter: only the literal loopback address, bounded requests and response, 90-second chat timeout, no proxy/redirect/fallback path, and local GGUF model catalog validation. The model proposes a doc path from minimized fixture evidence; an independent deterministic check verifies it. Ambiguity does not call the model. Stop All cancels the request and rejects late responses. The draft stays isolated in memory; the original is untouched.

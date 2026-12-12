@@ -1,0 +1,82 @@
+const roles=['Coordinator','Builder','Reviewer','Researcher'];
+const stageNames={queued:'Queued',active:'Active',blocked:'Blocked',review:'Review',done:'Done',handoff:'Hand off'};
+export async function staffPanel({call,act,say,projectId,node,button,row,text,box}){
+  const out=node('div',null,{class:'staff-desk'});
+  out.append(text('The desk records scoped human assignments. It does not launch AI, terminal commands, or background workers.',true));
+  const detector=text('CLI discovery has not been checked.',true);
+  const diagActions=row();
+  out.append(box(node('h3','Local tool discovery'),detector,button('Check for Claude Code and Codex',async()=>{
+    try {
+      const entries=await call('staffDiscover');
+      detector.textContent=entries.map(e=>e.name+': '+(e.diagnostic?'eligible native candidate':e.found?'found on PATH (not run or authenticated)':'not found on PATH')).join(' · ');
+      diagActions.replaceChildren(...entries.filter(e=>e.diagnostic).map(e=>button('Review '+e.name+' --version',()=>{
+        const command=e.name+' --version';
+        diagActions.replaceChildren(text('Run exactly '+command+'? This starts the native tool, but does not connect an account or run a task.',true),
+          button('Approve and run '+command,async()=>{
+            diagActions.replaceChildren(text('Running the version diagnostic…',true));
+            try{
+              const result=await call('staffDiagnose',e.name,true);
+              diagActions.replaceChildren(text(result.version?e.name+' reports '+result.version+'. No authentication checked.':e.name+' diagnostic: '+result.status+'.',true));
+            }catch(err){diagActions.replaceChildren(text('Diagnostic not completed.',true));say(err.message);}
+          },true),
+          button('Cancel',()=>diagActions.replaceChildren(text('Diagnostic cancelled. Nothing ran.',true))));
+      })));
+    } catch(e){say(e.message);}
+  }),diagActions));
+  if(!projectId){out.append(text('Claim a storefront to set up its staff desk.'));return out;}
+  const {profiles,sessions,receipts=[]}=await call('staffSummary',projectId);
+  const names=new Map(profiles.map(p=>[p.id,p.label]));
+  const action=(name,build)=>act(async()=>{await call(name,projectId,build());});
+  const field=(caption,control)=>{const el=node('label');el.append(node('span',caption),control);return el;};
+  const select=(entries)=>{const s=node('select');for(const [id,label,disabled] of entries){s.append(node('option',label,{value:id,disabled}));}return s;};
+  const input=(placeholder,max)=>node('input',null,{type:'text',placeholder,maxlength:max});
+  const name=input('e.g. Stockroom reviewer',44);
+  const role=select(roles.map(r=>[r,r]));
+  out.append(box(node('h3','Staff profiles'),
+    profiles.length?text(profiles.map(p=>p.label+' · '+p.role).join('\n')):text('No profiles recorded yet.',true),
+    row(field('Profile name',name),field('Role',role)),
+    button('Create staff profile',()=>action('staffCreate',()=>({label:name.value,role:role.value})),true)));
+
+  const who=select(profiles.map(p=>[p.id,p.label]));
+  const evidenceField=(optional)=>receipts.length
+    ? select([...(optional?[['','Keep current evidence']]:[]),...receipts.map(r=>[r.id,'Receipt #'+r.id+(r.status?' · '+r.status:'')])])
+    : node('input',null,{type:'number',min:1,max:9007199254740991,placeholder:optional?'Keep current evidence':'Same-project receipt number'});
+  const receipt=evidenceField(false);
+  const task=input('e.g. Review selected docs change',72);
+  const scope=input('e.g. Review patch only; no file edits',240);
+  out.append(box(node('h3','Assign a scoped session'),
+    !profiles.length?text('Create a profile before assigning a session.',true):text('Use a real receipt from this storefront. The session records the work boundary.',true),
+    row(field('Assigned to',who),field('Evidence receipt',receipt)),
+    row(field('Task title',task),field('Scope',scope)),
+    button('Assign session',()=>action('staffAssign',()=>({staff:who.value,title:task.value,scope:scope.value,receipt:Number(receipt.value)})),true,!profiles.length)));
+  if(!sessions.length){out.append(text('No sessions assigned. Run Arcade QA to create evidence, then assign work.',true));return out;}
+  for(const s of sessions){
+    const status=text(`${stageNames[s.status]} · ${names.get(s.staff)??'Unknown profile'} · Evidence #${s.receipt}`);
+    const section=box(node('h3',s.title),status,text('Scope: '+s.scope,true));
+    const details=node('details');
+    details.append(node('summary','Session history ('+s.history.length+(s.history.length===60?' most recent':'')+')'));
+    const history=node('ol');
+    for(const h of s.history){
+      const label=h.kind==='handoff'?'Handoff from '+names.get(h.prior)+' to '+names.get(h.staff):stageNames[h.status]+' · '+names.get(h.staff);
+      const when=new Date(h.at).toLocaleString();
+      history.append(node('li',when+' · '+label+' · Receipt #'+h.receipt+' · '+h.note));
+    }
+    details.append(history); section.append(details);
+    if(s.status!=='done'){
+      const note=input('What changed, or what should the next person do?',240);
+      const to=select([...s.next.map(a=>[a,stageNames[a]]),...(profiles.length>1?[['handoff','Hand off']]:[])]);
+      const other=select(profiles.filter(p=>p.id!==s.staff).map(p=>[p.id,p.label]));
+      const handoffField=field('New assignee (handoff only)',other);
+      handoffField.hidden=true;
+      to.addEventListener('change',()=>{handoffField.hidden=to.value!=='handoff';});
+      const nextReceipt=evidenceField(true);
+      section.append(row(field('Next action',to),handoffField,field('Evidence receipt',nextReceipt)),
+        row(field('Handoff or status note',note),button('Record session update',()=>action('staffTransition',()=>({
+          session:s.id,expected:s.version,next:to.value,note:note.value,staff:to.value==='handoff'?other.value:null,
+          receipt:nextReceipt.value?Number(nextReceipt.value):null
+        })))));
+    }
+    out.append(section);
+  }
+  return out;
+}

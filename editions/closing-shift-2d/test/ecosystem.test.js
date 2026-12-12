@@ -1,0 +1,114 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const os=require('node:os');
+const {Ecosystem}=require('../src/core/ecosystem');
+const {Mall}=require('../src/core/shift');
+
+function profile(t) {
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'ecosystem-test-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  return root;
+}
+test('Exchange validates data-only manifest, hashes and exact permissions; versions roll back', t=>{
+  const root=profile(t), e=new Ecosystem(root,{now:()=>101});
+  t.after(()=>e.close());
+  const v1=e.preview('sample:1.0.0'),v2=e.preview('sample:1.1.0');
+  assert.match(v1.digest,/^[a-f0-9]{64}$/);
+  assert.equal(e.preview(JSON.stringify({...v1.manifest,assets:[...v1.manifest.assets].reverse()}),v1.digest).matched,true);
+  assert.throws(()=>e.install(v1.manifest,'0'.repeat(64),['notes:read']),/did not match/);
+  assert.throws(()=>e.preview({...v1.manifest,permissions:['shell']}),/permission/);
+  assert.throws(()=>e.preview({...v1.manifest,assets:[{path:'../note.txt',text:'deny'}]}),/flat/);
+  assert.throws(()=>e.preview({...v1.manifest,assets:[{path:'index.js',text:'deny'}]}),/flat/);
+  assert.throws(()=>e.preview({...v1.manifest,assets:[{path:'check.md',text:'deny'}]}),/undeclared/);
+  assert.throws(()=>e.preview({...v1.manifest,dependencies:[]}),/data-only/);
+  assert.throws(()=>e.install(v1.manifest,v1.digest,[]),/Approve/);
+  assert.equal(e.install(v1.manifest,v1.digest,['notes:read']).changed,true);
+  assert.equal(e.install(v1.manifest,v1.digest,['notes:read']).changed,false);
+  const altered=e.preview({...v1.manifest,description:'Different bytes.'});
+  assert.throws(()=>e.install(altered.manifest,altered.digest,['notes:read']),/different recorded/);
+  e.install(v2.manifest,v2.digest,['template:read','notes:read']);
+  assert.equal(e.summary().packs.find(p=>p.active).version,'1.1.0');
+  assert.throws(()=>e.rollback(v1.manifest.id,'1.0.0',[]),/Approve/);
+  e.rollback(v1.manifest.id,'1.0.0',['notes:read']);
+  assert.equal(e.summary().packs.find(p=>p.active).version,'1.0.0');
+  assert.deepEqual(e.summary().exchangeHistory.map(a=>a.kind),['rollback','install','install']);
+  assert.throws(()=>e.db.prepare('DELETE FROM pack_versions').run(),/Append-only/);
+});
+test('Academy accepts only native same-project Closing Shift evidence, stores immutable verdicts and records rollbacks', t=>{
+  const root=profile(t), m=new Mall(root);
+  const e=new Ecosystem(root,{receiptFor:id=>m.receipt(id),projectFor:id=>m.project(id),now:()=>201});
+  t.after(()=>{e.close();m.close();});
+  const project=m.claim('two'), other=m.claim('single');
+  const studio=e.createStudio('documentation-release','Arcade Handoff',project.id);
+  assert.equal(e.createStudio('documentation-release','Arcade Handoff',project.id).id,studio.id);
+  assert.throws(()=>e.createStudio('fabricated-template','Unknown',project.id),/Unknown/);
+  const wrong=m.run(other.id,true);
+  assert.throws(()=>e.linkReceipt(studio.id,wrong.id),/does not belong/);
+  const waiting=m.run(project.id,true);
+  assert.throws(()=>e.evaluate(studio.id,waiting.id),/Link/);
+  e.linkReceipt(studio.id,waiting.id);
+  const failure=e.evaluate(studio.id,waiting.id);
+  assert.equal(failure.verdict,'fail');
+  assert.throws(()=>e.promote(studio.id,failure.id,true),/Only a passing/);
+  const done=m.run(project.id,true,waiting.id,waiting.candidates[0]);
+  assert.equal(done.status,'review');
+  e.linkReceipt(studio.id,done.id);
+  const pass=e.evaluate(studio.id,done.id);
+  assert.equal(pass.verdict,'pass');
+  assert.equal(e.evaluate(studio.id,done.id).id,pass.id);
+  assert.throws(()=>e.promote(studio.id,pass.id,false),/Explicit/);
+  assert.equal(e.promote(studio.id,pass.id,true).changed,true);
+  assert.equal(e.promote(studio.id,pass.id,true).changed,false);
+  assert.equal(e.summary().studios[0].activeEvaluation,pass.id);
+  assert.throws(()=>e.revert(studio.id,pass.id,false),/Explicit/);
+  assert.throws(()=>e.revert(studio.id,failure.id,true),/current promotion/);
+  e.revert(studio.id,pass.id,true);
+  const installed=e.summary().studios[0];
+  assert.equal(installed.activeEvaluation,null);
+  assert.deepEqual(installed.decisions.map(a=>a.kind),['rollback','promotion']);
+  assert.deepEqual(installed.evaluations.map(x=>x.verdict),['pass','fail']);
+  assert.throws(()=>e.db.prepare('UPDATE evaluations SET verdict=? WHERE id=?').run('pass',failure.id),/Append-only/);
+  const reopened=new Ecosystem(root,{receiptFor:id=>m.receipt(id)});
+  t.after(()=>reopened.close());
+  assert.deepEqual(reopened.summary().studios[0].evaluations.map(x=>x.id),[pass.id,failure.id]);
+});
+test('Renderer previews textual assets without interpreting markup',async()=>{
+  const {parseHTML}=require('linkedom');
+  const {document}=parseHTML('<html><body></body></html>');
+  const {ecosystemPanel}=await import('../src/ui/ecosystem-panel.mjs');
+  const node=(tag,value,attrs={})=>{
+    const el=document.createElement(tag);
+    if(value!=null)el.textContent=value;
+    for(const [k,v] of Object.entries(attrs)) if(v!==null&&v!==false)el.setAttribute(k,String(v));
+    return el;
+  };
+  const container=(tag,...kids)=>{const e=node(tag);e.append(...kids);return e;};
+  const button=(str,cb)=>{const b=node('button',str);b.addEventListener('click',cb);return b;};
+  const operations=[];
+  const sample={id:'sample:1.0.0',name:'Data Pack',version:'1.0.0'};
+  const p=ecosystemPanel({document,node,button,row:(...kids)=>container('div',...kids),text:x=>node('p',x),
+    box:(...kids)=>container('div',...kids),call:async(operation,...args)=>{
+      operations.push([operation,...args]);
+      if(operation==='ecosystem.summary')return {samples:[sample],packs:[],templates:[],studios:[],exchangeHistory:[]};
+      if(operation==='ecosystem.preview') return {manifest:{name:'Pack',version:'1.0.0',description:'<svg onload>Unsafe-looking text',permissions:['notes:read'],
+        assets:[{path:'a.txt',text:'<script>sentinel()</script>'}]},digest:'f'.repeat(64)};
+    },act:async f=>{try{await f();}catch(e){operations.push(['local-error',e.message]);}},say:()=>{},section:'exchange'});
+  document.body.append(p);
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const find=s=>[...p.querySelectorAll('button')].find(b=>b.textContent===s);
+  find('Review bundled pack').click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.match(p.textContent,/<script>sentinel/);
+  assert.equal(p.querySelector('script'),null);
+  assert.equal(p.querySelector('svg'),null);
+  find('Install reviewed data pack').click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(operations.some(c=>c[0]==='ecosystem.install'),false);
+  for(const input of p.querySelectorAll('input[type=checkbox]'))input.checked=true;
+  find('Install reviewed data pack').click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.deepEqual(operations.find(c=>c[0]==='ecosystem.install')?.slice(-1),[['notes:read']]);
+});

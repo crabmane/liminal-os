@@ -1,7 +1,8 @@
 {
   "name": "liminal-os-closing-shift-2d",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
+  "license": "MIT",
   "description": "An offline, isometric LIMINAL OS slice",
   "main": "src/desktop/main.js",
   "engines": {
@@ -10,7 +11,9 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "rehearse": "node src/core/rehearse.js"
+    "rehearse": "node src/core/rehearse.js",
+    "package:win": "node scripts/package-win.js",
+    "mcp:receipts": "node scripts/mcp-receipts.js"
   },
   "devDependencies": {
     "electron": "45.6.1",

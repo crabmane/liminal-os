@@ -78,6 +78,9 @@ class Mall {
         status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),
         receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT
       );
+      CREATE TABLE IF NOT EXISTS git_attestations (
+        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL
+      );
       CREATE INDEX IF NOT EXISTS night_jobs_due ON night_jobs(status,due,id);
       CREATE UNIQUE INDEX IF NOT EXISTS night_one_per_slot ON night_jobs(project,due) WHERE status IN ('queued','finished');
     `);
@@ -159,7 +162,26 @@ class Mall {
     const row = this.db.prepare('SELECT id,project,parent,choice,payload FROM receipts WHERE id=?').get(id);
     if (!row) throw Error('Receipt not found.');
     const { payload, ...record } = row;
-    return { ...record, ...JSON.parse(payload) };
+    const attestation=this.db.prepare('SELECT evidence FROM git_attestations WHERE receipt=?').get(id);
+    return { ...record, ...JSON.parse(payload), ...(attestation?{worktree:JSON.parse(attestation.evidence)}:{}) };
+  }
+
+  verifyWorktree(receiptId,approved){
+    this.assertApproved(approved);
+    const r=this.receipt(receiptId);
+    if(r.status!=='review'||!r.patch)throw Error('Choose a verified receipt with a patch.');
+    const state=this.snapshot(r.project);
+    if(state.digest!==r.digest)throw Error('The sample changed; run a new check before staging.');
+    const staged=stage(state,r.choice??r.model?.target??null);
+    if(staged.status!=='review'||staged.patch!==r.patch)throw Error('The current evidence does not match this patch.');
+    const proof=require('./worktree').stageFixtureWorktree({readme:state.readme,docs:state.docs,
+      patch:r.patch,proposed:staged.proposed,approved});
+    return this.transaction(()=>{
+      this.db.prepare('INSERT INTO git_attestations(receipt,evidence,at) VALUES(?,?,?) ON CONFLICT(receipt) DO UPDATE SET evidence=excluded.evidence,at=excluded.at')
+        .run(r.id,JSON.stringify(proof),this.now());
+      this.audit('worktree.verified',r.project,r.id);
+      return this.receipt(r.id);
+    });
   }
   assertApproved(approved) {
     if (approved !== true) throw Error('Review and approve the read-only scope first.');
@@ -183,6 +205,18 @@ class Mall {
     } else if (choice !== null) throw Error('Use a waiting receipt to choose a guide.');
 
     return this.transaction(()=>this.saveReceipt(id, stage(sample,choice), start, {parentId,choice}));
+  }
+
+  runWorkflow(project,recipe){
+    this.assertApproved(true);
+    const started=performance.now(), state=this.snapshot(project);
+    return this.transaction(()=>{
+      const r=this.saveReceipt(project,stage(state,null),started,{mode:'workflow-offline'});
+      const id=Number(this.db.prepare('INSERT INTO wf_runs(recipe,project,receipt,at) VALUES(?,?,?,?)')
+        .run(recipe,project,r.id,this.now()).lastInsertRowid);
+      this.audit('workflow.finished',project,r.id);
+      return {runId:id,receipt:r};
+    });
   }
 
   // Caller commits the receipt, linked audit event and any schedule state together.

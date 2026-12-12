@@ -68,7 +68,7 @@ test('renderer controls drive a real check, ambiguity and the restored Outbox th
   assert.equal(document.querySelectorAll('#mall-map .tile').length,144);
   assert.ok(document.querySelector('#mall-map .fountain'));
   assert.ok(document.querySelector('#mall-map .lift'));
-  assert.ok(has('Planned, not installed'));
+  assert.ok(has('World Directory'));
   await click('Visit storefront');
   await click('Claim two-guide sample');
   await click('Go to Arcade QA');

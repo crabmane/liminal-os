@@ -34,3 +34,5 @@ button:hover:not(:disabled){background:#483b70}
 .pixel-sprite path{shape-rendering:crispEdges}
 .desk input[type=datetime-local]{max-width:100%;min-height:36px;padding:4px;background:#292442;color:inherit;border:1px solid #756795;border-radius:3px}
 .desk input[type=checkbox]{accent-color:#e3b575}
+.desk input:not([type=checkbox]),.desk textarea{max-width:100%;font:inherit;color:inherit;border:1px solid #77689c;background:#251d3e;padding:.35rem .5rem;border-radius:3px}
+.desk textarea{width:100%;min-height:4.5rem;resize:vertical}

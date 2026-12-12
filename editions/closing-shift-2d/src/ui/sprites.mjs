@@ -85,7 +85,31 @@ const spark = {
     '...d....d....d...','....c..w.w..c....','.....dbbdbbd.....',
   ],
 };
-export const SPRITES = Object.freeze({ actor, cabinet, blossom, fern, spark });
+const sofa={
+  colors:{k:'#352940',p:'#a65c87',P:'#e5a0ac',q:'#7c5375',l:'#ffc9af',b:'#5c475a'},
+  rows:[
+    '....kkkkkkkkkk......','...kPPPPPPPPPPk.....','..kPllllllllPqk.....','..kPPPPPPPPPqk......',
+    '.kkPPPPPPPPPqkk.....','kPqkpppppppqkkPk....','kPpqkppppppkqPqk....','kqPqqkkkkkkqpPqk....',
+    '.kkqqPPPPPPqqqk.....','...kbbbbbbbbbk......','...kk.......kk......',
+  ],
+};
+const lamp={
+  colors:{k:'#352940',p:'#8b605a',P:'#d69d71',l:'#ffd799',w:'#fff0be',b:'#65506c'},
+  rows:[
+    '.......kkk.......','......klwlk......','.....kllwllk.....','....kpllwllpk....',
+    '...kplllwlllpk...','...kkPPPPP Pkk...'.replaceAll(' ','P'),'......kPbk.......','......kPbk.......',
+    '......kPbk.......','.....kbPPbk......','....kkkkkkkk.....',
+  ],
+};
+const filecase={
+  colors:{k:'#372e43',p:'#795565',P:'#b18075',l:'#e9aa8a',w:'#ffdd9d',b:'#6a5264'},
+  rows:[
+    '....kkkkkkkk....','...klllllllpk...','..kPPPPPPPPppk..','..kPkkkkkkPppk..',
+    '..kPppwwppPppk..','..kPPPPPPPPppk..','..kPkkkkkkPppk..','..kPppwwppPppk..',
+    '..kPPPPPPPPppk..','...kbbbbbbbbk...','....kkkkkkkk....',
+  ],
+};
+export const SPRITES = Object.freeze({ actor, cabinet, blossom, fern, spark, sofa, lamp, filecase });
 export const PX = 2;
 export const snap = (v)=>Math.round(v/PX)*PX;
 

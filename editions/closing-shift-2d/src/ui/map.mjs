@@ -4,6 +4,10 @@ export const ROOMS = {
   shop: { label: 'Storefront', code: '02', at: [3, 4], tag: [1, 4], color: '#fd9cdc' },
   arcade: { label: 'Arcade QA', code: '03', at: [8, 4], tag: [9, 2], color: '#d8b4ff' },
   outbox: { label: 'Customer Service', code: '04', at: [8, 8], tag: [10, 8], color: '#b6deff' },
+  garden: { label: 'Greenhouse', code: '05', at: [1, 6], tag: [1, 7], color: '#baf4d1' },
+  archive: { label: 'Archive', code: '06', at: [5, 2], tag: [5, 1], color: '#ffc996' },
+  transit: { label: 'Transit', code: '07', at: [11, 3], tag: [11, 4], color: '#a9e9f9' },
+  residence: { label: 'Residences', code: '08', at: [8, 11], tag: [6, 11], color: '#ffb4be' },
 };
 const N = 12;
 const objects = [
@@ -17,9 +21,13 @@ const objects = [
   [5,6,10,'#639e99','pool'],[6,6,10,'#639e99','pool'],[5,7,10,'#639e99','pool'],[6,7,10,'#639e99','pool'],
   [4,6,20,'#aa719a','blossom'],[7,7,20,'#aa719a','blossom'],[11,5,58,'#769cc5','lift'],[3,8,14,'#796d9c','escalator'],[3,9,14,'#796d9c','escalator'],
   [2,6,10,'#9b805f','shelf'],[3,6,10,'#9b805f','shelf'],[8,10,12,'#9b805f','shelf'],
+  [0,6,13,'#6a9888','plant'],[0,7,15,'#527577','plant'],
+  [5,0,23,'#70556f','archive'],[6,0,25,'#886b6a','archive'],[6,1,22,'#745668','archive'],
+  [11,2,42,'#738eb3','gate'],[11,6,20,'#606585','monitor'],
 ];
 const key = (x, y) => x + ':' + y;
-const blocked = new Set(objects.map(([x,y]) => key(x,y)));
+export const HOUSING_SLOTS=Object.freeze({ a:Object.freeze([7,10]), b:Object.freeze([9,10]), c:Object.freeze([10,11]), d:Object.freeze([11,10]) });
+const blocked = new Set([...objects,...Object.values(HOUSING_SLOTS)].map(([x,y]) => key(x,y)));
 export const accessible = (x,y) => Number.isInteger(x) && Number.isInteger(y) &&
   x >= 0 && x < N && y >= 0 && y < N && !blocked.has(key(x,y));
 export function walkPath(from, to) {
@@ -132,6 +140,12 @@ function block(x,y,h,color,kind) {
     for(const t of [.24,.41,.58,.75])g.append(line(iso(x+.16,y+t,h+1),iso(x+.88,y+t,h+1),'#d1c0e4',1.7));
     g.append(line(iso(x+.1,y+.1,h+3),iso(x+.1,y+.9,h+3),'#91b7ee',2.1));
   }
+  if(kind==='archive') pixels(g,'filecase',cx-14,cy-21);
+  if(kind==='gate'){
+    g.append(svg('rect',{x:cx-17,y:cy-5,width:34,height:42,rx:2,fill:'#38436e',stroke:'#a8d6ea','stroke-width':2}));
+    for(const p of [cx-10,cx,cx+10])square(g,p-1,cy+8,2,21,'#85bad1');
+    square(g,cx-11,cy-2,22,2,'#eab1a3');
+  }
   if(kind==='monitor') pixels(g,'cabinet',cx-16,cy-23);
   if(kind==='plant') pixels(g,'fern',cx-14,cy-24);
   if(kind==='shelf') g.append(svg('rect',{x:cx-10,y:cy-2,width:20,height:3,fill:'#d0a475'}));
@@ -139,6 +153,10 @@ function block(x,y,h,color,kind) {
 }
 function floorColor(x,y) {
   const light = (x+y)%2===0;
+  if((x===5||x===6)&&y<3) return light?'#ad8e96':'#89778b';
+  if(x<2&&y>=5&&y<=7) return light?'#779e8d':'#608678';
+  if(x>=10&&y>=2&&y<=6) return light?'#7898b3':'#64809f';
+  if(y>=10&&x>=6) return light?'#a97d90':'#946682';
   if(y<5 && x<5) return light?'#805d83':'#655173';
   if(y<5 && x>6) return light?'#695991':'#534879';
   if(y>6 && x>7) return light?'#607da1':'#536d91';
@@ -176,12 +194,33 @@ function buildScene(root){
   ordered.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const row of ordered)props.append(row[2]);
   root.replaceChildren(roof,floor,props,signs);
-  return {props,signs,ordered,player:null,previous:null,flip:false,current:null,key:null};
+  return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[]};
 }
-export function drawMap(root, location, room, markers, onTile) {
+const furnishingSprites={sofa:'sofa',plant:'fern',terminal:'cabinet',lamp:'lamp'};
+function updateHousing(scene, layout) {
+  const slots=Object.keys(HOUSING_SLOTS).map((id)=>layout?.rooms?.[id] ?? 'empty');
+  const signature=slots.join(':');
+  if(signature===scene.furniture)return;
+  scene.furniture=signature;
+  for(const row of scene.placed)row[2].remove();
+  scene.placed=Object.entries(HOUSING_SLOTS).map(([id,[x,y]],i)=>{
+    const group=svg('g',{class:'prop housing-furnishing','data-slot':id,'data-furnishing':slots[i]});
+    const [a,b]=iso(x+.5,y+.5);
+    group.append(poly('#4e455f',iso(x+.16,y+.16),iso(x+.84,y+.16),iso(x+.84,y+.84),iso(x+.16,y+.84)));
+    const icon=Object.hasOwn(furnishingSprites,slots[i]) ? furnishingSprites[slots[i]] : null;
+    if(icon)pixels(group,icon,a-(icon==='sofa'?19:15),b-26);
+    else{square(group,a-4,b-2,8,2,'#f1bac9');square(group,a-1,b-5,2,8,'#f1bac9');}
+    return [x+y,x,group];
+  });
+  scene.ordered=[...scene.base,...scene.placed].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  for(const [, ,g] of scene.ordered)scene.props.append(g);
+  scene.key=null;
+}
+export function drawMap(root, location, room, markers, onTile, layout) {
   let scene=scenes.get(root);
   if(!scene){scene=buildScene(root);scenes.set(root,scene);}
   scene.onTile=onTile;
+  updateHousing(scene,layout);
   const positionKey=location.join(':');
   if(scene.key!==positionKey){
     if(scene.previous){
@@ -201,8 +240,9 @@ export function drawMap(root, location, room, markers, onTile) {
   const signs=scene.signs;
   signs.replaceChildren();
   for(const [id,r] of Object.entries(ROOMS)){
-    const [x,y]=iso(r.tag[0]+.55,r.tag[1]+.5,40);
+    const [rawX,y]=iso(r.tag[0]+.55,r.tag[1]+.5,40);
     const w=r.label.length*6.55+24;
+    const x=Math.max(w/2+8,Math.min(712-w/2,rawX));
     const g=svg('g',{class:'map-label'+(room===id?' current':'')});
     g.append(svg('rect',{x:x-w/2,y:y-14,width:w,height:23,rx:3,fill:'#211937',stroke:markers[id]?'#ffdeb0':r.color}),
       svg('text',{x,y:y+1,fill:r.color,'text-anchor':'middle'},r.label.toUpperCase()));
