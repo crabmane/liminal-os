@@ -1,4 +1,4 @@
-import { SPRITES, PX, snap, stamp } from './sprites.mjs';
+import { SPRITES, CREW_SPRITES, PX, snap, stamp } from './sprites.mjs';
 export const ROOMS = {
   atrium: { label: 'Atrium', code: '01', at: [5, 8], tag: [4, 10], color: '#ffd69f' },
   shop: { label: 'Storefront', code: '02', at: [3, 4], tag: [1, 4], color: '#fd9cdc' },
@@ -46,6 +46,13 @@ export function walkPath(from, to) {
   return [];
 }
 const iso = (x,y,z=0) => [360+28*(x-y), 74+14*(x+y)-z];
+// Mix two #rrggbb colours so block sides take their hue from the top face and the dusk.
+export function mix(a,b,t){
+  const n=(h)=>[1,3,5].map((i)=>parseInt(h.slice(i,i+2),16));
+  const [p,q]=[n(a),n(b)];
+  return '#'+p.map((v,i)=>Math.round(v+(q[i]-v)*t).toString(16).padStart(2,'0')).join('');
+}
+const DUSK='#1d1731';
 function stairOutline(vertices) {
   const p=vertices.map(([x,y])=>[snap(x)/PX,snap(y)/PX]);
   let d=`M${p[0][0]*PX},${p[0][1]*PX}`;
@@ -118,7 +125,7 @@ function backdrop(){
   }
   for(let i=0;i<34;i++){
     const x=34+((i*137)%656), y=24+((i*59)%144);
-    square(sky,x,y,2,4,i%3===0?'#facbd4':'#dba7bf');
+    sky.append(svg('rect',{x:snap(x),y:snap(y),width:2,height:4,fill:i%3===0?'#facbd4':'#dba7bf',class:'star s'+(i%3),'shape-rendering':'crispEdges'}));
   }
   g.append(sky,svg('path',{d:stairOutline([...vault,[700,206],[20,206]]),fill:'none',stroke:'#a786a3','stroke-width':4}));
   // Raised galleries are scenic and intentionally cannot receive clicks.
@@ -185,7 +192,7 @@ function directoryKiosk(){
   layer('#62435f',-51,58,16);layer('#a36989',-55,52,14);layer('#c692a1',-58,40,10);
   g.append(poly('#ffcaa5',[x-56,y-53],[x-41,y-43],[x+41,y-43],[x+56,y-53],[x+56,y-50],[x+42,y-40],[x-42,y-40],[x-56,y-50]));
   box(g,x-14,y-79,28,22,'#573a55',{stroke:'#d18d9e','stroke-width':2});
-  g.append(svg('text',{x,y:y-63,'text-anchor':'middle',fill:'#ffd1b4','font-family':'monospace','font-weight':700,'font-size':16},'i'));
+  g.append(svg('text',{x,y:y-63,'text-anchor':'middle',fill:'#ffd1b4','font-family':'monospace','font-weight':700,'font-size':16,class:'kiosk-sign'},'i'));
   foliage(g,x-49,y-5,2,5);foliage(g,x+46,y-4,6,5);
   return g;
 }
@@ -200,12 +207,54 @@ function threshold(){
   square(g,x-5,y-32,10,2,'#d1f1e7');
   return g;
 }
+// Soft pools of light where screens, lamps and the kiosk would spill onto polished tile.
+const LIGHTS=[
+  [6.1,7.2,120,'warm'],[2.5,3.5,44,'cyan'],[9.6,2.6,70,'cyan'],[9.5,7.5,48,'cyan'],
+  [11.5,5.5,54,'blue'],[11.6,8.6,52,'amber'],[5.9,1.2,50,'amber'],[4.5,6.5,36,'rose'],[7.5,7.5,36,'rose'],
+];
+const GLOW={warm:'#ffcf9e',cyan:'#7fe6f2',blue:'#8fb8ff',amber:'#ffc070',rose:'#ff9fcf'};
+function nightLights(){
+  const g=svg('g',{'data-scenery':'night-light','pointer-events':'none','aria-hidden':'true'});
+  const defs=svg('defs');
+  for(const [id,color] of Object.entries(GLOW)){
+    const grad=svg('radialGradient',{id:'glow-'+id});
+    grad.append(svg('stop',{offset:'0','stop-color':color,'stop-opacity':'.9'}),
+      svg('stop',{offset:'.5','stop-color':color,'stop-opacity':'.32'}),
+      svg('stop',{offset:'1','stop-color':color,'stop-opacity':'0'}));
+    defs.append(grad);
+  }
+  g.append(defs);
+  LIGHTS.forEach(([x,y,r,tone],i)=>{
+    const [cx,cy]=iso(x,y);
+    g.append(svg('ellipse',{cx,cy,rx:r,ry:r/2,fill:`url(#glow-${tone})`,class:'pool-light'+(i%3===1?' flicker':'')}));
+  });
+  return g;
+}
+function dustMotes(){
+  const g=svg('g',{'data-scenery':'dust-motes','pointer-events':'none','aria-hidden':'true'});
+  for(let i=0;i<14;i++){
+    const x=250+((i*83)%230), y=150+((i*47)%170);
+    g.append(svg('rect',{x:snap(x),y:snap(y),width:2,height:2,fill:i%2?'#ffe2ca':'#f4b8dc',class:'mote m'+(i%4)}));
+  }
+  return g;
+}
+function vignette(){
+  const g=svg('g',{'data-scenery':'vignette','pointer-events':'none','aria-hidden':'true'});
+  const grad=svg('radialGradient',{id:'dusk-vignette',cx:'.5',cy:'.55',r:'.68'});
+  grad.append(svg('stop',{offset:'.55','stop-color':'#120e22','stop-opacity':'0'}),
+    svg('stop',{offset:'1','stop-color':'#120e22','stop-opacity':'.55'}));
+  const defs=svg('defs');defs.append(grad);
+  g.append(defs,svg('rect',{x:0,y:0,width:720,height:460,fill:'url(#dusk-vignette)'}));
+  return g;
+}
 function block(x,y,h,color,kind) {
   const a=[x+.06,y+.06], b=[x+.94,y+.06], c=[x+.94,y+.94], d=[x+.06,y+.94];
   const g=svg('g',{class: 'prop ' + kind});
-  g.append(poly('#243236',iso(...d,h),iso(...c,h),iso(...c),iso(...d)),
-    poly('#192429',iso(...b,h),iso(...c,h),iso(...c),iso(...b)),
-    poly(color,iso(...a,h),iso(...b,h),iso(...c,h),iso(...d)));
+  g.append(poly(mix(color,DUSK,.52),iso(...d,h),iso(...c,h),iso(...c),iso(...d)),
+    poly(mix(color,DUSK,.7),iso(...b,h),iso(...c,h),iso(...c),iso(...b)),
+    poly(color,iso(...a,h),iso(...b,h),iso(...c,h),iso(...d)),
+    line(iso(...d,h),iso(...c,h),mix(color,'#ffe6d2',.45),1.5),
+    line(iso(...d,h),iso(...d),mix(color,'#ffe6d2',.25),1));
   const [cx,cy] = iso(x+.54,y+.54,h);
   if(kind==='wall'){
     g.append(poly('#40496c',iso(...d,h-4),iso(...c,h-4),iso(...c,7),iso(...d,7)));
@@ -254,6 +303,14 @@ function pawn(x,y,{flip=false,step=0}={}) {
   pixels(g,'actor',a-14,b-30,{flip,step});
   return g;
 }
+// Ease the actor across one tile instead of snapping; long jumps (directory travel) still cut.
+export const STEP_MS=84;
+function glide(el,from,to){
+  if(!from||Math.abs(from[0]-to[0])+Math.abs(from[1]-to[1])!==1||typeof el.animate!=='function')return;
+  if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const [a,b]=iso(...from),[c,d]=iso(...to);
+  el.animate([{transform:`translate(${a-c}px,${b-d}px)`},{transform:'translate(0,0)'}],{duration:STEP_MS,easing:'linear'});
+}
 const scenes = new WeakMap();
 function buildScene(root){
   const floor=svg('g'), props=svg('g'), signs=svg('g'), roof=backdrop();
@@ -285,8 +342,54 @@ function buildScene(root){
   ordered.push([12.9,6,directoryKiosk()],[18.9,11,threshold()]);
   ordered.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const row of ordered)props.append(row[2]);
-  root.replaceChildren(roof,floor,props,signs);
-  return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[]};
+  root.replaceChildren(roof,floor,nightLights(),props,dustMotes(),vignette(),signs);
+  return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[],crew:[],crewKey:null};
+}
+// Each role keeps a post near the room where its work happens. Agents never block walking.
+const POSTS={
+  Coordinator:[[6,9],[7,8],[4,9],[5,10],[7,9]],
+  Builder:[[3,3],[4,3],[2,4],[4,4],[3,5]],
+  Reviewer:[[8,3],[9,4],[8,2],[10,4],[9,5]],
+  Researcher:[[4,0],[7,2],[4,2],[7,3],[6,3]],
+};
+const roomTiles=new Set(Object.values(ROOMS).map((r)=>key(...r.at)));
+export function crewSpots(crew){
+  const used=new Set(), spots=[];
+  const ring=[...Array(N*N).keys()].map((i)=>[i%N,Math.floor(i/N)]).filter((p)=>Math.abs(p[0]-5.5)+Math.abs(p[1]-8)<4);
+  for(const member of crew){
+    const spot=[...(POSTS[member.role]??[]),...ring].find((p)=>accessible(...p)&&!roomTiles.has(key(...p))&&!used.has(key(...p)));
+    if(!spot)break;
+    used.add(key(...spot));spots.push([member,spot]);
+  }
+  return spots;
+}
+const BADGES={active:'#9ff0b8',blocked:'#ff8f8f',review:'#ffd69f',queued:'#b9b2d6'};
+function badge(g,x,y,status){
+  const ink=BADGES[status];
+  if(!ink)return;
+  square(g,x-6,y-12,12,12,'#211937');
+  if(status==='blocked'){square(g,x-1,y-10,2,5,ink);square(g,x-1,y-4,2,2,ink);}
+  else if(status==='review'){square(g,x-3,y-10,6,2,ink);square(g,x+1,y-8,2,2,ink);square(g,x-1,y-6,2,2,ink);square(g,x-1,y-3,2,2,ink);}
+  else if(status==='queued'){square(g,x-3,y-9,6,2,ink);square(g,x-1,y-7,2,2,ink);square(g,x-3,y-5,6,2,ink);}
+  else {square(g,x-3,y-8,6,6,ink);square(g,x-1,y-6,2,2,'#e9fff1');}
+}
+function updateCrew(scene,crew=[]){
+  const signature=JSON.stringify(crew.map((c)=>[c.id,c.role,c.status,c.label]));
+  if(signature===scene.crewKey)return false;
+  scene.crewKey=signature;
+  for(const row of scene.crew)row[2].remove();
+  scene.crew=crewSpots(crew).map(([member,[x,y]],i)=>{
+    const sprite=CREW_SPRITES[member.role]??'coordinator';
+    const group=svg('g',{class:'prop crew','data-crew':member.id,'data-role':member.role,'data-status':member.status,'aria-hidden':'true'});
+    const [a,b]=iso(x+.5,y+.5);
+    square(group,a-7,b+1,14,4,'#1b1730');
+    const body=pixels(group,sprite,a-14,b-32,{flip:i%2===1});
+    body.classList?.add('c'+(i%3));
+    badge(group,a,b-34,member.status);
+    group.append(svg('title',{},member.label+' · '+member.role+(member.status==='idle'?'':' · '+member.status)));
+    return [x+y,x,group];
+  });
+  return true;
 }
 const furnishingSprites={sofa:'sofa',plant:'fern',terminal:'cabinet',lamp:'lamp'};
 function updateHousing(scene, layout) {
@@ -304,15 +407,19 @@ function updateHousing(scene, layout) {
     else{square(group,a-4,b-2,8,2,'#f1bac9');square(group,a-1,b-5,2,8,'#f1bac9');}
     return [x+y,x,group];
   });
-  scene.ordered=[...scene.base,...scene.placed].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  reorder(scene);
+}
+function reorder(scene){
+  scene.ordered=[...scene.base,...scene.placed,...scene.crew].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const [, ,g] of scene.ordered)scene.props.append(g);
   scene.key=null;
 }
-export function drawMap(root, location, room, markers, onTile, layout) {
+export function drawMap(root, location, room, markers, onTile, layout, crew) {
   let scene=scenes.get(root);
   if(!scene){scene=buildScene(root);scenes.set(root,scene);}
   scene.onTile=onTile;
   updateHousing(scene,layout);
+  if(updateCrew(scene,crew))reorder(scene);
   const positionKey=location.join(':');
   if(scene.key!==positionKey){
     if(scene.previous){
@@ -321,6 +428,7 @@ export function drawMap(root, location, room, markers, onTile, layout) {
     }
     scene.player?.remove();
     scene.player=pawn(...location,{flip:scene.flip,step:scene.previous?(location[0]+location[1])%2:0});
+    glide(scene.player,scene.previous,location);
     const next=scene.ordered.find(([depth,x])=>depth>location[0]+location[1]||
       (depth===location[0]+location[1] && x>location[0]));
     scene.props.insertBefore(scene.player,next?.[2]??null);

@@ -1,4 +1,4 @@
-import { ROOMS, accessible, walkPath, drawMap } from './map.mjs';
+import { ROOMS, accessible, walkPath, drawMap, STEP_MS } from './map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel } from './staff-panel.mjs';
@@ -56,6 +56,16 @@ async function refresh(){
     receipt=null; selected=null; workerResult=null; expedition=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
   }
   if(!data.projects.some((p)=>p.id===selected)) selected=data.projects[0]?.id??null;
+  data.crew=await crewFor(selected);
+}
+// Staff profiles walk the floor as avatars; each shows its open session's status, if any.
+async function crewFor(project){
+  if(!project)return [];
+  try{
+    const {profiles=[],sessions=[]}=await call('staffSummary',project);
+    return profiles.map((p)=>({id:p.id,label:p.label,role:p.role,
+      status:sessions.find((s)=>s.staff===p.id&&s.status!=='done')?.status??'idle'}));
+  }catch{return [];}
 }
 function focusTitle(){ panel.querySelector('h2')?.focus(); }
 async function act(fn){
@@ -83,7 +93,7 @@ async function travel(to,id){
   for(const step of steps){
     if(trip!==moving) return;
     pos=step; renderMap();
-    await new Promise((resolve)=>setTimeout(resolve,46));
+    await new Promise((resolve)=>setTimeout(resolve,STEP_MS));
   }
   if(id && trip===moving) go(id);
 }
@@ -91,7 +101,7 @@ function renderMap(){
   const inPassage=room==='passage';
   picture.toggleAttribute('hidden',inPassage);expeditionWorld.hidden=!inPassage;
   if(inPassage)return;
-  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout);
+  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout,data.crew);
 }
 async function showReceipt(id){
   if(id!==null) receipt=await call('receipt',id); else receipt=null;

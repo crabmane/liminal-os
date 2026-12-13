@@ -114,3 +114,41 @@ test('renderer controls drive a real check, ambiguity and the restored Outbox th
   await click('Open latest receipt');
   await until(()=>has('docs/quick-start.md: found'),'restored draft check');
 });
+
+test('night ambience is decorative, never blocks clicks, and block sides follow the palette',async()=>{
+  const {mix}=await import('../src/ui/map.mjs');
+  assert.equal(mix('#000000','#ffffff',.5),'#808080');
+  assert.equal(mix('#53756d','#53756d',.7),'#53756d');
+  const {document}=parseHTML('<svg id="map"></svg>');
+  globalThis.document=document;
+  const root=document.querySelector('#map');
+  drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{});
+  for(const key of ['night-light','dust-motes','vignette']){
+    const layer=root.querySelector('[data-scenery="'+key+'"]');
+    assert.ok(layer,key);assert.equal(layer.getAttribute('pointer-events'),'none',key);
+  }
+  assert.ok(root.querySelectorAll('.star').length>20);
+  assert.ok(!root.innerHTML.includes('#243236'),'old teal side faces are gone');
+  drawMap(root,[5,9],'atrium',{},()=>{});
+  assert.ok(root.querySelector('#walker'),'actor still draws when animate() is unavailable');
+});
+
+test('staff avatars stand at role posts with a status badge and never block walking',async()=>{
+  const {crewSpots}=await import('../src/ui/map.mjs');
+  const crew=['Coordinator','Builder','Reviewer','Researcher','Builder'].map((role,i)=>({id:'p'+i,label:'Agent '+i,role,status:['active','blocked','review','queued','idle'][i]}));
+  const spots=crewSpots(crew);
+  assert.equal(spots.length,5);
+  assert.equal(new Set(spots.map(([,p])=>p.join(':'))).size,5,'one agent per tile');
+  for(const [,p] of spots){assert.ok(accessible(...p));assert.ok(!Object.values(ROOMS).some((r)=>r.at.join(':')===p.join(':')));}
+  const {document}=parseHTML('<svg id="map"></svg>');
+  globalThis.document=document;
+  const root=document.querySelector('#map');
+  drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{},null,crew);
+  const drawn=[...root.querySelectorAll('[data-crew]')];
+  assert.equal(drawn.length,5);
+  assert.deepEqual(drawn.map((g)=>g.getAttribute('data-role')).sort(),['Builder','Builder','Coordinator','Researcher','Reviewer']);
+  assert.ok(drawn.every((g)=>g.querySelector('.pixel-sprite')));
+  assert.ok(walkPath(ROOMS.atrium.at,ROOMS.shop.at).length>0);
+  drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{},null,[]);
+  assert.equal(root.querySelectorAll('[data-crew]').length,0,'removed profiles leave the floor');
+});
