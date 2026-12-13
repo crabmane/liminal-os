@@ -38,7 +38,7 @@ Seed and inspect the sample in the older version. The second launch is the curre
 ## Release gate and scope
 
 - Linux tests verify packaging/copy rules with a synthetic PE fixture and verify tamper detection. They do not create or authenticate the actual Electron distribution.
-- The cross-assembled Windows x64 build was checked against the pinned official Electron distribution and its file manifest. A Windows release remains pending until native launch, reopen, and upgrade are observed. Launch and reopen of v0.26.1 were observed on a Windows 11 Home PC on 2026-12-13 with the window-only check; an upgrade from an earlier version has not been observed. Nothing is signed or published by this kit.
+- The cross-assembled Windows x64 build was checked against the pinned official Electron distribution and its file manifest. A Windows release remains pending until native launch, reopen, and upgrade are observed. Launch and reopen of v0.26.1 and v0.26.2 were observed on a Windows 11 Home PC on 2026-12-13 with the window-only check, and on v0.26.2 the self-check command above ran there as written; an upgrade from an earlier version has not been observed. Nothing is signed or published by this kit.
 - For each native run record Windows edition/build, architecture, app/Electron versions, archive SHA-256, first launch/reopen result, previous release tested, any warnings, and remaining blockers. Do not mark upgrade passed when only the same version was reopened.
 
 ## Recover a selected world's backup
