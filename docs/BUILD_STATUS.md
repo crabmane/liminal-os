@@ -1,5 +1,16 @@
 # Build status
 
+## v0.26.1 · Offline start-up and a self-contained window test
+
+A hardening pass, found while preparing the window test for a real PC.
+
+- **A hidden request, stopped:** on a cold start Electron asked a Google CDN (`redirector.gvt1.com`) for an English spell-check dictionary. The request came from the browser itself, so the filter that cancels page requests never saw it. The app now empties the spell checker's language list before any window exists: nothing is fetched, and text fields are no longer spell-checked. Seen on Linux; whether a Windows start-up sent it is not known yet.
+- **Proof in the window test:** `npm run accept:ui` sends every http and https request Chromium makes to a loopback listener that writes down the host and refuses it, and fails if that list is not empty. It does not see the main process's own Node sockets; the optional local-model adapter is held to loopback by the core tests.
+- **Self-contained:** the run gives Electron its own scratch data folder (cache, settings, single-instance lock) beside the scratch profile, checks from the main process that both are in use, and removes its three scratch folders at the end, also when the run fails. It can run next to an installed copy of the app.
+- **Environment line:** the run prints the platform, the Electron and Chromium versions, whether Chromium composites on the GPU, the active graphics device and the display's refresh rate, so frame numbers can be read against the machine they came from.
+- **Acceptance:** 23 checks, two of them new. A Linux job (`.github/workflows/linux.yml`) runs the tests, the rehearsal and the window test on every push and PR to main, beside the Windows one.
+- **Verified on Linux** (Node 24.24.0, Electron 45.6.1, Xvfb): 115 automated tests, `node src/core/rehearse.js`, and all 23 window checks. The new request check failed before the fix and passes with it; neither `spellcheck: false` on the window nor `setSpellCheckerEnabled(false)` stopped the request. A Chromium net log named the address: `https://redirector.gvt1.com/edgedl/chrome/dict/en-us-10-2.bdic`. Not verified here: Windows.
+
 ## v0.26.0 · Nightly series and bulk nooks
 
 Two milestone pieces: M2's recurring schedule, built as a bounded nightly series, and M4's bulk nook editing.
@@ -9,7 +20,7 @@ Two milestone pieces: M2's recurring schedule, built as a bounded nightly series
 - **Bulk nooks (M4):** in a wing, "Many nooks at once" puts the chosen furnishing in every nook of the 3 by 3 or 5 by 5 block of wings around the walker (Empty empties them), clears every nook of the current seed, and undoes the newest bulk change. A bulk change happens whole or not at all against the 256 nook limit and takes at most 25 wings. Undo is one level and survives a restart: it puts back only the nooks that still hold what the change left, counts the ones edited since and leaves them alone, and is refused and kept if it would no longer fit. The map updates at once.
 - **Core:** `night_jobs` gains a `series` column (added to older profiles on open) and `schedule` takes `nights`. New table `wing_bulk_undo`. Five new allowlisted calls: `cancelSeries`, `wingsOverview`, `furnishWings`, `clearWings` and `undoWings`. The renderer still sends only a seed, wing coordinates and a furnishing name.
 - **Acceptance:** `npm run accept:ui` has 21 checks. The four new ones furnish the block around the walker and undo it, then queue a three-night series and cancel it, all in the real window through the main-process allowlist.
-- **Verified on Linux** (Node 24.24.0, Electron 45.6.1, Xvfb): 115 automated tests, `node src/core/rehearse.js`, and all 21 window checks. One run measured a 33 ms median step-to-frame, a 17 ms median frame on the wing walk, a peak of 28 wings and about 4,500 map nodes in the page, and 637 MB across 4 processes. Every storage rule (11) and panel rule (21) of the bulk controls was also broken on purpose once to see a test fail. Not verified: a real Windows GPU, hand feel, and a series running across real nights (the scheduler tests use a fake clock).
+- **Verified on Linux** (Node 24.24.0, Electron 45.6.1, Xvfb): 115 automated tests, `node src/core/rehearse.js`, and all 21 window checks. One run measured a 33 ms median step-to-frame, a 17 ms median frame on the wing walk, a peak of 28 wings and about 4,500 map nodes in the page, and 637 MB across 4 processes. Every storage rule (11) and panel rule (21) of the bulk controls was also broken on purpose once to see a test fail. Windows CI passed for this version too ([run 49077167178](https://github.com/crabmane/liminal-os/actions/runs/49077167178)): the same 115 tests and 21 window checks, a 31 ms median step-to-frame, a 16 ms median frame on the wing walk, 468 MB across 4 processes, and a verified 114-file package whose window opened and reopened. Not verified: a real Windows GPU, hand feel, and a series running across real nights (the scheduler tests use a fake clock).
 
 ## v0.25.0 · Open world
 
