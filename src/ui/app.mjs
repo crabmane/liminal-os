@@ -1,8 +1,10 @@
-import { ROOMS, accessible, walkPath, drawMap, STEP_MS } from './map.mjs';
+import { ROOMS, drawMap, STEP_MS, stationWorld } from './map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
-import { expeditionPanel } from './expedition.mjs';
+import { NOOK } from './expedition.mjs';
+import { locate } from './world.mjs';
+import { wingConsole } from './wing-console.mjs';
 import { layoutPanel } from './layout-panel.mjs';
 import { ecosystemPanel } from './ecosystem-panel.mjs';
 import { mountWorlds } from './worlds-panel.mjs';
@@ -21,20 +23,23 @@ async function call(name,...args){
   try{return await rawCall(name,...args);}finally{live--;renderRunState();}
 }
 const notes = $('notice');
-const controls = $('directory'), panel = $('panel'), picture = $('mall-map'), expeditionWorld = $('expedition-world'), stop = $('stop');
+const controls = $('directory'), panel = $('panel'), picture = $('mall-map'), stop = $('stop');
 const asText = (status) => ({ choice:'Needs your choice', blocked:'Blocked', review:'Patch ready for review' })[status] ?? status;
 const jobText={queued:'Queued',finished:'Receipt ready',missed:'Window closed',cancelled:'Cancelled',blocked:'Blocked'};
 const receiptMode={'workflow-graph':'Workflow Graph · offline check','workflow-offline':'Workflow · offline check','scripted-offline':'Offline rehearsal','scheduled-offline':'Night Shift · offline check','local-ollama':'Local Ollama','local-model-attempt':'Local model unavailable'};
 const projectLabel = (id) => data.projects.find((p)=>p.id===id)?.label ?? 'Sample project';
 const date = (x) => new Date(x).toLocaleString();
 const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
+// Walking keys mean nothing to a button, so a click on one never leaves the walker stuck.
+const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
 let models=[], modelName='', cloudDisabled=false, whenValue='', delayMessage='';
 function localDate(mins=2){
   const d=new Date(Date.now()+mins*60000);
   return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
-let overlay=null, mount=null, workerResult=null, expedition=null;
+let overlay=null, mount=null, workerResult=null;
+let station=null, nooks=new Map(), wings=null; // the open world, the nooks read so far, the Passage Gate console
 let room='atrium', pos=[...ROOMS.atrium.at], selected=null, receipt=null, moving=0, busy=false;
 
 function node(tag,text,attrs={}) {
@@ -113,7 +118,7 @@ async function refresh(){
   const prior=data.worldId;
   data=await call('summary');
   if(prior && prior!==data.worldId){
-    receipt=null; selected=null; workerResult=null; expedition=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
+    receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
   }
   if(!data.projects.some((p)=>p.id===selected)) selected=data.projects[0]?.id??null;
   data.crew=await crewFor(selected);
@@ -138,31 +143,59 @@ async function act(fn){
 }
 function go(id,arrival=ROOMS[id].at){
   overlay=null;
-  if(room==='passage'&&id!=='passage')expedition=null;
   moving++; room=id; pos=[...arrival]; say(''); render();
-  if(id==='passage')expeditionWorld.querySelector('svg')?.focus(); else focusTitle();
+  focusTitle();
+}
+// The atrium and the generated wings are one floor. Each saved world and passage seed has its
+// own wings, so a new seed sends a walker who was standing in one back to the Passage Gate.
+function world(){
+  const seed=data.layout?.seed||'after-hours', id=data.worldId||'local';
+  if(station?.seed===seed&&station.worldId===id)return station;
+  if(station&&locate(...pos)){moving++;pos=[...ROOMS.passage.at];}
+  const open=station=stationWorld(seed,id);
+  nooks=new Map();
+  wings=wingConsole({node,button,row,text,box,world:open,step,home:()=>go('atrium',ROOMS.passage.at),
+    loadFurnishing:(wingSeed,coords)=>call('wingFurnishing',wingSeed,coords),
+    saveFurnishing:(wingSeed,coords,item)=>call('furnishWing',wingSeed,coords,item),
+    onNook:(cx,cy,item)=>{if(station===open){nooks.set(cx+':'+cy,item);renderMap();}}});
+  return open;
+}
+// Walking out of the atrium opens the Passage Gate console; the walker is never moved for it.
+function arrive(){
+  if(room!=='passage'&&!overlay&&locate(...pos)){room='passage';say('');render();}
+  else renderMap();
+}
+function step(dx,dy){
+  const next=[pos[0]+dx,pos[1]+dy];
+  if(!world().walkable(...next))return;
+  moving++;pos=next;arrive();
 }
 async function travel(to,id){
-  if(!accessible(...to)) return;
-  const trip=++moving, steps=walkPath(pos,to);
+  const open=world();
+  if(!open.walkable(...to)) return;
+  const trip=++moving, steps=open.path(pos,to);
   if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-    if(steps.length){pos=to;renderMap();}
+    if(steps.length){pos=to;arrive();}
     if(id)go(id);
     return;
   }
   if(!steps.length && pos.join(':')!==to.join(':')) return;
-  for(const step of steps){
+  for(const next of steps){
     if(trip!==moving) return;
-    pos=step; renderMap();
+    pos=next; arrive();
     await new Promise((resolve)=>setTimeout(resolve,STEP_MS));
   }
   if(id && trip===moving) go(id);
 }
+const put=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
 function renderMap(){
-  const inPassage=room==='passage';
-  picture.toggleAttribute('hidden',inPassage);expeditionWorld.hidden=!inPassage;
-  if(inPassage)return;
-  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout,data.crew);
+  const open=world(), at=locate(...pos);
+  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout,data.crew,{world:open,nooks});
+  wings.update(pos);
+  put('floor-context','PIXEL EDITION / '+(!at?'ATRIUM':at.hub?'PASSAGE HUB':(open.wing(at.cx,at.cy).theme.name+' '+at.cx+','+at.cy).toUpperCase()));
+  put('map-instructions',at
+    ?'WASD / arrow keys or click a deck tile to walk · gold tiles are gates · E on a gold ring furnishes that wing'
+    :'WASD / arrow keys to walk · E to enter · use the directory to travel directly');
 }
 async function showReceipt(id){
   if(id!==null) receipt=await call('receipt',id); else receipt=null;
@@ -278,10 +311,6 @@ async function sourceShare(host,r){
 function render(){
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
-  $('floor-context').textContent=room==='passage'?'PIXEL EDITION / GENERATED WINGS':'PIXEL EDITION / ATRIUM';
-  $('map-instructions').textContent=room==='passage'
-    ?'Focus the wing map for WASD / arrows · walk through edge gates · E at the hub to return'
-    :'WASD / arrow keys to walk · E to enter · use the directory to travel directly';
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
   stop.textContent=data.paused?'Resume dispatch':'Stop All';
   stop.setAttribute('aria-pressed',String(data.paused));
@@ -369,14 +398,7 @@ function render(){
       }
     }
   }else if(room==='passage'){
-    const key=(data.worldId||'local')+':'+(data.layout?.seed||'after-hours');
-    if(expedition?.key!==key)expedition={key,element:expeditionPanel({
-      node,button,row,text,box,seed:data.layout?.seed,worldId:data.worldId,mapHost:expeditionWorld,
-      onExit:()=>go('atrium',ROOMS.passage.at),
-      loadFurnishing:(seed,coords)=>call('wingFurnishing',seed,coords),
-      saveFurnishing:(seed,coords,item)=>call('furnishWing',seed,coords,item)
-    })};
-    content.push(title('Passage Gate'),expedition.element);
+    content.push(title('Passage Gate'),wings.element);
   }else{
     content.push(title(ROOMS[room]?.label||'Mall wing'),text('Furniture is scenery and does not grant new permissions.',true),
       row(button('Open this room’s layout editor',()=>openPanel('layout'))));
@@ -439,14 +461,17 @@ window.mall?.onUpdate?.(async(note)=>{
 });
 const keys={w:[0,-1],ArrowUp:[0,-1],a:[-1,0],ArrowLeft:[-1,0],s:[0,1],ArrowDown:[0,1],d:[1,0],ArrowRight:[1,0]};
 window.addEventListener('keydown',(e)=>{
-  if(room==='passage'||isControl(e.target)||e.altKey||e.ctrlKey||e.metaKey) return;
+  if(e.altKey||e.ctrlKey||e.metaKey) return;
   const m=keys[e.key]??keys[e.key?.toLowerCase()];
   if(m){
-    e.preventDefault(); const p=[pos[0]+m[0],pos[1]+m[1]];
-    if(accessible(...p)){moving++;pos=p;renderMap();}
-  }else if(e.key?.toLowerCase()==='e'){
+    if(takesKeys(e.target)) return;
+    e.preventDefault(); step(...m);
+  }else if(e.key?.toLowerCase()==='e'&&!isControl(e.target)){
     const local=Object.keys(ROOMS).find((id)=>ROOMS[id].at.join(':')===pos.join(':'));
-    if(local) go(local); else say('Walk to a room marker or use the directory.');
+    const at=locate(...pos);
+    if(local) go(local);
+    else if(at&&!at.hub&&at.x===NOOK[0]&&at.y===NOOK[1]) $('expedition-prop')?.focus();
+    else say(at?'Stand on a gold ring to furnish this wing, or walk on through a gate.':'Walk to a room marker or use the directory.');
   }
 });
 try { await refresh(); render(); }

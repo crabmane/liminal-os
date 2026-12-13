@@ -48,9 +48,6 @@ button:hover:not(:disabled){background:#483b70}
 .graph-card fieldset { min-width: 0; margin: 0 0 .4rem; }
 .graph-card label { display: flex; align-items: baseline; gap: .4em; margin-bottom: .2em; }
 .graph-builder input[type="checkbox"] { width: auto; flex: none; }
-#mall-map[hidden],#expedition-world[hidden]{display:none}
-#expedition-world svg{max-height:520px;margin-inline:auto}
-#expedition-world svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* Rose dusk: the shell echoes the skylight without tinting evidence or labels. */
 .world{background:radial-gradient(ellipse at 50% 39%,#4a335b 0%,#252440 59%,#171928 100%)}
@@ -129,6 +126,9 @@ footer{border-top:2px solid #1e2c52;font-family:var(--pixel)}
 .hud{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:center;padding:7px 14px;background:#050915;border-top:2px solid #1b2850;font:700 10px var(--pixel);letter-spacing:.14em;color:#8fa6d4}
 .hud span:first-child{color:var(--cyan)}
 .tile{stroke:#1a2747}.walkable:hover{stroke:var(--cyan);stroke-width:2}
+/* Generated wings share the atrium's tile edges; their names sit quietly on the deck. */
+.wing-tile{shape-rendering:crispEdges;stroke-width:1;stroke:#1a2747}
+.wing-sign{font:700 8px var(--pixel);letter-spacing:.16em;opacity:.86;paint-order:stroke;stroke:#101a33;stroke-width:3px;stroke-linejoin:round}
 .map-label.current rect{stroke:var(--accent)}
 .status-dot,.stamp span{background:var(--cyan);box-shadow:0 0 9px #5ff0e688}
 @media(max-width:1100px){main.station{grid-template-columns:minmax(0,1fr) minmax(280px,340px)}.crew-dock{grid-column:1/-1;order:3;border-right:0;border-top:2px solid #1e2c52}}
