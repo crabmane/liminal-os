@@ -122,6 +122,16 @@ public static class LiminalNativeDialog
         return text.ToString();
     }
     private static bool Gone(IntPtr hwnd) { return !IsWindow(hwnd) || !IsWindowVisible(hwnd); }
+    // True when the owners above hwnd lead to owner. A prompt that a dialog raises is owned by that dialog.
+    private static bool OwnedBy(IntPtr hwnd, IntPtr owner)
+    {
+        for (int step = 0; step < 8 && hwnd != IntPtr.Zero; step++)
+        {
+            hwnd = GetWindow(hwnd, GW_OWNER);
+            if (hwnd == owner) return true;
+        }
+        return false;
+    }
     private static bool WaitFor(Condition met, int milliseconds)
     {
         DateTime end = DateTime.UtcNow.AddMilliseconds(milliseconds);
@@ -320,11 +330,16 @@ public static class LiminalNativeDialog
         if (action == "cancel")
         {
             // A prompt left over from a Save holds the dialog until it has an answer, so it gets one first.
+            // Only a prompt that this dialog owns is answered. Any other dialog of the app is left as
+            // it is and counted, so that a Cancel it gets in the way of can be explained.
+            int leftAlone = 0;
             foreach (IntPtr other in TopLevel())
             {
                 if (other == dialog || !IsWindowVisible(other) || ClassOf(other) != "#32770") continue;
+                if (!OwnedBy(other, dialog)) { leftAlone++; continue; }
                 if (Answer(other, IDNO) == null && Answer(other, IDCANCEL) == null) Answer(other, IDOK);
             }
+            if (leftAlone > 0) Put("otherDialogsLeftAlone", leftAlone.ToString());
             Post(dialog, WM_COMMAND, new IntPtr(IDCANCEL), cancel);
             string cancelledWith = WaitFor(delegate { return Gone(dialog); }, 5000) ? "WM_COMMAND" : null;
             if (cancelledWith == null)
@@ -347,7 +362,8 @@ public static class LiminalNativeDialog
         }
         Put("typedPath", Quote(path));
         Put("typing", Quote(typing));
-        // Typed keys can gain an ending that the box completes by itself, so they only have to start the text.
+        // Save is pressed only while the box holds exactly the path that was entered, whichever way it
+        // was entered. A box that completes or changes the text by itself stops the step here.
         string shown = null;
         bool typed = false;
         for (int attempt = 0; attempt < 3 && !typed; attempt++)
@@ -355,7 +371,7 @@ public static class LiminalNativeDialog
             Enter(nameBox, path, typing);
             Thread.Sleep(300);
             shown = TextOf(nameBox);
-            typed = shown == path || (typing == "keys" && shown != null && shown.StartsWith(path, StringComparison.OrdinalIgnoreCase));
+            typed = shown == path;
         }
         Put("typed", Flag(typed));
         if (!typed) { Put("shown", Quote(shown)); return "The file name box did not keep the path it was given."; }
@@ -363,7 +379,7 @@ public static class LiminalNativeDialog
         Thread.Sleep(300);
         shown = TextOf(nameBox);
         Put("shown", Quote(shown));
-        if (shown == null || !shown.StartsWith(path, StringComparison.OrdinalIgnoreCase)) return "The file name box lost the path before Save was pressed.";
+        if (shown != path) return "The file name box lost the path before Save was pressed.";
 
         // Three ways to press Save, gentlest first. Each is tried only while the dialog is still waiting
         // for it, and the one that worked is written down.

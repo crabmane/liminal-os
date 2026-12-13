@@ -11,9 +11,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  # A newer push to a pull request replaces that pull request's older run. A push to main gets a
-  # group of its own (github.head_ref is empty there), so every commit on main keeps its full run.
-  group: windows-${{ github.head_ref || github.run_id }}
+  # A newer push to a pull request replaces that pull request's older run. The group goes by the
+  # pull request's number and not by its branch name, which two pull requests from different forks
+  # can share. A push to main has no such number and gets a group of its own from the run's id, so
+  # every commit on main keeps its full run.
+  group: windows-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 jobs:
   windows-x64:

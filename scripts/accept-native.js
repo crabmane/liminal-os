@@ -161,7 +161,8 @@ const handed = (step) => (step.answer && !step.answer.canceled && step.answer.fi
 // A file the app wrote where this run did not mean it to go is taken away again, and one outside
 // the scratch folder is named at the end. The only file ever removed is one that the dialog named
 // for the export just made, that the app said it wrote, and that holds exactly the receipt's
-// patch. The app's guard was on, so that file did not exist before.
+// patch. Outside the scratch folder the app's guard is on in every step, the control included,
+// so that file did not exist before.
 function discard(step, patch) {
   const file = handed(step);
   if (!file || step.said !== 'Patch exported.') return;
@@ -235,14 +236,14 @@ async function dialogSteps(p, receipt) {
   if (!again.report.found || again.report.error) check('The dialog takes an existing name', false, { helper: again.report.error, appSaid: again.said });
   else if (reached) check('An existing name is refused and the file stays as it was, even after Yes to replace', again.said === 'Choose a new name. Nothing was overwritten.' && read() === KEPT,
     { said: again.said, fileUnchanged: read() === KEPT });
-  else if (handed(again)) {
-    check('Save under an existing name hands the app that name', false, { entered: again.report.typedPath, handed: handed(again), appSaid: again.said });
-    discard(again, receipt.patch);
-  } else {
+  else if (handed(again)) check('Save under an existing name hands the app that name', false, { entered: again.report.typedPath, handed: handed(again), appSaid: again.said });
+  else {
     unexercised.push('the refusal of an existing name');
     info('Windows did not hand the existing name to the app, so the app\'s own refusal was not exercised', { prompt: again.report.prompt ? again.report.prompt.title : null, appSaid: again.said });
     check('The existing file stays as it was', read() === KEPT);
   }
+  // Whatever the helper reported, an export that went to another file is taken away.
+  if (!reached) discard(again, receipt.patch);
 
   // 5. Cancel.
   const held = { file: read(), folder: listing().join(', ') };
@@ -268,8 +269,10 @@ async function dialogSteps(p, receipt) {
   let unguarded;
   try { unguarded = await exportThrough(p, 'save', [...enter, '-OnPrompt', 'yes']); }
   finally { await app.evaluate(() => { process.getBuiltinModule('fs').writeFileSync = globalThis.liminalGuardedWrite; delete globalThis.liminalGuardedWrite; }); }
-  check('Control: with the app\'s guard switched off, the same export replaces the file', same(handed(unguarded), wanted) && unguarded.said === 'Patch exported.' && read() === receipt.patch,
+  const replaced = same(handed(unguarded), wanted);
+  check('Control: with the app\'s guard switched off, the same export replaces the file', replaced && unguarded.said === 'Patch exported.' && read() === receipt.patch,
     { handed: handed(unguarded), said: unguarded.said, fileReplaced: read() === receipt.patch });
+  if (!replaced) discard(unguarded, receipt.patch);
 }
 
 async function main() {
