@@ -94,7 +94,22 @@ let app;
         screen: display.size.width + 'x' + display.size.height },
     };
   });
+  // The page's own frame clock while nothing moves. Chromium paces frames with the display when it
+  // can and with a timer when it cannot (no screen, a screen that is asleep, a locked session), so
+  // the frame numbers further down are read against this clock, not against the display's rate.
+  const clock = await p.evaluate(() => new Promise((done) => {
+    const at = [];
+    const finish = () => done({ gaps: at.slice(1).map((t, i) => t - at[i]).sort((a, b) => a - b), page: document.visibilityState });
+    const tick = (t) => { at.push(t); if (at.length < 61) requestAnimationFrame(tick); else finish(); };
+    requestAnimationFrame(tick);
+    setTimeout(finish, 5000);
+  }));
+  env.report.page = clock.page;
+  env.report.frameClockMs = clock.gaps.length ? Math.round(clock.gaps[Math.floor(clock.gaps.length / 2)] * 10) / 10 : null;
   console.log('INFO environment ' + JSON.stringify(env.report));
+  if (env.report.displayHz > 0 && env.report.frameClockMs > 1500 / env.report.displayHz) {
+    console.log(`WARN the page draws a frame every ${env.report.frameClockMs} ms while the display refreshes every ${Math.round(10000 / env.report.displayHz) / 10} ms (${env.report.displayHz} Hz): the frame numbers below follow the page's clock and are not display-rate numbers. A screen that is asleep or a locked session does this.`);
+  }
   const ownData = samePath(env.userData, chromium), apart = !samePath(env.userData, path.join(...env.usual));
   const ownProfile = fs.existsSync(path.join(prof, 'mall.db'));
   check('The run keeps to its own scratch folders', ownData && apart && ownProfile, { electronData: ownData, apartFromInstalledApp: apart, profile: ownProfile });

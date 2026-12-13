@@ -41,3 +41,31 @@ jobs:
           node scripts/package-win.js --verify $package
           if ($LASTEXITCODE -ne 0) { throw 'Portable file verification failed.' }
           & (Join-Path $package smoke-windows.ps1) -CheckWindowOnly -TimeoutSeconds 60
+      # The read-me tells people to run the self-check with Windows PowerShell and -File, from inside
+      # the package folder and without naming the folder. The step above never takes that route. This
+      # one runs the read-me's own command under a process execution policy of Restricted, because the
+      # hosted image allows script files and a stock PC does not.
+      - name: Package self-check as the read-me gives it, on a stock execution policy
+        shell: powershell
+        run: |
+          $package = (Get-ChildItem release -Directory | Select-Object -First 1).FullName
+          if (!$package) { throw 'The portable package was not created.' }
+          $probe = Join-Path $env:RUNNER_TEMP 'psscriptroot-probe.ps1'
+          Set-Content -LiteralPath $probe -Value '[CmdletBinding()]param([string]$P = $PSScriptRoot) "in param(): [$P] in the body: [$PSScriptRoot]"'
+          Write-Host "INFO Windows PowerShell $($PSVersionTable.PSVersion) started with -File sees `$PSScriptRoot $(cmd /c "powershell -NoProfile -ExecutionPolicy Bypass -File $probe 2>&1")"
+          Set-Location -LiteralPath $package
+          $found = [regex]::Match((Get-Content -Raw -LiteralPath .\PORTABLE-READ-ME.md), '`(powershell [^`]*-File \.\\smoke-windows\.ps1 -VerifyOnly)`')
+          if (!$found.Success) { throw 'The read-me no longer gives the self-check command.' }
+          $command = $found.Groups[1].Value
+          $bare = $command -replace ' -ExecutionPolicy \S+', ''
+          $env:PSExecutionPolicyPreference = 'Restricted'
+          $policy = "$(cmd /c 'powershell -NoProfile -Command Get-ExecutionPolicy 2>&1')".Trim()
+          cmd /c "$bare >NUL 2>&1"
+          $refused = $LASTEXITCODE
+          Write-Host "INFO stand-in for a stock PC: a new Windows PowerShell reports the policy $policy, and without -ExecutionPolicy the self-check exits with $refused"
+          if ($policy -ne 'Restricted' -or $refused -eq 0) { throw 'The stock-policy stand-in is not working, so this step cannot tell a working read-me command from a broken one.' }
+          Write-Host "Running the read-me's command: $command"
+          cmd /c "$command 2>&1"
+          $code = $LASTEXITCODE
+          Remove-Item Env:PSExecutionPolicyPreference
+          if ($code -ne 0) { throw "The read-me's self-check command failed on a stock execution policy (exit $code)." }

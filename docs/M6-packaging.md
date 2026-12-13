@@ -5,7 +5,7 @@ This build is an **unsigned, portable Windows folder**. Keep all files together;
 ## Use a packaged copy
 
 1. Extract the entire release folder to a location you control.
-2. In PowerShell, run `powershell -NoProfile -File .\smoke-windows.ps1 -VerifyOnly` from the extracted folder. This verifies the shipped files against the SHA-256 manifest without launching anything. Compare the ZIP hash against a value obtained independently from the trusted maintainer when available. The included manifest detects file changes but is not publisher authentication.
+2. In PowerShell, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\smoke-windows.ps1 -VerifyOnly` from the extracted folder. This verifies the shipped files against the SHA-256 manifest without launching anything. A stock Windows 11 refuses to run any script file, this one included, so the command carries `-ExecutionPolicy Bypass`: it applies to that one command and changes no setting on the PC. Compare the ZIP hash against a value obtained independently from the trusted maintainer when available. The included manifest detects file changes but is not publisher authentication.
 3. Double-click **Launch LIMINAL OS.cmd**. You don't need Node.js to run a packaged copy. Windows may warn that this release is unsigned; only run code from a source you trust. Do not disable Windows security to run it.
 
 The folder can move independently of profiles. By default the app uses its normal Windows local Electron user-data directory; it does not carry your profile on a removable drive. Git and Ollama are optional external programs for the corresponding features, not included in the package. The offline rehearsal needs neither.
@@ -22,15 +22,15 @@ The folder can move independently of profiles. By default the app uses its norma
 Close any other running LIMINAL OS windows. In the tested portable folder run:
 
 ```powershell
-powershell -NoProfile -File .\smoke-windows.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\smoke-windows.ps1
 ```
 
-The script verifies checksums, generates a clean temporary profile, opens the tested package, and waits for a LIMINAL OS window and its database. In the window claim a sample and run the offline rehearsal; open its receipt. On the second launch, verify **that same sample and receipt** return. Verify the map, workshop panels, and interactions before confirming the prompts. No normal user profile is seeded by this test. A successful run cleans the temporary test profile; failures preserve it for diagnosis.
+As above, `-ExecutionPolicy Bypass` covers this one command only. The script verifies checksums, generates a clean temporary profile, opens the tested package, and waits for a LIMINAL OS window and its database. In the window claim a sample and run the offline rehearsal; open its receipt. On the second launch, verify **that same sample and receipt** return. Verify the map, workshop panels, and interactions before confirming the prompts. No normal user profile is seeded by this test. A successful run cleans the temporary test profile; failures preserve it for diagnosis.
 
 For an actual version-to-version test with an earlier verified portable version of the same architecture:
 
 ```powershell
-powershell -NoProfile -File .\smoke-windows.ps1 -PreviousPackage 'C:\path\to\old-portable'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\smoke-windows.ps1 -PreviousPackage 'C:\path\to\old-portable'
 ```
 
 Seed and inspect the sample in the older version. The second launch is the current version on the same isolated profile. Compare data and receipts; test new functionality separately. Keep an exported backup and preserve the previous package for rollback. If running on the real profile afterward, do not assume future schema downgrades are supported; restore an approved backup into a new profile instead.
@@ -38,7 +38,7 @@ Seed and inspect the sample in the older version. The second launch is the curre
 ## Release gate and scope
 
 - Linux tests verify packaging/copy rules with a synthetic PE fixture and verify tamper detection. They do not create or authenticate the actual Electron distribution.
-- The cross-assembled Windows x64 build was checked against the pinned official Electron distribution and its file manifest. A Windows release remains pending until native launch, reopen, and upgrade are observed. Nothing is signed or published by this kit.
+- The cross-assembled Windows x64 build was checked against the pinned official Electron distribution and its file manifest. A Windows release remains pending until native launch, reopen, and upgrade are observed. Launch and reopen of v0.26.1 were observed on a Windows 11 Home PC on 2026-12-13 with the window-only check; an upgrade from an earlier version has not been observed. Nothing is signed or published by this kit.
 - For each native run record Windows edition/build, architecture, app/Electron versions, archive SHA-256, first launch/reopen result, previous release tested, any warnings, and remaining blockers. Do not mark upgrade passed when only the same version was reopened.
 
 ## Recover a selected world's backup
@@ -61,4 +61,4 @@ Restore verifies the listed file checksums, their project scope, and database in
 
 ## Windows CI vs. acceptance
 
-The Dreamworld branch has a Windows-hosted workflow for the locked dependency install, tests, rehearsal, portable assembly and manifest verification. Its window-only probe checks that the portable binary opens and reopens on the same disposable profile if a desktop session is available. It does not perform the interactive movement, receipt, Save As or upgrade checks. Treat CI as unverified until GitHub records a run on the exact commit.
+The Windows-hosted workflow (`.github/workflows/windows.yml`) runs on every push and pull request to main: the locked dependency install, the tests, the rehearsal, `npm run accept:ui` (walking, the check, export with a stubbed Save As, receipt reopen and the other window checks, in the real Electron window), portable assembly and manifest verification. Its window-only probe checks that the portable binary opens and reopens on the same disposable profile if a desktop session is available. Its last step takes the self-check command from this file as shipped in the package and runs it in Windows PowerShell under a process execution policy of Restricted, which stands in for a stock PC; the same step first shows that the command is refused there without `-ExecutionPolicy Bypass`. CI does not exercise the native Save As dialog, the manual prompts of the full smoke, hand feel, or an upgrade from an earlier version. Treat CI as unverified until GitHub records a run on the exact commit.

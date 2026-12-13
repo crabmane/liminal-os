@@ -60,3 +60,20 @@ test('checksum responses reject tampered, extra and path-traversal files',t=>{
   fs.writeFileSync(manifestPath,JSON.stringify(manifest));
   assert.throws(()=>verifyPortable(f.output),/Invalid portable checksum entry/);
 });
+// Found on a real Windows 11 PC, where the read-me's self-check failed twice over. Windows PowerShell 5.1
+// started with -File leaves $PSScriptRoot empty while it fills in the param() defaults of an advanced
+// script, and a stock PC refuses script files unless the command asks for them. This pins the text;
+// the hosted Windows job runs the read-me's command itself.
+test('the packaged self-check finds its own folder and the read-me commands run on a stock PC',()=>{
+  const root=path.join(__dirname,'..');
+  const script=fs.readFileSync(path.join(root,'scripts','smoke-windows.ps1'),'utf8');
+  const params=script.slice(script.indexOf('param('),script.indexOf('$ErrorActionPreference'));
+  assert.ok(params.includes('[string]$Package'));
+  assert.equal(params.includes('$PSScriptRoot'),false);
+  assert.match(script,/\nif \(-not \$Package\) \{ \$Package = \$PSScriptRoot \}/);
+  const readme=fs.readFileSync(path.join(root,'docs','M6-packaging.md'),'utf8');
+  const commands=readme.match(/powershell [^`\n]*smoke-windows\.ps1[^`\n]*/g)||[];
+  assert.ok(commands.length>=3);
+  for(const command of commands) assert.match(command,/^powershell -NoProfile -ExecutionPolicy Bypass -File \.\\smoke-windows\.ps1( |$)/);
+  assert.equal(commands.filter((command)=>/ -VerifyOnly$/.test(command)).length,1);
+});
