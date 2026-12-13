@@ -10,6 +10,7 @@ const HISTORY = 12;
 const MAX_IMPORT = 2048;
 const MAX_WING_COORD = 4096;
 const MAX_WING_FURNISHINGS = 256;
+const MAX_WING_BULK = 25;
 const seedFormat = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$/;
 
 function records(value, fields) {
@@ -71,6 +72,10 @@ class LayoutStore {
         seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,
         PRIMARY KEY (seed,x,y)
       ) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS wing_bulk_undo (
+        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,
+        PRIMARY KEY (seed,x,y)
+      ) WITHOUT ROWID;
     `);
     this.db.prepare('INSERT OR IGNORE INTO layout(singleton,body) VALUES (1,?)').run(JSON.stringify(defaultLayout()));
   }
@@ -112,8 +117,12 @@ class LayoutStore {
     });
     return this.state();
   }
-  wingCoords(seed, coords) {
+  wingSeed(seed) {
     if (validSeed(seed) !== this.current().seed) throw Error('The passage seed changed. Re-enter the gate first.');
+    return seed;
+  }
+  wingCoords(seed, coords) {
+    this.wingSeed(seed);
     if (!Array.isArray(coords) || coords.length !== 2 ||
         ![coords[0],coords[1]].every(n => Number.isSafeInteger(n) && Math.abs(n)<=MAX_WING_COORD) ||
         (coords[0]===0 && coords[1]===0)) {
@@ -141,6 +150,81 @@ class LayoutStore {
           ON CONFLICT(seed,x,y) DO UPDATE SET furnishing=excluded.furnishing`).run(seed,x,y,furnishing);
       }
       return furnishing;
+    });
+  }
+  // Bulk nook editing. Each bulk change is one transaction, all of it or none of it, and it keeps what
+  // it replaced so the newest one can be undone once. Undo puts back only the nooks that still hold
+  // what the bulk change left there, so a nook edited since is never overwritten.
+  wingTotals(seed) {
+    const count=(sql,...args)=>this.db.prepare(sql).get(...args).total;
+    return {
+      here:count('SELECT COUNT(*) AS total FROM wing_furnishing WHERE seed=?',seed),
+      total:count('SELECT COUNT(*) AS total FROM wing_furnishing'),
+      limit:MAX_WING_FURNISHINGS,
+      undo:count('SELECT COUNT(*) AS total FROM wing_bulk_undo WHERE seed=?',seed),
+    };
+  }
+  wingOverview(seed) { return this.wingTotals(this.wingSeed(seed)); }
+  // `changes` are [x, y, prior, next] rows that really differ. Refuses the lot if it would not fit.
+  wingFit(changes, what, advice) {
+    const added=changes.filter(([,,prior,next])=>prior==='empty'&&next!=='empty').length;
+    const freed=changes.filter(([,,prior,next])=>prior!=='empty'&&next==='empty').length;
+    const total=this.db.prepare('SELECT COUNT(*) AS total FROM wing_furnishing').get().total;
+    if(added>freed && total+added-freed>MAX_WING_FURNISHINGS) {
+      throw Error(`This world can hold ${MAX_WING_FURNISHINGS} furnished wings and has ${total}. ${what} would add ${added-freed}. ${advice}`);
+    }
+  }
+  wingPut(seed, changes) {
+    const drop=this.db.prepare('DELETE FROM wing_furnishing WHERE seed=? AND x=? AND y=?');
+    const put=this.db.prepare(`INSERT INTO wing_furnishing(seed,x,y,furnishing) VALUES (?,?,?,?)
+      ON CONFLICT(seed,x,y) DO UPDATE SET furnishing=excluded.furnishing`);
+    for(const [x,y,,next] of changes) { if(next==='empty') drop.run(seed,x,y); else put.run(seed,x,y,next); }
+  }
+  // Runs inside the caller's transaction. A change of nothing keeps the undo that is already there.
+  wingBulk(seed, changes) {
+    this.wingFit(changes,'This change','Clear some nooks or choose a smaller block.');
+    if(changes.length) {
+      this.db.exec('DELETE FROM wing_bulk_undo');
+      const keep=this.db.prepare('INSERT INTO wing_bulk_undo(seed,x,y,prior,applied) VALUES (?,?,?,?,?)');
+      for(const [x,y,prior,next] of changes) keep.run(seed,x,y,prior,next);
+      this.wingPut(seed,changes);
+    }
+    return { changed:changes.map(([x,y,,next])=>[x,y,next]), ...this.wingTotals(seed) };
+  }
+  wingSetMany(seed, list, furnishing) {
+    if (!FURNISHINGS.includes(furnishing)) throw Error('Choose a listed passage furnishing.');
+    if (!Array.isArray(list) || list.length<1 || list.length>MAX_WING_BULK) throw Error(`Choose 1 to ${MAX_WING_BULK} wings for one bulk change.`);
+    return this.transaction(()=>{
+      const seen=new Set();
+      // Array.from visits holes too, so a sparse list is refused instead of quietly shortened.
+      const wings=Array.from(list,(coords)=>{
+        const [x,y]=this.wingCoords(seed,coords);
+        if(seen.has(x+':'+y)) throw Error('Choose each wing once in a bulk change.');
+        seen.add(x+':'+y);
+        return [x,y,this.wingState(seed,[x,y]),furnishing];
+      });
+      return this.wingBulk(seed,wings.filter(([,,prior,next])=>prior!==next));
+    });
+  }
+  wingClear(seed) {
+    return this.transaction(()=>{
+      this.wingSeed(seed);
+      const rows=this.db.prepare('SELECT x,y,furnishing FROM wing_furnishing WHERE seed=? ORDER BY x,y').all(seed);
+      return this.wingBulk(seed,rows.filter((row)=>FURNISHINGS.includes(row.furnishing)&&row.furnishing!=='empty')
+        .map((row)=>[row.x,row.y,row.furnishing,'empty']));
+    });
+  }
+  wingUndo(seed) {
+    return this.transaction(()=>{
+      this.wingSeed(seed);
+      const rows=this.db.prepare('SELECT x,y,prior,applied FROM wing_bulk_undo WHERE seed=? ORDER BY x,y').all(seed);
+      if(!rows.length) throw Error('There is no bulk nook change to undo for this seed.');
+      const back=rows.filter((row)=>FURNISHINGS.includes(row.prior)&&this.wingState(seed,[row.x,row.y])===row.applied)
+        .map((row)=>[row.x,row.y,row.applied,row.prior]);
+      this.wingFit(back,'Undo','Clear some nooks first.');
+      this.wingPut(seed,back);
+      this.db.exec('DELETE FROM wing_bulk_undo');
+      return { changed:back.map(([x,y,,prior])=>[x,y,prior]), skipped:rows.length-back.length, ...this.wingTotals(seed) };
     });
   }
   close() { if (!this.closed) { this.closed=true; this.db.close(); } }

@@ -135,6 +135,147 @@ test('a failed atomic scheduled write is recoverable without duplicates',t=>{
   assert.ok(reopened.tick()?.id);
   assert.equal(reopened.tick(),null);
 });
+const DAY=86400000;
+// The same local wall-clock time i nights later, as the scheduler computes it.
+const nightOf=(due,i)=>{const d=new Date(due);d.setDate(d.getDate()+i);return d.getTime();};
+const byDue=(mall)=>mall.jobs().sort((a,b)=>a.due-b.due);
+test('a nightly series queues one independent shift per night under one approval',t=>{
+  const f=fixture(t);
+  const p=f.mall.claim('single'), due=f.now()+60000;
+  for(const nights of [0,8,2.5,'3',null]) assert.throws(()=>f.mall.schedule(p.id,{due,approved:true,nights}),/1 to 7 nights/);
+  assert.throws(()=>f.mall.schedule(p.id,{due,approved:false,nights:3}),/approve/);
+  assert.throws(()=>f.mall.schedule(p.id,{due:f.now()+5*DAY,approved:true,nights:4}),/within 7 days/);
+  assert.equal(f.mall.jobs().length,0);
+  const series=f.mall.schedule(p.id,{due,approved:true,nights:3});
+  const rows=byDue(f.mall);
+  assert.deepEqual(rows.map(j=>j.due),[0,1,2].map(i=>nightOf(due,i)));
+  assert.ok(rows.every((j,i)=>j.series===series&&j.status==='queued'&&j.cutoff===j.due+15*60000&&(!i||Math.abs(j.due-rows[i-1].due-DAY)<=3600000)));
+  assert.equal(rows[0].id,series);
+  assert.equal(f.mall.schedule(p.id,{due,approved:true,nights:3}),series);
+  assert.equal(f.mall.schedule(p.id,{due,approved:true}),series);
+  assert.throws(()=>f.mall.schedule(p.id,{due,approved:true,nights:2}),/already queued/);
+  assert.throws(()=>f.mall.schedule(p.id,{due:nightOf(due,2),approved:true,nights:2}),/already queued/);
+  assert.equal(f.mall.jobs().length,3);
+  assert.equal(f.mall.events().filter(e=>e.kind==='night.series.queued').length,1);
+
+  f.advance(60000);
+  const first=f.mall.tick();
+  assert.equal(first.mode,'scheduled-offline');
+  assert.equal(first.jobId,series);
+  assert.equal(f.mall.tick(),null);
+  // The app stays closed through the second night's window: that night is missed, the third still runs.
+  f.advance(nightOf(due,1)-due+16*60000);
+  const later=f.reopen();
+  assert.equal(later.tick(),null);
+  f.advance(nightOf(due,2)-nightOf(due,1)-16*60000);
+  const third=later.tick();
+  assert.equal(third.jobId,rows[2].id);
+  assert.deepEqual(byDue(later).map(j=>j.status),['finished','missed','finished']);
+  assert.equal(later.summary().receipts.length,2);
+});
+test('a changed sample blocks only the nights after the change',t=>{
+  const f=fixture(t);
+  const p=f.mall.claim('single'), due=f.now()+60000;
+  f.mall.schedule(p.id,{due,approved:true,nights:2});
+  f.advance(60000);
+  assert.ok(f.mall.tick()?.id);
+  fs.appendFileSync(path.join(f.temp,p.id,'README.md'),'Changed after approval.\n');
+  f.advance(nightOf(due,1)-due);
+  assert.equal(f.mall.tick(),null);
+  assert.deepEqual(byDue(f.mall).map(j=>j.status),['finished','blocked']);
+  assert.equal(f.mall.summary().receipts.length,1);
+});
+test('cancelling a nightly series stops its queued nights and nothing else',t=>{
+  const f=fixture(t);
+  const p=f.mall.claim('single'), other=f.mall.claim('two'), due=f.now()+60000;
+  const single=f.mall.schedule(other.id,{due:due+30000,approved:true});
+  const series=f.mall.schedule(p.id,{due,approved:true,nights:4});
+  for(const bad of [0,-1,1.5,'1',null]) assert.throws(()=>f.mall.cancelSeries(bad),/Invalid/);
+  assert.equal(f.mall.cancelSeries(single),0);
+  f.advance(60000);
+  assert.equal(f.mall.tick().jobId,series);
+  assert.equal(f.mall.cancelSeries(series),3);
+  assert.equal(f.mall.cancelSeries(series),0);
+  const mine=byDue(f.mall).filter(j=>j.project===p.id);
+  assert.deepEqual(mine.map(j=>j.status),['finished','cancelled','cancelled','cancelled']);
+  assert.ok(mine.slice(1).every(j=>j.reason==='Cancelled before dispatch.'));
+  assert.equal(f.mall.jobs().find(j=>j.id===single).status,'queued');
+  assert.equal(f.mall.events().filter(e=>e.kind==='night.series.cancelled').length,1);
+  f.advance(30000);
+  assert.equal(f.mall.tick().jobId,single);
+  f.advance(8*DAY);
+  assert.equal(f.reopen().tick(),null);
+});
+test('a nightly series fits the 12 shift queue whole or not at all',t=>{
+  const f=fixture(t);
+  const p=f.mall.claim('single'), due=f.now()+60000;
+  f.mall.schedule(p.id,{due,approved:true,nights:7});
+  assert.throws(()=>f.mall.schedule(p.id,{due:due+3600000,approved:true,nights:6}),/limited to 12/);
+  assert.equal(f.mall.jobs().length,7);
+  f.mall.schedule(p.id,{due:due+3600000,approved:true,nights:5});
+  assert.equal(f.mall.jobs().filter(j=>j.status==='queued').length,12);
+  assert.throws(()=>f.mall.schedule(p.id,{due:due+7200000,approved:true}),/limited to 12/);
+  f.mall.pause(true);
+  assert.throws(()=>f.mall.schedule(p.id,{due:due+7200000,approved:true,nights:2}),/stopped/);
+});
+test('a nightly series that cannot be recorded leaves no partial shifts',t=>{
+  const f=fixture(t),p=f.mall.claim('single');
+  f.mall.audit=(kind)=>{if(kind==='night.series.queued') throw Error('injected storage fault');};
+  assert.throws(()=>f.mall.schedule(p.id,{due:f.now()+60000,approved:true,nights:5}),/storage fault/);
+  assert.equal(f.mall.jobs().length,0);
+});
+test('queued shifts stay listed with their place in the series, however much newer history there is',t=>{
+  const f=fixture(t);
+  const p=f.mall.claim('single'), due=f.now()+60000;
+  const series=f.mall.schedule(p.id,{due,approved:true,nights:3});
+  const single=f.mall.schedule(p.id,{due:due+30000,approved:true});
+  const nights=byDue(f.mall).filter(j=>j.series===series);
+  assert.deepEqual(nights.map(j=>[j.night,j.nights]),[[1,3],[2,3],[3,3]]);
+  const one=f.mall.jobs().find(j=>j.id===single);
+  assert.deepEqual([one.series,one.night,one.nights],[null,null,null]);
+  f.advance(60000);
+  assert.equal(f.mall.tick().jobId,series);
+  // 40 newer shifts come and go. History is capped at the newest 30; a queued shift is never dropped.
+  for(let i=0;i<40;i++) assert.equal(f.mall.cancelJob(f.mall.schedule(p.id,{due:f.now()+3600000+i*1000,approved:true})),true);
+  const listed=f.mall.jobs();
+  assert.deepEqual(listed.filter(j=>j.status==='queued').map(j=>j.id).sort((a,b)=>a-b),[nights[1].id,nights[2].id,single].sort((a,b)=>a-b));
+  assert.equal(listed.filter(j=>j.status!=='queued').length,30);
+  assert.ok(!listed.some(j=>j.id===series),'the finished first night has left the capped history');
+  assert.deepEqual(listed.map(j=>j.id),listed.map(j=>j.id).sort((a,b)=>b-a));
+  // The place in the series is counted over the whole series, not over the rows still listed.
+  assert.deepEqual(listed.filter(j=>j.series===series).sort((a,b)=>a.due-b.due).map(j=>[j.night,j.nights]),[[2,3],[3,3]]);
+  assert.equal(f.mall.summary().jobs.length,listed.length);
+});
+test('a nightly series keeps its local time across a daylight saving change',t=>{
+  const zone=process.env.TZ;
+  t.after(()=>{if(zone===undefined)delete process.env.TZ;else process.env.TZ=zone;});
+  process.env.TZ='America/New_York';
+  if(new Date(2027,0,15,12).getTimezoneOffset()!==300||new Date(2027,6,15,12).getTimezoneOffset()!==240)return t.skip('this runtime cannot switch time zones');
+  const f=fixture(t);
+  f.advance(new Date(2027,2,12,12).getTime()-f.now()); // noon on the Friday before the US clocks go forward
+  const p=f.mall.claim('single'), due=new Date(2027,2,12,22).getTime();
+  f.mall.schedule(p.id,{due,approved:true,nights:4});
+  const rows=byDue(f.mall);
+  assert.deepEqual(rows.map(j=>[new Date(j.due).getDate(),new Date(j.due).getHours()]),[[12,22],[13,22],[14,22],[15,22]]);
+  assert.deepEqual(rows.slice(1).map((j,i)=>(j.due-rows[i].due)/3600000),[24,23,24]);
+});
+test('a profile from before nightly series keeps its queued shift and gains the series column',t=>{
+  const {DatabaseSync}=require('node:sqlite');
+  const f=fixture(t);
+  const p=f.mall.claim('single'), due=f.now()+60000;
+  const old=f.mall.schedule(p.id,{due,approved:true});
+  const raw=new DatabaseSync(path.join(f.temp,'mall.db'));
+  raw.exec('ALTER TABLE night_jobs DROP COLUMN series');
+  assert.ok(!raw.prepare('PRAGMA table_info(night_jobs)').all().some(c=>c.name==='series'));
+  raw.close();
+  const mall=f.reopen();
+  assert.deepEqual(mall.jobs().map(j=>[j.id,j.status,j.series]),[[old,'queued',null]]);
+  const series=mall.schedule(p.id,{due:due+3600000,approved:true,nights:2});
+  assert.equal(mall.jobs().filter(j=>j.series===series).length,2);
+  f.advance(60000);
+  assert.equal(mall.tick().jobId,old);
+  assert.equal(f.reopen().jobs().length,3);
+});
 
 test('M2 acceptance command applies all three gates without retaining or printing sample data',async()=>{
   const {acceptance}=require('../scripts/smoke-local-model');
