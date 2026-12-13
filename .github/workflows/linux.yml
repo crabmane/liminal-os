@@ -2,12 +2,8 @@ name: Linux acceptance
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - 'legacy/**'
   pull_request:
     branches: [main]
-    paths-ignore:
-      - 'legacy/**'
 permissions:
   contents: read
 concurrency:
