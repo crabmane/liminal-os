@@ -11,7 +11,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: linux-${{ github.ref }}
+  # A newer push to a pull request replaces that pull request's older run. A push to main gets a
+  # group of its own (github.head_ref is empty there), so every commit on main keeps its full run.
+  group: linux-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
 jobs:
   linux-x64:

@@ -71,11 +71,15 @@ test('the packaged self-check finds its own folder and the read-me commands run 
   const script=text('scripts','smoke-windows.ps1');
   const params=script.slice(script.indexOf('param('),script.indexOf('$ErrorActionPreference'));
   assert.ok(params.includes('[string]$Package'));
-  assert.equal(params.includes('$PSScriptRoot'),false);
+  // PowerShell reads $psscriptroot and ${PSScriptRoot} as the same variable, so no spelling of it may be in param().
+  assert.equal(/psscriptroot/i.test(params),false,'param() must not use $PSScriptRoot: Windows PowerShell 5.1 leaves it empty there when started with -File');
   assert.match(script,/\nif \(-not \$Package\) \{ \$Package = \$PSScriptRoot \}/);
   const readme=text('docs','M6-packaging.md');
   const commands=readme.match(/powershell [^`\n]*smoke-windows\.ps1[^`\n]*/g)||[];
   assert.ok(commands.length>=3);
+  // Every mention of the script has to be one of those commands, so one written another way
+  // (powershell.exe, another shell, split over lines) cannot go unchecked.
+  assert.equal((readme.match(/smoke-windows\.ps1/gi)||[]).length,commands.length,'every mention of smoke-windows.ps1 in docs/M6-packaging.md must be a one-line command that starts "powershell -NoProfile -ExecutionPolicy Bypass -File .\\smoke-windows.ps1"');
   for(const command of commands) assert.match(command,/^powershell -NoProfile -ExecutionPolicy Bypass -File \.\\smoke-windows\.ps1( |$)/);
   assert.equal(commands.filter((command)=>/ -VerifyOnly$/.test(command)).length,1);
 });
