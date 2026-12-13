@@ -74,3 +74,7 @@ button:hover:not(:disabled){background:#483b70}
 @keyframes drift{0%{opacity:0;transform:translate(0,0)}20%{opacity:.85}80%{opacity:.6}100%{opacity:0;transform:translate(10px,-38px)}}
 @keyframes idle{50%{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){.pool-light,.star,.pixel-sprite,.kiosk-sign,.mote,#walker .pixel-sprite{animation:none!important}.mote{opacity:.5}}
+/* Staff avatars idle out of step with one another. */
+.crew .pixel-sprite{animation:idle 1.6s steps(1) infinite}.crew .c1{animation-delay:-.5s;animation-duration:1.9s}.crew .c2{animation-delay:-1.1s;animation-duration:2.2s}
+@media(prefers-reduced-motion:reduce){.crew .pixel-sprite{animation:none!important}}
+.crew-list{list-style:none;padding-left:0!important;display:grid;gap:.3rem;margin:.4rem 0}.crew-list li{display:flex;align-items:center;gap:.6rem}.crew-avatar{flex:none;image-rendering:pixelated}

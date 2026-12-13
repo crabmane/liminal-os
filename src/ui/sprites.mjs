@@ -110,7 +110,25 @@ const filecase={
     '..kPPPPPPPPppk..','...kbbbbbbbbk...','....kkkkkkkk....',
   ],
 };
-export const SPRITES = Object.freeze({ actor, cabinet, blossom, fern, spark, sofa, lamp, filecase });
+// Staff avatars: one body, dressed by role so each agent reads at a glance.
+const crewBase=[
+  '....kkkkkk....','...kHHHHHHk...','..kHHHHHHHHk..','..kHssssssHk..',
+  '..ksesssseHk..','..kssssssssk..','...kssmmssk...','....kkkkkk....',
+  '...kJJJJJJk...','..kJJJLLJJJk..','.kJkJJLLJJkJk.','.kskJJJJJJksk.',
+  '..k.kJJJJk.k..','....kPPPPk....','....kPkkPk....','....kPkkPk....','...kkk..kkk...',
+];
+const dress=(colors,edits)=>({colors:{k:'#231a33',s:'#f0c3b0',e:'#2b2440',m:'#b8707e',...colors},
+  rows:crewBase.map((row,i)=>edits[i]??row)});
+const coordinator=dress({H:'#3b2c55',J:'#7b5bc4',L:'#e9d7ff',P:'#3d3559',A:'#ffd69f'},
+  {2:'..kAAAAAAAAk..',5:'.Akssssssssk..',6:'.AAkssmmssk...'});
+const builder=dress({H:'#5d3b2e',J:'#d9874a',L:'#ffe08a',P:'#4a3d52',Y:'#ffc94d'},
+  {0:'...kkkkkkkk...',1:'..kYYYYYYYYk..',2:'.kYYYYYYYYYYk.'});
+const reviewer=dress({H:'#7d2f55',J:'#c4577f',L:'#ffd1e0',P:'#45304d',G:'#bdf4ff'},
+  {4:'..kGeGGGeGHk..'});
+const researcher=dress({H:'#2f4a4a',J:'#3f8f87',L:'#c9f3e6',P:'#2f3f4c',B:'#ffb76b'},
+  {10:'.kJkJJLLJJkBBk',11:'.kskJJJJJJBBBk',12:'..k.kJJJJkkkk.'});
+export const CREW_SPRITES=Object.freeze({Coordinator:'coordinator',Builder:'builder',Reviewer:'reviewer',Researcher:'researcher'});
+export const SPRITES = Object.freeze({ actor, cabinet, blossom, fern, spark, sofa, lamp, filecase, coordinator, builder, reviewer, researcher });
 export const PX = 2;
 export const snap = (v)=>Math.round(v/PX)*PX;
 

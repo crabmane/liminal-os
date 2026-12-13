@@ -1,4 +1,4 @@
-import { SPRITES, PX, snap, stamp } from './sprites.mjs';
+import { SPRITES, CREW_SPRITES, PX, snap, stamp } from './sprites.mjs';
 export const ROOMS = {
   atrium: { label: 'Atrium', code: '01', at: [5, 8], tag: [4, 10], color: '#ffd69f' },
   shop: { label: 'Storefront', code: '02', at: [3, 4], tag: [1, 4], color: '#fd9cdc' },
@@ -343,7 +343,53 @@ function buildScene(root){
   ordered.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const row of ordered)props.append(row[2]);
   root.replaceChildren(roof,floor,nightLights(),props,dustMotes(),vignette(),signs);
-  return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[]};
+  return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[],crew:[],crewKey:null};
+}
+// Each role keeps a post near the room where its work happens. Agents never block walking.
+const POSTS={
+  Coordinator:[[6,9],[7,8],[4,9],[5,10],[7,9]],
+  Builder:[[3,3],[4,3],[2,4],[4,4],[3,5]],
+  Reviewer:[[8,3],[9,4],[8,2],[10,4],[9,5]],
+  Researcher:[[4,0],[7,2],[4,2],[7,3],[6,3]],
+};
+const roomTiles=new Set(Object.values(ROOMS).map((r)=>key(...r.at)));
+export function crewSpots(crew){
+  const used=new Set(), spots=[];
+  const ring=[...Array(N*N).keys()].map((i)=>[i%N,Math.floor(i/N)]).filter((p)=>Math.abs(p[0]-5.5)+Math.abs(p[1]-8)<4);
+  for(const member of crew){
+    const spot=[...(POSTS[member.role]??[]),...ring].find((p)=>accessible(...p)&&!roomTiles.has(key(...p))&&!used.has(key(...p)));
+    if(!spot)break;
+    used.add(key(...spot));spots.push([member,spot]);
+  }
+  return spots;
+}
+const BADGES={active:'#9ff0b8',blocked:'#ff8f8f',review:'#ffd69f',queued:'#b9b2d6'};
+function badge(g,x,y,status){
+  const ink=BADGES[status];
+  if(!ink)return;
+  square(g,x-6,y-12,12,12,'#211937');
+  if(status==='blocked'){square(g,x-1,y-10,2,5,ink);square(g,x-1,y-4,2,2,ink);}
+  else if(status==='review'){square(g,x-3,y-10,6,2,ink);square(g,x+1,y-8,2,2,ink);square(g,x-1,y-6,2,2,ink);square(g,x-1,y-3,2,2,ink);}
+  else if(status==='queued'){square(g,x-3,y-9,6,2,ink);square(g,x-1,y-7,2,2,ink);square(g,x-3,y-5,6,2,ink);}
+  else {square(g,x-3,y-8,6,6,ink);square(g,x-1,y-6,2,2,'#e9fff1');}
+}
+function updateCrew(scene,crew=[]){
+  const signature=JSON.stringify(crew.map((c)=>[c.id,c.role,c.status,c.label]));
+  if(signature===scene.crewKey)return false;
+  scene.crewKey=signature;
+  for(const row of scene.crew)row[2].remove();
+  scene.crew=crewSpots(crew).map(([member,[x,y]],i)=>{
+    const sprite=CREW_SPRITES[member.role]??'coordinator';
+    const group=svg('g',{class:'prop crew','data-crew':member.id,'data-role':member.role,'data-status':member.status,'aria-hidden':'true'});
+    const [a,b]=iso(x+.5,y+.5);
+    square(group,a-7,b+1,14,4,'#1b1730');
+    const body=pixels(group,sprite,a-14,b-32,{flip:i%2===1});
+    body.classList?.add('c'+(i%3));
+    badge(group,a,b-34,member.status);
+    group.append(svg('title',{},member.label+' · '+member.role+(member.status==='idle'?'':' · '+member.status)));
+    return [x+y,x,group];
+  });
+  return true;
 }
 const furnishingSprites={sofa:'sofa',plant:'fern',terminal:'cabinet',lamp:'lamp'};
 function updateHousing(scene, layout) {
@@ -361,15 +407,19 @@ function updateHousing(scene, layout) {
     else{square(group,a-4,b-2,8,2,'#f1bac9');square(group,a-1,b-5,2,8,'#f1bac9');}
     return [x+y,x,group];
   });
-  scene.ordered=[...scene.base,...scene.placed].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  reorder(scene);
+}
+function reorder(scene){
+  scene.ordered=[...scene.base,...scene.placed,...scene.crew].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const [, ,g] of scene.ordered)scene.props.append(g);
   scene.key=null;
 }
-export function drawMap(root, location, room, markers, onTile, layout) {
+export function drawMap(root, location, room, markers, onTile, layout, crew) {
   let scene=scenes.get(root);
   if(!scene){scene=buildScene(root);scenes.set(root,scene);}
   scene.onTile=onTile;
   updateHousing(scene,layout);
+  if(updateCrew(scene,crew))reorder(scene);
   const positionKey=location.join(':');
   if(scene.key!==positionKey){
     if(scene.previous){

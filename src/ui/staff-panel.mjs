@@ -1,3 +1,4 @@
+import { SPRITES, CREW_SPRITES } from './sprites.mjs';
 const roles=['Coordinator','Builder','Reviewer','Researcher'];
 const providers=[['claude','Claude Code'],['codex','Codex']];
 const stageNames={queued:'Queued',active:'Active',blocked:'Blocked',review:'Review',done:'Done',handoff:'Hand off'};
@@ -52,7 +53,7 @@ export async function staffPanel({call,act,say,projectId,node,button,row,text,bo
   const name=input('e.g. Stockroom reviewer',44);
   const role=select(roles.map(r=>[r,r]));
   out.append(box(node('h3','Staff profiles'),
-    profiles.length?text(profiles.map(p=>p.label+' · '+p.role).join('\n')):text('No profiles recorded yet.',true),
+    profiles.length?crewList(node,profiles):text('No profiles recorded yet.',true),
     row(field('Profile name',name),field('Role',role)),
     button('Create staff profile',()=>action('staffCreate',()=>({label:name.value,role:role.value})),true)));
 
@@ -107,4 +108,22 @@ export async function staffPanel({call,act,say,projectId,node,button,row,text,bo
     out.append(section);
   }
   return out;
+}
+
+// A small pixel portrait per profile, the same figure that stands at its post in the mall.
+// Drawn on a canvas so the panel never builds markup from data.
+function avatar(document,role){
+  const sprite=SPRITES[CREW_SPRITES[role]??'coordinator'], icon=document.createElement('canvas');
+  icon.width=28;icon.height=34;icon.setAttribute('aria-hidden','true');icon.setAttribute('class','crew-avatar');
+  const ctx=icon.getContext?.('2d');
+  if(ctx)sprite.rows.forEach((row,y)=>[...row].forEach((glyph,x)=>{
+    const fill=sprite.colors[glyph];
+    if(fill){ctx.fillStyle=fill;ctx.fillRect(x*2,y*2,2,2);}
+  }));
+  return icon;
+}
+function crewList(node,profiles){
+  const list=node('ul',null,{class:'crew-list'});
+  for(const p of profiles){const item=node('li');item.append(avatar(list.ownerDocument,p.role),node('span',p.label+' · '+p.role));list.append(item);}
+  return list;
 }
