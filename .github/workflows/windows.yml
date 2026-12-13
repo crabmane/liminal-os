@@ -30,6 +30,8 @@ jobs:
       - run: npm run rehearse
       - name: Install the pinned Electron runtime
         run: node node_modules/electron/install.js
+      - name: M1 acceptance through the real app window
+        run: npm run accept:ui
       - run: npm run package:win
       - name: Verify package and attempt native window reopen
         shell: pwsh
