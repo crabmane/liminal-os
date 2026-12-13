@@ -386,9 +386,13 @@ public static class LiminalNativeDialog
         List<IntPtr> before = TopLevel();
         IntPtr prompt = IntPtr.Zero;
         string pressedWith = null;
+        bool busyAfterPress = false;
         string[] ways = { "WM_COMMAND", "BM_CLICK", "Enter key" };
         for (int i = 0; i < ways.Length && pressedWith == null && IsWindowEnabled(dialog) && !Gone(dialog); i++)
         {
+            // A second press is for a dialog that ignored the first. One still busy with it (it does not
+            // answer) or that no longer shows the entered name is not pressed again.
+            if (i > 0 && TextOf(nameBox) != path) { busyAfterPress = true; break; }
             IntPtr ignored;
             if (i == 0) Post(dialog, WM_COMMAND, new IntPtr(IDOK), save);
             else if (i == 1) Send(save, BM_CLICK, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 1000, out ignored);
@@ -400,6 +404,7 @@ public static class LiminalNativeDialog
             if (WaitFor(delegate { prompt = FindNewDialog(before); return prompt != IntPtr.Zero || Gone(dialog); }, 5000)) pressedWith = ways[i];
         }
         Put("pressedWith", Quote(pressedWith));
+        if (pressedWith == null && busyAfterPress) return "Save was pressed and the dialog has not been the same since, so it was not pressed again.";
         if (pressedWith == null) return IsWindowEnabled(dialog) ? "Pressing Save did nothing." : "After Save the dialog is waiting on a window this helper cannot find.";
 
         if (prompt == IntPtr.Zero) Put("prompt", "null");

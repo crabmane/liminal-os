@@ -36,6 +36,7 @@ const { _electron } = require('playwright-core');
 const { execFile } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
+const { stopTree } = require('./stop-tree.js');
 
 const APP = path.resolve(__dirname, '..');
 const EXE = path.join(APP, 'node_modules/electron/dist', 'electron.exe');
@@ -101,20 +102,26 @@ function runHelper(args) {
         const raw = line || `stdout: ${String(stdout).trim() || 'nothing'}; stderr: ${String(stderr).trim() || 'nothing'}`;
         // answered: the helper ran to its end and said what it saw. A helper that stopped says nothing
         // about whether a dialog is open.
-        done({ report: report || { found: false, error: 'The helper gave no report.' }, exit, raw, answered: Boolean(report) && exit !== 2 });
+        // No report says nothing about a dialog either way, so the stand-in has no found.
+        done({ report: report || { error: 'The helper gave no report.' }, exit, raw, answered: Boolean(report) && exit !== 2 });
       });
   });
 }
 
 let app, proc, pid;
-// True from a press of Export patch until the helper has seen the dialog it brought up go away.
+// True from a press of Export patch until the helper has seen the dialog it brought up go away, or
+// has found none while the app waits for no dialog. A dialog that comes up after the helper stopped
+// looking keeps it true, so it is cancelled before the next step.
 let open = false;
+// How many calls to the Save As dialog the app is still waiting on. A dead app waits on none.
+const waiting = () => app.evaluate(() => globalThis.liminalSaveWaiting).catch(() => 0);
 async function helper(action, extra = []) {
   const run = await runHelper(['-ProcessId', String(pid), '-Title', TITLE, '-Action', action, ...extra]);
   const { dump, windows, ...seen } = run.report;
   if (DUMP || run.report.error) info(`helper ${action} (exit ${run.exit}) ${run.raw}`);
   else info(`helper ${action}`, seen);
-  if ((run.answered && run.report.found === false) || run.report.closed === true) open = false;
+  if (run.report.closed === true) open = false;
+  else if (run.answered && run.report.found === false) open = (await waiting()) > 0;
   return run.report;
 }
 // The first thing the app says within ms, or '' when it says nothing.
@@ -138,9 +145,13 @@ async function pressExport(p) {
 // A dialog that a step could not finish with is cancelled before the next step. One that will not
 // go ends the run.
 async function clearDialog() {
-  if (!open) return;
+  if (!open) return null;
   const report = await helper('cancel', ['-TimeoutSeconds', '5']);
-  if (open) throw new Error('A Save As dialog was left open and would not cancel: ' + report.error);
+  if (!open) return report;
+  // The app still waits on a dialog the helper cannot find. The step's own checks say so, and the
+  // next export stops the run.
+  if (report.found === false) return report;
+  throw new Error('A Save As dialog was left open and would not cancel: ' + report.error);
 }
 // Every answer the Save As dialog has given since the app started, oldest first.
 const answers = () => app.evaluate(() => globalThis.liminalSaveAnswers.slice());
@@ -148,13 +159,16 @@ const answers = () => app.evaluate(() => globalThis.liminalSaveAnswers.slice());
 // open is cancelled, so the app has always had its answer when this returns: what the helper saw,
 // what the dialog answered, and what the app then said.
 async function exportThrough(p, action, extra = []) {
+  if (open) throw new Error('The app still waits on a Save As dialog that the helper could not find, so no further export was made.');
   const mine = (await answers()).length;
   await pressExport(p);
   open = true;
   const report = await helper(action, extra);
-  await clearDialog();
+  const cleared = await clearDialog();
+  const late = report.found === false && cleared !== null && cleared.found === true;
+  if (late) info('The Save As dialog came up only after the helper had stopped looking for it, and was cancelled.');
   const said = await firstNotice(p, 10000);
-  return { report, said, answer: (await answers())[mine] || null };
+  return { report, said, late, answer: (await answers())[mine] || null };
 }
 // The file the dialog told the app to write, or null when it was cancelled or gave no answer.
 const handed = (step) => (step.answer && !step.answer.canceled && step.answer.filePath) || null;
@@ -181,7 +195,7 @@ async function dialogSteps(p, receipt) {
   const shown = await exportThrough(p, 'inspect', DUMP ? ['-Dump'] : []);
   check('Export patch opens the real Save As dialog', shown.report.found === true, shown.report.found ? undefined : { helper: shown.report.error, appSaid: shown.said });
   if (!shown.report.found) {
-    if (shown.said === 'Export cancelled.') info('The app was told at once that the dialog was cancelled, which is what Electron reports when Windows does not show it.');
+    if (shown.said === 'Export cancelled.' && !shown.late) info('The app was told at once that the dialog was cancelled, which is what Electron reports when Windows does not show it.');
     return;
   }
   check('The dialog belongs to the app window', shown.report.ownerOk === true, { owner: shown.report.ownerClass });
@@ -284,10 +298,14 @@ async function main() {
   await app.evaluate(({ dialog }) => {
     const ask = dialog.showSaveDialog;
     globalThis.liminalSaveAnswers = [];
+    globalThis.liminalSaveWaiting = 0;
     dialog.showSaveDialog = async (...args) => {
-      const answer = await ask.apply(dialog, args);
-      globalThis.liminalSaveAnswers.push({ canceled: answer.canceled === true, filePath: answer.filePath || '' });
-      return answer;
+      globalThis.liminalSaveWaiting++;
+      try {
+        const answer = await ask.apply(dialog, args);
+        globalThis.liminalSaveAnswers.push({ canceled: answer.canceled === true, filePath: answer.filePath || '' });
+        return answer;
+      } finally { globalThis.liminalSaveWaiting--; }
     };
   });
   const p = await app.firstWindow();
@@ -315,8 +333,12 @@ async function main() {
 async function finish() {
   if (open) await helper('cancel', ['-TimeoutSeconds', '3']);
   await Promise.race([Promise.resolve(app?.close()).catch(() => {}), new Promise((done) => setTimeout(done, 10000))]);
-  // Only the Electron this run started, and only when it did not close by itself.
-  if (proc && proc.exitCode === null) { console.log('WARN the app did not close by itself and was stopped.'); proc.kill(); }
+  // Only the Electron this run started, and only when it did not close by itself. Playwright starts it
+  // through a shell on Windows, so the whole tree under that shell is stopped, not the shell alone.
+  if (proc && proc.exitCode === null) {
+    const stop = stopTree(pid);
+    console.log(stop.stopped ? 'WARN the app did not close by itself and was stopped.' : 'WARN the app did not close by itself, and stopping it failed: ' + stop.said);
+  }
   sink.close();
   cleanup();
   if (failures.length) console.log(`${failures.length} check(s) failed.`);
