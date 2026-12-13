@@ -18,8 +18,10 @@ function mcpEvidence({profile,receipt,approved}={}){
       settled=true;clearTimeout(timer);
       child.stdin.end();
       child.kill();
-      if(value)resolve(value);
-      else reject(Error('The bundled MCP server did not return verified receipt evidence.'));
+      const done=()=>value?resolve(value):reject(Error('The bundled MCP server did not return verified receipt evidence.'));
+      // Settle only once the child has exited, so it no longer holds the profile open (Windows locks it).
+      if(child.pid===undefined||child.exitCode!==null||child.signalCode!==null)done();
+      else child.once('close',done);
     }
     function send(r){child.stdin.write(JSON.stringify({jsonrpc:'2.0',...r})+'\n');}
     child.on('error',()=>finish(null));
