@@ -1,5 +1,10 @@
 # Build status
 
+## v0.23.1 · M1 window acceptance
+- `npm run accept:ui` (`scripts/accept-ui.js`) drives the real Electron window with Playwright and fails on any miss: keyboard walking and a blocked tile, WASD then E into a room, clicking a floor tile to walk, the sample check, Export patch (Save As answered by a main-process stub: writes, refuses an existing name, cancel writes nothing), receipt reopen after a full relaunch on the same profile, a step-to-frame time under 50 ms, total Electron working set under 1500 MB, and no renderer errors.
+- Windows CI runs it on every push and PR to main, before packaging. Linux: `xvfb-run -a npm run accept:ui`.
+- Linux result (Node 24.24.0, Electron 45.6.1, Xvfb): all 12 checks pass; median step-to-frame 33 ms (two frames at 60 Hz), 502 MB across 4 processes.
+- Still needs a person on Windows: the real OS Save As dialog, and how walking feels by hand.
 
 ## v0.23.0 · The 2D edition becomes LIMINAL OS
 
