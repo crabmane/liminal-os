@@ -18,10 +18,25 @@ test('the native dialog helper is plain ASCII', () => {
 
 test('accept:native says why it skips where there is no Windows dialog, and does not fail',
   { skip: process.platform === 'win32' ? 'on Windows the script runs the real dialog instead' : false }, () => {
-    const run = spawnSync(process.execPath, [path.join(scripts, 'accept-native.js')], { encoding: 'utf8' });
-    assert.equal(run.status, 0);
-    assert.match(run.stdout, /^SKIP the real Save As dialog is a Windows dialog/);
+    // With and without a packaged build to run against: there is no Windows dialog here either way.
+    for (const args of [[], ['--package', path.join(scripts, 'no-such-package')]]) {
+      const run = spawnSync(process.execPath, [path.join(scripts, 'accept-native.js'), ...args], { encoding: 'utf8' });
+      assert.equal(run.status, 0, args.join(' '));
+      assert.match(run.stdout, /^SKIP the real Save As dialog is a Windows dialog/, args.join(' '));
+    }
   });
+
+// The run can be pointed at a packaged build with --package and the build's folder. A mistyped
+// argument must not end in a run of the development build that reads like a run of the package,
+// so anything else is refused before the run starts anything, on every system.
+test('accept:native refuses every argument but --package with a folder', () => {
+  for (const args of [['--pakage', 'release'], ['--package'], ['--package', ''], ['release'], ['--package', 'release', 'more']]) {
+    const run = spawnSync(process.execPath, [path.join(scripts, 'accept-native.js'), ...args], { encoding: 'utf8' });
+    assert.equal(run.status, 1, JSON.stringify(args));
+    assert.match(run.stderr, /^Usage: node scripts\/accept-native\.js \[--package /, JSON.stringify(args));
+    assert.equal(run.stdout, '', JSON.stringify(args));
+  }
+});
 
 // A save can end on another file than the one the run entered: Windows may ignore the name, or the
 // helper may stop after pressing Save. The run takes such an export away and names it, and that

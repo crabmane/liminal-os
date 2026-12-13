@@ -9,12 +9,19 @@
 // answers on its way to the app, so that every check looks at the file the app was told to write.
 //
 //   npm run accept:native       Windows, in a signed-in desktop session or on a hosted runner
+//   npm run accept:native -- --package <folder>
+//                               the same run against the packaged build that npm run package:win made in that folder
 //   LIMINAL_NATIVE_DUMP=1       also prints the dialog's window tree and the helper's raw reports
 //   LIMINAL_NATIVE_PROBE=1      first enters a name in each way the helper knows and goes on with the first one Windows honours
 //   LIMINAL_NATIVE_STRICT=1     a step that Windows kept from being exercised fails the run
 //
 // On any other system it prints one SKIP line and exits 0. On Windows a dialog that does not open,
 // or that hands the app another file than the one entered, is a failure, never a skip.
+//
+// Without --package the run starts the development Electron with this checkout as its app. With it
+// the run starts the electron.exe of a packaged build from the package's own folder, as the
+// package's launcher does. That electron.exe finds its app by itself, in the copy of the sources
+// under resources\app, so the run first makes sure that this copy is what it is driving.
 //
 // The saves keep the name the dialog proposes and choose a scratch folder for it, as a person
 // would. PASS and FAIL are kept for what the app owns and for what the run rests on: the name and
@@ -27,6 +34,14 @@
 // Like accept-ui, the run keeps to scratch folders that it removes at the end. It does leave
 // traces in Windows itself: Windows remembers the folder a program last saved to, and may list the
 // exported file among its recent files. After this run both name a scratch folder that is gone.
+
+// Anything but --package and its folder is refused, on every system: a mistyped argument must not
+// end in a run of the development build that reads like a run of the package.
+const given = process.argv.slice(2);
+if (given.length && !(given.length === 2 && given[0] === '--package' && given[1])) {
+  console.error('Usage: node scripts/accept-native.js [--package <folder of a packaged build>]');
+  process.exit(1);
+}
 if (process.platform !== 'win32') {
   console.log(`SKIP the real Save As dialog is a Windows dialog and this is ${process.platform}; npm run accept:ui covers Export patch with a stand-in.`);
   process.exit(0);
@@ -39,7 +54,18 @@ const { createEgressSink } = require('./egress-sink.js');
 const { stopTree } = require('./stop-tree.js');
 
 const APP = path.resolve(__dirname, '..');
-const EXE = path.join(APP, 'node_modules/electron/dist', 'electron.exe');
+const EXE_NAME = 'electron.exe';
+// npm runs scripts from the repository root and keeps the folder the command was typed in as
+// INIT_CWD, so a relative folder is read from there, as the person who typed it meant it.
+const PACKAGE = given.length ? path.resolve(process.env.INIT_CWD || process.cwd(), given[1]) : null;
+// What the run starts, with which arguments and from where, and the app folder it should then find running.
+const TARGET = PACKAGE
+  ? { exe: path.join(PACKAGE, EXE_NAME), args: [], cwd: PACKAGE, app: path.join(PACKAGE, 'resources', 'app') }
+  : { exe: path.join(APP, 'node_modules/electron/dist', EXE_NAME), args: [APP], cwd: APP, app: APP };
+if (PACKAGE && !(fs.existsSync(TARGET.exe) && fs.existsSync(path.join(TARGET.app, 'package.json')))) {
+  console.error(`FAIL ${PACKAGE} is not a packaged build: it has no ${EXE_NAME} with an app under resources. Run npm run package:win and pass the folder it names.`);
+  process.exit(1);
+}
 const HELPER = path.join(__dirname, 'native-dialog.ps1');
 const POWERSHELL = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const TITLE = 'Export patch to a new file';
@@ -63,9 +89,9 @@ const check = (name, ok, detail) => {
 const info = (text, detail) => console.log(`INFO ${text}${detail === undefined ? '' : ' ' + JSON.stringify(detail)}`);
 const { server: sink, egress } = createEgressSink();
 const launch = () => _electron.launch({
-  executablePath: EXE,
-  args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port, APP],
-  cwd: APP,
+  executablePath: TARGET.exe,
+  args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port, ...TARGET.args],
+  cwd: TARGET.cwd,
   env: { ...process.env, LIMINAL_2D_PROFILE: prof },
 });
 const click = async (p, name) => { await p.getByRole('button', { name, exact: true }).first().click({ timeout: 10000 }); await p.waitForTimeout(400); };
@@ -308,6 +334,12 @@ async function main() {
       } finally { globalThis.liminalSaveWaiting--; }
     };
   });
+  // Which app started. The development run names its app itself. A packaged build is not told, so
+  // a run that ended up on other sources than the package's own copy must not count as a run of it.
+  const started = await app.evaluate(({ app: electronApp }) => ({ at: electronApp.getAppPath(), version: electronApp.getVersion() }));
+  const where = { version: started.version, app: path.relative(TARGET.cwd, started.at) || '.' };
+  if (PACKAGE) check('The app under test is the copy inside the packaged build', same(started.at, TARGET.app), where);
+  else info('The app under test is this checkout on the development Electron', where);
   const p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
