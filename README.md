@@ -1,7 +1,7 @@
 # LIMINAL OS: The Dreamworld
 ## Closing Shift (2D)
 
-A standalone, offline isometric mall for Windows-first testing. It is not an update to the 3D LIMINAL OS and uses its own local profile. No account, AI subscription, or cloud service is needed.
+LIMINAL OS is now this offline, 2D isometric mall for Windows-first testing. The earlier 3D app (v0.22.0) is archived, unchanged, in [`legacy/liminal-3d`](legacy/liminal-3d/). This app keeps its own local profile, separate from the 3D app's data. No account, AI subscription, or cloud service is needed.
 
 ![Actual renderer map export: the Central Atrium, Storefront, Arcade QA and Customer Service](preview/Mall-Map.svg)
 

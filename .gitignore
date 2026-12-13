@@ -1,6 +1,8 @@
-node_modules/
-smoke.png
-dist/
+*.log
 .governor/
 .handoff/
-*.log
+dist/
+node_modules/
+profile/
+release/
+smoke.png

@@ -1,24 +1,23 @@
-# Installed at .github/workflows/dreamworld-windows.yml on the Dreamworld branch.
-name: Dreamworld Windows acceptance
+name: Windows acceptance
 on:
   push:
-    branches: [dreamworld/closing-shift-2d]
-    paths:
-      - 'editions/closing-shift-2d/**'
-      - '.github/workflows/dreamworld-windows.yml'
+    branches: [main]
+    paths-ignore:
+      - 'legacy/**'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - 'legacy/**'
 permissions:
   contents: read
 concurrency:
-  group: dreamworld-windows-${{ github.ref }}
+  group: windows-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   windows-x64:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     runs-on: windows-2025
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: editions/closing-shift-2d
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
