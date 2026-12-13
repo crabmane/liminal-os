@@ -50,6 +50,19 @@ jobs:
           node scripts/package-win.js --verify $package
           if ($LASTEXITCODE -ne 0) { throw 'Portable file verification failed.' }
           & (Join-Path $package smoke-windows.ps1) -CheckWindowOnly -TimeoutSeconds 60
+      # The Save As run further up starts the development Electron with this checkout as its app. This
+      # one starts the packaged build: the electron.exe in the package folder, which loads the copy of
+      # the sources that the package carries. The self-check in the step after it counts and hashes the
+      # package's files once more, so it also shows that these runs left the package as it was made.
+      - name: Real Windows Save As dialog in the packaged build
+        shell: pwsh
+        env:
+          LIMINAL_NATIVE_STRICT: '1'
+        run: |
+          $package = (Get-ChildItem release -Directory | Select-Object -First 1).FullName
+          if (!$package) { throw 'The portable package was not created.' }
+          node scripts/accept-native.js --package $package
+          if ($LASTEXITCODE -ne 0) { throw 'The Save As run against the packaged build failed.' }
       # The read-me tells people to run the self-check with Windows PowerShell and -File, from inside
       # the package folder and without naming the folder. The step above never takes that route. This
       # one runs the read-me's own command under a process execution policy of Restricted, because the
