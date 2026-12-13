@@ -5,12 +5,13 @@
 // one bulk nook change and its undo through the main-process allowlist.
 // M2: a nightly Night Shift series queued and cancelled through the main-process allowlist.
 // Linux: xvfb-run -a npm run accept:ui   Windows: npm run accept:ui
-// It never opens the real OS Save As dialog; a person still checks that on Windows.
+// It never opens the real OS Save As dialog; npm run accept:native does that on Windows.
 // The run keeps to three scratch folders that it removes at the end: the app profile, the
 // exported patch, and Electron's own data folder (cache, settings, single-instance lock), so it
 // can run beside an installed copy of the app without sharing anything with it.
 const { _electron } = require('playwright-core');
-const fs = require('fs'), path = require('path'), os = require('os'), net = require('net');
+const fs = require('fs'), path = require('path'), os = require('os');
+const { createEgressSink } = require('./egress-sink.js');
 
 const APP = path.resolve(__dirname, '..');
 const EXE = path.join(APP, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
@@ -25,20 +26,11 @@ const check = (name, ok, detail) => {
   if (!ok) failures.push(name);
 };
 // Every http and https request Chromium makes, from the page or from the browser itself, is sent
-// to this loopback listener, which writes down where it was going and refuses it. The app is
+// to this loopback listener (scripts/egress-sink.js), which writes down where it was going and
+// refuses it, and also writes down a connection that opens and asks for nothing. The app is
 // offline by design, so the list has to stay empty. It does not see the main process's own
 // Node sockets (the optional local model adapter, which the core tests hold to loopback).
-const egress = [];
-const sink = net.createServer((socket) => {
-  socket.on('error', () => {});
-  socket.once('data', (first) => {
-    const [verb, target] = first.toString('latin1').split('\r\n')[0].split(' ');
-    let host = target || '';
-    if (verb !== 'CONNECT') { try { host = new URL(target).host; } catch { /* keep the raw target */ } }
-    egress.push(host);
-    socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
-  });
-});
+const { server: sink, egress } = createEgressSink();
 const launch = () => _electron.launch({
   executablePath: EXE,
   args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port,

@@ -11,7 +11,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: windows-${{ github.ref }}
+  # A newer push to a pull request replaces that pull request's older run. The group goes by the
+  # pull request's number and not by its branch name, which two pull requests from different forks
+  # can share. A push to main has no such number and gets a group of its own from the run's id, so
+  # every commit on main keeps its full run.
+  group: windows-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 jobs:
   windows-x64:
@@ -32,6 +36,11 @@ jobs:
         run: node node_modules/electron/install.js
       - name: M1 acceptance through the real app window
         run: npm run accept:ui
+      # The window run above answers Save As with a stand-in; this one works the real Windows dialog.
+      - name: Real Windows Save As dialog for Export patch
+        run: npm run accept:native
+        env:
+          LIMINAL_NATIVE_STRICT: '1'
       - run: npm run package:win
       - name: Verify package and attempt native window reopen
         shell: pwsh
