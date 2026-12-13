@@ -1,23 +1,28 @@
 // Acceptance of Export patch through the real Windows Save As dialog.
 //
 // scripts/accept-ui.js answers Save As with a stand-in in the main process. That shows what the
-// app does with an answer, but not that Windows asks the question. This run leaves the dialog
-// alone: it starts the real app, reaches a receipt with a patch, presses Export patch, and has
+// app does with an answer, but not that Windows asks the question. This run keeps the real dialog:
+// it starts the real app, reaches a receipt with a patch, presses Export patch, and has
 // scripts/native-dialog.ps1 read and work the dialog that Windows puts up. The helper talks only
 // to windows of the app this run started, with window messages; it sends no keys or clicks to the
-// desktop and takes no focus.
+// desktop and takes no focus. Inside the app the run only listens: it notes what the dialog
+// answers on its way to the app, so that every check looks at the file the app was told to write.
 //
 //   npm run accept:native       Windows, in a signed-in desktop session or on a hosted runner
 //   LIMINAL_NATIVE_DUMP=1       also prints the dialog's window tree and the helper's raw reports
+//   LIMINAL_NATIVE_PROBE=1      first enters a name in every way the helper knows and says which ones Windows honours
+//   LIMINAL_NATIVE_STRICT=1     a step that Windows kept from being exercised fails the run
 //
-// On any other system it prints one SKIP line and exits 0. On Windows a dialog that does not open
-// is a failure, never a skip.
+// On any other system it prints one SKIP line and exits 0. On Windows a dialog that does not open,
+// or that hands the app another file than the one entered, is a failure, never a skip.
 //
-// PASS and FAIL are kept for what the app owns: the name and file type it proposes, what it
-// writes, what it refuses and what it says. What Windows did on the way (which press it answered
-// to, whether it asked before replacing) is INFO. The last step is a control: it switches the
-// app's own no-overwrite guard off in the running app and repeats the export to an existing name,
-// to show that the refusal check depends on that guard.
+// The saves keep the name the dialog proposes and choose a scratch folder for it, as a person
+// would. PASS and FAIL are kept for what the app owns and for what the run rests on: the name and
+// file type the app proposes, the file it is handed, what it writes, what it refuses and what it
+// says. What Windows did on the way (which press it answered to, whether it asked before
+// replacing) is INFO. The last step is a control: it switches the app's own no-overwrite guard
+// off, for the scratch folder only, and repeats the export to an existing name, to show that the
+// refusal check depends on that guard.
 //
 // Like accept-ui, the run keeps to scratch folders that it removes at the end. It does leave one
 // trace: Windows remembers the folder a program last saved to, and after this run that is a
@@ -38,13 +43,18 @@ const HELPER = path.join(__dirname, 'native-dialog.ps1');
 const POWERSHELL = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const TITLE = 'Export patch to a new file';
 const DUMP = process.env.LIMINAL_NATIVE_DUMP === '1';
+const PROBE = process.env.LIMINAL_NATIVE_PROBE === '1';
+const STRICT = process.env.LIMINAL_NATIVE_STRICT === '1';
+// The ways the helper can put a name in the file name box. A run uses the first, unless a probe
+// finds that this Windows honours another.
+const WAYS = ['settext', 'notify', 'keys', 'combo'];
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-native-'));
 // This folder's name is typed into the dialog, so take its long form: the temp folder often
 // arrives in the short 8.3 form.
 const out = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-native-out-')));
 const chromium = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-native-chromium-'));
 const scratch = { profile: prof, export: out, 'Electron data': chromium };
-const failures = [], unexercised = [];
+const failures = [], unexercised = [], strays = [];
 const check = (name, ok, detail) => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail === undefined ? '' : ' ' + JSON.stringify(detail)}`);
   if (!ok) failures.push(name);
@@ -67,6 +77,14 @@ function cleanup() {
     catch (e) { console.log(`WARN the ${name} scratch folder was left behind (${e.code || e.message}): ${dir}`); }
   }
 }
+
+// Two spellings of one file: Windows may answer with another letter case or the short form of a folder.
+const whole = (file) => {
+  try { return path.join(fs.realpathSync.native(path.dirname(file)), path.basename(file)); } catch { return path.resolve(file); }
+};
+const same = (a, b) => Boolean(a) && Boolean(b) && whole(a).toLowerCase() === whole(b).toLowerCase();
+const inScratch = (file) => { const rel = path.relative(out, whole(file)); return Boolean(rel) && !rel.startsWith('..') && !path.isAbsolute(rel); };
+const listing = () => fs.readdirSync(out).sort();
 
 // The helper runs in the Windows PowerShell that every PC has. A PowerShell 7 parent leaves its
 // own module path in the environment, and Windows PowerShell then loads the wrong modules, so the
@@ -117,14 +135,6 @@ async function pressExport(p) {
     await p.waitForTimeout(600);
   }
 }
-// Presses Export patch, lets the helper work the dialog that comes up, and returns what the helper
-// saw with what the app said once the dialog was gone.
-async function exportThrough(p, action, extra = []) {
-  await pressExport(p);
-  open = true;
-  const report = await helper(action, extra);
-  return { report, said: open ? await notice(p) : await firstNotice(p, 10000) };
-}
 // A dialog that a step could not finish with is cancelled before the next step. One that will not
 // go ends the run.
 async function clearDialog() {
@@ -132,12 +142,147 @@ async function clearDialog() {
   const report = await helper('cancel', ['-TimeoutSeconds', '5']);
   if (open) throw new Error('A Save As dialog was left open and would not cancel: ' + report.error);
 }
+// Every answer the Save As dialog has given since the app started, oldest first.
+const answers = () => app.evaluate(() => globalThis.liminalSaveAnswers.slice());
+// Presses Export patch and lets the helper work the dialog that comes up. A dialog the helper left
+// open is cancelled, so the app has always had its answer when this returns: what the helper saw,
+// what the dialog answered, and what the app then said.
+async function exportThrough(p, action, extra = []) {
+  const mine = (await answers()).length;
+  await pressExport(p);
+  open = true;
+  const report = await helper(action, extra);
+  await clearDialog();
+  const said = await firstNotice(p, 10000);
+  return { report, said, answer: (await answers())[mine] || null };
+}
+// The file the dialog told the app to write, or null when it was cancelled or gave no answer.
+const handed = (step) => (step.answer && !step.answer.canceled && step.answer.filePath) || null;
+// A file the app wrote where this run did not mean it to go is taken away again, and one outside
+// the scratch folder is named at the end. The only file ever removed is one that the dialog named
+// for the export just made, that the app said it wrote, and that holds exactly the receipt's
+// patch. The app's guard was on, so that file did not exist before.
+function discard(step, patch) {
+  const file = handed(step);
+  if (!file || step.said !== 'Patch exported.') return;
+  let removed = false;
+  try { if (fs.readFileSync(file, 'utf8') === patch) { fs.rmSync(file); removed = true; } } catch { removed = false; }
+  if (!inScratch(file)) strays.push({ file, removed });
+}
+
+async function dialogSteps(p, receipt) {
+  const proposed = 'closing-shift-' + receipt.id + '.patch';
+  const bare = proposed.slice(0, -'.patch'.length);
+  const KEPT = 'This file was here before the export and has to stay as it is.\n';
+  const entry = (form, file) => (form === 'folder' ? ['-Folder', out] : ['-Path', file]);
+
+  // 1. What the dialog shows. It is read, and then cancelled.
+  const shown = await exportThrough(p, 'inspect', DUMP ? ['-Dump'] : []);
+  check('Export patch opens the real Save As dialog', shown.report.found === true, shown.report.found ? undefined : { helper: shown.report.error, appSaid: shown.said });
+  if (!shown.report.found) {
+    if (shown.said === 'Export cancelled.') info('The app was told at once that the dialog was cancelled, which is what Electron reports when Windows does not show it.');
+    return;
+  }
+  check('The dialog belongs to the app window', shown.report.ownerOk === true, { owner: shown.report.ownerClass });
+  check('It proposes the receipt name ' + proposed, shown.report.defaultName === proposed || shown.report.defaultName === bare, { shown: shown.report.defaultName });
+  if (shown.report.defaultName === bare) info('Windows shows the name without its ending, as it does while it hides the endings of file names. The save below shows the whole name.');
+  check('It offers the Git patch file type', String(shown.report.fileType).includes('Git patch'), { fileType: shown.report.fileType });
+
+  // 2. Optional. Every way of entering a name, for the proposed name in a chosen folder and for a
+  // whole path, to learn which ones this Windows honours. Each export is taken away again.
+  let plan = { form: 'folder', way: WAYS[0] };
+  if (PROBE) {
+    const honoured = [];
+    for (const form of ['folder', 'path']) {
+      for (const way of WAYS) {
+        const aim = form === 'folder' ? path.join(out, proposed) : path.join(out, `probe-${way}.patch`);
+        fs.rmSync(aim, { force: true });
+        const tried = await exportThrough(p, 'save', [...entry(form, aim), '-Typing', way, '-OnPrompt', 'no']);
+        const right = same(handed(tried), aim) && tried.said === 'Patch exported.';
+        info(`probe ${form} ${way}`, { entered: tried.report.typedPath, handed: handed(tried), right, appSaid: tried.said, folder: listing(), helper: tried.report.error || undefined });
+        discard(tried, receipt.patch);
+        if (right) honoured.push({ form, way });
+      }
+    }
+    info('probe: Windows handed the app the file that was entered for', honoured.map((one) => one.form + ' ' + one.way));
+    if (honoured.length) plan = honoured[0];
+  }
+
+  // 3. Save under the proposed name in a chosen folder.
+  const wanted = plan.form === 'folder' ? path.join(out, proposed) : path.join(out, 'native-export.patch');
+  const enter = [...entry(plan.form, wanted), '-Typing', plan.way];
+  const read = () => (fs.existsSync(wanted) ? fs.readFileSync(wanted, 'utf8') : null);
+  fs.rmSync(wanted, { force: true });
+  const first = await exportThrough(p, 'save', enter);
+  const went = same(handed(first), wanted);
+  check(`Save in a chosen folder hands the app ${path.basename(wanted)} in that folder`, went,
+    { entered: first.report.typedPath, handed: handed(first), appSaid: first.said, folder: listing(), helper: first.report.error || undefined });
+  // From here on every step is about that one file. Without it the steps would look at a file the app never wrote.
+  if (!went) { discard(first, receipt.patch); return; }
+  const wrote = read();
+  check('The app writes the patch shown on the receipt to that file and says so', wrote === receipt.patch && first.said === 'Patch exported.',
+    { fileIsThePatch: wrote === receipt.patch, fileLength: wrote === null ? null : wrote.length, patchLength: receipt.patch.length, said: first.said });
+
+  // 4. The same name again. Windows asks before it replaces a file and the helper answers yes, so
+  // the name reaches the app, whose own guard must still refuse it.
+  fs.writeFileSync(wanted, KEPT);
+  const again = await exportThrough(p, 'save', [...enter, '-OnPrompt', 'yes']);
+  const reached = same(handed(again), wanted);
+  if (!again.report.found || again.report.error) check('The dialog takes an existing name', false, { helper: again.report.error, appSaid: again.said });
+  else if (reached) check('An existing name is refused and the file stays as it was, even after Yes to replace', again.said === 'Choose a new name. Nothing was overwritten.' && read() === KEPT,
+    { said: again.said, fileUnchanged: read() === KEPT });
+  else if (handed(again)) {
+    check('Save under an existing name hands the app that name', false, { entered: again.report.typedPath, handed: handed(again), appSaid: again.said });
+    discard(again, receipt.patch);
+  } else {
+    unexercised.push('the refusal of an existing name');
+    info('Windows did not hand the existing name to the app, so the app\'s own refusal was not exercised', { prompt: again.report.prompt ? again.report.prompt.title : null, appSaid: again.said });
+    check('The existing file stays as it was', read() === KEPT);
+  }
+
+  // 5. Cancel.
+  const held = { file: read(), folder: listing().join(', ') };
+  const cancelled = await exportThrough(p, 'cancel');
+  const untouched = read() === held.file && listing().join(', ') === held.folder;
+  check('Cancel in the dialog writes nothing and says so', cancelled.report.closed === true && cancelled.said === 'Export cancelled.' && untouched,
+    { dialogClosed: cancelled.report.closed === true, said: cancelled.said, folderUntouched: untouched });
+
+  // 6. Control. With the app's own guard switched off, the export to the existing name has to go
+  // through. If it did not, the refusal in step 4 would not be the guard's doing and would prove
+  // nothing about it. The guard is only switched off for files in the scratch folder.
+  if (!reached) return;
+  fs.writeFileSync(wanted, KEPT);
+  await app.evaluate((_electron, folder) => {
+    const fs = process.getBuiltinModule('fs'), path = process.getBuiltinModule('path');
+    globalThis.liminalGuardedWrite = fs.writeFileSync;
+    fs.writeFileSync = (file, data, options) => {
+      const rel = path.relative(folder, String(file));
+      const scratch = Boolean(rel) && !rel.startsWith('..') && !path.isAbsolute(rel);
+      return globalThis.liminalGuardedWrite(file, data, scratch && options && options.flag === 'wx' ? { ...options, flag: 'w' } : options);
+    };
+  }, out);
+  let unguarded;
+  try { unguarded = await exportThrough(p, 'save', [...enter, '-OnPrompt', 'yes']); }
+  finally { await app.evaluate(() => { process.getBuiltinModule('fs').writeFileSync = globalThis.liminalGuardedWrite; delete globalThis.liminalGuardedWrite; }); }
+  check('Control: with the app\'s guard switched off, the same export replaces the file', same(handed(unguarded), wanted) && unguarded.said === 'Patch exported.' && read() === receipt.patch,
+    { handed: handed(unguarded), said: unguarded.said, fileReplaced: read() === receipt.patch });
+}
 
 async function main() {
   await new Promise((ready) => sink.listen(0, '127.0.0.1', ready));
   app = await launch();
   proc = app.process();
   pid = proc.pid;
+  // Listen to what the Save As dialog answers on its way to the app. The dialog stays the real one.
+  await app.evaluate(({ dialog }) => {
+    const ask = dialog.showSaveDialog;
+    globalThis.liminalSaveAnswers = [];
+    dialog.showSaveDialog = async (...args) => {
+      const answer = await ask.apply(dialog, args);
+      globalThis.liminalSaveAnswers.push({ canceled: answer.canceled === true, filePath: answer.filePath || '' });
+      return answer;
+    };
+  });
   const p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
@@ -151,66 +296,11 @@ async function main() {
   await click(p, 'Approve and run local check'); await p.waitForTimeout(1500);
   const receipt = await p.evaluate(() => ({ id: document.getElementById('receipt-select')?.value, patch: document.getElementById('patch')?.textContent }));
   if (!receipt.id || !receipt.patch) throw new Error('The sample check did not end on a receipt with a patch.');
-  const proposed = 'closing-shift-' + receipt.id + '.patch';
-  const target = path.join(out, 'native-export.patch');
-  const KEPT = 'This file was here before the export and has to stay as it is.\n';
-  const read = () => (fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null);
 
-  // 1. A new name.
-  const first = await exportThrough(p, 'save', ['-Path', target, ...(DUMP ? ['-Dump'] : [])]);
-  check('Export patch opens the real Save As dialog', first.report.found === true, first.report.found ? undefined : { helper: first.report.error, appSaid: first.said });
-  if (!first.report.found) {
-    if (first.said === 'Export cancelled.') info('The app was told at once that the dialog was cancelled, which is what Electron reports when Windows does not show it.');
-    return;
-  }
-  check('The dialog belongs to the app window', first.report.ownerOk === true, { owner: first.report.ownerClass });
-  check('It proposes the receipt name ' + proposed, first.report.defaultName === proposed, { proposed: first.report.defaultName });
-  check('It offers the Git patch file type', String(first.report.fileType).includes('Git patch'), { fileType: first.report.fileType });
-  check('Save under a new name writes the patch shown on the receipt and says so', first.report.closed === true && read() === receipt.patch && first.said === 'Patch exported.',
-    { dialogClosed: first.report.closed === true, fileIsThePatch: read() === receipt.patch, said: first.said });
-  await clearDialog();
+  await dialogSteps(p, receipt);
 
-  // 2. The same name again. Windows asks before it replaces a file and the helper answers yes, so
-  // the name reaches the app, whose own guard must still refuse it.
-  fs.writeFileSync(target, KEPT);
-  const again = await exportThrough(p, 'save', ['-Path', target, '-OnPrompt', 'yes']);
-  const handed = !again.report.error && again.report.closed === true && again.said !== 'Export cancelled.';
-  if (!again.report.found || again.report.error) check('The dialog takes an existing name', false, { helper: again.report.error, appSaid: again.said });
-  else if (handed) check('An existing name is refused and the file stays as it was, even after Yes to replace', again.said === 'Choose a new name. Nothing was overwritten.' && read() === KEPT,
-    { said: again.said, fileUnchanged: read() === KEPT });
-  else {
-    unexercised.push('the refusal of an existing name');
-    info('Windows did not hand the existing name to the app, so the app\'s own refusal was not exercised', { dialogClosed: again.report.closed === true, appSaid: again.said });
-    check('The existing file stays as it was', read() === KEPT);
-  }
-  await clearDialog();
-
-  // 3. Cancel.
-  const held = { file: read(), folder: fs.readdirSync(out).join(', ') };
-  const cancelled = await exportThrough(p, 'cancel');
-  const untouched = read() === held.file && fs.readdirSync(out).join(', ') === held.folder;
-  check('Cancel in the dialog writes nothing and says so', cancelled.report.closed === true && cancelled.said === 'Export cancelled.' && untouched,
-    { dialogClosed: cancelled.report.closed === true, said: cancelled.said, folderUntouched: untouched });
-  await clearDialog();
-
-  // 4. Control. With the app's own guard switched off, the export to the existing name has to go
-  // through. If it did not, the refusal in step 2 would not be the guard's doing and would prove
-  // nothing about it.
-  if (handed) {
-    fs.writeFileSync(target, KEPT);
-    await app.evaluate(() => {
-      const fs = process.getBuiltinModule('fs');
-      globalThis.liminalGuardedWrite = fs.writeFileSync;
-      fs.writeFileSync = (file, data, options) => globalThis.liminalGuardedWrite(file, data, options && options.flag === 'wx' ? { ...options, flag: 'w' } : options);
-    });
-    let unguarded;
-    try { unguarded = await exportThrough(p, 'save', ['-Path', target, '-OnPrompt', 'yes']); }
-    finally { await app.evaluate(() => { process.getBuiltinModule('fs').writeFileSync = globalThis.liminalGuardedWrite; delete globalThis.liminalGuardedWrite; }); }
-    check('Control: with the app\'s guard switched off, the same export replaces the file', unguarded.said === 'Patch exported.' && read() === receipt.patch,
-      { said: unguarded.said, fileReplaced: read() === receipt.patch });
-    await clearDialog();
-  }
-
+  if (STRICT && unexercised.length) check('Every step was exercised', false, unexercised);
+  check('No export is left outside the scratch folders', strays.every((stray) => stray.removed), strays.length ? strays : undefined);
   check('No renderer errors', errors.length === 0, errors);
   check('Chromium tried no outbound request', egress.length === 0, egress);
 }

@@ -1,12 +1,15 @@
 # Works one Windows file dialog of one app, for scripts/accept-native.js.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File native-dialog.ps1 -ProcessId 1234 `
-#     -Title "Export patch to a new file" -Action save -Path C:\scratch\name.patch -OnPrompt yes
+#     -Title "Export patch to a new file" -Action save -Folder C:\scratch -OnPrompt yes
 #
-# -Action inspect reads the dialog and leaves it open, save sets the file name box to -Path and presses
-# Save, cancel presses Cancel. -OnPrompt says how to answer a prompt that Save brings up (yes, no, or
-# none to leave it alone). It prints one line, "NATIVE-DIALOG " and a JSON object of what it saw and
-# did, and exits 0 when it did what was asked.
+# -Action inspect reads the dialog and leaves it open, save puts a name in the file name box and
+# presses Save, cancel presses Cancel. The name is -Path as given, or with -Folder the name the box
+# already shows, in that folder: what a person does who picks another folder and keeps the name.
+# -Typing picks one of four ways to put the name in the box. -OnPrompt says how to answer a prompt
+# that Save brings up (yes, no, or none to leave it alone). It prints one line, "NATIVE-DIALOG " and a
+# JSON object of what it saw and did, and exits 0 when it did what was asked. It cannot see which
+# file the dialog then hands to the app; the caller has to check that.
 #
 # It only looks at windows that belong to -ProcessId or to a process that one started, and it talks
 # to them with window messages. It never sends keystrokes or mouse moves to the desktop and never
@@ -19,6 +22,8 @@ param(
   [Parameter(Mandatory = $true)][string]$Title,
   [ValidateSet('inspect', 'save', 'cancel')][string]$Action = 'inspect',
   [string]$Path = '',
+  [string]$Folder = '',
+  [ValidateSet('settext', 'notify', 'keys', 'combo')][string]$Typing = 'settext',
   [ValidateSet('none', 'yes', 'no')][string]$OnPrompt = 'none',
   [ValidateRange(1, 120)][int]$TimeoutSeconds = 30,
   [switch]$Dump
@@ -57,10 +62,13 @@ public static class LiminalNativeDialog
     private static extern bool Post(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
 
     private const uint WM_SETTEXT = 0x000C, WM_GETTEXT = 0x000D, WM_GETTEXTLENGTH = 0x000E, WM_CLOSE = 0x0010;
-    private const uint WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_COMMAND = 0x0111, BM_CLICK = 0x00F5, TDM_CLICK_BUTTON = 0x0466;
+    private const uint WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_CHAR = 0x0102, WM_COMMAND = 0x0111, BM_CLICK = 0x00F5, TDM_CLICK_BUTTON = 0x0466;
+    private const uint EM_SETSEL = 0x00B1, EM_SETMODIFY = 0x00B9;
     private const uint SMTO_ABORTIFHUNG = 0x0002, GW_OWNER = 4, GA_PARENT = 1;
-    // Control ids: the file name box of the Windows file dialog, then the usual dialog buttons.
-    private const int FILE_NAME_BOX = 1001, IDOK = 1, IDCANCEL = 2, IDYES = 6, IDNO = 7;
+    // Control ids: the file name box of the Windows file dialog and its address bar, then the usual dialog buttons.
+    private const int FILE_NAME_BOX = 1001, ADDRESS_BAR = 1001, IDOK = 1, IDCANCEL = 2, IDYES = 6, IDNO = 7;
+    // What an edit box tells the list it sits in, and what that list tells the dialog, when a person types.
+    private const int EN_CHANGE = 0x0300, EN_UPDATE = 0x0400, CBN_EDITCHANGE = 5, CBN_EDITUPDATE = 6;
 
     public static bool Ok;
     private static List<uint> family;
@@ -212,6 +220,37 @@ public static class LiminalNativeDialog
         return IntPtr.Zero;
     }
 
+    // The address bar names the folder the dialog is in.
+    private static IntPtr FindAddress()
+    {
+        foreach (IntPtr hwnd in Inside(dialog))
+            if (ClassOf(hwnd) == "ToolbarWindow32" && GetDlgCtrlID(hwnd) == ADDRESS_BAR) return hwnd;
+        return IntPtr.Zero;
+    }
+
+    private static IntPtr Pack(int low, int high) { return new IntPtr((long)(((uint)high << 16) | ((uint)low & 0xFFFFu))); }
+    // Four ways to put a name in the file name box. settext replaces the text. notify does that and then
+    // says what the box says by itself when a person types. keys sends the characters one by one, to the
+    // box and nowhere else. combo replaces the text through the list that the box sits in.
+    private static void Enter(IntPtr nameBox, string text, string typing)
+    {
+        IntPtr ignored, combo = GetAncestor(nameBox, GA_PARENT);
+        if (typing == "keys")
+        {
+            Send(nameBox, EM_SETSEL, IntPtr.Zero, new IntPtr(-1), SMTO_ABORTIFHUNG, 2000, out ignored);
+            foreach (char c in text) Send(nameBox, WM_CHAR, new IntPtr((int)c), new IntPtr(1), SMTO_ABORTIFHUNG, 2000, out ignored);
+            return;
+        }
+        SendWrite(typing == "combo" ? combo : nameBox, WM_SETTEXT, IntPtr.Zero, text, SMTO_ABORTIFHUNG, 2000, out ignored);
+        if (typing != "notify") return;
+        IntPtr above = GetAncestor(combo, GA_PARENT);
+        Send(nameBox, EM_SETMODIFY, new IntPtr(1), IntPtr.Zero, SMTO_ABORTIFHUNG, 2000, out ignored);
+        Send(combo, WM_COMMAND, Pack(GetDlgCtrlID(nameBox), EN_UPDATE), nameBox, SMTO_ABORTIFHUNG, 2000, out ignored);
+        Send(combo, WM_COMMAND, Pack(GetDlgCtrlID(nameBox), EN_CHANGE), nameBox, SMTO_ABORTIFHUNG, 2000, out ignored);
+        Send(above, WM_COMMAND, Pack(GetDlgCtrlID(combo), CBN_EDITUPDATE), combo, SMTO_ABORTIFHUNG, 2000, out ignored);
+        Send(above, WM_COMMAND, Pack(GetDlgCtrlID(combo), CBN_EDITCHANGE), combo, SMTO_ABORTIFHUNG, 2000, out ignored);
+    }
+
     // Presses one button of a prompt, gentlest way first, and names the way the prompt went away on.
     private static string Answer(IntPtr prompt, int id)
     {
@@ -225,7 +264,7 @@ public static class LiminalNativeDialog
         return WaitFor(delegate { return Gone(prompt); }, 2500) ? "BM_CLICK" : null;
     }
 
-    public static string Run(int[] processIds, string title, string action, string path, string onPrompt, int timeoutSeconds, bool dump)
+    public static string Run(int[] processIds, string title, string action, string path, string folder, string typing, string onPrompt, int timeoutSeconds, bool dump)
     {
         Ok = false;
         fields = new List<string>();
@@ -234,7 +273,7 @@ public static class LiminalNativeDialog
         described = false;
         foreach (int id in processIds) family.Add((uint)id);
         string error;
-        try { error = Work(title, action, path, onPrompt, timeoutSeconds, dump); }
+        try { error = Work(title, action, path, folder, typing, onPrompt, timeoutSeconds, dump); }
         catch (Exception e) { error = e.GetType().Name + ": " + e.Message; }
         if (error != null && dialog != IntPtr.Zero && !described && IsWindow(dialog)) Put("dump", Listed(Describe(dialog)));
         if (error != null) Put("windows", Listed(DescribeTopLevel()));
@@ -244,7 +283,7 @@ public static class LiminalNativeDialog
     }
 
     // Returns null when the action was carried out, or one sentence saying what stopped it.
-    private static string Work(string title, string action, string path, string onPrompt, int timeoutSeconds, bool dump)
+    private static string Work(string title, string action, string path, string folder, string typing, string onPrompt, int timeoutSeconds, bool dump)
     {
         bool opened = WaitFor(delegate { dialog = FindDialog(title); return dialog != IntPtr.Zero; }, timeoutSeconds * 1000);
         Put("found", Flag(opened));
@@ -267,7 +306,11 @@ public static class LiminalNativeDialog
             return settled;
         }, 8000);
         IntPtr typeList = FindTypeList(nameBox), save = FindButton(dialog, IDOK), cancel = FindButton(dialog, IDCANCEL);
+        // The address bar is filled in once the dialog has gone to its folder. It is waited for, not required.
+        IntPtr address = IntPtr.Zero;
+        WaitFor(delegate { address = FindAddress(); return address != IntPtr.Zero && !String.IsNullOrEmpty(TextOf(address)); }, 3000);
         Put("defaultName", Quote(proposed));
+        Put("address", Quote(address == IntPtr.Zero ? null : TextOf(address)));
         Put("nameBoxId", nameBox == IntPtr.Zero ? "null" : GetDlgCtrlID(nameBox).ToString());
         Put("fileType", Quote(typeList == IntPtr.Zero ? null : TextOf(typeList)));
         Put("saveButton", Quote(save == IntPtr.Zero ? null : TextOf(save)));
@@ -297,16 +340,30 @@ public static class LiminalNativeDialog
         if (nameBox == IntPtr.Zero) return "The dialog has no file name box that this helper knows.";
         if (action == "inspect") return null;
         if (save == IntPtr.Zero) return "The dialog has no Save button that this helper knows.";
+        if (folder.Length > 0)
+        {
+            if (String.IsNullOrEmpty(proposed)) return "The file name box is empty, so there is no name to keep.";
+            path = folder.TrimEnd('\\') + "\\" + proposed;
+        }
+        Put("typedPath", Quote(path));
+        Put("typing", Quote(typing));
+        // Typed keys can gain an ending that the box completes by itself, so they only have to start the text.
+        string shown = null;
         bool typed = false;
         for (int attempt = 0; attempt < 3 && !typed; attempt++)
         {
-            IntPtr ignored;
-            SendWrite(nameBox, WM_SETTEXT, IntPtr.Zero, path, SMTO_ABORTIFHUNG, 2000, out ignored);
+            Enter(nameBox, path, typing);
             Thread.Sleep(300);
-            typed = TextOf(nameBox) == path;
+            shown = TextOf(nameBox);
+            typed = shown == path || (typing == "keys" && shown != null && shown.StartsWith(path, StringComparison.OrdinalIgnoreCase));
         }
         Put("typed", Flag(typed));
-        if (!typed) return "The file name box did not keep the path it was given.";
+        if (!typed) { Put("shown", Quote(shown)); return "The file name box did not keep the path it was given."; }
+        // A dialog that is still settling can put its own name back, so the box is read once more before Save.
+        Thread.Sleep(300);
+        shown = TextOf(nameBox);
+        Put("shown", Quote(shown));
+        if (shown == null || !shown.StartsWith(path, StringComparison.OrdinalIgnoreCase)) return "The file name box lost the path before Save was pressed.";
 
         // Three ways to press Save, gentlest first. Each is tried only while the dialog is still waiting
         // for it, and the one that worked is written down.
@@ -351,7 +408,7 @@ public static class LiminalNativeDialog
 '@
 
 try {
-  if ($Action -eq 'save' -and -not $Path) { throw '-Action save needs -Path.' }
+  if ($Action -eq 'save' -and [bool]$Path -eq [bool]$Folder) { throw '-Action save needs -Path or -Folder, and only one of them.' }
   # The app's own processes: the one named, and whatever it started. A process id can be handed out
   # again after its owner exits, so a child only counts when it is not older than its parent.
   $all = @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, CreationDate)
@@ -368,7 +425,7 @@ try {
   }
   [int[]]$ids = @($family | ForEach-Object { [int]$_.ProcessId })
   Add-Type -TypeDefinition $source -Language CSharp -IgnoreWarnings
-  $result = [LiminalNativeDialog]::Run($ids, $Title, $Action, $Path, $OnPrompt, $TimeoutSeconds, [bool]$Dump)
+  $result = [LiminalNativeDialog]::Run($ids, $Title, $Action, $Path, $Folder, $Typing, $OnPrompt, $TimeoutSeconds, [bool]$Dump)
   [Console]::Out.WriteLine('NATIVE-DIALOG ' + $result)
   if ([LiminalNativeDialog]::Ok) { exit 0 } else { exit 1 }
 } catch {
