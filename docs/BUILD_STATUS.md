@@ -1,5 +1,27 @@
 # Build status
 
+## v0.25.0 · Open world
+
+The atrium and the generated wings are now one floor on one map. This is M4's seamless whole-mall streaming; the separate wing canvas is gone.
+
+- **One floor:** walk out through the Passage Gate, or any of the three other doorways on the east and south sides, and keep going. Wings tile the plane around those two sides; the dome side to the north-west stays empty. Every wing keeps its four aligned gates and its open centre cross, so there is always a way through. Nobody is teleported: stepping onto a wing only switches the console to the Passage Gate panel.
+- **Streaming:** only the wings near the view are in the page. They are built ahead of the walker and dropped behind it, so the page stays about the same size however far the walk goes. Outside the atrium the view follows the walker with a dead zone; inside it the classic framing holds.
+- **Walking:** WASD and arrow keys, the four console buttons and click-to-walk share one rule for the whole floor. A click searches a bounded area around both ends, so it can never scan the station.
+- **Nooks:** each wing's gold-ringed nook is read from storage once per visit and saved through the same two allowlisted calls as before. A furnished nook shows on the map. The hub has none.
+- **Core:** unchanged. Same IPC names, same tables, same 256 nook limit and seed rule.
+- **Acceptance:** `npm run accept:ui` has 17 checks. The five new ones walk 44 tiles east through the wings in the real window: same canvas, wings stream in and out, median frame time, click-to-walk on a deck tile, and Return to the Atrium.
+- **Verified on Linux** (Node 24.24.0, Electron 45.6.1, Xvfb): 96 automated tests, `node src/core/rehearse.js`, and all 17 window checks. One run measured a 17 ms median frame on the wing walk, a peak of 28 wings and about 4,500 map nodes in the page, and 633 MB across 4 processes. Not verified: a real Windows GPU and hand feel. Bulk nook editing is not built.
+
+## v0.24.0 · Station town
+
+The shell is rebuilt as a crew console in the spirit of agent-town and pixel-station harnesses, with LIMINAL OS's own names and art. Every feature is unchanged and this is a renderer change, apart from one small core fix carried over from the world polish work: the bundled MCP evidence call now settles only after its child process has exited, so Windows no longer holds the profile open.
+
+- **Layout:** Crew dock on the left (roster with avatars, standings, building gear), the station map in the middle, the Comms operator console on the right with a station log, and a status bar along the bottom.
+- **Honest telemetry:** the run lamp lights only while an approved check, model run, guide choice, worktree or worker check is in flight. A crew lamp lights only for a Staff Tower session recorded as active. Levels and standings count completed Staff Tower sessions. Nothing is simulated.
+- **Building gear:** each building lists what it really does; scenery says "scenery only".
+- **Art:** the mall sits under a night-station dome (starfield, ringed planet, deck plating tinted by district). Same 12 by 12 grid, room markers, sprites and hit targets.
+- **Verified on Linux:** 89 automated tests, `node src/core/rehearse.js`, and `npm run accept:ui` (12 of 12) against the real Electron window under xvfb. Windows CI passed for this version too ([run 49065386677](https://github.com/crabmane/liminal-os/actions/runs/49065386677)): the same 89 tests and 12 window checks. Not verified: native Save As and hand feel.
+
 ## v0.23.1 · M1 window acceptance
 - `npm run accept:ui` (`scripts/accept-ui.js`) drives the real Electron window with Playwright and fails on any miss: keyboard walking and a blocked tile, WASD then E into a room, clicking a floor tile to walk, the sample check, Export patch (Save As answered by a main-process stub: writes, refuses an existing name, cancel writes nothing), receipt reopen after a full relaunch on the same profile, a step-to-frame time under 50 ms, total Electron working set under 1500 MB, and no renderer errors.
 - Windows CI runs it on every push and PR to main, before packaging. Linux: `xvfb-run -a npm run accept:ui`.

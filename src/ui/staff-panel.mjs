@@ -112,7 +112,7 @@ export async function staffPanel({call,act,say,projectId,node,button,row,text,bo
 
 // A small pixel portrait per profile, the same figure that stands at its post in the mall.
 // Drawn on a canvas so the panel never builds markup from data.
-function avatar(document,role){
+export function avatar(document,role){
   const sprite=SPRITES[CREW_SPRITES[role]??'coordinator'], icon=document.createElement('canvas');
   icon.width=28;icon.height=34;icon.setAttribute('aria-hidden','true');icon.setAttribute('class','crew-avatar');
   const ctx=icon.getContext?.('2d');

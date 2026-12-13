@@ -1,6 +1,7 @@
-// M1 acceptance through the real Electron window: keyboard and mouse walking, the sample
+// Acceptance through the real Electron window. M1: keyboard and mouse walking, the sample
 // check, Export patch (Save As answered by a stub in the main process), receipt reopen
-// after a full relaunch, and rough step-latency and memory numbers.
+// after a full relaunch, and rough step-latency and memory numbers. M4: a walk out through
+// the Passage Gate into the open world, with wing streaming, frame time and page size.
 // Linux: xvfb-run -a npm run accept:ui   Windows: npm run accept:ui
 // It never opens the real OS Save As dialog; a person still checks that on Windows.
 const { _electron } = require('playwright-core');
@@ -93,6 +94,71 @@ async function waitMoved(p, from, ms = 2000) {
     if (ms !== null) { walked = tile; break; }
   }
   check('Clicking a floor tile walks there', walked !== null, { tile: walked, tried: candidates.length });
+
+  // Open world (M4): out through the Passage Gate and east along the gate row, which is open
+  // in every wing. Wings are built ahead of the walker and dropped behind it, so the page
+  // has to stay about the same size however far the walk goes.
+  const world = () => p.evaluate(() => ({
+    place: document.getElementById('floor-context').textContent,
+    camera: document.querySelector('[data-layer="station"]').getAttribute('transform'),
+    atrium: document.querySelectorAll('#mall-map [data-tile]').length,
+    hub: !!document.querySelector('#mall-map [data-world-tile="12:8"]'),
+    wings: document.querySelectorAll('#mall-map .wing-sign').length,
+    nodes: document.querySelectorAll('#mall-map *').length,
+    at: [...document.querySelectorAll('#panel p')].map((e) => e.textContent).find((t) => / · tile \d+, \d+/.test(t)) || '',
+  }));
+  await click(p, '09 Passage Gate');
+  const home = await world();
+  for (let i = 0; i < 4; i++) { await p.keyboard.press('d'); await p.waitForTimeout(90); }
+  await p.waitForTimeout(400);
+  const hub = await world();
+  check('Passage Gate opens onto the same floor', hub.place === 'PIXEL EDITION / PASSAGE HUB' && home.atrium === 144 && hub.atrium === 144 && !home.camera && !!hub.camera && hub.hub,
+    { place: hub.place, camera: hub.camera });
+  await p.evaluate(() => {
+    const frames = [];
+    const tick = (t) => { frames.push(t); if (window.__frames === frames) requestAnimationFrame(tick); };
+    window.__frames = frames;
+    requestAnimationFrame(tick);
+  });
+  let peak = hub;
+  for (let i = 0; i < 40; i++) {
+    await p.keyboard.press('d');
+    await p.waitForTimeout(60);
+    if (i % 8 === 7) { const now = await world(); if (now.nodes > peak.nodes) peak = now; }
+  }
+  const gaps = await p.evaluate(() => {
+    const f = window.__frames;
+    delete window.__frames;
+    return f.slice(1).map((t, i) => t - f[i]).sort((a, b) => a - b);
+  });
+  await p.waitForTimeout(400);
+  const far = await world();
+  if (far.nodes > peak.nodes) peak = far;
+  check('Wings stream in and out on a 40 tile walk', /^PIXEL EDITION \/ [A-Z ]+ 6,0$/.test(far.place) && !far.hub && far.atrium === 144 && peak.wings <= 40 && peak.nodes <= 7000,
+    { place: far.place, wings: far.wings, peakWings: peak.wings, peakNodes: peak.nodes });
+  const frameMs = Math.round(gaps[Math.floor(gaps.length / 2)]), slowMs = Math.round(gaps[Math.floor(gaps.length * 0.95)]);
+  check('Median frame under 50 ms while the wings stream', gaps.length > 30 && frameMs < 50, { medianMs: frameMs, p95Ms: slowMs, frames: gaps.length });
+  await shot(p, 'accept-2b-open-world');
+  const spots = await p.evaluate(() => {
+    const w = document.getElementById('walker').getBoundingClientRect();
+    const wx = w.x + w.width / 2, wy = w.y + w.height;
+    return [...document.querySelectorAll('.wing-tile.walkable')].map((t) => {
+      const r = t.getBoundingClientRect();
+      return { tile: t.dataset.worldTile, d: Math.hypot(r.x + r.width / 2 - wx, r.y + r.height / 2 - wy) };
+    }).filter((c) => c.d > 40 && c.d < 200).sort((a, b) => a.d - b.d).slice(0, 8).map((c) => c.tile);
+  });
+  let deck = null;
+  for (const tile of spots) {
+    try { await p.locator(`[data-world-tile="${tile}"]`).click({ timeout: 1500 }); } catch { continue; }
+    await p.waitForTimeout(900);
+    if ((await world()).at !== far.at) { deck = tile; break; }
+  }
+  check('Clicking a deck tile walks there', deck !== null, { tile: deck, tried: spots.length });
+  await click(p, 'Return to the Atrium');
+  await p.waitForTimeout(600);
+  const back = await world();
+  check('Return to the Atrium restores the home view', back.place === 'PIXEL EDITION / ATRIUM' && !back.camera && back.hub && back.atrium === 144 && back.wings <= home.wings + 4,
+    { wings: back.wings, homeWings: home.wings, nodes: back.nodes });
 
   // The sample check, then Export patch with Save As stubbed in the main process.
   await click(p, '02 Storefront'); await p.waitForTimeout(2500);

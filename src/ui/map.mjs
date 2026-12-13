@@ -1,4 +1,6 @@
 import { SPRITES, CREW_SPRITES, PX, snap, stamp } from './sprites.mjs';
+import { SIZE, NOOK, GOLD } from './expedition.mjs';
+import { iso, openWorld, cameraFor, wingsInView, tileOf } from './world.mjs';
 export const ROOMS = {
   atrium: { label: 'Atrium', code: '01', at: [5, 8], tag: [4, 10], color: '#ffd69f' },
   shop: { label: 'Storefront', code: '02', at: [3, 4], tag: [1, 4], color: '#fd9cdc' },
@@ -15,15 +17,15 @@ const objects = [
   [1,1,35,'#53756d','wall'],[1,2,35,'#53756d','wall'],[1,3,35,'#53756d','wall'],
   [2,1,35,'#53756d','wall'],[3,1,35,'#53756d','wall'],[4,1,35,'#53756d','wall'],
   [2,2,18,'#7ca595','shelf'],[2,3,20,'#8bb6a8','monitor'],[4,2,17,'#7ca595','shelf'],
-  [7,1,35,'#775069','wall'],[8,1,35,'#775069','wall'],[9,1,35,'#775069','wall'],[10,1,35,'#775069','wall'],
-  [9,2,26,'#b87599','monitor'],[10,2,26,'#815d90','monitor'],[10,3,26,'#b87599','monitor'],
+  [7,1,35,'#445067','wall'],[8,1,35,'#445067','wall'],[9,1,35,'#445067','wall'],[10,1,35,'#445067','wall'],
+  [9,2,26,'#5771ac','monitor'],[10,2,26,'#4f697d','monitor'],[10,3,26,'#5771ac','monitor'],
   [9,7,24,'#987650','monitor'],[10,7,24,'#967755','shelf'],[10,8,22,'#967755','shelf'],
   [1,8,18,'#62806a','plant'],[1,9,15,'#638778','plant'],[2,10,15,'#638778','plant'],[10,10,17,'#638778','plant'],
   [5,6,10,'#639e99','pool'],[6,6,10,'#639e99','pool'],[5,7,10,'#639e99','pool'],[6,7,10,'#639e99','pool'],
-  [4,6,20,'#aa719a','blossom'],[7,7,20,'#aa719a','blossom'],[11,5,58,'#769cc5','lift'],[3,8,14,'#796d9c','escalator'],[3,9,14,'#796d9c','escalator'],
+  [4,6,20,'#5a719a','blossom'],[7,7,20,'#5a719a','blossom'],[11,5,58,'#769cc5','lift'],[3,8,14,'#796d9c','escalator'],[3,9,14,'#796d9c','escalator'],
   [2,6,10,'#9b805f','shelf'],[3,6,10,'#9b805f','shelf'],[8,10,12,'#9b805f','shelf'],
   [0,6,13,'#6a9888','plant'],[0,7,15,'#527577','plant'],
-  [5,0,23,'#70556f','archive'],[6,0,25,'#886b6a','archive'],[6,1,22,'#745668','archive'],
+  [5,0,23,'#495461','archive'],[6,0,25,'#5b5d76','archive'],[6,1,22,'#495264','archive'],
   [11,2,42,'#738eb3','gate'],[11,6,20,'#606585','monitor'],
 ];
 const key = (x, y) => x + ':' + y;
@@ -45,14 +47,15 @@ export function walkPath(from, to) {
   }
   return [];
 }
-const iso = (x,y,z=0) => [360+28*(x-y), 74+14*(x+y)-z];
+// The atrium and the generated wings around it share one walking surface.
+export const stationWorld=(seed,worldId)=>openWorld({seed,worldId,atrium:accessible});
 // Mix two #rrggbb colours so block sides take their hue from the top face and the dusk.
 export function mix(a,b,t){
   const n=(h)=>[1,3,5].map((i)=>parseInt(h.slice(i,i+2),16));
   const [p,q]=[n(a),n(b)];
   return '#'+p.map((v,i)=>Math.round(v+(q[i]-v)*t).toString(16).padStart(2,'0')).join('');
 }
-const DUSK='#1d1731';
+const DUSK='#0c1226';
 function stairOutline(vertices) {
   const p=vertices.map(([x,y])=>[snap(x)/PX,snap(y)/PX]);
   let d=`M${p[0][0]*PX},${p[0][1]*PX}`;
@@ -82,7 +85,7 @@ function pixels(g, name, x, y, options){
 }
 function square(g,x,y,w,h,fill){g.append(svg('rect',{x:snap(x),y:snap(y),width:snap(w),height:snap(h),fill,'shape-rendering':'crispEdges'}));}
 function shimmer(g,x,y,blue=false){
-  const ink=blue?'#c6f5ff':'#efb7e9';
+  const ink=blue?'#c6f5ff':'#84aee7';
   square(g,x,y,2,2,ink);
   square(g,x+4,y-2,4,2,ink);
   square(g,x+8,y-4,2,2,ink);
@@ -106,66 +109,69 @@ function backdrop(){
   clip.append(poly('#fff',...vault,[700,206],[20,206]));
   defs.append(clip);g.append(defs);
   const sky=svg('g',{'data-scenery':'rose-glass-vault','clip-path':'url(#dream-vault-cut)'});
-  const bands=['#26223f','#33274c','#432d58','#573965','#6e4675','#895981','#a66f8a','#b17c91'];
+  const bands=['#060a1c','#091026','#0c1530','#0f1b3b','#132247','#172a53','#1c335f','#223c6b'];
   bands.forEach((color,i)=>box(sky,14,12+i*24,692,26,color));
   const cloud=(x,y,w,c)=>sky.append(poly(c,[x,y+16],[x+10,y+16],[x+10,y+10],[x+24,y+10],
     [x+24,y+4],[x+w-24,y+4],[x+w-24,y],[x+w-10,y],[x+w-10,y+6],
     [x+w,y+6],[x+w,y+20],[x,y+20]));
-  cloud(73,44,112,'#985f82');cloud(155,62,128,'#bb7e98');cloud(439,32,126,'#af769e');cloud(538,68,98,'#cb91a5');
-  cloud(26,86,107,'#b37991');cloud(601,101,89,'#c994a7');
-  // Moon and angled frost highlights use pixel-aligned shapes.
-  sky.append(poly('#edb7c2',[568,46],[578,42],[586,42],[594,50],[596,58],[590,68],[580,70],[570,66],[564,56]));
+  // Faint nebula drifts instead of cloud.
+  cloud(73,44,112,'#1b2b5a');cloud(155,62,128,'#26346b');cloud(439,32,126,'#2a2560');cloud(538,68,98,'#1f3d6b');
+  cloud(26,86,107,'#213565');cloud(601,101,89,'#2c3a72');
+  // An amber ringed planet hangs outside the dome; the ring is pixel squares, not a stroke.
+  sky.append(poly('#e9a35f',[568,46],[578,42],[586,42],[594,50],[596,58],[590,68],[580,70],[570,66],[564,56]),
+    poly('#ffcf8a',[572,48],[580,45],[586,46],[590,52],[582,54],[574,54]));
+  for(let i=0;i<9;i++)square(sky,552+i*6,62-Math.round(i*1.4),6,2,i%2?'#7fe6f2':'#bff6ff');
   for(const x of [90,150,213,277,335,385,443,507,570,630]){
     const inner=360+(x-360)*.38;
-    sky.append(svg('path',{d:`M${x},15 Q${x},79 ${inner},182`,fill:'none',stroke:'#37283e','stroke-width':4,opacity:.78}));
-    sky.append(svg('path',{d:`M${x+3},15 Q${x+3},78 ${inner+3},182`,fill:'none',stroke:'#e3adce','stroke-width':1,opacity:.42}));
+    sky.append(svg('path',{d:`M${x},15 Q${x},79 ${inner},182`,fill:'none',stroke:'#16223c','stroke-width':4,opacity:.78}));
+    sky.append(svg('path',{d:`M${x+3},15 Q${x+3},78 ${inner+3},182`,fill:'none',stroke:'#5ff0e6','stroke-width':1,opacity:.42}));
   }
   for(const [y,raise] of [[49,20],[78,23],[104,23],[129,20],[153,17],[174,13]]){
-    sky.append(svg('path',{d:`M16,${y+raise} Q360,${y-raise} 704,${y+raise}`,fill:'none',stroke:'#523a59','stroke-width':3}));
+    sky.append(svg('path',{d:`M16,${y+raise} Q360,${y-raise} 704,${y+raise}`,fill:'none',stroke:'#1c2c4c','stroke-width':3}));
   }
   for(let i=0;i<34;i++){
     const x=34+((i*137)%656), y=24+((i*59)%144);
-    sky.append(svg('rect',{x:snap(x),y:snap(y),width:2,height:4,fill:i%3===0?'#facbd4':'#dba7bf',class:'star s'+(i%3),'shape-rendering':'crispEdges'}));
+    sky.append(svg('rect',{x:snap(x),y:snap(y),width:2,height:4,fill:i%3===0?'#ffffff':'#9fe8ff',class:'star s'+(i%3),'shape-rendering':'crispEdges'}));
   }
-  g.append(sky,svg('path',{d:stairOutline([...vault,[700,206],[20,206]]),fill:'none',stroke:'#a786a3','stroke-width':4}));
+  g.append(sky,svg('path',{d:stairOutline([...vault,[700,206],[20,206]]),fill:'none',stroke:'#6d7e96','stroke-width':4}));
   // Raised galleries are scenic and intentionally cannot receive clicks.
   const arcade=svg('g',{'data-scenery':'upper-gallery'});
   for(const origin of [30,530]){
     const left=origin<200, edge=left?234:484, x=origin;
-    arcade.append(poly('#624b65',[x,92],[x+160,92],[left?edge:x+160,123],[left?edge:x,155],[x,170]));
-    box(arcade,x,110,160,52,'#684f63');
-    box(arcade,x,141,160,21,'#825970');
-    box(arcade,x,159,160,4,'#cb948f');
+    arcade.append(poly('#404c57',[x,92],[x+160,92],[left?edge:x+160,123],[left?edge:x,155],[x,170]));
+    box(arcade,x,110,160,52,'#434c5a');
+    box(arcade,x,141,160,21,'#4c5771');
+    box(arcade,x,159,160,4,'#6c73be');
     for(let c=0;c<5;c++){
       const v=x+8+30*c;
-      box(arcade,v,116,22,27,c%2===0?'#70496a':'#544760');
-      box(arcade,v,116,22,3,'#dc9c9e');
-      box(arcade,v+3,121,14,13,c%2===0?'#b47894':'#748998',{opacity:'.62'});
-      box(arcade,v+7,123,2,13,'#edb4bf');
-      box(arcade,v,148,20,2,'#3c324a');
-      box(arcade,v+2,142,2,15,'#44364d');
-      box(arcade,v+16,142,2,15,'#44364d');
+      box(arcade,v,116,22,27,c%2===0?'#3e4c61':'#3d4b53');
+      box(arcade,v,116,22,3,'#737fd0');
+      box(arcade,v+3,121,14,13,c%2===0?'#5b70a7':'#748998',{opacity:'.62'});
+      box(arcade,v+7,123,2,13,'#8395e4');
+      box(arcade,v,148,20,2,'#2a3940');
+      box(arcade,v+2,142,2,15,'#2e3a43');
+      box(arcade,v+16,142,2,15,'#2e3a43');
     }
     foliage(arcade,x+29,150,4,8);foliage(arcade,x+132,149,2,6);
     for(const p of [x+2,x+152]){
-      box(arcade,p,94,8,72,'#98768a');
-      box(arcade,p+2,94,2,70,'#c0909d');
+      box(arcade,p,94,8,72,'#636e85');
+      box(arcade,p+2,94,2,70,'#707eb0');
     }
   }
   g.append(arcade);
   const banner=svg('g',{'data-scenery':'dreamworld-banner'});
-  banner.append(poly('#352340',[266,43],[454,43],[451,121],[428,127],[361,136],[287,128],[269,123]),
-    poly('#64446b',[270,46],[450,46],[445,116],[420,121],[361,130],[292,121],[274,116]));
-  box(banner,274,44,172,4,'#9681a2');
+  banner.append(poly('#1d2d38',[266,43],[454,43],[451,121],[428,127],[361,136],[287,128],[269,123]),
+    poly('#3a4c5d',[270,46],[450,46],[445,116],[420,121],[361,130],[292,121],[274,116]));
+  box(banner,274,44,172,4,'#698191');
   for(const [x,y,w] of [[282,105,36],[298,110,26],[412,105,29],[396,113,30],[323,120,20]]){
-    square(banner,x,y,w,2,'#ae7196');square(banner,x+8,y-2,w-12,2,'#bd81a1');
+    square(banner,x,y,w,2,'#586f9f');square(banner,x+8,y-2,w-12,2,'#6279b0');
   }
-  banner.append(svg('text',{x:348,y:69,fill:'#ffe2ca','text-anchor':'middle',class:'dream-banner-title','font-family':'monospace','font-size':14},'THE DREAMWORLD'));
+  banner.append(svg('text',{x:348,y:69,fill:'#ffe7a8','text-anchor':'middle',class:'dream-banner-title','font-family':'monospace','font-size':14},'LIMINAL STATION'));
   // Stairway and doorway are original small pixel marks, not a pasted image.
   const emblem=svg('g',{transform:'translate(70 -34)'});
-  emblem.append(poly('#efa4b9',[350,108],[350,89],[354,83],[366,83],[370,89],[370,108]),
+  emblem.append(poly('#718be9',[350,108],[350,89],[354,83],[366,83],[370,89],[370,108]),
     poly('#ffd1bf',[354,106],[354,90],[357,87],[363,87],[366,90],[366,106]));
-  for(let i=0;i<4;i++)square(emblem,350-i*4,105+i*3,20+i*8,2,i%2?'#c989ac':'#e9a9ba');
+  for(let i=0;i<4;i++)square(emblem,350-i*4,105+i*3,20+i*8,2,i%2?'#6681bc':'#7a8fe0');
   banner.append(emblem);
   g.append(banner);
   return g;
@@ -176,22 +182,22 @@ function directoryKiosk(){
   const oct=(cx,cy,w,h)=>[[cx-w,cy-4],[cx-w+16,cy-h],[cx+w-16,cy-h],[cx+w,cy-4],
     [cx+w,cy+6],[cx+w-16,cy+h],[cx-w+16,cy+h],[cx-w,cy+6]];
   const layer=(fill,dy,w,h)=>g.append(poly(fill,...oct(x,y+dy,w,h)));
-  layer('#4a334d',11,64,24);layer('#bd8394',6,62,20);layer('#9a647d',-7,61,20);
-  layer('#443849',-10,56,17);layer('#616f83',-12,51,14);layer('#59445d',-13,46,12);
+  layer('#2b3743',11,64,24);layer('#6474af',6,62,20);layer('#556286',-7,61,20);
+  layer('#30393f',-10,56,17);layer('#616f83',-12,51,14);layer('#3a4651',-13,46,12);
   g.append(poly('#f9c7a4',[x-56,y+6],[x-40,y+15],[x+40,y+15],[x+56,y+6],[x+56,y+8],[x+40,y+18],[x-40,y+18],[x-56,y+8]));
-  for(const v of [-37,-19,18,36])square(g,x+v,y+16,2,10,'#684a64');
+  for(const v of [-37,-19,18,36])square(g,x+v,y+16,2,10,'#3f4a5a');
   // Rose canopy and three dim, readable glass displays.
-  for(const dx of [-40,40]){square(g,x+dx-2,y-37,4,28,'#e5afac');square(g,x+dx,y-37,2,28,'#986687');}
+  for(const dx of [-40,40]){square(g,x+dx-2,y-37,4,28,'#7f88da');square(g,x+dx,y-37,2,28,'#576684');}
   for(const [dx,dy,w] of [[-35,-26,20],[0,-35,31],[35,-26,20]]){
-    g.append(poly('#403651',[x+dx-w/2-3,y+dy-6],[x+dx+w/2+3,y+dy-6],[x+dx+w/2+3,y+dy+13],[x+dx-w/2-3,y+dy+13]));
+    g.append(poly('#2e3f46',[x+dx-w/2-3,y+dy-6],[x+dx+w/2+3,y+dy-6],[x+dx+w/2+3,y+dy+13],[x+dx-w/2-3,y+dy+13]));
     box(g,x+dx-w/2,y+dy-4,w,15,'#385c65',{stroke:'#a1e8d9','stroke-width':1});
     square(g,x+dx-4,y+dy,8,2,'#b6ede5');
     square(g,x+dx-6,y+dy+5,12,2,'#78b7b7');
-    if(dx===0){square(g,x-1,y+dy-2,2,10,'#c68eda');square(g,x-8,y+dy+7,16,2,'#d6b8fa');}
+    if(dx===0){square(g,x-1,y+dy-2,2,10,'#65a1d0');square(g,x-8,y+dy+7,16,2,'#7ccef9');}
   }
-  layer('#62435f',-51,58,16);layer('#a36989',-55,52,14);layer('#c692a1',-58,40,10);
+  layer('#394555',-51,58,16);layer('#566890',-55,52,14);layer('#7180b7',-58,40,10);
   g.append(poly('#ffcaa5',[x-56,y-53],[x-41,y-43],[x+41,y-43],[x+56,y-53],[x+56,y-50],[x+42,y-40],[x-42,y-40],[x-56,y-50]));
-  box(g,x-14,y-79,28,22,'#573a55',{stroke:'#d18d9e','stroke-width':2});
+  box(g,x-14,y-79,28,22,'#313d4b',{stroke:'#687bc5','stroke-width':2});
   g.append(svg('text',{x,y:y-63,'text-anchor':'middle',fill:'#ffd1b4','font-family':'monospace','font-weight':700,'font-size':16,class:'kiosk-sign'},'i'));
   foliage(g,x-49,y-5,2,5);foliage(g,x+46,y-4,6,5);
   return g;
@@ -201,8 +207,8 @@ function threshold(){
   const [x,y]=iso(11.5,8.5);
   const outline=[[x-19,y-17],[x-19,y-44],[x-12,y-53],[x-5,y-57],[x+5,y-57],[x+12,y-53],
     [x+19,y-44],[x+19,y-17]];
-  g.append(poly('#46324a',...outline,[x+13,y-17],[x-13,y-17]),
-    svg('path',{d:'M'+outline.map(p=>p.join(',')).join(' L'),fill:'none',stroke:'#e8a8bb','stroke-width':3}));
+  g.append(poly('#2a3640',...outline,[x+13,y-17],[x-13,y-17]),
+    svg('path',{d:'M'+outline.map(p=>p.join(',')).join(' L'),fill:'none',stroke:'#7990df','stroke-width':3}));
   square(g,x-1,y-36,2,10,'#d1f1e7');
   square(g,x-5,y-32,10,2,'#d1f1e7');
   return g;
@@ -212,7 +218,7 @@ const LIGHTS=[
   [6.1,7.2,120,'warm'],[2.5,3.5,44,'cyan'],[9.6,2.6,70,'cyan'],[9.5,7.5,48,'cyan'],
   [11.5,5.5,54,'blue'],[11.6,8.6,52,'amber'],[5.9,1.2,50,'amber'],[4.5,6.5,36,'rose'],[7.5,7.5,36,'rose'],
 ];
-const GLOW={warm:'#ffcf9e',cyan:'#7fe6f2',blue:'#8fb8ff',amber:'#ffc070',rose:'#ff9fcf'};
+const GLOW={warm:'#ffcf9e',cyan:'#7fe6f2',blue:'#8fb8ff',amber:'#ffc070',rose:'#6592ff'};
 function nightLights(){
   const g=svg('g',{'data-scenery':'night-light','pointer-events':'none','aria-hidden':'true'});
   const defs=svg('defs');
@@ -234,15 +240,15 @@ function dustMotes(){
   const g=svg('g',{'data-scenery':'dust-motes','pointer-events':'none','aria-hidden':'true'});
   for(let i=0;i<14;i++){
     const x=250+((i*83)%230), y=150+((i*47)%170);
-    g.append(svg('rect',{x:snap(x),y:snap(y),width:2,height:2,fill:i%2?'#ffe2ca':'#f4b8dc',class:'mote m'+(i%4)}));
+    g.append(svg('rect',{x:snap(x),y:snap(y),width:2,height:2,fill:i%2?'#ffe2ca':'#82a5ef',class:'mote m'+(i%4)}));
   }
   return g;
 }
 function vignette(){
   const g=svg('g',{'data-scenery':'vignette','pointer-events':'none','aria-hidden':'true'});
   const grad=svg('radialGradient',{id:'dusk-vignette',cx:'.5',cy:'.55',r:'.68'});
-  grad.append(svg('stop',{offset:'.55','stop-color':'#120e22','stop-opacity':'0'}),
-    svg('stop',{offset:'1','stop-color':'#120e22','stop-opacity':'.55'}));
+  grad.append(svg('stop',{offset:'.55','stop-color':'#050916','stop-opacity':'0'}),
+    svg('stop',{offset:'1','stop-color':'#050916','stop-opacity':'.55'}));
   const defs=svg('defs');defs.append(grad);
   g.append(defs,svg('rect',{x:0,y:0,width:720,height:460,fill:'url(#dusk-vignette)'}));
   return g;
@@ -258,9 +264,9 @@ function block(x,y,h,color,kind) {
   const [cx,cy] = iso(x+.54,y+.54,h);
   if(kind==='wall'){
     g.append(poly('#40496c',iso(...d,h-4),iso(...c,h-4),iso(...c,7),iso(...d,7)));
-    g.append(line(iso(...d,h-7),iso(...c,h-7),'#d4affd',2.25),line(iso(...d,12),iso(...c,12),'#e2a989',1.4));
-    g.append(poly('#a66f8d',iso(x+.2,y+.95,h-11),iso(x+.8,y+.95,h-11),iso(x+.8,y+.95,15),iso(x+.2,y+.95,15)));
-    for(const f of [.18,.52,.82])g.append(line(iso(x+f,y+.96,h-10),iso(x+f,y+.96,12),'#e5bec8',.8));
+    g.append(line(iso(...d,h-7),iso(...c,h-7),'#71cdff',2.25),line(iso(...d,12),iso(...c,12),'#e2a989',1.4));
+    g.append(poly('#5a6c95',iso(x+.2,y+.95,h-11),iso(x+.8,y+.95,h-11),iso(x+.8,y+.95,15),iso(x+.2,y+.95,15)));
+    for(const f of [.18,.52,.82])g.append(line(iso(x+f,y+.96,h-10),iso(x+f,y+.96,12),'#92a0d6',.8));
   }
   if(kind==='lift'){
     g.append(svg('rect',{x:cx-15,y:cy-5,width:30,height:64,rx:9,fill:'#527eb0',stroke:'#d3eaff','stroke-width':1.5,opacity:.88}));
@@ -269,14 +275,14 @@ function block(x,y,h,color,kind) {
   }
   if(kind==='blossom') pixels(g,'blossom',cx-20,cy-33);
   if(kind==='escalator'){
-    for(const t of [.24,.41,.58,.75])g.append(line(iso(x+.16,y+t,h+1),iso(x+.88,y+t,h+1),'#d1c0e4',1.7));
+    for(const t of [.24,.41,.58,.75])g.append(line(iso(x+.16,y+t,h+1),iso(x+.88,y+t,h+1),'#95bed4',1.7));
     g.append(line(iso(x+.1,y+.1,h+3),iso(x+.1,y+.9,h+3),'#91b7ee',2.1));
   }
   if(kind==='archive') pixels(g,'filecase',cx-14,cy-21);
   if(kind==='gate'){
     g.append(svg('rect',{x:cx-17,y:cy-5,width:34,height:42,rx:2,fill:'#38436e',stroke:'#a8d6ea','stroke-width':2}));
     for(const p of [cx-10,cx,cx+10])square(g,p-1,cy+8,2,21,'#85bad1');
-    square(g,cx-11,cy-2,22,2,'#eab1a3');
+    square(g,cx-11,cy-2,22,2,'#7378e2');
   }
   if(kind==='monitor') pixels(g,'cabinet',cx-16,cy-23);
   if(kind==='plant') pixels(g,'fern',cx-14,cy-24);
@@ -285,15 +291,16 @@ function block(x,y,h,color,kind) {
 }
 function floorColor(x,y) {
   const light = (x+y)%2===0;
-  if(x===ROOMS.passage.at[0]&&y===ROOMS.passage.at[1]) return '#ba854e';
-  if((x===5||x===6)&&y<3) return light?'#ad8e96':'#89778b';
-  if(x<2&&y>=5&&y<=7) return light?'#779e8d':'#608678';
-  if(x>=10&&y>=2&&y<=6) return light?'#7898b3':'#64809f';
-  if(y>=10&&x>=6) return light?'#a97d90':'#946682';
-  if(y<5 && x<5) return light?'#a47896':'#825e84';
-  if(y<5 && x>6) return light?'#8e7aa6':'#6d628e';
-  if(y>6 && x>7) return light?'#607da1':'#536d91';
-  return light?'#bb9ba6':'#917e9f';
+  // Deck plating: each district keeps its own tint so buildings read at a glance.
+  if(x===ROOMS.passage.at[0]&&y===ROOMS.passage.at[1]) return '#c98a3a';
+  if((x===5||x===6)&&y<3) return light?'#7c7257':'#635b47';
+  if(x<2&&y>=5&&y<=7) return light?'#4f8a73':'#3f705e';
+  if(x>=10&&y>=2&&y<=6) return light?'#3f7fa6':'#336a8c';
+  if(y>=10&&x>=6) return light?'#80668c':'#6a5476';
+  if(y<5 && x<5) return light?'#9a5f86':'#7d4c6e';
+  if(y<5 && x>6) return light?'#6a5aa8':'#55488a';
+  if(y>6 && x>7) return light?'#3f8f8f':'#337676';
+  return light?'#5f7193':'#4b5b7b';
 }
 function pawn(x,y,{flip=false,step=0}={}) {
   const [a,b]=iso(x+.5,y+.5);
@@ -305,15 +312,19 @@ function pawn(x,y,{flip=false,step=0}={}) {
 }
 // Ease the actor across one tile instead of snapping; long jumps (directory travel) still cut.
 export const STEP_MS=84;
+const still=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const adjacent=(from,to)=>!!from&&Math.abs(from[0]-to[0])+Math.abs(from[1]-to[1])===1;
 function glide(el,from,to){
-  if(!from||Math.abs(from[0]-to[0])+Math.abs(from[1]-to[1])!==1||typeof el.animate!=='function')return;
-  if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  if(!adjacent(from,to)||typeof el.animate!=='function'||still())return;
   const [a,b]=iso(...from),[c,d]=iso(...to);
   el.animate([{transform:`translate(${a-c}px,${b-d}px)`},{transform:'translate(0,0)'}],{duration:STEP_MS,easing:'linear'});
 }
 const scenes = new WeakMap();
 function buildScene(root){
   const floor=svg('g'), props=svg('g'), signs=svg('g'), roof=backdrop();
+  // Everything that scrolls with the camera sits in one group; the vignette stays on the glass.
+  const stage=svg('g',{'data-layer':'station'}), under=svg('g',{'pointer-events':'none','aria-hidden':'true'});
+  const decks=svg('g'), names=svg('g',{'pointer-events':'none','aria-hidden':'true'});
   floor.append(poly('#32304f', iso(0,12),iso(12,12),iso(12,12,-14),iso(0,12,-14)),
     poly('#232240',iso(12,0),iso(12,12),iso(12,12,-14),iso(12,0,-14)));
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
@@ -324,13 +335,13 @@ function buildScene(root){
     floor.append(tile);
     const details=svg('g',{'pointer-events':'none'});
     const [a,b]=iso(x+.50,y+.50);
-    const shade=y<5?'#ab87aa':y>6&&x>7?'#83a1be':'#a4a1bd';
+    const shade=y<5?'#6d829a':y>6&&x>7?'#83a1be':'#a4a1bd';
     square(details,a-12,b-2,2,2,shade);square(details,a+10,b,2,2,shade);
     if((x*9+y*7)%3===0) shimmer(details,a-6,b+3,y>4);
     // Pixel strips suggest polished tile catching the kiosk and overhead lights.
     const seam=(x*5+y*3)%7;
     if(seam===1||seam===4){
-      const tone=(x+y)%3===0?'#ffcaac':(x%3===0?'#b7e4e3':'#f1acd0');
+      const tone=(x+y)%3===0?'#ffcaac':(x%3===0?'#b7e4e3':'#789aeb');
       const streak=svg('g',{'data-scenery':'floor-glint',opacity:seam===1?'.58':'.33'});
       square(streak,a-12,b-2,14,2,tone);square(streak,a-6,b,18,2,tone);square(streak,a+2,b+2,6,2,tone);
       details.append(streak);
@@ -342,8 +353,92 @@ function buildScene(root){
   ordered.push([12.9,6,directoryKiosk()],[18.9,11,threshold()]);
   ordered.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const row of ordered)props.append(row[2]);
-  root.replaceChildren(roof,floor,nightLights(),props,dustMotes(),vignette(),signs);
-  return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[],crew:[],crewKey:null};
+  stage.append(roof,under,floor,decks,nightLights(),props,dustMotes(),names,signs);
+  root.replaceChildren(stage,vignette());
+  return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[],crew:[],crewKey:null,
+    stage,under,decks,names,wings:new Map(),decor:[],nooks:[],nookKey:'',world:null,own:null,camera:[0,0],pan:null};
+}
+// Generated wings are open decks: a tile either exists or is empty space, so nothing tall
+// hides the walker and one wing costs a few dozen nodes. Border tiles other than the four
+// gates stay empty, which leaves a plaza per wing joined to its neighbours by short bridges.
+const RIM=8;
+const floored=(wing,x,y)=>x>=0&&y>=0&&x<SIZE&&y<SIZE&&(wing.grid[y][x]||(x>0&&y>0&&x<SIZE-1&&y<SIZE-1));
+function wingArt(root,world,cx,cy){
+  const wing=world.wing(cx,cy), theme=wing.theme, [x0,y0]=tileOf(cx,cy), id=key(cx,cy);
+  const deck=svg('g',{'data-wing':id}), rim=svg('g',{'data-wing':id}), props=[];
+  let left='', right='';
+  for(let ly=0;ly<SIZE;ly++)for(let lx=0;lx<SIZE;lx++){
+    if(!floored(wing,lx,ly))continue;
+    const x=x0+lx, y=y0+ly, open=wing.grid[ly][lx], gate=lx===0||ly===0||lx===SIZE-1||ly===SIZE-1;
+    const base=(x+y)%2===0?theme.a:theme.b;
+    const tile=poly(mix(gate?mix(base,GOLD,.45):base,DUSK,open?.3:.5),iso(x,y),iso(x+1,y),iso(x+1,y+1),iso(x,y+1));
+    tile.setAttribute('class',open?'wing-tile walkable':'wing-tile');
+    tile.setAttribute('data-world-tile',key(x,y));
+    if(open)tile.addEventListener('click',()=>scenes.get(root).onTile([x,y]));
+    deck.append(tile);
+    if(!floored(wing,lx,ly+1))left+=stairOutline([iso(x,y+1),iso(x+1,y+1),iso(x+1,y+1,-RIM),iso(x,y+1,-RIM)]);
+    if(!floored(wing,lx+1,ly))right+=stairOutline([iso(x+1,y),iso(x+1,y+1),iso(x+1,y+1,-RIM),iso(x+1,y,-RIM)]);
+    if(!open){
+      const pick=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;
+      props.push([x+y,x,pick%3===0?block(x,y,8,mix(theme.wall,'#2f4a44',.5),'blossom'):block(x,y,pick%3===1?14:22,theme.wall,'crate')]);
+    }
+  }
+  rim.append(svg('path',{d:left,fill:mix(theme.wall,DUSK,.3),'shape-rendering':'crispEdges'}),
+    svg('path',{d:right,fill:mix(theme.wall,DUSK,.55),'shape-rendering':'crispEdges'}));
+  if(!wing.hub){
+    const [nx,ny]=[x0+NOOK[0],y0+NOOK[1]];
+    deck.append(svg('path',{d:stairOutline([iso(nx+.18,ny+.18),iso(nx+.82,ny+.18),iso(nx+.82,ny+.82),iso(nx+.18,ny+.82)]),
+      fill:'none',stroke:GOLD,'stroke-width':2,'pointer-events':'none','data-nook':id}));
+  }
+  const [sx,sy]=iso(x0+1,y0+1,10);
+  const sign=svg('text',{x:sx,y:sy,'text-anchor':'middle',class:'wing-sign',fill:theme.lamp},
+    (wing.hub?'Passage hub':theme.name+' '+cx+','+cy).toUpperCase());
+  return {cx,cy,hub:wing.hub,deck,rim,sign,props};
+}
+function dropWing(w){w.deck.remove();w.rim.remove();w.sign.remove();for(const row of w.props)row[2].remove();}
+// Keep only the wings near the camera in the document, then move the camera.
+const NEAR=48, FAR=150;
+function streamWorld(root,scene,open,location,stepped){
+  const world=open?.world??(scene.own??=stationWorld());
+  let changed=false;
+  if(scene.world!==world){
+    for(const w of scene.wings.values())dropWing(w);
+    scene.wings.clear();scene.world=world;scene.camera=[0,0];scene.nookKey=null;changed=true;stepped=false;
+  }
+  const camera=cameraFor(...location,scene.camera);
+  const keep=new Set(wingsInView(camera,FAR).map((c)=>key(...c)));
+  for(const [id,w] of scene.wings)if(!keep.has(id)){dropWing(w);scene.wings.delete(id);changed=true;}
+  for(const [cx,cy] of wingsInView(camera,NEAR)){
+    if(scene.wings.has(key(cx,cy)))continue;
+    const w=wingArt(root,world,cx,cy);
+    scene.under.append(w.rim);scene.decks.append(w.deck);scene.names.append(w.sign);
+    scene.wings.set(key(cx,cy),w);changed=true;
+  }
+  // A nook shows its furnishing once the wing has been visited and read from storage.
+  const shown=[...scene.wings.values()].map((w)=>[w,open?.nooks?.get(key(w.cx,w.cy))])
+    .filter(([w,item])=>!w.hub&&Object.hasOwn(furnishingSprites,item??''));
+  const nookKey=shown.map(([w,item])=>key(w.cx,w.cy)+'='+item).join('|');
+  if(nookKey!==scene.nookKey){
+    for(const row of scene.nooks)row[2].remove();
+    scene.nooks=shown.map(([w,item])=>{
+      const [x,y]=tileOf(w.cx,w.cy,...NOOK), [a,b]=iso(x+.5,y+.5), icon=furnishingSprites[item];
+      const group=svg('g',{class:'prop wing-nook','data-wing-nook':item,'data-wing':key(w.cx,w.cy)});
+      pixels(group,icon,a-(icon==='sofa'?19:15),b-26);
+      return [x+y,x,group];
+    });
+    scene.nookKey=nookKey;changed=true;
+  }
+  if(changed){scene.decor=[...scene.wings.values()].flatMap((w)=>w.props).concat(scene.nooks);reorder(scene);}
+  const [fx,fy]=scene.camera, [tx,ty]=camera;
+  if(fx===tx&&fy===ty)return;
+  scene.camera=camera;
+  if(tx||ty)scene.stage.setAttribute('transform',`translate(${-tx},${-ty})`);else scene.stage.removeAttribute('transform');
+  scene.pan?.cancel?.();scene.pan=null;
+  if(!stepped||typeof scene.stage.animate!=='function'||still())return;
+  // One tile of scroll keeps pace with the walker's glide; a bigger reframe eases in.
+  const far=Math.hypot(tx-fx,ty-fy), slow=far>40;
+  scene.pan=scene.stage.animate([{transform:`translate(${-fx}px,${-fy}px)`},{transform:`translate(${-tx}px,${-ty}px)`}],
+    {duration:slow?Math.min(360,far*2.4):STEP_MS,easing:slow?'ease-out':'linear'});
 }
 // Each role keeps a post near the room where its work happens. Agents never block walking.
 const POSTS={
@@ -404,22 +499,24 @@ function updateHousing(scene, layout) {
     group.append(poly('#4e455f',iso(x+.16,y+.16),iso(x+.84,y+.16),iso(x+.84,y+.84),iso(x+.16,y+.84)));
     const icon=Object.hasOwn(furnishingSprites,slots[i]) ? furnishingSprites[slots[i]] : null;
     if(icon)pixels(group,icon,a-(icon==='sofa'?19:15),b-26);
-    else{square(group,a-4,b-2,8,2,'#f1bac9');square(group,a-1,b-5,2,8,'#f1bac9');}
+    else{square(group,a-4,b-2,8,2,'#869be9');square(group,a-1,b-5,2,8,'#869be9');}
     return [x+y,x,group];
   });
   reorder(scene);
 }
 function reorder(scene){
-  scene.ordered=[...scene.base,...scene.placed,...scene.crew].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  scene.ordered=[...scene.base,...scene.placed,...scene.crew,...scene.decor].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const [, ,g] of scene.ordered)scene.props.append(g);
   scene.key=null;
 }
-export function drawMap(root, location, room, markers, onTile, layout, crew) {
+// `open` carries the app's world ({world, nooks}); without it the default seed is drawn.
+export function drawMap(root, location, room, markers, onTile, layout, crew, open) {
   let scene=scenes.get(root);
   if(!scene){scene=buildScene(root);scenes.set(root,scene);}
   scene.onTile=onTile;
   updateHousing(scene,layout);
   if(updateCrew(scene,crew))reorder(scene);
+  streamWorld(root,scene,open,location,adjacent(scene.previous,location));
   const positionKey=location.join(':');
   if(scene.key!==positionKey){
     if(scene.previous){

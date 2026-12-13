@@ -1,19 +1,24 @@
-# M4 — Passage Gate and furnished wings
+# M4 — Open world: Passage Gate and furnished wings
 
-## Find the gate and return
+## Walk out and come back
 
-1. From the Atrium, choose **Walk to Passage Gate**, click the gold gate tile or its sign, or choose **09 Passage Gate** in the directory. A walker can also stand on the marker and press E.
-2. The main mall canvas changes to the passage hub. Use WASD or arrow keys while the wing map is focused, the direction buttons, or click a reachable floor tile. Move onto a gold edge gate and use its direction again to cross into the next wing.
-3. Use **Return to passage hub** from any wing. At the hub's center, choose **Step through Passage Gate to atrium**, press E with the map focused, or click the highlighted center tile while standing on it. The atrium walker returns to the same gold threshold tile. The room directory remains an accessible shortcut.
+1. The atrium and the generated wings are one floor on one map. From the Atrium, choose **Walk to Passage Gate**, click the gold gate tile or its sign, or choose **09 Passage Gate** in the directory. A walker can also stand on the marker and press E.
+2. Keep walking east and you are on the passage hub, then in the next wing. Use WASD or arrow keys, the four direction buttons in the Passage Gate console, or click any reachable deck tile. Gold tiles on a wing's edges are its gates. Three more doorways lead out of the atrium: one further north on the east side and two on the south side.
+3. Outside the atrium the view follows the walker and the strip above the map names the wing. Walk back in through any doorway, or use **Return to the Atrium** in the console, which puts the walker on the gold threshold tile. The room directory remains an accessible shortcut.
 
-Only the current 7×7 wing is drawn. All four gates connect to a central cross-shaped corridor within a chunk. The procedural map isn't seamless whole-mall streaming: the gate is the transition between hand-built atrium geometry and the generated canvas.
+Each wing is a 7×7 deck whose four gates meet a central cross-shaped corridor, so there is always a way through. Wings tile the plane around the atrium's east and south sides; the dome side to the north-west stays empty. Only the wings near the view are in the page: they are built ahead of the walker and dropped behind it. A click searches a bounded area, so it never scans the whole station.
 
 ## Decorate a wing
 
-Each generated wing has a highlighted floor nook next to its central corridor. Choose Empty, Settee, Fern, CRT terminal or Reading lamp and select **Save wing nook**. It appears in the current map and is still there when you revisit the wing or relaunch. It never changes walkability, permissions or project state. The passage hub is not editable.
+Each generated wing has a gold-ringed nook next to its central corridor. Stand in the wing (E on the ring jumps to the editor), choose Empty, Settee, Fern, CRT terminal or Reading lamp and select **Save wing nook**. It appears on the map and is still there when you walk back or relaunch. It never changes walkability, permissions or project state. The passage hub is not editable.
 
-The local world stores at most 256 occupied nooks across layout seeds. Changing the seed in Layout Studio switches to its own generated map and separate furnishings; switching back restores that seed's furnishings. The current walking position is not saved. Housing Undo and housing JSON import/export still apply only to the layout studio's four slots and chosen seed, not to individual furnishings in generated wings. Use Empty to clear a nook. No external data, model or services are needed.
+The local world stores at most 256 occupied nooks across layout seeds. Changing the seed in Layout Studio switches to its own generated map and separate furnishings, and sends a walker who was standing in a wing back to the Passage Gate; switching back restores that seed's furnishings. The current walking position is not saved. Housing Undo and housing JSON import/export still apply only to the layout studio's four slots and chosen seed, not to individual furnishings in generated wings. Use Empty to clear a nook. There is no bulk editing yet. No external data, model or services are needed.
 
 ## Checks
 
-`node --test test/wings.test.mjs` verifies real SQLite persistence, seed/chunk/world isolation, server-side bounds, cleared slots, and the rendered UI path from atrium through a real gate to a saved prop and back. The renderer was tested with a DOM bridge; production Windows GPU performance, native keyboard layouts, and large-scale wing editing were not measured.
+- `node --test test/world.test.mjs` covers the doorways, the wing lattice, bounded click routes, the follow camera, and streaming in the map (wings load and unload along a long walk and the home view is restored exactly).
+- `node --test test/wings.test.mjs` verifies real SQLite persistence, seed/chunk/world isolation, server-side bounds, cleared slots, and the rendered path from the atrium through the gate to a saved prop and back, on one canvas.
+- `node --test test/expedition.test.mjs` covers the seeded wing generator and the Passage Gate console.
+- `npm run accept:ui` walks 44 tiles east in the real Electron window and checks the same canvas, streaming, median frame time, click-to-walk on a deck tile and the return.
+
+The DOM tests run through a bridge without a layout engine. Frame numbers come from Xvfb and hosted runners; a real Windows GPU, native keyboard layouts and how the walk feels by hand were not measured.

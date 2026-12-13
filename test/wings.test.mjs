@@ -59,7 +59,7 @@ test('world furnishing limit accepts updates and can free a slot',t=>{
   }finally{profile.close();}
 });
 
-test('main mall floor gate enters the generated canvas, saves a real prop and returns to the same tile',async t=>{
+test('the Passage Gate opens onto the same floor: walk into a wing, save a real prop and return to the same tile',async t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-wings-'));
   const mall=new Mall(dir), layout=new LayoutStore(dir);
   t.after(()=>{layout.close();mall.close();fs.rmSync(dir,{recursive:true,force:true});});
@@ -87,44 +87,91 @@ test('main mall floor gate enters the generated canvas, saves a real prop and re
     const btn=[...document.querySelectorAll('button')].find(b=>b.textContent===label);
     assert.ok(btn,label);btn.click();
   };
+  const press=key=>{
+    const event=new window.Event('keydown',{bubbles:true,cancelable:true});
+    Object.defineProperty(event,'key',{value:key});
+    window.dispatchEvent(event);
+  };
   const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
-  const goEast=()=>{for(let i=0;i<4;i++)click('East');};
-  const host=()=>document.getElementById('expedition-world');
+  const map=()=>document.getElementById('mall-map');
+  const panel=()=>document.getElementById('panel').textContent;
+  const place=()=>document.getElementById('floor-context').textContent;
+  const tile=at=>map().querySelector('[data-world-tile="'+at.join(':')+'"]');
+  // The gate tile is at the atrium's east edge, so eight steps east end on wing 1,0's own gate.
+  const goEast=()=>{for(let i=0;i<8;i++)click('East');};
   const enter=()=>{
-    document.querySelector('#mall-map [data-tile="'+ROOMS.passage.at.join(':')+'"]').dispatchEvent(new window.Event('click'));
-    assert.equal(document.getElementById('mall-map').hasAttribute('hidden'),true);
-    assert.equal(host().hidden,false);
-    assert.equal(host().querySelectorAll('[data-tile]').length,49);
-    assert.ok(host().querySelector('[data-atrium-portal]'));
+    map().querySelector('[data-tile="'+ROOMS.passage.at.join(':')+'"]').dispatchEvent(new window.Event('click'));
+    assert.match(panel(),/Passage Gate/);
+    assert.match(panel(),/Atrium · tile 12, 9\./,'opening the console does not move the walker');
+    assert.equal(map().hasAttribute('hidden'),false,'the station map stays on screen');
+    assert.equal(document.getElementById('expedition-world'),null,'there is no second canvas');
+    assert.equal(map().querySelectorAll('[data-tile]').length,144);
+    assert.ok(tile([ROOMS.passage.at[0]+1,ROOMS.passage.at[1]]),'the hub deck starts on the tile east of the gate');
   };
 
   await start('initial');
+  assert.equal(place(),'PIXEL EDITION / ATRIUM');
   enter();goEast();await pause();
   assert.equal(wingReads,1);
-  assert.match(document.getElementById('panel').textContent,/wing 1, 0/);
+  assert.match(panel(),/wing 1, 0/);
+  assert.match(place(),/^PIXEL EDITION \/ [A-Z ]+ 1,0$/);
   const select=document.getElementById('expedition-prop');
   assert.equal(select.disabled,false);
   select.querySelector('option[value="lamp"]').selected=true;
   click('Save wing nook');
   await pause();
   assert.equal(layout.wingState('after-hours',[1,0]),'lamp');
-  const nook=host().querySelector('[data-wing-nook="lamp"]');
+  const nook=map().querySelector('[data-wing-nook="lamp"]');
   assert.ok(nook?.querySelector('path'));
+  assert.equal(nook.getAttribute('data-wing'),'1:0');
   click('East');click('West');
   assert.equal(wingReads,1,'moving within a wing does not read storage again');
+  // A button that was just clicked does not swallow the walking keys; the furnishing list keeps its own.
+  const keyOn=(el,key)=>{
+    const event=new window.Event('keydown',{bubbles:true,cancelable:true});
+    Object.defineProperty(event,'key',{value:key});
+    el.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const saveButton=[...document.querySelectorAll('button')].find(b=>b.textContent==='Save wing nook');
+  assert.equal(keyOn(saveButton,'d'),true);
+  assert.match(panel(),/wing 1, 0 · tile 2, 4\./);
+  assert.equal(keyOn(select,'d'),false);
+  assert.equal(keyOn(select,'ArrowDown'),false);
+  assert.equal(keyOn(saveButton,'e'),false);
+  assert.match(panel(),/wing 1, 0 · tile 2, 4\./);
+  keyOn(saveButton,'a');
+  assert.match(panel(),/wing 1, 0 · tile 1, 4\./);
 
-  click('Return to passage hub');click('Step through Passage Gate to atrium');
-  assert.equal(host().hidden,true);
-  assert.equal(document.getElementById('mall-map').hasAttribute('hidden'),false);
-  assert.match(document.getElementById('panel').textContent,/Atrium/);
+  click('Return to the Atrium');
+  assert.match(panel(),/Atrium/);
+  assert.doesNotMatch(panel(),/Passage hub|wing 1, 0/);
+  assert.equal(place(),'PIXEL EDITION / ATRIUM');
   // Keyboard entry at the threshold confirms the atrium actor did not teleport.
-  const event=new window.Event('keydown',{bubbles:true,cancelable:true});
-  Object.defineProperty(event,'key',{value:'e'});
-  window.dispatchEvent(event);
-  assert.equal(host().hidden,false);
+  press('e');
+  assert.match(panel(),/Passage Gate/);
+  assert.match(panel(),/Atrium · tile 12, 9\./);
+
+  // A click on a deck tile walks there, and stepping off the atrium opens the console unasked.
+  click('01 Atrium');
+  assert.doesNotMatch(panel(),/After-hours passage/);
+  tile([15,8]).dispatchEvent(new window.Event('click'));
+  assert.match(panel(),/Passage hub · tile 4, 4\./);
+  assert.equal(place(),'PIXEL EDITION / PASSAGE HUB');
+  // The same keys walk on both sides of the gate; empty space beside the bridge is not a step.
+  press('a');press('ArrowLeft');press('A');
+  assert.match(panel(),/Passage hub · tile 1, 4\./);
+  press('w');
+  assert.match(panel(),/Passage hub · tile 1, 4\./);
+  press('a');
+  assert.match(panel(),/Atrium · tile 12, 9\./);
+  assert.equal(place(),'PIXEL EDITION / ATRIUM');
+  press('d');
+  assert.match(panel(),/Passage hub · tile 1, 4\./);
+  assert.equal(wingReads,1,'the hub has no nook to read');
 
   await start('reopened');
   enter();goEast();await pause();
-  assert.ok(host().querySelector('[data-wing-nook="lamp"] path'));
-  assert.equal(host().querySelectorAll('[data-tile]').length,49);
+  assert.ok(map().querySelector('[data-wing-nook="lamp"] path'));
+  assert.equal(map().querySelectorAll('[data-tile]').length,144);
 });

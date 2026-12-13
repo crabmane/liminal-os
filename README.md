@@ -1,9 +1,9 @@
 # LIMINAL OS: The Dreamworld
 ## Closing Shift (2D)
 
-LIMINAL OS is now this offline, 2D isometric mall for Windows-first testing. The earlier 3D app (v0.22.0) is archived, unchanged, in [`legacy/liminal-3d`](legacy/liminal-3d/). This app keeps its own local profile, separate from the 3D app's data. No account, AI subscription, or cloud service is needed.
+LIMINAL OS is now this offline, 2D isometric station town for Windows-first testing: a pixel mall under a night-station dome, with a Crew dock, a Comms console and a status bar around it. A lit lamp always means a real run or a recorded active session. The earlier 3D app (v0.22.0) is archived, unchanged, in [`legacy/liminal-3d`](legacy/liminal-3d/). This app keeps its own local profile, separate from the 3D app's data. No account, AI subscription, or cloud service is needed.
 
-![Actual renderer map export: the Central Atrium, Storefront, Arcade QA and Customer Service](preview/Mall-Map.svg)
+![Actual renderer map export: the Central Atrium, Storefront, Arcade QA and Customer Service, with the first generated wings around it](preview/Mall-Map.svg)
 
 The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles, and a fixed two-unit pixel grid. Change the character maps in `src/ui/sprites.mjs` to redraw the sprites. The elevator and escalators are scenery. Exchange, Network, Academy, Studios and Multiverse are roadmap items, not working integrations.
 
@@ -40,7 +40,7 @@ Outbox can independently apply a verified receipt in a temporary Git worktree wi
 
 The [Workflow Graph guide](docs/WORKFLOW_GRAPH.md) covers the visual dependency editor, versioned plans, saved review gates, and local handoff draft export.
 
-Walk across the **Passage Gate** in the atrium and furnish a generated wing. Staff Tower can attach a locally previewed CLI transcript summary. Optional Academy enrollment adds three synthetic checker gates before promotion. Customer Service can also seal an approved receipt summary to an encrypted file for manual transfer; sharing a file never creates a receipt on the other end.
+The station is an open world: walk out through the **Passage Gate**, or any doorway on the east and south sides, and keep going. The generated wings are part of the same floor, they stream in as you walk, and each one has a nook you can furnish ([guide](docs/M4-passage.md)). Staff Tower can attach a locally previewed CLI transcript summary. Optional Academy enrollment adds three synthetic checker gates before promotion. Customer Service can also seal an approved receipt summary to an encrypted file for manual transfer; sharing a file never creates a receipt on the other end.
 
 ## Verified and not verified
 

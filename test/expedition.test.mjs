@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseHTML} from 'linkedom';
-import {SIZE,HUB,createChunk,routeInChunk,expeditionStep,expeditionPanel} from '../src/ui/expedition.mjs';
+import {SIZE,createChunk,routeInChunk} from '../src/ui/expedition.mjs';
+import {openWorld,tileOf,locate} from '../src/ui/world.mjs';
+import {ROOMS,accessible} from '../src/ui/map.mjs';
+import {wingConsole} from '../src/ui/wing-console.mjs';
 
 const gates=[[3,0],[6,3],[3,6],[0,3]];
 test('seeded chunks change appearance deterministically and every open tile reaches all four aligned gates',()=>{
@@ -22,19 +25,30 @@ test('seeded chunks change appearance deterministically and every open tile reac
   assert.ok(signatures.size>=12);
 });
 
-test('walking crosses each boundary on the aligned gate and reverses back to the hub',()=>{
-  for(const [out,back] of [['north','south'],['east','west'],['south','north'],['west','east']]){
-    let p=HUB;
-    for(let i=0;i<51;i++)p=expeditionStep('test world','a',p,out);
-    assert.notDeepEqual(p.slice(0,2),[0,0]);
-    for(let i=0;i<51;i++)p=expeditionStep('test world','a',p,back);
-    assert.deepEqual(p,HUB);
+test('walking crosses each wing boundary on the aligned gate and reverses back to the hub',()=>{
+  const world=openWorld({seed:'test world',worldId:'a',atrium:accessible});
+  const hub=tileOf(0,0,3,3);
+  const walk=(from,[dx,dy],steps)=>{
+    let p=from;
+    for(let i=0;i<steps;i++){const q=[p[0]+dx,p[1]+dy];if(world.walkable(...q))p=q;}
+    return p;
+  };
+  for(const [out,back] of [[[0,-1],[0,1]],[[1,0],[-1,0]],[[0,1],[0,-1]]]){
+    const far=walk(hub,out,51);
+    assert.deepEqual(far,[hub[0]+51*out[0],hub[1]+51*out[1]],'nothing blocks a gate line');
+    const at=locate(...far);
+    assert.notDeepEqual([at.cx,at.cy],[0,0]);
+    assert.deepEqual(walk(far,back,51),hub);
   }
-  assert.deepEqual(expeditionStep('a','b',[0,0,3,0],'east'),[0,0,3,0]);
-  assert.deepEqual(expeditionStep('a','b',[4096,0,6,3],'east'),[4096,0,6,3]);
+  // West of the hub is the atrium: the gate line runs straight onto the Passage Gate tile.
+  assert.deepEqual(walk(hub,[-1,0],4),ROOMS.passage.at);
+  // A wall beside a gate and the edge of the supported map both stop a step.
+  assert.equal(world.walkable(...tileOf(0,0,4,0)),false);
+  assert.equal(world.walkable(...tileOf(4096,0,6,3)),true);
+  assert.equal(world.walkable(...tileOf(4097,0,0,3)),false);
 });
 
-test('expedition UI crosses gates with buttons and always keeps 49 rendered tiles, then returns to hub',()=>{
+test('wing console walks the open station with buttons, reads each nook once per visit and returns home',async()=>{
   const {document}=parseHTML('<html><body></body></html>');
   globalThis.document=document;
   const node=(tag,label,attrs={})=>{
@@ -44,24 +58,52 @@ test('expedition UI crosses gates with buttons and always keeps 49 rendered tile
     return n;
   };
   function group(tag,...args){const el=node(tag);el.append(...args);return el;}
-  const panel=expeditionPanel({
+  const world=openWorld({seed:'rain',worldId:'test',atrium:accessible});
+  let pos=tileOf(0,0,3,3), homes=0;
+  const reads=[], saves=[], shown=[];
+  const ui=wingConsole({
     node,button:(label,action)=>{const b=node('button',label);b.addEventListener('click',action);return b;},
     row:(...args)=>group('div',...args),text:(x)=>node('p',x),box:(...args)=>group('section',...args),
-    seed:'rain',worldId:'test',
+    world,
+    step:(dx,dy)=>{const q=[pos[0]+dx,pos[1]+dy];if(world.walkable(...q)){pos=q;ui.update(pos);}},
+    home:()=>{homes++;pos=[...ROOMS.passage.at];ui.update(pos);},
+    loadFurnishing:async(seed,coords)=>{reads.push([seed,...coords]);return 'plant';},
+    saveFurnishing:async(seed,coords,item)=>{saves.push([seed,...coords,item]);return item;},
+    onNook:(cx,cy,item)=>shown.push([cx,cy,item]),
   });
-  document.body.append(panel);
+  const panel=ui.element;
+  document.body.append(panel);ui.update(pos);
   const click=(name)=>[...panel.querySelectorAll('button')].find(b=>b.textContent===name).click();
-  assert.match(panel.textContent,/Atrium passage hub/);
+  const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const editor=()=>panel.querySelector('#expedition-prop').closest('section');
+  assert.match(panel.textContent,/Passage hub · tile 4, 4\./);
+  assert.equal(editor().hidden,true,'the hub has no nook');
   for(let i=0;i<20;i++)click('East');
-  assert.match(panel.textContent,/wing 3, 0/);
-  assert.equal(panel.querySelectorAll('[data-tile]').length,49);
-  assert.equal(panel.querySelectorAll('[data-position="player"]').length,1);
-  click('Return to passage hub');
-  assert.match(panel.textContent,/Atrium passage hub\. Tile 4, 4/);
-  const map=panel.querySelector('svg');
-  const event=new document.defaultView.Event('keydown',{cancelable:true,bubbles:true});
-  Object.defineProperty(event,'key',{value:'ArrowUp'});
-  map.dispatchEvent(event);
-  assert.match(panel.textContent,/Tile 4, 3/);
-  assert.equal(event.defaultPrevented,true);
+  assert.match(panel.textContent,/wing 3, 0 · tile 3, 4\./);
+  assert.deepEqual(reads,[['rain',1,0],['rain',2,0],['rain',3,0]],'one storage read per wing entered');
+  await tick();
+  const select=panel.querySelector('#expedition-prop');
+  assert.equal(editor().hidden,false);
+  assert.equal(select.disabled,false);
+  assert.equal(select.value,'plant');
+  assert.match(panel.textContent,/Current furnishing: Fern\./);
+  // Only the wing the walker still stands in reaches the editor, but every read reaches the map.
+  assert.deepEqual(shown,[[1,0,'plant'],[2,0,'plant'],[3,0,'plant']]);
+  select.querySelector('option[value="lamp"]').selected=true;
+  click('Save wing nook');
+  await tick();
+  assert.deepEqual(saves,[['rain',3,0,'lamp']]);
+  assert.deepEqual(shown.at(-1),[3,0,'lamp']);
+  assert.match(panel.textContent,/Saved in this world and seed\./);
+  click('West');click('East');
+  assert.equal(reads.length,3,'moving within a wing does not read storage again');
+  click('Return to the Atrium');
+  assert.equal(homes,1);
+  assert.match(panel.textContent,/Atrium · tile 12, 9\./);
+  assert.equal(editor().hidden,true);
+  // A wall is not a step: the tile north of the gate tile's eastern neighbour is empty space.
+  click('East');
+  assert.match(panel.textContent,/Passage hub · tile 1, 4\./);
+  click('North');
+  assert.match(panel.textContent,/Passage hub · tile 1, 4\./);
 });
