@@ -1,4 +1,4 @@
-import { ROOMS, accessible, walkPath, drawMap } from './map.mjs';
+import { ROOMS, accessible, walkPath, drawMap, STEP_MS } from './map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel } from './staff-panel.mjs';
@@ -83,7 +83,7 @@ async function travel(to,id){
   for(const step of steps){
     if(trip!==moving) return;
     pos=step; renderMap();
-    await new Promise((resolve)=>setTimeout(resolve,46));
+    await new Promise((resolve)=>setTimeout(resolve,STEP_MS));
   }
   if(id && trip===moving) go(id);
 }

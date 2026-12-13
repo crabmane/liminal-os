@@ -46,6 +46,13 @@ export function walkPath(from, to) {
   return [];
 }
 const iso = (x,y,z=0) => [360+28*(x-y), 74+14*(x+y)-z];
+// Mix two #rrggbb colours so block sides take their hue from the top face and the dusk.
+export function mix(a,b,t){
+  const n=(h)=>[1,3,5].map((i)=>parseInt(h.slice(i,i+2),16));
+  const [p,q]=[n(a),n(b)];
+  return '#'+p.map((v,i)=>Math.round(v+(q[i]-v)*t).toString(16).padStart(2,'0')).join('');
+}
+const DUSK='#1d1731';
 function stairOutline(vertices) {
   const p=vertices.map(([x,y])=>[snap(x)/PX,snap(y)/PX]);
   let d=`M${p[0][0]*PX},${p[0][1]*PX}`;
@@ -118,7 +125,7 @@ function backdrop(){
   }
   for(let i=0;i<34;i++){
     const x=34+((i*137)%656), y=24+((i*59)%144);
-    square(sky,x,y,2,4,i%3===0?'#facbd4':'#dba7bf');
+    sky.append(svg('rect',{x:snap(x),y:snap(y),width:2,height:4,fill:i%3===0?'#facbd4':'#dba7bf',class:'star s'+(i%3),'shape-rendering':'crispEdges'}));
   }
   g.append(sky,svg('path',{d:stairOutline([...vault,[700,206],[20,206]]),fill:'none',stroke:'#a786a3','stroke-width':4}));
   // Raised galleries are scenic and intentionally cannot receive clicks.
@@ -185,7 +192,7 @@ function directoryKiosk(){
   layer('#62435f',-51,58,16);layer('#a36989',-55,52,14);layer('#c692a1',-58,40,10);
   g.append(poly('#ffcaa5',[x-56,y-53],[x-41,y-43],[x+41,y-43],[x+56,y-53],[x+56,y-50],[x+42,y-40],[x-42,y-40],[x-56,y-50]));
   box(g,x-14,y-79,28,22,'#573a55',{stroke:'#d18d9e','stroke-width':2});
-  g.append(svg('text',{x,y:y-63,'text-anchor':'middle',fill:'#ffd1b4','font-family':'monospace','font-weight':700,'font-size':16},'i'));
+  g.append(svg('text',{x,y:y-63,'text-anchor':'middle',fill:'#ffd1b4','font-family':'monospace','font-weight':700,'font-size':16,class:'kiosk-sign'},'i'));
   foliage(g,x-49,y-5,2,5);foliage(g,x+46,y-4,6,5);
   return g;
 }
@@ -200,12 +207,54 @@ function threshold(){
   square(g,x-5,y-32,10,2,'#d1f1e7');
   return g;
 }
+// Soft pools of light where screens, lamps and the kiosk would spill onto polished tile.
+const LIGHTS=[
+  [6.1,7.2,120,'warm'],[2.5,3.5,44,'cyan'],[9.6,2.6,70,'cyan'],[9.5,7.5,48,'cyan'],
+  [11.5,5.5,54,'blue'],[11.6,8.6,52,'amber'],[5.9,1.2,50,'amber'],[4.5,6.5,36,'rose'],[7.5,7.5,36,'rose'],
+];
+const GLOW={warm:'#ffcf9e',cyan:'#7fe6f2',blue:'#8fb8ff',amber:'#ffc070',rose:'#ff9fcf'};
+function nightLights(){
+  const g=svg('g',{'data-scenery':'night-light','pointer-events':'none','aria-hidden':'true'});
+  const defs=svg('defs');
+  for(const [id,color] of Object.entries(GLOW)){
+    const grad=svg('radialGradient',{id:'glow-'+id});
+    grad.append(svg('stop',{offset:'0','stop-color':color,'stop-opacity':'.9'}),
+      svg('stop',{offset:'.5','stop-color':color,'stop-opacity':'.32'}),
+      svg('stop',{offset:'1','stop-color':color,'stop-opacity':'0'}));
+    defs.append(grad);
+  }
+  g.append(defs);
+  LIGHTS.forEach(([x,y,r,tone],i)=>{
+    const [cx,cy]=iso(x,y);
+    g.append(svg('ellipse',{cx,cy,rx:r,ry:r/2,fill:`url(#glow-${tone})`,class:'pool-light'+(i%3===1?' flicker':'')}));
+  });
+  return g;
+}
+function dustMotes(){
+  const g=svg('g',{'data-scenery':'dust-motes','pointer-events':'none','aria-hidden':'true'});
+  for(let i=0;i<14;i++){
+    const x=250+((i*83)%230), y=150+((i*47)%170);
+    g.append(svg('rect',{x:snap(x),y:snap(y),width:2,height:2,fill:i%2?'#ffe2ca':'#f4b8dc',class:'mote m'+(i%4)}));
+  }
+  return g;
+}
+function vignette(){
+  const g=svg('g',{'data-scenery':'vignette','pointer-events':'none','aria-hidden':'true'});
+  const grad=svg('radialGradient',{id:'dusk-vignette',cx:'.5',cy:'.55',r:'.68'});
+  grad.append(svg('stop',{offset:'.55','stop-color':'#120e22','stop-opacity':'0'}),
+    svg('stop',{offset:'1','stop-color':'#120e22','stop-opacity':'.55'}));
+  const defs=svg('defs');defs.append(grad);
+  g.append(defs,svg('rect',{x:0,y:0,width:720,height:460,fill:'url(#dusk-vignette)'}));
+  return g;
+}
 function block(x,y,h,color,kind) {
   const a=[x+.06,y+.06], b=[x+.94,y+.06], c=[x+.94,y+.94], d=[x+.06,y+.94];
   const g=svg('g',{class: 'prop ' + kind});
-  g.append(poly('#243236',iso(...d,h),iso(...c,h),iso(...c),iso(...d)),
-    poly('#192429',iso(...b,h),iso(...c,h),iso(...c),iso(...b)),
-    poly(color,iso(...a,h),iso(...b,h),iso(...c,h),iso(...d)));
+  g.append(poly(mix(color,DUSK,.52),iso(...d,h),iso(...c,h),iso(...c),iso(...d)),
+    poly(mix(color,DUSK,.7),iso(...b,h),iso(...c,h),iso(...c),iso(...b)),
+    poly(color,iso(...a,h),iso(...b,h),iso(...c,h),iso(...d)),
+    line(iso(...d,h),iso(...c,h),mix(color,'#ffe6d2',.45),1.5),
+    line(iso(...d,h),iso(...d),mix(color,'#ffe6d2',.25),1));
   const [cx,cy] = iso(x+.54,y+.54,h);
   if(kind==='wall'){
     g.append(poly('#40496c',iso(...d,h-4),iso(...c,h-4),iso(...c,7),iso(...d,7)));
@@ -254,6 +303,14 @@ function pawn(x,y,{flip=false,step=0}={}) {
   pixels(g,'actor',a-14,b-30,{flip,step});
   return g;
 }
+// Ease the actor across one tile instead of snapping; long jumps (directory travel) still cut.
+export const STEP_MS=84;
+function glide(el,from,to){
+  if(!from||Math.abs(from[0]-to[0])+Math.abs(from[1]-to[1])!==1||typeof el.animate!=='function')return;
+  if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const [a,b]=iso(...from),[c,d]=iso(...to);
+  el.animate([{transform:`translate(${a-c}px,${b-d}px)`},{transform:'translate(0,0)'}],{duration:STEP_MS,easing:'linear'});
+}
 const scenes = new WeakMap();
 function buildScene(root){
   const floor=svg('g'), props=svg('g'), signs=svg('g'), roof=backdrop();
@@ -285,7 +342,7 @@ function buildScene(root){
   ordered.push([12.9,6,directoryKiosk()],[18.9,11,threshold()]);
   ordered.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const row of ordered)props.append(row[2]);
-  root.replaceChildren(roof,floor,props,signs);
+  root.replaceChildren(roof,floor,nightLights(),props,dustMotes(),vignette(),signs);
   return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[]};
 }
 const furnishingSprites={sofa:'sofa',plant:'fern',terminal:'cabinet',lamp:'lamp'};
@@ -321,6 +378,7 @@ export function drawMap(root, location, room, markers, onTile, layout) {
     }
     scene.player?.remove();
     scene.player=pawn(...location,{flip:scene.flip,step:scene.previous?(location[0]+location[1])%2:0});
+    glide(scene.player,scene.previous,location);
     const next=scene.ordered.find(([depth,x])=>depth>location[0]+location[1]||
       (depth===location[0]+location[1] && x>location[0]));
     scene.props.insertBefore(scene.player,next?.[2]??null);

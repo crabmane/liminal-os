@@ -56,3 +56,21 @@ button:hover:not(:disabled){background:#483b70}
 .world{background:radial-gradient(ellipse at 50% 39%,#4a335b 0%,#252440 59%,#171928 100%)}
 .mast{border-bottom-color:#846180}
 .dream-banner-title{letter-spacing:.04em}
+
+/* Night shift ambience: light pools, twinkling skylight, humming screens, idle actor.
+   Stepped timing keeps motion in pixel-art rhythm; all of it stops for reduced motion. */
+.pool-light{mix-blend-mode:screen;opacity:.75;animation:breathe 6s ease-in-out infinite}
+.pool-light.flicker{animation:flicker 4.2s steps(1) infinite}
+.star{animation:twinkle 3.6s steps(2) infinite}.star.s1{animation-delay:-1.2s;animation-duration:4.4s}.star.s2{animation-delay:-2.5s;animation-duration:5.3s}
+.pixel-sprite[data-sprite="cabinet"]{animation:hum 2.8s steps(2) infinite}
+.kiosk-sign{animation:sign 5s ease-in-out infinite}
+.mote{opacity:0;animation:drift 9s linear infinite}.mote.m1{animation-delay:-2.3s}.mote.m2{animation-delay:-4.6s;animation-duration:11s}.mote.m3{animation-delay:-6.9s;animation-duration:13s}
+#walker .pixel-sprite{animation:idle 1.4s steps(1) infinite}
+@keyframes breathe{50%{opacity:.88}}
+@keyframes flicker{0%,100%{opacity:.7}46%{opacity:.48}48%{opacity:.78}50%{opacity:.55}52%{opacity:.7}}
+@keyframes twinkle{0%{opacity:1}50%{opacity:.35}}
+@keyframes hum{0%{filter:none}50%{filter:brightness(1.12)}}
+@keyframes sign{50%{fill:#fff3e2;filter:drop-shadow(0 0 3px #ffb98f)}}
+@keyframes drift{0%{opacity:0;transform:translate(0,0)}20%{opacity:.85}80%{opacity:.6}100%{opacity:0;transform:translate(10px,-38px)}}
+@keyframes idle{50%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.pool-light,.star,.pixel-sprite,.kiosk-sign,.mote,#walker .pixel-sprite{animation:none!important}.mote{opacity:.5}}

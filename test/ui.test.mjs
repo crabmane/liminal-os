@@ -114,3 +114,21 @@ test('renderer controls drive a real check, ambiguity and the restored Outbox th
   await click('Open latest receipt');
   await until(()=>has('docs/quick-start.md: found'),'restored draft check');
 });
+
+test('night ambience is decorative, never blocks clicks, and block sides follow the palette',async()=>{
+  const {mix}=await import('../src/ui/map.mjs');
+  assert.equal(mix('#000000','#ffffff',.5),'#808080');
+  assert.equal(mix('#53756d','#53756d',.7),'#53756d');
+  const {document}=parseHTML('<svg id="map"></svg>');
+  globalThis.document=document;
+  const root=document.querySelector('#map');
+  drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{});
+  for(const key of ['night-light','dust-motes','vignette']){
+    const layer=root.querySelector('[data-scenery="'+key+'"]');
+    assert.ok(layer,key);assert.equal(layer.getAttribute('pointer-events'),'none',key);
+  }
+  assert.ok(root.querySelectorAll('.star').length>20);
+  assert.ok(!root.innerHTML.includes('#243236'),'old teal side faces are gone');
+  drawMap(root,[5,9],'atrium',{},()=>{});
+  assert.ok(root.querySelector('#walker'),'actor still draws when animate() is unavailable');
+});
