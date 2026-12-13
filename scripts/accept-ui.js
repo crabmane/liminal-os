@@ -5,7 +5,7 @@
 // one bulk nook change and its undo through the main-process allowlist.
 // M2: a nightly Night Shift series queued and cancelled through the main-process allowlist.
 // Linux: xvfb-run -a npm run accept:ui   Windows: npm run accept:ui
-// It never opens the real OS Save As dialog; a person still checks that on Windows.
+// It never opens the real OS Save As dialog; npm run accept:native does that on Windows.
 // The run keeps to three scratch folders that it removes at the end: the app profile, the
 // exported patch, and Electron's own data folder (cache, settings, single-instance lock), so it
 // can run beside an installed copy of the app without sharing anything with it.

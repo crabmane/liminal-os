@@ -6,7 +6,7 @@
 # -Action inspect reads the dialog and leaves it open, save puts a name in the file name box and
 # presses Save, cancel presses Cancel. The name is -Path as given, or with -Folder the name the box
 # already shows, in that folder: what a person does who picks another folder and keeps the name.
-# -Typing picks one of four ways to put the name in the box. -OnPrompt says how to answer a prompt
+# -Typing picks one of two ways to put the name in the box. -OnPrompt says how to answer a prompt
 # that Save brings up (yes, no, or none to leave it alone). It prints one line, "NATIVE-DIALOG " and a
 # JSON object of what it saw and did, and exits 0 when it did what was asked. It cannot see which
 # file the dialog then hands to the app; the caller has to check that.
@@ -23,7 +23,7 @@ param(
   [ValidateSet('inspect', 'save', 'cancel')][string]$Action = 'inspect',
   [string]$Path = '',
   [string]$Folder = '',
-  [ValidateSet('settext', 'notify', 'keys', 'combo')][string]$Typing = 'settext',
+  [ValidateSet('notify', 'keys')][string]$Typing = 'notify',
   [ValidateSet('none', 'yes', 'no')][string]$OnPrompt = 'none',
   [ValidateRange(1, 120)][int]$TimeoutSeconds = 30,
   [switch]$Dump
@@ -229,9 +229,10 @@ public static class LiminalNativeDialog
     }
 
     private static IntPtr Pack(int low, int high) { return new IntPtr((long)(((uint)high << 16) | ((uint)low & 0xFFFFu))); }
-    // Four ways to put a name in the file name box. settext replaces the text. notify does that and then
-    // says what the box says by itself when a person types. keys sends the characters one by one, to the
-    // box and nowhere else. combo replaces the text through the list that the box sits in.
+    // Two ways to put a name in the file name box. notify replaces the text and then says what the box
+    // says by itself when a person types. keys sends the characters one by one, to the box and nowhere
+    // else. Replacing the text and saying nothing is not enough: the box shows the new name, but the
+    // dialog saves the name it proposed, in the folder it opened in (seen on Windows Server 2025).
     private static void Enter(IntPtr nameBox, string text, string typing)
     {
         IntPtr ignored, combo = GetAncestor(nameBox, GA_PARENT);
@@ -241,8 +242,7 @@ public static class LiminalNativeDialog
             foreach (char c in text) Send(nameBox, WM_CHAR, new IntPtr((int)c), new IntPtr(1), SMTO_ABORTIFHUNG, 2000, out ignored);
             return;
         }
-        SendWrite(typing == "combo" ? combo : nameBox, WM_SETTEXT, IntPtr.Zero, text, SMTO_ABORTIFHUNG, 2000, out ignored);
-        if (typing != "notify") return;
+        SendWrite(nameBox, WM_SETTEXT, IntPtr.Zero, text, SMTO_ABORTIFHUNG, 2000, out ignored);
         IntPtr above = GetAncestor(combo, GA_PARENT);
         Send(nameBox, EM_SETMODIFY, new IntPtr(1), IntPtr.Zero, SMTO_ABORTIFHUNG, 2000, out ignored);
         Send(combo, WM_COMMAND, Pack(GetDlgCtrlID(nameBox), EN_UPDATE), nameBox, SMTO_ABORTIFHUNG, 2000, out ignored);

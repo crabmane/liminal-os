@@ -10,7 +10,7 @@
 //
 //   npm run accept:native       Windows, in a signed-in desktop session or on a hosted runner
 //   LIMINAL_NATIVE_DUMP=1       also prints the dialog's window tree and the helper's raw reports
-//   LIMINAL_NATIVE_PROBE=1      first enters a name in every way the helper knows and says which ones Windows honours
+//   LIMINAL_NATIVE_PROBE=1      first enters a name in each way the helper knows and goes on with the first one Windows honours
 //   LIMINAL_NATIVE_STRICT=1     a step that Windows kept from being exercised fails the run
 //
 // On any other system it prints one SKIP line and exits 0. On Windows a dialog that does not open,
@@ -24,9 +24,9 @@
 // off, for the scratch folder only, and repeats the export to an existing name, to show that the
 // refusal check depends on that guard.
 //
-// Like accept-ui, the run keeps to scratch folders that it removes at the end. It does leave one
-// trace: Windows remembers the folder a program last saved to, and after this run that is a
-// scratch folder that no longer exists.
+// Like accept-ui, the run keeps to scratch folders that it removes at the end. It does leave
+// traces in Windows itself: Windows remembers the folder a program last saved to, and may list the
+// exported file among its recent files. After this run both name a scratch folder that is gone.
 if (process.platform !== 'win32') {
   console.log(`SKIP the real Save As dialog is a Windows dialog and this is ${process.platform}; npm run accept:ui covers Export patch with a stand-in.`);
   process.exit(0);
@@ -46,8 +46,8 @@ const DUMP = process.env.LIMINAL_NATIVE_DUMP === '1';
 const PROBE = process.env.LIMINAL_NATIVE_PROBE === '1';
 const STRICT = process.env.LIMINAL_NATIVE_STRICT === '1';
 // The ways the helper can put a name in the file name box. A run uses the first, unless a probe
-// finds that this Windows honours another.
-const WAYS = ['settext', 'notify', 'keys', 'combo'];
+// finds that this Windows honours only the other. Hosted Windows Server 2025 honours both.
+const WAYS = ['notify', 'keys'];
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-native-'));
 // This folder's name is typed into the dialog, so take its long form: the temp folder often
 // arrives in the short 8.3 form.
@@ -218,7 +218,11 @@ async function dialogSteps(p, receipt) {
   check(`Save in a chosen folder hands the app ${path.basename(wanted)} in that folder`, went,
     { entered: first.report.typedPath, handed: handed(first), appSaid: first.said, folder: listing(), helper: first.report.error || undefined });
   // From here on every step is about that one file. Without it the steps would look at a file the app never wrote.
-  if (!went) { discard(first, receipt.patch); return; }
+  if (!went) {
+    discard(first, receipt.patch);
+    if (!PROBE && first.report.found && !first.report.error) info('Run again with LIMINAL_NATIVE_PROBE=1 to see which way of entering a name this Windows honours.');
+    return;
+  }
   const wrote = read();
   check('The app writes the patch shown on the receipt to that file and says so', wrote === receipt.patch && first.said === 'Patch exported.',
     { fileIsThePatch: wrote === receipt.patch, fileLength: wrote === null ? null : wrote.length, patchLength: receipt.patch.length, said: first.said });

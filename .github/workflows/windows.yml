@@ -39,9 +39,6 @@ jobs:
         run: npm run accept:native
         env:
           LIMINAL_NATIVE_STRICT: '1'
-          # Bench only, until the run has shown how this Windows takes a name: the window tree and every way of entering one.
-          LIMINAL_NATIVE_DUMP: '1'
-          LIMINAL_NATIVE_PROBE: '1'
       - run: npm run package:win
       - name: Verify package and attempt native window reopen
         shell: pwsh
