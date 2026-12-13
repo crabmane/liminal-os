@@ -9,6 +9,9 @@ const leafPattern = /^docs\/[a-z][a-z0-9-]{0,60}\.md$/;
 const titlePattern = /^# (Getting Started|Quick Start)\s*$/;
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const validId = (x) => typeof x === 'string' && /^[a-f0-9-]{36}$/.test(x);
+const DAY = 86400000;
+// The same local wall-clock time some nights later, so a clock change does not shift a nightly series.
+const nightAfter = (due, nights) => { const d = new Date(due); d.setDate(d.getDate() + nights); return d.getTime(); };
 
 function readBounded(root, rel) {
   const file = path.join(root, rel);
@@ -76,7 +79,7 @@ class Mall {
         id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,
         due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,
         status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),
-        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT
+        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER
       );
       CREATE TABLE IF NOT EXISTS git_attestations (
         receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL
@@ -84,6 +87,9 @@ class Mall {
       CREATE INDEX IF NOT EXISTS night_jobs_due ON night_jobs(status,due,id);
       CREATE UNIQUE INDEX IF NOT EXISTS night_one_per_slot ON night_jobs(project,due) WHERE status IN ('queued','finished');
     `);
+    // Profiles from before nightly series: series is the id of the first shift in a series, NULL for a one-time shift.
+    if(!this.db.prepare('PRAGMA table_info(night_jobs)').all().some((column)=>column.name==='series'))
+      this.db.exec('ALTER TABLE night_jobs ADD COLUMN series INTEGER');
   }
   close() { this.closed = true; this.activeModel?.abort(); this.db.close(); }
   events() { return this.db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 12').all(); }
@@ -276,21 +282,59 @@ class Mall {
     }finally{this.activeModel=null;}
   }
 
-  jobs(){return this.db.prepare('SELECT id,project,due,cutoff,created,status,receipt,reason FROM night_jobs ORDER BY id DESC LIMIT 30').all();}
+  // Every queued shift is listed, however old, so nothing waits to run unseen; history is the newest 30 rows.
+  // night and nights place a shift in its series, counted over the whole series rather than the rows listed.
+  jobs(){return this.db.prepare(`SELECT j.id,j.project,j.due,j.cutoff,j.created,j.status,j.receipt,j.reason,j.series,
+      CASE WHEN j.series IS NULL THEN NULL ELSE (SELECT COUNT(*) FROM night_jobs s WHERE s.series=j.series AND s.due<=j.due) END AS night,
+      CASE WHEN j.series IS NULL THEN NULL ELSE (SELECT COUNT(*) FROM night_jobs s WHERE s.series=j.series) END AS nights
+    FROM night_jobs j
+    WHERE j.status='queued' OR j.id IN (SELECT id FROM night_jobs WHERE status<>'queued' ORDER BY id DESC LIMIT 30)
+    ORDER BY j.id DESC`).all();}
 
-  schedule(id,{due,approved}={}){
+  // One approval queues one shift, or a nightly series of 2 to 7. Every night of a series is an ordinary
+  // shift with the fingerprint taken at approval, so a missed, blocked or cancelled night never touches the others.
+  schedule(id,{due,approved,nights=1}={}){
     this.assertApproved(approved);
     const now=this.now();
-    if(!Number.isSafeInteger(due) || due<now+5000 || due>now+7*86400000) throw Error('Choose a start 5 seconds to 7 days from now.');
+    if(!Number.isSafeInteger(due) || due<now+5000 || due>now+7*DAY) throw Error('Choose a start 5 seconds to 7 days from now.');
+    if(!Number.isSafeInteger(nights) || nights<1 || nights>7) throw Error('Choose 1 to 7 nights.');
+    const dues=Array.from({length:nights},(_,night)=>nightAfter(due,night));
+    if(dues.at(-1)>now+7*DAY) throw Error('A nightly series must end within 7 days. Choose fewer nights or an earlier start.');
     const snapshot=this.snapshot(id);
     return this.transaction(()=>{
-      const old=this.db.prepare("SELECT id FROM night_jobs WHERE project=? AND due=? AND status IN ('queued','finished')").get(id,due);
-      if(old) return old.id;
-      if(this.db.prepare("SELECT COUNT(*) AS n FROM night_jobs WHERE status='queued'").get().n>=12) throw Error('Night Shift is limited to 12 queued jobs.');
-      const job=Number(this.db.prepare("INSERT INTO night_jobs(project,fingerprint,due,cutoff,created,status) VALUES(?,?,?,?,?,'queued')")
-        .run(id,snapshot.digest,due,due+15*60000,now).lastInsertRowid);
-      this.audit('night.queued',id);
-      return job;
+      const slot=this.db.prepare("SELECT id,series FROM night_jobs WHERE project=? AND due=? AND status IN ('queued','finished')");
+      const taken=dues.map((night)=>slot.get(id,night));
+      if(nights===1){
+        if(taken[0]) return taken[0].id;
+      }else if(taken.some(Boolean)){
+        // Asking again for exactly the series that is already there changes nothing; any other overlap is refused whole.
+        const series=taken[0]?.series??null;
+        if(series!==null && taken.every((row)=>row?.series===series) &&
+          this.db.prepare('SELECT COUNT(*) AS n FROM night_jobs WHERE series=?').get(series).n===nights) return series;
+        throw Error('A Night Shift is already queued for one of those nights. Cancel it or choose another time.');
+      }
+      if(this.db.prepare("SELECT COUNT(*) AS n FROM night_jobs WHERE status='queued'").get().n+nights>12) throw Error('Night Shift is limited to 12 queued jobs.');
+      const add=this.db.prepare("INSERT INTO night_jobs(project,fingerprint,due,cutoff,created,status,series) VALUES(?,?,?,?,?,'queued',?)");
+      let first=null;
+      for(const night of dues){
+        const job=Number(add.run(id,snapshot.digest,night,night+15*60000,now,first).lastInsertRowid);
+        first??=job;
+      }
+      if(nights>1) this.db.prepare('UPDATE night_jobs SET series=? WHERE id=?').run(first,first);
+      this.audit(nights>1?'night.series.queued':'night.queued',id);
+      return first;
+    });
+  }
+
+  // Cancels every night of a series that has not dispatched yet. Returns how many were cancelled.
+  cancelSeries(id){
+    if(!Number.isSafeInteger(id)||id<1) throw Error('Invalid scheduled series.');
+    return this.transaction(()=>{
+      const queued=this.db.prepare("SELECT id,project FROM night_jobs WHERE series=? AND status='queued'").all(id);
+      if(!queued.length)return 0;
+      this.db.prepare("UPDATE night_jobs SET status='cancelled',reason='Cancelled before dispatch.' WHERE series=? AND status='queued'").run(id);
+      this.audit('night.series.cancelled',queued[0].project);
+      return queued.length;
     });
   }
 

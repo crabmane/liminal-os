@@ -1,5 +1,16 @@
 # Build status
 
+## v0.26.0 · Nightly series and bulk nooks
+
+Two milestone pieces: M2's recurring schedule, built as a bounded nightly series, and M4's bulk nook editing.
+
+- **Nightly series (M2):** the Night Shift panel can approve the same sample check for 2 to 7 nights in a row with one approval. Each night is an ordinary one-time shift at the same local clock time, with its own 15-minute window, receipt and audit entry, so pause, cutoff and restart behave as before. The sample fingerprint is taken once, at approval; a night whose sample has changed or gone is blocked, not run, and the other nights are untouched. A series must end within 7 days and at most 12 shifts wait at once. Asking again for exactly the same series changes nothing; any other overlap is refused whole. One button cancels the nights of a series that have not run yet. The list always shows every queued shift.
+- **Not built, on purpose:** open-ended recurrence, waking the machine, and start at login. The app must be open for a shift to run.
+- **Bulk nooks (M4):** in a wing, "Many nooks at once" puts the chosen furnishing in every nook of the 3 by 3 or 5 by 5 block of wings around the walker (Empty empties them), clears every nook of the current seed, and undoes the newest bulk change. A bulk change happens whole or not at all against the 256 nook limit and takes at most 25 wings. Undo is one level and survives a restart: it puts back only the nooks that still hold what the change left, counts the ones edited since and leaves them alone, and is refused and kept if it would no longer fit. The map updates at once.
+- **Core:** `night_jobs` gains a `series` column (added to older profiles on open) and `schedule` takes `nights`. New table `wing_bulk_undo`. Five new allowlisted calls: `cancelSeries`, `wingsOverview`, `furnishWings`, `clearWings` and `undoWings`. The renderer still sends only a seed, wing coordinates and a furnishing name.
+- **Acceptance:** `npm run accept:ui` has 21 checks. The four new ones furnish the block around the walker and undo it, then queue a three-night series and cancel it, all in the real window through the main-process allowlist.
+- **Verified on Linux** (Node 24.24.0, Electron 45.6.1, Xvfb): 115 automated tests, `node src/core/rehearse.js`, and all 21 window checks. One run measured a 33 ms median step-to-frame, a 17 ms median frame on the wing walk, a peak of 28 wings and about 4,500 map nodes in the page, and 637 MB across 4 processes. Every storage rule (11) and panel rule (21) of the bulk controls was also broken on purpose once to see a test fail. Not verified: a real Windows GPU, hand feel, and a series running across real nights (the scheduler tests use a fake clock).
+
 ## v0.25.0 · Open world
 
 The atrium and the generated wings are now one floor on one map. This is M4's seamless whole-mall streaming; the separate wing canvas is gone.
@@ -10,7 +21,7 @@ The atrium and the generated wings are now one floor on one map. This is M4's se
 - **Nooks:** each wing's gold-ringed nook is read from storage once per visit and saved through the same two allowlisted calls as before. A furnished nook shows on the map. The hub has none.
 - **Core:** unchanged. Same IPC names, same tables, same 256 nook limit and seed rule.
 - **Acceptance:** `npm run accept:ui` has 17 checks. The five new ones walk 44 tiles east through the wings in the real window: same canvas, wings stream in and out, median frame time, click-to-walk on a deck tile, and Return to the Atrium.
-- **Verified on Linux** (Node 24.24.0, Electron 45.6.1, Xvfb): 96 automated tests, `node src/core/rehearse.js`, and all 17 window checks. One run measured a 17 ms median frame on the wing walk, a peak of 28 wings and about 4,500 map nodes in the page, and 633 MB across 4 processes. Not verified: a real Windows GPU and hand feel. Bulk nook editing is not built.
+- **Verified on Linux** (Node 24.24.0, Electron 45.6.1, Xvfb): 96 automated tests, `node src/core/rehearse.js`, and all 17 window checks. One run measured a 17 ms median frame on the wing walk, a peak of 28 wings and about 4,500 map nodes in the page, and 633 MB across 4 processes. Windows CI passed for this version too ([run 49072246495](https://github.com/crabmane/liminal-os/actions/runs/49072246495)): the same 96 tests and 17 window checks, a 16 ms median frame on the wing walk and 471 MB across 4 processes. Not verified: a real Windows GPU and hand feel. Bulk nook editing arrived in v0.26.0.
 
 ## v0.24.0 · Station town
 

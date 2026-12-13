@@ -33,7 +33,7 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
 // Walking keys mean nothing to a button, so a click on one never leaves the walker stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
-let models=[], modelName='', cloudDisabled=false, whenValue='', delayMessage='';
+let models=[], modelName='', cloudDisabled=false, whenValue='', nightCount=5, delayMessage='';
 function localDate(mins=2){
   const d=new Date(Date.now()+mins*60000);
   return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -77,7 +77,9 @@ function renderRunState(){
   const state=live?'running':data.paused?'paused':queued?'queued':'idle';
   lamp.dataset.state=state;$('run-label').textContent=RUN_LABEL[state];
 }
-const EVENT_NAMES={'storefront.claimed':'Storefront claimed','check.review':'Patch verified','check.choice':'Waiting for a guide choice','check.blocked':'Check blocked','dispatch.paused':'Dispatch stopped','dispatch.resumed':'Dispatch resumed'};
+const EVENT_NAMES={'storefront.claimed':'Storefront claimed','check.review':'Patch verified','check.choice':'Waiting for a guide choice','check.blocked':'Check blocked','dispatch.paused':'Dispatch stopped','dispatch.resumed':'Dispatch resumed',
+  'night.queued':'Night Shift queued','night.series.queued':'Nightly series queued','night.cancelled':'Night Shift cancelled','night.series.cancelled':'Nightly series cancelled',
+  'night.finished':'Night Shift receipt ready','night.missed':'Night Shift window closed','night.blocked':'Night Shift blocked'};
 const clock=(x)=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};
 // The roster, standings, log and status bar only ever show recorded kernel state.
 function renderShell(){
@@ -157,7 +159,12 @@ function world(){
   wings=wingConsole({node,button,row,text,box,world:open,step,home:()=>go('atrium',ROOMS.passage.at),
     loadFurnishing:(wingSeed,coords)=>call('wingFurnishing',wingSeed,coords),
     saveFurnishing:(wingSeed,coords,item)=>call('furnishWing',wingSeed,coords,item),
-    onNook:(cx,cy,item)=>{if(station===open){nooks.set(cx+':'+cy,item);renderMap();}}});
+    onNook:(cx,cy,item)=>{if(station===open){nooks.set(cx+':'+cy,item);renderMap();}},
+    loadOverview:(wingSeed)=>call('wingsOverview',wingSeed),
+    furnishMany:(wingSeed,list,item)=>call('furnishWings',wingSeed,list,item),
+    clearSeed:(wingSeed)=>call('clearWings',wingSeed),
+    undoBulk:(wingSeed)=>call('undoWings',wingSeed),
+    onNooks:(changed)=>{if(station===open){for(const [cx,cy,item] of changed)nooks.set(cx+':'+cy,item);renderMap();}}});
   return open;
 }
 // Walking out of the atrium opens the Passage Gate console; the walker is never moved for it.
@@ -446,11 +453,32 @@ function nightControls(){
     await call('schedule',selected,{due,approved:true});
     say('One-time offline check queued. Keep this application open.');
   }),true,data.paused);
-  const items=[node('h3','Night Shift · offline only'),text('Runs one check on the unchanged sample at the chosen local time. Keep the app open. If it reopens after the 15-minute dispatch window, the job is marked missed. No model, shell or network.',true),row(field,schedule)];
-  for(const job of data.jobs.filter(j=>j.project===selected).slice(0,8)){
-    items.push(text(`#${job.id} · ${date(job.due)} · ${jobText[job.status]}${job.reason?' · '+job.reason:''}`));
+  const repeat=node('select',null,{id:'night-repeat','aria-label':'Number of nights in a row'});
+  for(let n=2;n<=7;n++)repeat.append(node('option',n+' nights',{value:n}));
+  // Only ever switch the wanted option on: assigning false, or a value to the select, is not portable across DOMs.
+  for(const option of repeat.children)if(option.value===String(nightCount))option.selected=true;
+  const nights=()=>{const n=Number(repeat.value);return Number.isSafeInteger(n)?n:nightCount;};
+  repeat.addEventListener('change',()=>{nightCount=nights();});
+  const series=button('Approve nightly Night Shift series',()=>act(async()=>{
+    const due=new Date(field.value).getTime(), count=nights();
+    await call('schedule',selected,{due,approved:true,nights:count});
+    say('Nightly series queued: '+count+' nights at this local time. Keep this application open.');
+  }),false,data.paused);
+  const items=[node('h3','Night Shift · offline only'),text('Runs one check on the unchanged sample at the chosen local time. Keep the app open. If it reopens after the 15-minute dispatch window, the job is marked missed. No model, shell or network.',true),row(field,schedule),
+    text('Nightly series: one approval queues that same check at this local time for 2 to 7 nights in a row. Each night stands alone and runs only if the sample is still unchanged; a night that is missed, blocked or cancelled never touches the others. Nothing here wakes or starts the app.',true),row(repeat,series)];
+  const mine=data.jobs.filter((j)=>j.project===selected);
+  // Queued shifts come first, soonest first, and all of them: nothing waits to run out of sight. Recent history follows.
+  const waiting=mine.filter((j)=>j.status==='queued').sort((a,b)=>a.due-b.due||a.id-b.id);
+  const lastQueued=new Map(waiting.filter((j)=>j.series!=null).map((j)=>[j.series,j.id]));
+  for(const job of [...waiting,...mine.filter((j)=>j.status!=='queued').slice(0,6)]){
+    const place=job.series!=null?` · nightly series #${job.series}, night ${job.night} of ${job.nights}`:'';
+    items.push(text(`#${job.id} · ${date(job.due)} · ${jobText[job.status]}${place}${job.reason?' · '+job.reason:''}`));
     if(job.status==='queued')items.push(button('Cancel shift #'+job.id,()=>act(async()=>{await call('cancelJob',job.id);say('Scheduled shift cancelled.');})));
     if(job.receipt)items.push(button('Open scheduled receipt #'+job.receipt,()=>act(()=>showReceipt(job.receipt))));
+    if(job.status==='queued'&&lastQueued.get(job.series)===job.id)items.push(button('Cancel nightly series #'+job.series,()=>act(async()=>{
+      const count=await call('cancelSeries',job.series);
+      say(count+' queued night'+(count===1?'':'s')+' of the series cancelled.');
+    })));
   }
   return box(...items);
 }

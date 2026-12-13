@@ -1,7 +1,9 @@
 // Acceptance through the real Electron window. M1: keyboard and mouse walking, the sample
 // check, Export patch (Save As answered by a stub in the main process), receipt reopen
 // after a full relaunch, and rough step-latency and memory numbers. M4: a walk out through
-// the Passage Gate into the open world, with wing streaming, frame time and page size.
+// the Passage Gate into the open world, with wing streaming, frame time and page size, then
+// one bulk nook change and its undo through the main-process allowlist.
+// M2: a nightly Night Shift series queued and cancelled through the main-process allowlist.
 // Linux: xvfb-run -a npm run accept:ui   Windows: npm run accept:ui
 // It never opens the real OS Save As dialog; a person still checks that on Windows.
 const { _electron } = require('playwright-core');
@@ -154,6 +156,30 @@ async function waitMoved(p, from, ms = 2000) {
     if ((await world()).at !== far.at) { deck = tile; break; }
   }
   check('Clicking a deck tile walks there', deck !== null, { tile: deck, tried: spots.length });
+
+  // Bulk nook editing (M4): one press furnishes the block of wings around the walker, the map
+  // shows it in every wing of the block that is built, and one press of Undo takes it back.
+  const nookState = () => p.evaluate(() => {
+    const lines = [...document.querySelectorAll('#nook-bulk p')].map((e) => e.textContent);
+    const at = ([...document.querySelectorAll('#panel p')].map((e) => e.textContent).find((t) => / · tile \d+, \d+/.test(t)) || '').match(/wing (-?\d+), (-?\d+)/);
+    let built = 0;
+    if (at) for (let y = +at[2] - 1; y <= +at[2] + 1; y++) for (let x = +at[1] - 1; x <= +at[1] + 1; x++) {
+      if (document.querySelector(`#mall-map g[data-wing="${x}:${y}"]:not([data-wing-nook])`)) built++;
+    }
+    return { lines, built, lamps: document.querySelectorAll('#mall-map [data-wing-nook="lamp"]').length, own: document.getElementById('expedition-prop').value };
+  });
+  await p.selectOption('#expedition-prop', 'lamp');
+  await click(p, 'Furnish the block');
+  const lit = await nookState();
+  await shot(p, 'accept-2c-bulk-nooks');
+  check('Furnish the block fills the nooks around the walker', lit.lines.includes('Furnished 9 nooks with Reading lamp.') &&
+    lit.lines.includes('Furnished nooks: 9 in this seed, 9 in this world. One world holds 256.') && lit.built >= 1 && lit.lamps === lit.built && lit.own === 'lamp',
+    { said: lit.lines.slice(-2), lamps: lit.lamps, builtInBlock: lit.built });
+  await click(p, 'Undo last bulk change');
+  const dark = await nookState();
+  check('Undo last bulk change empties them again', dark.lines.includes('Undid the last bulk change: 9 nooks put back.') &&
+    dark.lines.includes('Furnished nooks: 0 in this seed, 0 in this world. One world holds 256.') && dark.lamps === 0 && dark.own === 'empty',
+    { said: dark.lines.slice(-2), lamps: dark.lamps });
   await click(p, 'Return to the Atrium');
   await p.waitForTimeout(600);
   const back = await world();
@@ -186,6 +212,28 @@ async function waitMoved(p, from, ms = 2000) {
   const metrics = await app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => m.memory.workingSetSize));
   const mb = Math.round(metrics.reduce((s, kb) => s + kb, 0) / 1024);
   check('All Electron processes under 1500 MB working set', mb < 1500, { mb, processes: metrics.length });
+
+  // M2: a nightly Night Shift series through the real window and the main-process allowlist. It starts
+  // tomorrow so nothing can dispatch during this run, and it is cancelled before the relaunch. This runs
+  // after the receipt id is read above, because the Night Shift list prints its own "#" ids.
+  await click(p, '03 Arcade QA');
+  await p.waitForSelector('#night-repeat', { timeout: 10000 });
+  const tomorrow = new Date(Date.now() + 86400000);
+  await p.fill('#night-when', new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+  await p.selectOption('#night-repeat', '3');
+  const hud = () => p.evaluate(() => document.getElementById('hud-shifts').textContent);
+  const hudBecomes = (text) => p.waitForFunction((t) => document.getElementById('hud-shifts').textContent === t, text, { timeout: 5000 }).catch(() => {});
+  const seriesButtons = () => p.getByRole('button', { name: /^Cancel nightly series #\d+$/ });
+  await click(p, 'Approve nightly Night Shift series');
+  await hudBecomes('NIGHT SHIFTS QUEUED 3');
+  const nightsShown = ((await bodyText(p)).match(/night \d of 3/g) || []).length;
+  check('Nightly series queues one shift per night', nightsShown === 3 && await hud() === 'NIGHT SHIFTS QUEUED 3' && await seriesButtons().count() === 1,
+    { nightsShown, hud: await hud() });
+  if (await seriesButtons().count()) await seriesButtons().first().click({ timeout: 10000 });
+  await hudBecomes('NIGHT SHIFTS QUEUED 0');
+  check('Cancelling the series empties the queue', await hud() === 'NIGHT SHIFTS QUEUED 0' && await seriesButtons().count() === 0 &&
+    /3 queued nights of the series cancelled\./.test(await bodyText(p)), { hud: await hud() });
+  await shot(p, 'accept-2d-night-series');
   await app.close();
 
   // Full relaunch on the same profile, then reopen the receipt.
