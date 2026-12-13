@@ -1,5 +1,12 @@
 # Build status
 
+## v0.26.5 · The old 3D app is gone
+
+- `legacy/liminal-3d`, the 3D app archived unchanged in v0.23.0, is deleted on amp's word. Nothing in the 2D app used it, and CI had not built or tested it since v0.23.0.
+- Both workflows lose the `legacy/**` paths-ignore, since that folder no longer exists. AGENTS.md and MILESTONES.md no longer point at it.
+- To get it back: `git checkout 364fb89 -- legacy/liminal-3d` (main at v0.26.4, the last commit that has it).
+- The app's code and its tests are unchanged.
+
 ## v0.26.4 · The real Save As dialog in the packaged build, and on a Windows 11 PC
 
 The Save As run of v0.26.3 drove the development Electron on the repository's sources. `npm run accept:native -- --package <folder>` now runs the same twelve checks against a packaged build, and the Windows job does so on every push and pull request to main. The run of v0.26.3 also passed on a real Windows 11 PC.

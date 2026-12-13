@@ -1,6 +1,6 @@
 # Dreamworld 2D milestone evidence
 
-The 2D branch is independent of the existing 3D application. “Verified” below describes the actual local acceptance work, not completion of the entire vision.
+The 2D app shares no code with the old 3D application, which was removed from the repository in v0.26.5. “Verified” below describes the actual local acceptance work, not completion of the entire vision.
 
 | Milestone | Verified in this branch | Still open |
 | --- | --- | --- |

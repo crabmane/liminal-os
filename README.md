@@ -1,7 +1,7 @@
 # LIMINAL OS: The Dreamworld
 ## Closing Shift (2D)
 
-LIMINAL OS is now this offline, 2D isometric station town for Windows-first testing: a pixel mall under a night-station dome, with a Crew dock, a Comms console and a status bar around it. A lit lamp always means a real run or a recorded active session. The earlier 3D app (v0.22.0) is archived, unchanged, in [`legacy/liminal-3d`](legacy/liminal-3d/). This app keeps its own local profile, separate from the 3D app's data. No account, AI subscription, or cloud service is needed.
+LIMINAL OS is now this offline, 2D isometric station town for Windows-first testing: a pixel mall under a night-station dome, with a Crew dock, a Comms console and a status bar around it. A lit lamp always means a real run or a recorded active session. The earlier 3D app (v0.22.0) was removed in v0.26.5; it is in the git history up to v0.26.4. This app keeps its own local profile, separate from the 3D app's data. No account, AI subscription, or cloud service is needed.
 
 ![Actual renderer map export: the Central Atrium, Storefront, Arcade QA and Customer Service, with the first generated wings around it](preview/Mall-Map.svg)
 
