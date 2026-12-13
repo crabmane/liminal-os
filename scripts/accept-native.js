@@ -55,7 +55,9 @@ const { stopTree } = require('./stop-tree.js');
 
 const APP = path.resolve(__dirname, '..');
 const EXE_NAME = 'electron.exe';
-const PACKAGE = given.length ? path.resolve(given[1]) : null;
+// npm runs scripts from the repository root and keeps the folder the command was typed in as
+// INIT_CWD, so a relative folder is read from there, as the person who typed it meant it.
+const PACKAGE = given.length ? path.resolve(process.env.INIT_CWD || process.cwd(), given[1]) : null;
 // What the run starts, with which arguments and from where, and the app folder it should then find running.
 const TARGET = PACKAGE
   ? { exe: path.join(PACKAGE, EXE_NAME), args: [], cwd: PACKAGE, app: path.join(PACKAGE, 'resources', 'app') }

@@ -27,13 +27,14 @@ test('each acceptance workflow groups its runs by pull request number, or by run
 test('the Windows job works the real Save As dialog in the packaged build, after packaging and strictly', () => {
   const text = fs.readFileSync(path.join(folder, 'windows.yml'), 'utf8').replace(/\r\n/g, '\n');
   const steps = text.split(/\n      - /).slice(1);
-  const built = steps.findIndex((step) => step.startsWith('run: npm run package:win'));
+  const built = steps.findIndex((step) => /(^|\n +)run: npm run package:win(\n|$)/.test(step));
   const packaged = steps.filter((step) => step.includes('accept-native.js --package '));
   assert.ok(built >= 0, 'the packaging step was not found');
   assert.equal(packaged.length, 1, 'there should be one Save As run against the packaged build');
   const [run] = packaged;
   assert.ok(steps.indexOf(run) > built, 'the Save As run against the package starts before the package is made');
-  assert.match(run, /\n +LIMINAL_NATIVE_STRICT: '1'\n/, 'the run against the package is not strict');
+  assert.match(run, /\n +LIMINAL_NATIVE_STRICT: '1'(\n|$)/, 'the run against the package is not strict');
+  assert.match(run, /\$package = \(Get-ChildItem release -Directory \| Select-Object -First 1\)\.FullName\n/, 'the run against the package does not take the folder the packaging step made');
   assert.match(run, /node scripts\/accept-native\.js --package \$package\n +if \(\$LASTEXITCODE -ne 0\) \{ throw /, 'a failed run would not fail the step');
   // The development run stays as it was, and stays strict too.
   const development = steps.filter((step) => /\n +run: npm run accept:native\n/.test(step));
