@@ -4,7 +4,7 @@ The 2D branch is independent of the existing 3D application. “Verified” belo
 
 | Milestone | Verified in this branch | Still open |
 | --- | --- | --- |
-| M1 · Open for business | Walkable pixel mall, real synthetic check, durable receipts, tested renderer controls. The real portable Electron window opened and reopened on hosted Windows. | Manual receipt reopen, Windows input, native Save As and performance are not yet witnessed. |
+| M1 · Open for business | Walkable pixel mall, real synthetic check, durable receipts, tested renderer controls. The real portable Electron window opened and reopened on hosted Windows. `npm run accept:ui` drives the real window in Windows CI: keyboard and floor-tile walking, the check, Export patch with a stubbed Save As (write, refuse an existing name, cancel), receipt reopen after relaunch, step-to-frame time and memory bounds. | The real OS Save As dialog and how walking feels by hand still need a person on Windows. |
 | M2 · Closing/Night Shift | Approval-gated offline and optional local-model paths; exact Git verification in a disposable worktree; bounded one-shot scheduling. A report command checks both fixture repairs, abstention and unchanged originals without retaining samples. | Live Ollama with an approved installed model, native sleep/reopen and OS-level inference egress. No recurring schedule. |
 | M3 · Staff Tower | Durable project profiles, sessions and handoffs; opt-in, bounded aggregate imports for Claude Code stream-json and Codex JSONL; preview and exact attachment to one session. No prompts, raw results, paths or captured IDs stored. | Live CLI session attachment, separate terminals, multi-window approvals, provider review and native file pickers. |
 | M4 · Expand the mall | Walkable atrium gate opens a generated wing in the main canvas. Four aligned gates, return to the original threshold, and one persistent editable nook per visited chunk, scoped to the world and seed. | Seamless whole-mall streaming, bulk editing and native framerate/memory measurements. |
@@ -22,6 +22,7 @@ The 2D branch is independent of the existing 3D application. “Verified” belo
 
 - `npm test`: core, Git, renderer DOM, real SQLite, loopback transport, packaging fixtures, MCP subprocess and offline ecosystem integration.
 - `npm run rehearse`: real link-check receipt without graphics.
+- `npm run accept:ui`: M1 acceptance through the real Electron window (Linux: `xvfb-run -a npm run accept:ui`). Save As is answered by a stub, so the OS dialog itself is not exercised.
 - `node scripts/smoke-local-model.js MODEL:TAG --ollama-cloud-disabled`: opt-in live Ollama acceptance with an already-installed local model, returning a minimized result and deleting the disposable fixtures. The cloud development host had no local model and did not run this test.
 - `npm run package:win` on Windows after `npm ci`: assemble a versioned portable build. See [M6 packaging and native smoke](M6-packaging.md).
 - `node scripts/restore-backup.js BACKUP_FOLDER NEW_PROFILE_FOLDER`: restore only into a new path. Restored dispatch is paused and queued shifts are cancelled so they cannot accidentally replay.
