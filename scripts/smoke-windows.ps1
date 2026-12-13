@@ -1,7 +1,7 @@
 # Run from the extracted portable folder. Native Windows gate; safe test profile only.
 [CmdletBinding()]
 param(
-    [string]$Package = $PSScriptRoot,
+    [string]$Package,
     [string]$PreviousPackage,
     [switch]$VerifyOnly,
     [switch]$CheckWindowOnly,
@@ -9,6 +9,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'This smoke test requires native Windows.' }
+# The package folder defaults to this script's own folder. The default is taken here, not in
+# param(): Windows PowerShell 5.1 leaves $PSScriptRoot empty there when started with -File.
+if (-not $Package) { $Package = $PSScriptRoot }
+if (-not $Package) { $Package = Split-Path -Parent $MyInvocation.MyCommand.Path }
 
 function Get-RegularFiles([string]$Root, [string]$Current) {
     foreach ($item in Get-ChildItem -LiteralPath $Current -Force) {

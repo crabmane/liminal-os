@@ -6,22 +6,43 @@
 // M2: a nightly Night Shift series queued and cancelled through the main-process allowlist.
 // Linux: xvfb-run -a npm run accept:ui   Windows: npm run accept:ui
 // It never opens the real OS Save As dialog; a person still checks that on Windows.
+// The run keeps to three scratch folders that it removes at the end: the app profile, the
+// exported patch, and Electron's own data folder (cache, settings, single-instance lock), so it
+// can run beside an installed copy of the app without sharing anything with it.
 const { _electron } = require('playwright-core');
-const fs = require('fs'), path = require('path'), os = require('os');
+const fs = require('fs'), path = require('path'), os = require('os'), net = require('net');
 
 const APP = path.resolve(__dirname, '..');
 const EXE = path.join(APP, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
 const SHOTS = process.env.ACCEPT_SHOTS || '';
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-'));
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-out-'));
+const chromium = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-chromium-'));
+const scratch = { profile: prof, export: out, 'Electron data': chromium };
 const failures = [];
 const check = (name, ok, detail) => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail === undefined ? '' : ' ' + JSON.stringify(detail)}`);
   if (!ok) failures.push(name);
 };
+// Every http and https request Chromium makes, from the page or from the browser itself, is sent
+// to this loopback listener, which writes down where it was going and refuses it. The app is
+// offline by design, so the list has to stay empty. It does not see the main process's own
+// Node sockets (the optional local model adapter, which the core tests hold to loopback).
+const egress = [];
+const sink = net.createServer((socket) => {
+  socket.on('error', () => {});
+  socket.once('data', (first) => {
+    const [verb, target] = first.toString('latin1').split('\r\n')[0].split(' ');
+    let host = target || '';
+    if (verb !== 'CONNECT') { try { host = new URL(target).host; } catch { /* keep the raw target */ } }
+    egress.push(host);
+    socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+  });
+});
 const launch = () => _electron.launch({
   executablePath: EXE,
-  args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), APP],
+  args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port,
+    ...(process.platform === 'linux' ? ['--no-sandbox'] : []), APP],
   cwd: APP,
   env: { ...process.env, LIMINAL_2D_PROFILE: prof },
 });
@@ -31,20 +52,67 @@ const walker = (p) => p.evaluate(() => { const r = document.getElementById('walk
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const bodyText = (p) => p.evaluate(() => document.body.innerText);
 const status = async (p) => (await bodyText(p)).match(/Patch exported\.|Choose a new name[^\n]*|Export cancelled\./g) || [];
+const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
+const samePath = (a, b) => (process.platform === 'win32' ? real(a).toLowerCase() === real(b).toLowerCase() : real(a) === real(b));
+// Windows can hold a just-closed folder for a moment, so removal retries; a folder that still
+// cannot be removed is named, never hidden.
+function cleanup() {
+  for (const [name, dir] of Object.entries(scratch)) {
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); }
+    catch (e) { console.log(`WARN the ${name} scratch folder was left behind (${e.code || e.message}): ${dir}`); }
+  }
+}
 async function waitMoved(p, from, ms = 2000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) { const now = await walker(p); if (!same(now, from)) return Date.now() - t0; await p.waitForTimeout(5); }
   return null;
 }
 
+let app;
 (async () => {
-  let app = await launch();
+  await new Promise((ready) => sink.listen(0, '127.0.0.1', ready));
+  app = await launch();
   let p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   await p.waitForSelector('#walker', { timeout: 20000 });
   await p.waitForTimeout(800);
   await shot(p, 'accept-1-start');
+
+  // Where this run keeps its data, read from the main process, and what it is drawing with.
+  const env = await app.evaluate(async ({ app: a, screen }) => {
+    const gpu = a.getGPUFeatureStatus();
+    const info = await Promise.race([a.getGPUInfo('basic'), new Promise((r) => setTimeout(() => r(null), 5000))]).catch(() => null);
+    const card = (info?.gpuDevice || []).find((d) => d.active) || (info?.gpuDevice || [])[0];
+    const hex = (n) => Number(n).toString(16).padStart(4, '0');
+    const display = screen.getPrimaryDisplay();
+    return {
+      userData: a.getPath('userData'), usual: [a.getPath('appData'), a.getName()],
+      report: { platform: process.platform, arch: process.arch, electron: process.versions.electron, chrome: process.versions.chrome,
+        gpuCompositing: gpu.gpu_compositing, rasterization: gpu.rasterization, softwareRendering: info?.auxAttributes?.softwareRendering ?? null,
+        gpu: card ? hex(card.vendorId) + ':' + hex(card.deviceId) : null, displayHz: display.displayFrequency, scale: display.scaleFactor,
+        screen: display.size.width + 'x' + display.size.height },
+    };
+  });
+  // The page's own frame clock while nothing moves. Chromium paces frames with the display when it
+  // can and with a timer when it cannot (no screen, a screen that is asleep, a locked session), so
+  // the frame numbers further down are read against this clock, not against the display's rate.
+  const clock = await p.evaluate(() => new Promise((done) => {
+    const at = [];
+    const finish = () => done({ gaps: at.slice(1).map((t, i) => t - at[i]).sort((a, b) => a - b), page: document.visibilityState });
+    const tick = (t) => { at.push(t); if (at.length < 61) requestAnimationFrame(tick); else finish(); };
+    requestAnimationFrame(tick);
+    setTimeout(finish, 5000);
+  }));
+  env.report.page = clock.page;
+  env.report.frameClockMs = clock.gaps.length ? Math.round(clock.gaps[Math.floor(clock.gaps.length / 2)] * 10) / 10 : null;
+  console.log('INFO environment ' + JSON.stringify(env.report));
+  if (env.report.displayHz > 0 && env.report.frameClockMs > 1500 / env.report.displayHz) {
+    console.log(`WARN the page draws a frame every ${env.report.frameClockMs} ms while the display refreshes every ${Math.round(10000 / env.report.displayHz) / 10} ms (${env.report.displayHz} Hz): the frame numbers below follow the page's clock and are not display-rate numbers. A screen that is asleep or a locked session does this.`);
+  }
+  const ownData = samePath(env.userData, chromium), apart = !samePath(env.userData, path.join(...env.usual));
+  const ownProfile = fs.existsSync(path.join(prof, 'mall.db'));
+  check('The run keeps to its own scratch folders', ownData && apart && ownProfile, { electronData: ownData, apartFromInstalledApp: apart, profile: ownProfile });
 
   // Keyboard walking. The spawn tile has a blocked tile to its north.
   await p.mouse.click(5, 5);
@@ -249,8 +317,15 @@ async function waitMoved(p, from, ms = 2000) {
   await app.close();
 
   check('No renderer errors', errors.length === 0, errors);
-  fs.rmSync(prof, { recursive: true, force: true });
-  fs.rmSync(out, { recursive: true, force: true });
+  check('Chromium tried no outbound request', egress.length === 0, [...new Set(egress)]);
+  sink.close();
+  cleanup();
   console.log(failures.length ? `${failures.length} check(s) failed.` : 'All UI acceptance checks passed.');
   process.exit(failures.length ? 1 : 0);
-})().catch((e) => { console.error('FAIL', e); process.exit(1); });
+})().catch(async (e) => {
+  console.error('FAIL', e);
+  // Close the app before removing its folders, or Windows keeps hold of them.
+  await Promise.race([Promise.resolve(app?.close()).catch(() => {}), new Promise((done) => setTimeout(done, 10000))]);
+  cleanup();
+  process.exit(1);
+});

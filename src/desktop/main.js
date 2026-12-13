@@ -259,6 +259,9 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
   worlds = new Multiverse(process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift'));
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
+  // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
+  // cold start, outside the request filter below, so it is switched off before any window exists.
+  session.defaultSession.setSpellCheckerLanguages([]);
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_detail, cb) => cb({ cancel: true }));
