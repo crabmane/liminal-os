@@ -1,5 +1,15 @@
 # Build status
 
+## v0.24.0 · Station town
+
+The shell is rebuilt as a crew console in the spirit of agent-town and pixel-station harnesses, with LIMINAL OS's own names and art. Every feature and the whole core are unchanged; this is the renderer only.
+
+- **Layout:** Crew dock on the left (roster with avatars, standings, building gear), the station map in the middle, the Comms operator console on the right with a station log, and a status bar along the bottom.
+- **Honest telemetry:** the run lamp lights only while an approved check, model run, guide choice, worktree or worker check is in flight. A crew lamp lights only for a Staff Tower session recorded as active. Levels and standings count completed Staff Tower sessions. Nothing is simulated.
+- **Building gear:** each building lists what it really does; scenery says "scenery only".
+- **Art:** the mall sits under a night-station dome (starfield, ringed planet, deck plating tinted by district). Same 12 by 12 grid, room markers, sprites and hit targets.
+- **Verified on Linux:** 89 automated tests, `node src/core/rehearse.js`, and `npm run accept:ui` (12 of 12) against the real Electron window under xvfb. Not verified: Windows CI for this version until the PR runs it, native Save As, and hand feel.
+
 ## v0.23.1 · M1 window acceptance
 - `npm run accept:ui` (`scripts/accept-ui.js`) drives the real Electron window with Playwright and fails on any miss: keyboard walking and a blocked tile, WASD then E into a room, clicking a floor tile to walk, the sample check, Export patch (Save As answered by a main-process stub: writes, refuses an existing name, cancel writes nothing), receipt reopen after a full relaunch on the same profile, a step-to-frame time under 50 ms, total Electron working set under 1500 MB, and no renderer errors.
 - Windows CI runs it on every push and PR to main, before packaging. Linux: `xvfb-run -a npm run accept:ui`.

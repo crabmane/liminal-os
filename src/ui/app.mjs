@@ -1,7 +1,7 @@
 import { ROOMS, accessible, walkPath, drawMap, STEP_MS } from './map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
-import { staffPanel } from './staff-panel.mjs';
+import { staffPanel, avatar } from './staff-panel.mjs';
 import { expeditionPanel } from './expedition.mjs';
 import { layoutPanel } from './layout-panel.mjs';
 import { ecosystemPanel } from './ecosystem-panel.mjs';
@@ -9,9 +9,17 @@ import { mountWorlds } from './worlds-panel.mjs';
 import { sealedReceiptSource,sealedReceiptInbox } from './sealed-receipt-panel.mjs';
 
 const $ = (id) => document.getElementById(id);
-const call = (name,...args) => window.mall.scopedCall && data.worldId &&
+const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
     !['summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'].includes(name)
   ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
+// Only calls that do real work light the run lamp: a check, a model run, a guide choice, a worktree or worker check.
+const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck']);
+let live=0;
+async function call(name,...args){
+  if(!RUN_CALLS.has(name))return rawCall(name,...args);
+  live++;renderRunState();
+  try{return await rawCall(name,...args);}finally{live--;renderRunState();}
+}
 const notes = $('notice');
 const controls = $('directory'), panel = $('panel'), picture = $('mall-map'), expeditionWorld = $('expedition-world'), stop = $('stop');
 const asText = (status) => ({ choice:'Needs your choice', blocked:'Blocked', review:'Patch ready for review' })[status] ?? status;
@@ -43,11 +51,63 @@ function title(text) { return node('h2',text,{tabindex:-1}); }
 function row(...items) { const r=node('div',null,{class:'row'}); r.append(...items); return r; }
 function box(...items) { const b=node('div',null,{class:'readout'}); b.append(...items); return b; }
 function text(value,muted=false) { return node('p',value,{class:muted?'muted':null}); }
+// Each building's gear says what it can really do. Scenery grants nothing.
+const GEAR={
+  atrium:['Directory kiosk','tools hub, crew and worlds'],shop:['Claim kit','disposable sample projects'],
+  arcade:['Test bench','offline check, local model, Night Shift'],outbox:['Outbox','receipts and patch export'],
+  garden:['Planters','scenery only'],archive:['File stacks','scenery only'],transit:['Transit gate','World Directory'],
+  residence:['Housing','furnish with Layout Studio'],passage:['Passage Gate','generated wings'],
+};
 const dirs={};
 for(const [id,r] of Object.entries(ROOMS)){
   const b=button(r.code+' '+r.label,()=>go(id));
+  b.title=GEAR[id]?GEAR[id][0]+': '+GEAR[id][1]:'';
   controls.append(b); dirs[id]=b;
+  if(GEAR[id]){const li=node('li');li.append(node('strong',r.label),node('span',' '+GEAR[id][0]+' · '+GEAR[id][1]));$('gear-legend')?.append(li);}
 }
+const RUN_LABEL={idle:'IDLE',running:'RUN IN PROGRESS',paused:'DISPATCH STOPPED',queued:'NIGHT SHIFT QUEUED'};
+function renderRunState(){
+  const lamp=$('run-state');if(!lamp)return;
+  const queued=(data.jobs??[]).filter((j)=>j.status==='queued').length;
+  const state=live?'running':data.paused?'paused':queued?'queued':'idle';
+  lamp.dataset.state=state;$('run-label').textContent=RUN_LABEL[state];
+}
+const EVENT_NAMES={'storefront.claimed':'Storefront claimed','check.review':'Patch verified','check.choice':'Waiting for a guide choice','check.blocked':'Check blocked','dispatch.paused':'Dispatch stopped','dispatch.resumed':'Dispatch resumed'};
+const clock=(x)=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};
+// The roster, standings, log and status bar only ever show recorded kernel state.
+function renderShell(){
+  renderRunState();
+  const crew=data.crew??[], roster=$('crew-roster'), board=$('leaderboard'), log=$('comms-log');
+  if(roster){
+    roster.replaceChildren();
+    if(!crew.length)roster.append(node('li',selected?'No crew yet. Hire staff in Staff Tower.':'Claim a storefront, then hire crew in Staff Tower.',{class:'muted'}));
+    for(const m of crew){
+      const li=node('li',null,{'data-status':m.status});
+      const lit=m.status==='active';
+      li.append(avatar(document,m.role),node('div',null,{class:'who'}),node('span',null,{class:'lamp'+(lit?' on':''),'aria-hidden':'true'}));
+      li.querySelector('.who').append(node('strong',m.label),node('span',m.role+' · '+(m.status==='idle'?'idle':m.status)+' · Lv '+(1+Math.floor(m.done/2))));
+      roster.append(li);
+    }
+  }
+  if(board){
+    board.replaceChildren();
+    const ranked=[...crew].sort((a,b)=>b.done-a.done||a.label.localeCompare(b.label));
+    if(!ranked.length)board.append(node('li','Standings fill in as crew finish Staff Tower sessions.',{class:'muted'}));
+    for(const m of ranked.slice(0,5))board.append(node('li',m.label+' · '+m.done+' session'+(m.done===1?'':'s')+' done'));
+  }
+  if(log){
+    log.replaceChildren();
+    for(const e of (data.events??[]).slice(0,8))log.append(node('li',(clock(e.at??e.created)?clock(e.at??e.created)+' · ':'')+(EVENT_NAMES[e.kind]??e.kind)));
+    if(!log.children.length)log.append(node('li','Nothing recorded yet.',{class:'muted'}));
+  }
+  const set=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
+  set('hud-dispatch',data.paused?'DISPATCH STOPPED':'DISPATCH ON');
+  set('hud-receipts','RECEIPTS '+data.receipts.length);
+  set('hud-shifts','NIGHT SHIFTS QUEUED '+(data.jobs??[]).filter((j)=>j.status==='queued').length);
+  set('hud-crew','CREW '+crew.length);
+}
+function tick(){const el=$('station-clock');if(el&&el.firstChild)el.firstChild.textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
+tick();const ticker=setInterval(tick,30000);ticker?.unref?.(); // never hold a test process open
 function say(msg=''){ notes.textContent=msg; }
 async function refresh(){
   const prior=data.worldId;
@@ -64,7 +124,8 @@ async function crewFor(project){
   try{
     const {profiles=[],sessions=[]}=await call('staffSummary',project);
     return profiles.map((p)=>({id:p.id,label:p.label,role:p.role,
-      status:sessions.find((s)=>s.staff===p.id&&s.status!=='done')?.status??'idle'}));
+      status:sessions.find((s)=>s.staff===p.id&&s.status!=='done')?.status??'idle',
+      done:sessions.filter((s)=>s.staff===p.id&&s.status==='done').length}));
   }catch{return [];}
 }
 function focusTitle(){ panel.querySelector('h2')?.focus(); }
@@ -216,7 +277,7 @@ async function sourceShare(host,r){
 }
 function render(){
   mount?.destroy?.();mount=null;
-  renderMap();
+  renderMap();renderShell();
   $('floor-context').textContent=room==='passage'?'PIXEL EDITION / GENERATED WINGS':'PIXEL EDITION / ATRIUM';
   $('map-instructions').textContent=room==='passage'
     ?'Focus the wing map for WASD / arrows · walk through edge gates · E at the hub to return'
@@ -231,21 +292,21 @@ function render(){
   if(overlay){
     const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance'};
     const holder=node('section');
-    panel.replaceChildren(title(captions[overlay]),row(button('Back to mall',()=>go('atrium'))),holder);
+    panel.replaceChildren(title(captions[overlay]),row(button('Back to Atrium',()=>go('atrium'))),holder);
     mountSection(holder,overlay);
     return;
   }
   if(room==='atrium'){
-    content.push(title('Atrium'),text('The shutters are down, but the directory is still lit. Claim a disposable storefront, run a real documentation check, and collect the receipt at Customer Service.'),
+    content.push(title('Atrium'),text('The night cycle is on and the directory kiosk is lit. Claim a disposable storefront, put the test bench to work on a real documentation check, and collect the receipt at Customer Service.'),
       row(button('Visit storefront',()=>go('shop'),true),button('Walk to Passage Gate',()=>travel(ROOMS.passage.at,'passage'))),
       node('h3','Local workspace'), box(text(data.projects.length+' sample storefront(s) · '+data.receipts.length+' check receipt(s)'),
         text(data.paused?'Dispatch is stopped. Existing receipts are still readable.':'Checks run only with your approval. Night Shift only runs while the app is open.',true)));
     if(data.events.length){ const list=node('ul');
-      const names={'storefront.claimed':'Storefront claimed','check.review':'Patch verified','check.choice':'Waiting for a guide choice','check.blocked':'Check blocked','dispatch.paused':'Dispatch stopped','dispatch.resumed':'Dispatch resumed'};
+      const names=EVENT_NAMES;
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
       content.push(node('h3','Latest recorded activity'),list);
     }
-    content.push(node('h3','Mall tools'),row(button('Staff Tower',()=>openPanel('staff')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
+    content.push(node('h3','Station tools'),row(button('Staff Tower',()=>openPanel('staff')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){
