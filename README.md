@@ -18,6 +18,10 @@ The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles,
 
 Use WASD or arrow keys to walk, click a floor tile to walk there, and press E at a room marker to enter. The directory buttons give keyboard-accessible direct travel. **Stop All** pauses new dispatch and cancels the app's local model request. An independent Ollama process may take time to stop computing. You can still read existing receipts.
 
+## Linux and Raspberry Pi 5
+
+The app also runs on 64-bit Linux, x64 or arm64, which includes a Raspberry Pi 5 on Raspberry Pi OS 64-bit. From source: install Node.js 24 and git, then run `./setup-linux.sh` and `./start-liminal.sh`. A portable folder that needs no Node.js comes from `npm run package:linux`, or as the `linux-arm64` and `linux-x64` artifacts of the Linux workflow on GitHub. `LIMINAL_GPU=off` draws without the graphics card. The arm64 build is checked on GitHub's arm64 runner but has not yet run on a real Pi. Setup, troubleshooting (blank window on 16K-page kernels, sandbox permissions) and optional Ollama or Claude Code on the Pi: [docs/RASPBERRY-PI.md](docs/RASPBERRY-PI.md).
+
 ## M2 preview: Night Shift and local inference
 
 - **Night Shift:** At **Arcade QA**, choose a time and approve one offline run for the selected sample, or approve a **nightly series**: the same check at the same local time for 2 to 7 nights in a row. The app must be open to execute. Each job can start during the 15 minutes beginning at its time; afterward it is marked missed, and a missed, blocked or cancelled night never touches the other nights. It never runs new or changed sample contents without fresh approval. Cancel a queued job, cancel the rest of a series with one button, or use **Stop All**. A series ends within 7 days and at most 12 jobs wait at once. No automatic wake, startup, open-ended recurring schedule, model, or cloud service.

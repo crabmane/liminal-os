@@ -276,6 +276,9 @@ const api = {
     return true;
   },
 };
+// LIMINAL_GPU=off draws without the graphics card, for a board whose driver Chromium cannot use
+// (docs/RASPBERRY-PI.md). It has to be set before the app is ready.
+if (process.env.LIMINAL_GPU === 'off') app.disableHardwareAcceleration();
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
   worlds = new Multiverse(process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift'));

@@ -1,5 +1,19 @@
 # Build status
 
+## v0.29.0 · Raspberry Pi 5 (Linux arm64)
+
+amp asked for the app to run on a Raspberry Pi 5.
+
+- The app had nothing Windows-only beyond its Windows scripts and packager, and no native npm modules (SQLite is Node's built-in `node:sqlite`), so the same sources run on Linux arm64. Nothing about the app's behaviour changed.
+- `LIMINAL_GPU=off` turns off Chromium's graphics card use before the app is ready, for a board whose driver Chromium cannot use. The town is SVG and DOM, so it stays usable in software.
+- `setup-linux.sh` and `start-liminal.sh` set up and start a source checkout. Neither turns Chromium's sandbox off; the docs give the one-time `chrome-sandbox` permission fix instead.
+- `npm run package:linux` (`scripts/package-linux.js`) makes a portable folder for x64 or arm64 the same way the Windows packager does, sharing its code: the app's runtime sources under `resources/app`, a `liminal-os` launcher, `docs/RASPBERRY-PI.md` as the read-me, and `SHA256SUMS.json`, which also records which files must stay executable. `--verify <folder>` checks every file, the run permissions and that the Electron binary is an ELF for the recorded architecture. `--arch arm64 --electron-dist <folder>` packages a downloaded Electron, so an x64 machine can build the Pi folder. Both launchers print a note when the kernel's memory pages are not 4K, which the Pi 5's default kernel uses and which has broken Chromium drawing before.
+- `npm run accept:ui -- --package <folder>` drives a packaged build's own Electron and first checks that the app it runs is the copy inside the package.
+- The Linux workflow now runs on x64 and on GitHub's `ubuntu-24.04-arm` runner: tests, rehearsal, the window test, the package, its check, the window test against the package, and the package kept as a `.tar.gz` artifact (`linux-x64`, `linux-arm64`).
+- `docs/RASPBERRY-PI.md`: requirements, the portable and source ways in, optional Ollama and Claude Code on the Pi, and troubleshooting.
+- Verified on Linux x64 here: 149 tests (148 pass, 1 skipped by design) including 7 new packaging and launcher tests (both launchers also work through a symlink, such as one in ~/.local/bin); `node src/core/rehearse.js`; `npm run accept:ui` under xvfb; `npm run package:linux`, `--verify`, and `accept:ui -- --package` 26 of 26 against the packaged folder; an arm64 folder built here from the checksum-verified Electron 45.6.1 linux-arm64 download, which `--verify` passes and whose `electron` is an ARM aarch64 ELF.
+- Not done: a run on a real Raspberry Pi 5 (display driver, 16K pages, frame feel, memory, an Ollama reply). This container has no GPU, so `LIMINAL_GPU=off` could not be told apart from the default here.
+
 ## v0.28.0 · Talk to each crew avatar
 
 amp asked to talk to each AI agent avatar, through both local Ollama and the user's own Claude Code CLI, with approval for each message.

@@ -1,0 +1,78 @@
+# LIMINAL OS on a Raspberry Pi 5
+
+LIMINAL OS runs on Linux arm64, which is what a Raspberry Pi 5 runs. Nothing in the app is Windows-only except the Windows launch scripts and the Windows packager. The app has no native npm modules (its database is Node's built-in SQLite), so the same source runs on arm64.
+
+**Status:** the arm64 build is made and tested on GitHub's hosted Linux arm64 runner (tests, the scripted rehearsal, the packaged folder and the window test against it, under a virtual display). It has **not yet been run on a real Raspberry Pi 5**. The display driver, frame rate and memory on real Pi hardware are still unchecked.
+
+## What you need
+
+- Raspberry Pi 5 (4 GB or more is the safer choice).
+- Raspberry Pi OS **64-bit with desktop** (Trixie or Bookworm). The 32-bit OS will not work, because Electron's Linux build for the Pi is arm64.
+- About 600 MB free for the portable build.
+
+## Way 1: the portable build (no Node.js needed)
+
+1. Get `LIMINAL-OS-Closing-Shift-<version>-linux-arm64.tar.gz`, either from the **linux-arm64** artifact of a passing Linux workflow run on GitHub, or by building it yourself (Way 3).
+2. Unpack it with `tar` (a zip tool can drop the run permissions):
+
+   ```sh
+   tar -xzf LIMINAL-OS-Closing-Shift-*-linux-arm64.tar.gz
+   cd LIMINAL-OS-Closing-Shift-*-linux-arm64
+   ./liminal-os
+   ```
+
+3. To check the copy is whole: `node scripts/package-linux.js --verify <folder>` from a source checkout, or compare files with `SHA256SUMS.json` in the folder.
+
+## Way 2: from source
+
+Needs Node.js 24 and git. Raspberry Pi OS ships an older Node, so install Node 24 first: the **Linux ARM64** build from [nodejs.org](https://nodejs.org/en/download), or NodeSource's `setup_24.x` package.
+
+```sh
+git clone https://github.com/crabmane/liminal-os.git
+cd liminal-os
+./setup-linux.sh      # npm ci, fetches Electron for this machine, runs the tests
+./start-liminal.sh
+```
+
+## Way 3: build the portable folder yourself
+
+On the Pi, after Way 2's setup: `npm run package:linux`. The folder lands in `release/`. Then pack it with `tar -czf`.
+
+From another Linux machine, pass a downloaded and checksum-verified Electron linux-arm64 folder: `node scripts/package-linux.js --arch arm64 --electron-dist <unzipped-electron-folder>`.
+
+## Optional: talk to the crew
+
+- **Local Ollama:** Ollama has a Linux arm64 build (`curl -fsSL https://ollama.com/install.sh | sh`, see [Ollama's Linux docs](https://docs.ollama.com/linux)). The Pi runs models on its CPU, so pick a small model (a few billion parameters or fewer) and expect replies to take a while. The app never installs or pulls models; you choose one you already have.
+- **Claude Code:** the native installer supports Linux ARM64 and needs 4 GB of RAM or more (`curl -fsSL https://claude.ai/install.sh | bash`, see [Claude Code setup](https://code.claude.com/docs/en/setup)). Sign in once in a terminal; the app then finds `claude` on your PATH.
+
+## Troubleshooting
+
+**The window is blank, black or garbled.** Chromium (inside Electron) has had drawing problems on kernels that use 16K memory pages, and the Pi 5's default kernel does. Both launchers print a note when the page size is not 4K. To switch to the 4K kernel, add this line to `/boot/firmware/config.txt` and reboot (see [Raspberry Pi kernel docs](https://www.raspberrypi.com/documentation/computers/linux_kernel.html)):
+
+```
+kernel=kernel8.img
+```
+
+**Graphics errors (GBM, GLES, EGL) or crashes on start.** Draw without the graphics card:
+
+```sh
+LIMINAL_GPU=off ./liminal-os        # portable build
+LIMINAL_GPU=off ./start-liminal.sh  # from source
+```
+
+The town is drawn with SVG, so it stays usable without the GPU.
+
+**"The SUID sandbox helper binary was found, but is not configured correctly."** Give Chromium's sandbox helper its permissions once, inside the app folder (`node_modules/electron/dist` when running from source):
+
+```sh
+sudo chown root:root chrome-sandbox
+sudo chmod 4755 chrome-sandbox
+```
+
+Do not turn the sandbox off with `--no-sandbox`.
+
+## Still needs a real Pi
+
+- A first launch on Raspberry Pi OS (Wayland desktop), with and without `kernel=kernel8.img`.
+- Whether the GPU path works or `LIMINAL_GPU=off` is needed.
+- Frame feel while walking, memory use, and an Ollama reply time with a small model.

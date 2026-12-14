@@ -14,10 +14,22 @@ concurrency:
   group: linux-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 jobs:
-  linux-x64:
+  # x64 on the usual runner, arm64 on GitHub's Linux arm64 runner: the arm64 run stands in for a
+  # Raspberry Pi 5 (docs/RASPBERRY-PI.md) until one is tried. Each run also makes the portable
+  # folder, checks it, drives its window, and keeps it as a .tar.gz (tar keeps the run permissions).
+  linux:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    name: linux-${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -30,7 +42,27 @@ jobs:
       - run: npm run rehearse
       - name: Install the pinned Electron runtime
         run: node node_modules/electron/install.js
-      - name: Acceptance through the real app window, with the outbound request check
+      - name: Install the system libraries Electron and the virtual display need, where missing
         run: |
-          command -v xvfb-run >/dev/null || { sudo apt-get update && sudo apt-get install -y xvfb; }
-          xvfb-run -a npm run accept:ui
+          missing=$(ldd node_modules/electron/dist/electron | grep 'not found' || true)
+          if [ -n "$missing" ] || ! command -v xvfb-run >/dev/null; then
+            echo "$missing"
+            sudo apt-get update
+            sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libgbm1 libasound2t64 libxss1 libxtst6
+          fi
+      - name: Acceptance through the real app window, with the outbound request check
+        run: xvfb-run -a npm run accept:ui
+      - name: Make the portable folder
+        run: npm run package:linux
+      - name: Check the portable folder, then drive its own window
+        run: |
+          package=$(find release -mindepth 1 -maxdepth 1 -type d -name '*-linux-${{ matrix.arch }}')
+          node scripts/package-linux.js --verify "$package"
+          xvfb-run -a npm run accept:ui -- --package "$package"
+          tar -czf "$package.tar.gz" -C release "$(basename "$package")"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.arch }}
+          path: release/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14

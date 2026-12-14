@@ -155,4 +155,6 @@ if(require.main===module){
   try { console.log(JSON.stringify(cli(process.argv.slice(2)),null,2)); }
   catch(error){ console.error(error.message);process.exitCode=1; }
 }
-module.exports={assemblePortable,verifyPortable,checkPE};
+module.exports={assemblePortable,verifyPortable,checkPE,
+  // The Linux packager (scripts/package-linux.js) builds the same kind of folder with these.
+  shared:{MANIFEST,APP_DIRS,EXT,SKIP_RUNTIME,SKIP_DIST,cleanPath,join,json,realDirectory,files,shaFile,write,copy}};
