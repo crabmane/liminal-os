@@ -500,8 +500,7 @@ function hoodArt(root,scene,cx,cy){
 function dropWing(w){w.deck.remove();w.rim.remove();w.sign.remove();for(const row of w.props)row[2].remove();}
 // Keep only the wings near the camera in the document, then move the camera.
 const NEAR=48, FAR=150;
-function streamWorld(root,scene,open,location,stepped){
-  const world=open?.world??(scene.own??=stationWorld());
+function streamWorld(root,scene,open,world,location,stepped){
   let changed=false;
   if(scene.world!==world){
     for(const w of scene.wings.values())dropWing(w);
@@ -790,9 +789,9 @@ export function drawMap(root, location, room, markers, onTile, layout, crew, ope
   if(!scene){scene=buildScene(root);scenes.set(root,scene);}
   scene.onTile=onTile;scene.onCrew=open?.onCrew;
   updateHousing(scene,layout);
-  const world=open?.world??scene.world??(scene.own??=stationWorld());
+  const world=open?.world??(scene.own??=stationWorld());
   if(updateCrew(scene,crew,world))reorder(scene);
-  streamWorld(root,scene,open,location,adjacent(scene.previous,location));
+  streamWorld(root,scene,open,world,location,adjacent(scene.previous,location));
   updateMini(scene,location,crew);
   const positionKey=location.join(':');
   if(scene.key!==positionKey){

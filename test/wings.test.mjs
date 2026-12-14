@@ -23,30 +23,30 @@ test('generated nook is isolated by world, seed and chunk and survives reopen',t
   const a=path.join(dir,'world-a'), b=path.join(dir,'world-b');
   const first=new LayoutStore(a), other=new LayoutStore(b);
   try {
-    assert.equal(first.wingState('after-hours',[-1,2]),'empty');
-    assert.equal(first.wingSet('after-hours',[-1,2],'lamp'),'lamp');
+    assert.equal(first.wingState('after-hours',[-3,2]),'empty');
+    assert.equal(first.wingSet('after-hours',[-3,2],'lamp'),'lamp');
     assert.equal(first.wingSet('after-hours',[1,-2],'sofa'),'sofa');
-    assert.equal(other.wingState('after-hours',[-1,2]),'empty');
+    assert.equal(other.wingState('after-hours',[-3,2]),'empty');
     first.seed('daylight');
-    assert.equal(first.wingState('daylight',[-1,2]),'empty');
-    assert.throws(()=>first.wingSet('after-hours',[-1,2],'plant'),/seed changed/);
-    assert.equal(first.wingSet('daylight',[-1,2],'terminal'),'terminal');
-    for(const coords of [[0,0],[4097,1],[1.1,0],['1',0],[,1],[-2,-1,3],{x:1,y:2},null])
+    assert.equal(first.wingState('daylight',[-3,2]),'empty');
+    assert.throws(()=>first.wingSet('after-hours',[-3,2],'plant'),/seed changed/);
+    assert.equal(first.wingSet('daylight',[-3,2],'terminal'),'terminal');
+    for(const coords of [[0,0],[-1,2],[-2,1],[4097,1],[1.1,0],['1',0],[,1],[-2,-1,3],{x:1,y:2},null])
       assert.throws(()=>first.wingSet('daylight',coords,'plant'),/supported passage/);
-    assert.throws(()=>first.wingSet('daylight',[-1,2],'script'),/listed passage furnishing/);
-    assert.equal(first.wingState('daylight',[-1,2]),'terminal');
+    assert.throws(()=>first.wingSet('daylight',[-3,2],'script'),/listed passage furnishing/);
+    assert.equal(first.wingState('daylight',[-3,2]),'terminal');
     first.undo();
-    assert.equal(first.wingState('after-hours',[-1,2]),'lamp');
+    assert.equal(first.wingState('after-hours',[-3,2]),'lamp');
   }finally{first.close();other.close();}
 
   const reopened=new LayoutStore(a);
   try{
-    assert.equal(reopened.wingState('after-hours',[-1,2]),'lamp');
+    assert.equal(reopened.wingState('after-hours',[-3,2]),'lamp');
     assert.equal(reopened.wingState('after-hours',[1,-2]),'sofa');
-    assert.equal(reopened.wingSet('after-hours',[-1,2],'empty'),'empty');
-    assert.equal(reopened.wingState('after-hours',[-1,2]),'empty');
+    assert.equal(reopened.wingSet('after-hours',[-3,2],'empty'),'empty');
+    assert.equal(reopened.wingState('after-hours',[-3,2]),'empty');
     reopened.seed('daylight');
-    assert.equal(reopened.wingState('daylight',[-1,2]),'terminal');
+    assert.equal(reopened.wingState('daylight',[-3,2]),'terminal');
   }finally{reopened.close();}
 });
 
@@ -185,11 +185,24 @@ test('undo leaves alone any nook that was edited after the bulk change',t=>{
   }finally{store.close();}
 });
 
+test('a nook saved where the Crew Neighborhood now stands is kept but not counted, cleared or offered',t=>{
+  const store=new LayoutStore(temp(t));
+  try{
+    store.wingSet('after-hours',[1,0],'sofa');
+    // A world furnished before the neighborhood existed.
+    store.db.prepare('INSERT INTO wing_furnishing(seed,x,y,furnishing) VALUES (?,?,?,?)').run('after-hours',-1,2,'lamp');
+    assert.deepEqual(store.wingOverview('after-hours'),{here:1,total:1,limit:256,undo:0});
+    assert.throws(()=>store.wingState('after-hours',[-1,2]),/Crew Neighborhood keeps no nook/);
+    assert.deepEqual(store.wingClear('after-hours').changed,[[1,0,'empty']]);
+    assert.equal(store.db.prepare('SELECT furnishing FROM wing_furnishing WHERE x=-1 AND y=2').get().furnishing,'lamp');
+  }finally{store.close();}
+});
+
 test('clearing a seed empties only that seed and can be undone',t=>{
   const store=new LayoutStore(temp(t));
   try{
     store.wingSet('after-hours',[1,0],'sofa');
-    store.wingSet('after-hours',[-1,2],'lamp');
+    store.wingSet('after-hours',[-3,2],'lamp');
     store.seed('daylight');
     store.wingSet('daylight',[5,5],'terminal');
     store.wingSet('daylight',[1,0],'plant');
@@ -202,7 +215,7 @@ test('clearing a seed empties only that seed and can be undone',t=>{
     // The other seed kept its nooks, and it has nothing of its own to undo.
     store.undo();
     assert.deepEqual(store.wingOverview('after-hours'),{here:2,total:2,limit:256,undo:0});
-    assert.deepEqual(held(store,'after-hours',[[1,0],[-1,2]]),['sofa','lamp']);
+    assert.deepEqual(held(store,'after-hours',[[1,0],[-3,2]]),['sofa','lamp']);
     assert.throws(()=>store.wingUndo('after-hours'),/no bulk nook change to undo/);
     store.seed('daylight');
     const undone=store.wingUndo('daylight');

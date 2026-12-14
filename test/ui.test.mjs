@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseHTML } from 'linkedom';
 import shift from '../src/core/shift.js';
-import { ROOMS, accessible, walkPath, drawMap } from '../src/ui/map.mjs';
+import { ROOMS, accessible, walkPath, drawMap, stationWorld } from '../src/ui/map.mjs';
 import { hoodOpen } from '../src/ui/neighborhood.mjs';
 import { SPRITES, stamp } from '../src/ui/sprites.mjs';
 const { Mall } = shift;
@@ -225,8 +225,9 @@ test('staff avatars stand at role posts while working, go home to the neighborho
   assert.equal(spots.length,5);
   assert.equal(new Set(spots.map(([,p])=>p.join(':'))).size,5,'one agent per tile');
   for(const [m,p] of spots){
-    if(m.status==='idle'){assert.ok(hoodOpen(...p),'idle crew stand on an open neighborhood tile');continue;}
-    assert.ok(accessible(...p));assert.ok(!Object.values(ROOMS).some((r)=>r.at.join(':')===p.join(':')));
+    assert.ok(!Object.values(ROOMS).some((r)=>r.at.join(':')===p.join(':')),'no agent stands on a room marker');
+    if(m.status==='idle'){assert.ok(hoodOpen(...p)&&stationWorld().walkable(...p),'idle crew stand on an open, walkable neighborhood tile');continue;}
+    assert.ok(accessible(...p));
   }
   const {document}=parseHTML('<svg id="map"></svg>');
   globalThis.document=document;

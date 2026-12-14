@@ -20,7 +20,7 @@ test('the Crew Neighborhood sits south of the atrium, entered by two doorways, w
   assert.deepEqual(locate(1, 14), { cx: -2, cy: 1, x: 3, y: 2, hub: false, hood: true });
   assert.ok(inHood(-1, 2) && !inHood(0, 1) && !inHood(-3, 1));
   const chunk = hoodChunk(-2, 1);
-  assert.ok(chunk.hood && !chunk.hub && Object.isFrozen(chunk));
+  assert.ok(chunk.hood && !chunk.hub && Object.isFrozen(chunk) && Object.isFrozen(chunk.grid) && chunk.grid.every(Object.isFrozen), 'the shared chunk cannot be changed by a caller');
   const world = stationWorld();
   // The atrium's south wall opens only at the two doorways.
   assert.deepEqual([...Array(HOOD.w).keys()].map((i) => HOOD.x + i).filter((x) => world.walkable(x, HOOD.y)), [1, 8]);
@@ -99,9 +99,11 @@ test('idle crew walk home to the neighborhood and walk back when a session opens
 });
 
 test('a crew larger than the named spots still fits, one per tile, and nobody is lost', () => {
-  const crew = [...Array(40).keys()].map((i) => ({ id: 'c' + i, label: 'C' + i, role: ['Coordinator', 'Builder', 'Reviewer', 'Researcher'][i % 4], status: 'idle', duty: ['rest', 'socialize', 'wander', 'job'][i % 4] }));
+  const named = HOMES.length + Object.values(HANGOUTS).flat().length;
+  const crew = [...Array(named + 15).keys()].map((i) => ({ id: 'c' + i, label: 'C' + i, role: ['Coordinator', 'Builder', 'Reviewer', 'Researcher'][i % 4], status: 'idle', duty: ['rest', 'socialize', 'wander', 'job'][i % 4] }));
+  assert.ok(crew.length > named, 'more crew than named homes and hangout spots');
   const spots = crewSpots(crew);
-  assert.equal(spots.length, 40);
-  assert.equal(new Set(spots.map(([, p]) => p.join(':'))).size, 40);
+  assert.equal(spots.length, crew.length);
+  assert.equal(new Set(spots.map(([, p]) => p.join(':'))).size, crew.length);
   assert.ok(spots.every(([, p]) => hoodOpen(...p)));
 });

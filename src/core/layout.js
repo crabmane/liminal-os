@@ -10,6 +10,11 @@ const HISTORY = 12;
 const MAX_IMPORT = 2048;
 const MAX_WING_COORD = 4096;
 const MAX_WING_FURNISHINGS = 256;
+// The Crew Neighborhood fills wing slots x -2..-1, y 1..2 (src/ui/neighborhood.mjs) and keeps no nook.
+// A world furnished before it existed may still hold rows there: they are kept, but never offered,
+// counted against the limit or cleared.
+const inHood = (x, y) => x >= -2 && x <= -1 && y >= 1 && y <= 2;
+const NOOKS = 'NOT (x BETWEEN -2 AND -1 AND y BETWEEN 1 AND 2)';
 const MAX_WING_BULK = 25;
 const seedFormat = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$/;
 
@@ -128,6 +133,7 @@ class LayoutStore {
         (coords[0]===0 && coords[1]===0)) {
       throw Error('Choose a generated wing inside the supported passage.');
     }
+    if (inHood(coords[0],coords[1])) throw Error('The Crew Neighborhood keeps no nook. Choose a generated wing inside the supported passage.');
     return coords;
   }
   wingState(seed, coords) {
@@ -143,7 +149,7 @@ class LayoutStore {
         this.db.prepare('DELETE FROM wing_furnishing WHERE seed=? AND x=? AND y=?').run(seed,x,y);
       } else {
         const prior=this.db.prepare('SELECT 1 FROM wing_furnishing WHERE seed=? AND x=? AND y=?').get(seed,x,y);
-        if(!prior && this.db.prepare('SELECT COUNT(*) AS total FROM wing_furnishing').get().total>=MAX_WING_FURNISHINGS) {
+        if(!prior && this.db.prepare(`SELECT COUNT(*) AS total FROM wing_furnishing WHERE ${NOOKS}`).get().total>=MAX_WING_FURNISHINGS) {
           throw Error('This world has 256 furnished wings. Clear an existing nook before adding another.');
         }
         this.db.prepare(`INSERT INTO wing_furnishing(seed,x,y,furnishing) VALUES (?,?,?,?)
@@ -158,8 +164,8 @@ class LayoutStore {
   wingTotals(seed) {
     const count=(sql,...args)=>this.db.prepare(sql).get(...args).total;
     return {
-      here:count('SELECT COUNT(*) AS total FROM wing_furnishing WHERE seed=?',seed),
-      total:count('SELECT COUNT(*) AS total FROM wing_furnishing'),
+      here:count(`SELECT COUNT(*) AS total FROM wing_furnishing WHERE seed=? AND ${NOOKS}`,seed),
+      total:count(`SELECT COUNT(*) AS total FROM wing_furnishing WHERE ${NOOKS}`),
       limit:MAX_WING_FURNISHINGS,
       undo:count('SELECT COUNT(*) AS total FROM wing_bulk_undo WHERE seed=?',seed),
     };
@@ -169,7 +175,7 @@ class LayoutStore {
   wingFit(changes, what, advice) {
     const added=changes.filter(([,,prior,next])=>prior==='empty'&&next!=='empty').length;
     const freed=changes.filter(([,,prior,next])=>prior!=='empty'&&next==='empty').length;
-    const total=this.db.prepare('SELECT COUNT(*) AS total FROM wing_furnishing').get().total;
+    const total=this.db.prepare(`SELECT COUNT(*) AS total FROM wing_furnishing WHERE ${NOOKS}`).get().total;
     if(added>freed && total+added-freed>MAX_WING_FURNISHINGS) {
       throw Error(`This world can hold ${MAX_WING_FURNISHINGS} furnished wings and has ${total}. ${what} would add ${added-freed}. ${advice}`);
     }
@@ -209,7 +215,7 @@ class LayoutStore {
   wingClear(seed) {
     return this.transaction(()=>{
       this.wingSeed(seed);
-      const rows=this.db.prepare('SELECT x,y,furnishing FROM wing_furnishing WHERE seed=? ORDER BY x,y').all(seed);
+      const rows=this.db.prepare(`SELECT x,y,furnishing FROM wing_furnishing WHERE seed=? AND ${NOOKS} ORDER BY x,y`).all(seed);
       return this.wingBulk(seed,rows.filter((row)=>FURNISHINGS.includes(row.furnishing)&&row.furnishing!=='empty')
         .map((row)=>[row.x,row.y,row.furnishing,'empty']));
     });

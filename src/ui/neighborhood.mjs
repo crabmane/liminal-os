@@ -43,7 +43,7 @@ export function hoodChunk(cx, cy) {
   const id = cx + ':' + cy;
   if (!chunks.has(id)) {
     const x0 = HOOD.x + (cx + 2) * SIZE, y0 = HOOD.y + (cy - 1) * SIZE;
-    const grid = Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, (_, x) => hoodOpen(x0 + x, y0 + y)));
+    const grid = Object.freeze(Array.from({ length: SIZE }, (_, y) => Object.freeze(Array.from({ length: SIZE }, (_, x) => hoodOpen(x0 + x, y0 + y)))));
     chunks.set(id, Object.freeze({ cx, cy, grid, theme: HOOD_THEME, hub: false, hood: true }));
   }
   return chunks.get(id);

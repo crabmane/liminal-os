@@ -530,7 +530,7 @@ window.addEventListener('keydown',(e)=>{
     if(local) go(local);
     else if(at&&!at.hub&&!at.hood&&at.x===NOOK[0]&&at.y===NOOK[1]) $('expedition-prop')?.focus();
     else say(at?.hood?'The Crew Neighborhood has no rooms to enter. Click a crew member to talk.':at?'Stand on a gold ring to furnish this wing, or walk on through a gate.':'Walk to a room marker or use the directory.');
-  }else if(e.key?.toLowerCase()==='m'&&!isControl(e.target)&&!takesKeys(e.target)){
+  }else if(e.key?.toLowerCase()==='m'&&!isControl(e.target)){
     say(toggleMinimap(picture)?'Station map shown.':'Station map hidden.');
   }
 });
