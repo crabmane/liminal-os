@@ -2,6 +2,7 @@ import { ROOMS, drawMap, STEP_MS, stationWorld } from './map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
+import { colonyPanel, swatch } from './colony-panel.mjs';
 import { NOOK } from './expedition.mjs';
 import { locate } from './world.mjs';
 import { wingConsole } from './wing-console.mjs';
@@ -93,6 +94,11 @@ function renderShell(){
       const lit=m.status==='active';
       li.append(avatar(document,m.role),node('div',null,{class:'who'}),node('span',null,{class:'lamp'+(lit?' on':''),'aria-hidden':'true'}));
       li.querySelector('.who').append(node('strong',m.label),node('span',m.role+' · '+(m.status==='idle'?'idle':m.status)+' · Lv '+(1+Math.floor(m.done/2))));
+      if(m.factionName!=null){
+        const sim=node('span',null,{class:'sim'});
+        sim.append(swatch(document,m.color),'Sim: '+m.factionName+' · mood '+m.mood+' · energy '+m.energy);
+        li.querySelector('.who').append(sim);
+      }
       roster.append(li);
     }
   }
@@ -112,6 +118,8 @@ function renderShell(){
   set('hud-receipts','RECEIPTS '+data.receipts.length);
   set('hud-shifts','NIGHT SHIFTS QUEUED '+(data.jobs??[]).filter((j)=>j.status==='queued').length);
   set('hud-crew','CREW '+crew.length);
+  const c=data.colony;
+  set('colony-stats',c?'Tick '+c.tick+' · rations '+c.resources.rations+' · power '+c.resources.power+' · parts '+c.resources.parts:selected?'No colony yet.':'Claim a storefront to found a colony.');
 }
 function tick(){const el=$('station-clock');if(el&&el.firstChild)el.firstChild.textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
 tick();const ticker=setInterval(tick,30000);ticker?.unref?.(); // never hold a test process open
@@ -125,16 +133,31 @@ async function refresh(){
   if(!data.projects.some((p)=>p.id===selected)) selected=data.projects[0]?.id??null;
   data.crew=await crewFor(selected);
 }
+// The colony is a simulation; if it cannot load, the real roster still shows unchanged.
+async function colonyFor(project){
+  if(!project)return null;
+  try{return await call('colonySummary',project);}catch{return null;}
+}
 // Staff profiles walk the floor as avatars; each shows its open session's status, if any.
 async function crewFor(project){
+  data.colony=await colonyFor(project);
   if(!project)return [];
+  const factions=Object.fromEntries((data.colony?.factions??[]).map((f)=>[f.id,f]));
+  const sim=Object.fromEntries((data.colony?.crew??[]).map((c)=>[c.id,{mood:c.mood,energy:c.energy,duty:c.working?undefined:c.duty,
+    color:factions[c.faction]?.color,factionName:factions[c.faction]?.name??null}]));
   try{
     const {profiles=[],sessions=[]}=await call('staffSummary',project);
     return profiles.map((p)=>({id:p.id,label:p.label,role:p.role,
       status:sessions.find((s)=>s.staff===p.id&&s.status!=='done')?.status??'idle',
-      done:sessions.filter((s)=>s.staff===p.id&&s.status==='done').length}));
+      done:sessions.filter((s)=>s.staff===p.id&&s.status==='done').length,...(sim[p.id]??{})}));
   }catch{return [];}
 }
+// Colony ticks are owed by elapsed time; refresh the dock and floor (never an open panel) twice a tick.
+const colonyTimer=setInterval(()=>{
+  if(!selected||busy||overlay)return;
+  const d=data, project=selected;
+  crewFor(project).then((crew)=>{if(data!==d||selected!==project||busy||overlay)return;data.crew=crew;renderShell();renderMap();}).catch(()=>{});
+},15000);colonyTimer?.unref?.();
 function focusTitle(){ panel.querySelector('h2')?.focus(); }
 async function act(fn){
   if(busy) return;
@@ -242,7 +265,7 @@ function openPanel(name){
 }
 function mountSection(holder,id){
   const ctx={call,act,say,node,button,row,text,box,projectId:selected,room,receipts:data.receipts};
-  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel};
+  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -326,7 +349,7 @@ function render(){
   });
   const content=[];
   if(overlay){
-    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance'};
+    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation'};
     const holder=node('section');
     panel.replaceChildren(title(captions[overlay]),row(button('Back to Atrium',()=>go('atrium'))),holder);
     mountSection(holder,overlay);
@@ -342,7 +365,7 @@ function render(){
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
       content.push(node('h3','Latest recorded activity'),list);
     }
-    content.push(node('h3','Station tools'),row(button('Staff Tower',()=>openPanel('staff')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
+    content.push(node('h3','Station tools'),row(button('Staff Tower',()=>openPanel('staff')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){
@@ -414,6 +437,7 @@ function render(){
   }
   panel.replaceChildren(...content);
 }
+$('colony-open')?.addEventListener('click',()=>openPanel('colony'));
 stop.addEventListener('click',async()=>{
   try{
     const pausing=!data.paused;

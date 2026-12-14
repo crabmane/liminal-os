@@ -6,6 +6,7 @@ const { Multiverse } = require('../core/multiverse');
 const { Workflows } = require('../core/workflows');
 const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
+const { Colony } = require('../core/colony');
 const { LayoutStore } = require('../core/layout');
 const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
@@ -51,7 +52,7 @@ function tools(){
       receipts:(pid)=>current.summary().receipts.filter(x=>x.project===pid),
     });
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
-    modules.set(id,{layout,staff,eco,workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,staff,eco,colony:new Colony(current.root),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -89,7 +90,7 @@ const api = {
   worldsArchive:(id)=>{
     sealedReceipts.clear();
     const next=worlds.archive(id), cache=modules.get(id);
-    if(cache){cache.staff.close();cache.layout.close();cache.eco.close();modules.delete(id);}
+    if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     return next;
   },
   worldsRestore:(id)=>worlds.restore(id),
@@ -155,6 +156,13 @@ const api = {
   staffAssign:(id,input)=>tools().staff.assign(id,input),
   staffTransition:(id,input)=>tools().staff.transition(id,input),
   staffDiscover:()=>tools().staff.discover(),
+  // Colony simulation: every call reads the real roster first, so the sim only ever sees
+  // crew and sessions that exist, and a project the Staff Desk refuses is refused here too.
+  colonySummary:(id)=>{const t=tools();return t.colony.sync(id,t.staff.summary(id));},
+  colonyJob:(id,input)=>{const t=tools();return t.colony.assignJob(id,t.staff.summary(id),input);},
+  factionCreate:(id,input)=>{const t=tools();return t.colony.createFaction(id,t.staff.summary(id),input);},
+  factionJoin:(id,input)=>{const t=tools();return t.colony.assignFaction(id,t.staff.summary(id),input);},
+  factionTruce:(id,input)=>{const t=tools();return t.colony.truce(id,t.staff.summary(id),input);},
   staffDiagnose:(tool,approved)=>tools().staff.diagnose(tool,approved),
   staffImportTranscript:async(provider,approved)=>{
     if(approved!==true)throw Error('Approve a read-only transcript import first.');
@@ -298,6 +306,6 @@ else app.whenReady().then(() => {
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => {
   clearInterval(nightTimer);worker?.revokeAll();sealedReceipts.clear();
-  for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();}
+  for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });

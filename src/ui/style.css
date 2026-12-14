@@ -136,3 +136,15 @@ footer{border-top:2px solid #1e2c52;font-family:var(--pixel)}
 @media(prefers-reduced-motion:reduce){.lamp,.run-state .lamp{animation:none!important}}
 /* The console fills the window; each column scrolls on its own so the status bar stays in view. */
 @media(min-width:801px){body{height:100vh}main.station{min-height:0;overflow:hidden}.crew-dock,.world,.desk{overflow:auto;min-height:0}}
+
+/* Colony simulation: kept visibly separate from real-work lamps. */
+.colony-stats{font:11px var(--pixel);margin:.2rem 0 .4rem}
+.dock-button{font:700 11px var(--pixel);letter-spacing:.08em}
+.roster .who .sim{color:#c9b8ff}
+.swatch{display:inline-block;vertical-align:middle;margin-right:4px}
+.colony-crew,.colony-factions,.colony-events{list-style:none;padding:0;margin:.3rem 0}
+.colony-crew li,.colony-factions li{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid #263559}
+.colony-crew select,.colony-factions select{max-width:12rem}
+.colony-events li{font-size:12px;padding:2px 0}
+.colony-events .tag{font:700 10px var(--pixel);margin-right:6px;color:#c9b8ff}
+.colony-events .tag.real{color:#9ff0b8}

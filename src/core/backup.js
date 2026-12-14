@@ -7,6 +7,7 @@ const STORES=Object.freeze({
   'mall.db':['runtime','projects','receipts','audit'],
   'staff.db':['staff_profiles','staff_sessions','staff_history'],
   'housing.db':['layout','history'],
+  'colony.db':['colony_state','crew_needs','factions','faction_members','faction_relations','colony_events','colony_seen'],
   'ecosystem.sqlite':['pack_versions','pack_actions','studios','studio_receipts','evaluations','promotion_actions'],
 });
 const SCOPES={1:'workflows-and-samples',2:'selected-world'};

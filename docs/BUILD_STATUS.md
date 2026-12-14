@@ -1,5 +1,18 @@
 # Build status
 
+## v0.27.0 · Colony sim and factions on the crew
+
+amp asked for colony-sim features and factions. They are a game layered on the real crew, and the app says so everywhere it shows them.
+
+- `src/core/colony.js` keeps one colony per project in the world's new `colony.db`: needs (energy, mood, social), a duty (resting, socializing, wandering, at a job, or on a real session), a job (Hydroponics makes rations, Generator power, Workshop parts, Archive lifts the faction's mood), colony stock, a capped event log and factions with relations from -100 to 100.
+- Ticks are owed by elapsed time (one every 30 s, up to 120 caught up after an absence, the rest dropped) and seeded per project and tick, so a colony replays the same way. Nothing runs in the background: the colony moves when the app reads it.
+- Real work leads and the sim follows. Crew on an active Staff Tower session are always "on a real session". A session that reaches done lifts that crew member's mood by 20 and logs a REAL line; a blocked one lowers it by 8; a done session handed off between two factions warms them by 6. Each change counts once. The colony never calls a staff, run or model action.
+- Three starting factions (Lantern Guild, Tidewater Circle, Static Choir) take new crew by role. In the new Colony panel (Atrium › Colony, or Open Colony in the dock) you can set jobs, move crew between factions, found up to six factions, and buy a truce feast for 10 rations (+15 relation).
+- The dock shows the colony's tick and stock under "Colony · simulation", each roster row adds a "Sim:" line, and avatars wear their faction's color and walk to the Residences to rest or the Greenhouse to socialize. Lamps still light only for real runs and sessions, and the dock note now says the colony is a simulation.
+- World backups include `colony.db`.
+- Verified on Linux: 136 tests (135 pass, 1 skipped by design), `node src/core/rehearse.js`, and `npm run accept:ui` 24 of 24 in the real Electron window under xvfb, including a new check that hires a crew member, founds a faction, moves them into it and finds the roster, dock and lamp as described above.
+- Not done: Windows CI and a real PC run of this version.
+
 ## v0.26.5 · The old 3D app is gone
 
 - `legacy/liminal-3d`, the 3D app archived unchanged in v0.23.0, is deleted on amp's word. Nothing in the 2D app used it, and CI had not built or tested it since v0.23.0.
