@@ -77,5 +77,23 @@ class Ollama {
     const usage=(n)=>Number.isSafeInteger(n)&&n>=0?n:null;
     return {target:decision.target,model:meta.name,digest:meta.digest,promptTokens:usage(result.prompt_eval_count),outputTokens:usage(result.eval_count)};
   }
+  // Crew chat: free text in character. The caller builds the persona; this only checks the route,
+  // the model and the shape of the answer, and never falls back to another model.
+  async converse({ model, system, messages, signal }){
+    if(!localTag(model)) throw Error('Choose an installed local model. Cloud routes are not supported.');
+    const meta=(await this.models(signal)).find((m)=>m.name===model);
+    if(!meta) throw Error('That model is not installed as a verified local GGUF tag.');
+    if(typeof system!=='string'||!Array.isArray(messages)||!messages.length||messages.length>17||
+      messages.some((m)=>!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string')) throw Error('No bounded chat input.');
+    const result=await this.transport('chat',{
+      model, stream:false, keep_alive:0, options:{temperature:0.7,num_ctx:4096,num_predict:256},
+      messages:[{role:'system',content:system},...messages.map(({role,content})=>({role,content}))],
+    },signal);
+    if(signal?.aborted)throw Error('The local model run was stopped.');
+    const text=result?.message?.content;
+    if(result?.done!==true || result.model!==model || result.message?.role!=='assistant' || result.message.tool_calls?.length ||
+      typeof text!=='string' || !text.trim() || text.length>4000) throw Error('Ollama returned an incomplete or unexpected result.');
+    return {text:text.trim().slice(0,2000),model:meta.name,digest:meta.digest};
+  }
 }
 module.exports={ Ollama, localTag, installed };

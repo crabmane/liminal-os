@@ -3,6 +3,7 @@ import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
+import { chatPanel, chatWith } from './chat-panel.mjs';
 import { NOOK } from './expedition.mjs';
 import { locate } from './world.mjs';
 import { wingConsole } from './wing-console.mjs';
@@ -15,8 +16,8 @@ const $ = (id) => document.getElementById(id);
 const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
     !['summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'].includes(name)
   ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
-// Only calls that do real work light the run lamp: a check, a model run, a guide choice, a worktree or worker check.
-const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck']);
+// Only calls that do real work light the run lamp: a check, a model run, a guide choice, a worktree or worker check, a crew chat reply.
+const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck','crewChat']);
 let live=0;
 async function call(name,...args){
   if(!RUN_CALLS.has(name))return rawCall(name,...args);
@@ -99,6 +100,9 @@ function renderShell(){
         sim.append(swatch(document,m.color),'Sim: '+m.factionName+' · mood '+m.mood+' · energy '+m.energy);
         li.querySelector('.who').append(sim);
       }
+      const talk=button('Talk',()=>{chatWith(m.id);openPanel('chat');});
+      talk.setAttribute('aria-label','Talk to '+m.label);talk.classList.add('talk');
+      li.append(talk);
       roster.append(li);
     }
   }
@@ -220,7 +224,7 @@ async function travel(to,id){
 const put=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
 function renderMap(){
   const open=world(), at=locate(...pos);
-  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout,data.crew,{world:open,nooks});
+  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout,data.crew,{world:open,nooks,onCrew:(id)=>{chatWith(id);openPanel('chat');}});
   wings.update(pos);
   put('floor-context','PIXEL EDITION / '+(!at?'ATRIUM':at.hub?'PASSAGE HUB':(open.wing(at.cx,at.cy).theme.name+' '+at.cx+','+at.cy).toUpperCase()));
   put('map-instructions',at
@@ -264,8 +268,8 @@ function openPanel(name){
   overlay=name; say(''); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={call,act,say,node,button,row,text,box,projectId:selected,room,receipts:data.receipts};
-  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel};
+  const ctx={call,act,say,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -349,7 +353,7 @@ function render(){
   });
   const content=[];
   if(overlay){
-    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation'};
+    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat'};
     const holder=node('section');
     panel.replaceChildren(title(captions[overlay]),row(button('Back to Atrium',()=>go('atrium'))),holder);
     mountSection(holder,overlay);

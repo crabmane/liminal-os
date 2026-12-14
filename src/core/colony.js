@@ -10,6 +10,7 @@ const { randomUUID } = require('node:crypto');
 
 const TICK_MS = 30000;
 const CATCH_UP = 120;
+const CHAT_KEEP = 40;
 const MAX_FACTIONS = 6;
 const EVENT_KEEP = 60;
 const JOBS = Object.freeze({ auto: 'Role default', hydroponics: 'Hydroponics', generator: 'Generator', workshop: 'Workshop', archive: 'Archive' });
@@ -140,7 +141,10 @@ class Colony {
       CREATE TABLE IF NOT EXISTS colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,
         kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session));
+      CREATE TABLE IF NOT EXISTS crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,
+        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS colony_events_project ON colony_events(project,id);
+      CREATE INDEX IF NOT EXISTS crew_chat_staff ON crew_chat(project,staff,id);
     `);
   }
   close() { this.db.close(); }
@@ -169,7 +173,9 @@ class Colony {
     }
     const ids = new Set(staff.profiles.map(p => p.id));
     for (const row of db.prepare('SELECT staff FROM crew_needs WHERE project=?').all(project)) {
-      if (!ids.has(row.staff)) { db.prepare('DELETE FROM crew_needs WHERE project=? AND staff=?').run(project, row.staff); db.prepare('DELETE FROM faction_members WHERE project=? AND staff=?').run(project, row.staff); }
+      if (!ids.has(row.staff)) {
+        for (const t of ['crew_needs', 'faction_members', 'crew_chat']) db.prepare('DELETE FROM ' + t + ' WHERE project=? AND staff=?').run(project, row.staff);
+      }
     }
     const factions = db.prepare('SELECT id FROM factions WHERE project=?').all(project).map(r => r.id);
     for (const p of staff.profiles) {
@@ -308,6 +314,25 @@ class Colony {
       const names = db.prepare('SELECT name FROM factions WHERE project=? AND id IN (?,?) ORDER BY id').all(project, p, q).map(r => r.name);
       this.log(project, st.tick, 'sim', 'You hosted a truce feast for ' + names.join(' and ') + '.');
       return this.view(project, staff);
+    });
+  }
+  // A crew member's conversation with the user, oldest first. Only replies a real model gave are stored.
+  chatLog(project, staff, id) {
+    if (project == null) return [];
+    const sid = this.crewIn(staff, id);
+    return this.db.prepare('SELECT who,route,model,text,at FROM crew_chat WHERE project=? AND staff=? ORDER BY id DESC LIMIT ?').all(project, sid, CHAT_KEEP).reverse();
+  }
+  chatSave(project, staff, id, said, reply) {
+    return this.tx(() => {
+      this.settle(project, staff);
+      const db = this.db, sid = this.crewIn(staff, id), at = this.now();
+      const add = db.prepare('INSERT INTO crew_chat(project,staff,at,who,route,model,text) VALUES(?,?,?,?,?,?,?)');
+      add.run(project, sid, at, 'you', reply.route, reply.model, said);
+      add.run(project, sid, at, 'crew', reply.route, reply.model, reply.text);
+      db.prepare('DELETE FROM crew_chat WHERE project=? AND staff=? AND id NOT IN (SELECT id FROM crew_chat WHERE project=? AND staff=? ORDER BY id DESC LIMIT ?)').run(project, sid, project, sid, CHAT_KEEP);
+      // Being talked to is company: a small simulated lift, never a change to real work.
+      db.prepare('UPDATE crew_needs SET social=MIN(100,social+15),mood=MIN(100,mood+2) WHERE project=? AND staff=?').run(project, sid);
+      return this.chatLog(project, staff, sid);
     });
   }
 }

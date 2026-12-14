@@ -484,7 +484,8 @@ function updateCrew(scene,crew=[]){
     body.classList?.add('c'+(i%3));
     badge(group,a,b-34,member.status);
     const sim=member.factionName?' · '+member.factionName+(member.duty&&member.duty!=='work'?' (sim: '+member.duty+')':''):'';
-    group.append(svg('title',{},member.label+' · '+member.role+(member.status==='idle'?'':' · '+member.status)+sim));
+    group.append(svg('title',{},member.label+' · '+member.role+(member.status==='idle'?'':' · '+member.status)+sim+' · click to talk'));
+    group.addEventListener('click',()=>scene.onCrew?.(member.id));
     return [x+y,x,group];
   });
   return true;
@@ -516,7 +517,7 @@ function reorder(scene){
 export function drawMap(root, location, room, markers, onTile, layout, crew, open) {
   let scene=scenes.get(root);
   if(!scene){scene=buildScene(root);scenes.set(root,scene);}
-  scene.onTile=onTile;
+  scene.onTile=onTile;scene.onCrew=open?.onCrew;
   updateHousing(scene,layout);
   if(updateCrew(scene,crew))reorder(scene);
   streamWorld(root,scene,open,location,adjacent(scene.previous,location));
