@@ -4,6 +4,7 @@ import { parseHTML } from 'linkedom';
 import { ROOMS, accessible, drawMap, stationWorld } from '../src/ui/map.mjs';
 import { SIZE } from '../src/ui/expedition.mjs';
 import { ATRIUM, VIEW, iso, inAtrium, wingExists, tileOf, locate, openWorld, cameraFor, wingsInView } from '../src/ui/world.mjs';
+import { useDocument } from './dom.mjs';
 
 const near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
 
@@ -132,9 +133,9 @@ test('only the wings around the view are ever listed', () => {
   assert.deepEqual(wingsInView([0, -14 * 7 * 60], 150), [], 'nothing is generated north-west of the atrium');
 });
 
-test('the station map streams wings in and out around the walker and keeps the atrium grid', () => {
+test('the station map streams wings in and out around the walker and keeps the atrium grid',(t)=>{
   const { window } = parseHTML('<html><body><svg id="map"></svg></body></html>');
-  globalThis.document = window.document;
+  useDocument(t,window.document);
   const root = document.getElementById('map');
   const calls = [];
   const draw = (at, open) => drawMap(root, at, 'passage', {}, (...args) => calls.push(args), undefined, undefined, open);
@@ -180,9 +181,9 @@ test('the station map streams wings in and out around the walker and keeps the a
   assert.equal(root.querySelectorAll('[data-world-tile]').length, tiles);
 });
 
-test('a wing nook shows its furnishing only once the app knows it, and a new world redraws every wing', () => {
+test('a wing nook shows its furnishing only once the app knows it, and a new world redraws every wing',(t)=>{
   const { window } = parseHTML('<html><body><svg id="map"></svg></body></html>');
-  globalThis.document = window.document;
+  useDocument(t,window.document);
   const root = document.getElementById('map');
   const world = stationWorld('after-hours', 'local'), nooks = new Map();
   const draw = (open) => drawMap(root, tileOf(1, 0, 0, 3), 'passage', {}, () => {}, undefined, undefined, open);
@@ -207,3 +208,5 @@ test('a wing nook shows its furnishing only once the app knows it, and a new wor
   assert.equal(root.querySelectorAll('[data-wing-nook]').length, 0);
   assert.equal(root.querySelectorAll('[data-tile]').length, 144);
 });
+
+test('no test in this file leaves its document behind',()=>assert.equal(Object.hasOwn(globalThis,'document'),false));

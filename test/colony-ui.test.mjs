@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
+import { keepGlobals } from './dom.mjs';
 
 const view=(over={})=>({simulation:true,tick:4,tickMs:30000,jobs:{auto:'Role default',hydroponics:'Hydroponics',generator:'Generator',workshop:'Workshop',archive:'Archive'},
   resources:{rations:30,power:22,parts:5},
@@ -12,7 +13,8 @@ const view=(over={})=>({simulation:true,tick:4,tickMs:30000,jobs:{auto:'Role def
   events:[{id:2,tick:4,at:0,kind:'real',text:'Bo finished a real session: Docs'},{id:1,tick:3,at:0,kind:'sim',text:'A supply drop docked: rations and spare parts.'}],...over});
 
 // The colony is a labelled simulation: it adds lines to the dock and the floor but never lights a real-work lamp.
-test('the dock and floor show the colony as simulation, and the Colony panel changes only game state',async()=>{
+test('the dock and floor show the colony as simulation, and the Colony panel changes only game state',async(t)=>{
+  keepGlobals(t,'window','document');
   const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
   Object.assign(globalThis,{window,document:window.document});
   const calls=[];
@@ -59,4 +61,9 @@ test('the dock and floor show the colony as simulation, and the Colony panel cha
   await until(()=>calls.some((c)=>c[0]==='factionTruce'),'truce call');
   assert.deepEqual(calls.find((c)=>c[0]==='factionTruce').slice(1),['p1',{a:'lantern',b:'tidewater'}]);
   assert.ok(!calls.some((c)=>/^staff(Transition|Assign|Create)$/.test(c[0])),'the colony never touches real sessions');
+});
+
+test('no test in this file leaves its window or document behind',()=>{
+  assert.equal(Object.hasOwn(globalThis,'document'),false);
+  assert.equal(Object.hasOwn(globalThis,'window'),false);
 });

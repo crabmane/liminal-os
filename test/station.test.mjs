@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
+import { keepGlobals } from './dom.mjs';
 
 // The station shell must only show recorded state: lamps light for real sessions and real runs.
-test('crew roster, standings and run lamp reflect kernel state and nothing else', async ()=>{
+test('crew roster, standings and run lamp reflect kernel state and nothing else',async (t)=>{
+  keepGlobals(t,'window','document');
   const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
   Object.assign(globalThis,{window,document:window.document});
   let release;
@@ -39,4 +41,9 @@ test('crew roster, standings and run lamp reflect kernel state and nothing else'
   await until(()=>document.getElementById('run-state').dataset.state==='running','lamp on during a real run');
   release();
   await until(()=>document.getElementById('run-state').dataset.state==='idle','lamp off after the run');
+});
+
+test('no test in this file leaves its window or document behind',()=>{
+  assert.equal(Object.hasOwn(globalThis,'document'),false);
+  assert.equal(Object.hasOwn(globalThis,'window'),false);
 });

@@ -5,6 +5,7 @@ import {SIZE,createChunk,routeInChunk} from '../src/ui/expedition.mjs';
 import {openWorld,tileOf,locate} from '../src/ui/world.mjs';
 import {ROOMS,accessible} from '../src/ui/map.mjs';
 import {wingConsole} from '../src/ui/wing-console.mjs';
+import { useDocument } from './dom.mjs';
 
 const gates=[[3,0],[6,3],[3,6],[0,3]];
 test('seeded chunks change appearance deterministically and every open tile reaches all four aligned gates',()=>{
@@ -48,9 +49,9 @@ test('walking crosses each wing boundary on the aligned gate and reverses back t
   assert.equal(world.walkable(...tileOf(4097,0,0,3)),false);
 });
 
-test('wing console walks the open station with buttons, reads each nook once per visit and returns home',async()=>{
+test('wing console walks the open station with buttons, reads each nook once per visit and returns home',async(t)=>{
   const {document}=parseHTML('<html><body></body></html>');
-  globalThis.document=document;
+  useDocument(t,document);
   const node=(tag,label,attrs={})=>{
     const n=document.createElement(tag);
     if(label!=null)n.textContent=label;
@@ -107,3 +108,41 @@ test('wing console walks the open station with buttons, reads each nook once per
   click('North');
   assert.match(panel.textContent,/Passage hub · tile 1, 4\./);
 });
+
+test('the nook editor is never left locked: not by leaving a wing mid-load, and not by a read that fails',async(t)=>{
+  const document=useDocument(t,parseHTML('<html><body></body></html>').document);
+  const node=(tag,label,attrs={})=>{
+    const n=document.createElement(tag);
+    if(label!=null)n.textContent=label;
+    for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+    return n;
+  };
+  function group(tag,...args){const el=node(tag);el.append(...args);return el;}
+  const world=openWorld({seed:'rain',worldId:'test',atrium:accessible});
+  const pending=[];
+  const ui=wingConsole({
+    node,button:(label,action)=>{const b=node('button',label);b.addEventListener('click',action);return b;},
+    row:(...args)=>group('div',...args),text:(x)=>node('p',x),box:(...args)=>group('section',...args),
+    world,step:()=>{},home:()=>{},
+    loadFurnishing:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),
+    saveFurnishing:async(seed,coords,item)=>item,
+  });
+  document.body.append(ui.element);
+  const select=ui.element.querySelector('#expedition-prop');
+  const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+  ui.update(tileOf(1,0,3,3));
+  assert.equal(select.disabled,true,'locked while the nook loads');
+  ui.update(tileOf(0,0,3,3));
+  assert.equal(select.disabled,false,'leaving the wings mid-load unlocks the editor');
+  pending[0].resolve('plant');await tick();
+  assert.equal(select.disabled,false,'the dropped read does not lock it again');
+  ui.update(tileOf(2,0,3,3));
+  pending[1].reject(new Error('The nook could not be read.'));await tick();
+  assert.match(ui.element.textContent,/The nook could not be read\./);
+  assert.equal(select.disabled,false,'a failed read leaves the editor usable');
+  assert.equal(ui.element.querySelector('button').disabled,false);
+  const save=[...ui.element.querySelectorAll('button')].find(b=>b.textContent==='Save wing nook');
+  assert.equal(save.disabled,false,'Save works again after a failed read');
+});
+
+test('no test in this file leaves its document behind',()=>assert.equal(Object.hasOwn(globalThis,'document'),false));

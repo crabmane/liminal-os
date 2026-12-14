@@ -9,6 +9,7 @@ import layout from '../src/core/layout.js';
 import shift from '../src/core/shift.js';
 import { ROOMS } from '../src/ui/map.mjs';
 import { inHood } from '../src/ui/neighborhood.mjs';
+import { keepGlobals } from './dom.mjs';
 const {LayoutStore}=layout;
 const {Mall}=shift;
 
@@ -287,7 +288,8 @@ test('a profile from before bulk nook editing keeps its nooks and gains the undo
   }finally{store.close();}
 });
 
-test('the Passage Gate opens onto the same floor: walk into a wing, save a real prop and return to the same tile',async t=>{
+test('the Passage Gate opens onto the same floor: walk into a wing, save a real prop and return to the same tile',async (t)=>{
+  keepGlobals(t,'window','document');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-wings-'));
   const mall=new Mall(dir), layout=new LayoutStore(dir);
   t.after(()=>{layout.close();mall.close();fs.rmSync(dir,{recursive:true,force:true});});
@@ -405,7 +407,8 @@ test('the Passage Gate opens onto the same floor: walk into a wing, save a real 
   assert.equal(map().querySelectorAll('[data-tile]').length,144);
 });
 
-test('the wing console furnishes a block of nooks, clears a seed and undoes the newest bulk change',async t=>{
+test('the wing console furnishes a block of nooks, clears a seed and undoes the newest bulk change',async (t)=>{
+  keepGlobals(t,'window','document');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-wings-'));
   const mall=new Mall(dir), layout=new LayoutStore(dir);
   t.after(()=>{layout.close();mall.close();fs.rmSync(dir,{recursive:true,force:true});});
@@ -570,4 +573,9 @@ test('the wing console furnishes a block of nooks, clears a seed and undoes the 
   gate();
   assert.match(document.getElementById('panel').textContent,/Passage Gate/);
   assert.equal(bulk().hasAttribute('hidden'),true);
+});
+
+test('no test in this file leaves its window or document behind',()=>{
+  assert.equal(Object.hasOwn(globalThis,'document'),false);
+  assert.equal(Object.hasOwn(globalThis,'window'),false);
 });
