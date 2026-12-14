@@ -1,6 +1,7 @@
 // One continuous station: the hand-built atrium at the origin and generated wings tiled
 // around its east and south sides. Geometry, walking rules and the follow camera; no DOM.
 import { SIZE, createChunk } from './expedition.mjs';
+import { inHood, hoodChunk } from './neighborhood.mjs';
 
 export const ATRIUM = 12;                      // the atrium owns tiles 0..11 on both axes
 // World tile of wing (0,0), local tile (0,0). Its west gate lands on (12,8), the tile
@@ -21,13 +22,15 @@ export function locate(x, y) {
   if (!whole(x, y) || (x < ATRIUM && y < ATRIUM)) return null;
   const cx = Math.floor((x - ORIGIN[0]) / SIZE), cy = Math.floor((y - ORIGIN[1]) / SIZE);
   if (!wingExists(cx, cy)) return null;
-  return { cx, cy, x: x - ORIGIN[0] - cx * SIZE, y: y - ORIGIN[1] - cy * SIZE, hub: cx === 0 && cy === 0 };
+  return { cx, cy, x: x - ORIGIN[0] - cx * SIZE, y: y - ORIGIN[1] - cy * SIZE, hub: cx === 0 && cy === 0, hood: inHood(cx, cy) };
 }
 
-// `atrium(x, y)` answers for the hand-built floor; every other tile comes from the seeded wings.
+// `atrium(x, y)` answers for the hand-built floor; the four wing slots south of it hold the
+// hand-built Crew Neighborhood, the same in every world; every other tile comes from the seeded wings.
 export function openWorld({ seed = 'after-hours', worldId = 'local', atrium = () => false } = {}) {
   const wings = new Map();
   const wing = (cx, cy) => {
+    if (inHood(cx, cy)) return hoodChunk(cx, cy);
     const id = cx + ':' + cy;
     let found = wings.get(id);
     if (!found) {

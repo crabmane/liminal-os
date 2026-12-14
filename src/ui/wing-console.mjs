@@ -3,15 +3,17 @@
 // each generated wing keeps: one at a time, or a whole block of wings in one change.
 import { ITEMS } from './expedition.mjs';
 import { locate, wingExists } from './world.mjs';
+import { inHood } from './neighborhood.mjs';
 
 const STEPS = Object.freeze({ North:[0,-1], East:[1,0], South:[0,1], West:[-1,0] });
 const known = (item) => Object.hasOwn(ITEMS, item) ? item : 'empty';
 const nooks = (n) => n + ' nook' + (n === 1 ? '' : 's');
-// Every wing within `reach` of wing (cx, cy) that exists and keeps a nook; the hub keeps none.
+// Every wing within `reach` of wing (cx, cy) that exists and keeps a nook; the hub and the
+// Crew Neighborhood keep none.
 const around = (cx, cy, reach) => {
   const list = [];
   for (let y = cy - reach; y <= cy + reach; y++) for (let x = cx - reach; x <= cx + reach; x++) {
-    if ((x || y) && wingExists(x, y)) list.push([x, y]);
+    if ((x || y) && wingExists(x, y) && !inHood(x, y)) list.push([x, y]);
   }
   return list;
 };
@@ -122,9 +124,10 @@ export function wingConsole({node,button,row,text,box,world,step,home,loadFurnis
     const at=locate(x,y);
     const line=!at ? 'Atrium · tile '+(x+1)+', '+(y+1)+'. The wings open off the east and south sides.'
       : at.hub ? 'Passage hub · tile '+(at.x+1)+', '+(at.y+1)+'.'
+      : at.hood ? 'Crew Neighborhood · tile '+(at.x+1)+', '+(at.y+1)+'. Idle crew come home here; their duties are a simulation.'
       : world.wing(at.cx,at.cy).theme.name+' · wing '+at.cx+', '+at.cy+' · tile '+(at.x+1)+', '+(at.y+1)+'.';
     if(status.textContent!==line)status.textContent=line;
-    const next=at&&!at.hub?at:null;
+    const next=at&&!at.hub&&!at.hood?at:null;
     if(next?.cx===wing?.cx&&next?.cy===wing?.cy)return;
     wing=next;editor.hidden=!wing;many.hidden=!wing;
     if(wing)void read(wing);else revision++;

@@ -8,6 +8,7 @@ import { parseHTML } from 'linkedom';
 import layout from '../src/core/layout.js';
 import shift from '../src/core/shift.js';
 import { ROOMS } from '../src/ui/map.mjs';
+import { inHood } from '../src/ui/neighborhood.mjs';
 const {LayoutStore}=layout;
 const {Mall}=shift;
 
@@ -432,8 +433,8 @@ test('the wing console furnishes a block of nooks, clears a seed and undoes the 
   const drawn=()=>[...map().querySelectorAll('[data-wing-nook]')].map(g=>g.getAttribute('data-wing')+'='+g.getAttribute('data-wing-nook')).sort();
   const built=list=>list.filter(([x,y])=>map().querySelector('g[data-wing="'+x+':'+y+'"]:not([data-wing-nook])'));
   const goEast=()=>{for(let i=0;i<8;i++)click('East');};
-  const NINE=block(1,0), WIDE=block(1,0,2).filter(([x,y])=>x>=0||y>=1);
-  assert.deepEqual([NINE.length,WIDE.length],[8,21],'the hub is in the first block; three wings behind the dome are missing from the second');
+  const NINE=block(1,0), WIDE=block(1,0,2).filter(([x,y])=>(x>=0||y>=1)&&!inHood(x,y));  // the neighborhood keeps no nook
+  assert.deepEqual([NINE.length,WIDE.length],[8,19],'the hub is in the first block; three wings behind the dome and two neighborhood slots are missing from the second');
 
   await start('first');
   assert.equal(bulk().hasAttribute('hidden'),true,'bulk editing is offered inside a wing, not in the atrium');
@@ -479,11 +480,11 @@ test('the wing console furnishes a block of nooks, clears a seed and undoes the 
   pick(reach(),'2');pick(prop(),'sofa');
   click('Furnish the block');await pause();
   assert.deepEqual(calls('furnishWings')[2],['furnishWings','after-hours',WIDE,'sofa']);
-  assert.ok(says().includes('Furnished 21 nooks with Settee.'));
-  assert.ok(says().includes('Furnished nooks: 21 in this seed, 21 in this world. One world holds 256.'));
+  assert.ok(says().includes('Furnished 19 nooks with Settee.'));
+  assert.ok(says().includes('Furnished nooks: 19 in this seed, 19 in this world. One world holds 256.'));
   assert.deepEqual(drawn(),built(WIDE).map(([x,y])=>x+':'+y+'=sofa').sort());
   click('Undo last bulk change');await pause();
-  assert.ok(says().includes('Undid the last bulk change: 21 nooks put back.'));
+  assert.ok(says().includes('Undid the last bulk change: 19 nooks put back.'));
   assert.deepEqual(held(layout,'after-hours',NINE),NINE.map(([x,y])=>x===1&&y===0?'lamp':'plant'));
   assert.equal(layout.wingOverview('after-hours').total,8);
   assert.deepEqual(drawn(),built(NINE).map(([x,y])=>x+':'+y+'='+(x===1&&y===0?'lamp':'plant')).sort());
@@ -525,7 +526,7 @@ test('the wing console furnishes a block of nooks, clears a seed and undoes the 
   pick(reach(),'2');pick(prop(),'plant');
   const before=held(layout,'after-hours',WIDE);
   click('Furnish the block');await pause();
-  assert.ok(says().some(line=>/can hold 256 furnished wings and has 250\. This change would add 13\./.test(line)),says().join(' | '));
+  assert.ok(says().some(line=>/can hold 256 furnished wings and has 250\. This change would add 11\./.test(line)),says().join(' | '));
   assert.deepEqual(held(layout,'after-hours',WIDE),before);
   assert.equal(find('Furnish the block').disabled,false,'the panel is usable again after a refusal');
 

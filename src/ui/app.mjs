@@ -1,4 +1,4 @@
-import { ROOMS, drawMap, STEP_MS, stationWorld } from './map.mjs';
+import { ROOMS, drawMap, STEP_MS, stationWorld, toggleMinimap } from './map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
@@ -147,7 +147,7 @@ async function crewFor(project){
   data.colony=await colonyFor(project);
   if(!project)return [];
   const factions=Object.fromEntries((data.colony?.factions??[]).map((f)=>[f.id,f]));
-  const sim=Object.fromEntries((data.colony?.crew??[]).map((c)=>[c.id,{mood:c.mood,energy:c.energy,duty:c.working?undefined:c.duty,
+  const sim=Object.fromEntries((data.colony?.crew??[]).map((c)=>[c.id,{mood:c.mood,energy:c.energy,duty:c.working?undefined:c.duty,job:c.job,
     color:factions[c.faction]?.color,factionName:factions[c.faction]?.name??null}]));
   try{
     const {profiles=[],sessions=[]}=await call('staffSummary',project);
@@ -226,10 +226,12 @@ function renderMap(){
   const open=world(), at=locate(...pos);
   drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout,data.crew,{world:open,nooks,onCrew:(id)=>{chatWith(id);openPanel('chat');}});
   wings.update(pos);
-  put('floor-context','PIXEL EDITION / '+(!at?'ATRIUM':at.hub?'PASSAGE HUB':(open.wing(at.cx,at.cy).theme.name+' '+at.cx+','+at.cy).toUpperCase()));
-  put('map-instructions',at
-    ?'WASD / arrow keys or click a deck tile to walk · gold tiles are gates · E on a gold ring furnishes that wing'
-    :'WASD / arrow keys to walk · E to enter · use the directory to travel directly');
+  put('floor-context','PIXEL EDITION / '+(!at?'ATRIUM':at.hub?'PASSAGE HUB':at.hood?'CREW NEIGHBORHOOD':(open.wing(at.cx,at.cy).theme.name+' '+at.cx+','+at.cy).toUpperCase()));
+  put('map-instructions',at?.hood
+    ?'WASD / arrow keys or click a tile to walk · idle crew live here (simulation) · M shows or hides the map'
+    :at
+    ?'WASD / arrow keys or click a deck tile to walk · gold tiles are gates · E on a gold ring furnishes that wing · M map'
+    :'WASD / arrow keys to walk · E to enter · the south doorways lead to the Crew Neighborhood · M map');
 }
 async function showReceipt(id){
   if(id!==null) receipt=await call('receipt',id); else receipt=null;
@@ -526,8 +528,10 @@ window.addEventListener('keydown',(e)=>{
     const local=Object.keys(ROOMS).find((id)=>ROOMS[id].at.join(':')===pos.join(':'));
     const at=locate(...pos);
     if(local) go(local);
-    else if(at&&!at.hub&&at.x===NOOK[0]&&at.y===NOOK[1]) $('expedition-prop')?.focus();
-    else say(at?'Stand on a gold ring to furnish this wing, or walk on through a gate.':'Walk to a room marker or use the directory.');
+    else if(at&&!at.hub&&!at.hood&&at.x===NOOK[0]&&at.y===NOOK[1]) $('expedition-prop')?.focus();
+    else say(at?.hood?'The Crew Neighborhood has no rooms to enter. Click a crew member to talk.':at?'Stand on a gold ring to furnish this wing, or walk on through a gate.':'Walk to a room marker or use the directory.');
+  }else if(e.key?.toLowerCase()==='m'&&!isControl(e.target)&&!takesKeys(e.target)){
+    say(toggleMinimap(picture)?'Station map shown.':'Station map hidden.');
   }
 });
 try { await refresh(); render(); }
