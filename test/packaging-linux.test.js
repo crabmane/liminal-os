@@ -1,0 +1,100 @@
+'use strict';
+// The Linux portable folder (x64 and arm64, Raspberry Pi 5 included). Fixture binaries carry only the
+// ELF header fields the packager reads, so these tests run on any Linux or macOS machine.
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const os=require('node:os');
+const {execFileSync}=require('node:child_process');
+const {assemblePortable,verifyPortable,LAUNCHER}=require('../scripts/package-linux');
+
+const posix=process.platform!=='win32';
+const ROOT=path.join(__dirname,'..');
+const elf=(machine)=>{const b=Buffer.alloc(64);b.writeUInt32BE(0x7f454c46,0);b[4]=2;b[5]=1;b.writeUInt16LE(machine,18);return b;};
+function fixture(t,{machine=0xb7}={}){
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-package-linux-'));
+  t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
+  const projectRoot=path.join(base,'project'),electronDist=path.join(base,'electron'),output=path.join(base,'portable');
+  const save=(relative,value='fixture',mode)=>{
+    const target=path.join(base,relative);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,value);
+    if(mode)fs.chmodSync(target,mode);
+  };
+  save('electron/electron',elf(machine),0o755);
+  save('electron/chrome-sandbox','sandbox',0o755);save('electron/chrome_crashpad_handler','crashpad',0o755);
+  save('electron/icudtl.dat');save('electron/version','45.6.1\n');
+  save('electron/resources/default_app.asar','do not copy');save('electron/locales/en-US.pak');
+  save('project/package.json',JSON.stringify({name:'liminal-test',version:'0.2.0',main:'src/desktop/main.js',devDependencies:{electron:'45.6.1'}}));
+  save('project/package-lock.json',JSON.stringify({packages:{'node_modules/electron':{version:'45.6.1'}}}));
+  save('project/docs/RASPBERRY-PI.md','# Pi');
+  for(const file of ['src/core/shift.js','src/core/rehearse.js','src/desktop/main.js','src/desktop/preload.js','src/ui/index.html','secret.txt'])
+    save('project/'+file);
+  return {base,projectRoot,electronDist,output,save,arch:'arm64'};
+}
+
+test('builds an arm64 folder with the launcher, the read-me and the run permissions recorded',{skip:!posix},t=>{
+  const f=fixture(t);
+  const built=assemblePortable(f);
+  assert.equal(built.output,f.output);
+  assert.deepEqual(verifyPortable(f.output),{platform:'linux',arch:'arm64',files:13,electronVersion:'45.6.1',appVersion:'0.2.0'});
+  const manifest=JSON.parse(fs.readFileSync(path.join(f.output,'SHA256SUMS.json'),'utf8'));
+  const executable=manifest.files.filter(row=>row.executable).map(row=>row.file).sort();
+  assert.deepEqual(executable,['chrome-sandbox','chrome_crashpad_handler','electron','liminal-os']);
+  assert.equal(fs.readFileSync(path.join(f.output,'PORTABLE-READ-ME.md'),'utf8'),'# Pi');
+  assert.equal(fs.readFileSync(path.join(f.output,'liminal-os'),'utf8'),LAUNCHER);
+  for(const relative of ['resources/app/secret.txt','resources/app/src/core/rehearse.js','resources/default_app.asar'])
+    assert.equal(fs.existsSync(path.join(f.output,relative)),false,relative);
+  assert.throws(()=>assemblePortable(f),/already exists/);
+});
+
+test('refuses an Electron built for the other architecture, leaving nothing behind',{skip:!posix},t=>{
+  const f=fixture(t,{machine:0x3e});
+  assert.throws(()=>assemblePortable(f),/does not match the requested Linux architecture/);
+  assert.throws(()=>assemblePortable({...f,arch:'ia32'}),/Unsupported Linux architecture/);
+  f.save('electron/electron',Buffer.from('MZ not an ELF file at all, padded out to twenty bytes'),0o755);
+  assert.throws(()=>assemblePortable({...f,arch:'x64'}),/not a Linux ELF binary/);
+  assert.deepEqual(fs.readdirSync(f.base).sort(),['electron','project']);
+});
+
+test('the check catches a lost run permission, a changed file and an extra file',{skip:!posix},t=>{
+  const f=fixture(t);assemblePortable(f);
+  const launcher=path.join(f.output,'liminal-os');
+  fs.chmodSync(launcher,0o644);
+  assert.throws(()=>verifyPortable(f.output),/lost its executable bit\. Unpack the \.tar\.gz release with tar/);
+  fs.chmodSync(launcher,0o755);
+  fs.appendFileSync(path.join(f.output,'resources','app','src','ui','index.html'),'!');
+  assert.throws(()=>verifyPortable(f.output),/checksum did not match: resources\/app\/src\/ui\/index\.html/);
+  fs.writeFileSync(path.join(f.output,'resources','app','src','ui','index.html'),'fixture');
+  verifyPortable(f.output);
+  fs.writeFileSync(path.join(f.output,'extra.txt'),'x');
+  assert.throws(()=>verifyPortable(f.output),/missing or unexpected files/);
+});
+
+test('the launcher only ever starts the bundled Electron, never with the sandbox off, and warns about 16K pages',()=>{
+  assert.match(LAUNCHER,/^#!\/bin\/sh\n/);
+  assert.match(LAUNCHER,/\nexec "\$here\/electron" "\$@"\n$/);
+  assert.doesNotMatch(LAUNCHER,/no-sandbox/);
+  assert.match(LAUNCHER,/getconf PAGESIZE/);
+});
+
+test('the shell scripts are executable and parse',{skip:!posix},()=>{
+  const scripts=['setup-linux.sh','start-liminal.sh'];
+  for(const name of scripts){
+    const file=path.join(ROOT,name);
+    assert.ok(fs.statSync(file).mode&0o100,name+' is not executable');
+    execFileSync('sh',['-n',file]);
+  }
+  const launcher=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'liminal-launcher-')),'liminal-os');
+  try{fs.writeFileSync(launcher,LAUNCHER);execFileSync('sh',['-n',launcher]);}
+  finally{fs.rmSync(path.dirname(launcher),{recursive:true,force:true});}
+  // The development launcher never turns the sandbox off either.
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT,'start-liminal.sh'),'utf8'),/no-sandbox/);
+});
+
+test('LIMINAL_GPU=off is the one switch that turns the graphics card off, and it is read before the app is ready',()=>{
+  const main=fs.readFileSync(path.join(ROOT,'src','desktop','main.js'),'utf8');
+  const off=main.indexOf("if (process.env.LIMINAL_GPU === 'off') app.disableHardwareAcceleration();");
+  assert.ok(off>0,'the switch is gone');
+  assert.ok(off<main.indexOf('app.whenReady'),'the switch must come before the app is ready');
+  assert.equal((main.match(/disableHardwareAcceleration/g)||[]).length,1);
+});

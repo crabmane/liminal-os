@@ -5,6 +5,7 @@
 // one bulk nook change and its undo through the main-process allowlist.
 // M2: a nightly Night Shift series queued and cancelled through the main-process allowlist.
 // Linux: xvfb-run -a npm run accept:ui   Windows: npm run accept:ui
+// A packaged build: npm run accept:ui -- --package <folder>
 // It never opens the real OS Save As dialog; npm run accept:native does that on Windows.
 // The run keeps to three scratch folders that it removes at the end: the app profile, the
 // exported patch, and Electron's own data folder (cache, settings, single-instance lock), so it
@@ -13,8 +14,25 @@ const { _electron } = require('playwright-core');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
 
+// With --package <folder> the run starts a packaged build's own Electron from that folder, which loads
+// the copy of the sources under resources/app, and first checks that this copy is what it drives.
+// Anything else on the command line is refused, so a mistyped argument cannot end in a run of the
+// development build that reads like a run of the package.
+const given = process.argv.slice(2);
+if (given.length && !(given.length === 2 && given[0] === '--package' && given[1])) {
+  console.error('Usage: node scripts/accept-ui.js [--package <folder of a packaged build>]');
+  process.exit(1);
+}
 const APP = path.resolve(__dirname, '..');
-const EXE = path.join(APP, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
+const EXE_NAME = process.platform === 'win32' ? 'electron.exe' : 'electron';
+const PACKAGE = given.length ? path.resolve(process.env.INIT_CWD || process.cwd(), given[1]) : null;
+const TARGET = PACKAGE
+  ? { exe: path.join(PACKAGE, EXE_NAME), args: [], cwd: PACKAGE, app: path.join(PACKAGE, 'resources', 'app') }
+  : { exe: path.join(APP, 'node_modules/electron/dist', EXE_NAME), args: [APP], cwd: APP, app: APP };
+if (PACKAGE && !(fs.existsSync(TARGET.exe) && fs.existsSync(path.join(TARGET.app, 'package.json')))) {
+  console.error(`FAIL ${PACKAGE} is not a packaged build: it has no ${EXE_NAME} with an app under resources.`);
+  process.exit(1);
+}
 const SHOTS = process.env.ACCEPT_SHOTS || '';
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-'));
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-out-'));
@@ -32,10 +50,10 @@ const check = (name, ok, detail) => {
 // Node sockets (the optional local model adapter, which the core tests hold to loopback).
 const { server: sink, egress } = createEgressSink();
 const launch = () => _electron.launch({
-  executablePath: EXE,
+  executablePath: TARGET.exe,
   args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port,
-    ...(process.platform === 'linux' ? ['--no-sandbox'] : []), APP],
-  cwd: APP,
+    ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
+  cwd: TARGET.cwd,
   env: { ...process.env, LIMINAL_2D_PROFILE: prof },
 });
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
@@ -64,6 +82,10 @@ let app;
 (async () => {
   await new Promise((ready) => sink.listen(0, '127.0.0.1', ready));
   app = await launch();
+  // Which app started. A packaged build is not told, so a run that ended up on other sources than
+  // the package's own copy must not count as a run of it.
+  const startedAt = await app.evaluate(({ app: a }) => a.getAppPath());
+  if (PACKAGE) check('The app under test is the copy inside the packaged build', samePath(startedAt, TARGET.app), { app: startedAt });
   let p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
