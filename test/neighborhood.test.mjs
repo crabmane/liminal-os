@@ -84,10 +84,18 @@ test('idle crew walk home to the neighborhood and walk back when a session opens
   root.querySelector('[data-crew="b"]').dispatchEvent(new globalThis.document.defaultView.Event('click'));
   assert.deepEqual(talked, ['b', 'b']);
   const mini = root.querySelector('[data-layer="minimap"]');
+  const player = () => mini.querySelector('rect[fill="#ffe7a8"]');
+  const labels = () => [...mini.querySelectorAll('text')].map((t) => t.textContent);
+  assert.ok(labels().includes('ATRIUM'));
   assert.equal(toggleMinimap(root), false);
-  assert.equal(mini.getAttribute('visibility'), 'hidden');
+  assert.equal(mini.getAttribute('display'), 'none', 'hiding the map hides the dots inside it too');
+  // Walk off east while the map is hidden; showing it again draws where the walker is now.
+  drawMap(root, [40, 8], 'passage', {}, () => {}, null, crew('idle', 'rest'), open);
   assert.equal(toggleMinimap(root), true);
-  assert.equal(mini.getAttribute('visibility'), 'visible');
+  assert.equal(mini.getAttribute('display'), null);
+  assert.ok(!labels().includes('ATRIUM'), 'the reopened map is drawn round the walker, far east of the atrium');
+  assert.equal(player().getAttribute('visibility'), 'visible');
+  assert.ok(root.querySelector('[data-crew-dot="b"]'), 'crew dots come back with the map');
 });
 
 test('a crew larger than the named spots still fits, one per tile, and nobody is lost', () => {

@@ -746,7 +746,8 @@ function drawMini(scene,world){
 }
 function updateMini(scene,location,crew=[]){
   const world=scene.world, origin=miniWindow(location), keyNow=origin.join(':')+'|'+(scene.miniHidden?'h':'');
-  scene.mini.setAttribute('visibility',scene.miniHidden?'hidden':'visible');
+  scene.miniAt=location;scene.miniRoster=crew;
+  showMini(scene);
   if(scene.miniHidden)return;
   if(keyNow!==scene.miniKey){scene.miniOrigin=origin;scene.miniKey=keyNow;scene.miniCrew=null;drawMini(scene,world);}
   moveDot(scene,scene.miniPlayer,location);
@@ -768,12 +769,19 @@ function updateMini(scene,location,crew=[]){
     }
   }
 }
-// Show or hide the corner map (the M key). Answers whether it is now shown.
+// `display` rather than `visibility`: a dot that sets its own visibility would show through a hidden group.
+function showMini(scene){
+  if(scene.miniHidden)scene.mini.setAttribute('display','none');
+  else scene.mini.removeAttribute('display');
+}
+// Show or hide the corner map (the M key). Answers whether it is now shown. Showing it redraws it
+// for where the walker and crew are now, since nothing updates it while hidden.
 export function toggleMinimap(root){
   const scene=scenes.get(root);
   if(!scene)return false;
   scene.miniHidden=!scene.miniHidden;scene.miniKey=null;
-  scene.mini.setAttribute('visibility',scene.miniHidden?'hidden':'visible');
+  if(scene.miniHidden||!scene.miniAt)showMini(scene);
+  else updateMini(scene,scene.miniAt,scene.miniRoster);
   return !scene.miniHidden;
 }
 // `open` carries the app's world ({world, nooks}); without it the default seed is drawn.
