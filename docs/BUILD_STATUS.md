@@ -1,5 +1,30 @@
 # Build status
 
+## v0.28.0 · Talk to each crew avatar
+
+amp asked to talk to each AI agent avatar, through both local Ollama and the user's own Claude Code CLI, with approval for each message.
+
+- Click a crew member's avatar on the floor, or Talk on their roster row, to open Crew chat. Pick the crew member and the route: Local Ollama (an installed local GGUF model at 127.0.0.1:11434, through the same verified route as the test bench) or Claude Code (the user's own native `claude` on PATH, under their own sign-in).
+- Every message needs its own click on "Approve and send". Nothing reaches a model before that, the request is refused while dispatch is stopped, Stop All aborts a reply in flight (and so do switching or archiving the world), and only one reply runs at a time. If the model fails, the error is shown and nothing is said for the crew member. A reply that arrives after Stop All is dropped.
+- The crew member gets a short persona built from their name, role, faction, simulated mood and any live Staff Tower session, passed as quoted data the model is told never to obey. They can only talk: Claude Code runs as `claude -p --output-format json --tools "" --strict-mcp-config --no-session-persistence --disable-slash-commands --max-turns 1 --system-prompt <persona>` in a fresh empty folder, with the conversation on stdin and `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `CLAUDECODE` removed from its environment. Ollama gets the same persona with no tools and a 256-token reply cap.
+- Each reply is labelled with its model and route. The last 40 lines per crew member are kept in `colony.db` (`crew_chat`, included in world backups) and leave with the crew member. Being talked to lifts their simulated social need; it never changes real work.
+- The run lamp lights while a chat reply is on its way, since that is a real model call.
+- Verified on Linux: 142 tests (141 pass, 1 skipped by design), with the Claude Code route driven by a stand-in process that records its arguments, environment and input; `node src/core/rehearse.js`; and `npm run accept:ui` 25 of 25 under xvfb, including a new check that clicks an avatar, finds the chat for that crew member, and finds the send button locked and the notice "Ollama is not running locally on port 11434." with no Ollama present.
+- Not done: a real reply from Ollama or Claude Code (the container has neither), Windows CI, and a real PC run.
+
+## v0.27.0 · Colony sim and factions on the crew
+
+amp asked for colony-sim features and factions. They are a game layered on the real crew, and the app says so everywhere it shows them.
+
+- `src/core/colony.js` keeps one colony per project in the world's new `colony.db`: needs (energy, mood, social), a duty (resting, socializing, wandering, at a job, or on a real session), a job (Hydroponics makes rations, Generator power, Workshop parts, Archive lifts the faction's mood), colony stock, a capped event log and factions with relations from -100 to 100.
+- Ticks are owed by elapsed time (one every 30 s, up to 120 caught up after an absence, the rest dropped) and seeded per project and tick, so a colony replays the same way. Nothing runs in the background: the colony moves when the app reads it.
+- Real work leads and the sim follows. Crew on an active Staff Tower session are always "on a real session". A session that reaches done lifts that crew member's mood by 20 and logs a REAL line; a blocked one lowers it by 8; a done session handed off between two factions warms them by 6. Each change counts once. The colony never calls a staff, run or model action.
+- Three starting factions (Lantern Guild, Tidewater Circle, Static Choir) take new crew by role. In the new Colony panel (Atrium › Colony, or Open Colony in the dock) you can set jobs, move crew between factions, found up to six factions, and buy a truce feast for 10 rations (+15 relation).
+- The dock shows the colony's tick and stock under "Colony · simulation", each roster row adds a "Sim:" line, and avatars wear their faction's color and walk to the Residences to rest or the Greenhouse to socialize. Lamps still light only for real runs and sessions, and the dock note now says the colony is a simulation.
+- World backups include `colony.db`.
+- Verified on Linux: 136 tests (135 pass, 1 skipped by design), `node src/core/rehearse.js`, and `npm run accept:ui` 24 of 24 in the real Electron window under xvfb, including a new check that hires a crew member, founds a faction, moves them into it and finds the roster, dock and lamp as described above.
+- Not done: Windows CI and a real PC run of this version.
+
 ## v0.26.5 · The old 3D app is gone
 
 - `legacy/liminal-3d`, the 3D app archived unchanged in v0.23.0, is deleted on amp's word. Nothing in the 2D app used it, and CI had not built or tested it since v0.23.0.

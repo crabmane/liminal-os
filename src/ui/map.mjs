@@ -448,11 +448,13 @@ const POSTS={
   Researcher:[[4,0],[7,2],[4,2],[7,3],[6,3]],
 };
 const roomTiles=new Set(Object.values(ROOMS).map((r)=>key(...r.at)));
+// Simulated duties move idle crew toward the Residences or the Greenhouse; real work keeps role posts.
+const DUTY_POSTS={rest:[[7,11],[9,11],[7,10],[9,10],[8,10],[6,10]],socialize:[[2,6],[2,7],[2,5],[1,5],[3,6],[3,7]]};
 export function crewSpots(crew){
   const used=new Set(), spots=[];
   const ring=[...Array(N*N).keys()].map((i)=>[i%N,Math.floor(i/N)]).filter((p)=>Math.abs(p[0]-5.5)+Math.abs(p[1]-8)<4);
   for(const member of crew){
-    const spot=[...(POSTS[member.role]??[]),...ring].find((p)=>accessible(...p)&&!roomTiles.has(key(...p))&&!used.has(key(...p)));
+    const spot=[...(DUTY_POSTS[member.duty]??[]),...(POSTS[member.role]??[]),...ring].find((p)=>accessible(...p)&&!roomTiles.has(key(...p))&&!used.has(key(...p)));
     if(!spot)break;
     used.add(key(...spot));spots.push([member,spot]);
   }
@@ -469,19 +471,21 @@ function badge(g,x,y,status){
   else {square(g,x-3,y-8,6,6,ink);square(g,x-1,y-6,2,2,'#e9fff1');}
 }
 function updateCrew(scene,crew=[]){
-  const signature=JSON.stringify(crew.map((c)=>[c.id,c.role,c.status,c.label]));
+  const signature=JSON.stringify(crew.map((c)=>[c.id,c.role,c.status,c.label,c.duty??null,c.color??null,c.factionName??null]));
   if(signature===scene.crewKey)return false;
   scene.crewKey=signature;
   for(const row of scene.crew)row[2].remove();
   scene.crew=crewSpots(crew).map(([member,[x,y]],i)=>{
     const sprite=CREW_SPRITES[member.role]??'coordinator';
-    const group=svg('g',{class:'prop crew','data-crew':member.id,'data-role':member.role,'data-status':member.status,'aria-hidden':'true'});
+    const group=svg('g',{class:'prop crew','data-crew':member.id,'data-role':member.role,'data-status':member.status,'data-duty':member.duty??'','aria-hidden':'true'});
     const [a,b]=iso(x+.5,y+.5);
-    square(group,a-7,b+1,14,4,'#1b1730');
+    square(group,a-7,b+1,14,4,/^#[0-9a-f]{6}$/i.test(member.color??'')?member.color:'#1b1730');
     const body=pixels(group,sprite,a-14,b-32,{flip:i%2===1});
     body.classList?.add('c'+(i%3));
     badge(group,a,b-34,member.status);
-    group.append(svg('title',{},member.label+' · '+member.role+(member.status==='idle'?'':' · '+member.status)));
+    const sim=member.factionName?' · '+member.factionName+(member.duty&&member.duty!=='work'?' (sim: '+member.duty+')':''):'';
+    group.append(svg('title',{},member.label+' · '+member.role+(member.status==='idle'?'':' · '+member.status)+sim+' · click to talk'));
+    group.addEventListener('click',()=>scene.onCrew?.(member.id));
     return [x+y,x,group];
   });
   return true;
@@ -513,7 +517,7 @@ function reorder(scene){
 export function drawMap(root, location, room, markers, onTile, layout, crew, open) {
   let scene=scenes.get(root);
   if(!scene){scene=buildScene(root);scenes.set(root,scene);}
-  scene.onTile=onTile;
+  scene.onTile=onTile;scene.onCrew=open?.onCrew;
   updateHousing(scene,layout);
   if(updateCrew(scene,crew))reorder(scene);
   streamWorld(root,scene,open,location,adjacent(scene.previous,location));

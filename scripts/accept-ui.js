@@ -294,6 +294,41 @@ let app;
   check('Cancelling the series empties the queue', await hud() === 'NIGHT SHIFTS QUEUED 0' && await seriesButtons().count() === 0 &&
     /3 queued nights of the series cancelled\./.test(await bodyText(p)), { hud: await hud() });
   await shot(p, 'accept-2d-night-series');
+
+  // Colony: a labelled simulation layered on the real crew. Hire one profile in Staff Tower, then
+  // found a faction and move that crew member into it, all through the window and the allowlist.
+  await click(p, '01 Atrium'); await p.waitForTimeout(2500);
+  await click(p, 'Staff Tower');
+  await p.getByPlaceholder('e.g. Stockroom reviewer').fill('Quill');
+  await click(p, 'Create staff profile'); await p.waitForTimeout(500);
+  await click(p, 'Open Colony');
+  await p.waitForSelector('[data-colony-crew]', { timeout: 10000 });
+  await p.getByLabel('New faction name').fill('Night Owls');
+  await click(p, 'Found faction');
+  await p.waitForFunction(() => /Night Owls · 0 members/.test(document.body.innerText), null, { timeout: 5000 }).catch(() => {});
+  const owls = await p.evaluate(() => [...document.querySelectorAll('[data-faction]')].find((li) => li.textContent.includes('Night Owls'))?.getAttribute('data-faction'));
+  if (owls) await p.selectOption('select[aria-label="Faction for Quill"]', owls);
+  await p.waitForFunction(() => /Sim: Night Owls/.test(document.getElementById('crew-roster').innerText), null, { timeout: 5000 }).catch(() => {});
+  const colony = await p.evaluate(() => ({ panel: document.getElementById('panel').innerText, dock: document.getElementById('colony-stats').textContent,
+    roster: document.getElementById('crew-roster').innerText, lamp: !!document.querySelector('#crew-roster .lamp.on'), avatars: document.querySelectorAll('[data-crew]').length }));
+  check('Colony is a labelled simulation that changes only game state', /^Simulation\./m.test(colony.panel) && /Night Owls · 1 member/.test(colony.panel) &&
+    /^Tick \d+ · rations \d+/.test(colony.dock) && /Sim: Night Owls/.test(colony.roster) && !colony.lamp && colony.avatars === 1, colony);
+  await shot(p, 'accept-2d-colony');
+
+  // Crew chat: clicking an avatar on the floor opens a chat with that crew member. No model is
+  // reached until the user approves a message, so here nothing is sent and nothing is stored.
+  await click(p, 'Back to Atrium'); await p.waitForTimeout(600);
+  const viaAvatar = await p.locator('[data-crew] .pixel-sprite').first().click({ timeout: 5000 }).then(() => true, () => false);
+  if (!viaAvatar) await p.getByRole('button', { name: 'Talk to Quill', exact: true }).click({ timeout: 5000 }).catch(() => {});
+  await p.waitForSelector('textarea[aria-label="Message to Quill"]', { timeout: 10000 }).catch(() => {});
+  const sendButton = () => p.getByRole('button', { name: /^Approve and send to / });
+  const disabledAtFirst = await sendButton().isDisabled().catch(() => false);
+  await click(p, 'Find installed models'); await p.waitForTimeout(800);
+  const chat = await p.evaluate(() => ({ panel: document.getElementById('panel').innerText, notice: document.getElementById('notice').textContent }));
+  check('Crew chat opens from an avatar and sends nothing before approval', viaAvatar && /^Crew chat/m.test(chat.panel) &&
+    /can only talk/.test(chat.panel) && /No messages yet\. Say hello to Quill\./.test(chat.panel) && disabledAtFirst &&
+    /Ollama is not running locally|Local model list loaded|No eligible local model/.test(chat.notice), { ...chat, viaAvatar, disabledAtFirst });
+  await shot(p, 'accept-2d-crew-chat');
   await app.close();
 
   // Full relaunch on the same profile, then reopen the receipt.

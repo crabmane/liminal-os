@@ -7,6 +7,7 @@ const {Multiverse}=require('../src/core/multiverse');
 const {StaffDesk}=require('../src/core/staff');
 const {LayoutStore}=require('../src/core/layout');
 const {Ecosystem}=require('../src/core/ecosystem');
+const {Colony}=require('../src/core/colony');
 const {previewShare,commitShare,listShares}=require('../src/core/world-share');
 const {exportBackup,restoreBackup,inspectBackup}=require('../src/core/backup');
 
@@ -25,7 +26,8 @@ function stores(mall){
   const staff=new StaffDesk(mall.root,shared),layout=new LayoutStore(mall.root),eco=new Ecosystem(mall.root,{
     projectFor:shared.project,receiptFor:shared.receipt,
   });
-  return {staff,layout,eco,close(){eco.close();layout.close();staff.close();}};
+  const colony=new Colony(mall.root);
+  return {staff,layout,eco,colony,close(){colony.close();eco.close();layout.close();staff.close();}};
 }
 function manifestEntry(bytes){
   return {bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
@@ -50,6 +52,7 @@ test('Maintenance backup and CLI restore retain WAL-backed state, but never copy
   const staff=original.staff.create(project.id,{label:'Archivist',role:'Reviewer'});
   const session=original.staff.assign(project.id,{staff,title:'M6 acceptance',scope:'Selected sample only',receipt:receipt.id});
   const housing=original.layout.seed('maintenance');
+  const colony=original.colony.createFaction(project.id,original.staff.summary(project.id),{name:'Night Owls',color:'#334455'});
   const pack=original.eco.preview('sample:1.0.0');
   original.eco.install(pack.manifest,pack.digest,pack.manifest.permissions);
   const studio=original.eco.createStudio('documentation-release','Backup desk',project.id);
@@ -59,7 +62,7 @@ test('Maintenance backup and CLI restore retain WAL-backed state, but never copy
   mall.schedule(project.id,{due:Date.now()+60000,approved:true});
   const archive=exportBackup(mall,parent);
   const files=[...inspectBackup(archive.folder).data.keys()];
-  assert.deepEqual(files.filter(f=>!/\//.test(f)).sort(),['ecosystem.sqlite','housing.db','mall.db','staff.db']);
+  assert.deepEqual(files.filter(f=>!/\//.test(f)).sort(),['colony.db','ecosystem.sqlite','housing.db','mall.db','staff.db']);
   assert.ok(files.every(f=>!f.startsWith(other.id)));
   const output=path.join(parent,'new-profile');
   const result=spawnSync(process.execPath,[path.resolve(__dirname,'../scripts/restore-backup.js'),archive.folder,output],
@@ -80,6 +83,7 @@ test('Maintenance backup and CLI restore retain WAL-backed state, but never copy
     assert.deepEqual(restored.staff.summary(project.id).sessions[0],original.staff.summary(project.id).sessions[0]);
     assert.equal(restored.staff.summary(project.id).sessions[0].id,session);
     assert.deepEqual(restored.layout.state(),housing);
+    assert.deepEqual(restored.colony.view(project.id,restored.staff.summary(project.id)).factions,colony.factions);
     assert.equal(restored.layout.undo().canUndo,false);
     assert.equal(restored.eco.summary().packs[0].digest,pack.digest);
     assert.equal(restored.eco.summary().studios[0].activeEvaluation,evaluation.id);
