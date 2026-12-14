@@ -7,6 +7,7 @@ import { parseHTML } from 'linkedom';
 import layout from '../src/core/layout.js';
 import { ROOMS, HOUSING_SLOTS, accessible, walkPath, drawMap } from '../src/ui/map.mjs';
 import { layoutPanel } from '../src/ui/layout-panel.mjs';
+import { useDocument } from './dom.mjs';
 const { LayoutStore, generateLayout, parseLayout } = layout;
 
 test('all expanded districts have an independent four-way return route to the atrium', () => {
@@ -65,9 +66,9 @@ test('malformed and out-of-bounds housing writes are rejected without mutating h
   assert.equal(store.export(),prior);
 });
 
-test('housing renderer updates the exact reserved prop without recreating floor tiles',()=>{
+test('housing renderer updates the exact reserved prop without recreating floor tiles',(t)=>{
   const {document}=parseHTML('<html><body><svg id="map"></svg></body></html>');
-  globalThis.document=document;
+  useDocument(t,document);
   const canvas=document.getElementById('map');
   const start={rooms:{a:'lamp',b:'empty',c:'plant',d:'terminal'}};
   drawMap(canvas,ROOMS.residence.at,'residence',{},()=>{}, start);
@@ -104,3 +105,5 @@ test('housing panel renders real imported state and exports the same layout with
   assert.deepEqual(parseLayout(panel.querySelector('textarea').value),generated);
   assert.deepEqual(calls,['layoutState','layoutExport']);
 });
+
+test('no test in this file leaves its document behind',()=>assert.equal(Object.hasOwn(globalThis,'document'),false));

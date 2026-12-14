@@ -8,6 +8,7 @@ import shift from '../src/core/shift.js';
 import { ROOMS, accessible, walkPath, drawMap, stationWorld } from '../src/ui/map.mjs';
 import { hoodOpen } from '../src/ui/neighborhood.mjs';
 import { SPRITES, stamp } from '../src/ui/sprites.mjs';
+import { keepGlobals, useDocument } from './dom.mjs';
 const { Mall } = shift;
 
 test('original bitmap sprites use defined colors and an integer pixel grid', ()=>{
@@ -21,9 +22,9 @@ test('original bitmap sprites use defined colors and an integer pixel grid', ()=
   assert.notDeepEqual(stamp(SPRITES.actor,0,0,{flip:true}),stamp(SPRITES.actor,0,0));
 });
 
-test('decorative art preserves the tile grid and the real Passage Gate hit target',()=>{
+test('decorative art preserves the tile grid and the real Passage Gate hit target',(t)=>{
   const {document,Event}=parseHTML('<svg id="map"></svg>');
-  globalThis.document=document;
+  useDocument(t,document);
   const root=document.querySelector('#map'), calls=[];
   drawMap(root,ROOMS.atrium.at,'atrium',{},(...args)=>calls.push(args));
   assert.equal(root.querySelectorAll('[data-tile]').length,144);
@@ -36,9 +37,9 @@ test('decorative art preserves the tile grid and the real Passage Gate hit targe
   assert.deepEqual(calls,[[at,'passage']]);
 });
 
-test('map movement reuses the artwork and moves the pixel actor on the new tile', ()=>{
+test('map movement reuses the artwork and moves the pixel actor on the new tile',(t)=>{
   const {window}=parseHTML('<html><body><svg id="map"></svg></body></html>');
-  globalThis.document=window.document;
+  useDocument(t,window.document);
   const root=document.getElementById('map');
   drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{});
   const tile=root.querySelector('.tile'), roof=root.querySelector('.architecture');
@@ -74,6 +75,7 @@ const has=(s)=>document.querySelector('#panel').textContent.includes(s);
 test('renderer controls drive a real check, ambiguity and the restored Outbox through a test bridge', async (t)=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-2d-ui-'));
   let wall=Date.now(), mall=new Mall(dir,{now:()=>wall});
+  keepGlobals(t,'window','document');
   t.after(()=>{ mall.close(); fs.rmSync(dir,{recursive:true,force:true}); });
   const bindings=()=>{
     const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
@@ -121,6 +123,7 @@ test('renderer controls drive a real check, ambiguity and the restored Outbox th
 test('the Night Shift panel approves a nightly series, lists every night and cancels the rest together', async (t)=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-2d-ui-'));
   const wall=Date.now(), mall=new Mall(dir,{now:()=>wall}), sent=[];
+  keepGlobals(t,'window','document');
   t.after(()=>{ mall.close(); fs.rmSync(dir,{recursive:true,force:true}); });
   const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
   Object.assign(globalThis,{window,document:window.document});
@@ -200,12 +203,12 @@ test('the Night Shift panel approves a nightly series, lists every night and can
     assert.ok(buttons(label)[0].hasAttribute('disabled'),label);
 });
 
-test('night ambience is decorative, never blocks clicks, and block sides follow the palette',async()=>{
+test('night ambience is decorative, never blocks clicks, and block sides follow the palette',async(t)=>{
   const {mix}=await import('../src/ui/map.mjs');
   assert.equal(mix('#000000','#ffffff',.5),'#808080');
   assert.equal(mix('#53756d','#53756d',.7),'#53756d');
   const {document}=parseHTML('<svg id="map"></svg>');
-  globalThis.document=document;
+  useDocument(t,document);
   const root=document.querySelector('#map');
   drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{});
   for(const key of ['night-light','dust-motes','vignette']){
@@ -218,7 +221,7 @@ test('night ambience is decorative, never blocks clicks, and block sides follow 
   assert.ok(root.querySelector('#walker'),'actor still draws when animate() is unavailable');
 });
 
-test('staff avatars stand at role posts while working, go home to the neighborhood when idle, and never block walking',async()=>{
+test('staff avatars stand at role posts while working, go home to the neighborhood when idle, and never block walking',async(t)=>{
   const {crewSpots}=await import('../src/ui/map.mjs');
   const crew=['Coordinator','Builder','Reviewer','Researcher','Builder'].map((role,i)=>({id:'p'+i,label:'Agent '+i,role,status:['active','blocked','review','queued','idle'][i]}));
   const spots=crewSpots(crew);
@@ -230,7 +233,7 @@ test('staff avatars stand at role posts while working, go home to the neighborho
     assert.ok(accessible(...p));
   }
   const {document}=parseHTML('<svg id="map"></svg>');
-  globalThis.document=document;
+  useDocument(t,document);
   const root=document.querySelector('#map');
   drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{},null,crew);
   const drawn=[...root.querySelectorAll('[data-crew]')];
@@ -240,4 +243,9 @@ test('staff avatars stand at role posts while working, go home to the neighborho
   assert.ok(walkPath(ROOMS.atrium.at,ROOMS.shop.at).length>0);
   drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{},null,[]);
   assert.equal(root.querySelectorAll('[data-crew]').length,0,'removed profiles leave the floor');
+});
+
+test('no test in this file leaves its window or document behind',()=>{
+  assert.equal(Object.hasOwn(globalThis,'document'),false);
+  assert.equal(Object.hasOwn(globalThis,'window'),false);
 });

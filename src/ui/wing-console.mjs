@@ -118,7 +118,7 @@ export function wingConsole({node,button,row,text,box,world,step,home,loadFurnis
       onNook?.(at.cx,at.cy,item);
       if(started!==revision)return;
       choose(item);editorStatus.textContent='Current furnishing: '+ITEMS[item]+'.';lock(false);
-    }catch(error){if(started===revision)editorStatus.textContent=error.message;}
+    }catch(error){if(started===revision){editorStatus.textContent=error.message;lock(false);}}
   }
   function update([x,y]){
     const at=locate(x,y);
@@ -130,7 +130,8 @@ export function wingConsole({node,button,row,text,box,world,step,home,loadFurnis
     const next=at&&!at.hub&&!at.hood?at:null;
     if(next?.cx===wing?.cx&&next?.cy===wing?.cy)return;
     wing=next;editor.hidden=!wing;many.hidden=!wing;
-    if(wing)void read(wing);else revision++;
+    // Leaving the wings drops any read or save still in flight, so nothing is left to unlock the editor.
+    if(wing)void read(wing);else{revision++;lock(false);}
     if(wing&&!counted){counted=true;void count();}
   }
   const element=box(node('h3','After-hours passage'),

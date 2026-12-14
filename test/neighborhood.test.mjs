@@ -4,6 +4,7 @@ import { parseHTML } from 'linkedom';
 import { ROOMS, drawMap, stationWorld, walkCrew, toggleMinimap, crewSpots } from '../src/ui/map.mjs';
 import { HOOD, HOMES, HANGOUTS, hoodKind, hoodOpen, hoodChunk, inHood } from '../src/ui/neighborhood.mjs';
 import { locate } from '../src/ui/world.mjs';
+import { useDocument } from './dom.mjs';
 
 const near = ([x, y], [a, b]) => Math.abs(x - a) + Math.abs(y - b) === 1;
 const tiles = () => [...Array(HOOD.w * HOOD.h).keys()].map((i) => [HOOD.x + i % HOOD.w, HOOD.y + Math.floor(i / HOOD.w)]);
@@ -40,9 +41,9 @@ test('the Crew Neighborhood sits south of the atrium, entered by two doorways, w
   assert.ok(world.path(ROOMS.atrium.at, [11, 22]).length > 0);
 });
 
-test('idle crew walk home to the neighborhood and walk back when a session opens', () => {
+test('idle crew walk home to the neighborhood and walk back when a session opens',(t)=>{
   const { document } = parseHTML('<svg id="map"></svg>');
-  globalThis.document = document;
+  useDocument(t,document);
   const root = document.querySelector('#map'), talked = [];
   const open = { onCrew: (id) => talked.push(id) };
   const crew = (status, duty) => [{ id: 'b', label: 'Bram', role: 'Builder', status, duty }];
@@ -107,3 +108,5 @@ test('a crew larger than the named spots still fits, one per tile, and nobody is
   assert.equal(new Set(spots.map(([, p]) => p.join(':'))).size, crew.length);
   assert.ok(spots.every(([, p]) => hoodOpen(...p)));
 });
+
+test('no test in this file leaves its document behind',()=>assert.equal(Object.hasOwn(globalThis,'document'),false));

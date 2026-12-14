@@ -111,14 +111,27 @@ let app;
   // The page's own frame clock while nothing moves. Chromium paces frames with the display when it
   // can and with a timer when it cannot (no screen, a screen that is asleep, a locked session), so
   // the frame numbers further down are read against this clock, not against the display's rate.
+  // The five seconds start at the page's first frame, which some hosted runners draw several seconds
+  // late; a page that draws no frame in 20 seconds is reported as such.
   const clock = await p.evaluate(() => new Promise((done) => {
-    const at = [];
-    const finish = () => done({ gaps: at.slice(1).map((t, i) => t - at[i]).sort((a, b) => a - b), page: document.visibilityState });
-    const tick = (t) => { at.push(t); if (at.length < 61) requestAnimationFrame(tick); else finish(); };
+    const at = [], begun = performance.now();
+    let ended = false, first = null;
+    const finish = () => {
+      if (ended) return;
+      ended = true;
+      done({ gaps: at.slice(1).map((t, i) => t - at[i]).sort((a, b) => a - b), page: document.visibilityState, first });
+    };
+    const tick = (t) => {
+      if (ended) return;
+      if (first === null) { first = Math.round(performance.now() - begun); setTimeout(finish, 5000); }
+      at.push(t);
+      if (at.length < 61) requestAnimationFrame(tick); else finish();
+    };
     requestAnimationFrame(tick);
-    setTimeout(finish, 5000);
+    setTimeout(() => { if (first === null) finish(); }, 20000);
   }));
   env.report.page = clock.page;
+  env.report.firstFrameMs = clock.first;
   env.report.frameClockMs = clock.gaps.length ? Math.round(clock.gaps[Math.floor(clock.gaps.length / 2)] * 10) / 10 : null;
   console.log('INFO environment ' + JSON.stringify(env.report));
   if (env.report.displayHz > 0 && env.report.frameClockMs > 1500 / env.report.displayHz) {

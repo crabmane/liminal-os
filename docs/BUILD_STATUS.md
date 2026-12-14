@@ -1,5 +1,15 @@
 # Build status
 
+## v0.30.1 · Known bugs fixed
+
+amp asked to fix everything known. These were the open bugs and review findings; the app gains no feature.
+
+- **The wing nook editor could stay locked.** If the walker left the wings while a nook was still loading, or a nook read failed, the furnishing list and Save stayed disabled until a later read in another wing worked. Leaving the wings now unlocks the editor, and a failed read leaves the error on screen with the editor usable, so Save can still set the nook. A new test pins both cases; each fails with its line set aside.
+- **Tests no longer leave a page behind.** Sixteen UI tests in nine files put a fake `document` (and some a `window`) on the global object and never took it away, so a later test in the same file could run against a page it did not make. `test/dom.mjs` now puts them back when each test ends, and each of those files ends with a test that fails if any test left one behind.
+- **The window test's idle frame-clock measure** started its five seconds before the page drew, so on hosted Linux runners that draw late it printed `null`. It now starts at the page's first frame, waits up to 20 seconds for one, and prints how long that took (`firstFrameMs`) in the environment line.
+- Review findings from PR 9 that PR 10 had already fixed (the egress sink, the case of `$PSScriptRoot`, the read-me command check, the CI group for pushes to main) are now answered and resolved on GitHub. Two findings stay as they were, by design and with reasons on their threads: the slow cleanup answer in the Save As helper, and `--package` refusing a folder with no `electron` launcher.
+- Verified on Linux x64 here: 163 tests (162 pass, 1 skipped by design), `node src/core/rehearse.js`, and `npm run accept:ui` 25 of 25 under xvfb, whose new measure read a first frame after 9 ms and a 16.7 ms frame clock.
+
 ## v0.30.0 · World map redo and the Crew Neighborhood
 
 amp asked to redo the world map and give the agents a neighborhood to go to when they are idle.

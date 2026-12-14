@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseHTML } from 'linkedom';
+import { keepGlobals } from './dom.mjs';
 
 const view={simulation:true,tick:1,tickMs:30000,jobs:{auto:'Role default'},resources:{rations:30,power:22,parts:5},
   crew:[{id:'a',label:'Ada',role:'Builder',faction:'lantern',working:false,duty:'job',job:'auto',energy:70,mood:55,social:40},
@@ -9,7 +10,8 @@ const view={simulation:true,tick:1,tickMs:30000,jobs:{auto:'Role default'},resou
   factions:[{id:'lantern',name:'Lantern Guild',color:'#ffcf6e',motto:'',members:2}],relations:[],events:[]};
 
 // Talking to the crew: the roster and the avatars open the chat, and a message goes out only on approval.
-test('crew chat opens from the roster or an avatar and sends one approved message to the chosen route',async()=>{
+test('crew chat opens from the roster or an avatar and sends one approved message to the chosen route',async(t)=>{
+  keepGlobals(t,'window','document');
   const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
   Object.assign(globalThis,{window,document:window.document});
   const calls=[], log=[];
@@ -55,4 +57,9 @@ test('crew chat opens from the roster or an avatar and sends one approved messag
   route.querySelector('option[selected]').removeAttribute('selected');route.querySelector('option[value="claude-code"]').selected=true;route.dispatchEvent(new window.Event('change'));
   await until(()=>send()?.textContent==='Approve and send to Claude Code','Claude Code route');
   assert.match(panel.textContent,/sends this conversation[^.]*to Anthropic under your sign-in/);
+});
+
+test('no test in this file leaves its window or document behind',()=>{
+  assert.equal(Object.hasOwn(globalThis,'document'),false);
+  assert.equal(Object.hasOwn(globalThis,'window'),false);
 });
