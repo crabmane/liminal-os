@@ -91,6 +91,25 @@ test('the shell scripts are executable and parse',{skip:!posix},()=>{
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT,'start-liminal.sh'),'utf8'),/no-sandbox/);
 });
 
+test('both launchers find Electron through a symlink to them',{skip:!posix},()=>{
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-link-'));
+  const fake='#!/bin/sh\necho "ran $(pwd -P) $*"\n';
+  const put=(file,text)=>{fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,text,{mode:0o755});};
+  try{
+    const pkg=path.join(tmp,'pkg'),dev=path.join(tmp,'dev'),bin=path.join(tmp,'bin');
+    put(path.join(pkg,'liminal-os'),LAUNCHER);
+    put(path.join(pkg,'electron'),fake);
+    put(path.join(dev,'start-liminal.sh'),fs.readFileSync(path.join(ROOT,'start-liminal.sh'),'utf8'));
+    put(path.join(dev,'node_modules','electron','dist','electron'),fake);
+    fs.mkdirSync(bin);
+    fs.symlinkSync(path.join(pkg,'liminal-os'),path.join(bin,'liminal-os'));
+    fs.symlinkSync(path.join(dev,'start-liminal.sh'),path.join(bin,'start-liminal'));
+    const run=(name)=>execFileSync(path.join(bin,name),['x'],{cwd:tmp,encoding:'utf8',stdio:['ignore','pipe','ignore']});
+    assert.equal(run('liminal-os'),`ran ${fs.realpathSync(tmp)} x\n`);
+    assert.equal(run('start-liminal'),`ran ${fs.realpathSync(dev)} . x\n`);
+  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+});
+
 test('LIMINAL_GPU=off is the one switch that turns the graphics card off, and it is read before the app is ready',()=>{
   const main=fs.readFileSync(path.join(ROOT,'src','desktop','main.js'),'utf8');
   const off=main.indexOf("if (process.env.LIMINAL_GPU === 'off') app.disableHardwareAcceleration();");

@@ -21,7 +21,9 @@ const runnable=(file)=>(fs.statSync(file).mode&0o100)!==0;
 const LAUNCHER=`#!/bin/sh
 # LIMINAL OS for Linux (x64 and arm64, Raspberry Pi 5 included). Arguments are passed to Electron.
 # LIMINAL_GPU=off draws without the graphics card. See PORTABLE-READ-ME.md.
-here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || exit 1
+# Follow a symlink to this file (one in ~/.local/bin, say), so Electron is found beside the real file.
+self=$(readlink -f "$0" 2>/dev/null) || self=$0
+here=$(CDPATH= cd -- "$(dirname -- "\${self:-$0}")" && pwd -P) || exit 1
 page=$(getconf PAGESIZE 2>/dev/null)
 if [ -n "$page" ] && [ "$page" != 4096 ]; then
   echo "INFO this kernel uses $((page / 1024)) KB memory pages. If the window stays blank or the app closes by itself, see Troubleshooting in $here/${README}." >&2

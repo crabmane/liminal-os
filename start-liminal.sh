@@ -1,7 +1,9 @@
 #!/bin/sh
 # Start LIMINAL OS from this checkout on Linux. Arguments are passed to Electron.
 # LIMINAL_GPU=off ./start-liminal.sh draws without the graphics card. See docs/RASPBERRY-PI.md.
-cd "$(dirname -- "$0")" || exit 1
+# Follow a symlink to this script, so the checkout is found and not the link's folder.
+self=$(readlink -f "$0" 2>/dev/null) || self=$0
+cd "$(dirname -- "${self:-$0}")" || exit 1
 if [ ! -x node_modules/electron/dist/electron ]; then
   echo "Run ./setup-linux.sh first." >&2
   exit 1
