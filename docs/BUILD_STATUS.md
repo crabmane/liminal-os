@@ -1,5 +1,17 @@
 # Build status
 
+## v0.30.0 · World map redo and the Crew Neighborhood
+
+amp asked to redo the world map and give the agents a neighborhood to go to when they are idle.
+
+- The Crew Neighborhood is a new district on the same open floor, south of the atrium, in the four wing slots west of the first south wing. Two doorways in the atrium's south wall lead into it, and its two streets run on through gates into the generated wings on three sides. Twelve homes (one per crew member, roof in the faction or role colour, window lit while its owner rests), the Night Owl Café, garden plots, a park with a fountain, and a work yard with a library, a workshop and a power shed, one per colony job. Original pixel art drawn in SVG like the rest of the station; all pre-existing rooms, wings, gates and nooks are where they were. The neighborhood holds no wing nook, so bulk nook blocks skip it.
+- Crew with an open Staff Tower session (queued, active, blocked or review) stand at their role posts in the atrium, as before. Crew with none (idle) walk home to the neighborhood, and their colony duty picks the spot: home to rest, the café to socialize, the park to wander, the work yard or garden for their job. When a session opens they walk back. Walking follows the floor's own path finder, one tile per 260 ms on an unref'd timer, one transform and one DOM move per step; with reduced motion they move at once. Where an idle crew member hangs out is labelled simulation in their hover title; only the badge and the run lamp are real work.
+- A corner station map (toggle with M) shows the atrium, the neighborhood, the wings around the walker, the walker, and one dot per crew member (lit green while a real session is open). Clicking a dot opens Crew chat, like clicking the avatar. It redraws only when the walker crosses into another block of wings.
+- The floor label, the map instructions and the wing console say when the walker is in the Crew Neighborhood; E says there are no rooms to enter there.
+- The neighborhood keeps no wing nook. A world furnished before v0.30.0 may still hold a nook in one of its four slots: the store keeps that row, but never offers it, counts it against the 256 limit or clears it.
+- Verified on Linux x64 here: 153 tests (152 pass, 1 skipped by design), including 3 new neighborhood tests (doorways, every home and hangout reachable from both doorways, the gates into the wings, a walk home and back tile by tile, reduced motion, an idle crew larger than every named spot, one per tile, the corner map's crew dots and the M toggle); `node src/core/rehearse.js`; `npm run accept:ui` 25 of 25 under xvfb, including avatar click to chat.
+- Not done: how the walk and the new district look and feel on a real PC or a Raspberry Pi 5.
+
 ## v0.29.0 · Raspberry Pi 5 (Linux arm64)
 
 amp asked for the app to run on a Raspberry Pi 5.

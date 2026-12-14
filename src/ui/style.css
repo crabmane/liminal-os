@@ -149,3 +149,5 @@ footer{border-top:2px solid #1e2c52;font-family:var(--pixel)}
 .colony-events .tag{font:700 10px var(--pixel);margin-right:6px;color:#c9b8ff}
 .colony-events .tag.real{color:#9ff0b8}
 .prop.crew .pixel-sprite{pointer-events:auto;cursor:pointer}.roster .talk{margin-left:auto;padding:2px 8px;font-size:12px}.chat-log{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}.chat-log li{display:grid;gap:2px;margin:0 0 8px}.chat-log li[data-who=you] strong{color:var(--accent)}.crew-chat textarea{width:100%;box-sizing:border-box;margin:8px 0}
+/* Crew Neighborhood and the corner station map. */
+.hood-sign{font-size:9px}.mini-title{font:700 7px var(--pixel);letter-spacing:.14em}.mini-label{font:700 6px var(--pixel);letter-spacing:.1em;opacity:.85}.crew-dot{cursor:pointer}.crew-dot:hover{stroke:#ffe7a8}

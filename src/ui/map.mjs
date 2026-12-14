@@ -1,6 +1,7 @@
 import { SPRITES, CREW_SPRITES, PX, snap, stamp } from './sprites.mjs';
 import { SIZE, NOOK, GOLD } from './expedition.mjs';
 import { iso, openWorld, cameraFor, wingsInView, tileOf } from './world.mjs';
+import { HOOD, inHood, hoodTile, hoodKind, hoodOpen, HOMES, HANGOUTS, ROLE_JOB, SIGNS, BANNER, NAMES } from './neighborhood.mjs';
 export const ROOMS = {
   atrium: { label: 'Atrium', code: '01', at: [5, 8], tag: [4, 10], color: '#ffd69f' },
   shop: { label: 'Storefront', code: '02', at: [3, 4], tag: [1, 4], color: '#fd9cdc' },
@@ -325,8 +326,8 @@ function buildScene(root){
   // Everything that scrolls with the camera sits in one group; the vignette stays on the glass.
   const stage=svg('g',{'data-layer':'station'}), under=svg('g',{'pointer-events':'none','aria-hidden':'true'});
   const decks=svg('g'), names=svg('g',{'pointer-events':'none','aria-hidden':'true'});
-  floor.append(poly('#32304f', iso(0,12),iso(12,12),iso(12,12,-14),iso(0,12,-14)),
-    poly('#232240',iso(12,0),iso(12,12),iso(12,12,-14),iso(12,0,-14)));
+  // Only the east face drops away; the Crew Neighborhood meets the atrium's south edge.
+  floor.append(poly('#232240',iso(12,0),iso(12,12),iso(12,12,-14),iso(12,0,-14)));
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     const tile=poly(floorColor(x,y),iso(x,y),iso(x+1,y),iso(x+1,y+1),iso(x,y+1));
     tile.setAttribute('class',accessible(x,y)?'tile walkable':'tile');
@@ -354,9 +355,11 @@ function buildScene(root){
   ordered.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const row of ordered)props.append(row[2]);
   stage.append(roof,under,floor,decks,nightLights(),props,dustMotes(),names,signs);
-  root.replaceChildren(stage,vignette());
+  const mini=svg('g',{'data-layer':'minimap','aria-hidden':'true'});
+  root.replaceChildren(stage,vignette(),mini);
   return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[],crew:[],crewKey:null,
-    stage,under,decks,names,wings:new Map(),decor:[],nooks:[],nookKey:'',world:null,own:null,camera:[0,0],pan:null};
+    stage,under,decks,names,wings:new Map(),decor:[],nooks:[],nookKey:'',world:null,own:null,camera:[0,0],pan:null,
+    crewAt:new Map(),walks:new Map(),walkTimer:null,homes:[],homeKey:'',mini,miniKey:null,miniDots:new Map(),miniPlayer:null};
 }
 // Generated wings are open decks: a tile either exists or is empty space, so nothing tall
 // hides the walker and one wing costs a few dozen nodes. Border tiles other than the four
@@ -395,11 +398,109 @@ function wingArt(root,world,cx,cy){
     (wing.hub?'Passage hub':theme.name+' '+cx+','+cy).toUpperCase());
   return {cx,cy,hub:wing.hub,deck,rim,sign,props};
 }
+// The Crew Neighborhood is drawn from its plan instead of a seed: streets, paving, lawns and
+// porches, low hedges along the atrium edge, homes in their owners' colours and the places
+// idle crew go. Its slots stream in and out like any wing.
+const GROUND={street:['#4c5272','#464b69'],paving:['#8a8299','#7e778f'],grass:['#4d7c60','#457257'],porch:['#a07b5b','#936f52'],soil:['#6b5443','#5f4b3c']};
+const groundOf=(k)=>k==='='?'street':'ehfT,'.includes(k)?'grass':k==='p'?'porch':k==='g'?'soil':'paving';
+const ROOF={Coordinator:'#c98a5a',Builder:'#5a86c9',Reviewer:'#b85a7a',Researcher:'#5aa87a'};
+function slab(g,x,y,w,d,h,color){
+  const a=[x+.06,y+.06], b=[x+w-.06,y+.06], c=[x+w-.06,y+d-.06], e=[x+.06,y+d-.06];
+  g.append(poly(mix(color,DUSK,.5),iso(...e,h),iso(...c,h),iso(...c),iso(...e)),
+    poly(mix(color,DUSK,.68),iso(...b,h),iso(...c,h),iso(...c),iso(...b)),
+    poly(color,iso(...a,h),iso(...b,h),iso(...c,h),iso(...e,h)));
+}
+function house(g,x,y,home,porch){
+  const h=18, roof=home?.color??'#59607e', lit=!!home?.lit;
+  slab(g,x,y,1,1,h,'#cdb89c');
+  const south=porch[1]>y, door='#5a3f33', glass=lit?'#ffd88a':'#2f3a55';
+  if(south)g.append(poly(door,iso(x+.42,y+.94,12),iso(x+.62,y+.94,12),iso(x+.62,y+.94),iso(x+.42,y+.94)),
+    poly(glass,iso(x+.94,y+.32,13),iso(x+.94,y+.6,13),iso(x+.94,y+.6,7),iso(x+.94,y+.32,7)));
+  else g.append(poly(door,iso(x+.94,y+.42,12),iso(x+.94,y+.62,12),iso(x+.94,y+.62),iso(x+.94,y+.42)),
+    poly(glass,iso(x+.32,y+.94,13),iso(x+.6,y+.94,13),iso(x+.6,y+.94,7),iso(x+.32,y+.94,7)));
+  // A hip roof in the owner's colour: the far faces first, then the two in view.
+  const top=iso(x+.5,y+.5,h+16), A=[x,y], B=[x+1,y], C=[x+1,y+1], D=[x,y+1];
+  g.append(poly(mix(roof,DUSK,.55),iso(...A,h),iso(...D,h),top),poly(mix(roof,DUSK,.35),iso(...A,h),iso(...B,h),top),
+    poly(mix(roof,'#ffffff',.1),iso(...D,h),iso(...C,h),top),poly(mix(roof,DUSK,.3),iso(...B,h),iso(...C,h),top));
+  const [cx,cy]=iso(x+.7,y+.3,h+10);square(g,cx-2,cy-6,4,8,'#6b5a5a');
+  g.append(svg('title',{},home?'Home of '+home.label+(lit?' · resting (simulation)':''):'Empty home'));
+}
+function hoodProp(scene,x,y,k){
+  const g=svg('g',{class:'prop hood-'+k}), [cx,cy]=iso(x+.5,y+.5);
+  if(k==='h'){
+    const i=HOMES.findIndex(([at])=>at[0]===x&&at[1]===y);
+    g.setAttribute('class','prop hood-home');g.setAttribute('data-home',String(i));
+    house(g,x,y,scene.homes[i],HOMES[i][1]);
+  }else if(k==='T'){
+    square(g,cx-2,cy-14,4,14,'#5b4636');
+    g.append(poly('#2f5a45',[cx-14,cy-12],[cx-8,cy-24],[cx+8,cy-24],[cx+14,cy-12],[cx+8,cy-6],[cx-8,cy-6]),
+      poly('#3f7556',[cx-10,cy-24],[cx-4,cy-34],[cx+6,cy-34],[cx+10,cy-24],[cx+4,cy-18],[cx-6,cy-18]));
+    square(g,cx-4,cy-30,4,2,'#7fb38a');square(g,cx+2,cy-22,2,2,'#7fb38a');
+  }else if(k==='e'){slab(g,x,y,1,1,8,'#3f6b50');square(g,cx-6,cy-12,4,2,'#5f9070');square(g,cx+4,cy-10,2,2,'#5f9070');}
+  else if(k==='f'){slab(g,x,y,1,1,3,'#4a7a57');for(const [dx,dy,c] of [[-8,-4,'#ff9cc8'],[2,-6,'#ffe27a'],[8,-2,'#ff9cc8'],[-2,0,'#c8b4ff']])square(g,cx+dx,cy+dy,2,2,c);}
+  else if(k==='l')pixels(g,'lamp',cx-15,cy-26);
+  else if(k==='t'){square(g,cx-1,cy-8,2,8,'#6b4f3a');g.append(svg('ellipse',{cx,cy:cy-9,rx:9,ry:4,fill:'#c9a27a'}));square(g,cx+2,cy-12,2,2,'#f4f0e6');}
+  else if(k==='b'){slab(g,x+.15,y+.3,.7,.4,5,'#8a6a4a');}
+  else if(k==='F'){
+    slab(g,x,y,1,1,7,'#7d8aa6');
+    g.append(poly('#5fb4d8',iso(x+.18,y+.18,7),iso(x+.82,y+.18,7),iso(x+.82,y+.82,7),iso(x+.18,y+.82,7)));
+    if(hoodKind(x-1,y)==='F'&&hoodKind(x,y-1)==='F'){const [sx,sy]=iso(x,y,7);square(g,sx-2,sy-18,4,18,'#bfe9f7');shimmer(g,sx-8,sy-20,true);}
+  }else if(k==='g'){slab(g,x,y,1,1,5,'#5f4b3c');for(const dx of [-8,0,8])square(g,cx+dx-1,cy-10,2,4,'#7fd08a');
+    g.append(poly('#9fe8d8',iso(x+.12,y+.12,18),iso(x+.88,y+.12,18),iso(x+.88,y+.88,18),iso(x+.12,y+.88,18)));
+    g.lastChild.setAttribute('opacity','.22');
+  }else if(k==='C'){
+    if(hoodKind(x-1,y)==='C')return null;
+    let w=1;while(hoodKind(x+w,y)==='C')w++;
+    slab(g,x,y,w,1,28,'#9b5f6c');
+    for(let t=.1,i=0;t<w-.05;t+=.25,i++){const [ax,ay]=iso(x+t,y+.94,25);square(g,ax-3,ay,6,4,i%2?'#ffe9d6':'#d9576a');}
+    for(let t=.5;t<w;t++){const [wx,wy]=iso(x+t,y+.94,15);square(g,wx-5,wy,10,6,'#ffd88a');}
+  }else if(k==='L'){slab(g,x,y,1,1,26,'#7a5f8a');for(const [t,c] of [[.3,'#e4a55f'],[.55,'#8fc7e0'],[.75,'#d17c7c']]){const [bx,by]=iso(x+t,y+.94,16);square(g,bx-2,by,4,8,c);}}
+  else if(k==='W'){slab(g,x,y,1,1,22,'#5f6f86');g.append(poly('#9aa6b8',iso(x+.22,y+.94,14),iso(x+.78,y+.94,14),iso(x+.78,y+.94),iso(x+.22,y+.94)));
+    for(const z of [4,8,12]){const [lx,ly]=iso(x+.22,y+.94,z);square(g,lx,ly-1,14,2,'#6b7790');}}
+  else if(k==='P'){slab(g,x,y,1,1,18,'#3f5f7a');const [px,py]=iso(x+.5,y+.94,12);
+    for(const [dx,dy] of [[2,-6],[0,-4],[-2,-2],[0,0],[2,2]])square(g,px+dx,py+dy,4,2,'#ffe27a');}
+  else return null;
+  if(NAMES[k]&&k!=='h')g.append(svg('title',{},NAMES[k]));
+  return g;
+}
+function hoodArt(root,scene,cx,cy){
+  const [x0,y0]=tileOf(cx,cy), id=key(cx,cy);
+  const deck=svg('g',{'data-wing':id,'data-hood':id}), rim=svg('g',{'data-wing':id}), marks=svg('g',{'pointer-events':'none'}), props=[];
+  let left='', right='';
+  for(let ly=0;ly<SIZE;ly++)for(let lx=0;lx<SIZE;lx++){
+    const x=x0+lx, y=y0+ly, k=hoodKind(x,y), open=hoodOpen(x,y), [p,q]=GROUND[groundOf(k)];
+    // Street ends at the district's edge are gates, gold like the wings' gates.
+    const gate=k==='='&&(!hoodTile(x-1,y)||!hoodTile(x+1,y)||!hoodTile(x,y-1)||!hoodTile(x,y+1));
+    const base=(x+y)%2===0?p:q;
+    const tile=poly(mix(gate?mix(base,GOLD,.45):base,DUSK,.22),iso(x,y),iso(x+1,y),iso(x+1,y+1),iso(x,y+1));
+    tile.setAttribute('class',open?'wing-tile walkable':'wing-tile');
+    tile.setAttribute('data-world-tile',key(x,y));
+    if(open)tile.addEventListener('click',()=>scenes.get(root).onTile([x,y]));
+    deck.append(tile);
+    const [a,b]=iso(x+.5,y+.5);
+    if(k==='='&&!gate&&(x+y)%2===0)square(marks,a-3,b-1,6,2,'#8d90ac');
+    if(k==='l')marks.append(svg('ellipse',{cx:a,cy:b,rx:30,ry:15,fill:'#ffe0a8',opacity:'.16'}));
+    if(!hoodTile(x,y+1))left+=stairOutline([iso(x,y+1),iso(x+1,y+1),iso(x+1,y+1,-RIM),iso(x,y+1,-RIM)]);
+    if(!hoodTile(x+1,y))right+=stairOutline([iso(x+1,y),iso(x+1,y+1),iso(x+1,y+1,-RIM),iso(x+1,y,-RIM)]);
+    if(!open){const g=hoodProp(scene,x,y,k);if(g)props.push([x+y,x,g]);}
+  }
+  deck.append(marks);
+  if(left)rim.append(svg('path',{d:left,fill:'#2d3a3a','shape-rendering':'crispEdges'}));
+  if(right)rim.append(svg('path',{d:right,fill:'#1f2a2c','shape-rendering':'crispEdges'}));
+  const sign=svg('g',{'data-hood-signs':id});
+  const here=([x,y])=>Math.floor(x)>=x0&&Math.floor(x)<x0+SIZE&&Math.floor(y)>=y0&&Math.floor(y)<y0+SIZE;
+  for(const [label,at,ink] of SIGNS)if(here(at)){
+    const [sx,sy]=iso(at[0]+.5,at[1]+.5,label==='PARK'?24:42);
+    sign.append(svg('text',{x:sx,y:sy,'text-anchor':'middle',class:'wing-sign hood-sign',fill:ink},label));
+  }
+  if(here(BANNER[1])){const [bx,by]=iso(BANNER[1][0]+.5,BANNER[1][1]+.5,12);
+    sign.append(svg('text',{x:bx,y:by,'text-anchor':'middle',class:'wing-sign',fill:BANNER[2]},BANNER[0]));}
+  return {cx,cy,hub:false,hood:true,deck,rim,sign,props};
+}
 function dropWing(w){w.deck.remove();w.rim.remove();w.sign.remove();for(const row of w.props)row[2].remove();}
 // Keep only the wings near the camera in the document, then move the camera.
 const NEAR=48, FAR=150;
-function streamWorld(root,scene,open,location,stepped){
-  const world=open?.world??(scene.own??=stationWorld());
+function streamWorld(root,scene,open,world,location,stepped){
   let changed=false;
   if(scene.world!==world){
     for(const w of scene.wings.values())dropWing(w);
@@ -410,13 +511,13 @@ function streamWorld(root,scene,open,location,stepped){
   for(const [id,w] of scene.wings)if(!keep.has(id)){dropWing(w);scene.wings.delete(id);changed=true;}
   for(const [cx,cy] of wingsInView(camera,NEAR)){
     if(scene.wings.has(key(cx,cy)))continue;
-    const w=wingArt(root,world,cx,cy);
+    const w=inHood(cx,cy)?hoodArt(root,scene,cx,cy):wingArt(root,world,cx,cy);
     scene.under.append(w.rim);scene.decks.append(w.deck);scene.names.append(w.sign);
     scene.wings.set(key(cx,cy),w);changed=true;
   }
   // A nook shows its furnishing once the wing has been visited and read from storage.
   const shown=[...scene.wings.values()].map((w)=>[w,open?.nooks?.get(key(w.cx,w.cy))])
-    .filter(([w,item])=>!w.hub&&Object.hasOwn(furnishingSprites,item??''));
+    .filter(([w,item])=>!w.hub&&!w.hood&&Object.hasOwn(furnishingSprites,item??''));
   const nookKey=shown.map(([w,item])=>key(w.cx,w.cy)+'='+item).join('|');
   if(nookKey!==scene.nookKey){
     for(const row of scene.nooks)row[2].remove();
@@ -448,16 +549,28 @@ const POSTS={
   Researcher:[[4,0],[7,2],[4,2],[7,3],[6,3]],
 };
 const roomTiles=new Set(Object.values(ROOMS).map((r)=>key(...r.at)));
-// Simulated duties move idle crew toward the Residences or the Greenhouse; real work keeps role posts.
-const DUTY_POSTS={rest:[[7,11],[9,11],[7,10],[9,10],[8,10],[6,10]],socialize:[[2,6],[2,7],[2,5],[1,5],[3,6],[3,7]]};
+// Every open neighborhood tile, as a last resort when a big crew fills the named spots.
+let hoodTiles=null;
+const allHood=()=>hoodTiles??=[...Array(HOOD.w*HOOD.h).keys()].map((i)=>[HOOD.x+i%HOOD.w,HOOD.y+Math.floor(i/HOOD.w)]).filter((p)=>hoodOpen(...p));
+const jobOf=(m)=>m.job&&m.job!=='auto'&&m.job!=='overflow'&&Object.hasOwn(HANGOUTS,m.job)?m.job:ROLE_JOB[m.role]??'archive';
+// Where an idle crew member spends the simulated duty: home, the café, the park or the job site.
+function hoodSpots(member,i){
+  const porch=HOMES[i%HOMES.length][1], duty=member.duty;
+  const first=duty==='socialize'?HANGOUTS.socialize:duty==='wander'?HANGOUTS.wander:duty==='job'?HANGOUTS[jobOf(member)]:[porch];
+  return [...first,porch,...HANGOUTS.overflow,...allHood()];
+}
+// Crew with an open session hold their role posts in the atrium. Crew with none (idle) go to
+// the Crew Neighborhood, and their colony duty (a labelled simulation) picks the spot there.
 export function crewSpots(crew){
   const used=new Set(), spots=[];
   const ring=[...Array(N*N).keys()].map((i)=>[i%N,Math.floor(i/N)]).filter((p)=>Math.abs(p[0]-5.5)+Math.abs(p[1]-8)<4);
-  for(const member of crew){
-    const spot=[...(DUTY_POSTS[member.duty]??[]),...(POSTS[member.role]??[]),...ring].find((p)=>accessible(...p)&&!roomTiles.has(key(...p))&&!used.has(key(...p)));
-    if(!spot)break;
+  crew.forEach((member,i)=>{
+    const idle=member.status==='idle';
+    const fits=idle?(p)=>hoodOpen(...p):(p)=>accessible(...p)&&!roomTiles.has(key(...p));
+    const spot=(idle?hoodSpots(member,i):[...(POSTS[member.role]??[]),...ring]).find((p)=>fits(p)&&!used.has(key(...p)));
+    if(!spot)return;
     used.add(key(...spot));spots.push([member,spot]);
-  }
+  });
   return spots;
 }
 const BADGES={active:'#9ff0b8',blocked:'#ff8f8f',review:'#ffd69f',queued:'#b9b2d6'};
@@ -470,24 +583,94 @@ function badge(g,x,y,status){
   else if(status==='queued'){square(g,x-3,y-9,6,2,ink);square(g,x-1,y-7,2,2,ink);square(g,x-3,y-5,6,2,ink);}
   else {square(g,x-3,y-8,6,6,ink);square(g,x-1,y-6,2,2,'#e9fff1');}
 }
-function updateCrew(scene,crew=[]){
-  const signature=JSON.stringify(crew.map((c)=>[c.id,c.role,c.status,c.label,c.duty??null,c.color??null,c.factionName??null]));
+const colourOf=(m)=>/^#[0-9a-f]{6}$/i.test(m.color??'')?m.color:null;
+// Crew are drawn once at tile (0,0) and moved by translation, so a walk costs one attribute
+// and one DOM move per step. The inner group carries the glide between tiles.
+const offset=(x,y)=>[28*(x-y),14*(x+y)];
+function placeCrew(scene,row,[x,y],from){
+  row[0]=x+y;row[1]=x;
+  const [dx,dy]=offset(x,y), group=row[2];
+  group.setAttribute('transform',`translate(${dx} ${dy})`);
+  group.setAttribute('data-at',key(x,y));
+  scene.crewAt.set(row.id,[x,y]);
+  const body=group.firstChild;
+  if(from&&typeof body?.animate==='function'&&!still()){
+    const [fx,fy]=offset(...from);
+    body.animate([{transform:`translate(${fx-dx}px,${fy-dy}px)`},{transform:'translate(0,0)'}],{duration:CREW_STEP_MS,easing:'linear'});
+  }
+  const dot=scene.miniDots.get(row.id);
+  if(dot)moveDot(scene,dot,[x,y]);
+}
+// One step: re-file the row among the depth-sorted props and move only its node.
+function stepRow(scene,row,to){
+  const from=scene.crewAt.get(row.id), list=scene.ordered, at=list.indexOf(row);
+  placeCrew(scene,row,to,from);
+  if(at<0)return;
+  list.splice(at,1);
+  let i=list.findIndex(([d,x])=>d>row[0]||(d===row[0]&&x>row[1]));
+  if(i<0)i=list.length;
+  list.splice(i,0,row);
+  scene.props.insertBefore(row[2],list[i+1]?.[2]??null);
+}
+export const CREW_STEP_MS=260;
+// Advance every walking crew member one tile. Returns how many are still on their way.
+function stepCrew(scene){
+  for(const [id,walk] of scene.walks){
+    const next=walk.path.shift();
+    if(next)stepRow(scene,walk.row,next);
+    if(!walk.path.length)scene.walks.delete(id);
+  }
+  return scene.walks.size;
+}
+function startWalking(scene){
+  if(scene.walkTimer||!scene.walks.size)return;
+  scene.walkTimer=setInterval(()=>{if(!stepCrew(scene)){clearInterval(scene.walkTimer);scene.walkTimer=null;}},CREW_STEP_MS);
+  scene.walkTimer?.unref?.();
+}
+// Test hook: walk the crew of a drawn map `steps` tiles without waiting on the timer.
+export function walkCrew(root,steps=1){
+  const scene=scenes.get(root);
+  if(!scene)return 0;
+  for(let i=0;i<steps&&scene.walks.size;i++)stepCrew(scene);
+  return scene.walks.size;
+}
+function updateCrew(scene,crew=[],world){
+  const signature=JSON.stringify(crew.map((c)=>[c.id,c.role,c.status,c.label,c.duty??null,c.job??null,c.color??null,c.factionName??null]));
   if(signature===scene.crewKey)return false;
   scene.crewKey=signature;
   for(const row of scene.crew)row[2].remove();
-  scene.crew=crewSpots(crew).map(([member,[x,y]],i)=>{
+  const spots=crewSpots(crew), here=new Set(spots.map(([m])=>m.id));
+  for(const id of [...scene.crewAt.keys()])if(!here.has(id)){scene.crewAt.delete(id);scene.walks.delete(id);}
+  scene.crew=spots.map(([member,target],i)=>{
     const sprite=CREW_SPRITES[member.role]??'coordinator';
     const group=svg('g',{class:'prop crew','data-crew':member.id,'data-role':member.role,'data-status':member.status,'data-duty':member.duty??'','aria-hidden':'true'});
-    const [a,b]=iso(x+.5,y+.5);
-    square(group,a-7,b+1,14,4,/^#[0-9a-f]{6}$/i.test(member.color??'')?member.color:'#1b1730');
-    const body=pixels(group,sprite,a-14,b-32,{flip:i%2===1});
-    body.classList?.add('c'+(i%3));
-    badge(group,a,b-34,member.status);
+    const body=svg('g');group.append(body);
+    const [a,b]=iso(.5,.5);
+    square(body,a-7,b+1,14,4,colourOf(member)??'#1b1730');
+    pixels(body,sprite,a-14,b-32,{flip:i%2===1}).classList?.add('c'+(i%3));
+    badge(body,a,b-34,member.status);
     const sim=member.factionName?' · '+member.factionName+(member.duty&&member.duty!=='work'?' (sim: '+member.duty+')':''):'';
-    group.append(svg('title',{},member.label+' · '+member.role+(member.status==='idle'?'':' · '+member.status)+sim+' · click to talk'));
+    const where=member.status!=='idle'?'':' · Crew Neighborhood'+(member.factionName||!member.duty?'':' (sim: '+member.duty+')');
+    group.append(svg('title',{},member.label+' · '+member.role+(member.status==='idle'?'':' · '+member.status)+sim+where+' · click to talk'));
     group.addEventListener('click',()=>scene.onCrew?.(member.id));
-    return [x+y,x,group];
+    const row=[0,0,group];row.id=member.id;
+    const from=scene.crewAt.get(member.id), path=from&&!still()?world.path(from,target):[];
+    placeCrew(scene,row,path.length?from:target);
+    if(path.length)scene.walks.set(member.id,{row,path});else scene.walks.delete(member.id);
+    return row;
   });
+  // Homes follow crew order; a lit window means its owner is home resting (simulation).
+  const homes=HOMES.map((_,i)=>{
+    const m=crew[i];
+    return m?{id:m.id,label:m.label,color:colourOf(m)??ROOF[m.role]??'#8a7fb0',lit:m.status==='idle'&&(m.duty==='rest'||!m.duty)}:null;
+  });
+  const homeKey=JSON.stringify(homes);
+  if(homeKey!==scene.homeKey){
+    scene.homes=homes;scene.homeKey=homeKey;
+    for(const [id,w] of scene.wings)if(w.hood){dropWing(w);scene.wings.delete(id);}
+    scene.decor=[...scene.wings.values()].flatMap((w)=>w.props).concat(scene.nooks);
+  }
+  startWalking(scene);
   return true;
 }
 const furnishingSprites={sofa:'sofa',plant:'fern',terminal:'cabinet',lamp:'lamp'};
@@ -513,14 +696,103 @@ function reorder(scene){
   for(const [, ,g] of scene.ordered)scene.props.append(g);
   scene.key=null;
 }
+// A small top-down map in the corner: the atrium, the Crew Neighborhood and the wings around
+// the walker, with a dot per crew member (lit = a real session is open; click to talk).
+// It is redrawn only when the walker crosses into another block of wings.
+const MINI=Object.freeze({x:10,y:10,w:132,h:96,cell:2});
+const miniWindow=([x,y])=>[Math.floor((x-24)/SIZE)*SIZE+5,Math.floor((y-16)/SIZE)*SIZE+5];
+function miniPoint(scene,[x,y]){
+  const [ox,oy]=scene.miniOrigin;
+  return [MINI.x+4+(x-ox)*MINI.cell,MINI.y+14+(y-oy)*MINI.cell];
+}
+function miniInside(scene,p){
+  const [a,b]=miniPoint(scene,p);
+  return a>=MINI.x+2&&b>=MINI.y+12&&a<=MINI.x+MINI.w-4&&b<=MINI.y+MINI.h-4;
+}
+function moveDot(scene,dot,tile){
+  const [a,b]=miniPoint(scene,tile);
+  dot.setAttribute('x',a-1);dot.setAttribute('y',b-1);
+  dot.setAttribute('visibility',miniInside(scene,tile)?'visible':'hidden');
+}
+function drawMini(scene,world){
+  const g=scene.mini, cols=(MINI.w-8)/MINI.cell, rows=(MINI.h-18)/MINI.cell, [ox,oy]=scene.miniOrigin;
+  g.replaceChildren(svg('rect',{x:MINI.x,y:MINI.y,width:MINI.w,height:MINI.h,rx:3,fill:'#0b1124',opacity:'.86',stroke:'#3a4a7a','stroke-width':1}),
+    svg('text',{x:MINI.x+6,y:MINI.y+10,class:'mini-title',fill:'#9fb3e8'},'STATION MAP · M'));
+  const plates=svg('g',{'pointer-events':'none'});
+  const clip=(x,y,w,h)=>{
+    const [a,b]=miniPoint(scene,[Math.max(x,ox),Math.max(y,oy)]);
+    const r=Math.min(x+w,ox+cols), d=Math.min(y+h,oy+rows), W=(r-Math.max(x,ox))*MINI.cell, H=(d-Math.max(y,oy))*MINI.cell;
+    return W>0&&H>0?{x:a,y:b,width:W,height:H}:null;
+  };
+  const plate=(x,y,w,h,fill,extra={})=>{const r=clip(x,y,w,h);if(r)plates.append(svg('rect',{...r,fill,...extra}));};
+  for(let cy=Math.floor((oy-5)/SIZE)-1;cy<=Math.ceil((oy+rows-5)/SIZE);cy++)for(let cx=Math.floor((ox-12)/SIZE)-1;cx<=Math.ceil((ox+cols-12)/SIZE);cx++){
+    if(inHood(cx,cy)||!(cx>=0||cy>=1))continue;
+    const [x,y]=tileOf(cx,cy);
+    plate(x+1,y+1,SIZE-2,SIZE-2,mix(world.wing(cx,cy).theme.a,DUSK,.45));
+    plate(x,y+3,SIZE,1,'#3a4466');plate(x+3,y,1,SIZE,'#3a4466');
+  }
+  plate(0,0,N,N,'#5f7193');
+  plate(HOOD.x,HOOD.y,HOOD.w,HOOD.h,'#3f6a52');
+  for(const y of [HOOD.y+3,HOOD.y+10])plate(HOOD.x,y,HOOD.w,1,'#8d90ac');
+  for(const x of [HOOD.x+3,HOOD.x+10])plate(x,HOOD.y,1,HOOD.h,'#8d90ac');
+  for(const [at] of HOMES)plate(at[0],at[1],1,1,'#e8d2b0');
+  g.append(plates);
+  const label=(text,x,y,ink)=>{if(miniInside(scene,[x,y])){const [a,b]=miniPoint(scene,[x,y]);g.append(svg('text',{x:a,y:b,class:'mini-label',fill:ink,'text-anchor':'middle','pointer-events':'none'},text));}};
+  label('ATRIUM',6,6,'#ffe7a8');label('HOMES',5,19,'#baf4d1');
+  scene.miniPlayer=svg('rect',{width:4,height:4,fill:'#ffe7a8',stroke:'#211937','stroke-width':1,'pointer-events':'none'});
+  scene.miniDots.clear();
+  g.append(scene.miniPlayer);
+}
+function updateMini(scene,location,crew=[]){
+  const world=scene.world, origin=miniWindow(location), keyNow=origin.join(':')+'|'+(scene.miniHidden?'h':'');
+  scene.miniAt=location;scene.miniRoster=crew;
+  showMini(scene);
+  if(scene.miniHidden)return;
+  if(keyNow!==scene.miniKey){scene.miniOrigin=origin;scene.miniKey=keyNow;scene.miniCrew=null;drawMini(scene,world);}
+  moveDot(scene,scene.miniPlayer,location);
+  const crewKey=scene.crewKey;
+  if(crewKey!==scene.miniCrew){
+    scene.miniCrew=crewKey;
+    for(const dot of scene.miniDots.values())dot.remove();
+    scene.miniDots.clear();
+    for(const row of scene.crew){
+      const member=crew.find((m)=>m.id===row.id);
+      if(!member)continue;
+      const working=member.status!=='idle';
+      const dot=svg('rect',{width:4,height:4,class:'crew-dot','data-crew-dot':member.id,fill:working?'#9ff0b8':colourOf(member)??'#b9b2d6',stroke:working?'#e9fff1':'#211937','stroke-width':1});
+      dot.append(svg('title',{},member.label+(working?' · '+member.status:' · Crew Neighborhood')+' · click to talk'));
+      dot.addEventListener('click',()=>scene.onCrew?.(member.id));
+      scene.miniDots.set(member.id,dot);
+      scene.mini.insertBefore(dot,scene.miniPlayer);
+      moveDot(scene,dot,scene.crewAt.get(member.id));
+    }
+  }
+}
+// `display` rather than `visibility`: a dot that sets its own visibility would show through a hidden group.
+function showMini(scene){
+  if(scene.miniHidden)scene.mini.setAttribute('display','none');
+  else scene.mini.removeAttribute('display');
+}
+// Show or hide the corner map (the M key). Answers whether it is now shown. Showing it redraws it
+// for where the walker and crew are now, since nothing updates it while hidden.
+export function toggleMinimap(root){
+  const scene=scenes.get(root);
+  if(!scene)return false;
+  scene.miniHidden=!scene.miniHidden;scene.miniKey=null;
+  if(scene.miniHidden||!scene.miniAt)showMini(scene);
+  else updateMini(scene,scene.miniAt,scene.miniRoster);
+  return !scene.miniHidden;
+}
 // `open` carries the app's world ({world, nooks}); without it the default seed is drawn.
 export function drawMap(root, location, room, markers, onTile, layout, crew, open) {
   let scene=scenes.get(root);
   if(!scene){scene=buildScene(root);scenes.set(root,scene);}
   scene.onTile=onTile;scene.onCrew=open?.onCrew;
   updateHousing(scene,layout);
-  if(updateCrew(scene,crew))reorder(scene);
-  streamWorld(root,scene,open,location,adjacent(scene.previous,location));
+  const world=open?.world??(scene.own??=stationWorld());
+  if(updateCrew(scene,crew,world))reorder(scene);
+  streamWorld(root,scene,open,world,location,adjacent(scene.previous,location));
+  updateMini(scene,location,crew);
   const positionKey=location.join(':');
   if(scene.key!==positionKey){
     if(scene.previous){

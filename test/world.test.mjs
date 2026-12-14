@@ -10,9 +10,9 @@ const near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
 test('the atrium and the wings are one walking surface joined at four doorways', () => {
   const world = stationWorld('after-hours', 'local');
   assert.deepEqual(tileOf(0, 0, 0, 3), [ROOMS.passage.at[0] + 1, ROOMS.passage.at[1]], 'the hub gate is the tile east of the Passage Gate');
-  assert.deepEqual(locate(12, 8), { cx: 0, cy: 0, x: 0, y: 3, hub: true });
+  assert.deepEqual(locate(12, 8), { cx: 0, cy: 0, x: 0, y: 3, hub: true, hood: false });
   for (const [cx, cy, x, y] of [[0, 0, 0, 0], [3, -2, 6, 6], [-5, 4, 2, 5], [40, 40, 3, 3]]) {
-    assert.deepEqual(locate(...tileOf(cx, cy, x, y)), { cx, cy, x, y, hub: cx === 0 && cy === 0 });
+    assert.deepEqual(locate(...tileOf(cx, cy, x, y)), { cx, cy, x, y, hub: cx === 0 && cy === 0, hood: false });
   }
   // Inside the atrium the hand-built rule decides, tile for tile.
   for (let y = 0; y < ATRIUM; y++) for (let x = 0; x < ATRIUM; x++) {

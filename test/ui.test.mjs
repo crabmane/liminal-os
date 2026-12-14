@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseHTML } from 'linkedom';
 import shift from '../src/core/shift.js';
-import { ROOMS, accessible, walkPath, drawMap } from '../src/ui/map.mjs';
+import { ROOMS, accessible, walkPath, drawMap, stationWorld } from '../src/ui/map.mjs';
+import { hoodOpen } from '../src/ui/neighborhood.mjs';
 import { SPRITES, stamp } from '../src/ui/sprites.mjs';
 const { Mall } = shift;
 
@@ -217,13 +218,17 @@ test('night ambience is decorative, never blocks clicks, and block sides follow 
   assert.ok(root.querySelector('#walker'),'actor still draws when animate() is unavailable');
 });
 
-test('staff avatars stand at role posts with a status badge and never block walking',async()=>{
+test('staff avatars stand at role posts while working, go home to the neighborhood when idle, and never block walking',async()=>{
   const {crewSpots}=await import('../src/ui/map.mjs');
   const crew=['Coordinator','Builder','Reviewer','Researcher','Builder'].map((role,i)=>({id:'p'+i,label:'Agent '+i,role,status:['active','blocked','review','queued','idle'][i]}));
   const spots=crewSpots(crew);
   assert.equal(spots.length,5);
   assert.equal(new Set(spots.map(([,p])=>p.join(':'))).size,5,'one agent per tile');
-  for(const [,p] of spots){assert.ok(accessible(...p));assert.ok(!Object.values(ROOMS).some((r)=>r.at.join(':')===p.join(':')));}
+  for(const [m,p] of spots){
+    assert.ok(!Object.values(ROOMS).some((r)=>r.at.join(':')===p.join(':')),'no agent stands on a room marker');
+    if(m.status==='idle'){assert.ok(hoodOpen(...p)&&stationWorld().walkable(...p),'idle crew stand on an open, walkable neighborhood tile');continue;}
+    assert.ok(accessible(...p));
+  }
   const {document}=parseHTML('<svg id="map"></svg>');
   globalThis.document=document;
   const root=document.querySelector('#map');
