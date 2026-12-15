@@ -1,5 +1,16 @@
 # Build status
 
+## v0.41.0 · Dream Colony: hardening
+
+The Dream Colony's hardening milestone (M12 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **World backups now include the AI harness**: agents, projects, tasks, memories, workflows. A backup is treated as untrusted: one with a changed database layout or an odd project folder is refused before anything is written, and a restored colony starts with nothing armed (unfinished tasks cancelled, approvals void, remote models off, plugins, checks and workers removed). Files in project workspaces are not in backups.
+- **Safer file tools**: an agent can no longer write through a hard link or hang on a named pipe in its workspace, and more kinds of keys are masked.
+- **Tighter plugin sandbox**: the plugin process refuses to run with any permission beyond reading itself.
+- **Crash recovery is drilled**: `npm run drill` kills a running colony again and again and checks nothing broke and no write ran twice. A damaged harness database is refused and left as it was, with a message saying what to do.
+- **Benchmarks**: `npm run bench`, results in [BENCHMARKS.md](BENCHMARKS.md). A security review is in [SECURITY_REVIEW.md](dream-colony/SECURITY_REVIEW.md).
+- Verified on Linux x64 here: `npm test` (288 tests, 287 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 43 of 43 under xvfb and 44 of 44 against the packaged app. Not yet run on Windows or a Pi; an independent security review is still owed.
+
 ## v0.40.0 · Dream Colony: Comfort and display
 
 The Dream Colony's polish milestone (M11 in [DREAM_COLONY.md](DREAM_COLONY.md)).

@@ -131,8 +131,11 @@ class Runner {
         try {
           const request = { messages: h.messages(id), tools: [...tools.definitions(), ...h.plugins.definitions()], signal, timeoutMs: t.budget.callTimeoutMs };
           // A worker provider is answered by another machine through the Relay Tower.
-          reply = agent.provider.kind === 'worker' ? await h.workers.chat(agent.provider, { ...request, taskId: id, agentId: agent.id })
-            : await this.chat(agent.provider, { ...request, ...this.callOptions });
+          // Checked again on every turn, not only when the agent was saved: a stored setting
+          // (say, from a restored backup) never reaches a model this app would refuse to set up.
+          const provider = providers.validate(agent.provider);
+          reply = provider.kind === 'worker' ? await h.workers.chat(provider, { ...request, taskId: id, agentId: agent.id })
+            : await this.chat(provider, { ...request, ...this.callOptions });
         } catch (e) {
           if (signal.aborted || e.aborted) throw e;
           h.events.append('provider.error', { provider: agent.providerLabel, message: String(e.message || e).slice(0, 500) }, { agentId: agent.id, taskId: id });

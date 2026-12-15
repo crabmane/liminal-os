@@ -6,7 +6,12 @@
    If the permission model is not in force, the run is refused: no isolation, no plugin code.
    Protocol: one JSON object on stdin ({ wasm, input } as base64, outMax), one JSON line on stdout. */
 const p = process.permission;
-const isolation = !!p && !p.has('fs.read') && !p.has('fs.write') && !p.has('child') && !p.has('worker');
+const granted = (scope) => { try { return p.has(scope); } catch { return false; } }; // a scope this Node lacks is not granted
+// Exactly the launch the harness makes: one read grant (this file) and no other --allow-* flag,
+// on the command line or in NODE_OPTIONS.
+const allows = process.execArgv.filter(a => a.startsWith('--allow-'));
+const isolation = !!p && ['fs.read', 'fs.write', 'child', 'worker', 'addon', 'wasi', 'inspector', 'net'].every(s => !granted(s)) &&
+  allows.length === 1 && allows[0].startsWith('--allow-fs-read=') && !/--allow-/.test(process.env.NODE_OPTIONS || '');
 const reply = (o, code = 0) => { process.stdout.write(JSON.stringify(o) + '\n', () => process.exit(code)); };
 if (!isolation) reply({ ok: false, isolation: false, error: 'The isolation plugin code needs is not in force here, so it was not run.' }, 3);
 else {

@@ -22,7 +22,7 @@ The spec suggests TypeScript, React, Vite, PixiJS, a Python/FastAPI backend and 
 
 ### D3. Storage: one `harness.db` per world, forward-only migrations
 
-`PRAGMA user_version` numbers the schema; each migration runs in one transaction; a database newer than the code is refused rather than guessed at. WAL, foreign keys and a busy timeout as elsewhere in the app. The file joins the world's backup set.
+`PRAGMA user_version` numbers the schema; each migration runs in one transaction; a database newer than the code is refused rather than guessed at. WAL, foreign keys and a busy timeout as elsewhere in the app. Since M12 the file is in the world's backup set (Maintenance → Back up, restored with `scripts/restore-backup.js`). A backup is untrusted: its `harness.db` must have exactly the schema this app makes at that version (no extra trigger, view or table) and plain project folder names, and a restored harness starts with nothing armed (work in flight cancelled, approvals void, checks, plugins and settings removed, schedules off, workers revoked, remote model endpoints off). Workspace files are not in a backup; each project gets an empty workspace.
 
 ### D4. Typed events
 

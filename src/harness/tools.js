@@ -17,6 +17,7 @@ const LIST_MAX = 200;
 const WALK_MAX = 500;
 const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
 const NOFOLLOW = fs.constants.O_NOFOLLOW || 0;
+const NONBLOCK = fs.constants.O_NONBLOCK || 0;
 
 const str = (description) => ({ type: 'string', description });
 const TOOLS = Object.freeze({
@@ -68,7 +69,8 @@ function checkArgs(name, args) {
 }
 
 // Secrets that look like keys are masked before tool output is stored or shown to a model.
-const SECRETS = [/\bsk-[A-Za-z0-9_-]{20,}/g, /\bgh[pousr]_[A-Za-z0-9]{30,}/g, /\bAKIA[0-9A-Z]{16}\b/g, /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
+const SECRETS = [/\bsk-[A-Za-z0-9_-]{20,}/g, /\bgh[pousr]_[A-Za-z0-9]{30,}/g, /\bgithub_pat_[A-Za-z0-9_]{40,}/g, /\bglpat-[A-Za-z0-9_-]{20,}/g,
+  /\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}/g, /\bhf_[A-Za-z0-9]{30,}/g, /\bnpm_[A-Za-z0-9]{36}\b/g, /\bAKIA[0-9A-Z]{16}\b/g, /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, /\bAIza[0-9A-Za-z_-]{35}\b/g];
 const redact = (s) => SECRETS.reduce((t, re) => t.replace(re, '[redacted secret]'), s);
 const clip = (s, max = OUT_MAX) => (s.length > max ? s.slice(0, max) + `\n[cut at ${max} characters]` : s);
@@ -91,7 +93,8 @@ function inside(root, rel = '.') {
 }
 
 function readText(abs, max) {
-  const fd = fs.openSync(abs, fs.constants.O_RDONLY | NOFOLLOW);
+  // Non-blocking open: a named pipe or device in the workspace must not hang the harness.
+  const fd = fs.openSync(abs, fs.constants.O_RDONLY | NOFOLLOW | NONBLOCK);
   try {
     const st = fs.fstatSync(fd);
     if (!st.isFile()) throw Error('That is not a file.');
@@ -143,11 +146,22 @@ function run(name, args, workspace) {
     const { abs, rel } = inside(root, args.path);
     if (rel === '.') throw Error('Name a file to write.');
     const bytes = Buffer.from(args.content, 'utf8');
+    let was = null;
+    try { was = fs.lstatSync(abs); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    if (was && !was.isFile()) throw Error('That is not a file.');
     if (bytes.length > WRITE_MAX) throw Error(`A file may be at most ${WRITE_MAX / 1024} KB.`);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     inside(root, args.path); // the folders just made are real folders, not links
-    const fd = fs.openSync(abs, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | NOFOLLOW, 0o600);
-    try { fs.writeSync(fd, bytes); } finally { fs.closeSync(fd); }
+    // Opened without truncating, so nothing changes until the file is known to be an ordinary
+    // file with one name: a hard link would carry the write to a file outside the workspace.
+    const fd = fs.openSync(abs, fs.constants.O_WRONLY | fs.constants.O_CREAT | NOFOLLOW | NONBLOCK, 0o600);
+    try {
+      const st = fs.fstatSync(fd);
+      if (!st.isFile()) throw Error('That is not a file.');
+      if (st.nlink > 1) throw Error('That file has another name (a hard link), so the write could reach outside the workspace. It was not changed.');
+      fs.ftruncateSync(fd, 0);
+      fs.writeSync(fd, bytes, 0, bytes.length, 0);
+    } finally { fs.closeSync(fd); }
     return `Wrote ${bytes.length} bytes to ${rel}.`;
   }
   throw Error(`${name} does not run here.`);

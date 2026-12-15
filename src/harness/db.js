@@ -159,14 +159,24 @@ function migrate(db, migrations = MIGRATIONS) {
   return migrations.length;
 }
 
+// A damaged file is refused when the world opens, not halfway through a task, and left as it is.
+function damaged(e) {
+  const why = String(e.message || e);
+  if (!/not a database|malformed|corrupt|damaged/i.test(why)) return e;
+  return Object.assign(Error(`This world's harness.db is damaged (${why.slice(0, 120)}). It was left unchanged. Restore a world backup, or move harness.db aside to start the harness empty.`), { code: 'HARNESS_DB_DAMAGED' });
+}
+
 function openHarnessDb(file, { migrations = MIGRATIONS } = {}) {
-  const db = new DatabaseSync(file);
+  let db;
   try {
+    db = new DatabaseSync(file);
     refuseNewer(db, migrations.length); // before any pragma that would rewrite the file header
+    const check = db.prepare('PRAGMA quick_check(1)').get()?.quick_check;
+    if (check !== 'ok') throw Error(`damaged: ${check}`);
     db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;');
     migrate(db, migrations);
     return db;
-  } catch (e) { db.close(); throw e; }
+  } catch (e) { try { db?.close(); } catch {} throw damaged(e); }
 }
 
 module.exports = { openHarnessDb, migrate, tx, MIGRATIONS, SCHEMA: MIGRATIONS.length };

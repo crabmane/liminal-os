@@ -1,7 +1,9 @@
 'use strict';
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{createHash}=require('node:crypto');
 const {DatabaseSync}=require('node:sqlite');
-const MAX_BYTES=24*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
+const {migrate,MIGRATIONS,SCHEMA}=require('../harness/db');
+const {check:eventData}=require('../harness/events');
+const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
 const STORES=Object.freeze({
   'mall.db':['runtime','projects','receipts','audit'],
@@ -9,7 +11,11 @@ const STORES=Object.freeze({
   'housing.db':['layout','history'],
   'colony.db':['colony_state','crew_needs','factions','faction_members','faction_relations','colony_events','colony_seen','crew_chat'],
   'ecosystem.sqlite':['pack_versions','pack_actions','studios','studio_receipts','evaluations','promotion_actions'],
+  'harness/harness.db':['events','agents','projects','tasks','tool_calls','approvals'],
 });
+const HARNESS='harness/harness.db';
+// A project's workspace folder name, as Harness.createProject makes it (slug, maybe -2, -3...).
+const FOLDER=/^[a-z0-9][a-z0-9-]{0,59}$/;
 const SCOPES={1:'workflows-and-samples',2:'selected-world'};
 const ID=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const SAMPLE=/^([a-f0-9-]{36})\/(README\.md|docs\/[a-z][a-z0-9-]{0,60}\.md)$/;
@@ -73,10 +79,62 @@ function verifyDatabases(data){
           if(ids.length>12||ids.some(id=>typeof id!=='string'||!ID.test(id)))throw Error('Invalid project references in backup.');
           projects=new Set(ids);
         }
+        if(name===HARNESS)verifyHarness(db);
       }finally{db.close();}
     }
   }finally{fs.rmSync(working,{recursive:true,force:true});}
   return projects;
+}
+// A backup is untrusted. Its harness.db must have exactly the schema this app would make at the
+// same version: no extra trigger, view or table that could act when the app later writes to it.
+// Its project folders must be plain names, never a path out of the workspaces folder.
+function verifyHarness(db){
+  const version=db.prepare('PRAGMA user_version').get().user_version;
+  if(!Number.isSafeInteger(version)||version<1||version>SCHEMA)throw Error('Backup harness database has an unsupported schema.');
+  const shape=(d)=>JSON.stringify(d.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_stat%' ORDER BY type,name").all());
+  const reference=new DatabaseSync(':memory:');
+  let expected;
+  try{migrate(reference,MIGRATIONS.slice(0,version));expected=shape(reference);}finally{reference.close();}
+  if(shape(db)!==expected)throw Error('Backup harness database has a changed schema (an extra trigger, view or table).');
+  for(const row of db.prepare('SELECT folder FROM projects').all())
+    if(typeof row.folder!=='string'||!FOLDER.test(row.folder))throw Error('Backup harness database names a project folder that is not a plain name.');
+}
+// A restored harness starts with nothing armed: work in flight is cancelled, every grant and
+// pending approval is void, checks (each confirmed in a native dialog) and plugins (their files are
+// not in a backup) are removed, schedules are off, workers are revoked and the worker link stays off.
+// Remote model endpoints have to be switched on again by the person.
+function disarmHarness(file,now=Date.now()){
+  const db=new DatabaseSync(file);
+  const counts={tasks:0,approvals:0,checks:0,workflows:0,plugins:0,workers:0,agents:0};
+  let folders=[];
+  try{
+    db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=OFF; BEGIN IMMEDIATE;');
+    const has=(t)=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
+    const run=(sql,...args)=>Number(db.prepare(sql).run(...args).changes);
+    const why='Restored from a backup; start it again if you still want it.';
+    counts.tasks=run("UPDATE tasks SET status='cancelled',error=?,finished_at=COALESCE(finished_at,?),updated_at=? WHERE status NOT IN ('done','failed','cancelled')",why,now,now);
+    run("UPDATE tool_calls SET state='error',output=?,updated_at=? WHERE state IN ('planned','invalid','pending','approved','denied','waiting','running')",why,now);
+    counts.approvals=run("UPDATE approvals SET status='void',decided_at=COALESCE(decided_at,?) WHERE status IN ('pending','approved')",now);
+    run("UPDATE agents SET state='idle',updated_at=? WHERE state<>'idle'",now);
+    for(const a of db.prepare('SELECT id,provider FROM agents').all()){
+      let p;try{p=JSON.parse(a.provider);}catch{p=null;}
+      if(p?.kind==='openai-compatible'&&p.remote!==false){p.remote=false;run('UPDATE agents SET provider=?,updated_at=? WHERE id=?',JSON.stringify(p),now,a.id);counts.agents++;}
+    }
+    if(has('checks')){counts.checks=run('DELETE FROM checks');run("UPDATE check_runs SET status='interrupted',finished_at=COALESCE(finished_at,?) WHERE status='running'",now);}
+    if(has('workflows')){
+      counts.workflows=run('UPDATE workflows SET enabled=0,next_run_at=NULL WHERE enabled<>0 OR next_run_at IS NOT NULL');
+      run("UPDATE workflow_runs SET status='cancelled' WHERE status IN ('running','waiting')");
+      run("UPDATE workflow_steps SET status='cancelled' WHERE status IN ('pending','running','waiting')");
+    }
+    if(has('plugins')){counts.plugins=run('DELETE FROM plugins');run('DELETE FROM plugin_versions');run('DELETE FROM settings');}
+    if(has('workers')){counts.workers=run("UPDATE workers SET status='revoked',revoked_at=COALESCE(revoked_at,?) WHERE status='active'",now);
+      run("UPDATE worker_jobs SET status='cancelled',finished_at=COALESCE(finished_at,?) WHERE status IN ('queued','leased')",now);}
+    db.prepare("INSERT INTO events(at,type,agent_id,task_id,data) VALUES(?,'harness.restored',NULL,NULL,?)").run(now,eventData('harness.restored',counts));
+    folders=db.prepare('SELECT folder FROM projects').all().map(r=>r.folder);
+    db.exec('COMMIT;');
+  }catch(e){try{db.exec('ROLLBACK;');}catch{}throw e;}
+  finally{db.close();}
+  return {counts,folders};
 }
 function exportBackup(mall,parent){
   const dir=rootChecked(parent),source=rootChecked(mall.root);
@@ -90,6 +148,7 @@ function exportBackup(mall,parent){
   };
   const store=(name,db)=>{
     const snapshot=path.join(target,name);
+    fs.mkdirSync(path.dirname(snapshot),{recursive:true,mode:0o700});
     db.prepare('VACUUM INTO ?').run(snapshot);
     fs.chmodSync(snapshot,0o600);
     record(name,proper(snapshot));
@@ -169,6 +228,14 @@ function restoreBackup(from,newProfile){
       }
       db.exec('COMMIT;');
     }finally{db.close();}
+    if(data.has(HARNESS)){
+      const {folders}=disarmHarness(path.join(destination,HARNESS));
+      // Workspace files are not in a backup; each project gets an empty folder to work in.
+      for(const folder of folders){
+        if(!FOLDER.test(folder))throw Error('Invalid project folder in backup.');
+        fs.mkdirSync(path.join(destination,'harness','workspaces',folder),{recursive:true,mode:0o700});
+      }
+    }
   }catch(e){fs.rmSync(destination,{recursive:true,force:true});throw e;}
   return destination;
 }

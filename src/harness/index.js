@@ -34,6 +34,7 @@ function cleanText(x, label, max) {
   if (typeof x !== 'string' || !x.trim() || x.length > max || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(x)) throw Error(`Enter the ${label} (1–${max} characters).`);
   return x.trim();
 }
+const FOLDER = /^[a-z0-9][a-z0-9-]{0,59}$/;
 function slug(name) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'project';
 }
@@ -169,6 +170,8 @@ class Harness {
   project(id) {
     const r = this.get('SELECT * FROM projects WHERE id=?', id);
     if (!r) throw Error('No such project.');
+    // Folders are made by slug(); anything else (say, from an edited database) never becomes a path.
+    if (!FOLDER.test(r.folder)) throw Error(`The project "${r.name}" has a folder name that is not allowed, so its workspace was not opened.`);
     return { id: r.id, name: r.name, folder: r.folder, workspace: path.join(this.workspaces, r.folder), createdAt: r.created_at };
   }
   projects() { return this.all('SELECT id FROM projects ORDER BY created_at').map(r => this.project(r.id)); }

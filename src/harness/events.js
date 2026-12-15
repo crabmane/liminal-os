@@ -52,6 +52,7 @@ const TYPES = Object.freeze({
   'approval.decided': { approvalId: 's', decision: ['approved', 'denied', 'void'] },
   'provider.error': { provider: 's', message: 's' },
   'harness.recovered': { tasks: 'i' },
+  'harness.restored': { tasks: 'i', approvals: 'i', checks: 'i', workflows: 'i', plugins: 'i', workers: 'i', agents: 'i' },
   'harness.stop': { stopped: 'b' },
 });
 const MAX_DATA = 8192;
