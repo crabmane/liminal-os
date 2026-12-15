@@ -196,6 +196,10 @@ pre.memory-body{white-space:pre-wrap;word-break:break-word;max-height:280px;over
 .stamp{white-space:nowrap}
 .stamp span.floor-context{display:inline-block;width:auto;height:auto;margin:0 0 0 10px;padding:3px 8px;box-shadow:inset 0 0 0 2px #2a3d6c;color:#cfe0ff;font:700 10px var(--pixel);letter-spacing:.1em;background:#101b3a;white-space:nowrap}
 .mast .colony-stats{margin:0;padding:4px 10px;font:700 11px var(--pixel);color:#ffd69f;background:#0a1228;box-shadow:inset 0 0 0 2px #3a3224;white-space:nowrap}
+/* At a 1024-pixel window the floor name and the stores give way, with an ellipsis, before the
+   name wraps or the page scrolls sideways. */
+.mast .brand{flex:0 0 auto;white-space:nowrap}
+.mast .stamp,.mast .colony-stats{min-width:0;overflow:hidden;text-overflow:ellipsis}
 main.station{position:relative;display:block;flex:1;min-height:0;overflow:hidden}
 main.station>.world{position:absolute;inset:0;padding:0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#1c2a3a 0%,#0e1622 62%,#060a12 100%)}
 main.station .canvas{position:absolute;inset:0;max-width:none;margin:0;padding:0;border:0;box-shadow:none;background:none}
@@ -203,7 +207,12 @@ main.station .canvas{position:absolute;inset:0;max-width:none;margin:0;padding:0
 #mall-map.dragging{cursor:grabbing}
 #mall-map .walkable{cursor:pointer}
 /* Colonist bar: one portrait card per crew member, centred along the top edge. */
-.colonist-bar{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - 24px);overflow-x:auto;z-index:2;padding:2px}
+/* The colonist bar is centred on the part of the map the open windows leave, so no colonist's
+   button sits under the console or the overview on a small screen. */
+main.station{--bar-left:12px;--bar-right:12px}
+main.station:has(>.crew-dock:not(.collapsed)){--bar-left:270px}
+@media(min-width:901px){main.station:has(>.desk:not(.collapsed)){--bar-right:calc(min(370px,42vw) + 20px)}}
+.colonist-bar{position:absolute;top:8px;left:calc((100% + var(--bar-left,12px) - var(--bar-right,12px)) / 2);transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - var(--bar-left,12px) - var(--bar-right,12px));overflow-x:auto;z-index:2;padding:2px}
 .colonist-bar li{flex:0 0 auto;width:206px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 6px;padding:5px 6px;background:rgba(8,14,32,.9);box-shadow:inset 0 0 0 2px #23365f;cursor:pointer}
 .colonist-bar li:hover,.colonist-bar li:focus-visible{box-shadow:inset 0 0 0 2px #5ff0e6;outline:none}
 .colonist-bar li.picked{box-shadow:inset 0 0 0 2px var(--accent)}

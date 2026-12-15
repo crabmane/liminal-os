@@ -480,14 +480,23 @@ let app;
     /scripted demo \(not AI\)/.test(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : ''),
     { asked, ...before, writtenEarly, written: fs.existsSync(logFile) });
   await shot(p, 'accept-2d-command-mode');
+  // On a small screen (hosted Windows is 1024x768) the colonist bar once ran under the console,
+  // hiding colonists' buttons, and the header pushed the page sideways.
+  const fit = await p.evaluate(() => {
+    const desk = document.getElementById('desk'), bar = document.getElementById('crew-roster').getBoundingClientRect();
+    return { barRight: Math.round(bar.right), deskLeft: desk.classList.contains('collapsed') ? null : Math.round(desk.getBoundingClientRect().left),
+      sideways: document.documentElement.scrollWidth - innerWidth, mast: Math.round(document.querySelector('.mast').getBoundingClientRect().height) };
+  });
+  check('The colonist bar stops at the console and the page does not scroll sideways', fit.deskLeft !== null && fit.barRight <= fit.deskLeft &&
+    fit.sideways <= 0, fit);
 
   // M5 management: a department, Rivet in it, the task board filtered to it and the usage table.
   await p.fill('[aria-label="New department name"]', 'Builders', { timeout: 5000 }).catch(() => {});
   await click(p, 'Create department').catch(() => {});
   await p.waitForSelector('[data-department]', { timeout: 10000 }).catch(() => {});
   await p.locator('[aria-label="Open Command Mode for Rivet"]').click({ timeout: 5000 }).catch(() => {});
-  // The panel redraws on live events; on a slower machine (hosted Windows) a redraw can replace the
-  // select between finding it and choosing, so the choice is made again until the panel shows it.
+  // The panel redraws on live events, so the choice is made again until the panel shows it. (These
+  // checks once failed on hosted Windows; the cause was its 1024x768 screen, pinned by the fit check.)
   let tries = 0;
   for (; tries < 5; tries++) {
     await p.selectOption('[aria-label="Rivet department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
