@@ -89,7 +89,8 @@ function licenses(root = ROOT, { write = false } = {}) {
   const electron = lock.packages?.['node_modules/electron']?.version;
   const text = notice(rows, electron), doc = path.join(root, 'docs', 'THIRD_PARTY_LICENSES.md');
   if (write) fs.writeFileSync(doc, text);
-  else if (!fs.existsSync(doc) || fs.readFileSync(doc, 'utf8') !== text) problems.push('docs/THIRD_PARTY_LICENSES.md does not match the lockfile; run node scripts/release-check.js licenses --write.');
+  // A Windows checkout may turn the file's line endings into CRLF (core.autocrlf); compare the text.
+  else if (!fs.existsSync(doc) || fs.readFileSync(doc, 'utf8').replace(/\r\n/g, '\n') !== text) problems.push('docs/THIRD_PARTY_LICENSES.md does not match the lockfile; run node scripts/release-check.js licenses --write.');
   return { packages: rows.length, licences: [...new Set(rows.map(r => r.license))].sort(), problems };
 }
 

@@ -42,6 +42,18 @@ test('M13: docs/THIRD_PARTY_LICENSES.md matches the lockfile', () => {
   assert.deepStrictEqual(rc.licenses().problems, []);
 });
 
+test('M13: the notice still matches after a Windows checkout turns its line endings into CRLF, and a real change is caught', (t) => {
+  const d = tmp(t);
+  fs.mkdirSync(path.join(d, 'docs'));
+  fs.copyFileSync(path.join(ROOT, 'package-lock.json'), path.join(d, 'package-lock.json'));
+  const doc = path.join(d, 'docs', 'THIRD_PARTY_LICENSES.md');
+  const lf = fs.readFileSync(path.join(ROOT, 'docs', 'THIRD_PARTY_LICENSES.md'), 'utf8').replace(/\r\n/g, '\n');
+  fs.writeFileSync(doc, lf.replace(/\n/g, '\r\n'));
+  assert.deepStrictEqual(rc.licenses(d).problems, []);
+  fs.writeFileSync(doc, lf.replace('| MIT |', '| ISC |'));
+  assert.match(rc.licenses(d).problems.join('\n'), /does not match the lockfile/);
+});
+
 test('M13: manifests are compared file by file', () => {
   const base = { format: 1, platform: 'linux', arch: 'x64', appVersion: '1', electronVersion: '45', files: [
     { file: 'a', bytes: 1, sha256: 'x'.repeat(64), executable: false }, { file: 'b', bytes: 2, sha256: 'y'.repeat(64), executable: true }] };

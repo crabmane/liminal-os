@@ -38,8 +38,10 @@ function child(dir) {
   const r = new Runner(h, { concurrency: 3 });
   r.start();
   approve();
+  let last = -1;
   const timer = setInterval(() => {
     const open = h.get("SELECT COUNT(*) n FROM tasks WHERE status NOT IN ('done','failed','cancelled')").n;
+    if (open !== last) { last = open; process.stdout.write(`open ${open}\n`); }
     if (!open) { clearInterval(timer); r.close(); h.close(); process.stdout.write('all done\n'); process.exit(0); }
   }, 25);
 }
@@ -83,7 +85,12 @@ function once(dir, killAfter) {
     p.stdout.on('data', d => { out += d; });
     p.stderr.on('data', d => { err += d; });
     const timer = killAfter == null ? null : setTimeout(() => { killed = true; p.kill('SIGKILL'); }, killAfter);
-    const guard = setTimeout(() => { p.kill('SIGKILL'); }, 120000);
+    // A run that stops making progress is stopped: the child reports each change in its open task
+    // count, and a minute without one counts as a hang. (A fixed limit on the whole run failed on a
+    // slow hosted Windows runner whose last run was still finishing tasks.)
+    const STALL_MS = 60000;
+    let guard = setTimeout(() => { p.kill('SIGKILL'); }, STALL_MS);
+    p.stdout.on('data', () => { clearTimeout(guard); guard = setTimeout(() => { p.kill('SIGKILL'); }, STALL_MS); });
     p.on('exit', (code, signal) => { clearTimeout(timer); clearTimeout(guard); resolve({ code, signal, killed: killed && signal === 'SIGKILL', finished: /all done/.test(out), err }); });
   });
 }

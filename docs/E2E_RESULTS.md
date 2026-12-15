@@ -12,7 +12,7 @@ What has been run end to end, where, and what has not. Updated for v0.42.0 (M13)
 | Linux x64 container, packaged folder, xvfb | v0.42.0 (M13) | 44 of 44 (adds: the app under test is the copy inside the package) |
 | GitHub Actions linux-x64 and linux-arm64 (source, packaged, archive) | d619baf | passed |
 | GitHub Actions windows-x64 (`npm test`, then source, native Save As, packaged) | 033064e to d658471 | passed at M0 only. From M1 to M12 `npm test` failed or hit the 15-minute job limit, so the window checks never ran: test folders were deleted before the harness inside them closed (Windows refuses), and the hang hid four real failures. Fixed in 57c3835 and d619baf, including a product bug: Git for Windows converted agents' line endings. |
-| GitHub Actions windows-x64 | d619baf | npm test, rehearse and Electron install passed; window checks: all passed but the two department checks (not reproduced on Linux; most likely a timing race on the slower runner, so the M13 commit makes the choice again until the panel shows it). Result for the M13 commit: see PR 17 checks. |
+| GitHub Actions windows-x64 | d619baf | npm test, rehearse and Electron install passed; window checks: all passed but the two department checks (not reproduced on Linux; most likely a timing race on the slower runner, so the M13 commit makes the choice again until the panel shows it). At 604796a `npm test` failed twice on Windows only: the licence notice was checked out with CRLF line endings, and the recovery drill's last run passed its fixed two-minute limit while still finishing tasks (the same run took 93 s at d619baf). The next commit compares the notice's text and stops a drill run only after a minute without progress. Result: see PR 17 checks. |
 | Owner's PC, Windows 11, Ryzen 7 9800X3D, Radeon RX 9070 XT | 7a0ae76 and 37ffcad (v0.26.x) | 23 of 23 both times, GPU compositing on; the Dream Colony checks did not exist yet |
 
 The checks cover: keyboard and camera, rooms and wings streaming (peak 29 wings, frame median 17 ms here), building and furnishing, patch export with Save As, the nightly series, the colony simulation (labelled), crew chat (sends nothing before approval), Command Mode running an agent through a write approval, departments and the task board, the Memory Archive, a workflow run through a real agent task, the Engineering Lab (repository, confirmed check, commit), the Plugin Store (sandboxed tool, theme), the Relay Tower with a real worker process, Comfort and display, and every one of those surviving a relaunch. Memory stayed under 1500 MB across 4 processes (672 MB here).
@@ -21,7 +21,7 @@ The checks cover: keyboard and camera, rooms and wings streaming (peak 29 wings,
 
 | What | Where | Commit | Result |
 |---|---|---|---|
-| `npm test` (unit, integration, adversarial, backup, recovery, release) | Linux x64 container | v0.42.0 (M13) | 294 tests, 293 pass, 1 skipped by design |
+| `npm test` (unit, integration, adversarial, backup, recovery, release) | Linux x64 container | v0.42.0 (M13) | 295 tests, 294 pass, 1 skipped by design |
 | `npm run rehearse` | Linux x64 container | v0.42.0 (M13) | ok |
 | Real model: `npm run harness -- smoke --provider claude-code` (tool read, correct answer, token counts) | Owner's PC, Windows 11, Claude Code 2.1.346 | 4ccc6b8 | passed, about 20 to 28 seconds a turn |
 | Recovery drill: SIGKILL at random moments, 3 seeds x 150 tasks | Linux x64 container | 0f1d9c4 tree | passed: no broken database, no write run twice |
