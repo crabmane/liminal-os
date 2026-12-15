@@ -8,8 +8,10 @@ const KINDS={ollama:'Local Ollama (this PC)','openai-compatible':'Local OpenAI-c
 const MODEL_HINT={ollama:'Ollama model, e.g. qwen3:8b','openai-compatible':'Model name the server expects','claude-code':'Claude Code default (optional)'};
 const OPEN=['queued','running','approval','waiting'];
 const blank=()=>({kind:'ollama',model:'',endpoint:'http://127.0.0.1:8080/v1'});
-const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',profession:'Engineer',...blank()},look:null,project:'',
-  draft:{projectId:'',agentId:'',title:'',goal:''}};
+const COLUMNS={queued:'Queued',working:'Working',waiting:'Waiting for you',done:'Done',stopped:'Stopped'};
+const PRIORITY={low:'Low',normal:'Normal',high:'High'};
+const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',profession:'Engineer',...blank()},look:null,project:'',department:'',
+  board:{projectId:'',departmentId:''},draft:{projectId:'',agentId:'',title:'',goal:'',priority:'normal'}};
 
 export function openCommand(agentId){ if(typeof agentId==='string'){cmd.agent=agentId;cmd.look=null;cmd.draft.agentId=agentId;} }
 export function focusProject(projectId){ if(typeof projectId==='string')cmd.draft.projectId=projectId; }
@@ -26,7 +28,11 @@ function eventText(e,names,titles){
     case 'agent.updated':return who+' was updated';
     case 'agent.state':return who+' · '+d.state+(d.reason?' · '+d.reason:'');
     case 'project.created':return 'Project '+d.name+' created';
-    case 'task.created':return 'Task “'+d.title+'” queued for '+who+(d.scripted?' (scripted, not AI)':'');
+    case 'task.created':return 'Task “'+d.title+'” queued for '+who+(d.priority&&d.priority!=='normal'?' at '+d.priority+' priority':'')+(d.scripted?' (scripted, not AI)':'');
+    case 'task.priority':return task+' set to '+d.priority+' priority';
+    case 'department.created':return 'Department '+d.name+' created';
+    case 'department.removed':return 'Department '+d.name+' removed';
+    case 'agent.department':return who+(d.department?' joined '+d.department:' left their department');
     case 'task.state':return task+' · '+d.status+(d.reason?' · '+d.reason:'');
     case 'task.budget':return task+' hit its '+d.limit+' limit ('+d.used+' of '+d.max+')';
     case 'step.model':return d.provider==='scripted'?who+' · scripted step (not AI)':
@@ -111,7 +117,12 @@ export async function commandPanel({call,act,say,paused=false,node,button,row,te
     const preview=avatar(list.ownerDocument,null,avatarSprite(cmd.look));
     preview.classList.add('avatar-preview');
     const parts=Object.entries(state.parts).map(([part,options])=>pick(chosen.name+' '+part,options.map((o)=>[o,o]),cmd.look[part],(v)=>act(async()=>{cmd.look[part]=v;})));
-    out.append(box(node('strong','Customize '+chosen.name),row(preview,...parts),
+    const depts=[['','No department'],...state.departments.map((d)=>[d.id,d.name])];
+    const dept=pick(chosen.name+' department',depts,chosen.departmentId??'',(v)=>act(async()=>{
+      await call('harnessAssign',chosen.id,v||null);
+      say(v?chosen.name+' joined '+state.departments.find((d)=>d.id===v).name+'.':chosen.name+' left their department.');
+    }));
+    out.append(box(node('strong','Customize '+chosen.name),row(preview,...parts),row(text('Department'),dept),
       row(button('Save look',()=>act(async()=>{await call('harnessAgentUpdate',chosen.id,{avatar:cmd.look});cmd.look=null;say(chosen.name+'’s look saved.');}),true),
         button('Reset',()=>act(async()=>{cmd.look=null;})))));
   }
@@ -128,6 +139,23 @@ export async function commandPanel({call,act,say,paused=false,node,button,row,te
   if(!state.agents.length||cmd.add.name)add.open=true;
   out.append(add);
 
+  // Departments group agents; the task board and usage can be read per department.
+  out.append(node('h3','Departments'));
+  const deptNames=Object.fromEntries(state.departments.map((d)=>[d.id,d.name]));
+  if(state.departments.length){
+    const ul=node('ul',null,{class:'tasks departments'});
+    for(const d of state.departments){
+      const members=state.agents.filter((a)=>a.departmentId===d.id).map((a)=>a.name);
+      const li=node('li',null,{'data-department':d.id});
+      li.append(node('span',d.name+' · '+(members.length?members.join(', '):'no agents yet')),
+        button('Remove',()=>act(async()=>{await call('harnessDepartmentRemove',d.id);say('Department '+d.name+' removed. Its agents stay in the colony.');})));
+      ul.append(li);
+    }
+    out.append(ul);
+  }else out.append(text('No departments yet. Name one, then pick it for an agent under Select.',true));
+  out.append(row(input('New department name',cmd.department,(v)=>{cmd.department=v;},{maxlength:'40',placeholder:'New department name'}),
+    button('Create department',()=>act(async()=>{const d=await call('harnessDepartmentCreate',{name:cmd.department});cmd.department='';say('Department '+d.name+' created.');}))));
+
   // Projects and tasks.
   out.append(node('h3','Give a task'));
   if(!state.projects.length)out.append(text('A project is a folder inside this world where agents work. Name one to begin.'));
@@ -140,27 +168,60 @@ export async function commandPanel({call,act,say,paused=false,node,button,row,te
     const goal=node('textarea',null,{'aria-label':'Task goal',maxlength:'4000',rows:'3',placeholder:'What should the agent do? It reports back when done.'});
     goal.value=d.goal;
     const queue=button('Queue task',()=>act(async()=>{
-      const t=await call('harnessTaskCreate',{projectId:d.projectId,agentId:d.agentId,title:d.title,goal:d.goal});
-      d.title='';d.goal='';cmd.task=t.id;say('Task queued for '+names[t.agentId]+'.');
+      const t=await call('harnessTaskCreate',{projectId:d.projectId,agentId:d.agentId,title:d.title,goal:d.goal,priority:d.priority});
+      d.title='';d.goal='';d.priority='normal';cmd.task=t.id;say('Task queued for '+names[t.agentId]+(t.priority!=='normal'?' at '+t.priority+' priority':'')+'.');
     }),true,!d.title.trim()||!d.goal.trim());
     const ready=()=>{queue.disabled=!d.title.trim()||!d.goal.trim();};
     goal.addEventListener('input',()=>{d.goal=goal.value;ready();});
     out.append(row(pick('Task project',state.projects.map((p)=>[p.id,p.name]),d.projectId,(v)=>{d.projectId=v;}),
       pick('Task agent',state.agents.map((a)=>[a.id,a.name+' · '+a.profession]),d.agentId,(v)=>{d.agentId=v;}),
-      input('Task title',d.title,(v)=>{d.title=v;ready();},{maxlength:'80',placeholder:'Short title'})),goal,row(queue));
+      input('Task title',d.title,(v)=>{d.title=v;ready();},{maxlength:'80',placeholder:'Short title'}),
+      pick('Task priority',Object.entries(PRIORITY),d.priority,(v)=>{d.priority=v;})),goal,row(queue));
   }
 
+  // The task board: every task of the world in columns, highest priority first. Agents take
+  // queued tasks in that order; only a queued task can change priority.
   if(state.tasks.length){
-    out.append(node('h3','Tasks'));
-    const tasks=node('ul',null,{class:'tasks'});
-    for(const t of state.tasks.slice(0,12)){
-      const u=t.usage, li=node('li',null,{'data-task':t.id,'data-status':t.status});
-      li.append(node('span',t.title+' · '+(names[t.agentId]??'agent')+' · '+t.status+' · '+u.steps+' step'+(u.steps===1?'':'s')+' · '+u.tokensIn+' in / '+u.tokensOut+' out'+(u.estimated?' (estimated)':'')),
-        button(cmd.task===t.id?'Open':'View',()=>act(async()=>{cmd.task=t.id;})));
-      if(OPEN.includes(t.status))li.append(button('Cancel',()=>act(async()=>{await call('harnessCancel',t.id);say('Task cancelled.');})));
-      tasks.append(li);
+    out.append(node('h3','Task board'));
+    const b=cmd.board;
+    if(b.projectId&&!state.projects.some((p)=>p.id===b.projectId))b.projectId='';
+    if(b.departmentId&&!deptNames[b.departmentId])b.departmentId='';
+    out.append(row(pick('Board project',[['','All projects'],...state.projects.map((p)=>[p.id,p.name])],b.projectId,(v)=>act(async()=>{b.projectId=v;})),
+      pick('Board department',[['','All departments'],...state.departments.map((d)=>[d.id,d.name])],b.departmentId,(v)=>act(async()=>{b.departmentId=v;}))));
+    const columns=await call('harnessBoard',{projectId:b.projectId||null,departmentId:b.departmentId||null});
+    const board=node('div',null,{class:'task-board'});
+    for(const [key,label] of Object.entries(COLUMNS)){
+      const list=columns[key]??[], col=node('section',null,{'data-column':key});
+      col.append(node('h4',label+' ('+list.length+')'));
+      const tasks=node('ul',null,{class:'tasks'});
+      for(const t of list.slice(0,12)){
+        const u=t.usage, li=node('li',null,{'data-task':t.id,'data-status':t.status,'data-priority':t.priority});
+        li.append(node('span',t.title+' · '+(names[t.agentId]??'agent')+' · '+t.status+' · '+u.steps+' step'+(u.steps===1?'':'s')+' · '+u.tokensIn+' in / '+u.tokensOut+' out'+(u.estimated?' (estimated)':'')));
+        if(t.status==='queued')li.append(pick('Priority for '+t.title,Object.entries(PRIORITY),t.priority,(v)=>act(async()=>{await call('harnessPriority',t.id,v);say(t.title+' set to '+v+' priority.');})));
+        else li.append(node('span',PRIORITY[t.priority]??t.priority,{class:'priority'}));
+        li.append(button(cmd.task===t.id?'Open':'View',()=>act(async()=>{cmd.task=t.id;})));
+        if(OPEN.includes(t.status))li.append(button('Cancel',()=>act(async()=>{await call('harnessCancel',t.id);say('Task cancelled.');})));
+        tasks.append(li);
+      }
+      if(list.length>12)tasks.append(node('li','and '+(list.length-12)+' more'));
+      col.append(tasks);
+      board.append(col);
     }
-    out.append(tasks);
+    out.append(board);
+
+    // Resource use as the harness recorded it, per agent and per department.
+    const use=await call('harnessUsage');
+    const table=node('table',null,{class:'usage'}), head=node('tr');
+    for(const h of ['Who','Tasks','Done','Stopped','Open','Tokens in','Tokens out','Model time'])head.append(node('th',h));
+    table.append(head);
+    const line=(who,e,kind)=>{
+      const tr=node('tr',null,{'data-usage':kind});
+      for(const v of [who,e.tasks,e.done,e.failed,e.open,e.tokensIn+(e.estimated?'*':''),e.tokensOut+(e.estimated?'*':''),e.modelSeconds+' s'])tr.append(node('td',String(v)));
+      table.append(tr);
+    };
+    for(const a of state.agents)if(use.agents[a.id])line(a.name,use.agents[a.id],'agent');
+    for(const [id,e] of Object.entries(use.departments))line(id==='none'?'No department':'Department '+(deptNames[id]??'removed'),e,'department');
+    out.append(node('h3','Usage'),table,text('Numbers are what the model providers reported for each task. * means the harness estimated tokens where a provider gave none. Scripted steps use no model.',true));
   }
   if(cmd.task&&titles[cmd.task]){
     const v=await call('harnessTask',cmd.task);

@@ -29,6 +29,13 @@ function routes(h, runner) {
     { method: 'GET', path: at('tasks/:id'), run: (m) => ({ ...h.task(m[1]), messages: h.messages(m[1]) }) },
     { method: 'POST', path: at('tasks/:id/cancel'), run: (m) => ({ cancelled: runner.cancel(m[1]) }) },
     { method: 'POST', path: at('approvals/:id'), run: (m, b) => h.decide(m[1], object(b).decision) },
+    { method: 'POST', path: at('tasks/:id/priority'), run: (m, b) => h.setPriority(m[1], object(b).priority) },
+    { method: 'GET', path: at('departments'), run: () => h.departments() },
+    { method: 'POST', path: at('departments'), run: (m, b) => h.createDepartment(object(b)) },
+    { method: 'POST', path: at('departments/:id/remove'), run: (m) => { h.removeDepartment(m[1]); return { removed: m[1] }; } },
+    { method: 'POST', path: at('agents/:id/department'), run: (m, b) => h.assignDepartment(m[1], object(b).departmentId ?? null) },
+    { method: 'GET', path: at('board'), run: (m, b, url) => h.board({ projectId: url.searchParams.get('project') || null, departmentId: url.searchParams.get('department') || null }) },
+    { method: 'GET', path: at('usage'), run: () => h.usage() },
     { method: 'POST', path: at('stop'), run: () => { runner.stopAll(); return runner.status(); } },
     { method: 'POST', path: at('resume'), run: () => { runner.resume(); return runner.status(); } },
   ];

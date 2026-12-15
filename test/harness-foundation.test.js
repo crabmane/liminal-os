@@ -24,7 +24,7 @@ test('a new harness.db is migrated to the current schema, and reopening it chang
   const file = path.join(tmp(t), 'harness.db');
   const db = openHarnessDb(file);
   assert.equal(db.prepare('PRAGMA user_version').get().user_version, SCHEMA);
-  assert.deepEqual(tables(db), ['agents', 'approvals', 'events', 'messages', 'projects', 'tasks', 'tool_calls']);
+  assert.deepEqual(tables(db), ['agents', 'approvals', 'departments', 'events', 'messages', 'projects', 'tasks', 'tool_calls']);
   assert.equal(db.prepare('PRAGMA journal_mode').get().journal_mode, 'wal');
   assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1);
   db.close();

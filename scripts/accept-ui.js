@@ -415,6 +415,24 @@ let app;
     /scripted demo \(not AI\)/.test(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : ''),
     { asked, ...before, writtenEarly, written: fs.existsSync(logFile) });
   await shot(p, 'accept-2d-command-mode');
+
+  // M5 management: a department, Rivet in it, the task board filtered to it and the usage table.
+  await p.fill('[aria-label="New department name"]', 'Builders', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Create department').catch(() => {});
+  await p.waitForSelector('[data-department]', { timeout: 10000 }).catch(() => {});
+  await p.locator('[aria-label="Open Command Mode for Rivet"]').click({ timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="Rivet department"]', { label: 'Builders' }, { timeout: 10000 }).catch(() => {});
+  await p.waitForFunction(() => /Builders · Rivet/.test(document.getElementById('panel').innerText), null, { timeout: 10000 }).catch(() => {});
+  await p.selectOption('[aria-label="Board department"]', { label: 'Builders' }, { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  const board = await p.evaluate(() => ({
+    done: [...document.querySelectorAll('[data-column="done"] [data-task]')].map((li) => li.textContent.split(' · ')[0]),
+    other: document.querySelectorAll('.task-board [data-task]').length,
+    rivet: [...document.querySelectorAll('table.usage tr')].map((tr) => [...tr.children].map((c) => c.textContent)).find((r) => r[0] === 'Rivet') ?? null,
+    dept: [...document.querySelectorAll('table.usage tr')].map((tr) => tr.children[0]?.textContent).includes('Department Builders') }));
+  check('Command Mode puts Rivet in a department and the task board and usage follow it', board.done.join() === 'Start a log' && board.other === 1 &&
+    board.rivet?.slice(1, 3).join() === '1,1' && board.dept, board);
+  await shot(p, 'accept-2d-task-board');
   await app.close();
 
   // Full relaunch on the same profile, then reopen the receipt.
@@ -430,6 +448,10 @@ let app;
   const roster = await p.evaluate(() => document.getElementById('crew-roster').innerText);
   const kept = await p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'buildings', 'after-hours'));
   check('The Server Room is still standing after the relaunch', kept.length === 1 && kept[0].kind === 'server_room' && kept[0].cx + ':' + kept[0].cy === plot, kept);
+  const crew = await p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState'));
+  const dept = crew.departments.find((d) => d.name === 'Builders');
+  check('The department and its member survive a relaunch', !!dept && crew.agents.find((a) => a.name === 'Rivet')?.departmentId === dept.id,
+    { departments: crew.departments.map((d) => d.name) });
   check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 3 && /Rivet[^\n]*\n[^\n]*1 done/.test(roster), { roster });
   await app.close();
 

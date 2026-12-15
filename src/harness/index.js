@@ -44,6 +44,15 @@ function budget(input = {}) {
   return out;
 }
 const USAGE0 = Object.freeze({ steps: 0, tokensIn: 0, tokensOut: 0, estimated: false, ms: 0 });
+// Queue priority, low to high; the runner takes the highest first, then the oldest.
+const PRIORITIES = Object.freeze(['low', 'normal', 'high']);
+const BOARD = Object.freeze(['queued', 'working', 'waiting', 'done', 'stopped']);
+const MAX_DEPARTMENTS = 12;
+function rank(p) {
+  const i = typeof p === 'number' ? p : PRIORITIES.indexOf(p);
+  if (!Number.isInteger(i) || i < 0 || i >= PRIORITIES.length) throw Error('Priority is low, normal or high.');
+  return i;
+}
 
 class Harness {
   constructor(folder, { now = Date.now } = {}) {
@@ -91,7 +100,7 @@ class Harness {
     if (this.get('SELECT 1 FROM agents WHERE lower(name)=lower(?)', name)) throw Error('An agent with that name already exists.');
     const id = randomUUID(), at = this.now();
     this.events.transaction(() => {
-      this.run('INSERT INTO agents VALUES(?,?,?,?,?,?,?,?)', id, name, profession, JSON.stringify(provider), JSON.stringify(avatar), 'idle', at, at);
+      this.run('INSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)', id, name, profession, JSON.stringify(provider), JSON.stringify(avatar), 'idle', at, at);
       this.events.append('agent.created', { name, profession, provider: providers.label(provider) }, { agentId: id });
     });
     this.changed();
@@ -119,7 +128,7 @@ class Harness {
     const r = this.get('SELECT * FROM agents WHERE id=?', id);
     if (!r) throw Error('No such agent.');
     const provider = JSON.parse(r.provider);
-    return { id: r.id, name: r.name, profession: r.profession, provider, providerLabel: providers.label(provider), scripted: provider.kind === 'scripted', avatar: JSON.parse(r.avatar), state: r.state, createdAt: r.created_at };
+    return { id: r.id, name: r.name, profession: r.profession, provider, providerLabel: providers.label(provider), scripted: provider.kind === 'scripted', avatar: JSON.parse(r.avatar), state: r.state, departmentId: r.department_id ?? null, createdAt: r.created_at };
   }
   agents() { return this.all('SELECT id FROM agents ORDER BY created_at').map(r => this.agent(r.id)); }
   agentState(agentId, state, taskId = null, reason) {
@@ -166,15 +175,16 @@ class Harness {
     ].join('\n');
   }
   createTask(input) {
-    if (!input || typeof input !== 'object' || Object.keys(input).some(k => !['projectId', 'agentId', 'title', 'goal', 'budget', 'parentId'].includes(k))) throw Error('Invalid task.');
+    if (!input || typeof input !== 'object' || Object.keys(input).some(k => !['projectId', 'agentId', 'title', 'goal', 'budget', 'parentId', 'priority'].includes(k))) throw Error('Invalid task.');
     const project = this.project(input.projectId);
     const agent = this.agent(input.agentId);
     const title = cleanName(input.title, 'task', 80);
     const goal = cleanText(input.goal, 'goal', GOAL_MAX);
     const limits = budget(input.budget);
-    let depth = 0;
+    let depth = 0, priority = input.priority === undefined ? 1 : rank(input.priority);
     if (input.parentId != null) {
       const parent = this.task(input.parentId);
+      priority = rank(parent.priority); // a hand-off keeps its parent's place in the queue
       if (parent.projectId !== project.id) throw Error('A sub-task stays in its parent\'s project.');
       depth = parent.depth + 1;
       if (depth > MAX_DEPTH) throw Error(`Delegation goes at most ${MAX_DEPTH} levels deep.`);
@@ -182,11 +192,11 @@ class Harness {
     }
     const id = randomUUID(), at = this.now();
     this.events.transaction(() => {
-      this.run(`INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at);
+      this.run(`INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority)
+        VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at, priority);
       this.addMessage(id, { role: 'system', content: this.systemPrompt(agent, project) });
       this.addMessage(id, { role: 'user', content: goal });
-      this.events.append('task.created', { title, parentId: input.parentId ?? null, scripted: agent.scripted }, { agentId: agent.id, taskId: id });
+      this.events.append('task.created', { title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
     });
     this.changed();
     return this.task(id);
@@ -195,7 +205,7 @@ class Harness {
     const r = this.get('SELECT * FROM tasks WHERE id=?', id);
     if (!r) throw Error('No such task.');
     return { id: r.id, projectId: r.project_id, agentId: r.agent_id, parentId: r.parent_id, depth: r.depth, title: r.title, goal: r.goal,
-      status: r.status, budget: JSON.parse(r.budget), usage: JSON.parse(r.usage), result: r.result, error: r.error,
+      status: r.status, priority: PRIORITIES[r.priority], budget: JSON.parse(r.budget), usage: JSON.parse(r.usage), result: r.result, error: r.error,
       createdAt: r.created_at, updatedAt: r.updated_at, finishedAt: r.finished_at };
   }
   tasks({ limit = 100 } = {}) { return this.all('SELECT id FROM tasks ORDER BY created_at DESC LIMIT ?', Math.min(500, limit)).map(r => this.task(r.id)); }
@@ -331,9 +341,98 @@ class Harness {
     return this.approval(id);
   }
 
+  // Management (M5). Departments group agents; nothing about them changes what an agent may do.
+  createDepartment(input) {
+    if (!input || typeof input !== 'object' || Object.keys(input).some(k => k !== 'name')) throw Error('Invalid department.');
+    const name = cleanName(input.name, 'department', 40);
+    if (this.get('SELECT 1 FROM departments WHERE name=?', name)) throw Error('A department with that name already exists.');
+    if (this.get('SELECT COUNT(*) n FROM departments').n >= MAX_DEPARTMENTS) throw Error(`A world holds at most ${MAX_DEPARTMENTS} departments.`);
+    const id = randomUUID();
+    this.events.transaction(() => {
+      this.run('INSERT INTO departments VALUES(?,?,?)', id, name, this.now());
+      this.events.append('department.created', { name });
+    });
+    this.changed();
+    return this.department(id);
+  }
+  department(id) {
+    const r = this.get('SELECT * FROM departments WHERE id=?', id);
+    if (!r) throw Error('No such department.');
+    return { id: r.id, name: r.name, createdAt: r.created_at };
+  }
+  departments() { return this.all('SELECT id FROM departments ORDER BY name').map(r => this.department(r.id)); }
+  // departmentId null takes the agent out of every department.
+  assignDepartment(agentId, departmentId) {
+    const a = this.agent(agentId);
+    const d = departmentId == null ? null : this.department(departmentId);
+    if ((d?.id ?? null) === a.departmentId) return a;
+    this.events.transaction(() => {
+      this.run('UPDATE agents SET department_id=?, updated_at=? WHERE id=?', d?.id ?? null, this.now(), a.id);
+      this.events.append('agent.department', { department: d?.name ?? null }, { agentId: a.id });
+    });
+    this.changed();
+    return this.agent(a.id);
+  }
+  removeDepartment(id) {
+    const d = this.department(id);
+    this.events.transaction(() => {
+      this.run('UPDATE agents SET department_id=NULL WHERE department_id=?', d.id);
+      this.run('DELETE FROM departments WHERE id=?', d.id);
+      this.events.append('department.removed', { name: d.name });
+    });
+    this.changed();
+  }
+  // Only a queued task can move in the queue; one already running keeps going.
+  setPriority(taskId, priority) {
+    const t = this.task(taskId), p = rank(priority);
+    if (t.status !== 'queued') throw Error('Only a queued task can change priority.');
+    if (t.priority === PRIORITIES[p]) return t;
+    this.events.transaction(() => {
+      this.run('UPDATE tasks SET priority=?, updated_at=? WHERE id=?', p, this.now(), t.id);
+      this.events.append('task.priority', { priority: PRIORITIES[p] }, { agentId: t.agentId, taskId: t.id });
+    });
+    this.changed();
+    return this.task(t.id);
+  }
+  // The task board: every task of a project (or of all projects), newest first, in board columns.
+  board({ projectId = null, departmentId = null } = {}) {
+    if (projectId != null) this.project(projectId);
+    if (departmentId != null) this.department(departmentId);
+    const rows = this.all(`SELECT t.id FROM tasks t JOIN agents a ON a.id=t.agent_id
+      WHERE (?1 IS NULL OR t.project_id=?1) AND (?2 IS NULL OR a.department_id=?2)
+      ORDER BY t.priority DESC, t.created_at DESC, t.rowid DESC LIMIT 500`, projectId, departmentId);
+    const waiting = new Set(this.all("SELECT task_id FROM approvals WHERE status='pending'").map(r => r.task_id));
+    const columns = Object.fromEntries(BOARD.map(c => [c, []]));
+    for (const { id } of rows) {
+      const t = this.task(id);
+      columns[waiting.has(t.id) ? 'waiting' : t.status === 'queued' ? 'queued' : t.status === 'running' ? 'working' : t.status === 'done' ? 'done' : 'stopped'].push(t);
+    }
+    return columns;
+  }
+  // Resource use from the recorded tasks: per agent, per department and per project. Token
+  // counts are what the providers reported (estimated where one did not), never invented.
+  usage() {
+    const rows = this.all(`SELECT t.agent_id, t.project_id, a.department_id, t.status,
+      COALESCE(json_extract(t.usage,'$.tokensIn'),0) i, COALESCE(json_extract(t.usage,'$.tokensOut'),0) o,
+      COALESCE(json_extract(t.usage,'$.ms'),0) ms, COALESCE(json_extract(t.usage,'$.steps'),0) steps,
+      COALESCE(json_extract(t.usage,'$.estimated'),0) est
+      FROM tasks t JOIN agents a ON a.id=t.agent_id`);
+    const sum = (key) => {
+      const out = {};
+      for (const r of rows) {
+        const k = r[key] ?? 'none', e = out[k] ??= { tasks: 0, done: 0, failed: 0, open: 0, tokensIn: 0, tokensOut: 0, modelSeconds: 0, steps: 0, estimated: false };
+        e.tasks++; if (r.status === 'done') e.done++; else if (['failed', 'cancelled'].includes(r.status)) e.failed++; else e.open++;
+        e.tokensIn += r.i; e.tokensOut += r.o; e.modelSeconds += r.ms / 1000; e.steps += r.steps; e.estimated ||= !!r.est;
+      }
+      for (const e of Object.values(out)) e.modelSeconds = Math.round(e.modelSeconds * 10) / 10;
+      return out;
+    };
+    return { agents: sum('agent_id'), departments: sum('department_id'), projects: sum('project_id') };
+  }
+
   state() {
-    return { schema: SCHEMA, agents: this.agents(), projects: this.projects(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals() };
+    return { schema: SCHEMA, agents: this.agents(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals() };
   }
 }
 
-module.exports = { Harness, cleanName, slug, budget, BUDGET, MAX_DEPTH, MAX_CHILDREN };
+module.exports = { Harness, cleanName, slug, budget, BUDGET, MAX_DEPTH, MAX_CHILDREN, PRIORITIES, BOARD };

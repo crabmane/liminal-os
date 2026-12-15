@@ -1,5 +1,16 @@
 # Build status
 
+## v0.33.0 · Dream Colony: departments, priorities and the task board
+
+The Dream Colony's management layer (milestone M5 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **Departments**: group AI agents into up to 12 named departments from Command Mode, the harness command line or the local API. Removing a department keeps its agents.
+- **Job priority**: each task is low, normal or high. Agents take the highest queued task first, then the oldest; a hand-off keeps its parent's place; a queued task can be moved up or down.
+- **Task board**: Queued, Working, Waiting for you, Done and Stopped, highest priority first, filtered by project or department.
+- **Usage**: tasks, tokens and model time per agent, department and project, as the model providers reported them (marked where estimated).
+- Worlds made by v0.32.0 upgrade in place on first open: tasks become normal priority, agents start without a department.
+- Verified on Linux x64 here: `npm run check` (213 tests, 212 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 31 of 31 under xvfb, including putting an agent in a department in the real window and finding it there after a relaunch.
+
 ## v0.32.0 · Dream Colony: districts, buildings and a Server Room
 
 The Dream Colony's living world (milestone M4 in [DREAM_COLONY.md](DREAM_COLONY.md)), and the first real-model run.

@@ -77,7 +77,7 @@ class Runner {
     }
     if (this.active && !this.paused) {
       const busy = new Set([...this.running.values()].map(r => r.agentId));
-      for (const t of this.h.all("SELECT id, agent_id FROM tasks WHERE status='queued' ORDER BY created_at")) {
+      for (const t of this.h.all("SELECT id, agent_id FROM tasks WHERE status='queued' ORDER BY priority DESC, created_at, rowid")) {
         if (this.running.size >= this.concurrency) break;
         if (busy.has(t.agent_id) || this.running.has(t.id)) continue;
         busy.add(t.agent_id);

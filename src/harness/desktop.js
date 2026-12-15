@@ -130,6 +130,15 @@ class HarnessHub {
       },
       harnessDecide: (approvalId, decision) => use().harness.decide(approvalId, decision),
       harnessCancel: (taskId) => use().runner.cancel(taskId),
+      harnessPriority: (taskId, priority) => use().harness.setPriority(taskId, priority),
+      harnessDepartmentCreate: (input) => use().harness.createDepartment(input),
+      harnessDepartmentRemove: (id) => use().harness.removeDepartment(id),
+      harnessAssign: (agentId, departmentId) => use().harness.assignDepartment(agentId, departmentId),
+      harnessBoard: (query = {}) => {
+        if (!query || typeof query !== 'object') throw Error('Invalid board query.');
+        return use().harness.board({ projectId: query.projectId ?? null, departmentId: query.departmentId ?? null });
+      },
+      harnessUsage: () => use().harness.usage(),
     };
   }
 }

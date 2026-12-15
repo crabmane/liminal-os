@@ -7,7 +7,7 @@ const { findExecutable } = require('../core/staff');
 const os = require('node:os');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
-const { Harness } = require('./index');
+const { Harness, PRIORITIES } = require('./index');
 const { Runner } = require('./runner');
 const providers = require('./providers');
 const { ensureToken } = require('./auth');
@@ -26,6 +26,12 @@ Commands
                                   K is ollama, openai-compatible, claude-code or scripted
   project add --name N
   task add --project N --agent N --title T --goal G [--max-steps n] [--max-tokens n]
+            [--priority low|normal|high]
+  priority <task id> low|normal|high   move a queued task in the queue
+  department add --name N | department list
+  assign --agent N --department N      (--department none takes the agent out)
+  board [--project N] [--department N] tasks in board columns
+  usage                           tokens, model time and tasks per agent, department, project
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
   cancel <task id>
@@ -43,6 +49,7 @@ const OPTIONS = {
   script: { type: 'string' }, project: { type: 'string' }, agent: { type: 'string' }, title: { type: 'string' },
   goal: { type: 'string' }, 'max-steps': { type: 'string' }, 'max-tokens': { type: 'string' }, watch: { type: 'boolean' },
   after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
+  priority: { type: 'string' }, department: { type: 'string' },
 };
 
 function whole(raw, label) {
@@ -76,7 +83,11 @@ function line(h, e) {
   const who = e.agentId ? (() => { try { return h.agent(e.agentId).name; } catch { return short(e.agentId); } })() : 'harness';
   const d = e.data;
   const text = {
-    'task.created': () => `queued "${d.title}"${d.parentId ? ' (delegated)' : ''}${d.scripted ? ' [scripted, not AI]' : ''}`,
+    'task.created': () => `queued "${d.title}"${d.parentId ? ' (delegated)' : ''}${d.priority && d.priority !== 'normal' ? ` (${d.priority} priority)` : ''}${d.scripted ? ' [scripted, not AI]' : ''}`,
+    'task.priority': () => `task ${short(e.taskId)} is now ${d.priority} priority`,
+    'department.created': () => `department ${d.name} opened`,
+    'department.removed': () => `department ${d.name} closed`,
+    'agent.department': () => d.department ? `joined ${d.department}` : 'left its department',
     'task.state': () => `task ${short(e.taskId)} is ${d.status}${d.reason ? ': ' + d.reason : ''}`,
     'agent.state': () => `is ${d.state}`,
     'step.model': () => `${d.provider === 'scripted' ? 'scripted (not AI)' : d.provider + ' ' + (d.model || '')}: ${d.tokensIn} in, ${d.tokensOut} out${d.estimated ? ' (estimated)' : ''}, ${d.ms} ms, ${d.toolCalls} tool call(s)`,
@@ -182,8 +193,47 @@ async function main(argv, out = console.log) {
         const budget = {};
         if (o['max-steps'] !== undefined) budget.maxSteps = whole(o['max-steps'], 'max-steps');
         if (o['max-tokens'] !== undefined) budget.maxTokens = whole(o['max-tokens'], 'max-tokens');
-        const t = h.createTask({ projectId: byName(h.projects(), o.project, 'project').id, agentId: byName(h.agents(), o.agent, 'agent').id, title: o.title, goal: o.goal, budget });
+        const t = h.createTask({ projectId: byName(h.projects(), o.project, 'project').id, agentId: byName(h.agents(), o.agent, 'agent').id, title: o.title, goal: o.goal, budget,
+          ...(o.priority === undefined ? {} : { priority: o.priority }) });
         out(`Queued ${t.id} "${t.title}". Start it with: npm run harness -- run`);
+        return 0;
+      }
+      case 'priority': {
+        const level = rest[0];
+        if (!sub || !level) throw Error('Use: priority <task id> low|normal|high');
+        const t = h.setPriority(sub, level);
+        out(`"${t.title}" is now ${t.priority} priority.`);
+        return 0;
+      }
+      case 'department': {
+        if (sub === 'list') { for (const d of h.departments()) out(`${d.name}: ${h.agents().filter(a => a.departmentId === d.id).map(a => a.name).join(', ') || 'no agents'}`); return 0; }
+        if (sub !== 'add') throw Error('Use: department add --name N or department list');
+        out(`Added department ${h.createDepartment({ name: o.name }).name}.`);
+        return 0;
+      }
+      case 'assign': {
+        const a = byName(h.agents(), o.agent, 'agent');
+        const d = o.department === 'none' ? null : byName(h.departments(), o.department, 'department');
+        h.assignDepartment(a.id, d?.id ?? null);
+        out(d ? `${a.name} is in ${d.name}.` : `${a.name} is in no department.`);
+        return 0;
+      }
+      case 'board': {
+        const b = h.board({ projectId: o.project ? byName(h.projects(), o.project, 'project').id : null,
+          departmentId: o.department ? byName(h.departments(), o.department, 'department').id : null });
+        for (const [col, list] of Object.entries(b)) {
+          out(`${col} (${list.length})`);
+          for (const t of list) out(`  ${short(t.id)}  ${t.priority.padEnd(6)} ${t.title}`);
+        }
+        return 0;
+      }
+      case 'usage': {
+        const u = h.usage(), names = (list) => Object.fromEntries(list.map(x => [x.id, x.name]));
+        const show = (title, rows, name) => {
+          out(title);
+          for (const [id, e] of Object.entries(rows)) out(`  ${(name[id] ?? (id === 'none' ? '(none)' : short(id))).padEnd(16)} ${e.tasks} tasks (${e.done} done) · ${e.tokensIn} in, ${e.tokensOut} out${e.estimated ? ' (some estimated)' : ''} · ${e.modelSeconds} s`);
+        };
+        show('Agents', u.agents, names(h.agents())); show('Departments', u.departments, names(h.departments())); show('Projects', u.projects, names(h.projects()));
         return 0;
       }
       case 'run': return await runQueued(h, { watch: o.watch, out });
