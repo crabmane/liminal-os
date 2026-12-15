@@ -1,4 +1,4 @@
-import { SPRITES, CREW_SPRITES, PX, snap, stamp } from './sprites.mjs';
+import { SPRITES, CREW_SPRITES, PX, snap, stamp, avatarSprite } from './sprites.mjs';
 import { SIZE, NOOK, GOLD } from './expedition.mjs';
 import { iso, openWorld, cameraFor, wingsInView, tileOf } from './world.mjs';
 import { HOOD, inHood, hoodTile, hoodKind, hoodOpen, HOMES, HANGOUTS, ROLE_JOB, SIGNS, BANNER, NAMES } from './neighborhood.mjs';
@@ -78,9 +78,11 @@ function svg(tag, attrs = {}, label = '') {
   return el;
 }
 const poly = (fill, ...args) => svg('path', {d:stairOutline(args), fill, 'shape-rendering':'crispEdges'});
+// name is a sprite from SPRITES, or a built sprite object (a Dream Colony avatar).
 function pixels(g, name, x, y, options){
-  const piece=svg('g',{class:'pixel-sprite','data-sprite':name,'shape-rendering':'crispEdges'});
-  for(const data of stamp(SPRITES[name],x,y,options))piece.append(svg('path',data));
+  const built=typeof name==='object';
+  const piece=svg('g',{class:'pixel-sprite','data-sprite':built?'avatar':name,'shape-rendering':'crispEdges'});
+  for(const data of stamp(built?name:SPRITES[name],x,y,options))piece.append(svg('path',data));
   g.append(piece);
   return piece;
 }
@@ -635,23 +637,25 @@ export function walkCrew(root,steps=1){
   return scene.walks.size;
 }
 function updateCrew(scene,crew=[],world){
-  const signature=JSON.stringify(crew.map((c)=>[c.id,c.role,c.status,c.label,c.duty??null,c.job??null,c.color??null,c.factionName??null]));
+  const signature=JSON.stringify(crew.map((c)=>[c.id,c.role,c.status,c.label,c.duty??null,c.job??null,c.color??null,c.factionName??null,c.avatar??null,c.state??null]));
   if(signature===scene.crewKey)return false;
   scene.crewKey=signature;
   for(const row of scene.crew)row[2].remove();
   const spots=crewSpots(crew), here=new Set(spots.map(([m])=>m.id));
   for(const id of [...scene.crewAt.keys()])if(!here.has(id)){scene.crewAt.delete(id);scene.walks.delete(id);}
   scene.crew=spots.map(([member,target],i)=>{
-    const sprite=CREW_SPRITES[member.role]??'coordinator';
+    const sprite=member.avatar?avatarSprite(member.avatar):CREW_SPRITES[member.role]??'coordinator';
     const group=svg('g',{class:'prop crew','data-crew':member.id,'data-role':member.role,'data-status':member.status,'data-duty':member.duty??'','aria-hidden':'true'});
+    if(member.agent)group.setAttribute('data-agent-state',member.state);
     const body=svg('g');group.append(body);
     const [a,b]=iso(.5,.5);
     square(body,a-7,b+1,14,4,colourOf(member)??'#1b1730');
-    pixels(body,sprite,a-14,b-32,{flip:i%2===1}).classList?.add('c'+(i%3));
-    badge(body,a,b-34,member.status);
+    pixels(body,sprite,a-14,b-(member.avatar?34:32),{flip:i%2===1}).classList?.add('c'+(i%3));
+    badge(body,a,b-(member.avatar?36:34),member.status);
     const sim=member.factionName?' · '+member.factionName+(member.duty&&member.duty!=='work'?' (sim: '+member.duty+')':''):'';
     const where=member.status!=='idle'?'':' · Crew Neighborhood'+(member.factionName||!member.duty?'':' (sim: '+member.duty+')');
-    group.append(svg('title',{},member.label+' · '+member.role+(member.status==='idle'?'':' · '+member.status)+sim+where+' · click to talk'));
+    const doing=member.agent?' · '+member.state+(member.scripted?' (scripted, not AI)':''):member.status==='idle'?'':' · '+member.status;
+    group.append(svg('title',{},member.label+' · '+(member.agent?member.profession:member.role)+doing+sim+where+(member.agent?' · click for Command Mode':' · click to talk')));
     group.addEventListener('click',()=>scene.onCrew?.(member.id));
     const row=[0,0,group];row.id=member.id;
     const from=scene.crewAt.get(member.id), path=from&&!still()?world.path(from,target):[];
@@ -760,7 +764,7 @@ function updateMini(scene,location,crew=[]){
       if(!member)continue;
       const working=member.status!=='idle';
       const dot=svg('rect',{width:4,height:4,class:'crew-dot','data-crew-dot':member.id,fill:working?'#9ff0b8':colourOf(member)??'#b9b2d6',stroke:working?'#e9fff1':'#211937','stroke-width':1});
-      dot.append(svg('title',{},member.label+(working?' · '+member.status:' · Crew Neighborhood')+' · click to talk'));
+      dot.append(svg('title',{},member.label+(working?' · '+(member.agent?member.state:member.status):' · Crew Neighborhood')+(member.agent?' · click for Command Mode':' · click to talk')));
       dot.addEventListener('click',()=>scene.onCrew?.(member.id));
       scene.miniDots.set(member.id,dot);
       scene.mini.insertBefore(dot,scene.miniPlayer);

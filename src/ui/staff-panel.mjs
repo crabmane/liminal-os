@@ -112,9 +112,10 @@ export async function staffPanel({call,act,say,projectId,node,button,row,text,bo
 
 // A small pixel portrait per profile, the same figure that stands at its post in the mall.
 // Drawn on a canvas so the panel never builds markup from data.
-export function avatar(document,role){
-  const sprite=SPRITES[CREW_SPRITES[role]??'coordinator'], icon=document.createElement('canvas');
-  icon.width=28;icon.height=34;icon.setAttribute('aria-hidden','true');icon.setAttribute('class','crew-avatar');
+// role picks a Staff Tower sprite; built is a ready sprite (a Dream Colony avatar) and wins.
+export function avatar(document,role,built=null){
+  const sprite=built??SPRITES[CREW_SPRITES[role]??'coordinator'], icon=document.createElement('canvas');
+  icon.width=28;icon.height=sprite.rows.length*2;icon.setAttribute('aria-hidden','true');icon.setAttribute('class','crew-avatar');
   const ctx=icon.getContext?.('2d');
   if(ctx)sprite.rows.forEach((row,y)=>[...row].forEach((glyph,x)=>{
     const fill=sprite.colors[glyph];

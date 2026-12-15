@@ -364,6 +364,36 @@ let app;
     /can only talk/.test(chat.panel) && /No messages yet\. Say hello to Quill\./.test(chat.panel) && disabledAtFirst &&
     /Ollama is not running locally|Local model list loaded|No eligible local model/.test(chat.notice), { ...chat, viaAvatar, disabledAtFirst });
   await shot(p, 'accept-2d-crew-chat');
+
+  // Command Mode: the real harness behind the window (IPC, runner, live events). A scripted crew,
+  // labelled and using no model, is given a task; it asks to write and writes only after approval.
+  await click(p, 'Back to Atrium'); await p.waitForTimeout(400);
+  await p.locator('#command-open').click({ timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="Starter crew provider"]', 'scripted', { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  await click(p, 'Create starter crew').catch(() => {});
+  await p.waitForSelector('[aria-label="Open Command Mode for Rivet"]', { timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="New project name"]', 'Moon garden', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Create project').catch(() => {});
+  await p.waitForSelector('[aria-label="Task goal"]', { timeout: 10000 }).catch(() => {});
+  await p.selectOption('[aria-label="Task agent"]', { label: 'Rivet · Engineer' }, { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Task title"]', 'Start a log', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Task goal"]', 'Write the colony log.', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Queue task').catch(() => {});
+  const asked = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+  const logFile = path.join(prof, 'harness', 'workspaces', 'moon-garden', 'colony-log.md');
+  const before = await p.evaluate(() => ({ agents: document.querySelectorAll('[data-crew^="h:"] [data-sprite="avatar"]').length,
+    waiting: document.querySelector('[data-crew^="h:"][data-agent-state="approval"]')?.getAttribute('data-status') ?? null,
+    roster: document.getElementById('crew-roster').innerText }));
+  const writtenEarly = fs.existsSync(logFile);
+  await click(p, 'Approve this write').catch(() => {});
+  await p.waitForFunction(() => /Start a log · Rivet · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
+  const after = await p.evaluate(() => document.getElementById('panel').innerText);
+  check('Command Mode runs a labelled scripted agent through a write approval', asked && before.agents === 3 && before.waiting === 'review' &&
+    /scripted, not AI/.test(before.roster) && !writtenEarly && /Start a log · Rivet · done/.test(after) && /scripted step \(not AI\)/.test(after) &&
+    /scripted demo \(not AI\)/.test(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : ''),
+    { asked, ...before, writtenEarly, written: fs.existsSync(logFile) });
+  await shot(p, 'accept-2d-command-mode');
   await app.close();
 
   // Full relaunch on the same profile, then reopen the receipt.
@@ -376,6 +406,8 @@ let app;
   const reopened = await bodyText(p);
   check('Receipt reopens after relaunch', !!receiptId && (reopened.match(/#\d+/) || [])[0] === receiptId && /Export patch/.test(reopened), { receiptId });
   await shot(p, 'accept-3-reopened');
+  const roster = await p.evaluate(() => document.getElementById('crew-roster').innerText);
+  check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 3 && /Rivet[^\n]*\n[^\n]*1 done/.test(roster), { roster });
   await app.close();
 
   check('No renderer errors', errors.length === 0, errors);

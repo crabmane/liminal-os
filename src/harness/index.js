@@ -311,9 +311,9 @@ class Harness {
     return approval.id;
   }
   approval(id) {
-    const r = this.get('SELECT * FROM approvals WHERE id=?', id);
+    const r = this.get('SELECT a.*, c.tool, t.agent_id FROM approvals a JOIN tool_calls c ON c.id=a.call_id JOIN tasks t ON t.id=a.task_id WHERE a.id=?', id);
     if (!r) throw Error('No such approval.');
-    return { id: r.id, callId: r.call_id, taskId: r.task_id, digest: r.digest, summary: r.summary, status: r.status, createdAt: r.created_at, decidedAt: r.decided_at };
+    return { id: r.id, callId: r.call_id, taskId: r.task_id, agentId: r.agent_id, tool: r.tool, digest: r.digest, summary: r.summary, status: r.status, createdAt: r.created_at, decidedAt: r.decided_at };
   }
   approvals({ status = 'pending' } = {}) { return this.all('SELECT id FROM approvals WHERE status=? ORDER BY created_at', status).map(r => this.approval(r.id)); }
   decide(id, decision) {

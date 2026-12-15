@@ -1,5 +1,14 @@
 # Build status
 
+## v0.31.0 · Dream Colony: AI agents in the station (Command Mode)
+
+amp asked for the Dream Colony spec, starting with a working AI harness. This version puts the harness (Dream Colony milestones M1 to M3, tracked in [DREAM_COLONY.md](DREAM_COLONY.md)) into the window.
+
+- **Command Mode** (dock button, atrium Station tools, or click an agent): create agents with a provider each (local Ollama, a local OpenAI-compatible server, or your own Claude Code sign-in; a scripted demo is offered and labelled "not AI"), or a starter crew of three (Vesper the Architect, Rivet the Engineer, Lumen the Oracle). Make a project (a folder inside the world), give an agent a task, approve or deny each file write it proposes, cancel a task, and read its conversation, tool calls, token counts and the live activity log.
+- **Avatars**: each agent's look is built from parts (body, skin, hair, hair colour, outfit, accessory) and drawn as pixel art on the floor and in the roster. Agents walk to their atrium posts while they work and home to the Crew Neighborhood when idle; the badge and the run lamp follow the harness's recorded state (an approval shows the review badge).
+- Stop All stops every world's agents; Resume restarts the active world's. Remote endpoints and key variables stay command-line only (`npm run harness -- help`).
+- Verified on Linux x64 here: `npm run check` (198 tests, 197 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 27 of 27 under xvfb, including a scripted agent run through a write approval in the real window and the crew surviving a relaunch. **No real model has answered yet**: the container cannot download one. See the Blockers in DREAM_COLONY.md for the one command that closes it on the PC.
+
 ## v0.30.1 · Known bugs fixed
 
 amp asked to fix everything known. These were the open bugs and review findings; the app gains no feature.

@@ -8,6 +8,7 @@ const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
 const { Colony } = require('../core/colony');
 const { talk } = require('../core/crew-chat');
+const { HarnessHub } = require('../harness/desktop');
 const { LayoutStore } = require('../core/layout');
 const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
@@ -68,7 +69,13 @@ async function pickStaffTranscript(provider){
     return selected.canceled?null:selected.filePaths[0]??null;
   }finally{staffPickerOpen=false;}
 }
+// Dream Colony harness: one Harness + Runner per world, events pushed to the window as they happen.
+const hub=new HarnessHub({
+  send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
+  claudeExecutable:()=>tools().staff.find('claude',true),
+});
 const api = {
+  ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
@@ -82,14 +89,16 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();}
-    return value?worlds.stopAll():mall().pause(false);
+    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.stopAll();return worlds.stopAll();}
+    const resumed=mall().pause(false);
+    hub.resume(worlds.activeId);
+    return resumed;
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
   worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();return worlds.switch(id);},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();
+    chatAbort?.abort();sealedReceipts.clear();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     return next;
@@ -321,7 +330,7 @@ else app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => {
-  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();
+  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });

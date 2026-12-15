@@ -4,6 +4,8 @@ import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
+import { commandPanel, openCommand } from './command-panel.mjs';
+import { avatarSprite } from './sprites.mjs';
 import { NOOK } from './expedition.mjs';
 import { locate } from './world.mjs';
 import { wingConsole } from './wing-console.mjs';
@@ -76,7 +78,8 @@ const RUN_LABEL={idle:'IDLE',running:'RUN IN PROGRESS',paused:'DISPATCH STOPPED'
 function renderRunState(){
   const lamp=$('run-state');if(!lamp)return;
   const queued=(data.jobs??[]).filter((j)=>j.status==='queued').length;
-  const state=live?'running':data.paused?'paused':queued?'queued':'idle';
+  const agentsBusy=(data.crew??[]).some((m)=>m.agent&&m.status==='active'); // a Command Mode agent mid-step is real work
+  const state=live||agentsBusy?'running':data.paused?'paused':queued?'queued':'idle';
   lamp.dataset.state=state;$('run-label').textContent=RUN_LABEL[state];
 }
 const EVENT_NAMES={'storefront.claimed':'Storefront claimed','check.review':'Patch verified','check.choice':'Waiting for a guide choice','check.blocked':'Check blocked','dispatch.paused':'Dispatch stopped','dispatch.resumed':'Dispatch resumed',
@@ -93,15 +96,16 @@ function renderShell(){
     for(const m of crew){
       const li=node('li',null,{'data-status':m.status});
       const lit=m.status==='active';
-      li.append(avatar(document,m.role),node('div',null,{class:'who'}),node('span',null,{class:'lamp'+(lit?' on':''),'aria-hidden':'true'}));
-      li.querySelector('.who').append(node('strong',m.label),node('span',m.role+' · '+(m.status==='idle'?'idle':m.status)+' · Lv '+(1+Math.floor(m.done/2))));
+      li.append(avatar(document,m.role,m.avatar?avatarSprite(m.avatar):null),node('div',null,{class:'who'}),node('span',null,{class:'lamp'+(lit?' on':''),'aria-hidden':'true'}));
+      li.querySelector('.who').append(node('strong',m.label),node('span',m.agent?m.profession+' · AI agent · '+m.state+(m.scripted?' · scripted, not AI':'')+' · '+m.done+' done':
+        m.role+' · '+(m.status==='idle'?'idle':m.status)+' · Lv '+(1+Math.floor(m.done/2))));
       if(m.factionName!=null){
         const sim=node('span',null,{class:'sim'});
         sim.append(swatch(document,m.color),'Sim: '+m.factionName+' · mood '+m.mood+' · energy '+m.energy);
         li.querySelector('.who').append(sim);
       }
-      const talk=button('Talk',()=>{chatWith(m.id);openPanel('chat');});
-      talk.setAttribute('aria-label','Talk to '+m.label);talk.classList.add('talk');
+      const talk=m.agent?button('Command',()=>{openCommand(m.agentId);openPanel('command');}):button('Talk',()=>{chatWith(m.id);openPanel('chat');});
+      talk.setAttribute('aria-label',(m.agent?'Open Command Mode for ':'Talk to ')+m.label);talk.classList.add('talk');
       li.append(talk);
       roster.append(li);
     }
@@ -143,18 +147,31 @@ async function colonyFor(project){
   try{return await call('colonySummary',project);}catch{return null;}
 }
 // Staff profiles walk the floor as avatars; each shows its open session's status, if any.
+// Dream Colony agents live in the same station. Their status comes only from recorded harness
+// state: working states light the lamp, approval shows the review badge, failures the blocked one.
+const AGENT_STATUS={planning:'active',working:'active',tool:'active',collaborating:'active',testing:'active',approval:'review',dependencies:'queued',blocked:'blocked',failed:'blocked'};
+const PROFESSION_ROLE={Architect:'Coordinator',Engineer:'Builder',Oracle:'Researcher',Sentinel:'Reviewer',Archivist:'Researcher',Caretaker:'Coordinator'};
+async function agentsFor(){
+  try{
+    const h=await call('harnessState');
+    return h.agents.map((a)=>({id:'h:'+a.id,agentId:a.id,agent:true,label:a.name,role:PROFESSION_ROLE[a.profession]??'Builder',profession:a.profession,
+      status:AGENT_STATUS[a.state]??'idle',state:a.state,scripted:a.scripted,avatar:a.avatar,color:a.avatar.outfit,
+      done:h.tasks.filter((t)=>t.agentId===a.id&&t.status==='done').length}));
+  }catch{return [];}
+}
 async function crewFor(project){
   data.colony=await colonyFor(project);
-  if(!project)return [];
+  const agents=await agentsFor();
+  if(!project)return agents;
   const factions=Object.fromEntries((data.colony?.factions??[]).map((f)=>[f.id,f]));
   const sim=Object.fromEntries((data.colony?.crew??[]).map((c)=>[c.id,{mood:c.mood,energy:c.energy,duty:c.working?undefined:c.duty,job:c.job,
     color:factions[c.faction]?.color,factionName:factions[c.faction]?.name??null}]));
   try{
     const {profiles=[],sessions=[]}=await call('staffSummary',project);
-    return profiles.map((p)=>({id:p.id,label:p.label,role:p.role,
+    return [...profiles.map((p)=>({id:p.id,label:p.label,role:p.role,
       status:sessions.find((s)=>s.staff===p.id&&s.status!=='done')?.status??'idle',
-      done:sessions.filter((s)=>s.staff===p.id&&s.status==='done').length,...(sim[p.id]??{})}));
-  }catch{return [];}
+      done:sessions.filter((s)=>s.staff===p.id&&s.status==='done').length,...(sim[p.id]??{})})),...agents];
+  }catch{return agents;}
 }
 // Colony ticks are owed by elapsed time; refresh the dock and floor (never an open panel) twice a tick.
 const colonyTimer=setInterval(()=>{
@@ -224,7 +241,9 @@ async function travel(to,id){
 const put=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
 function renderMap(){
   const open=world(), at=locate(...pos);
-  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout,data.crew,{world:open,nooks,onCrew:(id)=>{chatWith(id);openPanel('chat');}});
+  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout,data.crew,{world:open,nooks,onCrew:(id)=>{
+    if(id.startsWith('h:')){openCommand(id.slice(2));openPanel('command');}else{chatWith(id);openPanel('chat');}
+  }});
   wings.update(pos);
   put('floor-context','PIXEL EDITION / '+(!at?'ATRIUM':at.hub?'PASSAGE HUB':at.hood?'CREW NEIGHBORHOOD':(open.wing(at.cx,at.cy).theme.name+' '+at.cx+','+at.cy).toUpperCase()));
   put('map-instructions',at?.hood
@@ -271,7 +290,7 @@ function openPanel(name){
 }
 function mountSection(holder,id){
   const ctx={call,act,say,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel};
+  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -355,7 +374,7 @@ function render(){
   });
   const content=[];
   if(overlay){
-    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat'};
+    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents'};
     const holder=node('section');
     panel.replaceChildren(title(captions[overlay]),row(button('Back to Atrium',()=>go('atrium'))),holder);
     mountSection(holder,overlay);
@@ -371,7 +390,7 @@ function render(){
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
       content.push(node('h3','Latest recorded activity'),list);
     }
-    content.push(node('h3','Station tools'),row(button('Staff Tower',()=>openPanel('staff')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
+    content.push(node('h3','Station tools'),row(button('Command Mode',()=>openPanel('command')),button('Staff Tower',()=>openPanel('staff')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){
@@ -444,6 +463,7 @@ function render(){
   panel.replaceChildren(...content);
 }
 $('colony-open')?.addEventListener('click',()=>openPanel('colony'));
+$('command-open')?.addEventListener('click',()=>openPanel('command'));
 stop.addEventListener('click',async()=>{
   try{
     const pausing=!data.paused;
@@ -512,6 +532,25 @@ function nightControls(){
   }
   return box(...items);
 }
+// Harness events arrive as they happen. Redraw the crew from recorded state (a few at a time), and
+// an open Command Mode unless the user is typing in it.
+let harnessPending=null;
+const editingIn=(el)=>{const a=document.activeElement;return !!a&&el.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);};
+window.mall?.onHarness?.((message)=>{
+  if(!message||message.worldId!==data.worldId||harnessPending)return;
+  harnessPending=setTimeout(async()=>{
+    harnessPending=null;
+    if(busy)return;
+    const d=data, project=selected;
+    try{
+      const crew=await crewFor(project);
+      if(data!==d||selected!==project||busy)return;
+      data.crew=crew;renderShell();renderMap();
+      if(overlay==='command'&&!editingIn(panel))render();
+    }catch{}
+  },250);
+  harnessPending?.unref?.();
+});
 window.mall?.onUpdate?.(async(note)=>{
   if(note){delayMessage=note;say(note);}
   if(busy)return;

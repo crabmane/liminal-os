@@ -1,0 +1,129 @@
+'use strict';
+// The desktop app's door into the harness. One Harness + Runner per world, opened when the
+// world is first used and closed when it is archived or the app quits. No Electron here, so
+// node:test drives it directly; main.js only maps IPC names onto actions().
+const path = require('node:path');
+const { Harness } = require('./index');
+const { Runner } = require('./runner');
+const providers = require('./providers');
+const avatars = require('./avatar');
+
+// The window offers only providers that stay on this computer or use the user's own Claude Code
+// sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
+// CLI or the loopback API, never from the renderer.
+function desktopProvider(input) {
+  if (!input || typeof input !== 'object') throw Error('Choose a provider.');
+  if (input.kind === 'scripted') return providers.validate({ kind: 'scripted', script: DEMO_SCRIPT });
+  if (input.kind === 'openai-compatible' && (input.remote || input.keyEnv)) throw Error('Remote endpoints and key variables are set up with the harness command line, not from the window.');
+  const p = providers.validate(input);
+  if (p.kind === 'openai-compatible' && p.remote) throw Error('Only an endpoint on this computer can be used from the window.');
+  return p;
+}
+
+// A fixed, labelled walk through the tools so the approval flow can be seen without a model.
+const DEMO_SCRIPT = Object.freeze([
+  { say: 'Looking at the workspace first.', tool: { name: 'list_files', arguments: { path: '.' } } },
+  { say: 'I will leave a short log for the colony.', tool: { name: 'write_file', arguments: { path: 'colony-log.md', content: '# Colony log\n\nThis file was written by the scripted demo (not AI) after you approved it.\n' } } },
+  { say: 'Scripted demo finished. No model was used.' },
+]);
+
+const STARTERS = Object.freeze([
+  { name: 'Vesper', profession: 'Architect' },
+  { name: 'Rivet', profession: 'Engineer' },
+  { name: 'Lumen', profession: 'Oracle' },
+]);
+
+function message(m) {
+  const content = typeof m.content === 'string' ? m.content : '';
+  const out = { role: m.role, content: content.length > 4000 ? content.slice(0, 4000) + '\n[…]' : content };
+  if (Array.isArray(m.tool_calls) && m.tool_calls.length) out.tools = m.tool_calls.map(c => c.function?.name || c.name).filter(Boolean);
+  return out;
+}
+
+class HarnessHub {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env } = {}) {
+    this.send = send;
+    this.options = { claudeExecutable, chat, launch, env };
+    this.worlds = new Map();
+  }
+  // Opens (once) the harness of a world. paused mirrors the world's Stop All state.
+  open(worldId, root, { paused = false } = {}) {
+    let w = this.worlds.get(worldId);
+    if (w) return w;
+    const harness = new Harness(path.join(root, 'harness'));
+    const opts = Object.fromEntries(Object.entries(this.options).filter(([, v]) => v !== undefined));
+    const runner = new Runner(harness, opts);
+    if (paused) runner.paused = true;
+    const off = harness.events.on(event => this.send(worldId, event));
+    runner.start();
+    w = { harness, runner, off };
+    this.worlds.set(worldId, w);
+    return w;
+  }
+  close(worldId) {
+    const w = this.worlds.get(worldId);
+    if (!w) return;
+    this.worlds.delete(worldId);
+    w.off(); w.runner.close(); w.harness.close();
+  }
+  closeAll() { for (const id of [...this.worlds.keys()]) this.close(id); }
+  // Stop All covers every open world, like the rest of the app's dispatch.
+  stopAll() { for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
+  resume(worldId) { const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
+
+  // IPC actions. world() returns { id, root, paused } for the active world.
+  actions(world) {
+    const use = () => { const a = world(); return this.open(a.id, a.root, { paused: a.paused }); };
+    return {
+      harnessState: () => {
+        const { harness, runner } = use();
+        return { ...harness.state(), runner: runner.status(), parts: avatars.PARTS,
+          professions: Object.fromEntries(Object.entries(avatars.PROFESSIONS).map(([k, v]) => [k, v.focus])),
+          providers: ['ollama', 'openai-compatible', 'claude-code', 'scripted'].map(kind => ({ kind, label: providers.KINDS[kind] })) };
+      },
+      harnessAgentCreate: (input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid agent.');
+        return use().harness.createAgent({ ...input, provider: desktopProvider(input.provider) });
+      },
+      harnessAgentUpdate: (id, input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid agent change.');
+        const change = { ...input };
+        if (change.provider !== undefined) change.provider = desktopProvider(change.provider);
+        return use().harness.updateAgent(id, change);
+      },
+      // Three starter agents sharing one provider. Names already taken are skipped, not renamed.
+      harnessStarter: (provider) => {
+        const { harness } = use();
+        const p = desktopProvider(provider);
+        const taken = new Set(harness.agents().map(a => a.name.toLowerCase()));
+        return STARTERS.filter(s => !taken.has(s.name.toLowerCase())).map(s => harness.createAgent({ ...s, provider: p }));
+      },
+      harnessProjectCreate: (input) => use().harness.createProject(input),
+      harnessTaskCreate: (input) => {
+        if (!input || typeof input !== 'object' || input.parentId != null) throw Error('Sub-tasks are made by agents with the delegate tool.');
+        return use().harness.createTask(input);
+      },
+      harnessTask: (id) => {
+        const { harness } = use();
+        const task = harness.task(id);
+        const calls = harness.all('SELECT id, seq, tool, risk, state, substr(output,1,300) AS output FROM tool_calls WHERE task_id=? ORDER BY seq', id).map(r => ({ ...r }));
+        return { task, messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls };
+      },
+      // { latest: n } gives the newest n events, newest first; otherwise events after a cursor.
+      harnessEvents: (query = {}) => {
+        if (!query || typeof query !== 'object') throw Error('Invalid event query.');
+        const { harness } = use();
+        if (query.latest != null) {
+          const n = Math.min(Math.max(1, query.latest | 0), 200);
+          return harness.all('SELECT * FROM events ORDER BY id DESC LIMIT ?', n)
+            .map(r => ({ id: r.id, at: r.at, type: r.type, agentId: r.agent_id, taskId: r.task_id, data: JSON.parse(r.data) }));
+        }
+        return harness.events.list({ after: query.after ?? 0, limit: query.limit ?? 100, taskId: query.taskId ?? null });
+      },
+      harnessDecide: (approvalId, decision) => use().harness.decide(approvalId, decision),
+      harnessCancel: (taskId) => use().runner.cancel(taskId),
+    };
+  }
+}
+
+module.exports = { HarnessHub, desktopProvider, DEMO_SCRIPT, STARTERS };

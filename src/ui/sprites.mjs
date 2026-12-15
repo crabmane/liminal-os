@@ -127,6 +127,32 @@ const reviewer=dress({H:'#7d2f55',J:'#c4577f',L:'#ffd1e0',P:'#45304d',G:'#bdf4ff
   {4:'..kGeGGGeGHk..'});
 const researcher=dress({H:'#2f4a4a',J:'#3f8f87',L:'#c9f3e6',P:'#2f3f4c',B:'#ffb76b'},
   {10:'.kJkJJLLJJkBBk',11:'.kskJJJJJJBBBk',12:'..k.kJJJJkkkk.'});
+// Dream Colony avatars: built from the harness's part lists (src/harness/avatar.js), so every
+// combination draws. One extra top row holds buns, spikes, hat crowns and antennae.
+const HAIR={
+  none:{1:'....kkkkkk....',2:'...kssssssk...',3:'..kssssssssk..',4:'..kssssssssk..',5:'..ksessssesk..'},
+  short:{},
+  long:{4:'..kHssssssHk..',5:'..kHesssseHk..',6:'.kHssssssssHk.',7:'.kHkssmmsskHk.',8:'.kHHkkkkkkHHk.',9:'.kHkJJJJJJkHk.'},
+  bun:{0:'.....kHHk.....'},
+  spiky:{0:'..kHk.kHk.kHk.',1:'...kHHHHHHk...'},
+  swept:{2:'...kHHHHHHHk..',3:'..kHHHHHHHHHk.',4:'..kHHHssssHk..'},
+};
+const GEAR={
+  none:[], glasses:[[5,3,'GeGGGeG']], visor:[[5,3,'VVVVVVV']], headband:[[3,3,'RRRRRRRR']],
+  hat:[[0,4,'kkkkkk'],[1,3,'kTTTTTTk'],[2,1,'kTTTTTTTTTTk']], antenna:[[0,6,'Yk']], sparkle:[[0,11,'Y'],[1,10,'Y'],[1,12,'Y']],
+};
+const HEX=/^#[0-9a-f]{6}$/i;
+const lighten=(hex)=>'#'+[1,3,5].map((i)=>Math.round(parseInt(hex.slice(i,i+2),16)*.55+255*.45).toString(16).padStart(2,'0')).join('');
+const overlay=(row,col,text)=>row.slice(0,col)+text+row.slice(col+text.length);
+export function avatarSprite(avatar={}){
+  const pick=(v,fallback)=>HEX.test(v??'')?v:fallback;
+  const robot=avatar.body==='robot', outfit=pick(avatar.outfit,'#1fa39a');
+  const rows=['..............',...crewBase];
+  for(const [i,row] of Object.entries(HAIR[avatar.hair]??HAIR.short))rows[i]=row;
+  for(const [r,c,text] of GEAR[avatar.accessory]??[])rows[r]=overlay(rows[r],c,text);
+  return {colors:{k:'#231a33',s:pick(avatar.skin,'#f0c3b0'),e:robot?'#7cf3ff':'#2b2440',m:robot?'#4b5563':'#b8707e',
+    H:pick(avatar.hairColor,'#2b2118'),J:outfit,L:lighten(outfit),P:'#3d3559',G:'#bdf4ff',V:'#7cf3ff',R:'#ff6b6b',T:'#4b3f72',Y:'#ffd166'},rows};
+}
 export const CREW_SPRITES=Object.freeze({Coordinator:'coordinator',Builder:'builder',Reviewer:'reviewer',Researcher:'researcher'});
 export const SPRITES = Object.freeze({ actor, cabinet, blossom, fern, spark, sofa, lamp, filecase, coordinator, builder, reviewer, researcher });
 export const PX = 2;
