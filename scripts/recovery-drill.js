@@ -34,7 +34,15 @@ function child(dir) {
   Memory.prototype.tool = function (...args) { note(); return memoryTool.apply(this, args); };
   const h = new Harness(path.join(dir, 'harness'));
   const approve = () => { for (const a of h.approvals()) { try { h.decide(a.id, 'approved'); } catch {} } };
-  h.events.on((e) => { if (e.type === 'approval.requested') setImmediate(approve); });
+  // Progress for the parent's stall guard, written as events happen. A timer cannot carry it: the
+  // scripted work runs back to back in promise callbacks, so timers barely fire until it is over,
+  // and the open task count barely moves either, because the tasks interleave and finish together.
+  let events = 0, said = 0;
+  h.events.on((e) => {
+    events++;
+    if (Date.now() - said >= 250) { said = Date.now(); process.stdout.write(`events ${events}\n`); }
+    if (e.type === 'approval.requested') setImmediate(approve);
+  });
   const r = new Runner(h, { concurrency: 3 });
   // A run that cannot take the world would only watch; say so instead of stalling.
   if (!r.start()) { process.stderr.write(`the world is held by process ${r.owner}\n`); process.exit(3); }
@@ -86,13 +94,14 @@ function once(dir, killAfter) {
     p.stdout.on('data', d => { out += d; });
     p.stderr.on('data', d => { err += d; });
     const timer = killAfter == null ? null : setTimeout(() => { killed = true; p.kill('SIGKILL'); }, killAfter);
-    // A run that stops making progress is stopped: the child reports each change in its open task
-    // count, and a minute without one counts as a hang. (A fixed limit on the whole run failed on a
-    // slow hosted Windows runner whose last run was still finishing tasks.)
+    // A run that stops making progress is stopped: the child reports new events as they happen, and
+    // a minute without a report counts as a hang. (A fixed limit on the whole run failed on a slow
+    // hosted Windows runner whose last run was still finishing tasks; so did a timer in the child.)
     const STALL_MS = 60000;
     let guard = setTimeout(() => { p.kill('SIGKILL'); }, STALL_MS);
     p.stdout.on('data', () => { clearTimeout(guard); guard = setTimeout(() => { p.kill('SIGKILL'); }, STALL_MS); });
-    p.on('exit', (code, signal) => { clearTimeout(timer); clearTimeout(guard); resolve({ code, signal, killed: killed && signal === 'SIGKILL', finished: /all done/.test(out), err }); });
+    const began = Date.now();
+    p.on('exit', (code, signal) => { clearTimeout(timer); clearTimeout(guard); resolve({ code, signal, killed: killed && signal === 'SIGKILL', finished: /all done/.test(out), err, ms: Date.now() - began, said: out.trim().split('\n').at(-1) || '' }); });
   });
 }
 
@@ -111,7 +120,7 @@ async function drill({ seed: seedValue = 1, kills = 40, tasks = 30, dir = null }
       const r = await once(dir, killAfter);
       result.runs++;
       if (r.killed) result.kills++;
-      else if (!r.finished) { result.problems.push(`run ${result.runs} ended without finishing (code ${r.code}): ${r.err.slice(-400)}`); break; }
+      else if (!r.finished) { result.problems.push(`run ${result.runs} ended without finishing (code ${r.code}) after ${r.ms} ms; last said "${r.said}": ${r.err.slice(-400)}`); break; }
       finished = r.finished;
       const check = integrity(db);
       if (check !== 'ok') result.problems.push(`after run ${result.runs}: integrity_check said ${check}`);
