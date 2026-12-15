@@ -2,9 +2,10 @@
 // Drives queued tasks through the harness: one task per agent at a time, a few at once,
 // every step stored before it is acted on. Cancel aborts the provider call in flight; Stop All
 // aborts everything and keeps the tasks queued until Resume. Only one runner per harness.db
-// executes (a lock file holds the owner's pid); any other opens it read-only for watching.
+// executes (it holds an OS file lock; a small file names its pid); any other opens it for watching.
 const fs = require('node:fs');
 const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
 const providers = require('./providers');
 const tools = require('./tools');
 const { TERMINAL } = require('./events');
@@ -12,10 +13,9 @@ const { TERMINAL } = require('./events');
 const MEMORY_TOOLS = ['recall', 'remember'];
 const GIT_TOOLS = ['git_status', 'git_diff', 'git_log', 'git_commit'];
 
-const LOCK = 'harness.lock';
-function alive(pid) {
-  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
-}
+const LOCK = 'harness.lock'; // the owner's pid, for messages only
+const MUTEX = 'harness.mutex'; // the lock itself
+const LOCK_WAIT_MS = 2000; // the OS may take a moment to drop a dead owner's lock
 
 class Runner {
   constructor(harness, { concurrency = 2, chat = providers.chat, claudeExecutable, launch, env = process.env } = {}) {
@@ -31,17 +31,26 @@ class Runner {
   }
 
   // Takes the execution lock. Returns false when another live process already runs this world.
+  // The lock is a write lock SQLite takes on a file of its own, so the operating system drops it
+  // when the owner ends, however it ends. A pid alone was not enough: Windows soon gives a dead
+  // runner's pid to another process, and the world then stayed read-only for as long as that ran.
   start() {
     const file = path.join(this.h.folder, LOCK);
-    const mine = JSON.stringify({ pid: process.pid });
-    try { fs.writeFileSync(file, mine, { flag: 'wx', mode: 0o600 }); }
+    const mutex = path.join(this.h.folder, MUTEX);
+    // Create it only when missing: on POSIX, closing any handle to the file drops this process's lock.
+    try { fs.closeSync(fs.openSync(mutex, 'wx', 0o600)); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    const db = new DatabaseSync(mutex);
+    try { db.exec(`PRAGMA busy_timeout=${LOCK_WAIT_MS}`); db.exec('BEGIN IMMEDIATE'); }
     catch (e) {
-      if (e.code !== 'EEXIST') throw e;
+      db.close();
+      if (e.errcode !== 5) throw e; // SQLITE_BUSY: another runner holds it
       let other = null;
       try { other = JSON.parse(fs.readFileSync(file, 'utf8')).pid; } catch {}
-      if (Number.isSafeInteger(other) && other !== process.pid && alive(other)) { this.active = false; this.owner = other; return false; }
-      fs.writeFileSync(file, mine, { mode: 0o600 });
+      this.active = false; this.owner = Number.isSafeInteger(other) ? other : null;
+      return false;
     }
+    this.mutex = db;
+    fs.writeFileSync(file, JSON.stringify({ pid: process.pid }), { mode: 0o600 });
     this.lockFile = file; this.active = true;
     // Other processes (the CLI, the API) may queue, decide or cancel work in the same harness.db.
     this.timer = setInterval(() => this.schedule(), 1500);
@@ -53,7 +62,9 @@ class Runner {
     clearInterval(this.timer);
     this.stopAll({ quiet: true });
     if (this.lockFile) { try { if (JSON.parse(fs.readFileSync(this.lockFile, 'utf8')).pid === process.pid) fs.rmSync(this.lockFile); } catch {} }
-    this.active = false;
+    // The mutex file stays: deleting it could let two processes lock two different files.
+    if (this.mutex) { try { this.mutex.close(); } catch {} this.mutex = null; }
+    this.lockFile = null; this.active = false;
   }
 
   status() { return { active: this.active, paused: this.paused, running: [...this.running.keys()], owner: this.owner || null }; }
@@ -293,4 +304,4 @@ class Runner {
   }
 }
 
-module.exports = { Runner, LOCK };
+module.exports = { Runner, LOCK, MUTEX };

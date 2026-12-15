@@ -36,7 +36,8 @@ function child(dir) {
   const approve = () => { for (const a of h.approvals()) { try { h.decide(a.id, 'approved'); } catch {} } };
   h.events.on((e) => { if (e.type === 'approval.requested') setImmediate(approve); });
   const r = new Runner(h, { concurrency: 3 });
-  r.start();
+  // A run that cannot take the world would only watch; say so instead of stalling.
+  if (!r.start()) { process.stderr.write(`the world is held by process ${r.owner}\n`); process.exit(3); }
   approve();
   let last = -1;
   const timer = setInterval(() => {

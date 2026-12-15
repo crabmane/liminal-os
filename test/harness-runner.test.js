@@ -357,10 +357,42 @@ test('a restart re-runs an interrupted read but never repeats an interrupted wri
 test('only one runner executes a world at a time', t => {
   const dir = tmp(t);
   const h = new Harness(dir);
-  const one = new Runner(h), two = new Runner(h);
-  t.after(() => { one.close(); two.close(); h.close(); });
+  const one = new Runner(h), two = new Runner(h), three = new Runner(h);
+  t.after(() => { one.close(); two.close(); three.close(); h.close(); });
   assert.equal(one.start(), true);
-  fs.writeFileSync(path.join(h.folder, 'harness.lock'), JSON.stringify({ pid: process.ppid }));
   assert.equal(two.start(), false);
-  assert.equal(two.status().active, false);
+  assert.deepEqual([two.status().active, two.status().owner], [false, process.pid]);
+  one.close();
+  assert.equal(fs.existsSync(path.join(h.folder, 'harness.lock')), false, 'closing removes the pid note');
+  assert.equal(three.start(), true, 'closing releases the lock');
+});
+
+// Windows gives a dead process's pid to a new one quickly. A lock that trusted the pid kept a world
+// read-only for as long as that unrelated process lived (the recovery drill stalled on hosted Windows).
+test('a lock left by a runner that died does not hold the world, even when its pid now belongs to a live process', t => {
+  const h = new Harness(tmp(t));
+  const r = new Runner(h);
+  t.after(() => { r.close(); h.close(); });
+  fs.writeFileSync(path.join(h.folder, 'harness.lock'), JSON.stringify({ pid: process.ppid }));
+  assert.equal(r.start(), true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(h.folder, 'harness.lock'), 'utf8')), { pid: process.pid });
+});
+
+test('a runner in another process holds the world until that process is killed', async t => {
+  const { spawn } = require('node:child_process');
+  const h = new Harness(tmp(t));
+  const watcher = new Runner(h), next = new Runner(h);
+  const code = `const { Harness } = require(${JSON.stringify(path.join(__dirname, '..', 'src', 'harness'))});
+    const { Runner } = require(${JSON.stringify(path.join(__dirname, '..', 'src', 'harness', 'runner'))});
+    const h = new Harness(process.argv[1]); console.log(new Runner(h).start() ? 'held' : 'refused'); setInterval(() => {}, 1000);`;
+  const child = spawn(process.execPath, ['-e', code, h.folder], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const exited = new Promise(resolve => child.on('exit', resolve));
+  t.after(async () => { child.kill('SIGKILL'); await exited; watcher.close(); next.close(); h.close(); });
+  const said = await new Promise(resolve => child.stdout.once('data', d => resolve(String(d).trim())));
+  assert.equal(said, 'held');
+  assert.equal(watcher.start(), false);
+  assert.equal(watcher.status().owner, child.pid);
+  child.kill('SIGKILL');
+  await exited;
+  assert.equal(next.start(), true, 'the operating system dropped the dead runner\'s lock');
 });
