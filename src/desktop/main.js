@@ -19,6 +19,7 @@ const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
 const { importSessionTranscript, transcriptProviderLabel } = require('../core/session-import');
+const display = require('../core/display');
 const { renderStudioReleaseCard } = require('../core/studio-artifact');
 const { previewShare,commitShare,listShares } = require('../core/world-share');
 const {randomUUID}=require('node:crypto');
@@ -82,6 +83,8 @@ const hub=new HarnessHub({
 const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
+  displayGet: () => displayView(),
+  displaySet: (change) => { shown = display.save(PROFILE, display.merge(shown, change)); applyScale(); return displayView(); },
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
   runModel: (id, options) => mall().runModel(id, options),
@@ -402,12 +405,18 @@ const api = {
     return true;
   },
 };
-// LIMINAL_GPU=off draws without the graphics card, for a board whose driver Chromium cannot use
-// (docs/RASPBERRY-PI.md). It has to be set before the app is ready.
-if (process.env.LIMINAL_GPU === 'off') app.disableHardwareAcceleration();
+// The profile folder holds the worlds and this computer's comfort and display choices.
+const PROFILE = process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift');
+let shown = display.load(PROFILE);
+// Drawing without the graphics card (the display choice, or LIMINAL_GPU=off for a board whose driver
+// Chromium cannot use, docs/RASPBERRY-PI.md) has to be set before the app is ready.
+const gpuByEnv = process.env.LIMINAL_GPU === 'off', gpuOff = gpuByEnv || shown.gpu === 'off';
+if (gpuOff) app.disableHardwareAcceleration();
+const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoomFactor(shown.scale / 100); };
+const displayView = () => ({ prefs: shown, gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
-  worlds = new Multiverse(process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift'));
+  worlds = new Multiverse(PROFILE);
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
   // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
   // cold start, outside the request filter below, so it is switched off before any window exists.
@@ -415,14 +424,14 @@ else app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_detail, cb) => cb({ cancel: true }));
-  win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS',
-    backgroundColor: '#12191b', webPreferences: { preload: path.join(__dirname, 'preload.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
+  win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS', icon: path.join(__dirname, 'icon.png'),
+    backgroundColor: '#12191b', webPreferences: { zoomFactor: shown.scale / 100, preload: path.join(__dirname, 'preload.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['displayGet','displaySet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }

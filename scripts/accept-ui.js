@@ -670,6 +670,40 @@ let app;
     relay.jobs.length >= 2 && relay.jobs.every((j) => /^done .*the scripted demo · Done on accept-worker/.test(j)),
     { joined, online, runsOn, relay, relayAsked, relayEarly, worker: workerLog.slice(-600) });
   await shot(p, 'accept-2f-relay-tower');
+
+  // M11 Comfort and display: choose less motion, low effects, daylight and a bigger size; the page
+  // follows at once and the choices are saved beside the worlds. Escape closes the panel and ? opens it
+  // again at the keyboard list (checked again after the relaunch).
+  await click(p, 'Back to Atrium').catch(() => {});
+  const dprBefore = await p.evaluate(() => window.devicePixelRatio);
+  await click(p, 'Comfort and display').catch(() => {});
+  await p.waitForSelector('.settings', { timeout: 10000 }).catch(() => {});
+  for (const id of ['display-motion-reduce', 'display-effects-low', 'display-lighting-day', 'display-scale-125']) {
+    if (id === 'display-scale-125') await shot(p, 'accept-2g-comfort');
+    await p.check('#' + id, { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(300);
+  }
+  // At 125% the console must still fit inside the window.
+  const comfort = await p.evaluate(() => {
+    const desk = document.getElementById('desk').getBoundingClientRect();
+    return { ...document.documentElement.dataset, dpr: window.devicePixelRatio, deskFits: desk.left >= 0 && desk.right <= innerWidth + 1,
+      motes: getComputedStyle(document.querySelector('[data-scenery="dust-motes"]') ?? document.body).display };
+  });
+  let comfortFile = null;
+  try { comfortFile = JSON.parse(fs.readFileSync(path.join(prof, 'display.json'), 'utf8')); } catch {}
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(400);
+  const closedByEscape = await p.evaluate(() => !document.querySelector('.settings'));
+  await p.keyboard.press('?');
+  await p.waitForSelector('.settings', { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(300);
+  const keysFocus = await p.evaluate(() => document.activeElement?.id ?? null);
+  check('Comfort and display applies motion, effects, light and size at once, saves them, and Escape and ? work',
+    comfort.motion === 'reduce' && comfort.effects === 'low' && comfort.lighting === 'day' && comfort.motes === 'none' && comfort.deskFits &&
+    Math.abs(comfort.dpr / dprBefore - 1.25) < 0.01 && comfortFile?.motion === 'reduce' && comfortFile?.effects === 'low' &&
+    comfortFile?.lighting === 'day' && comfortFile?.scale === 125 && closedByEscape && keysFocus === 'keyboard-help',
+    { comfort, dprBefore, comfortFile, closedByEscape, keysFocus });
+  await click(p, 'Back to Atrium').catch(() => {});
   const memoriesBefore = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessMemories', {})).total);
   await app.close();
 
@@ -678,6 +712,11 @@ let app;
   p = await app.firstWindow();
   p.on('pageerror', (e) => errors.push(e.message));
   await p.waitForSelector('#cursor', { timeout: 20000 });
+  const comfortBack = await p.evaluate(() => ({ ...document.documentElement.dataset, dpr: window.devicePixelRatio }));
+  check('Comfort and display choices survive a relaunch', comfortBack.motion === 'reduce' && comfortBack.effects === 'low' &&
+    comfortBack.lighting === 'day' && Math.abs(comfortBack.dpr / dprBefore - 1.25) < 0.01, { comfortBack, dprBefore });
+  await p.evaluate(() => window.mall.call('displaySet', { motion: 'system', effects: 'full', lighting: 'night', scale: 100 }));
+  await p.waitForTimeout(300);
   await click(p, '04 Customer Service'); await p.waitForTimeout(2500);
   await click(p, 'Open latest receipt'); await p.waitForTimeout(800);
   const reopened = await bodyText(p);

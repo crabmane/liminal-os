@@ -4,7 +4,7 @@ import { parseHTML } from 'linkedom';
 import { ROOMS, drawMap, stationWorld, walkCrew, toggleMinimap, crewSpots } from '../src/ui/map.mjs';
 import { HOOD, HOMES, HANGOUTS, hoodKind, hoodOpen, hoodChunk, inHood } from '../src/ui/neighborhood.mjs';
 import { locate } from '../src/ui/world.mjs';
-import { useDocument } from './dom.mjs';
+import { useDocument, keepGlobals } from './dom.mjs';
 
 const near = ([x, y], [a, b]) => Math.abs(x - a) + Math.abs(y - b) === 1;
 const tiles = () => [...Array(HOOD.w * HOOD.h).keys()].map((i) => [HOOD.x + i % HOOD.w, HOOD.y + Math.floor(i / HOOD.w)]);
@@ -110,3 +110,26 @@ test('a crew larger than the named spots still fits, one per tile, and nobody is
 });
 
 test('no test in this file leaves its document behind',()=>assert.equal(Object.hasOwn(globalThis,'document'),false));
+
+test('the comfort choices on the page win over the system motion setting', (t) => {
+  const { document } = parseHTML('<html><body><svg id="map"></svg></body></html>');
+  useDocument(t, document);
+  keepGlobals(t, 'matchMedia');
+  const root = document.querySelector('#map'), open = { onCrew: () => {} };
+  const crew = (status, duty) => [{ id: 'b', label: 'Bram', role: 'Builder', status, duty }];
+  const walks = (motion, effects, systemReduce) => {
+    const d = document.documentElement.dataset;
+    if (motion) d.motion = motion; else delete d.motion;
+    if (effects) d.effects = effects; else delete d.effects;
+    globalThis.matchMedia = () => ({ matches: systemReduce });
+    drawMap(root, ROOMS.atrium.at, 'atrium', {}, () => {}, null, crew('active'), open);
+    walkCrew(root, 400);
+    drawMap(root, ROOMS.atrium.at, 'atrium', {}, () => {}, null, crew('idle', 'rest'), open);
+    return walkCrew(root, 1) > 0;
+  };
+  assert.equal(walks(null, null, false), true, 'no choice, system allows motion: they walk');
+  assert.equal(walks(null, null, true), false, 'no choice, system asks for less: they move at once');
+  assert.equal(walks('full', null, true), true, 'Full motion wins over the system');
+  assert.equal(walks('reduce', null, false), false, 'Less motion wins over the system');
+  assert.equal(walks('system', 'low', false), false, 'Low effects hold everything still');
+});

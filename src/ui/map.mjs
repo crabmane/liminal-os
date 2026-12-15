@@ -275,7 +275,8 @@ function cursor(x,y){
     svg('path',{d:`M${pt(x,y)}L${pt(x+1,y)}L${pt(x+1,y+1)}L${pt(x,y+1)}Z`,fill:'none',stroke:'#ffe7a8','stroke-width':2,class:'cursor-edge'}));
   return g;
 }
-const still=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+// Comfort and display choices (data-motion, data-effects on the page) win over the system setting.
+const still=()=>{const d=globalThis.document?.documentElement?.dataset??{};if(d.motion==='reduce'||d.effects==='low')return true;if(d.motion==='full')return false;return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;};
 const scenes = new WeakMap();
 function buildScene(root){
   const floor=svg('g'), props=svg('g'), signs=svg('g'), land=ground(), sel=svg('g',{'data-layer':'selection'});

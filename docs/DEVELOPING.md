@@ -25,6 +25,7 @@ node node_modules/electron/install.js
 | `npm run accept:native` | Windows only: the real Save As dialog |
 | `npm run harness -- help` | The Dream Colony harness without graphics (from M2) |
 | `npm run package:win` / `npm run package:linux` | Portable folders with checksums |
+| `node scripts/make-icon.js` | Redraws the window icon `src/desktop/icon.png` (`--check` compares) |
 
 ## Where things live
 

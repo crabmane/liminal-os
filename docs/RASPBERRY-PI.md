@@ -64,7 +64,7 @@ LIMINAL_GPU=off ./liminal-os        # portable build
 LIMINAL_GPU=off ./start-liminal.sh  # from source
 ```
 
-The town is drawn with SVG, so it stays usable without the GPU.
+The town is drawn with SVG, so it stays usable without the GPU. Once the window opens, **Comfort and display** (in the station tools) can keep this choice for you ("Draw without the graphics card", used from the next start), and **Effects: Low** stops the light pools, dust and every animation, which saves the Pi's processor. Night light costs least; Dusk and Day brighten the map with a filter.
 
 **"The SUID sandbox helper binary was found, but is not configured correctly."** Give Chromium's sandbox helper its permissions once, inside the app folder (`node_modules/electron/dist` when running from source):
 

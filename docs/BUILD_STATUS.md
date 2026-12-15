@@ -1,5 +1,15 @@
 # Build status
 
+## v0.40.0 · Dream Colony: Comfort and display
+
+The Dream Colony's polish milestone (M11 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **Comfort and display** (station tools, or press ?): less or full motion, effects Full, Balanced or Low (Low holds everything still, good for a Raspberry Pi), Night, Dusk or Day light, 100, 125 or 150% size, and drawing without the graphics card from the next start. Choices apply at once and are kept for this computer.
+- **Sound cues**, off until you turn them on: a short tone when an agent waits for your approval, when a task finishes and when one fails, each on its own switch, with a volume. The app makes the tones itself; there are no sound files.
+- **Keyboard**: F6 moves between the map, colonists, directory and console; Escape closes the inspect card, then the panel; ? shows every key.
+- **A window icon** of its own: a lit colony dome under a star, drawn as pixel art by a script in the repository.
+- Verified on Linux x64 here: `npm test` (276 tests, 275 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 43 of 43 under xvfb and 44 of 44 against the packaged app, including the choices surviving a relaunch. Not yet tried by hand on Windows or a Pi.
+
 ## v0.39.0 · Dream Colony: the Relay Tower
 
 The Dream Colony's distributed workers (milestone M10 in [DREAM_COLONY.md](DREAM_COLONY.md)); how to set one up is in [WORKERS.md](WORKERS.md).

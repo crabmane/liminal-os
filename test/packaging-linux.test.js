@@ -117,10 +117,14 @@ test('both launchers find Electron through a symlink to them',{skip:!posix},()=>
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
 
-test('LIMINAL_GPU=off is the one switch that turns the graphics card off, and it is read before the app is ready',()=>{
+// Two ways to draw without the graphics card: LIMINAL_GPU=off when starting, or the saved
+// "Draw without the graphics card" choice (Comfort and display). Both are read before the app is ready.
+test('LIMINAL_GPU=off or the saved choice turns the graphics card off, read before the app is ready',()=>{
   const main=fs.readFileSync(path.join(ROOT,'src','desktop','main.js'),'utf8');
-  const off=main.indexOf("if (process.env.LIMINAL_GPU === 'off') app.disableHardwareAcceleration();");
-  assert.ok(off>0,'the switch is gone');
+  const decide=main.indexOf("const gpuByEnv = process.env.LIMINAL_GPU === 'off', gpuOff = gpuByEnv || shown.gpu === 'off';");
+  const off=main.indexOf('if (gpuOff) app.disableHardwareAcceleration();');
+  assert.ok(decide>0&&off>decide,'the switch is gone');
+  assert.ok(main.indexOf('let shown = display.load(PROFILE);')<decide,'the saved choice is read first');
   assert.ok(off<main.indexOf('app.whenReady'),'the switch must come before the app is ready');
   assert.equal((main.match(/disableHardwareAcceleration/g)||[]).length,1);
 });

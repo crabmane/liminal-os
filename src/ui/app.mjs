@@ -10,6 +10,8 @@ import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
 import { relayPanel } from './relay-panel.mjs';
+import { settingsPanel } from './settings-panel.mjs';
+import { applyDisplay, playCue, cueFor } from './comfort.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
@@ -390,12 +392,18 @@ function openBuilding(b){
   else if(['server','workflows','colony','automation','lab','market','relay'].includes(b.opens))openPanel(b.opens);
 }
 function showDesk(){$('desk')?.classList.remove('collapsed');$('desk-toggle')?.setAttribute('aria-expanded','true');}
+// Leaving a panel leads back to where the camera's cursor stands (the button and Escape).
+function closeOverlay(){
+  if(locate(...pos)){overlay=null;room='passage';say('');render();focusTitle();}
+  else go('atrium');
+}
+let keysWanted=false;
 function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
   const ctx={call,act,say,open:openPanel,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,server:serverPanel,memory:memoryPanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel};
+  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,server:serverPanel,memory:memoryPanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -430,6 +438,7 @@ function mountSection(holder,id){
   }
   Promise.resolve().then(()=>modules[id](ctx)).then(section=>{
     if(holder.isConnected && section)holder.replaceChildren(section);
+    if(id==='settings'&&keysWanted){keysWanted=false;$('keyboard-help')?.focus();}
   }).catch(err=>{if(holder.isConnected) holder.replaceChildren(text(err.message));});
 }
 async function shareInbox(host,projectId){
@@ -479,10 +488,10 @@ function render(){
   });
   const content=[];
   if(overlay){
-    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',server:'Server Room · this device',memory:'Memory Archive · colony memory',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines'};
+    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',server:'Server Room · this device',memory:'Memory Archive · colony memory',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display'};
     const holder=node('section');
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
-    const back=locate(...pos)?button('Back to the wing',()=>{overlay=null;room='passage';say('');render();focusTitle();}):button('Back to Atrium',()=>go('atrium'));
+    const back=button(locate(...pos)?'Back to the wing':'Back to Atrium',closeOverlay);
     panel.replaceChildren(title(captions[overlay]),row(back),holder);
     mountSection(holder,overlay);
     return;
@@ -497,7 +506,7 @@ function render(){
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
       content.push(node('h3','Latest recorded activity'),list);
     }
-    content.push(node('h3','Station tools'),row(button('Command Mode',()=>openPanel('command')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Staff Tower',()=>openPanel('staff')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
+    content.push(node('h3','Station tools'),row(button('Command Mode',()=>openPanel('command')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){
@@ -646,6 +655,7 @@ function nightControls(){
 let harnessPending=null;
 const editingIn=(el)=>{const a=document.activeElement;return !!a&&el.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);};
 window.mall?.onHarness?.((message)=>{
+  if(message&&message.worldId===data.worldId){const cue=cueFor(message.event);if(cue)playCue(cue);}
   if(!message||message.worldId!==data.worldId||harnessPending)return;
   harnessPending=setTimeout(async()=>{
     harnessPending=null;
@@ -668,9 +678,30 @@ window.mall?.onUpdate?.(async(note)=>{
 // WASD pans the camera (a screen step; Shift for three); the arrow keys move the cursor a tile.
 const PAN={w:[0,42],a:[56,0],s:[0,-42],d:[-56,0]};
 const CURSOR={ArrowUp:[0,-1],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowRight:[1,0]};
+// F6 moves between the page's regions, as in a browser.
+const REGIONS=[
+  ()=>picture,
+  ()=>$('crew-roster')?.querySelector('[tabindex="0"]'),
+  ()=>$('directory')?.querySelector('button'),
+  ()=>{showDesk();return panel.querySelector('h2')||panel.querySelector('button');},
+];
+function cycleRegion(dir){
+  const a=document.activeElement, at=[picture,$('crew-roster'),$('directory'),$('desk')].findIndex((el)=>el&&a&&(el===a||el.contains(a)));
+  for(let i=1;i<=REGIONS.length;i++){
+    const el=REGIONS[((at<0?(dir>0?-1:0):at)+dir*i+REGIONS.length*4)%REGIONS.length]();
+    if(el){el.focus();return;}
+  }
+}
+const typing=(el)=>!!el?.closest?.('textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"])');
 window.addEventListener('keydown',(e)=>{
   if(e.altKey||e.ctrlKey||e.metaKey) return;
   const k=e.key?.length===1?e.key.toLowerCase():e.key;
+  if(k==='F6'){e.preventDefault();cycleRegion(e.shiftKey?-1:1);return;}
+  if(k==='Escape'&&!typing(e.target)){
+    if(picked){picked=null;renderMap();renderShell();return;}
+    if(overlay){e.preventDefault();closeOverlay();return;}
+  }
+  if(k==='?'&&!takesKeys(e.target)){e.preventDefault();keysWanted=true;openPanel('settings');return;}
   if(PAN[k]||CURSOR[k]){
     if(takesKeys(e.target)) return;
     e.preventDefault();
@@ -690,7 +721,6 @@ window.addEventListener('keydown',(e)=>{
   }else if(k==='+'||k==='='){e.preventDefault();zoomBy(1.25);}
   else if(k==='-'||k==='_'){e.preventDefault();zoomBy(1/1.25);}
   else if(k==='h'||k==='Home'){view={focus:[...HOME],zoom:1};viewMap(picture,view);say('Camera back over the atrium.');}
-  else if(k==='Escape'&&picked){picked=null;renderMap();renderShell();}
 });
 // Drag to pan (a press that moves under five pixels is still a click); the wheel zooms about the pointer.
 const svgPoint=(e)=>{
@@ -725,5 +755,6 @@ if(globalThis.ResizeObserver)new ResizeObserver(fit).observe(picture);
 // Overview and Console fold away to give the map the window; opening a room or panel unfolds the console.
 const fold=(button,el)=>button?.addEventListener('click',()=>{const shut=!el.classList.contains('collapsed');el.classList[shut?'add':'remove']('collapsed');button.setAttribute('aria-expanded',String(!shut));});
 fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
+try { applyDisplay((await call('displayGet')).prefs); } catch {}
 try { await refresh(); render(); fit(); }
 catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }

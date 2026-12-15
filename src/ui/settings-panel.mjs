@@ -1,0 +1,88 @@
+// Comfort and display: motion, effects, light, size, sound cues and the graphics card, for this
+// computer and every world on it. Each choice is saved in the main process as it changes and applied
+// at once; the panel is not redrawn, so focus stays on the control the user just used.
+import { applyDisplay, playCue } from './comfort.mjs';
+
+export const SHORTCUTS = Object.freeze([
+  ['W A S D', 'Pan the camera (hold Shift for a bigger step)'],
+  ['Arrow keys', 'Move the gold cursor one tile'],
+  ['+ and −', 'Zoom in and out (the mouse wheel too)'],
+  ['H or Home', 'Camera back over the atrium'],
+  ['E', 'Enter the room under the cursor'],
+  ['M', 'Show or hide the station map'],
+  ['F6', 'Move between the map, the colonists, the directory and the console (Shift+F6 goes back)'],
+  ['Escape', 'Close the inspect card, then close the open panel'],
+  ['?', 'Open this panel at the keyboard list'],
+]);
+
+const GROUPS = [
+  ['motion', 'Motion', [['system', 'Follow this computer’s setting'], ['reduce', 'Less motion'], ['full', 'Full motion']]],
+  ['effects', 'Effects', [['full', 'Full'], ['balanced', 'Balanced: the scenery holds still'], ['low', 'Low: no light pools or dust, nothing moves (good for a Raspberry Pi)']]],
+  ['lighting', 'Light', [['night', 'Night, as drawn'], ['dusk', 'Dusk: a little brighter'], ['day', 'Day: brightest, lamps off']]],
+  ['scale', 'Size', [[100, '100%'], [125, '125%'], [150, '150%']]],
+];
+const CUE_LABELS = [['approval', 'When an agent waits for your approval'], ['done', 'When a task finishes'], ['failed', 'When a task fails']];
+
+export async function settingsPanel({ call, say, node, button, row, text }) {
+  const out = node('div', null, { class: 'settings' });
+  let view = await call('displayGet');
+  applyDisplay(view.prefs);
+  out.append(text('These choices are for this computer and every world on it. Each one is saved as you change it.', true));
+  const save = async (change) => {
+    try { view = await call('displaySet', change); applyDisplay(view.prefs); gpuNote.textContent = gpuText(); return true; }
+    catch (e) { say(e.message); return false; }
+  };
+
+  for (const [field, legend, options] of GROUPS) {
+    const set = node('fieldset', null, { 'data-setting': field });
+    set.append(node('legend', legend));
+    for (const [value, label] of options) {
+      const id = `display-${field}-${value}`;
+      const input = node('input', null, { type: 'radio', name: 'display-' + field, id, value: String(value), checked: view.prefs[field] === value });
+      input.addEventListener('change', () => { if (input.checked) save({ [field]: value }); });
+      const l = node('label', null, { for: id }); l.append(input, document.createTextNode(label));
+      set.append(l);
+    }
+    out.append(set);
+  }
+
+  const sound = node('fieldset', null, { 'data-setting': 'sound' });
+  sound.append(node('legend', 'Sound'));
+  const check = (id, label, on, change) => {
+    const input = node('input', null, { type: 'checkbox', id, checked: on });
+    input.addEventListener('change', () => save(change(input.checked)));
+    const l = node('label', null, { for: id }); l.append(input, document.createTextNode(label));
+    return l;
+  };
+  sound.append(check('display-sound-on', 'Play sounds', view.prefs.sound.on, (on) => ({ sound: { on } })));
+  const volume = node('input', null, { type: 'range', id: 'display-sound-volume', min: '0', max: '100', step: '5', value: String(view.prefs.sound.volume) });
+  volume.addEventListener('change', () => save({ sound: { volume: Number(volume.value) } }));
+  const vl = node('label', null, { for: 'display-sound-volume' }); vl.append(document.createTextNode('Volume'), volume);
+  sound.append(vl);
+  for (const [cue, label] of CUE_LABELS) sound.append(check('display-sound-' + cue, label, view.prefs.sound[cue], (on) => ({ sound: { [cue]: on } })));
+  sound.append(row(button('Play a test sound', () => {
+    if (!(view.prefs.sound.volume > 0)) say('The volume is at 0.');
+    else if (!playCue('done', { force: true })) say('This computer has no sound output the app can use.');
+  })),
+    text('Short tones made by the app itself. Nothing plays unless sound is on.', true));
+  out.append(sound);
+
+  const gpu = node('fieldset', null, { 'data-setting': 'gpu' });
+  gpu.append(node('legend', 'Graphics card'));
+  gpu.append(check('display-gpu-off', 'Draw without the graphics card', view.prefs.gpu === 'off', (off) => ({ gpu: off ? 'off' : 'on' })));
+  const gpuNote = text(gpuText(), true);
+  gpu.append(gpuNote);
+  out.append(gpu);
+
+  const keys = node('dl', null, { class: 'keys' });
+  for (const [k, what] of SHORTCUTS) keys.append(node('dt', k), node('dd', what));
+  out.append(node('h3', 'Keyboard', { id: 'keyboard-help', tabindex: '-1' }), keys);
+  return out;
+
+  function gpuText() {
+    const g = view.gpu;
+    if (g.byEnv) return 'Drawing without the graphics card now, because the app was started with LIMINAL_GPU=off.';
+    const now = g.drawing ? 'Drawing with the graphics card now.' : 'Drawing without the graphics card now.';
+    return g.restart ? now + ' Your change takes effect the next time the app starts.' : now + ' Use this if the window is blank or garbled, as on some Raspberry Pi setups.';
+  }
+}
