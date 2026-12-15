@@ -108,7 +108,9 @@ class DevTools {
   gitEnv(extra = {}) { return { ...scrubbedEnv(), GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', ...extra }; }
   gitArgs(ws) {
     fs.mkdirSync(this.noHooks, { recursive: true, mode: 0o700 });
-    const cfg = ['core.fsmonitor=false', `core.hooksPath=${this.noHooks}`, 'commit.gpgsign=false', 'tag.gpgsign=false', 'core.pager=cat',
+    // core.autocrlf: Git for Windows installs with it on, which would turn an agent's LF files into
+    // CRLF on checkout and back on commit. The project's bytes are what the agent wrote.
+    const cfg = ['core.fsmonitor=false', 'core.autocrlf=false', 'core.safecrlf=false', `core.hooksPath=${this.noHooks}`, 'commit.gpgsign=false', 'tag.gpgsign=false', 'core.pager=cat',
       'protocol.allow=never', 'credential.helper=', 'diff.external=', 'core.sshCommand=false', 'submodule.recurse=false', 'color.ui=false'];
     const out = cfg.flatMap(c => ['-c', c]);
     return ws ? [...out, `--git-dir=${path.join(ws, '.git')}`, `--work-tree=${ws}`] : out;

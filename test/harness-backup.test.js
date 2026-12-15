@@ -96,7 +96,7 @@ test('a world backup carries the harness, and the restored harness starts with n
   // The project has an empty workspace of its own.
   const ws = h.project(a.project.id).workspace;
   assert.deepEqual(fs.readdirSync(ws), []);
-  assert.equal(fs.statSync(ws).mode & 0o777, 0o700);
+  if (process.platform !== 'win32') assert.equal(fs.statSync(ws).mode & 0o777, 0o700); // Windows has no POSIX modes
   // A remote endpoint has to be switched on again: the restored agent is refused before any call.
   assert.equal(h.agent(a.remote.id).provider.remote, false);
   const calls = [];

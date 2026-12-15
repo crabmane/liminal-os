@@ -14,6 +14,7 @@ const { Runner } = require('../src/harness/runner');
 const { resolveProgram, scrubbedEnv, AUTHOR_EMAIL } = require('../src/harness/devtools');
 const { routes } = require('../src/harness/api');
 const { main } = require('../src/harness/cli');
+const { removeLater } = require('./tempdir');
 
 const WIN = process.platform === 'win32';
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.toUpperCase().startsWith('GIT_')));
@@ -31,7 +32,8 @@ function world(t, { root } = {}) {
   const h = new Harness(path.join(dir, 'colony'));
   const r = new Runner(h);
   r.start();
-  t.after(() => { if (h.db.isOpen) { r.close(); h.close(); } fs.rmSync(dir, { recursive: true, force: true }); });
+  removeLater(dir);
+  t.after(() => { if (h.db.isOpen) { r.close(); h.close(); } });
   const project = h.createProject({ name: 'Forge' });
   const ws = h.project(project.id).workspace;
   const agent = (name, script) => h.createAgent({ name, profession: 'Engineer', provider: { kind: 'scripted', script } });
@@ -109,6 +111,32 @@ test('git never reaches a repository above the workspace, runs no hooks and keep
   assert.match(git(src, root, 'remote'), /origin/, 'the original keeps its own');
 });
 
+test('line endings are never converted, whatever the user\'s Git settings say', { skip: noGit }, async (t) => {
+  const { dir, h, project, ws } = world(t);
+  // A home whose Git config converts line endings, as Git for Windows does by default.
+  const home = path.join(dir, 'home');
+  fs.mkdirSync(home);
+  fs.writeFileSync(path.join(home, '.gitconfig'), '[core]\n\tautocrlf = true\n');
+  const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  process.env.HOME = home; process.env.USERPROFILE = home;
+  t.after(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
+  h.dev.init(project.id);
+  fs.writeFileSync(path.join(ws, 'crlf.txt'), 'one\r\ntwo\r\n');
+  fs.writeFileSync(path.join(ws, 'lf.txt'), 'one\ntwo\n');
+  h.dev.commit(project.id, 'Both kinds');
+  assert.equal(h.dev.git(ws, ['show', 'HEAD:crlf.txt']).out, 'one\r\ntwo\r\n');
+  assert.equal(h.dev.git(ws, ['show', 'HEAD:lf.txt']).out, 'one\ntwo\n');
+  // An imported repository is checked out byte for byte.
+  const src = path.join(dir, 'src-repo');
+  fs.mkdirSync(src);
+  git(src, dir, 'init', '-q', '-b', 'main');
+  fs.writeFileSync(path.join(src, 'lib.js'), 'module.exports = 1;\n');
+  git(src, dir, '-c', 'core.autocrlf=false', 'add', '-A'); git(src, dir, 'commit', '-q', '-m', 'first');
+  const second = h.createProject({ name: 'Imported' });
+  await h.dev.importRepo(second.id, src);
+  assert.equal(fs.readFileSync(path.join(h.project(second.id).workspace, 'lib.js'), 'utf8'), 'module.exports = 1;\n');
+});
+
 test('checks: only well-formed definitions, a scrubbed environment, programs never from the workspace', async (t) => {
   const { h, project, ws } = world(t);
   const d = h.dev;
@@ -142,7 +170,9 @@ test('checks: only well-formed definitions, a scrubbed environment, programs nev
   // A program planted in a workspace is never found, even with the workspace on PATH.
   const name = 'planted-prog';
   fs.writeFileSync(path.join(ws, WIN ? name + '.cmd' : name), WIN ? '@echo planted\r\n' : '#!/bin/sh\necho planted\n', { mode: 0o755 });
-  const withWs = { ...scrubbedEnv(), PATH: ws + path.delimiter + (process.env.PATH || '') };
+  const base = scrubbedEnv();
+  const pathKey = Object.keys(base).find(k => k.toUpperCase() === 'PATH') || 'PATH';
+  const withWs = { ...base, [pathKey]: ws + path.delimiter + (base[pathKey] || '') };
   assert.equal(resolveProgram(name, withWs, [h.workspaces]), null);
   assert.ok(resolveProgram(name, withWs, []), 'control: found when the workspace is not excluded');
   const planted = save({ name: 'planted', program: name, args: [] });
