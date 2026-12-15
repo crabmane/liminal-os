@@ -379,6 +379,7 @@ const BUILDING_LOOK={
   automation_plant:{h:28,color:'#6b7d3a',glass:'#e8ff8a'},
   engineering_lab:{h:30,color:'#3a5f7d',glass:'#8ad8ff'},
   plugin_store:{h:24,color:'#6a4a7d',glass:'#f0b4ff'},
+  relay_tower:{h:30,color:'#3d5a66',glass:'#9ef0ff'},
   commons:{h:18,color:'#c98a5a',glass:'#ffd88a'},
 };
 function buildingArt(cx,cy,b){
@@ -392,7 +393,16 @@ function buildingArt(cx,cy,b){
       poly(mix(lit,DUSK,.35),iso(x+n-.06,u,h-8),iso(x+n-.06,u+.3,h-8),iso(x+n-.06,u+.3,h-16),iso(x+n-.06,u,h-16)));
   }
   g.append(poly(mix(look.color,'#ffffff',.25),iso(x+.3,y+.3,h+4),iso(x+n-.3,y+.3,h+4),iso(x+n-.3,y+n-.3,h+4),iso(x+.3,y+n-.3,h+4)));
-  const [sx,sy]=iso(x+n/2,y+n/2,h+14);
+  let signUp=14;
+  if(b.kind==='relay_tower'){
+    // A lattice mast with two signal bars; the top light is lit while workers are online.
+    const m=x+n/2, k=y+n/2, top=h+40;
+    g.append(poly(mix(look.color,DUSK,.4),iso(m-.08,k,h+4),iso(m+.08,k,h+4),iso(m+.02,k,top),iso(m-.02,k,top)));
+    for(const [z,w] of [[h+18,.5],[h+30,.32]])g.append(poly(look.glass,iso(m-w,k,z),iso(m+w,k,z),iso(m+w,k,z-2),iso(m-w,k,z-2)));
+    const [lx,ly]=iso(m,k,top+3);square(g,lx-2,ly-2,4,4,!b.status||/^0 of|link off/.test(b.status)?'#5a6470':'#9effa0');
+    signUp=46;
+  }
+  const [sx,sy]=iso(x+n/2,y+n/2,h+signUp);
   g.append(svg('text',{x:sx,y:sy,'text-anchor':'middle',class:'building-sign',fill:look.glass},b.label.toUpperCase()),
     svg('title',{},b.label+(b.status?' · '+b.status:'')+' · click to open'));
   return g;

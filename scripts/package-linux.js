@@ -9,11 +9,12 @@ const {MANIFEST,APP_DIRS,EXT,SKIP_RUNTIME,SKIP_DIST,cleanPath,join,json,realDire
 // ELF e_machine values: EM_X86_64 and EM_AARCH64.
 const MACHINE={x64:0x3e,arm64:0xb7};
 const LAUNCH='liminal-os';
+const WORKER='liminal-worker';
 const README='PORTABLE-READ-ME.md';
 const REQUIRED=['electron','icudtl.dat','resources/app/package.json','resources/app/src/desktop/main.js',
-  'resources/app/src/desktop/preload.js','resources/app/src/ui/index.html',LAUNCH,README];
-// Started by the launcher or by Electron itself; each has to stay executable.
-const MUST_RUN=['electron',LAUNCH,'chrome_crashpad_handler','chrome-sandbox'];
+  'resources/app/src/desktop/preload.js','resources/app/src/ui/index.html','resources/app/src/harness/worker-cli.js',LAUNCH,WORKER,README];
+// Started by the launchers or by Electron itself; each has to stay executable.
+const MUST_RUN=['electron',LAUNCH,WORKER,'chrome_crashpad_handler','chrome-sandbox'];
 const runnable=(file)=>(fs.statSync(file).mode&0o100)!==0;
 
 // The launcher is plain POSIX sh. It never adds --no-sandbox: if Chromium's sandbox cannot start,
@@ -29,6 +30,14 @@ if [ -n "$page" ] && [ "$page" != 4096 ]; then
   echo "INFO this kernel uses $((page / 1024)) KB memory pages. If the window stays blank or the app closes by itself, see Troubleshooting in $here/${README}." >&2
 fi
 exec "$here/electron" "$@"
+`;
+// The worker program runs on the Electron in this folder as plain Node: no window, no display needed,
+// so a headless Raspberry Pi can be a worker. It runs model calls only (see docs/WORKERS.md).
+const WORKER_LAUNCHER=`#!/bin/sh
+# LIMINAL worker: runs model calls for a LIMINAL colony. liminal-worker --help lists the commands.
+self=$(readlink -f "$0" 2>/dev/null) || self=$0
+here=$(CDPATH= cd -- "$(dirname -- "\${self:-$0}")" && pwd -P) || exit 1
+ELECTRON_RUN_AS_NODE=1 exec "$here/electron" "$here/resources/app/src/harness/worker-cli.js" "$@"
 `;
 
 function checkELF(file,arch){
@@ -97,6 +106,8 @@ function assemblePortable({projectRoot,electronDist,output,arch}){
     },null,2)+'\n');
     write(staged,LAUNCH,LAUNCHER);
     fs.chmodSync(join(staged,LAUNCH),0o755);
+    write(staged,WORKER,WORKER_LAUNCHER);
+    fs.chmodSync(join(staged,WORKER),0o755);
     if(fs.existsSync(path.join(root,'scripts','mcp-receipts.js')))copy(path.join(root,'scripts','mcp-receipts.js'),staged,'resources/app/scripts/mcp-receipts.js');
     copy(path.join(root,'docs','RASPBERRY-PI.md'),staged,README);
     if(fs.existsSync(path.join(root,'LICENSE')))copy(path.join(root,'LICENSE'),staged,'resources/app/LICENSE');
@@ -129,4 +140,4 @@ if(require.main===module){
   try{console.log(JSON.stringify(cli(process.argv.slice(2)),null,2));}
   catch(error){console.error(error.message);process.exitCode=1;}
 }
-module.exports={assemblePortable,verifyPortable,checkELF,LAUNCHER};
+module.exports={assemblePortable,verifyPortable,checkELF,LAUNCHER,WORKER_LAUNCHER};

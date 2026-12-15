@@ -13,7 +13,12 @@ const KINDS = Object.freeze({
   'openai-compatible': 'OpenAI-compatible (llama.cpp, LM Studio, OpenRouter, OpenAI)',
   'claude-code': 'Claude Code (your own sign-in)',
   scripted: 'Scripted (not AI)',
+  worker: 'On a worker machine (Relay Tower)',
 });
+// What a worker machine may run for the colony: models on that machine only. An OpenAI-compatible
+// endpoint is not offered, so a worker never fetches a URL the coordinator chose.
+const ON_WORKER = Object.freeze(['ollama', 'claude-code', 'scripted']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
 const KEY_ENV = /^[A-Z][A-Z0-9_]{1,63}$/;
@@ -37,9 +42,18 @@ function endpointUrl(raw, { remote = false } = {}) {
 function validate(config) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) throw Error('Choose a provider.');
   const allowed = { ollama: ['kind', 'model', 'endpoint'], 'openai-compatible': ['kind', 'model', 'endpoint', 'keyEnv', 'remote'],
-    'claude-code': ['kind', 'model'], scripted: ['kind', 'script'] }[config.kind];
+    'claude-code': ['kind', 'model'], scripted: ['kind', 'script'], worker: ['kind', 'worker', 'provider'] }[config.kind];
   if (!allowed) throw Error('Choose a provider: ' + Object.keys(KINDS).join(', ') + '.');
   for (const k of Object.keys(config)) if (!allowed.includes(k)) throw Error(`A ${config.kind} provider takes no "${k}" setting.`);
+  if (config.kind === 'worker') {
+    const worker = config.worker == null || config.worker === '' ? null : String(config.worker);
+    if (worker !== null && !UUID.test(worker)) throw Error('Choose an enrolled worker, or any worker.');
+    const inner = config.provider;
+    if (!inner || typeof inner !== 'object' || Array.isArray(inner) || !ON_WORKER.includes(inner.kind)) throw Error('A worker runs Ollama, Claude Code or the scripted demo on its own machine.');
+    // A worker always uses its own Ollama at 127.0.0.1:11434, so no endpoint is kept.
+    const provider = inner.kind === 'ollama' ? validate({ kind: 'ollama', model: inner.model }) : validate(inner);
+    return { kind: 'worker', worker, provider };
+  }
   if (config.kind === 'ollama') {
     let model = String(config.model || '').trim();
     if (model && !model.includes(':')) model += ':latest';
@@ -77,7 +91,11 @@ function validate(config) {
   };
 }
 
-const label = (c) => c.kind === 'scripted' ? 'scripted (not AI)' : c.kind === 'claude-code' ? 'Claude Code ' + (c.model || 'default') : `${c.kind} ${c.model}`;
+const label = (c) => c.kind === 'worker' ? `${label(c.provider)} on ${c.worker ? 'worker ' + c.worker.slice(0, 8) : 'any worker'}`
+  : c.kind === 'scripted' ? 'scripted (not AI)' : c.kind === 'claude-code' ? 'Claude Code ' + (c.model || 'default') : `${c.kind} ${c.model}`;
+// The provider that actually answers: for a worker, the one it runs.
+const base = (c) => c.kind === 'worker' ? c.provider : c;
+const isScripted = (c) => base(c).kind === 'scripted';
 const estimate = (s) => Math.ceil(Buffer.byteLength(typeof s === 'string' ? s : JSON.stringify(s)) / 4);
 
 async function postJSON(url, body, { headers = {}, signal, timeoutMs, name }) {
@@ -213,6 +231,9 @@ async function scriptedChat(c, { messages, signal }) {
 }
 
 const ADAPTERS = { ollama: ollamaChat, 'openai-compatible': openaiChat, 'claude-code': claudeChat, scripted: scriptedChat };
-function chat(config, request) { return ADAPTERS[config.kind](config, { env: process.env, ...request }); }
+function chat(config, request) {
+  if (!Object.hasOwn(ADAPTERS, config.kind)) return Promise.reject(Error('A worker provider is run through the Relay Tower, not on this computer.'));
+  return ADAPTERS[config.kind](config, { env: process.env, ...request });
+}
 
-module.exports = { KINDS, validate, chat, label, endpointUrl, parseClaude, claudeTranscript, estimate };
+module.exports = { KINDS, ON_WORKER, validate, chat, label, base, isScripted, endpointUrl, parseClaude, claudeTranscript, estimate };

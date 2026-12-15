@@ -1,5 +1,16 @@
 # Build status
 
+## v0.39.0 · Dream Colony: the Relay Tower
+
+The Dream Colony's distributed workers (milestone M10 in [DREAM_COLONY.md](DREAM_COLONY.md)); how to set one up is in [WORKERS.md](WORKERS.md).
+
+- **Run your agents' model calls on another machine you own**, such as a Raspberry Pi 5 or a second PC: Ollama on that machine, its own Claude Code, or the scripted demo. Tasks, tools, files, approvals and budgets stay in the colony.
+- **An encrypted link you open yourself**: TLS with a key per worker, off by default, one address only, and a system confirmation before it listens on the network. A worker joins with a one-time code that lasts 10 minutes. Revoke a worker at any time.
+- **Workers recover**: heartbeats every 5 seconds, a dropped job is sent again up to 3 tries, and a worker reconnects on its own after the colony restarts.
+- **The worker program ships in every portable package** (`liminal-worker` on Linux and the Pi, `liminal-worker.cmd` on Windows) and runs without a desktop session; from source it is `npm run worker`.
+- From the window (the Relay Tower: Command Mode, station tools or a new building, plus a "runs on" choice per agent), the harness command line (`workers …`, `--on-worker`) or the local API (list, make a code, revoke). Worlds made by v0.38 upgrade in place.
+- Verified on Linux x64 here: `npm test` (269 tests, 268 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 41 of 41 under xvfb, including a real worker process that joins, runs an agent's model calls and reconnects after a relaunch, and 42 of 42 against the packaged app, using the packaged `liminal-worker`. Not yet run on a real Raspberry Pi.
+
 ## v0.38.0 · Dream Colony: the Plugin Store
 
 The Dream Colony's plugin ecosystem (milestone M9 in [DREAM_COLONY.md](DREAM_COLONY.md)); how to write one is in [PLUGIN_SDK.md](PLUGIN_SDK.md).

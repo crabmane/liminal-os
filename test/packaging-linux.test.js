@@ -7,7 +7,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
 const {execFileSync}=require('node:child_process');
-const {assemblePortable,verifyPortable,LAUNCHER}=require('../scripts/package-linux');
+const {assemblePortable,verifyPortable,LAUNCHER,WORKER_LAUNCHER}=require('../scripts/package-linux');
 
 const posix=process.platform!=='win32';
 const ROOT=path.join(__dirname,'..');
@@ -27,7 +27,7 @@ function fixture(t,{machine=0xb7}={}){
   save('project/package.json',JSON.stringify({name:'liminal-test',version:'0.2.0',main:'src/desktop/main.js',devDependencies:{electron:'45.6.1'}}));
   save('project/package-lock.json',JSON.stringify({packages:{'node_modules/electron':{version:'45.6.1'}}}));
   save('project/docs/RASPBERRY-PI.md','# Pi');
-  for(const file of ['src/core/shift.js','src/harness/index.js','src/plugins/demo/liminal-plugin.json','src/plugins/demo/tool.wasm','src/core/rehearse.js','src/desktop/main.js','src/desktop/preload.js','src/ui/index.html','secret.txt'])
+  for(const file of ['src/core/shift.js','src/harness/index.js','src/harness/worker-cli.js','src/plugins/demo/liminal-plugin.json','src/plugins/demo/tool.wasm','src/core/rehearse.js','src/desktop/main.js','src/desktop/preload.js','src/ui/index.html','secret.txt'])
     save('project/'+file);
   return {base,projectRoot,electronDist,output,save,arch:'arm64'};
 }
@@ -36,10 +36,11 @@ test('builds an arm64 folder with the launcher, the read-me and the run permissi
   const f=fixture(t);
   const built=assemblePortable(f);
   assert.equal(built.output,f.output);
-  assert.deepEqual(verifyPortable(f.output),{platform:'linux',arch:'arm64',files:16,electronVersion:'45.6.1',appVersion:'0.2.0'});
+  assert.deepEqual(verifyPortable(f.output),{platform:'linux',arch:'arm64',files:18,electronVersion:'45.6.1',appVersion:'0.2.0'});
   const manifest=JSON.parse(fs.readFileSync(path.join(f.output,'SHA256SUMS.json'),'utf8'));
   const executable=manifest.files.filter(row=>row.executable).map(row=>row.file).sort();
-  assert.deepEqual(executable,['chrome-sandbox','chrome_crashpad_handler','electron','liminal-os']);
+  assert.deepEqual(executable,['chrome-sandbox','chrome_crashpad_handler','electron','liminal-os','liminal-worker']);
+  assert.equal(fs.readFileSync(path.join(f.output,'liminal-worker'),'utf8'),WORKER_LAUNCHER);
   assert.equal(fs.readFileSync(path.join(f.output,'PORTABLE-READ-ME.md'),'utf8'),'# Pi');
   assert.equal(fs.readFileSync(path.join(f.output,'liminal-os'),'utf8'),LAUNCHER);
   assert.ok(fs.existsSync(path.join(f.output,'resources','app','src','harness','index.js')),'the harness the main process loads is packaged');
@@ -77,6 +78,7 @@ test('the launcher only ever starts the bundled Electron, never with the sandbox
   assert.match(LAUNCHER,/\nexec "\$here\/electron" "\$@"\n$/);
   assert.doesNotMatch(LAUNCHER,/no-sandbox/);
   assert.match(LAUNCHER,/getconf PAGESIZE/);
+  assert.match(WORKER_LAUNCHER,/\nELECTRON_RUN_AS_NODE=1 exec "\$here\/electron" "\$here\/resources\/app\/src\/harness\/worker-cli\.js" "\$@"\n$/);
 });
 
 test('the shell scripts are executable and parse',{skip:!posix},()=>{
@@ -87,7 +89,7 @@ test('the shell scripts are executable and parse',{skip:!posix},()=>{
     execFileSync('sh',['-n',file]);
   }
   const launcher=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'liminal-launcher-')),'liminal-os');
-  try{fs.writeFileSync(launcher,LAUNCHER);execFileSync('sh',['-n',launcher]);}
+  try{fs.writeFileSync(launcher,LAUNCHER);execFileSync('sh',['-n',launcher]);fs.writeFileSync(launcher,WORKER_LAUNCHER);execFileSync('sh',['-n',launcher]);}
   finally{fs.rmSync(path.dirname(launcher),{recursive:true,force:true});}
   // The development launcher never turns the sandbox off either.
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT,'start-liminal.sh'),'utf8'),/no-sandbox/);
@@ -100,14 +102,17 @@ test('both launchers find Electron through a symlink to them',{skip:!posix},()=>
   try{
     const pkg=path.join(tmp,'pkg'),dev=path.join(tmp,'dev'),bin=path.join(tmp,'bin');
     put(path.join(pkg,'liminal-os'),LAUNCHER);
-    put(path.join(pkg,'electron'),fake);
+    put(path.join(pkg,'liminal-worker'),WORKER_LAUNCHER);
+    put(path.join(pkg,'electron'),'#!/bin/sh\necho "ran $(pwd -P) $ELECTRON_RUN_AS_NODE $*"\n');
     put(path.join(dev,'start-liminal.sh'),fs.readFileSync(path.join(ROOT,'start-liminal.sh'),'utf8'));
     put(path.join(dev,'node_modules','electron','dist','electron'),fake);
     fs.mkdirSync(bin);
     fs.symlinkSync(path.join(pkg,'liminal-os'),path.join(bin,'liminal-os'));
+    fs.symlinkSync(path.join(pkg,'liminal-worker'),path.join(bin,'liminal-worker'));
     fs.symlinkSync(path.join(dev,'start-liminal.sh'),path.join(bin,'start-liminal'));
     const run=(name)=>execFileSync(path.join(bin,name),['x'],{cwd:tmp,encoding:'utf8',stdio:['ignore','pipe','ignore']});
-    assert.equal(run('liminal-os'),`ran ${fs.realpathSync(tmp)} x\n`);
+    assert.equal(run('liminal-os'),`ran ${fs.realpathSync(tmp)}  x\n`);
+    assert.equal(run('liminal-worker'),`ran ${fs.realpathSync(tmp)} 1 ${fs.realpathSync(pkg)}/resources/app/src/harness/worker-cli.js x\n`);
     assert.equal(run('start-liminal'),`ran ${fs.realpathSync(dev)} . x\n`);
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });

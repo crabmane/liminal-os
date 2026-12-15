@@ -248,6 +248,10 @@ main.station>.collapsed{display:none}
 
 /* Plugin Store and plugin colour themes (custom properties set by market-panel.mjs). */
 .plugin-card{border:1px solid var(--edge);border-radius:3px;padding:8px 12px;margin:.6rem 0}.plugin-card h4{margin:.2rem 0}.plugin-card[data-enabled="no"]{opacity:.8}
+.relay-card{border:1px solid var(--edge);border-left:4px solid var(--muted);border-radius:3px;padding:8px 12px;margin:.6rem 0}.relay-card h4{margin:.2rem 0}.relay-card[data-online="yes"]{border-left-color:var(--green)}.relay-card[data-status="revoked"]{opacity:.7}
+.relay-code{white-space:pre-wrap;word-break:break-all;user-select:all;background:var(--panel2);border:1px dashed var(--cyan);padding:8px;font-size:12px}
+.relay-link[data-listening="yes"] h3::after{content:" · open";color:var(--green)}
+.relay-jobs li[data-job="failed"],.relay-jobs li[data-job="abandoned"]{color:var(--accent)}
 .plugin-perms{margin:.2rem 0}.plugin-try textarea{width:100%;font:12px/1.4 ui-monospace,monospace;color:inherit;background:#211c39;border:1px solid var(--edge);border-radius:3px;padding:6px}
 .plugin-result[data-ok="no"]{border-color:#a77269}
 html.plugin-theme .desk,html.plugin-theme .mast{background:var(--panel)}html.plugin-theme button,html.plugin-theme select{background:var(--panel2);border-color:var(--edge)}

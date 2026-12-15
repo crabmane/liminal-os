@@ -11,6 +11,7 @@ const avatars = require('./avatar');
 const tools = require('./tools');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
+const workerLink = require('./workers');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -18,6 +19,11 @@ const plugins = require('./plugins');
 function desktopProvider(input) {
   if (!input || typeof input !== 'object') throw Error('Choose a provider.');
   if (input.kind === 'scripted') return providers.validate({ kind: 'scripted', script: DEMO_SCRIPT });
+  if (input.kind === 'worker') {
+    const inner = input.provider;
+    if (!inner || typeof inner !== 'object' || !providers.ON_WORKER.includes(inner.kind)) throw Error('A worker runs Ollama, Claude Code or the scripted demo.');
+    return providers.validate({ kind: 'worker', worker: input.worker ?? null, provider: inner.kind === 'scripted' ? { kind: 'scripted', script: DEMO_SCRIPT } : inner });
+  }
   if (input.kind === 'openai-compatible' && (input.remote || input.keyEnv)) throw Error('Remote endpoints and key variables are set up with the harness command line, not from the window.');
   const p = providers.validate(input);
   if (p.kind === 'openai-compatible' && p.remote) throw Error('Only an endpoint on this computer can be used from the window.');
@@ -59,10 +65,25 @@ class HarnessHub {
     const runner = new Runner(harness, opts);
     if (paused) runner.paused = true;
     const off = harness.events.on(event => this.send(worldId, event));
-    runner.start();
-    w = { harness, runner, off };
+    w = { harness, runner, off, linkError: null };
     this.worlds.set(worldId, w);
+    // The worker link lives with the runner: only the process that runs this world opens it.
+    if (runner.start()) harness.workers.resume().then((error) => { w.linkError = error; }, () => {});
     return w;
+  }
+  // Opens the worker link. A network address (not this computer only) is confirmed by the main
+  // process first; the window's own action accepts only 127.0.0.1.
+  async listenWorkers(worldId, root, opts, { host = '127.0.0.1', port = workerLink.DEFAULT_PORT } = {}) {
+    const w = this.open(worldId, root, opts);
+    if (!w.runner.active) throw Error(`This world is running in another process (pid ${w.runner.owner}). Open the worker link there.`);
+    const s = await w.harness.workers.listen({ host: String(host), port: Number(port) });
+    w.linkError = null;
+    return s;
+  }
+  workersView(worldId, root, opts) {
+    const { harness, linkError } = this.open(worldId, root, opts);
+    const W = harness.workers;
+    return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
   close(worldId) {
     const w = this.worlds.get(worldId);
@@ -91,7 +112,9 @@ class HarnessHub {
         const { harness, runner } = use();
         return { ...harness.state(), runner: runner.status(), parts: avatars.PARTS,
           professions: Object.fromEntries(harness.plugins.professions().map(p => [p.name, p.focus])),
-          providers: ['ollama', 'openai-compatible', 'claude-code', 'scripted'].map(kind => ({ kind, label: providers.KINDS[kind] })) };
+          providers: ['ollama', 'openai-compatible', 'claude-code', 'scripted'].map(kind => ({ kind, label: providers.KINDS[kind] })),
+          workers: harness.workers.list().filter(x => x.status === 'active').map(x => ({ id: x.id, name: x.name, online: x.online, needs: x.needs, models: x.models })),
+          relay: (({ listening, online, enrolled }) => ({ listening, online, enrolled }))(harness.workers.status()) };
       },
       harnessAgentCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid agent.');
@@ -224,6 +247,18 @@ class HarnessHub {
       harnessPluginRollback: (id, version) => use().harness.plugins.rollback(id, version),
       harnessPluginRemove: (id) => use().harness.plugins.remove(id),
       harnessPluginTheme: (key) => use().harness.plugins.setTheme(key == null ? null : key),
+      // Relay Tower (distributed workers).
+      harnessWorkers: () => { const a = world(); return this.workersView(a.id, a.root, { paused: a.paused }); },
+      harnessWorkersListen: async (input) => {
+        const a = world(), host = String(input?.host ?? '127.0.0.1');
+        if (host !== '127.0.0.1') throw Error('A network address is chosen with the confirmation from the main window.');
+        await this.listenWorkers(a.id, a.root, { paused: a.paused }, { host, port: input?.port ?? workerLink.DEFAULT_PORT });
+        return this.workersView(a.id, a.root, { paused: a.paused });
+      },
+      harnessWorkersOff: async () => { const a = world(); await use().harness.workers.unlisten(); return this.workersView(a.id, a.root, { paused: a.paused }); },
+      harnessWorkerEnroll: () => use().harness.workers.enroll(),
+      harnessWorkerRevoke: (id) => use().harness.workers.revoke(id),
+      harnessWorkerForget: (id) => use().harness.workers.forget(id),
       harnessPluginTry: (id, tool, input) => {
         const { harness, runner } = use();
         if (runner.paused) throw Error('Stop All is on. Resume dispatch first.');

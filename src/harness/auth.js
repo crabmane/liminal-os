@@ -19,9 +19,10 @@ function readToken(file) {
   return token;
 }
 
-// Returns the folder's token, making one the first time.
-function ensureToken(folder) {
-  const file = path.join(folder, TOKEN_FILE);
+// Returns the folder's token, making one the first time. The same holds for the worker
+// secret (worker-secret), from which each enrolled worker's link key is derived.
+function ensureToken(folder, name = TOKEN_FILE) {
+  const file = path.join(folder, name);
   try {
     fs.writeFileSync(file, randomBytes(32).toString('hex') + '\n', { mode: 0o600, flag: 'wx' });
   } catch (e) { if (e.code !== 'EEXIST') throw e; }

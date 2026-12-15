@@ -15,6 +15,7 @@ const { serve } = require('./server');
 const { routes } = require('./api');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
+const workers = require('./workers');
 
 const HELP = `LIMINAL OS harness (headless)
 
@@ -25,7 +26,8 @@ Commands
   status                          agents, projects, recent tasks, pending approvals
   agent add --name N [--profession P] --provider K [--model M] [--endpoint URL]
             [--key-env VAR] [--remote] [--script file.json]
-                                  K is ollama, openai-compatible, claude-code or scripted
+            [--on-worker any|NAME]   K is ollama, openai-compatible, claude-code or scripted;
+                                  --on-worker runs ollama, claude-code or scripted on a worker machine
   project add --name N
   task add --project N --agent N --title T --goal G [--max-steps n] [--max-tokens n]
             [--priority low|normal|high]
@@ -64,6 +66,12 @@ Commands
   plugin on|off <id> | remove <id> | rollback <id> <version>
   plugin run <id> <tool> --input T | --file F   runs in the WebAssembly sandbox
   plugin theme <plugin/theme> | plugin theme --none
+  workers [list] | workers jobs    machines that run model calls for this world (Relay Tower)
+  workers listen [--host ADDR] [--port n] | workers off
+                                  where 'run --watch' and 'serve' open the encrypted worker link
+                                  (default 127.0.0.1:47820; give a network address for other machines)
+  workers enroll                  print a one-time join code and wait for a worker to use it
+  workers revoke <name> | workers remove <name>
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
   cancel <task id>
@@ -85,7 +93,7 @@ const OPTIONS = {
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
-  timeout: { type: 'string' }, 'no-ask': { type: 'boolean' },
+  timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
 };
 
 function whole(raw, label) {
@@ -93,7 +101,15 @@ function whole(raw, label) {
   if (!/^\d{1,9}$/.test(raw)) throw Error(`--${label} takes a whole number.`);
   return Number(raw);
 }
-function providerFrom(o) {
+// --on-worker any|<name> runs the model on a worker machine (Relay Tower) instead of here.
+function providerFrom(o, h = null) {
+  const local = localProvider(o);
+  const on = o['on-worker'];
+  if (on === undefined) return local;
+  const worker = on === 'any' ? null : byName(h ? h.workers.list().filter(w => w.status === 'active') : [], on, 'enrolled worker').id;
+  return providers.validate({ kind: 'worker', worker, provider: local });
+}
+function localProvider(o) {
   const kind = o.provider;
   if (!kind) throw Error('Give --provider (ollama, openai-compatible, claude-code or scripted).');
   if (kind === 'scripted') {
@@ -456,12 +472,77 @@ async function pluginCommand(h, sub, rest, o, out) {
   }
 }
 
+function linkUp(h, out, error) {
+  const s = h.workers.status();
+  if (error) out(`Worker link not opened: ${error}`);
+  else if (s.listening) out(`Worker link open on ${s.host}:${s.port} (encrypted). Make join codes with: workers enroll, or POST /v1/workers/enroll`);
+}
+function workerLine(w) {
+  const where = w.online ? `online, ${w.running} running, load ${w.load}` : w.status === 'revoked' ? 'revoked' : `offline${w.lastSeenAt ? ', last seen ' + new Date(w.lastSeenAt).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : ''}`;
+  return `${w.name.padEnd(16)} ${(w.platform.os + '/' + w.platform.arch).padEnd(14)} ${where}. Offers: ${w.offers.join(', ') || 'nothing yet'}${w.models.length ? ` (${w.models.join(', ')})` : ''}`;
+}
+async function workersCommand(h, sub = 'list', rest, o, out) {
+  const W = h.workers;
+  const named = (name) => byName(W.list(), name, 'worker');
+  switch (sub) {
+    case 'list': {
+      const s = W.status(), saved = s.saved;
+      out(saved ? `Worker link: ${saved.host}:${saved.port}, opened by 'run --watch' and 'serve'.` : 'Worker link: off. Turn it on with: workers listen');
+      const list = W.list();
+      if (!list.length) out('No workers enrolled.');
+      for (const w of list) out(workerLine(w));
+      return 0;
+    }
+    case 'jobs': {
+      const list = W.recent({ limit: 30 });
+      if (!list.length) out('No worker jobs yet.');
+      for (const j of list) out(`${new Date(j.createdAt).toISOString().slice(11, 19)} ${j.status.padEnd(9)} ${j.offers.padEnd(18)} ${j.worker || '-'}${j.attempts > 1 ? ` (${j.attempts} tries)` : ''}${j.ms != null ? ` ${j.ms} ms` : ''}${j.error ? '  — ' + j.error : ''}`);
+      return 0;
+    }
+    case 'listen': {
+      const host = o.host || '127.0.0.1', port = whole(o.port, 'port') ?? workers.DEFAULT_PORT;
+      const known = workers.addresses();
+      const hit = known.find(a => a.address === host);
+      if (!hit) throw Error(`${host} is not an address of this computer. Choose one of: ${known.map(a => a.address).join(', ')}`);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('--port is 1 to 65535.');
+      h.run("INSERT INTO settings VALUES('workers.listen',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", JSON.stringify({ host, port }));
+      out(`The worker link will open on ${host}:${port} when this world runs ('run --watch' or 'serve').`);
+      if (hit.lan) out('That address is on your network: other machines there can reach the link. Only machines with a join code or a worker key get past its encryption.');
+      return 0;
+    }
+    case 'off': { h.run("DELETE FROM settings WHERE key='workers.listen'"); out('The worker link stays off. A world already running keeps its link until it stops.'); return 0; }
+    case 'enroll': {
+      const runner = new Runner(h);
+      if (!runner.start()) throw Error(`This world is running in process ${runner.owner}. Make the join code there: in the Relay Tower, or POST /v1/workers/enroll to its API.`);
+      try {
+        const saved = W.saved() || { host: '127.0.0.1', port: workers.DEFAULT_PORT };
+        await W.listen({ ...saved, remember: false });
+        const { code, expiresAt } = W.enroll();
+        out(`On the worker machine run:\n\n  liminal-worker join ${code}\n\nThe code works once, until ${new Date(expiresAt).toISOString().slice(11, 19)} UTC. Waiting… (Ctrl+C stops)`);
+        const before = new Set(W.list().map(w => w.id));
+        const got = await new Promise((resolve) => {
+          const off = h.events.on((e) => { if (e.type === 'worker.enrolled' && !before.has(e.data.worker)) { off(); clearTimeout(t); resolve(e.data.name); } });
+          const t = setTimeout(() => { off(); resolve(null); }, expiresAt - Date.now() + 1000);
+          process.once('SIGINT', () => { off(); clearTimeout(t); resolve(null); });
+        });
+        if (!got) { out('No worker used the code.'); return 1; }
+        out(`Enrolled "${got}". It connects when this world runs ('run --watch' or 'serve').`);
+        return 0;
+      } finally { await W.unlisten({ forget: false }); runner.close(); }
+    }
+    case 'revoke': { if (!rest[0]) throw Error('Use: workers revoke <name>'); const w = W.revoke(named(rest[0]).id); out(`Revoked ${w.name}. Its key no longer opens the link.`); return 0; }
+    case 'remove': { if (!rest[0]) throw Error('Use: workers remove <name>'); const w = named(rest[0]); W.forget(w.id); out(`Removed ${w.name} from the list.`); return 0; }
+    default: throw Error('Use: workers list | jobs | listen | off | enroll | revoke <name> | remove <name>');
+  }
+}
+
 async function runQueued(h, { watch = false, out = console.log } = {}) {
   const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
   if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world. Use that one, or stop it first.`);
   const off = h.events.on(e => out(line(h, e)));
   try {
     if (watch) {
+      linkUp(h, out, await h.workers.resume());
       out('Watching. Ctrl+C stops (open tasks go back to the queue).');
       await new Promise(resolve => process.once('SIGINT', resolve));
       return 0;
@@ -539,7 +620,7 @@ async function main(argv, out = console.log) {
       case 'agent': {
         if (sub === 'list') { for (const a of h.agents()) out(`${a.id}  ${a.name} (${a.profession}) ${a.providerLabel}`); return 0; }
         if (sub !== 'add') throw Error('Use: agent add … or agent list');
-        const a = h.createAgent({ name: o.name, profession: o.profession, provider: providerFrom(o) });
+        const a = h.createAgent({ name: o.name, profession: o.profession, provider: providerFrom(o, h) });
         out(`Added ${a.name}, ${a.profession}, using ${a.providerLabel}.`);
         return 0;
       }
@@ -602,6 +683,7 @@ async function main(argv, out = console.log) {
       case 'repo': return await repoCommand(h, sub, rest, o, out);
       case 'check': return await checkCommand(h, sub, rest, o, out);
       case 'plugin': return await pluginCommand(h, sub, rest, o, out);
+      case 'workers': return await workersCommand(h, sub, rest, o, out);
       case 'run': return await runQueued(h, { watch: o.watch, out });
       case 'approve': case 'deny': {
         if (!sub) throw Error(`Use: ${cmd} <approval id>`);
@@ -629,6 +711,7 @@ async function main(argv, out = console.log) {
         const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
         const { file, token } = ensureToken(h.folder);
+        linkUp(h, out, await h.workers.resume());
         const api = await serve({ token, routes: routes(h, runner), port: whole(o.port, 'port') ?? 0 });
         out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
         const off = h.events.on(e => out(line(h, e)));

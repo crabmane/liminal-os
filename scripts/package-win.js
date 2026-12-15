@@ -9,10 +9,13 @@ const APP_DIRS=['core','desktop','harness','plugins','ui'];
 const MACHINE={x64:0x8664,arm64:0xaa64,ia32:0x014c};
 const EXT=new Set(['.js','.mjs','.cjs','.html','.css','.json','.svg','.png','.jpg','.jpeg','.webp','.ico','.woff2','.ttf','.ogg','.wav','.wasm','.wat']);
 const LAUNCH='Launch LIMINAL OS.cmd';
+const WORKER='liminal-worker.cmd';
+// The worker program runs on this folder's Electron as plain Node (no window). Model calls only.
+const WORKER_CMD='@echo off\r\nsetlocal\r\nset ELECTRON_RUN_AS_NODE=1\r\n"%~dp0electron.exe" "%~dp0resources\\app\\src\\harness\\worker-cli.js" %*\r\n';
 const SKIP_RUNTIME=new Set(['src/core/rehearse.js']);
 const SKIP_DIST=new Set(['resources/default_app.asar','resources/app','resources/app.asar']);
 const REQUIRED=['electron.exe', 'icudtl.dat', 'resources/app/package.json','resources/app/src/desktop/main.js',
-  'resources/app/src/desktop/preload.js','resources/app/src/ui/index.html',LAUNCH,'smoke-windows.ps1'];
+  'resources/app/src/desktop/preload.js','resources/app/src/ui/index.html','resources/app/src/harness/worker-cli.js',LAUNCH,WORKER,'smoke-windows.ps1'];
 const validName=(x)=>/^[A-Za-z0-9._ -]+$/.test(x)&&!/[. ]$/.test(x)&&!/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(x);
 const cleanPath=(x)=>typeof x==='string'&&x.length<250&&x.split('/').every(validName);
 const join=(base,rel)=>path.join(base,...rel.split('/'));
@@ -128,6 +131,7 @@ function assemblePortable({projectRoot,electronDist,output,arch}){
       name:pkg.name,version:pkg.version,private:true,description:pkg.description,main:pkg.main
     },null,2)+'\n');
     write(staged,LAUNCH,'@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\nstart "" "%~dp0electron.exe"\r\n');
+    write(staged,WORKER,WORKER_CMD);
     copy(path.join(root,'scripts','smoke-windows.ps1'),staged,'smoke-windows.ps1');
     if(fs.existsSync(path.join(root,'scripts','mcp-receipts.js')))copy(path.join(root,'scripts','mcp-receipts.js'),staged,'resources/app/scripts/mcp-receipts.js');
     copy(path.join(root,'docs','M6-packaging.md'),staged,'PORTABLE-READ-ME.md');

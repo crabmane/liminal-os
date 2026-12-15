@@ -14,6 +14,8 @@
 const { _electron } = require('playwright-core');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
+const { execFile, spawn } = require('child_process');
+const net = require('net');
 
 // With --package <folder> the run starts a packaged build's own Electron from that folder, which loads
 // the copy of the sources under resources/app, and first checks that this copy is what it drives.
@@ -38,7 +40,16 @@ const SHOTS = process.env.ACCEPT_SHOTS || '';
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-'));
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-out-'));
 const chromium = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-chromium-'));
-const scratch = { profile: prof, export: out, 'Electron data': chromium };
+const workerDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-worker-'));
+const scratch = { profile: prof, export: out, 'Electron data': chromium, 'worker key': workerDir };
+// M10: a real worker process on the same Electron the app runs on, as plain Node. A Linux package is
+// driven through its own liminal-worker launcher; elsewhere Electron is started the way the launchers do.
+const WORKER_CLI = path.join(TARGET.app, 'src', 'harness', 'worker-cli.js');
+const workerCommand = (args) => (PACKAGE && process.platform !== 'win32' ? [path.join(PACKAGE, 'liminal-worker'), args] : [TARGET.exe, [WORKER_CLI, ...args]]);
+const workerEnv = () => { const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' }; delete env.ELECTRON_ENABLE_LOGGING; return env; };
+let worker = null, workerLog = '';
+const stopWorker = () => { if (worker && worker.exitCode === null && worker.signalCode === null) worker.kill('SIGTERM'); };
+const freePort = () => new Promise((ok, no) => { const s = net.createServer().on('error', no).listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 const failures = [];
 const check = (name, ok, detail) => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail === undefined ? '' : ' ' + JSON.stringify(detail)}`);
@@ -595,7 +606,71 @@ let app;
     reviewed.join() === 'compute,workspace:read' && tally.ok === 'yes' && /^lines 2, words 4, bytes 24\n\(\d+ ms, sandboxed\)$/.test(tally.text) &&
     themed.on && themed.bg === '#071a1c', { reviewed, tally, themed });
   await shot(p, 'accept-2e-plugin-store');
-  const memoriesBefore = ran.memories;
+
+  // M10 Relay Tower: open the worker link on this computer, make a one-time join code, enroll a real
+  // worker process with it, run an agent's model calls on that worker (the scripted demo, labelled)
+  // while its write still waits for approval here, and see the job recorded as done on the worker.
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Relay Tower/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.relay-link', { timeout: 10000 }).catch(() => {});
+  const relayPort = await freePort();
+  await p.fill('[aria-label="Worker link port"]', String(relayPort), { timeout: 5000 }).catch(() => {});
+  await click(p, 'Open the link').catch(() => {});
+  await p.waitForSelector('.relay-link[data-listening="yes"]', { timeout: 10000 }).catch(() => {});
+  await click(p, 'Make a join code').catch(() => {});
+  const joinLine = await p.locator('.relay-code').textContent({ timeout: 10000 }).catch(() => '');
+  const [joinExe, joinArgs] = workerCommand(['join', joinLine.split(' ').pop(), '--name', 'accept-worker', '--state', workerDir]);
+  const joined = await new Promise((done) => execFile(joinExe, joinArgs, { env: workerEnv(), timeout: 30000 }, (e, so, se) => done({ ok: !e, out: String(so) + String(se) })));
+  const [runExe, runArgs] = workerCommand(['run', '--state', workerDir]);
+  worker = spawn(runExe, runArgs, { env: workerEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+  worker.stdout.on('data', (d) => { workerLog += d; }); worker.stderr.on('data', (d) => { workerLog += d; });
+  await click(p, 'Hide the code').catch(() => {});
+  const onlineAt = Date.now();
+  let online = false;
+  while (!online && Date.now() - onlineAt < 30000) {
+    online = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkers')).online === 1).catch(() => false);
+    if (!online) await p.waitForTimeout(250);
+  }
+  await click(p, 'Back to Atrium').catch(() => {});
+  await p.locator('#command-open').click({ timeout: 5000 }).catch(() => {});
+  await p.locator('details.add-agent > summary').click({ timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="New agent name"]', 'Relay', { timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="New agent provider"]', 'scripted', { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(400);
+  const runsOn = await p.evaluate(() => [...document.querySelectorAll('[aria-label="New agent runs on"] option')].map((o) => o.textContent));
+  await p.selectOption('[aria-label="New agent runs on"]', 'any', { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(400);
+  await click(p, 'Add agent').catch(() => {});
+  await p.waitForSelector('[aria-label="Open Command Mode for Relay"]', { timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="New project name"]', 'Relay yard', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Create project').catch(() => {});
+  await p.waitForTimeout(400);
+  await p.selectOption('[aria-label="Task agent"]', { label: 'Relay · Engineer' }, { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Task title"]', 'Relay log', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Task goal"]', 'Write the colony log from the worker.', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Queue task').catch(() => {});
+  const relayAsked = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 20000 }).then(() => true, () => false);
+  const relayFile = path.join(prof, 'harness', 'workspaces', 'relay-yard', 'colony-log.md');
+  const relayEarly = fs.existsSync(relayFile);
+  await click(p, 'Approve this write').catch(() => {});
+  await p.waitForFunction(() => /Relay log · Relay · done/.test(document.getElementById('panel').innerText), null, { timeout: 20000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Relay Tower/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.relay-jobs li[data-job="done"]', { timeout: 10000 }).catch(() => {});
+  const relay = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId, s = await window.mall.scopedCall(w, 'harnessState');
+    return { card: document.querySelector('.relay-card')?.innerText ?? '', online: document.querySelector('.relay-card')?.dataset.online ?? null,
+      jobs: [...document.querySelectorAll('.relay-jobs li')].map((li) => li.dataset.job + ' ' + li.innerText),
+      label: s.agents.find((a) => a.name === 'Relay')?.providerLabel ?? null,
+      task: s.tasks.find((t) => t.title === 'Relay log')?.status ?? null };
+  });
+  check('The Relay Tower enrolls a real worker process and an agent’s model calls run on it, with the write still approved here',
+    joined.ok && /Enrolled as "accept-worker"/.test(joined.out) && online && relay.online === 'yes' && /accept-worker · online/.test(relay.card) &&
+    JSON.stringify(runsOn) === JSON.stringify(['This computer', 'Any worker (Relay Tower)', 'Worker accept-worker']) && /on any worker/.test(relay.label ?? '') &&
+    relayAsked && !relayEarly && relay.task === 'done' && fs.existsSync(relayFile) &&
+    relay.jobs.length >= 2 && relay.jobs.every((j) => /^done .*the scripted demo · Done on accept-worker/.test(j)),
+    { joined, online, runsOn, relay, relayAsked, relayEarly, worker: workerLog.slice(-600) });
+  await shot(p, 'accept-2f-relay-tower');
+  const memoriesBefore = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessMemories', {})).total);
   await app.close();
 
   // Full relaunch on the same profile, then reopen the receipt.
@@ -627,8 +702,20 @@ let app;
     return { on: v.installed.filter((x) => x.enabled).map((x) => x.id).sort(), theme: v.theme?.key ?? null, themed: document.documentElement.classList.contains('plugin-theme') };
   });
   check('Installed plugins and the chosen theme survive a relaunch', kept9.on.join() === 'night-shift-pack,text-tally' && kept9.theme === 'night-shift-pack/deep-teal' && kept9.themed, kept9);
-  check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 3 && /Rivet[^\n]*\n[^\n]*2 done/.test(roster), { roster });
+  check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 4 && /Rivet[^\n]*\n[^\n]*2 done/.test(roster), { roster });
+  // The worker kept running while the app was closed; the reopened colony opens its link again and
+  // the worker's backoff brings it back without a new join code.
+  const backAt = Date.now();
+  let rejoined = null;
+  while (Date.now() - backAt < 45000) {
+    rejoined = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkers'))).catch(() => null);
+    if (rejoined?.online === 1) break;
+    await p.waitForTimeout(500);
+  }
+  check('The worker link reopens after a relaunch and the worker reconnects on its own', rejoined?.listening && rejoined.port === relayPort && rejoined.online === 1 &&
+    rejoined.workers.length === 1 && rejoined.workers[0].name === 'accept-worker', { listening: rejoined?.listening, port: rejoined?.port, online: rejoined?.online, waitedMs: Date.now() - backAt });
   await app.close();
+  stopWorker();
 
   check('No renderer errors', errors.length === 0, errors);
   check('Chromium tried no outbound request', egress.length === 0, [...new Set(egress)]);
@@ -638,6 +725,7 @@ let app;
   process.exit(failures.length ? 1 : 0);
 })().catch(async (e) => {
   console.error('FAIL', e);
+  stopWorker();
   // Close the app before removing its folders, or Windows keeps hold of them.
   await Promise.race([Promise.resolve(app?.close()).catch(() => {}), new Promise((done) => setTimeout(done, 10000))]);
   cleanup();

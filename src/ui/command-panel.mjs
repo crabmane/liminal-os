@@ -7,7 +7,8 @@ import { avatarSprite } from './sprites.mjs';
 const KINDS={ollama:'Local Ollama (this PC)','openai-compatible':'Local OpenAI-compatible server','claude-code':'Claude Code (your sign-in)',scripted:'Scripted demo (not AI)'};
 const MODEL_HINT={ollama:'Ollama model, e.g. qwen3:8b','openai-compatible':'Model name the server expects','claude-code':'Claude Code default (optional)'};
 const OPEN=['queued','running','approval','waiting'];
-const blank=()=>({kind:'ollama',model:'',endpoint:'http://127.0.0.1:8080/v1'});
+const blank=()=>({kind:'ollama',model:'',endpoint:'http://127.0.0.1:8080/v1',on:''});
+const ON_WORKER=['ollama','claude-code','scripted'];
 const COLUMNS={queued:'Queued',working:'Working',waiting:'Waiting for you',done:'Done',stopped:'Stopped'};
 const PRIORITY={low:'Low',normal:'Normal',high:'High'};
 const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',profession:'Engineer',...blank()},look:null,project:'',department:'',
@@ -16,10 +17,15 @@ const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',professio
 export function openCommand(agentId){ if(typeof agentId==='string'){cmd.agent=agentId;cmd.look=null;cmd.draft.agentId=agentId;} }
 export function focusProject(projectId){ if(typeof projectId==='string')cmd.draft.projectId=projectId; }
 
-function providerConfig(p){
+function localConfig(p){
   if(p.kind==='scripted')return {kind:'scripted'};
   if(p.kind==='openai-compatible')return {kind:p.kind,model:p.model.trim(),endpoint:p.endpoint.trim()};
   return {kind:p.kind,model:p.model.trim()};
+}
+// "Runs on" a worker wraps the model the agent uses; the worker runs it on its own machine.
+function providerConfig(p){
+  const inner=localConfig(p);
+  return p.on&&ON_WORKER.includes(p.kind)?{kind:'worker',worker:p.on==='any'?null:p.on,provider:inner}:inner;
 }
 function eventText(e,names,titles){
   const who=names[e.agentId]??'An agent', d=e.data??{}, task=titles[e.taskId]?'“'+titles[e.taskId]+'”':'a task';
@@ -35,8 +41,10 @@ function eventText(e,names,titles){
     case 'agent.department':return who+(d.department?' joined '+d.department:' left their department');
     case 'task.state':return task+' · '+d.status+(d.reason?' · '+d.reason:'');
     case 'task.budget':return task+' hit its '+d.limit+' limit ('+d.used+' of '+d.max+')';
-    case 'step.model':return d.provider==='scripted'?who+' · scripted step (not AI)':
-      who+' · model step '+d.seq+' · '+d.model+' · '+d.tokensIn+' in / '+d.tokensOut+' out'+(d.estimated?' (estimated)':'')+' · '+d.ms+' ms';
+    case 'step.model':return (d.provider==='scripted'?who+' · scripted step (not AI)':
+      who+' · model step '+d.seq+' · '+d.model+' · '+d.tokensIn+' in / '+d.tokensOut+' out'+(d.estimated?' (estimated)':'')+' · '+d.ms+' ms')+(d.worker?' · on worker '+d.worker:'');
+    case 'worker.job':return 'Worker job '+d.outcome+(d.worker?' on '+(names[d.worker]??'worker '+d.worker.slice(0,8)):'')+(d.reason?': '+d.reason:'');
+    case 'worker.link':return 'Worker '+(d.name??'')+' '+d.state+(d.reason?' ('+d.reason+')':'');
     case 'step.tool':return who+' · '+d.tool+' · '+d.outcome;
     case 'approval.requested':return who+' asks to '+d.tool.replace('_',' ');
     case 'approval.decided':return 'Request '+d.decision;
@@ -60,13 +68,14 @@ function eventText(e,names,titles){
 
 export async function commandPanel({call,act,say,open,paused=false,node,button,row,text,box}){
   const out=node('div',null,{class:'command-mode'});
-  out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
+  out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. An agent can also run its model on a worker machine from the Relay Tower. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
   const state=await call('harnessState');
-  const names=Object.fromEntries(state.agents.map((a)=>[a.id,a.name]));
+  const names=Object.fromEntries([...(state.workers??[]).map((w)=>[w.id,w.name]),...state.agents.map((a)=>[a.id,a.name])]);
   if(open)out.append(row(button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
     button('Open the Automation Plant ('+(state.automation?.workflows??0)+(state.automation?.approvals?.length?' · '+state.automation.approvals.length+' waiting':'')+')',()=>open('automation')),
     button('Open the Engineering Lab ('+(state.lab?.checks??0)+' checks)',()=>open('lab')),
-    button('Open the Plugin Store ('+(state.plugins?.enabled??0)+' on)',()=>open('market'))));
+    button('Open the Plugin Store ('+(state.plugins?.enabled??0)+' on)',()=>open('market')),
+    button('Open the Relay Tower ('+(state.relay?.online??0)+' worker'+((state.relay?.online??0)===1?'':'s')+' online)',()=>open('relay'))));
   const titles=Object.fromEntries(state.tasks.map((t)=>[t.id,t.title]));
   const pick=(label,options,current,onPick)=>{
     const sel=node('select',null,{'aria-label':label});
@@ -79,11 +88,16 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     el.addEventListener('input',()=>onInput(el.value));
     return el;
   };
+  const workers=state.workers??[];
+  const workerModels=[...new Set(workers.flatMap((w)=>w.models??[]))];
   const providerRow=(p,label)=>{
+    if(p.on&&p.on!=='any'&&!workers.some((w)=>w.id===p.on))p.on='';
+    const onWorker=!!p.on&&ON_WORKER.includes(p.kind);
     const items=[pick(label+' provider',Object.entries(KINDS),p.kind,(v)=>act(async()=>{p.kind=v;}))];
-    if(p.kind!=='scripted')items.push(input(label+' model',p.model,(v)=>{p.model=v;},{placeholder:MODEL_HINT[p.kind],list:p.kind==='ollama'?'command-models':null}));
+    if(p.kind!=='scripted')items.push(input(label+' model',p.model,(v)=>{p.model=v;},{placeholder:MODEL_HINT[p.kind],list:p.kind==='ollama'?(onWorker?'command-worker-models':'command-models'):null}));
     if(p.kind==='openai-compatible')items.push(input(label+' endpoint',p.endpoint,(v)=>{p.endpoint=v;},{placeholder:'http://127.0.0.1:8080/v1'}));
-    if(p.kind==='ollama')items.push(button('Find local models',()=>act(async()=>{
+    if(workers.length&&ON_WORKER.includes(p.kind))items.push(pick(label+' runs on',[['','This computer'],['any','Any worker (Relay Tower)'],...workers.map((w)=>[w.id,'Worker '+w.name+(w.online?'':' (offline)')])],p.on,(v)=>act(async()=>{p.on=v;})));
+    if(p.kind==='ollama'&&!onWorker)items.push(button('Find local models',()=>act(async()=>{
       cmd.models=(await call('models',true)).map((m)=>m.name);
       say(cmd.models.length?'Local Ollama models listed.':'No local Ollama model is installed.');
     })));
@@ -91,7 +105,9 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   };
   const models=node('datalist',null,{id:'command-models'});
   for(const m of cmd.models)models.append(node('option',null,{value:m}));
-  out.append(models);
+  const remote=node('datalist',null,{id:'command-worker-models'});
+  for(const m of workerModels)remote.append(node('option',null,{value:m}));
+  out.append(models,remote);
 
   if(paused)out.append(box(text('Dispatch is stopped, so agents are stopped too. Queued tasks wait until you resume dispatch.')));
   if(!state.runner.active)out.append(box(text('Another LIMINAL harness process is running this world’s agents. This window shows what it records.')));

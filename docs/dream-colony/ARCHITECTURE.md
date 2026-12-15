@@ -64,7 +64,7 @@ Needs, moods, factions, idle walking and cosmetic events stay a simulation layer
 | 12 Workflows | Workflow cards and graph, versions, review gates | M7: runnable graphs driving harness tasks |
 | 13 Dev tools | Disposable git worktree verification | M8: isolated workspaces, test and review workflows |
 | 14 Plugins | Data-only packs with digests and rollback | M9: SDK, manifests, restricted sample plugin |
-| 15 Distributed | Authenticated loopback private worker | M10: worker registration, heartbeats |
+| 15 Distributed | M10: Relay Tower worker link (TLS-PSK, join codes, heartbeats, requeue, revoke) and the `liminal-worker` program; workers run model calls only ([WORKERS.md](../WORKERS.md)) | Real Pi run; OS isolation (M12) |
 | 18 Modes | Colony (world) and panels | M2/M3: Command mode panel and headless CLI/server |
-| 20 Pi | arm64 package, `LIMINAL_GPU=off`, CI on arm64 | M10/M12: measured on a real Pi |
+| 20 Pi | arm64 package, `LIMINAL_GPU=off`, CI on arm64, worker launcher in the package | M12: measured on a real Pi |
 | 21 Security | Sandboxed renderer, no renderer network, approvals | Threat model in [THREAT_MODEL.md](THREAT_MODEL.md), carried through every milestone |

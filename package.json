@@ -1,6 +1,6 @@
 {
   "name": "liminal-os-closing-shift-2d",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "private": true,
   "license": "MIT",
   "description": "LIMINAL OS: an offline, isometric 2D mall for local agent work",
@@ -13,6 +13,7 @@
     "test": "node --test \"test/*.test.*\"",
     "rehearse": "node src/core/rehearse.js",
     "harness": "node src/harness/cli.js",
+    "worker": "node src/harness/worker-cli.js",
     "check": "npm test && npm run rehearse",
     "package:win": "node scripts/package-win.js",
     "package:linux": "node scripts/package-linux.js",

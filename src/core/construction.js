@@ -12,6 +12,7 @@ const BUILDINGS = Object.freeze({
   automation_plant: Object.freeze({ label: 'Automation Plant', opens: 'automation', about: 'Agent workflows the harness runs: schedules, retries and approvals.' }),
   engineering_lab: Object.freeze({ label: 'Engineering Lab', opens: 'lab', about: 'Each project\'s own Git repository, its diff and commits, and the checks agents may ask to run.' }),
   plugin_store: Object.freeze({ label: 'Plugin Store', opens: 'market', about: 'Plugins: sandboxed agent tools, professions, workflow templates and colour themes.' }),
+  relay_tower: Object.freeze({ label: 'Relay Tower', opens: 'relay', about: 'Worker machines (a Raspberry Pi, a second PC) that run model calls for your agents over an encrypted link.' }),
   commons: Object.freeze({ label: 'Colony Commons', opens: 'colony', about: 'The colony simulation, labelled as a game.' }),
 });
 const MAX_BUILDINGS = 64;

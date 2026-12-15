@@ -81,6 +81,13 @@ function routes(h, runner) {
     { method: 'GET', path: at('plugins'), run: () => ({ installed: h.plugins.list(), catalog: h.plugins.catalog(), themes: h.plugins.themes(), theme: h.plugins.theme() }) },
     { method: 'GET', path: at('plugins/:pid'), run: (m) => h.plugins.info(m[1]) },
     { method: 'POST', path: at('plugins/:pid/off'), run: (m) => h.plugins.enable(m[1], false) },
+    // Workers (Relay Tower). Listing, join codes and revoking; turning the link on or choosing a
+    // network address needs the desktop's confirmation or the CLI.
+    { method: 'GET', path: at('workers'), run: () => ({ ...h.workers.status(), workers: h.workers.list() }) },
+    { method: 'POST', path: at('workers/enroll'), run: () => h.workers.enroll() },
+    { method: 'POST', path: at('workers/:id/revoke'), run: (m) => h.workers.revoke(m[1]) },
+    { method: 'POST', path: at('workers/:id/forget'), run: (m) => h.workers.forget(m[1]) },
+    { method: 'GET', path: at('worker-jobs'), run: (m, b, url) => h.workers.recent({ limit: int(url.searchParams.get('limit'), 30) }) },
     { method: 'POST', path: at('stop'), run: () => { runner.stopAll(); return runner.status(); } },
     { method: 'POST', path: at('resume'), run: () => { runner.resume(); return runner.status(); } },
   ];

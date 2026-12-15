@@ -11,6 +11,7 @@ const { Colony } = require('../core/colony');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const pluginLib = require('../harness/plugins');
+const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
 const { machineTelemetry } = require('../core/telemetry');
@@ -303,6 +304,21 @@ const api = {
     if(choice.response!==0)return null;
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Plugin Store and install again.');
     return harness.plugins.install(files,{digest:p.digest,source:'folder'});
+  },
+  // Relay Tower: a network address lets other machines on that network reach the worker link,
+  // so opening it there needs a native confirmation. This computer only (127.0.0.1) needs none.
+  harnessWorkersListenNetwork:async(input)=>{
+    const worldId=worlds.activeId, opts={paused:mall().isPaused()};
+    const host=String(input?.host??''), port=Number(input?.port??workerLink.DEFAULT_PORT);
+    const hit=workerLink.addresses().find(a=>a.address===host&&a.lan);
+    if(!hit)throw Error('Choose one of this computer\'s network addresses.');
+    const choice=await dialog.showMessageBox(win,{type:'warning',buttons:['Open the link','Cancel'],defaultId:1,cancelId:1,noLink:true,
+      title:'Relay Tower',message:`Open the worker link on ${host}:${port}?`,
+      detail:`Machines on the network of ${hit.label} can reach this port. Only a machine with a one-time join code or a worker key you enrolled gets past its encryption (TLS with pre-shared keys).\n\nWorkers run model calls only. Tools, files and approvals stay on this computer.\n\nYour firewall may ask whether to allow it.`});
+    if(choice.response!==0)return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Relay Tower again.');
+    await hub.listenWorkers(worldId,mall().root,opts,{host,port});
+    return hub.workersView(worldId,mall().root,opts);
   },
   harnessPatchExport:async(projectId)=>{
     const {harness}=hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});

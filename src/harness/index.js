@@ -15,6 +15,7 @@ const { Memory } = require('./memory');
 const { Automation } = require('./automation');
 const { DevTools } = require('./devtools');
 const { Plugins } = require('./plugins');
+const { Workers } = require('./workers');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const GOAL_MAX = 4000;
@@ -70,12 +71,14 @@ class Harness {
     this.automation = new Automation(this);
     this.dev = new DevTools(this);
     this.plugins = new Plugins(this);
+    this.workers = new Workers(this);
     this.recover();
     this.dev.recover();
+    this.workers.recover();
   }
-  close() { this.plugins.close(); this.dev.close(); this.db.close(); }
+  close() { this.workers.close(); this.plugins.close(); this.dev.close(); this.db.close(); }
   // Tells the runner after the current transaction has committed, never from inside one.
-  changed() { queueMicrotask(() => this.onChange()); }
+  changed() { queueMicrotask(() => { if (this.db.isOpen) this.onChange(); }); }
   get schema() { return SCHEMA; }
   get workspaces() { return path.join(this.folder, 'workspaces'); }
   run(sql, ...args) { return this.db.prepare(sql).run(...args); }
@@ -137,7 +140,7 @@ class Harness {
     const r = this.get('SELECT * FROM agents WHERE id=?', id);
     if (!r) throw Error('No such agent.');
     const provider = JSON.parse(r.provider);
-    return { id: r.id, name: r.name, profession: r.profession, provider, providerLabel: providers.label(provider), scripted: provider.kind === 'scripted', avatar: JSON.parse(r.avatar), state: r.state, departmentId: r.department_id ?? null, createdAt: r.created_at };
+    return { id: r.id, name: r.name, profession: r.profession, provider, providerLabel: providers.label(provider), scripted: providers.isScripted(provider), avatar: JSON.parse(r.avatar), state: r.state, departmentId: r.department_id ?? null, createdAt: r.created_at };
   }
   agents() { return this.all('SELECT id FROM agents ORDER BY created_at').map(r => this.agent(r.id)); }
   agentState(agentId, state, taskId = null, reason) {
@@ -292,8 +295,8 @@ class Harness {
       });
       if (reply.toolCalls.length > MAX_CALLS_PER_STEP) this.addMessage(taskId, { role: 'user', content: `Only the first ${MAX_CALLS_PER_STEP} tool calls of a step are run.` });
       if (reply.protocolError) this.addMessage(taskId, { role: 'user', content: reply.protocolError });
-      this.events.append('step.model', { seq: usage.steps, provider: agent.provider.kind, model: String(reply.model || '').slice(0, 120) || '?', tokensIn: reply.usage.input, tokensOut: reply.usage.output,
-        estimated: !!reply.usage.estimated, ms, toolCalls: calls.length }, { agentId: agent.id, taskId });
+      this.events.append('step.model', { seq: usage.steps, provider: providers.base(agent.provider).kind, model: String(reply.model || '').slice(0, 120) || '?', tokensIn: reply.usage.input, tokensOut: reply.usage.output,
+        estimated: !!reply.usage.estimated, ms, toolCalls: calls.length, ...(reply.worker ? { worker: reply.worker } : {}) }, { agentId: agent.id, taskId });
     });
   }
 
