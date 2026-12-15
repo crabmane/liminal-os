@@ -343,7 +343,7 @@ async function main() {
   const p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
-  await p.waitForSelector('#walker', { timeout: 20000 });
+  await p.waitForSelector('#cursor', { timeout: 20000 });
   await p.waitForTimeout(800);
 
   // The shortest way to a receipt with a patch: claim the sample, then approve the local check.
