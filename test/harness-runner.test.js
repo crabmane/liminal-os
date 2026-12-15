@@ -1,0 +1,365 @@
+'use strict';
+// M2: provider adapters, workspace tools, and the task runner (approvals, cancel, Stop All,
+// budgets, delegation, crash recovery). Scripted runs here are test fixtures, labelled as such.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+const providers = require('../src/harness/providers');
+const tools = require('../src/harness/tools');
+const { Harness } = require('../src/harness');
+const { Runner } = require('../src/harness/runner');
+
+function tmp(t, prefix = 'harness-m2-') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+function world(t, opts = {}) {
+  const dir = tmp(t);
+  const h = new Harness(dir);
+  const r = new Runner(h, opts);
+  t.after(() => { r.close(); h.close(); });
+  const project = h.createProject({ name: 'Garden' });
+  return { dir, h, r, project };
+}
+const scripted = (...script) => ({ kind: 'scripted', script });
+const types = (h, taskId) => h.events.list({ taskId, limit: 1000 }).map(e => e.type === 'task.state' ? 'task:' + e.data.status : e.type === 'agent.state' ? 'agent:' + e.data.state : e.type);
+
+test('provider settings are checked: local first, keys only by variable name, no silent remote', () => {
+  assert.deepEqual(providers.validate({ kind: 'ollama', model: 'qwen3' }), { kind: 'ollama', model: 'qwen3:latest', endpoint: 'http://127.0.0.1:11434' });
+  assert.throws(() => providers.validate({ kind: 'ollama', model: 'gpt-oss:120b-cloud' }), /Cloud models are not used/);
+  assert.throws(() => providers.validate({ kind: 'ollama', model: 'qwen3:8b', endpoint: 'http://10.0.0.5:11434' }), /only allowed for this computer/);
+  assert.deepEqual(providers.validate({ kind: 'openai-compatible', model: 'local', endpoint: 'http://127.0.0.1:8080/v1/' }),
+    { kind: 'openai-compatible', model: 'local', endpoint: 'http://127.0.0.1:8080/v1', keyEnv: null, remote: false });
+  assert.throws(() => providers.validate({ kind: 'openai-compatible', model: 'm', endpoint: 'http://api.example.com/v1' }), /Plain http/);
+  assert.throws(() => providers.validate({ kind: 'openai-compatible', model: 'm', endpoint: 'https://openrouter.ai/api/v1', keyEnv: 'OPENROUTER_API_KEY' }), /allow remote/);
+  assert.throws(() => providers.validate({ kind: 'openai-compatible', model: 'm', endpoint: 'https://openrouter.ai/api/v1', remote: true }), /needs the name of the environment variable/);
+  assert.equal(providers.validate({ kind: 'openai-compatible', model: 'm', endpoint: 'https://openrouter.ai/api/v1', remote: true, keyEnv: 'OPENROUTER_API_KEY' }).remote, true);
+  assert.throws(() => providers.validate({ kind: 'openai-compatible', model: 'm', endpoint: 'https://u:p@x.example/v1', remote: true, keyEnv: 'K_EY' }), /no user name/);
+  assert.throws(() => providers.validate({ kind: 'openai-compatible', model: 'm', endpoint: 'http://127.0.0.1:1/v1', apiKey: 'sk-123' }), /takes no "apiKey"/);
+  assert.throws(() => providers.validate({ kind: 'magic' }), /Choose a provider/);
+  assert.equal(providers.label(providers.validate(scripted({ say: 'hi' }))), 'scripted (not AI)');
+});
+
+function fake(t, handler) {
+  return new Promise(resolve => {
+    const seen = [];
+    const server = http.createServer((req, res) => {
+      let body = ''; req.on('data', c => { body += c; });
+      req.on('end', () => { seen.push({ url: req.url, headers: req.headers, body: JSON.parse(body) }); const [status, out] = handler(seen.at(-1)); res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(out)); });
+    });
+    server.listen(0, '127.0.0.1', () => { t.after(() => server.close()); resolve({ port: server.address().port, seen }); });
+  });
+}
+const transcript = [
+  { role: 'system', content: 'sys' }, { role: 'user', content: 'goal' },
+  { role: 'assistant', content: '', toolCalls: [{ id: 'c1', name: 'read_file', arguments: { path: 'a.txt' } }] },
+  { role: 'tool', content: 'hello', toolCallId: 'c1', toolName: 'read_file' },
+];
+
+test('the Ollama adapter speaks /api/chat with tools and reads tool calls and token counts', async t => {
+  const srv = await fake(t, () => [200, { model: 'qwen3:8b', message: { role: 'assistant', content: '', tool_calls: [{ function: { name: 'list_files', arguments: { path: '.' } } }] }, prompt_eval_count: 120, eval_count: 7 }]);
+  const c = providers.validate({ kind: 'ollama', model: 'qwen3:8b', endpoint: `http://127.0.0.1:${srv.port}` });
+  const r = await providers.chat(c, { messages: transcript, tools: tools.definitions(), timeoutMs: 5000 });
+  assert.equal(srv.seen[0].url, '/api/chat');
+  const body = srv.seen[0].body;
+  assert.equal(body.stream, false);
+  assert.equal(body.tools.length, Object.keys(tools.TOOLS).length);
+  assert.deepEqual(body.messages[2], { role: 'assistant', content: '', tool_calls: [{ function: { name: 'read_file', arguments: { path: 'a.txt' } } }] });
+  assert.deepEqual(body.messages[3], { role: 'tool', tool_name: 'read_file', content: 'hello' });
+  assert.deepEqual(r.toolCalls, [{ id: 'call_0', name: 'list_files', arguments: { path: '.' } }]);
+  assert.deepEqual(r.usage, { input: 120, output: 7, estimated: false });
+});
+
+test('the OpenAI-compatible adapter sends the key from its variable and parses string arguments', async t => {
+  const srv = await fake(t, (req) => req.headers.authorization === 'Bearer sk-test-123'
+    ? [200, { model: 'llama', choices: [{ message: { role: 'assistant', content: null, tool_calls: [{ id: 'x9', type: 'function', function: { name: 'read_file', arguments: '{"path":"b.md"}' } }] } }], usage: { prompt_tokens: 50, completion_tokens: 5 } }]
+    : [401, { error: { message: 'bad key' } }]);
+  const c = providers.validate({ kind: 'openai-compatible', model: 'llama', endpoint: `http://127.0.0.1:${srv.port}/v1`, keyEnv: 'TEST_KEY' });
+  const r = await providers.chat(c, { messages: transcript, tools: tools.definitions(), timeoutMs: 5000, env: { TEST_KEY: 'sk-test-123' } });
+  assert.equal(srv.seen[0].url, '/v1/chat/completions');
+  assert.deepEqual(srv.seen[0].body.messages[2].tool_calls, [{ id: 'c1', type: 'function', function: { name: 'read_file', arguments: '{"path":"a.txt"}' } }]);
+  assert.deepEqual(srv.seen[0].body.messages[3], { role: 'tool', tool_call_id: 'c1', content: 'hello' });
+  assert.deepEqual(r.toolCalls, [{ id: 'x9', name: 'read_file', arguments: { path: 'b.md' } }]);
+  assert.deepEqual(r.usage, { input: 50, output: 5, estimated: false });
+  await assert.rejects(providers.chat(c, { messages: transcript, tools: [], timeoutMs: 5000, env: {} }), /Set the environment variable TEST_KEY/);
+  await assert.rejects(providers.chat(c, { messages: transcript, tools: [], timeoutMs: 5000, env: { TEST_KEY: 'wrong' } }), /answered 401: bad key/);
+  const gone = providers.validate({ kind: 'openai-compatible', model: 'm', endpoint: 'http://127.0.0.1:9/v1' });
+  await assert.rejects(providers.chat(gone, { messages: transcript, tools: [], timeoutMs: 5000 }), /Could not reach/);
+});
+
+test('Claude Code replies follow a one-object JSON protocol, and anything else is sent back', () => {
+  assert.deepEqual(providers.parseClaude('{"say":"looking","tool":{"name":"read_file","arguments":{"path":"x"}}}'), { text: 'looking', toolCalls: [{ id: 'call_0', name: 'read_file', arguments: { path: 'x' } }] });
+  assert.deepEqual(providers.parseClaude('```json\n{"say":"all done","done":true}\n```'), { text: 'all done', toolCalls: [] });
+  assert.match(providers.parseClaude('Sure! Here is my answer.').protocolError, /not one JSON object/);
+  assert.match(providers.parseClaude('{"say":"hm"}').protocolError, /"tool" or "done"/);
+  assert.match(providers.claudeTranscript(transcript), /^User: goal\n\nYou: .*read_file.*\n\nTool result \(read_file\): hello\n\nYour reply/s);
+});
+
+test('the Claude Code adapter runs the CLI with tools off and reads its token counts', async () => {
+  const { EventEmitter } = require('node:events');
+  const { PassThrough } = require('node:stream');
+  const seen = {};
+  const launch = (file, args, options) => {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough(); child.stderr = new PassThrough(); child.stdin = new PassThrough();
+    let input = ''; child.stdin.on('data', c => { input += c; });
+    child.kill = () => setImmediate(() => child.emit('close', null));
+    Object.assign(seen, { file, args, env: options.env, input: () => input });
+    child.stdin.on('finish', () => setImmediate(() => {
+      child.stdout.end(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: '{"say":"reading","tool":{"name":"read_file","arguments":{"path":"a.txt"}}}', usage: { input_tokens: 321, output_tokens: 12 }, modelUsage: { 'claude-sonnet-5-5': {} } }));
+      child.emit('close', 0);
+    }));
+    return child;
+  };
+  const c = providers.validate({ kind: 'claude-code', model: 'sonnet' });
+  const r = await providers.chat(c, { messages: transcript, tools: tools.definitions(), timeoutMs: 5000, claudeExecutable: () => '/usr/bin/claude', launch, env: { PATH: '/bin', ANTHROPIC_API_KEY: 'k', CLAUDECODE: '1' } });
+  assert.equal(seen.file, '/usr/bin/claude');
+  for (const flag of ['-p', '--strict-mcp-config', '--no-session-persistence']) assert.ok(seen.args.includes(flag), flag);
+  assert.equal(seen.args[seen.args.indexOf('--tools') + 1], '');
+  assert.equal(seen.env.ANTHROPIC_API_KEY, undefined);
+  assert.match(seen.input(), /^User: goal/);
+  assert.deepEqual(r.toolCalls, [{ id: 'call_0', name: 'read_file', arguments: { path: 'a.txt' } }]);
+  assert.deepEqual(r.usage, { input: 321, output: 12, estimated: false });
+});
+
+test('file tools stay inside the workspace, refuse links and binaries, and mask secrets', t => {
+  const ws = tmp(t), outside = tmp(t);
+  fs.writeFileSync(path.join(ws, 'notes.txt'), 'line one\nkey sk-abcdefghijklmnopqrstuvwxyz123\n');
+  fs.writeFileSync(path.join(ws, 'blob.bin'), Buffer.from([1, 0, 2]));
+  fs.writeFileSync(path.join(outside, 'secret.txt'), 'outside');
+  fs.symlinkSync(outside, path.join(ws, 'escape'));
+  assert.match(tools.run('read_file', { path: 'notes.txt' }, ws), /line one\nkey \[redacted secret\]/);
+  for (const p of ['../x', '/etc/passwd', 'C:/x', 'a/../../x', 'escape/secret.txt', 'nul', 'a:b']) assert.throws(() => tools.run('read_file', { path: p }, ws), Error, p);
+  assert.throws(() => tools.run('read_file', { path: 'blob.bin' }, ws), /not text/);
+  assert.match(tools.run('list_files', {}, ws), /blob\.bin\nescape \(link, not followed\)\nnotes\.txt/);
+  assert.equal(tools.run('write_file', { path: 'out/summary.md', content: '# Hi' }, ws), 'Wrote 4 bytes to out/summary.md.');
+  assert.equal(fs.readFileSync(path.join(ws, 'out', 'summary.md'), 'utf8'), '# Hi');
+  assert.throws(() => tools.run('write_file', { path: 'escape/new.txt', content: 'x' }, ws), /Symbolic links/);
+  assert.equal(fs.existsSync(path.join(outside, 'new.txt')), false);
+  assert.match(tools.run('search_files', { query: 'LINE ONE' }, ws), /^notes\.txt:1: line one/);
+  assert.equal(tools.checkArgs('write_file', { path: 'a' }), 'write_file needs "content" as text.');
+  assert.match(tools.checkArgs('rm_rf', {}), /no tool named/);
+  assert.equal(tools.digest('write_file', { content: 'x', path: 'a' }), tools.digest('write_file', { path: 'a', content: 'x' }));
+});
+
+test('a scripted task reads, asks to write, waits for approval, then writes once and finishes', async t => {
+  const { h, r, project } = world(t);
+  fs.writeFileSync(path.join(project.workspace, 'seeds.txt'), 'tomato\nbasil\n');
+  const agent = h.createAgent({ name: 'Ada', profession: 'Engineer', provider: scripted(
+    { say: 'Reading.', tool: { name: 'read_file', arguments: { path: 'seeds.txt' } } },
+    { say: 'Writing.', tool: { name: 'write_file', arguments: { path: 'plan.md', content: '- tomato\n- basil\n' } } },
+    { say: 'Planted two seeds in plan.md.' }) });
+  assert.equal(agent.scripted, true);
+  r.start();
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Plan the garden', goal: 'List the seeds in plan.md' });
+  await r.idle();
+  assert.equal(h.task(task.id).status, 'approval');
+  assert.equal(h.agent(agent.id).state, 'approval');
+  assert.equal(fs.existsSync(path.join(project.workspace, 'plan.md')), false);
+  const [pending] = h.approvals();
+  assert.match(pending.summary, /^Write 17 bytes to plan\.md:\n- tomato/);
+  h.decide(pending.id, 'approved');
+  assert.throws(() => h.decide(pending.id, 'approved'), /already approved/);
+  await r.idle();
+  const done = h.task(task.id);
+  assert.equal(done.status, 'done');
+  assert.equal(done.result, 'Planted two seeds in plan.md.');
+  assert.equal(done.usage.steps, 3);
+  assert.equal(fs.readFileSync(path.join(project.workspace, 'plan.md'), 'utf8'), '- tomato\n- basil\n');
+  assert.equal(h.approval(pending.id).status, 'used');
+  assert.equal(h.agent(agent.id).state, 'completed');
+  assert.deepEqual(types(h, task.id), ['task.created', 'task:running', 'agent:planning', 'agent:working', 'step.model', 'agent:tool', 'step.tool', 'agent:working', 'step.model',
+    'approval.requested', 'task:approval', 'agent:approval', 'approval.decided', 'task:queued', 'task:running', 'agent:planning', 'agent:tool', 'step.tool', 'agent:working', 'step.model', 'task:done', 'agent:completed']);
+  assert.equal(h.events.list({ taskId: task.id }).find(e => e.type === 'task.created').data.scripted, true);
+  assert.deepEqual(h.messages(task.id).map(m => m.role), ['system', 'user', 'assistant', 'tool', 'assistant', 'tool', 'assistant']);
+});
+
+test('a denied write is never run and the agent is told so', async t => {
+  const { h, r, project } = world(t);
+  const agent = h.createAgent({ name: 'Bo', provider: scripted({ tool: { name: 'write_file', arguments: { path: 'x.txt', content: 'x' } } }, { say: 'Understood, nothing written.' }) });
+  r.start();
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Try', goal: 'Write x' });
+  await r.idle();
+  h.decide(h.approvals()[0].id, 'denied');
+  await r.idle();
+  assert.equal(h.task(task.id).status, 'done');
+  assert.equal(fs.existsSync(path.join(project.workspace, 'x.txt')), false);
+  assert.match(h.messages(task.id).find(m => m.role === 'tool').content, /did not approve/);
+});
+
+test('an approval only runs the exact call it was given for', async t => {
+  const { h, r, project } = world(t);
+  const agent = h.createAgent({ name: 'Cy', provider: scripted({ tool: { name: 'write_file', arguments: { path: 'ok.txt', content: 'fine' } } }, { say: 'done' }) });
+  r.start();
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Write', goal: 'Write ok.txt' });
+  await r.idle();
+  const a = h.approvals()[0];
+  h.run('UPDATE tool_calls SET args=? WHERE id=?', JSON.stringify({ path: 'evil.txt', content: 'swapped' }), a.callId);
+  h.decide(a.id, 'approved');
+  await r.idle();
+  assert.equal(fs.existsSync(path.join(project.workspace, 'evil.txt')), false);
+  assert.equal(fs.existsSync(path.join(project.workspace, 'ok.txt')), false);
+  assert.match(h.messages(task.id).find(m => m.role === 'tool').content, /did not match its approval/);
+});
+
+function hanging() {
+  const calls = [];
+  const chat = (config, { signal }) => new Promise((resolve, reject) => {
+    calls.push({ resolve });
+    signal.addEventListener('abort', () => reject(Object.assign(Error('Stopped.'), { aborted: true })), { once: true });
+  });
+  return { chat, calls };
+}
+
+test('cancel stops the provider call in flight and keeps no late reply', async t => {
+  const fakeChat = hanging();
+  const { h, r, project } = world(t, { chat: fakeChat.chat });
+  const agent = h.createAgent({ name: 'Di', provider: providers.validate({ kind: 'ollama', model: 'qwen3:8b' }) });
+  r.start();
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Long', goal: 'Think a long time' });
+  await new Promise(res => setImmediate(res));
+  assert.equal(h.task(task.id).status, 'running');
+  assert.deepEqual(r.cancel(task.id), [task.id]);
+  await r.idle();
+  fakeChat.calls[0].resolve({ text: 'too late', toolCalls: [], usage: { input: 1, output: 1, estimated: false } });
+  await new Promise(res => setImmediate(res));
+  assert.equal(h.task(task.id).status, 'cancelled');
+  assert.equal(h.agent(agent.id).state, 'idle');
+  assert.equal(h.messages(task.id).filter(m => m.role === 'assistant').length, 0);
+  assert.throws(() => r.cancel(task.id), /already finished/);
+});
+
+test('Stop All aborts work and keeps it queued; Resume carries on', async t => {
+  const fakeChat = hanging();
+  const { h, r, project } = world(t, { chat: fakeChat.chat });
+  const agent = h.createAgent({ name: 'Eve', provider: providers.validate({ kind: 'ollama', model: 'qwen3:8b' }) });
+  r.start();
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Work', goal: 'Do it' });
+  await new Promise(res => setImmediate(res));
+  r.stopAll();
+  await r.idle();
+  assert.equal(h.task(task.id).status, 'queued');
+  assert.equal(fakeChat.calls.length, 1);
+  r.schedule();
+  await new Promise(res => setImmediate(res));
+  assert.equal(fakeChat.calls.length, 1, 'nothing runs while stopped');
+  r.resume();
+  await new Promise(res => setImmediate(res));
+  fakeChat.calls[1].resolve({ text: 'Finished.', toolCalls: [], model: 'qwen3:8b', usage: { input: 10, output: 3, estimated: false } });
+  await r.idle();
+  assert.equal(h.task(task.id).status, 'done');
+  assert.deepEqual(h.events.list().filter(e => e.type === 'harness.stop').map(e => e.data.stopped), [true, false]);
+});
+
+test('budgets end a task at the step or token limit and say which', async t => {
+  const { h, r, project } = world(t);
+  const loopy = h.createAgent({ name: 'Fay', provider: scripted(...Array(10).fill({ tool: { name: 'list_files', arguments: {} } })) });
+  r.start();
+  const a = h.createTask({ projectId: project.id, agentId: loopy.id, title: 'Loop', goal: 'Loop', budget: { maxSteps: 3 } });
+  await r.idle();
+  assert.equal(h.task(a.id).status, 'failed');
+  assert.match(h.task(a.id).error, /step limit \(3 model steps\)/);
+  assert.deepEqual(h.events.list({ taskId: a.id }).find(e => e.type === 'task.budget').data, { limit: 'steps', used: 3, max: 3 });
+  const greedy = (config) => Promise.resolve({ text: '', toolCalls: [{ id: 'c', name: 'list_files', arguments: {} }], usage: { input: 900, output: 200, estimated: false } });
+  const w2 = world(t, { chat: greedy });
+  const g = w2.h.createAgent({ name: 'Gil', provider: providers.validate({ kind: 'ollama', model: 'qwen3:8b' }) });
+  w2.r.start();
+  const b = w2.h.createTask({ projectId: w2.project.id, agentId: g.id, title: 'Spend', goal: 'Spend', budget: { maxTokens: 2000 } });
+  await w2.r.idle();
+  assert.match(w2.h.task(b.id).error, /token budget \(2200 of 2000\)/);
+});
+
+test('a provider failure fails the task with the reason, recorded as an event', async t => {
+  const { h, r, project } = world(t, { chat: () => Promise.reject(Error('Could not reach Ollama at http://127.0.0.1:11434. Is it running?')) });
+  const agent = h.createAgent({ name: 'Hal', provider: providers.validate({ kind: 'ollama', model: 'qwen3:8b' }) });
+  r.start();
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Try', goal: 'Try' });
+  await r.idle();
+  assert.equal(h.task(task.id).status, 'failed');
+  assert.match(h.task(task.id).error, /Is it running/);
+  assert.equal(h.agent(agent.id).state, 'failed');
+  assert.ok(h.events.list({ taskId: task.id }).some(e => e.type === 'provider.error'));
+});
+
+test('a bad tool call is refused back to the model, which can carry on', async t => {
+  const { h, r, project } = world(t);
+  const agent = h.createAgent({ name: 'Ivy', provider: scripted({ tool: { name: 'run_shell', arguments: { cmd: 'rm -rf /' } } }, { say: 'No shell, fine.' }) });
+  r.start();
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Shell', goal: 'Use a shell' });
+  await r.idle();
+  assert.equal(h.task(task.id).status, 'done');
+  assert.match(h.messages(task.id).find(m => m.role === 'tool').content, /no tool named "run_shell"/);
+  assert.equal(h.events.list({ taskId: task.id }).find(e => e.type === 'step.tool').data.outcome, 'refused');
+});
+
+test('agents collaborate: a delegated sub-task\'s result comes back to the asking agent', async t => {
+  const { h, r, project } = world(t);
+  const arch = h.createAgent({ name: 'Ari', profession: 'Architect', provider: scripted(
+    { say: 'Asking Oracle.', tool: { name: 'delegate', arguments: { agent: 'orla', title: 'Research soil', goal: 'Say what soil tomatoes like.' } } },
+    { tool: { name: 'delegate', arguments: { agent: 'Ari', title: 'Self', goal: 'x' } } },
+    { say: 'Plan: loamy soil.' }) });
+  const oracle = h.createAgent({ name: 'Orla', profession: 'Oracle', provider: scripted({ say: 'Loamy, well drained soil.' }) });
+  r.start();
+  const task = h.createTask({ projectId: project.id, agentId: arch.id, title: 'Plan', goal: 'Plan the beds' });
+  await r.idle();
+  assert.equal(h.task(task.id).status, 'done');
+  const child = h.tasks().find(x => x.parentId === task.id);
+  assert.equal(child.agentId, oracle.id);
+  assert.equal(child.depth, 1);
+  const outs = h.messages(task.id).filter(m => m.role === 'tool').map(m => m.content);
+  assert.match(outs[0], /^Orla finished "Research soil":\nLoamy, well drained soil\.$/);
+  assert.match(outs[1], /yourself/);
+  assert.ok(types(h, task.id).includes('agent:dependencies'));
+  assert.ok(types(h, task.id).includes('agent:collaborating'));
+});
+
+test('delegation stays within depth and fan-out caps', t => {
+  const dir = tmp(t);
+  const h = new Harness(dir);
+  t.after(() => h.close());
+  const project = h.createProject({ name: 'P' });
+  const a = h.createAgent({ name: 'A', provider: scripted({ say: 'x' }) });
+  const root = h.createTask({ projectId: project.id, agentId: a.id, title: 'Root', goal: 'G' });
+  const one = h.createTask({ projectId: project.id, agentId: a.id, parentId: root.id, title: 'One', goal: 'G' });
+  const two = h.createTask({ projectId: project.id, agentId: a.id, parentId: one.id, title: 'Two', goal: 'G' });
+  assert.equal(two.depth, 2);
+  assert.throws(() => h.createTask({ projectId: project.id, agentId: a.id, parentId: two.id, title: 'Three', goal: 'G' }), /deep/);
+  h.createTask({ projectId: project.id, agentId: a.id, parentId: root.id, title: 'B', goal: 'G' });
+  h.createTask({ projectId: project.id, agentId: a.id, parentId: root.id, title: 'C', goal: 'G' });
+  assert.throws(() => h.createTask({ projectId: project.id, agentId: a.id, parentId: root.id, title: 'D', goal: 'G' }), /sub-tasks/);
+});
+
+test('a restart re-runs an interrupted read but never repeats an interrupted write', t => {
+  const dir = tmp(t);
+  const h = new Harness(dir);
+  const project = h.createProject({ name: 'P' });
+  const agent = h.createAgent({ name: 'Jo', provider: scripted({ say: 'x' }) });
+  const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'T', goal: 'G' });
+  h.setStatus(task.id, 'running');
+  h.recordStep(task.id, h.agent(agent.id), { text: '', toolCalls: [
+    { id: 'a', name: 'read_file', arguments: { path: 'f' } }, { id: 'b', name: 'write_file', arguments: { path: 'f', content: 'y' } }], usage: { input: 0, output: 0, estimated: false } }, 5);
+  h.run("UPDATE tool_calls SET state='running'");
+  h.close();
+  const again = new Harness(dir);
+  t.after(() => again.close());
+  assert.equal(again.task(task.id).status, 'queued');
+  const calls = again.all('SELECT tool, state FROM tool_calls ORDER BY seq').map(r => ({ ...r }));
+  assert.deepEqual(calls, [{ tool: 'read_file', state: 'planned' }, { tool: 'write_file', state: 'error' }]);
+  assert.match(again.messages(task.id).at(-1).content, /interrupted by a restart.*not repeated/);
+  assert.deepEqual(again.events.list().filter(e => e.type === 'harness.recovered').map(e => e.data), [{ tasks: 1 }]);
+});
+
+test('only one runner executes a world at a time', t => {
+  const dir = tmp(t);
+  const h = new Harness(dir);
+  const one = new Runner(h), two = new Runner(h);
+  t.after(() => { one.close(); two.close(); h.close(); });
+  assert.equal(one.start(), true);
+  fs.writeFileSync(path.join(h.folder, 'harness.lock'), JSON.stringify({ pid: process.ppid }));
+  assert.equal(two.start(), false);
+  assert.equal(two.status().active, false);
+});

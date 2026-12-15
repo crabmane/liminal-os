@@ -1,0 +1,231 @@
+#!/usr/bin/env node
+'use strict';
+// Headless control of a Dream Colony world: the same harness the desktop app uses, from a
+// terminal. `npm run harness -- help` lists the commands.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { parseArgs } = require('node:util');
+const { Harness } = require('./index');
+const { Runner } = require('./runner');
+const providers = require('./providers');
+const { ensureToken } = require('./auth');
+const { serve } = require('./server');
+const { routes } = require('./api');
+
+const HELP = `LIMINAL OS harness (headless)
+
+  npm run harness -- <command> --dir <world folder> [options]
+  (or set LIMINAL_HARNESS_DIR instead of --dir)
+
+Commands
+  status                          agents, projects, recent tasks, pending approvals
+  agent add --name N [--profession P] --provider K [--model M] [--endpoint URL]
+            [--key-env VAR] [--remote] [--script file.json]
+                                  K is ollama, openai-compatible, claude-code or scripted
+  project add --name N
+  task add --project N --agent N --title T --goal G [--max-steps n] [--max-tokens n]
+  run [--watch]                   run queued tasks until they finish or wait on you
+  approve <id> | deny <id>        decide a pending file write
+  cancel <task id>
+  show <task id>                  the task with its full conversation
+  events [--after n] [--task id]
+  serve [--port n]                runner plus the loopback API (token in harness-token)
+  smoke --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--keep]
+                                  one real read-and-answer task in a throwaway world
+
+Exit codes: 0 ok, 1 error or failed task, 3 waiting for your approval.`;
+
+const OPTIONS = {
+  dir: { type: 'string' }, name: { type: 'string' }, profession: { type: 'string' }, provider: { type: 'string' },
+  model: { type: 'string' }, endpoint: { type: 'string' }, 'key-env': { type: 'string' }, remote: { type: 'boolean' },
+  script: { type: 'string' }, project: { type: 'string' }, agent: { type: 'string' }, title: { type: 'string' },
+  goal: { type: 'string' }, 'max-steps': { type: 'string' }, 'max-tokens': { type: 'string' }, watch: { type: 'boolean' },
+  after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
+};
+
+function whole(raw, label) {
+  if (raw === undefined) return undefined;
+  if (!/^\d{1,9}$/.test(raw)) throw Error(`--${label} takes a whole number.`);
+  return Number(raw);
+}
+function providerFrom(o) {
+  const kind = o.provider;
+  if (!kind) throw Error('Give --provider (ollama, openai-compatible, claude-code or scripted).');
+  if (kind === 'scripted') {
+    if (!o.script) throw Error('A scripted provider needs --script <file.json> (an array of turns).');
+    return providers.validate({ kind, script: JSON.parse(fs.readFileSync(o.script, 'utf8')) });
+  }
+  const c = { kind };
+  if (o.model !== undefined) c.model = o.model;
+  if (o.endpoint !== undefined) c.endpoint = o.endpoint;
+  if (o['key-env'] !== undefined) c.keyEnv = o['key-env'];
+  if (o.remote) c.remote = true;
+  return providers.validate(c);
+}
+function byName(list, name, what) {
+  const hit = list.find(x => x.id === name) || list.find(x => x.name.toLowerCase() === String(name || '').toLowerCase());
+  if (!hit) throw Error(`No ${what} named "${name}". Known: ${list.map(x => x.name).join(', ') || 'none yet'}.`);
+  return hit;
+}
+function short(id) { return String(id || '').slice(0, 8); }
+
+// One readable line per event.
+function line(h, e) {
+  const who = e.agentId ? (() => { try { return h.agent(e.agentId).name; } catch { return short(e.agentId); } })() : 'harness';
+  const d = e.data;
+  const text = {
+    'task.created': () => `queued "${d.title}"${d.parentId ? ' (delegated)' : ''}${d.scripted ? ' [scripted, not AI]' : ''}`,
+    'task.state': () => `task ${short(e.taskId)} is ${d.status}${d.reason ? ': ' + d.reason : ''}`,
+    'agent.state': () => `is ${d.state}`,
+    'step.model': () => `${d.provider === 'scripted' ? 'scripted (not AI)' : d.provider + ' ' + (d.model || '')}: ${d.tokensIn} in, ${d.tokensOut} out${d.estimated ? ' (estimated)' : ''}, ${d.ms} ms, ${d.toolCalls} tool call(s)`,
+    'step.tool': () => `${d.tool} ${d.outcome}${d.summary ? ': ' + d.summary.split('\n')[0].slice(0, 100) : ''}`,
+    'approval.requested': () => `asks to ${d.summary.split('\n')[0]}  (approve ${d.approvalId})`,
+    'approval.decided': () => `approval ${short(d.approvalId)} ${d.decision}`,
+    'task.budget': () => `hit the ${d.limit} limit (${d.used} of ${d.max})`,
+    'provider.error': () => `provider error: ${d.message}`,
+    'harness.stop': () => d.stopped ? 'Stop All' : 'resumed',
+    'harness.recovered': () => `recovered ${d.tasks} interrupted task(s)`,
+  }[e.type];
+  return `${new Date(e.at).toISOString().slice(11, 19)}  ${who.padEnd(10)} ${text ? text() : e.type}`;
+}
+
+async function runQueued(h, { watch = false, out = console.log } = {}) {
+  const runner = new Runner(h);
+  if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world. Use that one, or stop it first.`);
+  const off = h.events.on(e => out(line(h, e)));
+  try {
+    if (watch) {
+      out('Watching. Ctrl+C stops (open tasks go back to the queue).');
+      await new Promise(resolve => process.once('SIGINT', resolve));
+      return 0;
+    }
+    await runner.idle();
+    const waiting = h.approvals();
+    if (waiting.length) {
+      for (const a of waiting) out(`\nWaiting for you: ${a.summary}\n  npm run harness -- approve ${a.id}   (or deny)`);
+      return 3;
+    }
+    return h.tasks({ limit: 20 }).some(t => t.status === 'failed') ? 1 : 0;
+  } finally { off(); runner.close(); }
+}
+
+async function smoke(o, out) {
+  const config = providerFrom(o);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-smoke-'));
+  const h = new Harness(dir);
+  try {
+    const label = providers.label(config);
+    out(`Smoke test with ${label}${config.kind === 'scripted' ? ' — this proves the plumbing only, not a model' : ''}`);
+    const project = h.createProject({ name: 'Smoke' });
+    fs.writeFileSync(path.join(project.workspace, 'notes.txt'), 'Colony log, day 1.\nThe first crop planted in the dream colony is moonbeans.\n');
+    const agent = h.createAgent({ name: 'Oracle', profession: 'Oracle', provider: config });
+    const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Read the log',
+      goal: 'Use the read_file tool to read notes.txt, then answer in one sentence: what is the first crop? Do not write any file.',
+      budget: { maxSteps: 6, maxTokens: 40000 } });
+    await runQueued(h, { out });
+    const t = h.task(task.id);
+    const steps = h.events.list({ taskId: task.id, limit: 1000 });
+    const read = steps.some(e => e.type === 'step.tool' && e.data.tool === 'read_file' && e.data.outcome === 'ok');
+    const counted = steps.filter(e => e.type === 'step.model');
+    const real = counted.length > 0 && counted.every(e => !e.data.estimated);
+    const answered = t.status === 'done' && /moonbean/i.test(t.result || '');
+    out(`\nTask ${t.status}. Steps ${t.usage.steps}, tokens ${t.usage.tokensIn} in / ${t.usage.tokensOut} out${t.usage.estimated ? ' (partly estimated)' : ''}.`);
+    out(`  read notes.txt with a tool: ${read ? 'yes' : 'NO'}`);
+    out(`  answer names the crop:     ${answered ? 'yes' : 'NO'}${t.result ? ' — "' + t.result.slice(0, 160).replace(/\s+/g, ' ') + '"' : ''}`);
+    out(`  token counts from provider: ${config.kind === 'scripted' ? 'not applicable (scripted)' : real ? 'yes' : 'no (estimated)'}`);
+    if (t.error) out(`  error: ${t.error}`);
+    const pass = read && answered;
+    out(pass ? 'SMOKE PASSED' : 'SMOKE FAILED');
+    return pass ? 0 : 1;
+  } finally {
+    h.close();
+    if (o.keep) out(`World kept at ${dir}`); else fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+async function main(argv, out = console.log) {
+  const { values: o, positionals: [cmd, sub, ...rest] } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
+  if (!cmd || cmd === 'help') { out(HELP); return 0; }
+  if (cmd === 'smoke') return smoke(o, out);
+  const dir = o.dir || process.env.LIMINAL_HARNESS_DIR;
+  if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
+  const h = new Harness(dir);
+  try {
+    switch (cmd) {
+      case 'status': {
+        const s = h.state();
+        if (o.json) { out(JSON.stringify(s, null, 2)); return 0; }
+        out(`World ${h.folder} (schema ${s.schema})`);
+        out('Agents:'); for (const a of s.agents) out(`  ${a.name.padEnd(12)} ${a.profession.padEnd(10)} ${a.state.padEnd(12)} ${a.providerLabel}`);
+        out('Projects:'); for (const p of s.projects) out(`  ${p.name}  (${p.workspace})`);
+        out('Tasks:'); for (const t of s.tasks) out(`  ${short(t.id)}  ${t.status.padEnd(9)} ${t.title}${t.error ? '  — ' + t.error : ''}`);
+        out('Waiting for you:'); for (const a of s.approvals) out(`  ${a.id}  ${a.summary.split('\n')[0]}`);
+        return 0;
+      }
+      case 'agent': {
+        if (sub === 'list') { for (const a of h.agents()) out(`${a.id}  ${a.name} (${a.profession}) ${a.providerLabel}`); return 0; }
+        if (sub !== 'add') throw Error('Use: agent add … or agent list');
+        const a = h.createAgent({ name: o.name, profession: o.profession, provider: providerFrom(o) });
+        out(`Added ${a.name}, ${a.profession}, using ${a.providerLabel}.`);
+        return 0;
+      }
+      case 'project': {
+        if (sub !== 'add') throw Error('Use: project add --name N');
+        const p = h.createProject({ name: o.name });
+        out(`Added project ${p.name}. Its workspace is ${p.workspace}`);
+        return 0;
+      }
+      case 'task': {
+        if (sub !== 'add') throw Error('Use: task add --project N --agent N --title T --goal G');
+        const budget = {};
+        if (o['max-steps'] !== undefined) budget.maxSteps = whole(o['max-steps'], 'max-steps');
+        if (o['max-tokens'] !== undefined) budget.maxTokens = whole(o['max-tokens'], 'max-tokens');
+        const t = h.createTask({ projectId: byName(h.projects(), o.project, 'project').id, agentId: byName(h.agents(), o.agent, 'agent').id, title: o.title, goal: o.goal, budget });
+        out(`Queued ${t.id} "${t.title}". Start it with: npm run harness -- run`);
+        return 0;
+      }
+      case 'run': return await runQueued(h, { watch: o.watch, out });
+      case 'approve': case 'deny': {
+        if (!sub) throw Error(`Use: ${cmd} <approval id>`);
+        const a = h.decide(sub, cmd === 'approve' ? 'approved' : 'denied');
+        out(`${a.status === 'approved' ? 'Approved' : 'Denied'}: ${a.summary.split('\n')[0]}. Continue with: npm run harness -- run`);
+        return 0;
+      }
+      case 'cancel': {
+        if (!sub) throw Error('Use: cancel <task id>');
+        const ids = h.cancelTask(sub);
+        out(`Cancelled ${ids.length} task(s).`);
+        return 0;
+      }
+      case 'show': {
+        if (!sub) throw Error('Use: show <task id>');
+        const t = h.task(sub);
+        out(JSON.stringify({ ...t, messages: h.messages(sub) }, null, 2));
+        return 0;
+      }
+      case 'events': {
+        for (const e of h.events.list({ after: whole(o.after, 'after') ?? 0, limit: 1000, taskId: o.task || null })) out(`${String(e.id).padStart(5)} ${line(h, e)}`);
+        return 0;
+      }
+      case 'serve': {
+        const runner = new Runner(h);
+        if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
+        const { file, token } = ensureToken(h.folder);
+        const api = await serve({ token, routes: routes(h, runner), port: whole(o.port, 'port') ?? 0 });
+        out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
+        const off = h.events.on(e => out(line(h, e)));
+        await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
+        off(); runner.close(); await api.close();
+        return 0;
+      }
+      default: throw Error(`Unknown command "${cmd}". Run: npm run harness -- help`);
+    }
+  } finally { h.close(); }
+}
+
+if (require.main === module) {
+  main(process.argv.slice(2)).then(code => { process.exitCode = code; }, (e) => { console.error('Error: ' + (e.message || e)); process.exitCode = 1; });
+}
+
+module.exports = { main, line };

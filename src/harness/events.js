@@ -6,7 +6,7 @@
 // Real execution states from the spec (section 7). Nothing else may be shown as an agent's state.
 const AGENT_STATES = Object.freeze(['idle', 'planning', 'working', 'tool', 'collaborating', 'approval',
   'dependencies', 'testing', 'blocked', 'failed', 'completed', 'offline']);
-const TASK_STATES = Object.freeze(['queued', 'running', 'approval', 'done', 'failed', 'cancelled']);
+const TASK_STATES = Object.freeze(['queued', 'running', 'approval', 'waiting', 'done', 'failed', 'cancelled']);
 const TERMINAL = Object.freeze(['done', 'failed', 'cancelled']);
 
 // Field kinds: s string, s? optional string, i integer >= 0, i? optional, b boolean, o plain object.

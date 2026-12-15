@@ -56,7 +56,7 @@ test('the Claude Code route runs print mode with tools, MCP and session saving o
   const out=JSON.stringify({type:'result',subtype:'success',is_error:false,result:' Hello from the stockroom. ',modelUsage:{'claude-sonnet-5-5':{}}});
   const r=await claudeConverse({executable:'/usr/bin/claude',launch:fakeLaunch(seen,{out}),env,system:'be Ada',label:'Ada',
     messages:[{role:'user',content:'hi'}],model:'sonnet'});
-  assert.deepEqual(r,{text:'Hello from the stockroom.',model:'claude-sonnet-5-5'});
+  assert.deepEqual(r,{text:'Hello from the stockroom.',model:'claude-sonnet-5-5',usage:{input:null,output:null}}); // no usage in this reply: counts stay unknown, never invented
   assert.equal(seen.file,'/usr/bin/claude');
   assert.deepEqual(seen.args,['-p','--output-format','json','--tools','','--strict-mcp-config','--no-session-persistence',
     '--disable-slash-commands','--max-turns','1','--system-prompt','be Ada','--model','sonnet']);

@@ -43,6 +43,11 @@ const MIGRATIONS = Object.freeze([
       created_at INTEGER NOT NULL, decided_at INTEGER);
     CREATE INDEX approvals_status ON approvals(status);
   `),
+  // 2: a tool call keeps the provider's own call id, and a delegation its sub-task.
+  (db) => db.exec(`
+    ALTER TABLE tool_calls ADD COLUMN ref TEXT;
+    ALTER TABLE tool_calls ADD COLUMN child_id TEXT REFERENCES tasks(id);
+  `),
 ]);
 
 function refuseNewer(db, known) {
