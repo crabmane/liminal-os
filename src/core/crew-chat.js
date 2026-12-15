@@ -93,8 +93,12 @@ function claudeConverse({ executable, launch = spawn, env = process.env, system,
       }
       const used = json.modelUsage && typeof json.modelUsage === 'object' ? Object.keys(json.modelUsage)[0] : null;
       const n = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null);
+      // Claude Code reports prompt-cache writes and reads apart from input_tokens; the model
+      // still read them, so they count as input.
+      const u = json.usage, fresh = n(u?.input_tokens);
+      const input = fresh === null ? null : fresh + (n(u.cache_creation_input_tokens) ?? 0) + (n(u.cache_read_input_tokens) ?? 0);
       done(resolve, { text: text.trim().slice(0, maxText), model: typeof used === 'string' && CLAUDE_MODEL.test(used) ? used : model || 'Claude Code default',
-        usage: { input: n(json.usage?.input_tokens), output: n(json.usage?.output_tokens) } });
+        usage: { input, output: n(u?.output_tokens) } });
     });
     child.stdin?.on('error', () => {});
     child.stdin?.end(input ?? transcript(label, messages));

@@ -17,6 +17,10 @@ export const inAtrium = (x, y) => whole(x, y) && x >= 0 && y >= 0 && x < ATRIUM 
 // Wings never reach north-west of the atrium's far corner: the dome is drawn there.
 export const wingExists = (cx, cy) => whole(cx, cy) &&
   Math.abs(cx) <= MAX_WING && Math.abs(cy) <= MAX_WING && (cx >= 0 || cy >= 1);
+// A building stands on the 2 by 2 block south-east of a wing's crossing. The crossing, the
+// four gates and the nook stay open, so a building never cuts a wing off from its neighbours.
+export const FOOTPRINT = Object.freeze([4, 4, 2]);
+export const inFootprint = (x, y) => x >= FOOTPRINT[0] && y >= FOOTPRINT[1] && x < FOOTPRINT[0] + FOOTPRINT[2] && y < FOOTPRINT[1] + FOOTPRINT[2];
 export const tileOf = (cx, cy, x = 0, y = 0) => [ORIGIN[0] + cx * SIZE + x, ORIGIN[1] + cy * SIZE + y];
 export function locate(x, y) {
   if (!whole(x, y) || (x < ATRIUM && y < ATRIUM)) return null;
@@ -27,7 +31,8 @@ export function locate(x, y) {
 
 // `atrium(x, y)` answers for the hand-built floor; the four wing slots south of it hold the
 // hand-built Crew Neighborhood, the same in every world; every other tile comes from the seeded wings.
-export function openWorld({ seed = 'after-hours', worldId = 'local', atrium = () => false } = {}) {
+// `building(cx, cy)` answers whether the owner has built in that wing; its footprint is not walkable.
+export function openWorld({ seed = 'after-hours', worldId = 'local', atrium = () => false, building = () => false } = {}) {
   const wings = new Map();
   const wing = (cx, cy) => {
     if (inHood(cx, cy)) return hoodChunk(cx, cy);
@@ -43,6 +48,7 @@ export function openWorld({ seed = 'after-hours', worldId = 'local', atrium = ()
   const walkable = (x, y) => {
     if (inAtrium(x, y)) return !!atrium(x, y);
     const at = locate(x, y);
+    if (at && !at.hub && !at.hood && inFootprint(at.x, at.y) && building(at.cx, at.cy)) return false;
     return !!at && wing(at.cx, at.cy).grid[at.y][at.x];
   };
   // Shortest four-way route, searched inside a box around both ends so one click can
@@ -69,7 +75,7 @@ export function openWorld({ seed = 'after-hours', worldId = 'local', atrium = ()
     }
     return [];
   };
-  return { seed, worldId, key: worldId + '\n' + seed, wing, walkable, path };
+  return { seed, worldId, key: worldId + '\n' + seed, wing, walkable, path, building };
 }
 
 // The classic framing holds while the walker is inside the atrium. Outside, the view follows

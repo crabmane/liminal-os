@@ -1,5 +1,15 @@
 # Build status
 
+## v0.32.0 · Dream Colony: districts, buildings and a Server Room
+
+The Dream Colony's living world (milestone M4 in [DREAM_COLONY.md](DREAM_COLONY.md)), and the first real-model run.
+
+- **The AI harness answered through a real model.** On amp's PC, `npm run harness -- smoke --provider claude-code` passed with amp's own Claude Code sign-in: the agent used a tool to read a file and answered from it, with token counts from the provider. Claude Code's prompt-cache tokens now count as input (they were left out, so input was undercounted).
+- **Districts**: every wing beyond the hub belongs to one of ten districts from its seed, from the Commercial Corridor to the Brutalist Research Facility, with its own colours and name; a rare Hidden Zone turns up far from the hub. Paths are unchanged.
+- **Construction**: stand in a wing and use the Construction box in the Passage Gate console to put up one building there: Command Office, Approval Desk, Project Lab, Server Room, Workflow Hall or Colony Commons. Each opens a real tool, and its sign shows real numbers (agents working, approvals waiting, a project's tasks). Building is free; only what you build is saved, and Demolish puts the wing back as the seed made it.
+- **Server Room**: memory, load, the app's processes and the agents' token use, measured on this device when you open it. Not a simulation.
+- Verified on Linux x64 here: `npm run check` (206 tests, 205 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 29 of 29 under xvfb, including building a Server Room in the real window, opening it from the map and finding it still standing after a relaunch.
+
 ## v0.31.0 · Dream Colony: AI agents in the station (Command Mode)
 
 amp asked for the Dream Colony spec, starting with a working AI harness. This version puts the harness (Dream Colony milestones M1 to M3, tracked in [DREAM_COLONY.md](DREAM_COLONY.md)) into the window.

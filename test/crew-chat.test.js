@@ -57,6 +57,10 @@ test('the Claude Code route runs print mode with tools, MCP and session saving o
   const r=await claudeConverse({executable:'/usr/bin/claude',launch:fakeLaunch(seen,{out}),env,system:'be Ada',label:'Ada',
     messages:[{role:'user',content:'hi'}],model:'sonnet'});
   assert.deepEqual(r,{text:'Hello from the stockroom.',model:'claude-sonnet-5-5',usage:{input:null,output:null}}); // no usage in this reply: counts stay unknown, never invented
+  const cached=JSON.stringify({type:'result',subtype:'success',is_error:false,result:'Moonbeans.',
+    usage:{input_tokens:2,cache_creation_input_tokens:1500,cache_read_input_tokens:12000,output_tokens:55}});
+  const c=await claudeConverse({executable:'/usr/bin/claude',launch:fakeLaunch({},{out:cached}),env,system:'x',label:'Ada',messages:[{role:'user',content:'hi'}]});
+  assert.deepEqual(c.usage,{input:13502,output:55},'prompt-cache tokens are input the model read');
   assert.equal(seen.file,'/usr/bin/claude');
   assert.deepEqual(seen.args,['-p','--output-format','json','--tools','','--strict-mcp-config','--no-session-persistence',
     '--disable-slash-commands','--max-turns','1','--system-prompt','be Ada','--model','sonnet']);

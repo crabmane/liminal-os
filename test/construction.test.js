@@ -1,0 +1,75 @@
+'use strict';
+// M4: construction storage, the Server Room's measurements and recorded token totals.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { LayoutStore } = require('../src/core/layout');
+const { ConstructionStore, MAX_BUILDINGS } = require('../src/core/construction');
+const { machineTelemetry } = require('../src/core/telemetry');
+const { HarnessHub } = require('../src/harness/desktop');
+
+const temp = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-build-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
+
+test('one building per generated wing, saved per seed, refused where there is no plot', (t) => {
+  const dir = temp(t);
+  let layout = new LayoutStore(dir), build = new ConstructionStore(layout);
+  const seed = layout.current().seed;
+  assert.deepEqual(build.catalog().map(c => c.kind), ['command_office', 'approval_desk', 'project_lab', 'server_room', 'workflow_hall', 'commons']);
+  const room = build.build(seed, [1, 0], { kind: 'server_room' }, { now: () => '2026-12-15T00:00:00.000Z' });
+  assert.deepEqual(room, { cx: 1, cy: 0, kind: 'server_room', label: 'Server Room', opens: 'server', projectId: null, builtAt: '2026-12-15T00:00:00.000Z' });
+  assert.throws(() => build.build(seed, [1, 0], { kind: 'commons' }), /already has a Server Room/);
+  assert.throws(() => build.build(seed, [0, 0], { kind: 'commons' }), /hub has no building plot/);
+  assert.throws(() => build.build(seed, [-1, 1], { kind: 'commons' }), /Crew Neighborhood has no building plots/);
+  assert.throws(() => build.build(seed, [-1, 0], { kind: 'commons' }), /generated wing/);
+  assert.throws(() => build.build(seed, [1, 1], { kind: 'casino' }), /from the list/);
+  assert.throws(() => build.build(seed, [1, 1], { kind: 'project_lab' }), /agent project/);
+  assert.throws(() => build.build(seed, [1, 1], { kind: 'project_lab', projectId: 'p1' }, { projectExists: () => false }), /agent project/);
+  const lab = build.build(seed, [1, 1], { kind: 'project_lab', projectId: 'p1' }, { projectExists: (id) => id === 'p1' });
+  assert.equal(lab.projectId, 'p1');
+  assert.equal(build.build(seed, [2, 0], { kind: 'commons', projectId: 'ignored' }).projectId, null, 'only a lab keeps a project');
+  assert.throws(() => build.build('other-seed', [3, 0], { kind: 'commons' }), /seed changed/);
+  assert.throws(() => build.demolish(seed, [5, 5]), /no building/);
+  assert.deepEqual(build.demolish(seed, [2, 0]), { cx: 2, cy: 0, kind: 'commons' });
+  layout.close();
+  // Reopened from disk: what was built is still there; untouched wings store nothing.
+  layout = new LayoutStore(dir); build = new ConstructionStore(layout);
+  assert.deepEqual(build.list(seed).map(b => [b.cx, b.cy, b.kind]), [[1, 0, 'server_room'], [1, 1, 'project_lab']]);
+  assert.equal(layout.db.prepare('SELECT COUNT(*) AS n FROM building').get().n, 2);
+  // A new passage seed is a new station: its wings start empty, the old seed's buildings stay saved.
+  layout.seed('moonbean');
+  assert.deepEqual(build.list('moonbean'), []);
+  layout.seed(seed);
+  assert.equal(build.list(seed).length, 2);
+  for (let i = 0; build.list(seed).length < MAX_BUILDINGS; i++) build.build(seed, [10 + i, 3], { kind: 'commons' });
+  assert.throws(() => build.build(seed, [9, 9], { kind: 'commons' }), /64 buildings/);
+  layout.close();
+});
+
+test('the Server Room reports measured numbers and says what the platform does not report', () => {
+  const fakeOs = (platform) => ({ platform: () => platform, arch: () => 'x64', cpus: () => new Array(16), totalmem: () => 32 * 1048576 * 1024,
+    freemem: () => 8 * 1048576 * 1024, loadavg: () => [1.234, 0.5, 0.25], uptime: () => 7200 });
+  const v = machineTelemetry({ os: fakeOs('linux'), now: 0, harness: { tasks: 1 },
+    metrics: [{ type: 'Browser', cpu: { percentCPUUsage: 1.26 }, memory: { workingSetSize: 102400 } }, { type: 'GPU', memory: { workingSetSize: 51200 } }] });
+  assert.deepEqual(v.system, { platform: 'linux', arch: 'x64', cpus: 16, totalMB: 32768, freeMB: 8192, load: [1.23, 0.5, 0.25], uptimeHours: 2 });
+  assert.deepEqual(v.app, { processes: [{ type: 'Browser', cpu: 1.3, memoryMB: 100 }, { type: 'GPU', cpu: 0, memoryMB: 50 }], memoryMB: 150 });
+  assert.equal(v.measuredAt, '1970-01-01T00:00:00.000Z');
+  assert.deepEqual(v.harness, { tasks: 1 });
+  assert.equal(machineTelemetry({ os: fakeOs('win32') }).system.load, null, 'Windows has no load average');
+});
+
+test('recorded token totals come from the tasks the providers reported on', (t) => {
+  const root = temp(t);
+  const hub = new HarnessHub({ send: () => {} });
+  t.after(() => hub.closeAll());
+  assert.deepEqual(hub.usage('w', root, { paused: true }), { tasks: 0, tokensIn: 0, tokensOut: 0, estimated: false, modelSeconds: 0 });
+  const { harness } = hub.open('w', root);
+  const project = harness.createProject({ name: 'Lab' });
+  const agent = harness.createAgent({ name: 'Rivet', profession: 'Engineer', provider: { kind: 'scripted', script: [{ say: 'ok' }] } });
+  const a = harness.createTask({ projectId: project.id, agentId: agent.id, title: 'A', goal: 'g' });
+  const b = harness.createTask({ projectId: project.id, agentId: agent.id, title: 'B', goal: 'g' });
+  harness.addUsage(a.id, { steps: 1, tokensIn: 120, tokensOut: 30, ms: 1500 });
+  harness.addUsage(b.id, { steps: 1, tokensIn: 80, tokensOut: 20, estimated: true, ms: 500 });
+  assert.deepEqual(hub.usage('w', root), { tasks: 2, tokensIn: 200, tokensOut: 50, estimated: true, modelSeconds: 2 });
+});

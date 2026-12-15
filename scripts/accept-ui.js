@@ -275,6 +275,27 @@ let app;
   check('Undo last bulk change empties them again', dark.lines.includes('Undid the last bulk change: 9 nooks put back.') &&
     dark.lines.includes('Furnished nooks: 0 in this seed, 0 in this world. One world holds 256.') && dark.lamps === 0 && dark.own === 'empty',
     { said: dark.lines.slice(-2), lamps: dark.lamps });
+  // Construction (Dream Colony M4): put a Server Room up in the wing the walker stands in. It
+  // stands on the map, opens on a click with numbers measured on this machine, leads back to
+  // the wing, and is saved (checked again after the relaunch).
+  const plot = await p.evaluate(() => ([...document.querySelectorAll('#panel p')].map((e) => e.textContent).find((t) => / · tile \d+, \d+/.test(t)) || '').match(/wing (-?\d+), (-?\d+)/)?.slice(1, 3).join(':'));
+  await p.selectOption('#build-kind', 'server_room');
+  await click(p, 'Build here');
+  await p.waitForTimeout(400);
+  const raised = await p.evaluate(() => ({
+    said: document.getElementById('construction').innerText,
+    on: [...document.querySelectorAll('#mall-map [data-building]')].map((g) => g.dataset.wing + ' ' + g.dataset.building),
+  }));
+  await shot(p, 'accept-2c2-server-room-built');
+  await p.locator(`#mall-map [data-building="server_room"][data-wing="${plot}"]`).click({ timeout: 5000 });
+  await p.waitForFunction(() => /Not a simulation\./.test(document.getElementById('panel').innerText), null, { timeout: 10000 });
+  const room = await p.evaluate(() => document.getElementById('panel').innerText);
+  await shot(p, 'accept-2c3-server-room');
+  await click(p, 'Back to the wing');
+  const wingAgain = await p.evaluate(() => document.getElementById('panel').innerText);
+  check('A Server Room built in a wing stands on the map and opens measured numbers', !!plot && raised.on.includes(plot + ' server_room') && /This wing has a Server Room/.test(raised.said) &&
+    /^Server Room · this device/m.test(room) && /Memory in use: \d+ of \d+ MB/.test(room) && /\d+ processes · \d+ MB working set/.test(room) && /This wing has a Server Room/.test(wingAgain),
+    { plot, on: raised.on, room: room.slice(0, 300) });
   await click(p, 'Return to the Atrium');
   await p.waitForTimeout(600);
   const back = await world();
@@ -407,6 +428,8 @@ let app;
   check('Receipt reopens after relaunch', !!receiptId && (reopened.match(/#\d+/) || [])[0] === receiptId && /Export patch/.test(reopened), { receiptId });
   await shot(p, 'accept-3-reopened');
   const roster = await p.evaluate(() => document.getElementById('crew-roster').innerText);
+  const kept = await p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'buildings', 'after-hours'));
+  check('The Server Room is still standing after the relaunch', kept.length === 1 && kept[0].kind === 'server_room' && kept[0].cx + ':' + kept[0].cy === plot, kept);
   check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 3 && /Rivet[^\n]*\n[^\n]*1 done/.test(roster), { roster });
   await app.close();
 

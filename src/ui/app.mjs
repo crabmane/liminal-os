@@ -4,7 +4,9 @@ import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
-import { commandPanel, openCommand } from './command-panel.mjs';
+import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
+import { constructionBox } from './construction.mjs';
+import { serverPanel } from './server-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
 import { NOOK } from './expedition.mjs';
 import { locate } from './world.mjs';
@@ -43,7 +45,7 @@ function localDate(mins=2){
   return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 let overlay=null, mount=null, workerResult=null;
-let station=null, nooks=new Map(), wings=null; // the open world, the nooks read so far, the Passage Gate console
+let station=null, nooks=new Map(), wings=null, buildings=new Map(), construction=null, harnessView=null; // + buildings in the open world, last harness state // the open world, the nooks read so far, the Passage Gate console
 let room='atrium', pos=[...ROOMS.atrium.at], selected=null, receipt=null, moving=0, busy=false;
 
 function node(tag,text,attrs={}) {
@@ -154,6 +156,7 @@ const PROFESSION_ROLE={Architect:'Coordinator',Engineer:'Builder',Oracle:'Resear
 async function agentsFor(){
   try{
     const h=await call('harnessState');
+    harnessView=h;
     return h.agents.map((a)=>({id:'h:'+a.id,agentId:a.id,agent:true,label:a.name,role:PROFESSION_ROLE[a.profession]??'Builder',profession:a.profession,
       status:AGENT_STATUS[a.state]??'idle',state:a.state,scripted:a.scripted,avatar:a.avatar,color:a.avatar.outfit,
       done:h.tasks.filter((t)=>t.agentId===a.id&&t.status==='done').length}));
@@ -198,8 +201,12 @@ function world(){
   const seed=data.layout?.seed||'after-hours', id=data.worldId||'local';
   if(station?.seed===seed&&station.worldId===id)return station;
   if(station&&locate(...pos)){moving++;pos=[...ROOMS.passage.at];}
-  const open=station=stationWorld(seed,id);
-  nooks=new Map();
+  const built=new Map();
+  const open=station=stationWorld(seed,id,(cx,cy)=>built.has(cx+':'+cy));
+  nooks=new Map();buildings=built;
+  construction=constructionBox({node,button,row,text,box,world:open,call,buildings:built,onOpen:openBuilding,
+    onChange:(cx,cy,b)=>{if(station!==open)return;if(b)built.set(cx+':'+cy,b);else built.delete(cx+':'+cy);renderMap();}});
+  call('buildings',seed).then((list)=>{if(station!==open)return;for(const b of list)built.set(b.cx+':'+b.cy,b);renderMap();}).catch(()=>{});
   wings=wingConsole({node,button,row,text,box,world:open,step,home:()=>go('atrium',ROOMS.passage.at),
     loadFurnishing:(wingSeed,coords)=>call('wingFurnishing',wingSeed,coords),
     saveFurnishing:(wingSeed,coords,item)=>call('furnishWing',wingSeed,coords,item),
@@ -241,10 +248,12 @@ async function travel(to,id){
 const put=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
 function renderMap(){
   const open=world(), at=locate(...pos);
-  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout,data.crew,{world:open,nooks,onCrew:(id)=>{
+  drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>travel(target,id),data.layout,data.crew,{world:open,nooks,
+    buildings:new Map([...buildings].map(([k,b])=>[k,{...b,...buildingStatus(b)}])),
+    onBuilding:(cx,cy)=>{const b=buildings.get(cx+':'+cy);if(b)openBuilding(b);},onCrew:(id)=>{
     if(id.startsWith('h:')){openCommand(id.slice(2));openPanel('command');}else{chatWith(id);openPanel('chat');}
   }});
-  wings.update(pos);
+  wings.update(pos);construction.update(pos);
   put('floor-context','PIXEL EDITION / '+(!at?'ATRIUM':at.hub?'PASSAGE HUB':at.hood?'CREW NEIGHBORHOOD':(open.wing(at.cx,at.cy).theme.name+' '+at.cx+','+at.cy).toUpperCase()));
   put('map-instructions',at?.hood
     ?'WASD / arrow keys or click a tile to walk · idle crew live here (simulation) · M shows or hides the map'
@@ -285,12 +294,28 @@ function receiptOptions(){
   list.addEventListener('change',()=>act(async()=>{await showReceipt(Number(list.value)); $('receipt-select')?.focus();}));
   return list;
 }
+// What a building shows on its sign, read from the last recorded harness state (never invented).
+function buildingStatus(b){
+  const h=harnessView;
+  if(!h)return {};
+  if(b.kind==='command_office'){const busy=h.agents.filter((a)=>AGENT_STATUS[a.state]==='active').length;return {status:h.agents.length+' agents · '+busy+' working'};}
+  if(b.kind==='approval_desk')return {status:h.approvals.length+' waiting',alert:h.approvals.length>0};
+  if(b.kind==='project_lab'){
+    const p=h.projects.find((x)=>x.id===b.projectId), tasks=h.tasks.filter((t)=>t.projectId===b.projectId);
+    return {status:(p?.name??'project')+' · '+tasks.length+' tasks · '+tasks.filter((t)=>t.status==='done').length+' done'};
+  }
+  return {};
+}
+function openBuilding(b){
+  if(b.opens==='command'){if(b.projectId)focusProject(b.projectId);openPanel('command');}
+  else if(['server','workflows','colony'].includes(b.opens))openPanel(b.opens);
+}
 function openPanel(name){
   overlay=name; say(''); render();focusTitle();
 }
 function mountSection(holder,id){
   const ctx={call,act,say,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel};
+  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,server:serverPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -374,9 +399,11 @@ function render(){
   });
   const content=[];
   if(overlay){
-    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents'};
+    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',server:'Server Room · this device'};
     const holder=node('section');
-    panel.replaceChildren(title(captions[overlay]),row(button('Back to Atrium',()=>go('atrium'))),holder);
+    // A building or a neighbour opened out in the wings leads back to where the walker stands.
+    const back=locate(...pos)?button('Back to the wing',()=>{overlay=null;room='passage';say('');render();focusTitle();}):button('Back to Atrium',()=>go('atrium'));
+    panel.replaceChildren(title(captions[overlay]),row(back),holder);
     mountSection(holder,overlay);
     return;
   }
@@ -453,7 +480,7 @@ function render(){
       }
     }
   }else if(room==='passage'){
-    content.push(title('Passage Gate'),wings.element);
+    content.push(title('Passage Gate'),wings.element,construction.element);
   }else{
     content.push(title(ROOMS[room]?.label||'Mall wing'),text('Furniture is scenery and does not grant new permissions.',true),
       row(button('Open this room’s layout editor',()=>openPanel('layout'))));

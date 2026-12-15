@@ -129,6 +129,9 @@ footer{border-top:2px solid #1e2c52;font-family:var(--pixel)}
 /* Generated wings share the atrium's tile edges; their names sit quietly on the deck. */
 .wing-tile{shape-rendering:crispEdges;stroke-width:1;stroke:#1a2747}
 .wing-sign{font:700 8px var(--pixel);letter-spacing:.16em;opacity:.86;paint-order:stroke;stroke:#101a33;stroke-width:3px;stroke-linejoin:round}
+.building-sign{font:700 7px var(--pixel);letter-spacing:.12em;paint-order:stroke;stroke:#101a33;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.prop.wing-building{pointer-events:auto;cursor:pointer}
+.wing-building:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
 .map-label.current rect{stroke:var(--accent)}
 .status-dot,.stamp span{background:var(--cyan);box-shadow:0 0 9px #5ff0e688}
 @media(max-width:1100px){main.station{grid-template-columns:minmax(0,1fr) minmax(280px,340px)}.crew-dock{grid-column:1/-1;order:3;border-right:0;border-top:2px solid #1e2c52}}

@@ -2,6 +2,7 @@
 const { app, BrowserWindow, ipcMain, session, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const { Multiverse } = require('../core/multiverse');
 const { Workflows } = require('../core/workflows');
 const { WorkflowGraphs } = require('../core/workflow-graph');
@@ -10,6 +11,8 @@ const { Colony } = require('../core/colony');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const { LayoutStore } = require('../core/layout');
+const { ConstructionStore } = require('../core/construction');
+const { machineTelemetry } = require('../core/telemetry');
 const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
@@ -54,7 +57,7 @@ function tools(){
       receipts:(pid)=>current.summary().receipts.filter(x=>x.project===pid),
     });
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
-    modules.set(id,{layout,staff,eco,colony:new Colony(current.root),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony:new Colony(current.root),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -215,6 +218,14 @@ const api = {
   furnishWings:(seed,list,furnishing)=>tools().layout.wingSetMany(seed,list,furnishing),
   clearWings:(seed)=>tools().layout.wingClear(seed),
   undoWings:(seed)=>tools().layout.wingUndo(seed),
+  buildingCatalog:()=>tools().build.catalog(),
+  buildings:(seed)=>tools().build.list(seed),
+  build:(seed,coords,order)=>tools().build.build(seed,coords,order,{projectExists:(id)=>{
+    try{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.project(id);return true;}catch{return false;}
+  }}),
+  demolish:(seed,coords)=>tools().build.demolish(seed,coords),
+  serverRoom:()=>machineTelemetry({os,metrics:app.getAppMetrics(),
+    harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),
   'ecosystem.preview':(manifest,digest)=>tools().eco.preview(manifest,digest),
   'ecosystem.install':(manifest,digest,permissions)=>tools().eco.install(manifest,digest,permissions),

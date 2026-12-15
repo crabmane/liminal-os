@@ -12,6 +12,7 @@ const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',professio
   draft:{projectId:'',agentId:'',title:'',goal:''}};
 
 export function openCommand(agentId){ if(typeof agentId==='string'){cmd.agent=agentId;cmd.look=null;cmd.draft.agentId=agentId;} }
+export function focusProject(projectId){ if(typeof projectId==='string')cmd.draft.projectId=projectId; }
 
 function providerConfig(p){
   if(p.kind==='scripted')return {kind:'scripted'};

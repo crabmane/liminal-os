@@ -1,6 +1,6 @@
 import { SPRITES, CREW_SPRITES, PX, snap, stamp, avatarSprite } from './sprites.mjs';
 import { SIZE, NOOK, GOLD } from './expedition.mjs';
-import { iso, openWorld, cameraFor, wingsInView, tileOf } from './world.mjs';
+import { iso, openWorld, cameraFor, wingsInView, tileOf, FOOTPRINT, inFootprint } from './world.mjs';
 import { HOOD, inHood, hoodTile, hoodKind, hoodOpen, HOMES, HANGOUTS, ROLE_JOB, SIGNS, BANNER, NAMES } from './neighborhood.mjs';
 export const ROOMS = {
   atrium: { label: 'Atrium', code: '01', at: [5, 8], tag: [4, 10], color: '#ffd69f' },
@@ -49,7 +49,7 @@ export function walkPath(from, to) {
   return [];
 }
 // The atrium and the generated wings around it share one walking surface.
-export const stationWorld=(seed,worldId)=>openWorld({seed,worldId,atrium:accessible});
+export const stationWorld=(seed,worldId,building)=>openWorld({seed,worldId,atrium:accessible,building});
 // Mix two #rrggbb colours so block sides take their hue from the top face and the dusk.
 export function mix(a,b,t){
   const n=(h)=>[1,3,5].map((i)=>parseInt(h.slice(i,i+2),16));
@@ -370,7 +370,7 @@ const RIM=8;
 const floored=(wing,x,y)=>x>=0&&y>=0&&x<SIZE&&y<SIZE&&(wing.grid[y][x]||(x>0&&y>0&&x<SIZE-1&&y<SIZE-1));
 function wingArt(root,world,cx,cy){
   const wing=world.wing(cx,cy), theme=wing.theme, [x0,y0]=tileOf(cx,cy), id=key(cx,cy);
-  const deck=svg('g',{'data-wing':id}), rim=svg('g',{'data-wing':id}), props=[];
+  const deck=svg('g',{'data-wing':id}), rim=svg('g',{'data-wing':id}), props=[], foot=[];
   let left='', right='';
   for(let ly=0;ly<SIZE;ly++)for(let lx=0;lx<SIZE;lx++){
     if(!floored(wing,lx,ly))continue;
@@ -386,6 +386,7 @@ function wingArt(root,world,cx,cy){
     if(!open){
       const pick=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;
       props.push([x+y,x,pick%3===0?block(x,y,8,mix(theme.wall,'#2f4a44',.5),'blossom'):block(x,y,pick%3===1?14:22,theme.wall,'crate')]);
+      if(inFootprint(lx,ly))foot.push(props.at(-1)[2]);
     }
   }
   rim.append(svg('path',{d:left,fill:mix(theme.wall,DUSK,.3),'shape-rendering':'crispEdges'}),
@@ -398,7 +399,7 @@ function wingArt(root,world,cx,cy){
   const [sx,sy]=iso(x0+1,y0+1,10);
   const sign=svg('text',{x:sx,y:sy,'text-anchor':'middle',class:'wing-sign',fill:theme.lamp},
     (wing.hub?'Passage hub':theme.name+' '+cx+','+cy).toUpperCase());
-  return {cx,cy,hub:wing.hub,deck,rim,sign,props};
+  return {cx,cy,hub:wing.hub,deck,rim,sign,props,foot};
 }
 // The Crew Neighborhood is drawn from its plan instead of a seed: streets, paving, lawns and
 // porches, low hedges along the atrium edge, homes in their owners' colours and the places
@@ -411,6 +412,32 @@ function slab(g,x,y,w,d,h,color){
   g.append(poly(mix(color,DUSK,.5),iso(...e,h),iso(...c,h),iso(...c),iso(...e)),
     poly(mix(color,DUSK,.68),iso(...b,h),iso(...c,h),iso(...c),iso(...b)),
     poly(color,iso(...a,h),iso(...b,h),iso(...c,h),iso(...e,h)));
+}
+// Buildings the owner put up in a wing. Each look is original pixel geometry; the click opens
+// the real tool the building stands for.
+const BUILDING_LOOK={
+  command_office:{h:44,color:'#6b7fb8',glass:'#9ff3ff'},
+  approval_desk:{h:22,color:'#c9a25a',glass:'#fff1b8'},
+  project_lab:{h:26,color:'#5aa87a',glass:'#c1f6c2'},
+  server_room:{h:24,color:'#3f5a73',glass:'#7cf3ff'},
+  workflow_hall:{h:30,color:'#8a5ab8',glass:'#ffd1ff'},
+  commons:{h:18,color:'#c98a5a',glass:'#ffd88a'},
+};
+function buildingArt(cx,cy,b){
+  const look=BUILDING_LOOK[b.kind], [x,y]=tileOf(cx,cy,FOOTPRINT[0],FOOTPRINT[1]), n=FOOTPRINT[2], h=look.h;
+  const g=svg('g',{class:'prop wing-building','data-building':b.kind,'data-wing':key(cx,cy),tabindex:'0',role:'button',
+    'aria-label':'Open '+b.label+(b.status?' · '+b.status:'')});
+  slab(g,x,y,n,n,h,look.color);
+  for(let i=0;i<3;i++){
+    const t=x+.3+i*.55, u=y+.3+i*.55, lit=b.alert&&i===1?'#ff6b6b':look.glass;
+    g.append(poly(lit,iso(t,y+n-.06,h-8),iso(t+.3,y+n-.06,h-8),iso(t+.3,y+n-.06,h-16),iso(t,y+n-.06,h-16)),
+      poly(mix(lit,DUSK,.35),iso(x+n-.06,u,h-8),iso(x+n-.06,u+.3,h-8),iso(x+n-.06,u+.3,h-16),iso(x+n-.06,u,h-16)));
+  }
+  g.append(poly(mix(look.color,'#ffffff',.25),iso(x+.3,y+.3,h+4),iso(x+n-.3,y+.3,h+4),iso(x+n-.3,y+n-.3,h+4),iso(x+.3,y+n-.3,h+4)));
+  const [sx,sy]=iso(x+n/2,y+n/2,h+14);
+  g.append(svg('text',{x:sx,y:sy,'text-anchor':'middle',class:'building-sign',fill:look.glass},b.label.toUpperCase()),
+    svg('title',{},b.label+(b.status?' · '+b.status:'')+' · click to open'));
+  return g;
 }
 function house(g,x,y,home,porch){
   const h=18, roof=home?.color??'#59607e', lit=!!home?.lit;
@@ -506,7 +533,7 @@ function streamWorld(root,scene,open,world,location,stepped){
   let changed=false;
   if(scene.world!==world){
     for(const w of scene.wings.values())dropWing(w);
-    scene.wings.clear();scene.world=world;scene.camera=[0,0];scene.nookKey=null;changed=true;stepped=false;
+    scene.wings.clear();scene.world=world;scene.camera=[0,0];scene.nookKey=null;scene.buildKey=null;changed=true;stepped=false;
   }
   const camera=cameraFor(...location,scene.camera);
   const keep=new Set(wingsInView(camera,FAR).map((c)=>key(...c)));
@@ -531,7 +558,24 @@ function streamWorld(root,scene,open,world,location,stepped){
     });
     scene.nookKey=nookKey;changed=true;
   }
-  if(changed){scene.decor=[...scene.wings.values()].flatMap((w)=>w.props).concat(scene.nooks);reorder(scene);}
+  // A building hides the scenery on its plot and stands over it.
+  const built=[...scene.wings.values()].map((w)=>[w,open?.buildings?.get(key(w.cx,w.cy))])
+    .filter(([w,b])=>!w.hub&&!w.hood&&Object.hasOwn(BUILDING_LOOK,b?.kind??''));
+  const buildKey=built.map(([w,b])=>key(w.cx,w.cy)+'='+b.kind+'/'+(b.status??'')+(b.alert?'!':'')).join('|');
+  if(buildKey!==(scene.buildKey??'')){
+    for(const row of scene.built??[])row[2].remove();
+    for(const w of scene.wings.values())for(const p of w.foot??[])p.removeAttribute('display');
+    scene.built=built.map(([w,b])=>{
+      for(const p of w.foot??[])p.setAttribute('display','none');
+      const g=buildingArt(w.cx,w.cy,b), [x,y]=tileOf(w.cx,w.cy,...FOOTPRINT);
+      const go=()=>scene.onBuilding?.(w.cx,w.cy);
+      g.addEventListener('click',go);
+      g.addEventListener('keydown',(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault?.();go();}});
+      return [x+y+2,x+1,g];
+    });
+    scene.buildKey=buildKey;changed=true;
+  }
+  if(changed){scene.decor=[...scene.wings.values()].flatMap((w)=>w.props).concat(scene.nooks,scene.built??[]);reorder(scene);}
   const [fx,fy]=scene.camera, [tx,ty]=camera;
   if(fx===tx&&fy===ty)return;
   scene.camera=camera;
@@ -791,7 +835,7 @@ export function toggleMinimap(root){
 export function drawMap(root, location, room, markers, onTile, layout, crew, open) {
   let scene=scenes.get(root);
   if(!scene){scene=buildScene(root);scenes.set(root,scene);}
-  scene.onTile=onTile;scene.onCrew=open?.onCrew;
+  scene.onTile=onTile;scene.onCrew=open?.onCrew;scene.onBuilding=open?.onBuilding;
   updateHousing(scene,layout);
   const world=open?.world??(scene.own??=stationWorld());
   if(updateCrew(scene,crew,world))reorder(scene);

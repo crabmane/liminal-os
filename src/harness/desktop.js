@@ -67,6 +67,14 @@ class HarnessHub {
     w.off(); w.runner.close(); w.harness.close();
   }
   closeAll() { for (const id of [...this.worlds.keys()]) this.close(id); }
+  // Recorded token use for the Server Room: what the providers reported (or the harness estimated).
+  usage(worldId, root, opts) {
+    const { harness } = this.open(worldId, root, opts);
+    const r = harness.get(`SELECT COUNT(*) AS tasks, COALESCE(SUM(json_extract(usage,'$.tokensIn')),0) AS tokensIn,
+      COALESCE(SUM(json_extract(usage,'$.tokensOut')),0) AS tokensOut, COALESCE(MAX(json_extract(usage,'$.estimated')),0) AS estimated,
+      COALESCE(SUM(json_extract(usage,'$.ms')),0) AS ms FROM tasks`);
+    return { tasks: r.tasks, tokensIn: r.tokensIn, tokensOut: r.tokensOut, estimated: !!r.estimated, modelSeconds: Math.round(r.ms / 100) / 10 };
+  }
   // Stop All covers every open world, like the rest of the app's dispatch.
   stopAll() { for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
   resume(worldId) { const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
