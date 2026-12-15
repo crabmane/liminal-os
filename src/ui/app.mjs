@@ -6,6 +6,7 @@ import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
 import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
 import { memoryPanel } from './memory-panel.mjs';
+import { automationPanel } from './automation-panel.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
@@ -301,6 +302,7 @@ function buildingStatus(b){
   if(!h)return {};
   if(b.kind==='command_office'){const busy=h.agents.filter((a)=>AGENT_STATUS[a.state]==='active').length;return {status:h.agents.length+' agents · '+busy+' working'};}
   if(b.kind==='approval_desk')return {status:h.approvals.length+' waiting',alert:h.approvals.length>0};
+  if(b.kind==='automation_plant'&&h.automation){const a=h.automation,gates=a.approvals.length;return {status:a.workflows+' workflows · '+a.running+' running'+(gates?' · '+gates+' waiting for you':''),alert:gates>0};}
   if(b.kind==='project_lab'){
     const p=h.projects.find((x)=>x.id===b.projectId), tasks=h.tasks.filter((t)=>t.projectId===b.projectId);
     return {status:(p?.name??'project')+' · '+tasks.length+' tasks · '+tasks.filter((t)=>t.status==='done').length+' done'};
@@ -309,14 +311,14 @@ function buildingStatus(b){
 }
 function openBuilding(b){
   if(b.opens==='command'){if(b.projectId)focusProject(b.projectId);openPanel('command');}
-  else if(['server','workflows','colony'].includes(b.opens))openPanel(b.opens);
+  else if(['server','workflows','colony','automation'].includes(b.opens))openPanel(b.opens);
 }
 function openPanel(name){
   overlay=name; say(''); render();focusTitle();
 }
 function mountSection(holder,id){
   const ctx={call,act,say,open:openPanel,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,server:serverPanel,memory:memoryPanel};
+  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,server:serverPanel,memory:memoryPanel,automation:automationPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -400,7 +402,7 @@ function render(){
   });
   const content=[];
   if(overlay){
-    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',server:'Server Room · this device',memory:'Memory Archive · colony memory'};
+    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',server:'Server Room · this device',memory:'Memory Archive · colony memory',automation:'Automation Plant · agent workflows'};
     const holder=node('section');
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const back=locate(...pos)?button('Back to the wing',()=>{overlay=null;room='passage';say('');render();focusTitle();}):button('Back to Atrium',()=>go('atrium'));
@@ -418,7 +420,7 @@ function render(){
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
       content.push(node('h3','Latest recorded activity'),list);
     }
-    content.push(node('h3','Station tools'),row(button('Command Mode',()=>openPanel('command')),button('Memory Archive',()=>openPanel('memory')),button('Staff Tower',()=>openPanel('staff')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
+    content.push(node('h3','Station tools'),row(button('Command Mode',()=>openPanel('command')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Staff Tower',()=>openPanel('staff')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){
@@ -576,7 +578,7 @@ window.mall?.onHarness?.((message)=>{
       const crew=await crewFor(project);
       if(data!==d||selected!==project||busy)return;
       data.crew=crew;renderShell();renderMap();
-      if(overlay==='command'&&!editingIn(panel))render();
+      if((overlay==='command'||overlay==='automation')&&!editingIn(panel))render();
     }catch{}
   },250);
   harnessPending?.unref?.();

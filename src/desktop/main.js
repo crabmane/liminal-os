@@ -244,6 +244,26 @@ const api = {
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the memory archive and import again.');
     return api.harnessMemoryImportData(data);
   },
+  // Workflow files: same rules as the memory archive (native dialogs, no overwrite, size cap).
+  harnessWorkflowExport:async(id)=>{
+    const data=api.harnessWorkflowExportData(id);
+    const safe=data.name.replace(/[^A-Za-z0-9 _-]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'workflow';
+    const selected=await dialog.showSaveDialog(win,{title:'Export a workflow',defaultPath:`${safe}.workflow.json`,filters:[{name:'Workflow',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,JSON.stringify(data,null,2),{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the workflow.');}
+    return {name:data.name};
+  },
+  harnessWorkflowImport:async(projectId)=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a workflow',properties:['openFile'],filters:[{name:'Workflow',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const file=selected.filePaths[0], st=fs.statSync(file);
+    if(!st.isFile()||st.size>1024*1024)throw Error('Choose a workflow file under 1 MB.');
+    let data;try{data=JSON.parse(fs.readFileSync(file,'utf8'));}catch{throw Error('That file is not a LIMINAL OS workflow.');}
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Automation Plant and import again.');
+    return api.harnessWorkflowImportData(data,projectId);
+  },
   serverRoom:()=>machineTelemetry({os,metrics:app.getAppMetrics(),
     harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),

@@ -34,6 +34,7 @@ Scope: the AI harness (`src/harness/`), its providers, tools and stores, the des
 | T8 | A forged record: UI shows work that did not happen | All state changes go through typed, validated events; the scripted provider is labelled everywhere; simulation stays labelled |
 | T9 | Crash mid-task repeats a tool call | Each step is persisted before execution; recovery resumes from the last stored step and never replays an executed call |
 | T10 | Untrusted plugin code | Data-only packs today; executable plugins only with declared permissions and isolation (M9); denied otherwise |
+| T12 | An automated workflow runs away or launders injected text into orders | Workflows from templates or imports with a schedule or trigger start switched off; schedules never backfill or pile up (a busy run skips with an event); nothing automatic fires while dispatch is stopped; a workflow's own tasks never fire a trigger, so workflows cannot set each other off; retries are capped at 3 with back-off; an earlier step's report or the run input reaches a later goal only fenced as quoted data; every agent step is an ordinary task with T1 and T4 limits, and approval steps wait for the user |
 | T11 | Renderer compromise reaches the harness | Sandboxed renderer, context isolation, single allowlisted IPC channel with sender and frame checks, argument validation in the harness itself |
 
 ## Out of scope until isolation exists

@@ -9,6 +9,7 @@ const BUILDINGS = Object.freeze({
   project_lab: Object.freeze({ label: 'Project Lab', opens: 'command', needsProject: true, about: 'One agent project and its tasks.' }),
   server_room: Object.freeze({ label: 'Server Room', opens: 'server', about: 'Measured memory, load, app processes and tokens used on this device.' }),
   workflow_hall: Object.freeze({ label: 'Workflow Hall', opens: 'workflows', about: 'Your saved workflows (Workflow Stockroom).' }),
+  automation_plant: Object.freeze({ label: 'Automation Plant', opens: 'automation', about: 'Agent workflows the harness runs: schedules, retries and approvals.' }),
   commons: Object.freeze({ label: 'Colony Commons', opens: 'colony', about: 'The colony simulation, labelled as a game.' }),
 });
 const MAX_BUILDINGS = 64;

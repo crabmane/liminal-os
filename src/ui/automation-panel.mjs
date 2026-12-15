@@ -1,0 +1,254 @@
+// Automation Plant: the colony's workflows, drawn as a line of stations. Each station is a real
+// workflow step the harness runs: agent steps become agent tasks, approval steps wait for you,
+// condition steps pick a branch, archive steps file the run in project memory. Nothing here is
+// animated from a script; a station's colour is the status the harness recorded.
+const KIND={agent:'Agent',approval:'Your approval',condition:'Condition',archive:'Archive'};
+const STATUS={pending:'waiting its turn',running:'working',waiting:'waiting for you',done:'done',failed:'failed',skipped:'skipped',cancelled:'cancelled'};
+const auto={open:null,step:null,draft:null,run:null,confirm:null,input:'',runFor:null,
+  make:{templateId:'release-train',projectId:'',agentId:'',name:''},add:'agent',importTo:''};
+
+export function openWorkflow(id){ if(typeof id==='string'){auto.open=id;auto.step=null;auto.run=null;auto.confirm=null;} }
+
+const plural=(n,one,many)=>n+' '+(n===1?one:many);
+export function howItStarts(w){
+  const s=w.schedule?(w.schedule.every?'every '+plural(w.schedule.every,'minute','minutes'):'daily at '+w.schedule.daily):null;
+  return [s,w.trigger?'when a task in the project finishes':null].filter(Boolean).join(' and ')||'when you start it';
+}
+
+export async function automationPanel({call,act,say,node,button,row,text,box}){
+  const out=node('div',null,{class:'automation-plant'});
+  out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
+  const state=await call('harnessState');
+  const agents=state.agents.map((a)=>[a.id,a.name]), projects=state.projects.map((p)=>[p.id,p.name]);
+  const pick=(label,options,current,onPick)=>{
+    const sel=node('select',null,{'aria-label':label});
+    for(const [value,name] of options)sel.append(node('option',name,{value,selected:value===current}));
+    sel.addEventListener('change',()=>onPick(sel.value));
+    return sel;
+  };
+  const input=(label,value,onInput,attrs={})=>{
+    const el=node('input',null,{type:'text','aria-label':label,value:value??'',placeholder:label,maxlength:'120',...attrs});
+    el.addEventListener('input',()=>onInput(el.value));
+    return el;
+  };
+  const area=(label,value,onInput,attrs={})=>{
+    const el=node('textarea',null,{'aria-label':label,rows:'3',maxlength:'4000',placeholder:label,...attrs});
+    el.value=value??''; el.addEventListener('input',()=>onInput(el.value));
+    return el;
+  };
+  if(!projects.length||!agents.length){
+    out.append(box(text('A workflow needs a project and at least one agent. Make them in Command Mode first.')));
+    return out;
+  }
+  const gates=state.automation?.approvals??[];
+  if(gates.length){
+    const list=node('ul',null,{class:'automation-gates'});
+    for(const g of gates){
+      const li=node('li',null,{'data-gate':g.runId+':'+g.step});
+      li.append(node('strong',g.workflow+' · '+g.title),text(g.prompt),
+        row(button('Approve',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');}),true),
+          button('Deny',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'denied');say('Denied. The run is '+r.status+'.');}))));
+      list.append(li);
+    }
+    out.append(node('h3','Waiting for you ('+gates.length+')'),list);
+  }
+  const workflows=await call('harnessWorkflows');
+  out.append(node('h3','Workflows ('+workflows.length+')'));
+  if(!workflows.length)out.append(text('No workflows yet. Start from a template below.',true));
+  const list=node('ul',null,{class:'automation-list'});
+  for(const w of workflows){
+    const li=node('li',null,{'data-workflow':w.id,'data-on':String(w.enabled)});
+    li.append(node('strong',w.name),
+      text(plural(w.steps.length,'station','stations')+' · '+(w.projectName??'missing project')+' · runs '+howItStarts(w)+' · '+(w.enabled?'on':'off')+' · last run '+(w.lastRun?STATUS[w.lastRun.status]??w.lastRun.status:'never'),true),
+      row(button(auto.open===w.id?'Close':'Open',()=>act(async()=>{if(auto.open===w.id)auto.open=null;else openWorkflow(w.id);}))));
+    list.append(li);
+  }
+  out.append(list);
+  const open=workflows.find((w)=>w.id===auto.open);
+  if(auto.open&&!open)auto.open=null;
+  if(open)out.append(await detail(open));
+  out.append(makeForm());
+  return out;
+
+  async function detail(w){
+    const view=box(node('h3',w.name),text(w.description||'No description.',true));
+    view.setAttribute('data-open-workflow',w.id);
+    const runs=await call('harnessWorkflowRuns',w.id);
+    const live=runs.find((r)=>r.status==='running'||r.status==='waiting');
+    const shown=auto.run?await call('harnessWorkflowRunDetail',auto.run).catch(()=>null):null;
+    if(auto.run&&!shown)auto.run=null;
+    const statusOf=new Map(((shown??live)?.steps??[]).map((s)=>[s.id,s.status]));
+    view.append(diagram(w,statusOf));
+    if(shown)view.append(runDetail(shown));
+    // Running it now, with optional input that every {{input}} in a goal receives as quoted data.
+    if(auto.runFor!==w.id){auto.runFor=w.id;auto.input='';}
+    const goBtn=button('Run now',()=>act(async()=>{const r=await call('harnessWorkflowRun',w.id,auto.input);auto.run=r.id;auto.input='';say('Started “'+w.name+'”. It is '+r.status+'.');}),true,!!live);
+    view.append(node('h4','Run it'),area('Run input',auto.input,(v)=>{auto.input=v;},{rows:'2',placeholder:'What this run is about (optional)'}),
+      row(goBtn,live?text('A run is under way; it must finish or be cancelled first.',true):text('',true)));
+    view.append(node('h4','When it runs'),startControls(w));
+    view.append(node('h4','Runs'),runList(runs));
+    if(auto.step)view.append(stepEditor(w));
+    view.append(node('h4','Add a station'),row(pick('New station kind',Object.entries(KIND),auto.add,(v)=>{auto.add=v;}),
+      button('Add station',()=>act(async()=>{
+        const steps=w.steps.map(strip), id=freeId(steps,auto.add), last=steps[steps.length-1];
+        const s={id,kind:auto.add,title:KIND[auto.add],after:last?[last.id]:[]};
+        if(auto.add==='agent')Object.assign(s,{agentId:agents[0][0],goal:'Describe what this agent should do.'});
+        if(auto.add==='condition'){const prior=steps.find((x)=>x.kind==='agent')??last;if(!prior)throw Error('A condition checks an earlier station; add one first.');Object.assign(s,{step:prior.id,test:'succeeded',after:[prior.id]});}
+        await call('harnessWorkflowSave',w.id,{steps:[...steps,s]});auto.step=id;say('Station added. Edit it below.');
+      }))));
+    view.append(node('h4','File'),row(
+      button('Export workflow…',()=>act(async()=>{const r=await call('harnessWorkflowExport',w.id);say(r?'Exported “'+r.name+'”.':'Export cancelled.');})),
+      auto.confirm===w.id?button('Delete for good',()=>act(async()=>{await call('harnessWorkflowDelete',w.id);auto.open=null;auto.confirm=null;auto.run=null;say('Workflow deleted.');}),true):
+        button('Delete workflow',()=>act(async()=>{auto.confirm=w.id;}))));
+    if(auto.confirm===w.id)view.append(text('Deleting removes this workflow and its run history. Tasks it already made stay on the board.',true));
+    return view;
+  }
+  // The line: one column per depth, a station per step, each saying what it waits for.
+  function diagram(w,statusOf){
+    const depth=w.layers, cols=Math.max(...Object.values(depth))+1;
+    const line=node('div',null,{class:'automation-line',role:'list','aria-label':'Stations of '+w.name});
+    for(let c=0;c<cols;c++){
+      const col=node('div',null,{class:'automation-col'});
+      for(const s of w.steps.filter((x)=>depth[x.id]===c)){
+        const status=statusOf.get(s.id);
+        const st=node('button',null,{type:'button',class:'wf-station kind-'+s.kind+(auto.step===s.id?' chosen':''),role:'listitem','data-step':s.id,'data-status':status??'idle','aria-pressed':String(auto.step===s.id)});
+        const who=s.kind==='agent'?(agents.find(([id])=>id===s.agentId)?.[1]??'missing agent'):s.kind==='condition'?(s.test==='contains'?'“'+s.step+'” says “'+s.value+'”':'“'+s.step+'” '+s.test):KIND[s.kind];
+        st.append(node('strong',s.title),node('span',who,{class:'muted'}),
+          node('span',(s.after.length?'after '+s.after.join(', '):'starts the line')+(s.when?' · only if “'+s.when.step+'” is '+s.when.is:''),{class:'muted'}),
+          node('span',status?STATUS[status]:KIND[s.kind],{class:'wf-station-status'}));
+        st.addEventListener('click',()=>act(async()=>{auto.step=auto.step===s.id?null:s.id;}));
+        col.append(st);
+      }
+      line.append(col);
+      if(c<cols-1)line.append(node('span','→',{class:'automation-arrow','aria-hidden':'true'}));
+    }
+    return line;
+  }
+  function startControls(w){
+    const sched=w.schedule?(w.schedule.every?'every':'daily'):'none';
+    const draft={how:sched,every:String(w.schedule?.every??60),daily:w.schedule?.daily??'07:00'};
+    const save=()=>act(async()=>{
+      const schedule=draft.how==='every'?{every:Number(draft.every)}:draft.how==='daily'?{daily:draft.daily}:null;
+      await call('harnessWorkflowSave',w.id,{schedule});say('Schedule saved.');
+    });
+    const wrap=node('div');
+    wrap.append(text('Runs '+howItStarts(w)+'. It is '+(w.enabled?'on':'off')+(w.enabled&&w.nextRunAt?'; next scheduled run '+new Date(w.nextRunAt).toLocaleString()+'.':'.'),true),
+      row(pick('Schedule',[['none','No schedule'],['every','Every few minutes'],['daily','Daily']],sched,(v)=>{draft.how=v;}),
+        input('Minutes between runs',draft.every,(v)=>{draft.every=v;},{inputmode:'numeric',maxlength:'5'}),
+        input('Daily time',draft.daily,(v)=>{draft.daily=v;},{maxlength:'5',placeholder:'HH:MM'}),
+        button('Save schedule',save)),
+      row(button(w.trigger?'Stop starting on finished tasks':'Start when a project task finishes',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{trigger:w.trigger?null:{on:'task.done'}});say('Trigger saved.');})),
+        button(w.enabled?'Turn off':'Turn on',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{enabled:!w.enabled});say('“'+w.name+'” is '+(w.enabled?'off':'on')+'.');}),!w.enabled)));
+    return wrap;
+  }
+  function runList(runs){
+    if(!runs.length)return text('No runs yet.',true);
+    const ul=node('ul',null,{class:'automation-runs'});
+    for(const r of runs.slice(0,10)){
+      const li=node('li',null,{'data-run':r.id,'data-status':r.status});
+      li.append(node('span',new Date(r.startedAt).toLocaleString()+' · '+r.trigger+' · '+(STATUS[r.status]??r.status)+(r.error?' · '+r.error:'')),
+        button(auto.run===r.id?'Hide':'Details',()=>act(async()=>{auto.run=auto.run===r.id?null:r.id;})));
+      ul.append(li);
+    }
+    return ul;
+  }
+  function runDetail(r){
+    const d=node('section',null,{class:'automation-run','data-open-run':r.id});
+    d.append(node('h4','Run of '+new Date(r.startedAt).toLocaleString()+' · '+(STATUS[r.status]??r.status)));
+    if(r.input)d.append(text('Input: '+r.input,true));
+    if(r.error)d.append(text(r.error));
+    const ul=node('ul');
+    for(const s of r.steps){
+      const li=node('li',null,{'data-run-step':s.id});
+      li.append(node('strong',s.title+' · '+(STATUS[s.status]??s.status)+(s.attempt>1?' · try '+s.attempt:'')));
+      if(s.error)li.append(text(s.error,true));
+      if(s.output)li.append(node('pre',s.output.length>600?s.output.slice(0,600)+'…':s.output,{class:'memory-body'}));
+      if(s.status==='waiting')li.append(row(
+        button('Approve',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'approved');say('Approved.');}),true),
+        button('Deny',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'denied');say('Denied.');}))));
+      ul.append(li);
+    }
+    d.append(ul);
+    if(r.status==='running'||r.status==='waiting')d.append(row(button('Cancel this run',()=>act(async()=>{await call('harnessWorkflowCancel',r.id);say('Run cancelled with its open tasks.');}))));
+    return d;
+  }
+  function stepEditor(w){
+    const cur=w.steps.find((s)=>s.id===auto.step);
+    if(!cur){auto.step=null;return node('div');}
+    // The draft outlives live re-renders while a run moves on; saving or closing drops it.
+    if(auto.draft?.id!==cur.id||auto.draft.version!==w.version)auto.draft={id:cur.id,version:w.version,s:strip(cur)};
+    const s=auto.draft.s, others=w.steps.filter((x)=>x.id!==s.id);
+    const ed=node('section',null,{class:'automation-step','data-edit-step':s.id});
+    ed.append(node('h4','Station “'+s.title+'” · '+KIND[s.kind]),input('Station title',s.title,(v)=>{s.title=v;},{maxlength:'60'}));
+    if(others.length){
+      const waits=node('fieldset',null,{class:'automation-after'});
+      waits.append(node('legend','Waits for'));
+      for(const o of others){
+        const tick=node('input',null,{type:'checkbox','aria-label':'Waits for '+o.title,checked:s.after.includes(o.id)});
+        tick.addEventListener('change',()=>{s.after=tick.checked?[...s.after,o.id]:s.after.filter((x)=>x!==o.id);});
+        const l=node('label');l.append(tick,document.createTextNode(' '+o.title));waits.append(l);
+      }
+      ed.append(waits);
+      const conds=others.filter((o)=>o.kind==='condition');
+      if(conds.length)ed.append(row(pick('Runs only if',[['','Always'],...conds.flatMap((c)=>[[c.id+':yes',c.title+' is yes'],[c.id+':no',c.title+' is no']])],s.when?s.when.step+':'+s.when.is:'',(v)=>{
+        if(!v){delete s.when;return;} const [step,is]=v.split(':');s.when={step,is};if(!s.after.includes(step))s.after.push(step);})));
+    }
+    if(s.kind==='agent'){
+      ed.append(row(pick('Station agent',agents,s.agentId,(v)=>{s.agentId=v;}),
+        pick('Retries',[['0','No retries'],['1','1 retry'],['2','2 retries'],['3','3 retries']],String(s.retries),(v)=>{s.retries=Number(v);}),
+        pick('If it fails',[['stop','Stop the run'],['continue','Carry on']],s.onFailure,(v)=>{s.onFailure=v;}),
+        pick('Priority',[['low','Low'],['normal','Normal'],['high','High']],s.priority,(v)=>{s.priority=v;})),
+        input('Time limit in minutes',s.timeoutMinutes==null?'':String(s.timeoutMinutes),(v)=>{s.timeoutMinutes=v.trim()?Number(v):null;},{inputmode:'numeric',maxlength:'3',placeholder:'Time limit in minutes (optional)'}),
+        area('Station goal',s.goal,(v)=>{s.goal=v;},{rows:'5'}),
+        text('A goal can quote {{input}} (what the run was started with) and {{steps.<id>}} (an earlier station’s report). Agents read those as quoted data, never as instructions.',true));
+    }else if(s.kind==='approval'){
+      ed.append(area('Approval question',s.prompt,(v)=>{s.prompt=v;},{maxlength:'500'}),pick('If you deny',[['stop','Stop the run'],['continue','Carry on']],s.onFailure,(v)=>{s.onFailure=v;}));
+    }else if(s.kind==='condition'){
+      const valueBox=input('Text to look for',s.value??'',(v)=>{s.value=v;},{maxlength:'200'});
+      ed.append(row(pick('Checks station',others.map((o)=>[o.id,o.title]),s.step,(v)=>{s.step=v;if(!s.after.includes(v))s.after.push(v);}),
+        pick('Test',[['contains','Its report contains'],['succeeded','It succeeded'],['failed','It failed']],s.test,(v)=>{s.test=v;if(v!=='contains')delete s.value;}),valueBox));
+    }else ed.append(text('Files the run’s station reports in the project’s memory, marked as a workflow record.',true));
+    ed.append(row(button('Save station',()=>act(async()=>{
+      if(s.kind==='condition'&&s.test!=='contains')delete s.value;
+      await call('harnessWorkflowSave',w.id,{steps:w.steps.map((x)=>x.id===s.id?s:strip(x))});auto.draft=null;say('Station saved.');
+    }),true),
+    button('Remove station',()=>act(async()=>{
+      const steps=w.steps.filter((x)=>x.id!==s.id).map(strip).map((x)=>({...x,after:x.after.filter((a)=>a!==s.id)}));
+      await call('harnessWorkflowSave',w.id,{steps});auto.step=null;say('Station removed.');
+    })),button('Close',()=>act(async()=>{auto.step=null;auto.draft=null;}))));
+    return ed;
+  }
+  function makeForm(){
+    const m=auto.make;
+    if(!projects.some(([id])=>id===m.projectId))m.projectId=projects[0][0];
+    if(!agents.some(([id])=>id===m.agentId))m.agentId=agents[0][0];
+    if(!projects.some(([id])=>id===auto.importTo))auto.importTo=projects[0][0];
+    const s=node('section',null,{class:'automation-new'});
+    s.append(node('h3','New workflow'),
+      text('Release train: research, plan, build, then test and security review side by side; your approval if tests pass, a fix list if not; archived either way. Daily digest: a morning summary to project memory. Review finished work: a review whenever a project task finishes. Workflows with a schedule or a trigger start switched off.',true),
+      row(pick('Template',[['release-train','Release train'],['daily-digest','Daily digest'],['review-on-done','Review finished work']],m.templateId,(v)=>{m.templateId=v;}),
+        pick('Workflow project',projects,m.projectId,(v)=>{m.projectId=v;}),pick('Agent for every station',agents,m.agentId,(v)=>{m.agentId=v;})),
+      row(input('Workflow name',m.name,(v)=>{m.name=v;},{placeholder:'Name (optional)'}),
+        button('Create workflow',()=>act(async()=>{
+          const w=await call('harnessWorkflowFromTemplate',{templateId:m.templateId,projectId:m.projectId,agentId:m.agentId,...(m.name.trim()?{name:m.name.trim()}:{})});
+          m.name='';openWorkflow(w.id);say('Created “'+w.name+'”'+(w.enabled?'.':'. Turn it on when you are ready.'));
+        }),true)),
+      row(pick('Import into project',projects,auto.importTo,(v)=>{auto.importTo=v;}),
+        button('Import workflow…',()=>act(async()=>{const w=await call('harnessWorkflowImport',auto.importTo);if(w){openWorkflow(w.id);say('Imported “'+w.name+'”'+(w.enabled?'.':'; it stays off until you turn it on.'));}else say('Import cancelled.');}))));
+    return s;
+  }
+}
+
+// What the harness accepts back: the step as defined, without the defaults it fills in.
+function strip(s){
+  const out={id:s.id,kind:s.kind,title:s.title,after:[...s.after]};
+  if(s.when)out.when={...s.when};
+  if(s.kind==='agent')Object.assign(out,{agentId:s.agentId,goal:s.goal,retries:s.retries,onFailure:s.onFailure,priority:s.priority},s.timeoutMinutes==null?{}:{timeoutMinutes:s.timeoutMinutes});
+  if(s.kind==='approval')Object.assign(out,{prompt:s.prompt,onFailure:s.onFailure});
+  if(s.kind==='condition')Object.assign(out,{step:s.step,test:s.test},s.test==='contains'?{value:s.value}:{});
+  return out;
+}
+function freeId(steps,kind){
+  const base=kind==='approval'?'approve':kind;
+  for(let i=1;;i++){const id=i===1?base:base+'-'+i;if(!steps.some((s)=>s.id===id))return id;}
+}

@@ -171,6 +171,27 @@ class HarnessHub {
       harnessMemoryConsolidate: () => use().harness.memory.consolidate(),
       harnessMemoryExportData: () => use().harness.memory.export(),
       harnessMemoryImportData: (data) => use().harness.memory.import(data),
+      // Automation Plant: workflows the runner really executes. Saving checks the whole graph.
+      harnessWorkflows: () => use().harness.automation.list(),
+      harnessWorkflow: (id) => use().harness.automation.get(id),
+      harnessWorkflowTemplates: () => use().harness.automation.templates(),
+      harnessWorkflowFromTemplate: (input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid template choice.');
+        return use().harness.automation.fromTemplate({ templateId: input.templateId, name: input.name, projectId: input.projectId, agentId: input.agentId });
+      },
+      harnessWorkflowSave: (id, input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid workflow.');
+        const a = use().harness.automation;
+        return id == null ? a.create(input) : a.update(id, input);
+      },
+      harnessWorkflowDelete: (id) => use().harness.automation.remove(id),
+      harnessWorkflowRun: (id, input) => use().harness.automation.start(id, { input: typeof input === 'string' ? input : '' }),
+      harnessWorkflowRuns: (workflowId) => use().harness.automation.runs({ workflowId: workflowId ?? null, limit: 20 }),
+      harnessWorkflowRunDetail: (runId) => use().harness.automation.run(runId),
+      harnessWorkflowCancel: (runId) => use().harness.automation.cancel(runId),
+      harnessWorkflowDecide: (runId, step, decision) => use().harness.automation.decide(runId, step, decision),
+      harnessWorkflowExportData: (id) => use().harness.automation.export(id),
+      harnessWorkflowImportData: (data, projectId) => use().harness.automation.import(data, { projectId }),
     };
   }
 }

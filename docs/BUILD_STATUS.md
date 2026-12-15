@@ -1,5 +1,16 @@
 # Build status
 
+## v0.35.0 · Dream Colony: the Automation Plant
+
+The Dream Colony's automation (milestone M7 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **Workflows your agents really run**: lines of stations where each agent station becomes a real task, approval stations wait for you, condition stations pick a branch and archive stations file the run in project memory. Stations run side by side when nothing orders them.
+- **Retries and failure paths**: a failed agent station tries again after a pause (up to three times), then stops the run and its other open work, or carries on if you set it to.
+- **Schedules and triggers**: every few minutes, daily at a time, or whenever a task in the project finishes. Nothing automatic fires while dispatch is stopped, runs never pile up, and a workflow's own work never sets one off.
+- **Templates**: Release train, Daily digest and Review finished work. Automatic ones start switched off. Export and import carry agents by name.
+- From the window (Automation Plant: Command Mode, station tools or the new building), the harness command line or the local API. Worlds made by v0.34.0 upgrade in place.
+- Verified on Linux x64 here: `npm run check` (234 tests, 233 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 35 of 35 under xvfb, including running a workflow in the real window and finding it again after a relaunch.
+
 ## v0.34.0 · Dream Colony: colony memory
 
 The Dream Colony's memory (milestone M6 in [DREAM_COLONY.md](DREAM_COLONY.md)).

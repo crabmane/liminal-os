@@ -12,6 +12,7 @@ const providers = require('./providers');
 const avatars = require('./avatar');
 const tools = require('./tools');
 const { Memory } = require('./memory');
+const { Automation } = require('./automation');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const GOAL_MAX = 4000;
@@ -64,6 +65,7 @@ class Harness {
     this.db = openHarnessDb(path.join(this.folder, 'harness.db'));
     this.events = new EventLog(this.db, { now });
     this.memory = new Memory(this);
+    this.automation = new Automation(this);
     this.recover();
   }
   close() { this.db.close(); }
@@ -241,18 +243,19 @@ class Harness {
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
       const parent = t.parentId && this.task(t.parentId);
       if (parent && parent.status === 'waiting') { this.setStatus(parent.id, 'queued', 'A sub-task finished.'); woke = true; }
+      this.automation.taskFinished({ ...t, status, result, error });
     });
     this.changed();
     return woke;
   }
   // Cancels a task and every open sub-task under it. Returns the ids cancelled.
-  cancelTask(id) {
+  cancelTask(id, reason = 'Cancelled by the user.') {
     const t = this.task(id);
     if (TERMINAL.includes(t.status)) throw Error('That task has already finished.');
     const ids = [];
     const visit = (tid) => { for (const c of this.all('SELECT id, status FROM tasks WHERE parent_id=?', tid)) { visit(c.id); if (!TERMINAL.includes(c.status)) ids.push(c.id); } };
     visit(id); ids.push(id);
-    for (const tid of ids) this.finish(tid, 'cancelled', { error: tid === id ? 'Cancelled by the user.' : 'Its parent task was cancelled.' });
+    for (const tid of ids) this.finish(tid, 'cancelled', { error: tid === id ? reason : 'Its parent task was cancelled.' });
     return ids;
   }
 
@@ -439,7 +442,8 @@ class Harness {
   }
 
   state() {
-    return { schema: SCHEMA, agents: this.agents(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals(), memories: this.memory.count() };
+    return { schema: SCHEMA, agents: this.agents(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals(), memories: this.memory.count(),
+      automation: { ...this.automation.summary(), approvals: this.automation.waiting() } };
   }
 }
 

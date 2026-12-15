@@ -166,3 +166,25 @@ footer{border-top:2px solid #1e2c52;font-family:var(--pixel)}
 pre.memory-body{white-space:pre-wrap;word-break:break-word;max-height:280px;overflow:auto;font:inherit;margin:6px 0}
 .memory-archive textarea,.memory-archive section>input,.memory-archive .readout>input{width:100%;box-sizing:border-box}
 .memory-history{margin:4px 0;padding-left:18px}
+/* Automation Plant: a line of stations, one column per depth; colour is the recorded step status. */
+.automation-list,.automation-gates,.automation-runs{list-style:none;padding:0;margin:0 0 8px}
+.automation-list li,.automation-gates li{border-left:3px solid #6b7d3a;padding:4px 8px;margin:4px 0;background:rgba(255,255,255,.03)}
+.automation-list li[data-on="false"]{border-left-color:#6a6a6a}
+.automation-gates li{border-left-color:#e0b04a}
+.automation-runs li{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:2px 0}
+.automation-line{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:8px 0}
+.automation-col{display:flex;flex-direction:column;gap:6px;min-width:130px}
+.automation-arrow{color:#e8ff8a;font-size:18px}
+.wf-station{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:6px 8px;border:1px solid #556;border-left:4px solid #8a8a8a;background:#1b1f27;color:inherit;font:inherit;cursor:pointer}
+.wf-station span{font-size:12px}
+.wf-station.kind-agent{border-left-color:#7fc4a8}.wf-station.kind-approval{border-left-color:#e0b04a}
+.wf-station.kind-condition{border-left-color:#b49ad8}.wf-station.kind-archive{border-left-color:#d7b46a}
+.wf-station.chosen{outline:2px solid #e8ff8a}
+.wf-station[data-status="running"]{background:#1f3326}.wf-station[data-status="waiting"]{background:#3a3220}
+.wf-station[data-status="done"]{background:#1d2b36}.wf-station[data-status="failed"]{background:#3b1f22}
+.wf-station[data-status="skipped"],.wf-station[data-status="cancelled"]{opacity:.55}
+.wf-station-status{font-weight:bold}
+.automation-plant textarea,.automation-step>input{width:100%;box-sizing:border-box}
+.automation-after{border:1px solid #445;padding:4px 8px;margin:6px 0}
+.automation-after label{display:inline-block;margin-right:10px}
+.wf-station strong{font-size:13px;line-height:1.2}

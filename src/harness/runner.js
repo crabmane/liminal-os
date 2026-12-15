@@ -78,6 +78,7 @@ class Runner {
       if (TERMINAL.includes(this.h.get('SELECT status FROM tasks WHERE id=?', id)?.status)) r.ctl.abort('cancel');
     }
     if (this.active && !this.paused) {
+      this.h.automation.tick(); // due schedules and retries; nothing automatic fires while stopped
       const busy = new Set([...this.running.values()].map(r => r.agentId));
       for (const t of this.h.all("SELECT id, agent_id FROM tasks WHERE status='queued' ORDER BY priority DESC, created_at, rowid")) {
         if (this.running.size >= this.concurrency) break;

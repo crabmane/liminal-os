@@ -1,0 +1,129 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { parseHTML } from 'linkedom';
+import { keepGlobals } from './dom.mjs';
+
+const require = createRequire(import.meta.url);
+const { HarnessHub } = require('../src/harness/desktop.js');
+
+// The Automation Plant from the window, against a real harness and runner. The agent is a
+// scripted test fixture (labelled); the workflow engine, approvals and archive are real.
+test('the Automation Plant makes a workflow, edits a station, runs it, approves, cancels and deletes', async (t) => {
+  keepGlobals(t, 'window', 'document');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-auto-'));
+  const { window } = parseHTML(fs.readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8'));
+  Object.assign(globalThis, { window, document: window.document });
+  let listener = () => {};
+  const hub = new HarnessHub({ send: (worldId, event) => listener({ worldId, event }) });
+  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  const actions = hub.actions(() => ({ id: 'w4', root, paused: false }));
+  window.mall = {
+    call: async (name, ...args) => {
+      if (name === 'summary') return { worldId: 'w4', worldLabel: 'W', projects: [], receipts: [], jobs: [], paused: false, events: [] };
+      if (Object.hasOwn(actions, name)) return actions[name](...args);
+      throw Error('unexpected ' + name);
+    },
+    onUpdate: () => {},
+    onHarness: (fn) => { listener = fn; },
+  };
+  const project = actions.harnessProjectCreate({ name: 'Moon garden' });
+  const { harness } = hub.open('w4', root, { paused: false });
+  harness.createAgent({ name: 'Rivet', profession: 'Engineer', provider: { kind: 'scripted', script: [{ say: 'PASS: checked (scripted test fixture)' }] } });
+  await import('../src/ui/app.mjs?automation');
+  const until = async (ok, label) => { for (let i = 0; i < 400; i++) { if (ok()) return; await new Promise((r) => setTimeout(r, 5)); } assert.fail(label); };
+  const panel = document.getElementById('panel');
+  const notice = document.getElementById('notice');
+  const btn = (text, scope = panel) => [...scope.querySelectorAll('button')].find((b) => b.textContent === text);
+  const field = (label, value) => { const el = panel.querySelector(`[aria-label="${label}"]`); el.value = value; el.dispatchEvent(new window.Event('input')); };
+  const acted = async (fn, label) => { const h = panel.querySelector('h2'); fn(); await until(() => panel.querySelector('h2') !== h, label); };
+  const choose = (label, value) => {
+    const sel = panel.querySelector(`[aria-label="${label}"]`);
+    sel.querySelector('option[selected]')?.removeAttribute('selected');
+    sel.querySelector(`option[value="${value}"]`).selected = true;
+    sel.dispatchEvent(new window.Event('change'));
+  };
+  const flow = () => harness.automation.list()[0];
+
+  document.getElementById('command-open').click();
+  await until(() => btn('Open the Automation Plant (0)'), 'Automation Plant button in Command Mode');
+  btn('Open the Automation Plant (0)').click();
+  await until(() => panel.querySelector('.automation-new'), 'new workflow form');
+  assert.equal(panel.querySelector('h2').textContent, 'Automation Plant · agent workflows');
+  assert.match(panel.textContent, /No workflows yet/);
+
+  field('Workflow name', 'Ship it');
+  await acted(() => btn('Create workflow').click(), 'created');
+  await until(() => panel.querySelector('[data-open-workflow]'), 'workflow opened');
+  assert.equal(flow().name, 'Ship it');
+  assert.equal(flow().enabled, true, 'a hand-started template starts switched on');
+  assert.equal(panel.querySelectorAll('.wf-station').length, 9);
+  assert.equal(panel.querySelectorAll('.automation-col').length, 7, 'test and security share a column');
+  assert.match(panel.querySelector('[data-step="approve"]').textContent, /only if “passed” is yes/);
+
+  // A station is edited in place; a goal that quotes a step it does not wait for is refused.
+  await acted(() => panel.querySelector('[data-step="plan"]').click(), 'station chosen');
+  assert.ok(panel.querySelector('[data-edit-step="plan"]'));
+  field('Station goal', 'Plan it.{{steps.archive}}');
+  btn('Save station').click();
+  await until(() => /is not known here/.test(notice.textContent), 'bad placeholder refused');
+  assert.equal(flow().version, 1);
+  field('Station goal', 'Write a three-line plan.\n{{input}}');
+  await acted(() => btn('Save station').click(), 'station saved');
+  assert.equal(flow().steps[1].goal, 'Write a three-line plan.\n{{input}}');
+  assert.equal(flow().version, 2);
+
+  // Running it: every agent station becomes a real task; the approval waits for the user.
+  field('Run input', 'Ship the greenhouse');
+  await acted(() => btn('Run now').click(), 'run started');
+  await until(() => harness.automation.waiting().length === 1, 'run reaches the approval');
+  await until(() => panel.querySelector('[data-gate]') && panel.querySelector('[data-step="approve"][data-status="waiting"]'), 'gate shown live');
+  assert.match(panel.querySelector('[data-gate]').textContent, /Ship it · Your approval/);
+  assert.equal(panel.querySelector('[data-step="fixes"]').dataset.status, 'skipped');
+  assert.equal(harness.tasks().filter((x) => x.title.startsWith('Ship it · ')).length, 5);
+  await acted(() => btn('Approve', panel.querySelector('[data-gate]')).click(), 'approved');
+  await until(() => harness.automation.runs()[0].status === 'done', 'run done');
+  const archived = harness.memory.list({ scope: 'project', ownerId: project.id, q: '', limit: 10, offset: 0 }).memories;
+  assert.ok(archived.some((m) => /Ship it/.test(m.title)), 'the run is archived in project memory');
+  // Starting a run opens its details; they follow the run live.
+  await until(() => /Research · done/.test(panel.querySelector('[data-run-step="research"]')?.textContent ?? ''), 'run detail');
+  assert.ok(btn('Hide', panel.querySelector('.automation-runs')));
+  assert.match(panel.querySelector('[data-run-step="research"]').textContent, /Research · done/);
+  assert.match(panel.querySelector('[data-open-run]').textContent, /Input: Ship the greenhouse/);
+
+  // When it runs: a schedule, switched off.
+  choose('Schedule', 'every');
+  field('Minutes between runs', '30');
+  await acted(() => btn('Save schedule').click(), 'schedule saved');
+  assert.deepEqual(flow().schedule, { every: 30 });
+  await acted(() => btn('Turn off').click(), 'turned off');
+  assert.equal(flow().enabled, false);
+  assert.ok(btn('Turn on'));
+
+  // Adding and removing a station.
+  choose('New station kind', 'approval');
+  await acted(() => btn('Add station').click(), 'station added');
+  assert.equal(flow().steps.length, 10);
+  assert.ok(panel.querySelector('[data-edit-step="approve-2"]'));
+  await acted(() => btn('Remove station').click(), 'station removed');
+  assert.equal(flow().steps.length, 9);
+
+  // A second run, cancelled from its details with its open work.
+  await acted(() => btn('Run now').click(), 'second run');
+  await until(() => harness.automation.waiting().length === 1, 'second run waits');
+  const second = harness.automation.runs()[0];
+  await until(() => panel.querySelector(`[data-open-run="${second.id}"]`) && btn('Cancel this run'), 'cancel offered');
+  await acted(() => btn('Cancel this run').click(), 'cancelled');
+  assert.equal(harness.automation.run(second.id).status, 'cancelled');
+  assert.equal(harness.automation.waiting().length, 0);
+
+  // Deleting takes two steps.
+  await acted(() => btn('Delete workflow').click(), 'delete asked');
+  assert.match(panel.textContent, /Deleting removes this workflow and its run history/);
+  await acted(() => btn('Delete for good').click(), 'deleted');
+  assert.equal(harness.automation.list().length, 0);
+  assert.match(panel.textContent, /No workflows yet/);
+});

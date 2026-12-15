@@ -449,6 +449,39 @@ let app;
   check('The Memory Archive holds the finished task’s report and finds a saved note by search',
     /Start a log/.test(filed) && /report of “Start a log” by Rivet \(scripted, not AI\)/.test(filed) && found.join() === 'Quiet hours', { filed, found });
   await shot(p, 'accept-2d-memory-archive');
+
+  // M7 automation: a Daily digest workflow from the template, run by hand; its agent station is a
+  // real task (the scripted crew asks to write, approved in Command Mode) and the run is archived.
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.automation-new', { timeout: 10000 }).catch(() => {});
+  await p.selectOption('[aria-label="Template"]', 'daily-digest', { timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="Agent for every station"]', { label: 'Rivet' }, { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Workflow name"]', 'Morning digest', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Create workflow').catch(() => {});
+  await p.waitForSelector('[data-open-workflow] .wf-station', { timeout: 10000 }).catch(() => {});
+  const made = await p.evaluate(() => ({ stations: document.querySelectorAll('.wf-station').length, off: document.querySelector('[data-workflow]')?.dataset.on }));
+  await click(p, 'Run now').catch(() => {});
+  await p.waitForSelector('[data-step="digest"][data-status="running"]', { timeout: 10000 }).catch(() => {});
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  const gated = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+  await click(p, 'Approve this write').catch(() => {});
+  await p.waitForFunction(() => /Morning digest · Digest · Rivet · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('[data-step="archive"][data-status="done"]', { timeout: 15000 }).catch(() => {});
+  const ran = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId, state = await window.mall.scopedCall(w, 'harnessState');
+    const project = state.projects.find((x) => x.name === 'Moon garden');
+    return { runs: (await window.mall.scopedCall(w, 'harnessWorkflowRuns', null)).map((r) => r.status),
+      archived: (await window.mall.scopedCall(w, 'harnessMemories', { scope: 'project', ownerId: project?.id, q: 'Morning digest' })).memories.map((m) => m.title),
+      stations: [...document.querySelectorAll('.wf-station')].map((x) => x.dataset.step + ':' + x.dataset.status),
+      memories: (await window.mall.scopedCall(w, 'harnessMemories', {})).total };
+  });
+  check('The Automation Plant runs a Daily digest workflow through a real agent task and archives the run',
+    made.stations === 2 && made.off === 'false' && gated && ran.runs.join() === 'done' && ran.stations.join() === 'digest:done,archive:done' &&
+    ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
+  await shot(p, 'accept-2d-automation-plant');
+  const memoriesBefore = ran.memories;
   await app.close();
 
   // Full relaunch on the same profile, then reopen the receipt.
@@ -472,8 +505,10 @@ let app;
     const w = (await window.mall.call('summary')).worldId;
     return { all: (await window.mall.scopedCall(w, 'harnessMemories', {})).total, hit: (await window.mall.scopedCall(w, 'harnessMemories', { q: 'midnight' })).memories.map((m) => m.title) };
   });
-  check('Colony memory and its search survive a relaunch', kept6.all === 2 && kept6.hit.join() === 'Quiet hours', kept6);
-  check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 3 && /Rivet[^\n]*\n[^\n]*1 done/.test(roster), { roster });
+  check('Colony memory and its search survive a relaunch', kept6.all === memoriesBefore && kept6.all >= 3 && kept6.hit.join() === 'Quiet hours', { ...kept6, memoriesBefore });
+  const kept7 = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkflows')).map((w) => [w.name, w.lastRun?.status]));
+  check('The workflow and its finished run survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done']]), kept7);
+  check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 3 && /Rivet[^\n]*\n[^\n]*2 done/.test(roster), { roster });
   await app.close();
 
   check('No renderer errors', errors.length === 0, errors);

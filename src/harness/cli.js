@@ -40,6 +40,15 @@ Commands
   memory ingest --file F --layer L [--owner N] [--title T]   a text file, split into memories
   memory consolidate              remove exact duplicates in the same layer
   memory export --out F | memory import --file F
+  workflow list | templates | show <name> | runs [<name>] | status <run id>
+  workflow new --template T --project N --agent N [--name N]   from a template
+  workflow import --file F --project N | workflow export <name> --out F
+  workflow start <name> [--input text]   (then: run)
+  workflow approve|deny <run id> <step id> | workflow cancel <run id>
+  workflow on|off <name> | workflow delete <name>
+  workflow schedule <name> --every MIN | --daily HH:MM | --none
+                                  schedules and the task.done trigger fire while
+                                  'run --watch' or 'serve' keeps the world running
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
   cancel <task id>
@@ -59,6 +68,7 @@ const OPTIONS = {
   after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
   priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
+  template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
 };
 
 function whole(raw, label) {
@@ -147,6 +157,86 @@ function memoryCommand(h, sub, rest, o, out) {
   }
 }
 
+// workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule
+function workflowCommand(h, sub, rest, o, out) {
+  const a = h.automation;
+  const named = (name) => byName(a.list(), name, 'workflow');
+  const run = (prefix) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM workflow_runs WHERE id LIKE ?', prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one run; give more of its id.` : `No workflow run with id ${prefix || '(none)'}.`);
+    return ids[0].id;
+  };
+  const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '—');
+  const how = (w) => [w.schedule ? (w.schedule.every ? `every ${w.schedule.every} min` : `daily ${w.schedule.daily}`) : null, w.trigger ? 'when a task finishes' : null].filter(Boolean).join(', ') || 'by hand';
+  switch (sub) {
+    case 'list': {
+      const list = a.list();
+      if (!list.length) out('No workflows. Start from one: workflow templates');
+      for (const w of list) out(`${w.name.padEnd(22)} ${(w.enabled ? 'on' : 'off').padEnd(4)} ${w.steps.length} steps · ${how(w)} · ${w.projectName ?? '?'} · last run ${w.lastRun ? w.lastRun.status : 'never'}`);
+      return 0;
+    }
+    case 'templates': { for (const t of a.templates()) out(`${t.id.padEnd(16)} ${t.name}: ${t.description}`); return 0; }
+    case 'show': { out(JSON.stringify(a.get(named(rest[0]).id), null, 2)); return 0; }
+    case 'runs': {
+      const list = a.runs({ workflowId: rest[0] ? named(rest[0]).id : null, limit: 30 });
+      if (!list.length) out('No runs yet.');
+      for (const x of list) out(`${short(x.id)}  ${x.workflow.padEnd(20)} ${x.status.padEnd(9)} ${x.trigger.padEnd(8)} ${when(x.startedAt)}${x.error ? '  — ' + x.error : ''}`);
+      return 0;
+    }
+    case 'status': {
+      const x = a.run(run(rest[0]));
+      out(`${x.workflow} · ${x.status} (${x.trigger}, started ${when(x.startedAt)})${x.error ? '\n' + x.error : ''}`);
+      for (const s of x.steps) out(`  ${s.id.padEnd(14)} ${s.kind.padEnd(9)} ${s.status.padEnd(9)}${s.attempt > 1 ? ` try ${s.attempt}` : ''}${s.error ? '  — ' + s.error : ''}`);
+      return 0;
+    }
+    case 'new': {
+      if (!o.template) throw Error('Use: workflow new --template T --project N --agent N [--name N]');
+      const w = a.fromTemplate({ templateId: o.template, projectId: byName(h.projects(), o.project, 'project').id, agentId: byName(h.agents(), o.agent, 'agent').id, ...(o.name ? { name: o.name } : {}) });
+      out(`Created “${w.name}” (${w.steps.length} steps, ${w.enabled ? 'on' : 'off until you turn it on: workflow on'}).`);
+      return 0;
+    }
+    case 'import': {
+      if (!o.file) throw Error('Use: workflow import --file F --project N');
+      if (fs.statSync(o.file).size > 1024 * 1024) throw Error('That file is too large to be a workflow.');
+      let data;
+      try { data = JSON.parse(fs.readFileSync(o.file, 'utf8')); } catch { throw Error('That file is not a LIMINAL OS workflow.'); }
+      const w = a.import(data, { projectId: byName(h.projects(), o.project, 'project').id });
+      out(`Imported “${w.name}”${w.enabled ? '' : ' (off until you turn it on)'}.`);
+      return 0;
+    }
+    case 'export': {
+      if (!o.out) throw Error('Use: workflow export <name> --out F');
+      const data = a.export(named(rest[0]).id);
+      try { fs.writeFileSync(o.out, JSON.stringify(data, null, 2), { encoding: 'utf8', flag: 'wx', mode: 0o600 }); }
+      catch (e) { if (e.code === 'EEXIST') throw Error(`${o.out} already exists; choose a new file name.`); throw e; }
+      out(`Exported “${data.name}” to ${o.out}.`);
+      return 0;
+    }
+    case 'start': {
+      const x = a.start(named(rest[0]).id, { input: o.input ?? '' });
+      out(`Started ${short(x.id)} of “${x.workflow}”. Continue with: npm run harness -- run`);
+      return 0;
+    }
+    case 'approve': case 'deny': {
+      if (!rest[1]) throw Error(`Use: workflow ${sub} <run id> <step id>`);
+      const x = a.decide(run(rest[0]), rest[1], sub === 'approve' ? 'approved' : 'denied');
+      out(`${sub === 'approve' ? 'Approved' : 'Denied'}. The run is ${x.status}.${x.status === 'running' ? ' Continue with: npm run harness -- run' : ''}`);
+      return 0;
+    }
+    case 'cancel': { a.cancel(run(rest[0])); out('Cancelled the run and its open tasks.'); return 0; }
+    case 'on': case 'off': { const w = a.update(named(rest[0]).id, { enabled: sub === 'on' }); out(`“${w.name}” is ${sub}${w.nextRunAt ? `; next run ${when(w.nextRunAt)} UTC` : ''}.`); return 0; }
+    case 'delete': { const w = named(rest[0]); a.remove(w.id); out(`Deleted “${w.name}” and its run history.`); return 0; }
+    case 'schedule': {
+      const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : undefined;
+      if (schedule === undefined) throw Error('Use: workflow schedule <name> --every MIN | --daily HH:MM | --none');
+      const w = a.update(named(rest[0]).id, { schedule });
+      out(`“${w.name}” runs ${how(w)}${w.enabled ? (w.nextRunAt ? `; next ${when(w.nextRunAt)} UTC` : '') : ' once you turn it on'}.`);
+      return 0;
+    }
+    default: throw Error('Use: workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule (see help).');
+  }
+}
+
 // One readable line per event.
 function line(h, e) {
   const who = e.agentId ? (() => { try { return h.agent(e.agentId).name; } catch { return short(e.agentId); } })() : 'harness';
@@ -173,6 +263,11 @@ function line(h, e) {
     'memory.consolidated': () => `consolidated memory: ${d.removed} duplicate(s) removed`,
     'memory.imported': () => `imported ${d.added} memories, skipped ${d.skipped}`,
     'harness.recovered': () => `recovered ${d.tasks} interrupted task(s)`,
+    'workflow.saved': () => `workflow "${d.workflow}" ${d.created ? 'created' : `saved (version ${d.version})`}`,
+    'workflow.deleted': () => `workflow "${d.workflow}" deleted`,
+    'workflow.run': () => `workflow "${d.workflow}" run ${short(d.runId)} is ${d.status} (${d.trigger})${d.reason ? ': ' + d.reason : ''}`,
+    'workflow.step': () => `workflow step ${d.step} (${d.kind}) ${d.status}${d.attempt > 1 ? `, try ${d.attempt}` : ''}${d.reason ? ': ' + d.reason : ''}`,
+    'workflow.skipped': () => `workflow "${d.workflow}" skipped its ${d.trigger === 'schedule' ? 'scheduled' : 'triggered'} run: ${d.reason}`,
   }[e.type];
   return `${new Date(e.at).toISOString().slice(11, 19)}  ${who.padEnd(10)} ${text ? text() : e.type}`;
 }
@@ -188,11 +283,16 @@ async function runQueued(h, { watch = false, out = console.log } = {}) {
       return 0;
     }
     await runner.idle();
-    const waiting = h.approvals();
-    if (waiting.length) {
-      for (const a of waiting) out(`\nWaiting for you: ${a.summary}\n  npm run harness -- approve ${a.id}   (or deny)`);
-      return 3;
+    // A workflow step waiting to retry: wait for it rather than leave the run half done.
+    for (let due = h.automation.nextRetryAt(); due != null; due = h.automation.nextRetryAt()) {
+      await new Promise(resolve => setTimeout(resolve, Math.min(Math.max(0, due - Date.now()), 120000) + 50));
+      runner.schedule();
+      await runner.idle();
     }
+    const waiting = h.approvals(), gates = h.automation.waiting();
+    for (const a of waiting) out(`\nWaiting for you: ${a.summary}\n  npm run harness -- approve ${a.id}   (or deny)`);
+    for (const g of gates) out(`\nWaiting for you: ${g.workflow} · ${g.title}: ${g.prompt}\n  npm run harness -- workflow approve ${g.runId} ${g.step}   (or deny)`);
+    if (waiting.length || gates.length) return 3;
     return h.tasks({ limit: 20 }).some(t => t.status === 'failed') ? 1 : 0;
   } finally { off(); runner.close(); }
 }
@@ -248,6 +348,7 @@ async function main(argv, out = console.log) {
         out('Projects:'); for (const p of s.projects) out(`  ${p.name}  (${p.workspace})`);
         out('Tasks:'); for (const t of s.tasks) out(`  ${short(t.id)}  ${t.status.padEnd(9)} ${t.title}${t.error ? '  — ' + t.error : ''}`);
         out('Waiting for you:'); for (const a of s.approvals) out(`  ${a.id}  ${a.summary.split('\n')[0]}`);
+        for (const g of s.automation.approvals) out(`  workflow ${g.workflow} · ${g.title} (workflow approve ${g.runId} ${g.step})`);
         return 0;
       }
       case 'agent': {
@@ -312,6 +413,7 @@ async function main(argv, out = console.log) {
         return 0;
       }
       case 'memory': return memoryCommand(h, sub, rest, o, out);
+      case 'workflow': return workflowCommand(h, sub, rest, o, out);
       case 'run': return await runQueued(h, { watch: o.watch, out });
       case 'approve': case 'deny': {
         if (!sub) throw Error(`Use: ${cmd} <approval id>`);

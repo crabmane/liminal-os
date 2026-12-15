@@ -48,6 +48,11 @@ function eventText(e,names,titles){
     case 'memory.ingested':return 'Document “'+d.document+'” filed as '+d.count+' '+d.scope+' memor'+(d.count===1?'y':'ies');
     case 'memory.consolidated':return d.removed+' duplicate memor'+(d.removed===1?'y':'ies')+' merged';
     case 'memory.imported':return d.added+' memories imported, '+d.skipped+' skipped';
+    case 'workflow.saved':return 'Workflow “'+d.workflow+'” '+(d.created?'created':'saved as version '+d.version);
+    case 'workflow.deleted':return 'Workflow “'+d.workflow+'” deleted';
+    case 'workflow.run':return 'Workflow “'+d.workflow+'” run '+d.status+' ('+d.trigger+')'+(d.reason?' · '+d.reason:'');
+    case 'workflow.step':return 'Workflow station '+d.step+' · '+d.status+(d.attempt>1?' · try '+d.attempt:'')+(d.reason?' · '+d.reason:'');
+    case 'workflow.skipped':return 'Workflow “'+d.workflow+'” skipped a '+(d.trigger==='schedule'?'scheduled':'triggered')+' run · '+d.reason;
     case 'harness.stop':return d.stopped?'Agents stopped':'Agents resumed';
     default:return e.type;
   }
@@ -58,7 +63,8 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write waits for your approval here. Scripted agents use no model and are labelled.',true));
   const state=await call('harnessState');
   const names=Object.fromEntries(state.agents.map((a)=>[a.id,a.name]));
-  if(open)out.append(row(button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory'))));
+  if(open)out.append(row(button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
+    button('Open the Automation Plant ('+(state.automation?.workflows??0)+(state.automation?.approvals?.length?' · '+state.automation.approvals.length+' waiting':'')+')',()=>open('automation'))));
   const titles=Object.fromEntries(state.tasks.map((t)=>[t.id,t.title]));
   const pick=(label,options,current,onPick)=>{
     const sel=node('select',null,{'aria-label':label});
