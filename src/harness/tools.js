@@ -2,8 +2,10 @@
 // The tools agents may call. Every file tool is confined to the task's project workspace:
 // relative paths only, no "..", no symbolic links followed, size caps on everything.
 // Risk decides what happens: read runs, write waits for an approval bound to that exact
-// call, delegate starts a sub-task within the depth and fan-out caps. There is no shell tool:
-// the spec requires OS-level isolation for command execution, and none is set up.
+// call, delegate starts a sub-task within the depth and fan-out caps, command runs one of the
+// project's checks (waiting for approval unless the user turned that off for that check).
+// There is no shell tool: an agent can run only a check a person defined (devtools.js), never
+// a command of its own. The git tools (devtools.js) work only in the project's own repository.
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
@@ -30,6 +32,16 @@ const TOOLS = Object.freeze({
     parameters: { type: 'object', properties: { agent: str('Name of the agent to ask.'), title: str('Short title for the sub-task.'), goal: str('What the agent should do and report back.') }, required: ['agent', 'title', 'goal'] } },
   recall: { risk: 'read', description: 'Search the colony memory you may read (your notes, your department\'s, this project\'s and colony knowledge) by keywords.',
     parameters: { type: 'object', properties: { query: str('Keywords to look for.') }, required: ['query'] } },
+  git_status: { risk: 'read', description: 'Show the project repository: branch, commits since it started, and uncommitted changes.',
+    parameters: { type: 'object', properties: {}, required: [] } },
+  git_diff: { risk: 'read', description: 'Show what changed in the workspace since the last commit (first 16 KB). Optionally one file or folder.',
+    parameters: { type: 'object', properties: { path: str('A file or folder, relative to the workspace. Default: everything.') }, required: [] } },
+  git_log: { risk: 'read', description: 'List recent commits of the project repository.',
+    parameters: { type: 'object', properties: { limit: str('How many commits, 1–100 (default 10).') }, required: [] } },
+  git_commit: { risk: 'write', description: 'Commit every change in the workspace to the project repository. The user must approve each commit. Nothing is pushed anywhere.',
+    parameters: { type: 'object', properties: { message: str('The commit message, one line.') }, required: ['message'] } },
+  run_check: { risk: 'command', description: 'Run one of the checks the user defined for this project (for example "test" or "build") and get its result and the end of its output. You cannot run any other command.',
+    parameters: { type: 'object', properties: { name: str('The check\'s name.') }, required: ['name'] } },
   remember: { risk: 'write', description: 'Save a note to colony memory for later tasks. The user must approve each one.',
     parameters: { type: 'object', properties: { title: str('Short title.'), body: str('The note, up to 8000 characters.'), scope: str('"agent" (your own notes, the default), "department" or "project".') }, required: ['title', 'body'] } },
 });

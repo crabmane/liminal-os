@@ -2,7 +2,7 @@
 // workflow step the harness runs: agent steps become agent tasks, approval steps wait for you,
 // condition steps pick a branch, archive steps file the run in project memory. Nothing here is
 // animated from a script; a station's colour is the status the harness recorded.
-const KIND={agent:'Agent',approval:'Your approval',condition:'Condition',archive:'Archive'};
+const KIND={agent:'Agent',approval:'Your approval',condition:'Condition',check:'Check',commit:'Commit',archive:'Archive'};
 const STATUS={pending:'waiting its turn',running:'working',waiting:'waiting for you',done:'done',failed:'failed',skipped:'skipped',cancelled:'cancelled'};
 const auto={open:null,step:null,draft:null,run:null,confirm:null,input:'',runFor:null,
   make:{templateId:'release-train',projectId:'',agentId:'',name:''},add:'agent',importTo:''};
@@ -17,7 +17,7 @@ export function howItStarts(w){
 
 export async function automationPanel({call,act,say,node,button,row,text,box}){
   const out=node('div',null,{class:'automation-plant'});
-  out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
+  out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, a check station runs one of your Engineering Lab checks, a commit station commits the project repository, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
   const state=await call('harnessState');
   const agents=state.agents.map((a)=>[a.id,a.name]), projects=state.projects.map((p)=>[p.id,p.name]);
   const pick=(label,options,current,onPick)=>{
@@ -93,6 +93,8 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
         const steps=w.steps.map(strip), id=freeId(steps,auto.add), last=steps[steps.length-1];
         const s={id,kind:auto.add,title:KIND[auto.add],after:last?[last.id]:[]};
         if(auto.add==='agent')Object.assign(s,{agentId:agents[0][0],goal:'Describe what this agent should do.'});
+        if(auto.add==='check')Object.assign(s,{check:'test',onFailure:'continue'});
+        if(auto.add==='commit')Object.assign(s,{message:'Work from the '+w.name+' workflow'});
         if(auto.add==='condition'){const prior=steps.find((x)=>x.kind==='agent')??last;if(!prior)throw Error('A condition checks an earlier station; add one first.');Object.assign(s,{step:prior.id,test:'succeeded',after:[prior.id]});}
         await call('harnessWorkflowSave',w.id,{steps:[...steps,s]});auto.step=id;say('Station added. Edit it below.');
       }))));
@@ -112,7 +114,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
       for(const s of w.steps.filter((x)=>depth[x.id]===c)){
         const status=statusOf.get(s.id);
         const st=node('button',null,{type:'button',class:'wf-station kind-'+s.kind+(auto.step===s.id?' chosen':''),role:'listitem','data-step':s.id,'data-status':status??'idle','aria-pressed':String(auto.step===s.id)});
-        const who=s.kind==='agent'?(agents.find(([id])=>id===s.agentId)?.[1]??'missing agent'):s.kind==='condition'?(s.test==='contains'?'“'+s.step+'” says “'+s.value+'”':'“'+s.step+'” '+s.test):KIND[s.kind];
+        const who=s.kind==='agent'?(agents.find(([id])=>id===s.agentId)?.[1]??'missing agent'):s.kind==='check'?'runs the check “'+s.check+'”':s.kind==='commit'?'commits the project repository':s.kind==='condition'?(s.test==='contains'?'“'+s.step+'” says “'+s.value+'”':'“'+s.step+'” '+s.test):KIND[s.kind];
         st.append(node('strong',s.title),node('span',who,{class:'muted'}),
           node('span',(s.after.length?'after '+s.after.join(', '):'starts the line')+(s.when?' · only if “'+s.when.step+'” is '+s.when.is:''),{class:'muted'}),
           node('span',status?STATUS[status]:KIND[s.kind],{class:'wf-station-status'}));
@@ -207,6 +209,14 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
       const valueBox=input('Text to look for',s.value??'',(v)=>{s.value=v;},{maxlength:'200'});
       ed.append(row(pick('Checks station',others.map((o)=>[o.id,o.title]),s.step,(v)=>{s.step=v;if(!s.after.includes(v))s.after.push(v);}),
         pick('Test',[['contains','Its report contains'],['succeeded','It succeeded'],['failed','It failed']],s.test,(v)=>{s.test=v;if(v!=='contains')delete s.value;}),valueBox));
+    }else if(s.kind==='check'){
+      ed.append(row(input('Check to run',s.check,(v)=>{s.check=v.trim().toLowerCase();},{maxlength:'32',placeholder:'test'}),
+        pick('If the check fails',[['stop','Stop the run'],['continue','Carry on']],s.onFailure,(v)=>{s.onFailure=v;})),
+        text('Runs one of the project’s checks from the Engineering Lab. If that check asks first, the run waits for your yes. A later condition can test whether it succeeded.',true));
+    }else if(s.kind==='commit'){
+      ed.append(input('Commit message',s.message,(v)=>{s.message=v;},{maxlength:'200'}),
+        pick('If nothing can be committed',[['stop','Stop the run'],['continue','Carry on']],s.onFailure,(v)=>{s.onFailure=v;}),
+        text('Commits every change in the project repository, authored by this workflow. Put an approval station before it. Nothing is pushed.',true));
     }else ed.append(text('Files the run’s station reports in the project’s memory, marked as a workflow record.',true));
     ed.append(row(button('Save station',()=>act(async()=>{
       if(s.kind==='condition'&&s.test!=='contains')delete s.value;
@@ -225,8 +235,8 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     if(!projects.some(([id])=>id===auto.importTo))auto.importTo=projects[0][0];
     const s=node('section',null,{class:'automation-new'});
     s.append(node('h3','New workflow'),
-      text('Release train: research, plan, build, then test and security review side by side; your approval if tests pass, a fix list if not; archived either way. Daily digest: a morning summary to project memory. Review finished work: a review whenever a project task finishes. Workflows with a schedule or a trigger start switched off.',true),
-      row(pick('Template',[['release-train','Release train'],['daily-digest','Daily digest'],['review-on-done','Review finished work']],m.templateId,(v)=>{m.templateId=v;}),
+      text('Release train: research, plan, build, then test and security review side by side; your approval if tests pass, a fix list if not; archived either way. Daily digest: a morning summary to project memory. Review finished work: a review whenever a project task finishes. Build, test, commit: an agent builds, your “test” check runs, and passing work is reviewed and committed after your approval. Workflows with a schedule or a trigger start switched off.',true),
+      row(pick('Template',[['release-train','Release train'],['daily-digest','Daily digest'],['review-on-done','Review finished work'],['build-test-commit','Build, test, commit']],m.templateId,(v)=>{m.templateId=v;}),
         pick('Workflow project',projects,m.projectId,(v)=>{m.projectId=v;}),pick('Agent for every station',agents,m.agentId,(v)=>{m.agentId=v;})),
       row(input('Workflow name',m.name,(v)=>{m.name=v;},{placeholder:'Name (optional)'}),
         button('Create workflow',()=>act(async()=>{
@@ -246,6 +256,8 @@ function strip(s){
   if(s.kind==='agent')Object.assign(out,{agentId:s.agentId,goal:s.goal,retries:s.retries,onFailure:s.onFailure,priority:s.priority},s.timeoutMinutes==null?{}:{timeoutMinutes:s.timeoutMinutes});
   if(s.kind==='approval')Object.assign(out,{prompt:s.prompt,onFailure:s.onFailure});
   if(s.kind==='condition')Object.assign(out,{step:s.step,test:s.test},s.test==='contains'?{value:s.value}:{});
+  if(s.kind==='check')Object.assign(out,{check:s.check,onFailure:s.onFailure});
+  if(s.kind==='commit')Object.assign(out,{message:s.message,onFailure:s.onFailure});
   return out;
 }
 function freeId(steps,kind){

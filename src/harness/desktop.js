@@ -192,6 +192,23 @@ class HarnessHub {
       harnessWorkflowDecide: (runId, step, decision) => use().harness.automation.decide(runId, step, decision),
       harnessWorkflowExportData: (id) => use().harness.automation.export(id),
       harnessWorkflowImportData: (data, projectId) => use().harness.automation.import(data, { projectId }),
+      // Engineering Lab. Defining a check and importing a folder are not here: the main process
+      // adds them behind a native confirmation and a folder dialog (see main.js).
+      harnessLab: (projectId) => {
+        const d = use().harness.dev, repo = d.status(projectId);
+        return { repo, log: repo.repo ? d.log(projectId, { limit: 15 }) : [], checks: d.checks({ projectId }), runs: d.checkRuns({ projectId, limit: 15 }) };
+      },
+      harnessRepoInit: (projectId) => use().harness.dev.init(projectId),
+      harnessRepoDiff: (projectId, file) => use().harness.dev.diff(projectId, { file: typeof file === 'string' && file.trim() ? file.trim() : null }),
+      harnessRepoCommit: (projectId, message) => use().harness.dev.commit(projectId, message, { by: 'user' }),
+      harnessCheckRun: (checkId) => {
+        const { harness, runner } = use();
+        if (runner.paused) throw Error('Stop All is on. Resume dispatch first.');
+        return { id: harness.dev.startCheck(checkId, { by: 'user' }).id };
+      },
+      harnessCheckCancel: (runId) => use().harness.dev.cancelCheckRun(runId),
+      harnessCheckRemove: (checkId) => use().harness.dev.removeCheck(checkId),
+      harnessCheckRunDetail: (runId) => use().harness.dev.checkRun(runId),
     };
   }
 }

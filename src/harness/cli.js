@@ -49,6 +49,14 @@ Commands
   workflow schedule <name> --every MIN | --daily HH:MM | --none
                                   schedules and the task.done trigger fire while
                                   'run --watch' or 'serve' keeps the world running
+  repo status|init|log|diff <project> [--file F]   the project's own Git repository
+  repo import <project> --from FOLDER  copy a local repository into an empty project
+  repo commit <project> --message M | repo patch <project> --out F
+                                  a patch file is how work leaves the colony (git am it yourself)
+  check list <project> | check runs <project> [name]
+  check add <project> <name> --program P [--arg A ...] [--timeout S] [--no-ask]
+                                  a command agents may ask to run; it runs as you, not in a sandbox
+  check remove <project> <name> | check run <project> <name>
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
   cancel <task id>
@@ -69,6 +77,8 @@ const OPTIONS = {
   priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
+  from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
+  timeout: { type: 'string' }, 'no-ask': { type: 'boolean' },
 };
 
 function whole(raw, label) {
@@ -154,6 +164,83 @@ function memoryCommand(h, sub, rest, o, out) {
       return 0;
     }
     default: throw Error('Use: memory add|list|show|edit|delete|ingest|consolidate|export|import (see help).');
+  }
+}
+
+// repo status|init|import|diff|log|commit|patch <project>
+async function repoCommand(h, sub, rest, o, out) {
+  const p = byName(h.projects(), rest[0], 'project'), d = h.dev;
+  switch (sub) {
+    case 'status': {
+      const s = d.status(p.id);
+      if (!s.available) { out('Git is not installed (or not on PATH).'); return 1; }
+      if (!s.repo) { out(`${p.name} has no repository. Start one with: repo init ${p.name}`); return 0; }
+      out(`${p.name}: branch ${s.branch || '?'}, ${s.commits} commit(s) since it started${s.source ? `, imported from ${s.source}` : ''}`);
+      out(s.clean ? 'No uncommitted changes.' : s.changes.map(c => `  ${c.code.padEnd(2)} ${c.path}`).join('\n') + (s.more ? `\n  [${s.more} more]` : ''));
+      return 0;
+    }
+    case 'init': { d.init(p.id); out(`Started a repository in ${p.workspace}`); return 0; }
+    case 'import': {
+      if (!o.from) throw Error('Use: repo import <project> --from <repository folder>');
+      const s = await d.importRepo(p.id, path.resolve(o.from));
+      out(`Copied ${s.source} into ${p.name} (branch ${s.branch}). The copy has no remote; the original is untouched.`);
+      return 0;
+    }
+    case 'diff': { const x = d.diff(p.id, { file: o.file ?? null }); out(x.empty ? 'No changes against the last commit.' : `${x.stat}\n\n${x.text}`); return 0; }
+    case 'log': { const list = d.log(p.id); if (!list.length) out('No commits yet.'); for (const c of list) out(`${c.short} ${new Date(c.at).toISOString().slice(0, 10)} ${c.author}: ${c.subject}`); return 0; }
+    case 'commit': {
+      if (!o.message) throw Error('Use: repo commit <project> --message M');
+      const c = d.commit(p.id, o.message, { by: 'user' });
+      out(`Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).`);
+      return 0;
+    }
+    case 'patch': {
+      if (!o.out) throw Error('Use: repo patch <project> --out <file>');
+      const x = d.patch(p.id);
+      try { fs.writeFileSync(o.out, x.text, { flag: 'wx' }); }
+      catch (e) { if (e.code === 'EEXIST') throw Error(`${o.out} already exists; choose a new file name.`); throw e; }
+      out(`Wrote ${x.commits} commit(s) to ${o.out}${x.uncommitted ? ' (uncommitted changes are not in it)' : ''}. Apply it in your own checkout with: git am ${o.out}`);
+      return 0;
+    }
+    default: throw Error('Use: repo status|init|import|diff|log|commit|patch <project>');
+  }
+}
+
+// check list|add|remove|run|runs <project> [name]
+async function checkCommand(h, sub, rest, o, out) {
+  const p = byName(h.projects(), rest[0], 'project'), d = h.dev;
+  const named = () => {
+    const c = d.byName(p.id, rest[1] ?? '');
+    if (!c) throw Error(`${p.name} has no check named "${rest[1] ?? ''}". Its checks: ${d.checks({ projectId: p.id }).map(x => x.name).join(', ') || 'none yet'}.`);
+    return c;
+  };
+  switch (sub) {
+    case 'list': {
+      const list = d.checks({ projectId: p.id });
+      if (!list.length) out('No checks yet.');
+      for (const c of list) out(`${c.name.padEnd(12)} ${c.command}  ·  ${c.ask ? 'asks you first' : 'runs without asking'}, ${c.timeoutSeconds} s${c.resolved ? '' : '  (program not found on PATH)'}${c.lastRun ? `  ·  last ${c.lastRun.status}` : ''}`);
+      return 0;
+    }
+    case 'add': {
+      const c = d.saveCheck(null, { projectId: p.id, name: rest[1], program: o.program, args: o.arg ?? [], ask: !o['no-ask'],
+        ...(o.timeout === undefined ? {} : { timeoutSeconds: whole(o.timeout, 'timeout') }) });
+      out(`Added check "${c.name}": ${c.command}${c.resolved ? '' : ' (warning: the program is not on PATH)'}. It runs as you, in the project folder, not in a sandbox.`);
+      return 0;
+    }
+    case 'remove': { const c = named(); d.removeCheck(c.id); out(`Removed check "${c.name}".`); return 0; }
+    case 'run': {
+      const c = named();
+      out(`Running ${c.command} in ${p.workspace}`);
+      const r = await d.startCheck(c.id, { by: 'user' }).done;
+      out(`${r.status}${r.exitCode != null ? ` (exit ${r.exitCode})` : ''}\n${r.output}`);
+      return r.status === 'passed' ? 0 : 1;
+    }
+    case 'runs': {
+      const c = rest[1] ? named() : null;
+      for (const r of d.checkRuns({ projectId: p.id, checkId: c?.id ?? null })) out(`${short(r.id)}  ${new Date(r.startedAt).toISOString().slice(0, 16).replace('T', ' ')}  ${r.name.padEnd(12)} ${r.status}${r.exitCode != null ? ` (exit ${r.exitCode})` : ''} [${r.by}]`);
+      return 0;
+    }
+    default: throw Error('Use: check list|add|remove|run|runs <project> [name]');
   }
 }
 
@@ -268,6 +355,11 @@ function line(h, e) {
     'workflow.run': () => `workflow "${d.workflow}" run ${short(d.runId)} is ${d.status} (${d.trigger})${d.reason ? ': ' + d.reason : ''}`,
     'workflow.step': () => `workflow step ${d.step} (${d.kind}) ${d.status}${d.attempt > 1 ? `, try ${d.attempt}` : ''}${d.reason ? ': ' + d.reason : ''}`,
     'workflow.skipped': () => `workflow "${d.workflow}" skipped its ${d.trigger === 'schedule' ? 'scheduled' : 'triggered'} run: ${d.reason}`,
+    'git.repo': () => `${d.action === 'import' ? 'imported a repository into' : 'started a repository for'} ${d.project}`,
+    'git.commit': () => `commit ${d.sha.slice(0, 7)} in ${d.project} (${d.files} file${d.files === 1 ? '' : 's'}, by ${d.by})`,
+    'check.saved': () => `check "${d.check}" ${d.created ? 'added to' : 'changed in'} ${d.project}`,
+    'check.deleted': () => `check "${d.check}" removed from ${d.project}`,
+    'check.run': () => `check "${d.check}" in ${d.project}: ${d.status}${d.exitCode != null ? ` (exit ${d.exitCode})` : ''}${d.ms != null ? `, ${d.ms} ms` : ''} [${d.by}]`,
   }[e.type];
   return `${new Date(e.at).toISOString().slice(11, 19)}  ${who.padEnd(10)} ${text ? text() : e.type}`;
 }
@@ -414,6 +506,8 @@ async function main(argv, out = console.log) {
       }
       case 'memory': return memoryCommand(h, sub, rest, o, out);
       case 'workflow': return workflowCommand(h, sub, rest, o, out);
+      case 'repo': return await repoCommand(h, sub, rest, o, out);
+      case 'check': return await checkCommand(h, sub, rest, o, out);
       case 'run': return await runQueued(h, { watch: o.watch, out });
       case 'approve': case 'deny': {
         if (!sub) throw Error(`Use: ${cmd} <approval id>`);

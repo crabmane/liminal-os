@@ -1,5 +1,16 @@
 # Build status
 
+## v0.37.0 · Dream Colony: the Engineering Lab
+
+The Dream Colony's development tools (milestone M8 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **A Git repository per project, kept inside the world**: start one or copy in a local repository (its remotes are dropped). See changes and diffs, commit, read the log and save the work as a patch file. Nothing is pushed or fetched, and Git hooks never run.
+- **Checks you define**: a named command such as `npm test`, with a time limit, run in the project folder. Adding or changing one asks you in a system dialog that shows the exact command. Checks run as you and are not a sandbox; the window says so.
+- **Agents use them with permission**: agents can read status, diffs and the log, ask to commit (you approve) and ask to run a check by name (you approve, unless you said that check needs no asking). Stop All stops running checks.
+- **Build, test, commit workflow**: new check and commit stations in the Automation Plant and a template that builds, tests, asks you, commits, or lists fixes when the test fails.
+- From the window (Engineering Lab: Command Mode, station tools or the new building), the harness command line or the local API. Worlds made by v0.36.0 upgrade in place.
+- Verified on Linux x64 here: `npm test` (243 tests, 242 pass, 1 skipped by design), rehearse ok, and `npm run accept:ui` 37 of 37 under xvfb, including a check run and a commit from the real window.
+
 ## v0.36.0 · Dream Colony: a colony-sim map
 
 The owner asked to rework the whole map to be more like colony sims. The station is now seen from above, like an overseer in a colony sim, instead of through a walking avatar.

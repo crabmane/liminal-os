@@ -60,6 +60,21 @@ function routes(h, runner) {
     { method: 'GET', path: at('workflow-runs/:id'), run: (m) => h.automation.run(m[1]) },
     { method: 'POST', path: at('workflow-runs/:id/cancel'), run: (m) => h.automation.cancel(m[1]) },
     { method: 'POST', path: at('workflow-runs/:id/decide'), run: (m, b) => { const i = object(b); return h.automation.decide(m[1], i.step, i.decision); } },
+    // Development tools. Reading, committing and running checks the user already defined; the API
+    // cannot define a check or import a folder (those need the desktop's confirmation or the CLI).
+    { method: 'GET', path: at('projects/:id/repo'), run: (m) => h.dev.status(m[1]) },
+    { method: 'GET', path: at('projects/:id/repo/diff'), run: (m, b, url) => h.dev.diff(m[1], { file: url.searchParams.get('file') || null }) },
+    { method: 'GET', path: at('projects/:id/repo/log'), run: (m, b, url) => h.dev.log(m[1], { limit: int(url.searchParams.get('limit'), 20) }) },
+    { method: 'POST', path: at('projects/:id/repo/commit'), run: (m, b) => h.dev.commit(m[1], object(b).message, { by: 'user' }) },
+    { method: 'GET', path: at('projects/:id/repo/patch'), run: (m) => h.dev.patch(m[1]) },
+    { method: 'GET', path: at('projects/:id/checks'), run: (m) => h.dev.checks({ projectId: m[1] }) },
+    { method: 'GET', path: at('projects/:id/check-runs'), run: (m, b, url) => h.dev.checkRuns({ projectId: m[1], limit: int(url.searchParams.get('limit'), 20) }) },
+    { method: 'POST', path: at('checks/:id/run'), run: (m) => {
+      if (runner.paused) throw Error('Stop All is on. Resume first.');
+      return { id: h.dev.startCheck(m[1], { by: 'user' }).id };
+    } },
+    { method: 'GET', path: at('check-runs/:id'), run: (m) => h.dev.checkRun(m[1]) },
+    { method: 'POST', path: at('check-runs/:id/cancel'), run: (m) => h.dev.cancelCheckRun(m[1]) },
     { method: 'POST', path: at('stop'), run: () => { runner.stopAll(); return runner.status(); } },
     { method: 'POST', path: at('resume'), run: () => { runner.resume(); return runner.status(); } },
   ];

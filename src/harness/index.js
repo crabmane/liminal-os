@@ -13,6 +13,7 @@ const avatars = require('./avatar');
 const tools = require('./tools');
 const { Memory } = require('./memory');
 const { Automation } = require('./automation');
+const { DevTools } = require('./devtools');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const GOAL_MAX = 4000;
@@ -66,9 +67,11 @@ class Harness {
     this.events = new EventLog(this.db, { now });
     this.memory = new Memory(this);
     this.automation = new Automation(this);
+    this.dev = new DevTools(this);
     this.recover();
+    this.dev.recover();
   }
-  close() { this.db.close(); }
+  close() { this.dev.close(); this.db.close(); }
   // Tells the runner after the current transaction has committed, never from inside one.
   changed() { queueMicrotask(() => this.onChange()); }
   get schema() { return SCHEMA; }
@@ -317,7 +320,7 @@ class Harness {
     let approval = this.get('SELECT * FROM approvals WHERE call_id=?', call.id);
     this.events.transaction(() => {
       if (!approval) {
-        const id = randomUUID(), summary = tools.summary(call.tool, call.args);
+        const id = randomUUID(), summary = this.dev.summary(call, t) ?? tools.summary(call.tool, call.args);
         this.run("INSERT INTO approvals VALUES(?,?,?,?,?,'pending',?,NULL)", id, call.id, call.taskId, call.digest, summary, this.now());
         approval = { id };
         this.events.append('approval.requested', { approvalId: id, callId: call.id, tool: call.tool, summary: summary.slice(0, 700) }, { agentId: t.agentId, taskId: t.id });
@@ -443,7 +446,8 @@ class Harness {
 
   state() {
     return { schema: SCHEMA, agents: this.agents(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals(), memories: this.memory.count(),
-      automation: { ...this.automation.summary(), approvals: this.automation.waiting() } };
+      automation: { ...this.automation.summary(), approvals: this.automation.waiting() },
+      lab: { repos: this.get('SELECT COUNT(*) n FROM projects WHERE git_base IS NOT NULL').n, checks: this.get('SELECT COUNT(*) n FROM checks').n, running: this.dev.live.size } };
   }
 }
 

@@ -377,6 +377,7 @@ const BUILDING_LOOK={
   server_room:{h:24,color:'#3f5a73',glass:'#7cf3ff'},
   workflow_hall:{h:30,color:'#8a5ab8',glass:'#ffd1ff'},
   automation_plant:{h:28,color:'#6b7d3a',glass:'#e8ff8a'},
+  engineering_lab:{h:30,color:'#3a5f7d',glass:'#8ad8ff'},
   commons:{h:18,color:'#c98a5a',glass:'#ffd88a'},
 };
 function buildingArt(cx,cy,b){

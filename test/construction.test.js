@@ -16,7 +16,7 @@ test('one building per generated wing, saved per seed, refused where there is no
   const dir = temp(t);
   let layout = new LayoutStore(dir), build = new ConstructionStore(layout);
   const seed = layout.current().seed;
-  assert.deepEqual(build.catalog().map(c => c.kind), ['command_office', 'approval_desk', 'project_lab', 'server_room', 'workflow_hall', 'automation_plant', 'commons']);
+  assert.deepEqual(build.catalog().map(c => c.kind), ['command_office', 'approval_desk', 'project_lab', 'server_room', 'workflow_hall', 'automation_plant', 'engineering_lab', 'commons']);
   const room = build.build(seed, [1, 0], { kind: 'server_room' }, { now: () => '2026-12-15T00:00:00.000Z' });
   assert.deepEqual(room, { cx: 1, cy: 0, kind: 'server_room', label: 'Server Room', opens: 'server', projectId: null, builtAt: '2026-12-15T00:00:00.000Z' });
   assert.throws(() => build.build(seed, [1, 0], { kind: 'commons' }), /already has a Server Room/);

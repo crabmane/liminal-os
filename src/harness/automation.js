@@ -1,13 +1,15 @@
 'use strict';
 // M7 automation: workflows the harness really runs. A workflow is a graph of steps (agent tasks,
-// human approvals, conditions, an archive) started by hand, on a schedule or when a task in its
+// human approvals, conditions, an archive, and since M8 a project check and a commit to the
+// project repository) started by hand, on a schedule or when a task in its
 // project finishes. Every agent step is an ordinary harness task, so budgets, approval of each
 // file write, Cancel and Stop All apply to it unchanged. A run keeps a copy of the definition it
 // started with, so editing a workflow never changes a run already under way.
 const { randomUUID } = require('node:crypto');
 const { TERMINAL } = require('./events');
+const { CHECK_NAME, MAX_RUNNING } = require('./devtools');
 
-const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive']);
+const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit']);
 const TESTS = Object.freeze(['contains', 'succeeded', 'failed']);
 const PRIORITY = Object.freeze(['low', 'normal', 'high']);
 const STEP_ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -85,9 +87,9 @@ function step(s, i, agentExists) {
   plain(s, `step ${i + 1}`);
   if (typeof s.id !== 'string' || !STEP_ID.test(s.id)) throw Error(`Step ${i + 1}: its id is 1–32 lowercase letters, digits or dashes, starting with a letter.`);
   const label = `Step “${s.id}”`;
-  if (!KINDS.includes(s.kind)) throw Error(`${label}: its kind is agent, approval, condition or archive.`);
+  if (!KINDS.includes(s.kind)) throw Error(`${label}: its kind is agent, approval, condition, archive, check or commit.`);
   const extra = { agent: ['agentId', 'goal', 'retries', 'timeoutMinutes', 'onFailure', 'priority'], approval: ['prompt', 'onFailure'],
-    condition: ['step', 'test', 'value'], archive: [] }[s.kind];
+    condition: ['step', 'test', 'value'], archive: [], check: ['check', 'onFailure'], commit: ['message', 'onFailure'] }[s.kind];
   only(s, ['id', 'kind', 'title', 'after', 'when', ...extra], label);
   const out = { id: s.id, kind: s.kind, title: line(s.title ?? s.id, `${label}’s title`, 60), after: [] };
   if (s.after != null) {
@@ -122,6 +124,14 @@ function step(s, i, agentExists) {
     out.step = s.step; out.test = s.test;
     if (s.test === 'contains') out.value = line(s.value, `${label}’s text to look for`, 200);
     else if (s.value != null) throw Error(`${label}: only a "contains" test takes a value.`);
+  } else if (s.kind === 'check') {
+    // Names one of the project's checks; whether it exists is decided when the step runs.
+    if (typeof s.check !== 'string' || !CHECK_NAME.test(s.check)) throw Error(`${label}: name one of the project's checks (for example "test").`);
+    out.check = s.check;
+    out.onFailure = onFailure(s.onFailure);
+  } else if (s.kind === 'commit') {
+    out.message = line(s.message ?? `${out.title}`, `${label}’s commit message`, 200);
+    out.onFailure = onFailure(s.onFailure);
   }
   return out;
 }
@@ -202,6 +212,17 @@ const TEMPLATES = Object.freeze([
     steps: [
       { id: 'review', kind: 'agent', title: 'Review', retries: 1, goal: 'A task in this project just finished. Review its report for gaps and risks, and say whether it needs follow-up.\n{{input}}' },
       { id: 'archive', kind: 'archive', title: 'Archive the review', after: ['review'] },
+    ] },
+  { id: 'build-test-commit', name: 'Build, test, commit', description: 'An agent builds; your "test" check runs; when it passes a reviewer reads the diff and you approve a commit to the project repository; when it fails, a fix list. Nothing is pushed or deployed.',
+    steps: [
+      { id: 'build', kind: 'agent', title: 'Build', goal: 'Carry out this request in the project workspace. Every write waits for the user\'s approval. When you are done, list what you changed.\n{{input}}' },
+      { id: 'test', kind: 'check', title: 'Run the tests', after: ['build'], check: 'test', onFailure: 'continue' },
+      { id: 'passed', kind: 'condition', title: 'Tests passed?', after: ['test'], step: 'test', test: 'succeeded' },
+      { id: 'review', kind: 'agent', title: 'Review the diff', after: ['passed'], when: { step: 'passed', is: 'yes' }, goal: 'Read the uncommitted changes with git_diff and compare them with the request. Reply APPROVE or CHANGES on the first line, then your reasons.\n{{input}}' },
+      { id: 'approve', kind: 'approval', title: 'Your approval', after: ['review'], prompt: 'The tests passed and the review is in. Commit this work to the project repository?' },
+      { id: 'commit', kind: 'commit', title: 'Commit', after: ['approve'], message: 'Reviewed work from the Build, test, commit workflow' },
+      { id: 'fixes', kind: 'agent', title: 'Fix list', after: ['passed'], when: { step: 'passed', is: 'no' }, goal: 'The test check failed. Read its output and write a short list of fixes.\n{{steps.test}}' },
+      { id: 'archive', kind: 'archive', title: 'Archive the run', after: ['commit', 'fixes'] },
     ] },
 ]);
 
@@ -424,6 +445,19 @@ class Automation {
     } else if (s.kind === 'approval') {
       h.run("UPDATE workflow_steps SET status='waiting', started_at=? WHERE run_id=? AND step_id=?", h.now(), r.id, s.id);
       h.events.append('workflow.step', { runId: r.id, step: s.id, kind: s.kind, status: 'waiting', attempt: 0 });
+    } else if (s.kind === 'check') {
+      // Queued here, started by the runner (startChecks), so Stop All holds it like any task. A
+      // check the user asked to be asked about waits for the user's yes first.
+      const c = h.dev.byName(def.projectId, s.check);
+      if (!c) return this.stepFailed(r, s, `This project has no check named “${s.check}”. Define it in the Engineering Lab.`);
+      const status = c.ask ? 'waiting' : 'running';
+      h.run('UPDATE workflow_steps SET status=?, attempt=attempt+1, retry_at=NULL, started_at=COALESCE(started_at,?) WHERE run_id=? AND step_id=?', status, h.now(), r.id, s.id);
+      h.events.append('workflow.step', { runId: r.id, step: s.id, kind: s.kind, status, attempt: x.attempt + 1 });
+    } else if (s.kind === 'commit') {
+      try {
+        const c = h.dev.commit(def.projectId, s.message, { by: 'workflow', author: `${def.name} (workflow)` });
+        this.setStep(r, s, 'done', { output: `Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).` });
+      } catch (e) { this.stepFailed(r, s, `Could not commit: ${e.message}`); }
     } else if (s.kind === 'condition') {
       const src = rows.get(s.step);
       const yes = s.test === 'succeeded' ? src.status === 'done' : s.test === 'failed' ? src.status === 'failed'
@@ -442,7 +476,8 @@ class Automation {
       if (key === 'input') return r.input ? fence('the run input', r.input) : '(no run input was given)';
       const id = key.slice(6), x = rows.get(id), title = def.steps.find(z => z.id === id).title;
       if (x.status === 'done') return fence(`output of step “${title}”`, x.output || '');
-      return `(step “${title}” ${x.status === 'skipped' ? 'was skipped' : 'failed'}${x.error ? ': ' + clip(x.error, 300) : ''})`;
+      const note = `(step “${title}” ${x.status === 'skipped' ? 'was skipped' : 'failed'}${x.error ? ': ' + clip(x.error, 300) : ''})`;
+      return x.status === 'failed' && x.output ? note + fence(`output of step “${title}”`, x.output) : note;
     });
     return clip(out.replace(CTRL_ALL, ''), GOAL_MAX);
   }
@@ -472,8 +507,8 @@ class Automation {
   }
   // A step that has used its tries. "continue" lets the rest of the graph see the failure (a
   // condition can branch on it); "stop" ends the run and cancels whatever else it had going.
-  stepFailed(r, s, error) {
-    this.setStep(r, s, 'failed', { error });
+  stepFailed(r, s, error, output = null) {
+    this.setStep(r, s, 'failed', { error, output });
     if (s.onFailure !== 'continue') this.end(r.id, 'failed', `Step “${s.title}” failed: ${error}`);
   }
   settle(r) {
@@ -500,6 +535,7 @@ class Automation {
       if (x.status === 'running' && x.task_id) open.push(x.task_id);
     }
     for (const id of open) if (!TERMINAL.includes(h.task(id).status)) h.cancelTask(id, status === 'cancelled' ? 'Its workflow run was cancelled.' : 'Its workflow run stopped.');
+    for (const { id } of h.all("SELECT id FROM check_runs WHERE run_id=? AND status='running'", runId)) h.dev.live.get(id)?.kill('cancelled');
     h.events.append('workflow.run', reason ? { runId, workflow: def.name, status, trigger: r.trigger, reason: clip(reason, 500) } : { runId, workflow: def.name, status, trigger: r.trigger });
     this.prune(r.workflow_id);
   }
@@ -527,7 +563,10 @@ class Automation {
     if (!ACTIVE.includes(r.status) || !x || x.status !== 'waiting') throw Error('That step is not waiting for a decision.');
     const s = JSON.parse(r.definition).steps.find(z => z.id === stepId);
     this.h.events.transaction(() => {
-      if (decision === 'approved') this.setStep(r, s, 'done', { output: 'approved' });
+      if (s.kind === 'check' && decision === 'approved') { // queued for the runner
+        this.h.run("UPDATE workflow_steps SET status='running' WHERE run_id=? AND step_id=?", runId, stepId);
+        this.h.events.append('workflow.step', { runId, step: s.id, kind: s.kind, status: 'running', attempt: x.attempt });
+      } else if (decision === 'approved') this.setStep(r, s, 'done', { output: 'approved' });
       else this.stepFailed(r, s, 'Denied by the user.');
       this.advance(runId);
     });
@@ -591,6 +630,39 @@ class Automation {
     if (acted) h.changed();
     return acted;
   }
+  // The runner calls this while it is active and not stopped: starts each queued check step.
+  startChecks() {
+    const h = this.h;
+    for (const x of h.all(`SELECT s.run_id, s.step_id FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id
+      WHERE s.status='running' AND s.task_id IS NULL AND r.status IN ('running','waiting') ORDER BY s.started_at`)) {
+      if (h.dev.live.size >= MAX_RUNNING) break;
+      if (h.get('SELECT 1 FROM check_runs WHERE run_id=? AND step_id=?', x.run_id, x.step_id)) continue; // started already
+      const r = this.runRow(x.run_id), def = JSON.parse(r.definition), s = def.steps.find(z => z.id === x.step_id);
+      if (s?.kind !== 'check') continue;
+      const c = h.dev.byName(def.projectId, s.check);
+      try {
+        if (!c) throw Error(`This project has no check named “${s.check}”.`);
+        h.dev.startCheck(c.id, { by: 'workflow', runId: r.id, stepId: s.id, onDone: (cr) => this.checkFinished(cr) });
+      } catch (e) {
+        h.events.transaction(() => { this.stepFailed(r, s, `Could not run the check: ${e.message}`); this.advance(r.id); });
+        h.changed();
+      }
+    }
+  }
+  // A workflow's check finished (DevTools calls this inside the transaction that records it).
+  checkFinished(cr) {
+    const h = this.h;
+    const x = cr.workflowRunId && h.get('SELECT * FROM workflow_steps WHERE run_id=? AND step_id=?', cr.workflowRunId, cr.stepId);
+    if (!x || x.status !== 'running') return;
+    const r = this.runRow(cr.workflowRunId);
+    if (!ACTIVE.includes(r.status)) return;
+    const s = JSON.parse(r.definition).steps.find(z => z.id === cr.stepId);
+    const head = `${cr.status.toUpperCase()}${cr.exitCode != null ? ` (exit ${cr.exitCode})` : ''}: ${cr.command}`;
+    const text = clip(`${head}\n${cr.output}`, OUTPUT_MAX);
+    if (cr.status === 'passed') this.setStep(r, s, 'done', { output: text });
+    else this.stepFailed(r, s, `Check “${cr.name}” ${cr.status === 'failed' ? 'failed' : cr.status === 'timeout' ? 'ran out of time' : cr.status === 'error' ? 'could not run' : 'was ' + cr.status}${cr.exitCode != null ? ` (exit ${cr.exitCode})` : ''}.`, text);
+    this.advance(r.id);
+  }
   // When the next retry is due, for a command-line run that waits for retries.
   nextRetryAt() {
     return this.h.get("SELECT MIN(s.retry_at) t FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id WHERE s.status='pending' AND s.retry_at IS NOT NULL AND r.status IN ('running','waiting')").t ?? null;
@@ -599,7 +671,8 @@ class Automation {
     return this.h.all(`SELECT r.id run, s.step_id step FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id
       WHERE s.status='waiting' AND r.status IN ('running','waiting') ORDER BY s.started_at`).map(({ run, step: id }) => {
       const x = this.runRow(run), def = JSON.parse(x.definition), s = def.steps.find(z => z.id === id);
-      return { runId: run, workflow: def.name, step: id, title: s.title, prompt: s.prompt };
+      const prompt = s.kind === 'check' ? `Run the check “${s.check}” in the project folder: ${this.h.dev.byName(def.projectId, s.check)?.command ?? '(no such check any more)'}\n(runs as you, not in a sandbox)` : s.prompt;
+      return { runId: run, workflow: def.name, step: id, title: s.title, kind: s.kind, prompt };
     });
   }
 }

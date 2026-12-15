@@ -64,7 +64,8 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   const state=await call('harnessState');
   const names=Object.fromEntries(state.agents.map((a)=>[a.id,a.name]));
   if(open)out.append(row(button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
-    button('Open the Automation Plant ('+(state.automation?.workflows??0)+(state.automation?.approvals?.length?' · '+state.automation.approvals.length+' waiting':'')+')',()=>open('automation'))));
+    button('Open the Automation Plant ('+(state.automation?.workflows??0)+(state.automation?.approvals?.length?' · '+state.automation.approvals.length+' waiting':'')+')',()=>open('automation')),
+    button('Open the Engineering Lab ('+(state.lab?.checks??0)+' checks)',()=>open('lab'))));
   const titles=Object.fromEntries(state.tasks.map((t)=>[t.id,t.title]));
   const pick=(label,options,current,onPick)=>{
     const sel=node('select',null,{'aria-label':label});

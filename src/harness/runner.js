@@ -10,6 +10,7 @@ const tools = require('./tools');
 const { TERMINAL } = require('./events');
 
 const MEMORY_TOOLS = ['recall', 'remember'];
+const GIT_TOOLS = ['git_status', 'git_diff', 'git_log', 'git_commit'];
 
 const LOCK = 'harness.lock';
 function alive(pid) {
@@ -60,6 +61,7 @@ class Runner {
   stopAll({ quiet = false } = {}) {
     this.paused = true;
     for (const r of this.running.values()) r.ctl.abort('stop');
+    this.h.dev.stopChecks(); // workflow checks too; an agent's check also stops with its task
     if (!quiet) this.h.events.append('harness.stop', { stopped: true });
   }
   resume() {
@@ -79,6 +81,7 @@ class Runner {
     }
     if (this.active && !this.paused) {
       this.h.automation.tick(); // due schedules and retries; nothing automatic fires while stopped
+      this.h.automation.startChecks(); // workflow check steps run only in the process that executes
       const busy = new Set([...this.running.values()].map(r => r.agentId));
       for (const t of this.h.all("SELECT id, agent_id FROM tasks WHERE status='queued' ORDER BY priority DESC, created_at, rowid")) {
         if (this.running.size >= this.concurrency) break;
@@ -89,10 +92,10 @@ class Runner {
         this.loop(t.id, ctl.signal).catch(() => {}).finally(() => { this.running.delete(t.id); this.schedule(); });
       }
     }
-    if (!this.running.size) for (const w of this.waiters.splice(0)) w();
+    if (!this.running.size && !this.h.dev.live.size) for (const w of this.waiters.splice(0)) w();
   }
   // Resolves once nothing is running (everything left is done, waiting on a person, or stopped).
-  idle() { return new Promise(r => setImmediate(() => (this.running.size ? this.waiters.push(r) : r()))); }
+  idle() { return new Promise(r => setImmediate(() => (this.running.size || this.h.dev.live.size ? this.waiters.push(r) : r()))); }
 
   async loop(id, signal) {
     const h = this.h;
@@ -110,7 +113,7 @@ class Runner {
           // Every handled call must leave its state; if one does not, fail the task instead of spinning.
           if (last === call.id + call.state) throw Error(`Tool call ${call.seq} did not advance from "${call.state}".`);
           last = call.id + call.state;
-          if (this.handle(t, call)) return;
+          if (await this.handle(t, call, signal)) return;
           continue;
         }
         last = null;
@@ -155,8 +158,8 @@ class Runner {
     return null;
   }
 
-  // Handles the next open tool call. Returns true when the task must wait (approval, sub-task).
-  handle(t, call) {
+  // Handles the next open tool call. Resolves true when the task must wait (approval, sub-task).
+  async handle(t, call, signal) {
     const h = this.h;
     if (call.state === 'invalid') { h.completeCall(call, 'error', call.output || 'Invalid tool call.', 'refused'); return false; }
     if (call.state === 'denied') { h.completeCall(call, 'rejected', 'The user did not approve this action. Do not try it again unless the user asks.', 'denied'); return false; }
@@ -164,15 +167,41 @@ class Runner {
     if (call.state === 'waiting') return this.collect(t, call);
     if (call.risk === 'write' && call.state === 'planned') { h.requestApproval(call); return true; }
     if (call.risk === 'delegate' && call.state === 'planned') return this.delegate(t, call);
-    if (call.risk === 'write') {
+    // A check waits for the user unless the user turned asking off for that check.
+    if (call.risk === 'command' && call.state === 'planned') {
+      if (h.dev.asks(t.projectId, call.args)) { h.requestApproval(call); return true; }
+      return this.command(t, call, signal);
+    }
+    if (call.risk === 'write' || (call.risk === 'command' && call.state === 'approved')) {
       // Approved: the approval must be bound to exactly this call's tool and arguments.
       const a = h.get("SELECT digest, status FROM approvals WHERE call_id=?", call.id);
       if (!a || a.status !== 'approved' || a.digest !== call.digest || tools.digest(call.tool, call.args) !== call.digest) {
-        h.completeCall(call, 'error', 'This write did not match its approval, so it was not run.', 'refused');
+        h.completeCall(call, 'error', `This ${call.risk === 'write' ? 'write' : 'check'} did not match its approval, so it was not run.`, 'refused');
         return false;
       }
     }
-    return this.execute(t, call);
+    return call.risk === 'command' ? this.command(t, call, signal) : this.execute(t, call);
+  }
+
+  // Runs a check the user defined. The task holds its slot while the check runs; cancelling the
+  // task or Stop All stops the check's whole process tree.
+  async command(t, call, signal) {
+    const h = this.h;
+    h.events.transaction(() => {
+      if (call.state === 'approved') h.run("UPDATE approvals SET status='used', decided_at=COALESCE(decided_at,?) WHERE call_id=?", Date.now(), call.id); // single use
+      h.callState(call.id, 'running');
+      h.agentState(t.agentId, 'testing', t.id);
+    });
+    const started = Date.now();
+    let out, ran = false;
+    try { const r = await h.dev.runForAgent(t, call, signal); out = r.text; ran = r.ran; }
+    catch (e) { out = 'Error: ' + (e.message || e); }
+    if (!h.db.isOpen) return true;
+    h.events.transaction(() => {
+      h.addUsage(t.id, { ms: Date.now() - started });
+      h.completeCall(call, ran ? 'done' : 'error', out, ran ? 'ok' : 'error');
+    });
+    return false;
   }
 
   execute(t, call) {
@@ -184,7 +213,11 @@ class Runner {
     });
     const started = Date.now();
     let out, ok = true;
-    try { out = MEMORY_TOOLS.includes(call.tool) ? h.memory.tool(call.tool, call.args, t) : tools.run(call.tool, call.args, h.project(t.projectId).workspace); }
+    try {
+      out = MEMORY_TOOLS.includes(call.tool) ? h.memory.tool(call.tool, call.args, t)
+        : GIT_TOOLS.includes(call.tool) ? h.dev.tool(call.tool, call.args, t)
+        : tools.run(call.tool, call.args, h.project(t.projectId).workspace);
+    }
     catch (e) { ok = false; out = 'Error: ' + (e.message || e); }
     h.events.transaction(() => {
       h.addUsage(t.id, { ms: Date.now() - started });

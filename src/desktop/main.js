@@ -264,6 +264,37 @@ const api = {
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Automation Plant and import again.');
     return api.harnessWorkflowImportData(data,projectId);
   },
+  // Engineering Lab. A check is a command that runs as the user, so saving one needs a native
+  // confirmation that shows the exact command; the renderer alone cannot define one.
+  harnessCheckSave:async(id,input)=>{
+    const worldId=worlds.activeId, {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    const c=harness.dev.normalize(input,id?harness.dev.checkRow(id):null);
+    const shown=[c.program,...c.args.map((a)=>/^[A-Za-z0-9_\-.:/\\=@+,]+$/.test(a)?a:JSON.stringify(a))].join(' ');
+    const choice=await dialog.showMessageBox(win,{type:'warning',buttons:[id?'Save changes':'Add check','Cancel'],defaultId:1,cancelId:1,noLink:true,
+      title:'Engineering Lab check',message:`${id?'Change':'Add'} the check “${c.name}” for ${harness.project(c.projectId).name}?`,
+      detail:`Command: ${shown}\n\nIt runs as you, in the project folder, not in a sandbox. ${c.ask?'Agents must ask you before every run.':'Agents may run it without asking you.'} Time limit ${c.timeoutSeconds} s.`});
+    if(choice.response!==0)return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Engineering Lab and save the check again.');
+    return harness.dev.saveCheck(id||null,input);
+  },
+  harnessRepoImport:async(projectId)=>{
+    const worldId=worlds.activeId, {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    harness.project(projectId);
+    const selected=await dialog.showOpenDialog(win,{title:'Copy a local Git repository into this project',properties:['openDirectory']});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Engineering Lab and import again.');
+    return harness.dev.importRepo(projectId,selected.filePaths[0]);
+  },
+  harnessPatchExport:async(projectId)=>{
+    const {harness}=hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});
+    const data=harness.dev.patch(projectId);
+    const safe=data.project.replace(/[^A-Za-z0-9 _-]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'project';
+    const selected=await dialog.showSaveDialog(win,{title:'Export the project commits as a patch',defaultPath:`${safe}.patch`,filters:[{name:'Patch',extensions:['patch']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,data.text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not write the patch.');}
+    return {commits:data.commits,uncommitted:data.uncommitted};
+  },
   serverRoom:()=>machineTelemetry({os,metrics:app.getAppMetrics(),
     harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),

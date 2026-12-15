@@ -9,7 +9,7 @@ const AGENT_STATES = Object.freeze(['idle', 'planning', 'working', 'tool', 'coll
 const TASK_STATES = Object.freeze(['queued', 'running', 'approval', 'waiting', 'done', 'failed', 'cancelled']);
 const TERMINAL = Object.freeze(['done', 'failed', 'cancelled']);
 
-// Field kinds: s string, s? optional string, i integer >= 0, i? optional, b boolean, o plain object.
+// Field kinds: s string, s? optional string, i integer >= 0, i? optional, n? optional integer (any sign), b boolean, o plain object.
 const TYPES = Object.freeze({
   'agent.created': { name: 's', profession: 's', provider: 's' },
   'agent.updated': { fields: 'o' },
@@ -29,9 +29,15 @@ const TYPES = Object.freeze({
   'workflow.saved': { workflow: 's', version: 'i', created: 'b' },
   'workflow.deleted': { workflow: 's' },
   'workflow.run': { runId: 's', workflow: 's', status: ['running', 'waiting', 'done', 'failed', 'cancelled'], trigger: ['manual', 'schedule', 'event'], reason: 's?' },
-  'workflow.step': { runId: 's', step: 's', kind: ['agent', 'approval', 'condition', 'archive'],
+  'workflow.step': { runId: 's', step: 's', kind: ['agent', 'approval', 'condition', 'archive', 'check', 'commit'],
     status: ['running', 'waiting', 'done', 'failed', 'skipped', 'cancelled', 'retrying'], attempt: 'i', reason: 's?' },
   'workflow.skipped': { workflow: 's', trigger: ['schedule', 'event'], reason: 's' },
+  'git.repo': { project: 's', action: ['init', 'import'] },
+  'git.commit': { project: 's', sha: 's', files: 'i', by: ['user', 'agent', 'workflow'] },
+  'check.saved': { check: 's', project: 's', created: 'b' },
+  'check.deleted': { check: 's', project: 's' },
+  'check.run': { runId: 's', check: 's', project: 's', status: ['running', 'passed', 'failed', 'timeout', 'cancelled', 'error', 'interrupted'],
+    by: ['user', 'agent', 'workflow'], exitCode: 'n?', ms: 'i?' },
   'task.state': { status: TASK_STATES, reason: 's?' },
   'task.budget': { limit: 's', used: 'i', max: 'i' },
   'step.model': { seq: 'i', provider: 's', model: 's', tokensIn: 'i', tokensOut: 'i', estimated: 'b', ms: 'i', toolCalls: 'i' },
@@ -56,6 +62,8 @@ function check(type, data) {
       : kind === 's' ? typeof v !== 'string' || !v
       : kind === 's?' ? v !== undefined && v !== null && typeof v !== 'string'
       : kind === 'i' ? !Number.isSafeInteger(v) || v < 0
+      : kind === 'i?' ? v !== undefined && (!Number.isSafeInteger(v) || v < 0)
+      : kind === 'n?' ? v !== undefined && !Number.isSafeInteger(v)
       : kind === 'b' ? typeof v !== 'boolean'
       : kind === 'o' ? !v || typeof v !== 'object' || Array.isArray(v) : true;
     if (bad) throw Error(`Event ${type} field ${key} is invalid.`);

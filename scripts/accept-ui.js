@@ -535,6 +535,40 @@ let app;
     made.stations === 2 && made.off === 'false' && gated && ran.runs.join() === 'done' && ran.stations.join() === 'digest:done,archive:done' &&
     ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
   await shot(p, 'accept-2d-automation-plant');
+
+  // M8 engineering lab: a repository for Moon garden, a check added through the native
+  // confirmation (stubbed here, and it must show the exact command), run by hand, and the file
+  // it wrote committed. Nothing is pushed anywhere.
+  await app.evaluate(({ dialog }) => {
+    globalThis.__boxes = [];
+    dialog.showMessageBox = async (_w, o) => { globalThis.__boxes.push({ message: o.message, detail: o.detail }); return { response: 0 }; };
+  });
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Engineering Lab/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.engineering-lab', { timeout: 10000 }).catch(() => {});
+  await p.selectOption('[aria-label="Lab project"]', { label: 'Moon garden' }, { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(400);
+  await click(p, 'Start a repository').catch(() => {});
+  await p.waitForSelector('[data-repo="yes"]', { timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="Program"]', 'node', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Arguments, one per line"]', '-e\nrequire("fs").writeFileSync("garden.txt","ok");console.log("garden ok")', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Add check…').catch(() => {});
+  await p.waitForSelector('[data-check="test"]', { timeout: 10000 }).catch(() => {});
+  await click(p, 'Run now').catch(() => {});
+  await p.waitForSelector('[data-run-status="passed"]', { timeout: 20000 }).catch(() => {});
+  await p.waitForSelector('[data-change="garden.txt"]', { timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="Commit message"]', 'Add the garden note', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Commit changes').catch(() => {});
+  await p.waitForFunction(() => document.querySelectorAll('[data-commit]').length === 2, null, { timeout: 10000 }).catch(() => {});
+  const lab = await p.evaluate(() => ({ repo: document.querySelector('[data-repo]')?.dataset.repo,
+    commits: [...document.querySelectorAll('[data-commit]')].map((li) => li.textContent.split(' · ').pop()),
+    runs: [...document.querySelectorAll('[data-run-status]')].map((li) => li.dataset.runStatus),
+    clean: /No uncommitted changes/.test(document.querySelector('.lab-repo')?.innerText ?? '') }));
+  const boxes = await app.evaluate(() => globalThis.__boxes);
+  check('The Engineering Lab starts a repository, adds a confirmed check, runs it and commits what it wrote',
+    lab.repo === 'yes' && lab.runs.join() === 'passed' && lab.commits.join() === 'Add the garden note,Start of the project repository' && lab.clean &&
+    boxes.length === 1 && /Add the check “test” for Moon garden/.test(boxes[0].message) && /Command: node -e .*garden\.txt.*not in a sandbox/s.test(boxes[0].detail), { lab, boxes });
+  await shot(p, 'accept-2d-engineering-lab');
   const memoriesBefore = ran.memories;
   await app.close();
 
