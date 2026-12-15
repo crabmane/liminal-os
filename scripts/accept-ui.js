@@ -486,17 +486,26 @@ let app;
   await click(p, 'Create department').catch(() => {});
   await p.waitForSelector('[data-department]', { timeout: 10000 }).catch(() => {});
   await p.locator('[aria-label="Open Command Mode for Rivet"]').click({ timeout: 5000 }).catch(() => {});
-  await p.selectOption('[aria-label="Rivet department"]', { label: 'Builders' }, { timeout: 10000 }).catch(() => {});
-  await p.waitForFunction(() => /Builders · Rivet/.test(document.getElementById('panel').innerText), null, { timeout: 10000 }).catch(() => {});
-  await p.selectOption('[aria-label="Board department"]', { label: 'Builders' }, { timeout: 10000 }).catch(() => {});
+  // The panel redraws on live events; on a slower machine (hosted Windows) a redraw can replace the
+  // select between finding it and choosing, so the choice is made again until the panel shows it.
+  let tries = 0;
+  for (; tries < 5; tries++) {
+    await p.selectOption('[aria-label="Rivet department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
+    if (await p.waitForFunction(() => /Builders · Rivet/.test(document.getElementById('panel').innerText), null, { timeout: 4000 }).then(() => true, () => false)) break;
+  }
+  for (let i = 0; i < 5; i++) {
+    await p.selectOption('[aria-label="Board department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
+    if (await p.waitForFunction(() => document.querySelectorAll('[data-column="done"] [data-task]').length > 0, null, { timeout: 4000 }).then(() => true, () => false)) break;
+  }
   await p.waitForTimeout(600);
   const board = await p.evaluate(() => ({
     done: [...document.querySelectorAll('[data-column="done"] [data-task]')].map((li) => li.textContent.split(' · ')[0]),
     other: document.querySelectorAll('.task-board [data-task]').length,
     rivet: [...document.querySelectorAll('table.usage tr')].map((tr) => [...tr.children].map((c) => c.textContent)).find((r) => r[0] === 'Rivet') ?? null,
-    dept: [...document.querySelectorAll('table.usage tr')].map((tr) => tr.children[0]?.textContent).includes('Department Builders') }));
+    dept: [...document.querySelectorAll('table.usage tr')].map((tr) => tr.children[0]?.textContent).includes('Department Builders'),
+    panel: document.getElementById('panel').innerText.slice(0, 400) }));
   check('Command Mode puts Rivet in a department and the task board and usage follow it', board.done.join() === 'Start a log' && board.other === 1 &&
-    board.rivet?.slice(1, 3).join() === '1,1' && board.dept, board);
+    board.rivet?.slice(1, 3).join() === '1,1' && board.dept, { ...board, tries, panel: board.done.length ? undefined : board.panel });
   await shot(p, 'accept-2d-task-board');
 
   // M6 memory: the finished task's report is in the archive; a note is saved and found by search.

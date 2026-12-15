@@ -22,6 +22,10 @@ The map fills the window and you look down on the colony like an overseer. Drag 
 
 The app also runs on 64-bit Linux, x64 or arm64, which includes a Raspberry Pi 5 on Raspberry Pi OS 64-bit. From source: install Node.js 24 and git, then run `./setup-linux.sh` and `./start-liminal.sh`. A portable folder that needs no Node.js comes from `npm run package:linux`, or as the `linux-arm64` and `linux-x64` artifacts of the Linux workflow on GitHub. `LIMINAL_GPU=off` draws without the graphics card. The arm64 build is checked on GitHub's arm64 runner but has not yet run on a real Pi. Setup, troubleshooting (blank window on 16K-page kernels, sandbox permissions) and optional Ollama or Claude Code on the Pi: [docs/RASPBERRY-PI.md](docs/RASPBERRY-PI.md).
 
+## Install, results and releases
+
+How to install, verify a package, choose a model, back up and remove the app: [docs/INSTALL.md](docs/INSTALL.md). What has been run end to end, where, and what has not: [docs/E2E_RESULTS.md](docs/E2E_RESULTS.md). Before a version is tagged: [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md). Third-party licences: [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md).
+
 ## M2 preview: Night Shift and local inference
 
 - **Night Shift:** At **Arcade QA**, choose a time and approve one offline run for the selected sample, or approve a **nightly series**: the same check at the same local time for 2 to 7 nights in a row. The app must be open to execute. Each job can start during the 15 minutes beginning at its time; afterward it is marked missed, and a missed, blocked or cancelled night never touches the other nights. It never runs new or changed sample contents without fresh approval. Cancel a queued job, cancel the rest of a series with one button, or use **Stop All**. A series ends within 7 days and at most 12 jobs wait at once. No automatic wake, startup, open-ended recurring schedule, model, or cloud service.
