@@ -20,9 +20,13 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 - Known issues: none new.
 - Next: M1.
 
-### M1 · Harness foundation — not started
+### M1 · Harness foundation — verified
 
-Exit evidence: persistent DB migrations, authentication for the headless API, typed events tested.
+- Scope: `src/harness/db.js` (one `harness.db` per world; forward-only migrations by `user_version`, each in one transaction; a newer file is refused before any pragma touches it), `src/harness/events.js` (14 typed events with validated fields, the spec's 12 real agent states, persisted before subscribers hear them, deferred until commit inside a transaction), `src/harness/auth.js` (256-bit token in a 0600 file, constant-time check), `src/harness/server.js` (loopback-only HTTP, bearer token, refuses any Origin header and any foreign Host header, 64 KB JSON bodies), `src/harness/index.js` (the per-world harness; projects with their own workspace folder).
+- Tests: `test/harness-foundation.test.js`, 8 tests. `npm run check`: 171 tests, 170 pass, 1 skipped by design; rehearse ok. The newer-schema test failed before the fix that checks the version ahead of the WAL pragma (the pragma rewrote the file header).
+- Security: T6 (local API) covered by tests: non-loopback bind refused, wrong or missing token 401, Origin and foreign Host 403, oversized body refused.
+- Known issues: the API has no endpoints that change anything yet (M2).
+- Next: M2.
 
 ### M2 · Working AI harness — not started
 
