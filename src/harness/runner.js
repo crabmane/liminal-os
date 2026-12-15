@@ -9,6 +9,8 @@ const providers = require('./providers');
 const tools = require('./tools');
 const { TERMINAL } = require('./events');
 
+const MEMORY_TOOLS = ['recall', 'remember'];
+
 const LOCK = 'harness.lock';
 function alive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
@@ -181,7 +183,7 @@ class Runner {
     });
     const started = Date.now();
     let out, ok = true;
-    try { out = tools.run(call.tool, call.args, h.project(t.projectId).workspace); }
+    try { out = MEMORY_TOOLS.includes(call.tool) ? h.memory.tool(call.tool, call.args, t) : tools.run(call.tool, call.args, h.project(t.projectId).workspace); }
     catch (e) { ok = false; out = 'Error: ' + (e.message || e); }
     h.events.transaction(() => {
       h.addUsage(t.id, { ms: Date.now() - started });

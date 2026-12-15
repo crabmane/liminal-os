@@ -28,6 +28,10 @@ const TOOLS = Object.freeze({
     parameters: { type: 'object', properties: { path: str('File path, relative to the workspace.'), content: str('The whole new file content.') }, required: ['path', 'content'] } },
   delegate: { risk: 'delegate', description: 'Hand part of the work to another agent of the colony by name and wait for its result.',
     parameters: { type: 'object', properties: { agent: str('Name of the agent to ask.'), title: str('Short title for the sub-task.'), goal: str('What the agent should do and report back.') }, required: ['agent', 'title', 'goal'] } },
+  recall: { risk: 'read', description: 'Search the colony memory you may read (your notes, your department\'s, this project\'s and colony knowledge) by keywords.',
+    parameters: { type: 'object', properties: { query: str('Keywords to look for.') }, required: ['query'] } },
+  remember: { risk: 'write', description: 'Save a note to colony memory for later tasks. The user must approve each one.',
+    parameters: { type: 'object', properties: { title: str('Short title.'), body: str('The note, up to 8000 characters.'), scope: str('"agent" (your own notes, the default), "department" or "project".') }, required: ['title', 'body'] } },
 });
 const definitions = (names = Object.keys(TOOLS)) => names.map(name => ({ type: 'function', function: { name, description: TOOLS[name].description, parameters: TOOLS[name].parameters } }));
 
@@ -139,6 +143,7 @@ function run(name, args, workspace) {
 
 // What the approval card shows: the tool, the file and the start of the content.
 function summary(name, args) {
+  if (name === 'remember') return `Save to ${String(args.scope || 'agent').slice(0, 20)} memory: “${String(args.title).slice(0, 120)}”\n${String(args.body || '').slice(0, 600)}`;
   if (name === 'write_file') return `Write ${Buffer.byteLength(args.content || '', 'utf8')} bytes to ${String(args.path).slice(0, 200)}:\n${String(args.content || '').slice(0, 600)}`;
   return `${name} ${canonical(args).slice(0, 400)}`;
 }

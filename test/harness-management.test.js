@@ -25,7 +25,7 @@ test('a world made before departments and priority opens with both, its data kep
   const old = new Harness(dir); old.close();
   // Wind the file back to schema 2 as an older app left it, with one agent and one task.
   const raw = new DatabaseSync(path.join(dir, 'harness.db'));
-  raw.exec('DROP INDEX tasks_queue; ALTER TABLE tasks DROP COLUMN priority; ALTER TABLE agents DROP COLUMN department_id; DROP TABLE departments; PRAGMA user_version=2;');
+  raw.exec('DROP TABLE memory_fts; DROP TABLE memory_versions; DROP TABLE memories; DROP INDEX tasks_queue; ALTER TABLE tasks DROP COLUMN priority; ALTER TABLE agents DROP COLUMN department_id; DROP TABLE departments; PRAGMA user_version=2;');
   raw.exec(`INSERT INTO agents VALUES('a1','Ada','Engineer','{"kind":"scripted","script":[{"say":"x"}]}','{}','idle',1,1);
     INSERT INTO projects VALUES('p1','Old','old',1);
     INSERT INTO tasks(id,project_id,agent_id,depth,title,goal,status,budget,usage,created_at,updated_at)

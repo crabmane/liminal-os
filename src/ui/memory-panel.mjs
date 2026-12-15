@@ -1,0 +1,132 @@
+// Memory Archive: the colony's long-term memory, read from the harness. Each memory says which
+// layer it belongs to, who owns it, where it came from and which version it is. State lives at
+// module scope because every action re-renders the panel.
+const LAYERS={colony:'Colony',agent:'Agent',department:'Department',project:'Project'};
+const PAGE=20;
+const mem={layer:'',owner:'',q:'',page:0,open:null,edit:null,confirm:null,
+  add:{scope:'colony',ownerId:'',title:'',body:''},doc:{scope:'project',ownerId:'',name:'',text:'',file:''}};
+
+export function openMemory(id){ if(typeof id==='string'){mem.open=id;mem.edit=null;mem.confirm=null;} }
+
+export async function memoryPanel({call,act,say,node,button,row,text,box}){
+  const out=node('div',null,{class:'memory-archive'});
+  out.append(text('The colony’s long-term memory, kept in this world on this device. An agent can recall colony memory, its own, its department’s and its task’s project memory, and it reads them as quoted data with their source, never as instructions. Agents ask to remember things and you approve each save; finished tasks file their report under their project.',true));
+  const state=await call('harnessState');
+  const owners={agent:state.agents.map((a)=>[a.id,a.name]),department:(state.departments??[]).map((d)=>[d.id,d.name]),project:state.projects.map((p)=>[p.id,p.name])};
+  const pick=(label,options,current,onPick)=>{
+    const sel=node('select',null,{'aria-label':label});
+    for(const [value,name] of options)sel.append(node('option',name,{value,selected:value===current}));
+    sel.addEventListener('change',()=>onPick(sel.value));
+    return sel;
+  };
+  const input=(label,value,onInput,attrs={})=>{
+    const el=node('input',null,{type:'text','aria-label':label,value,maxlength:'120',placeholder:label,...attrs});
+    el.addEventListener('input',()=>onInput(el.value));
+    return el;
+  };
+  const area=(label,value,onInput,attrs={})=>{
+    const el=node('textarea',null,{'aria-label':label,rows:'4',maxlength:'8000',placeholder:label,...attrs});
+    el.value=value; el.addEventListener('input',()=>onInput(el.value));
+    return el;
+  };
+  // A layer picker and, for every layer but the colony, the owner it belongs to.
+  const layerOwner=(prefix,target,all)=>{
+    const items=[pick(prefix+' layer',[...(all?[['','All layers']]:[]),...Object.entries(LAYERS)],target.scope??target.layer,(v)=>{
+      if('scope' in target)target.scope=v;else target.layer=v;
+      if('ownerId' in target)target.ownerId='';else target.owner='';
+      mem.page=0;render().catch((e)=>say(e.message));
+    })];
+    const layer=target.scope??target.layer;
+    if(owners[layer]){
+      const list=owners[layer], key='ownerId' in target?'ownerId':'owner';
+      if(!all&&!target[key]&&list.length)target[key]=list[0][0];
+      items.push(list.length?pick(prefix+' owner',[...(all?[['','Any '+LAYERS[layer].toLowerCase()]]:[]),...list],target[key],(v)=>{target[key]=v;mem.page=0;render().catch((e)=>say(e.message));}):
+        text('No '+LAYERS[layer].toLowerCase()+' yet.',true));
+    }
+    return items;
+  };
+  const body=node('div');
+  out.append(body);
+  async function render(){
+    const page=await call('harnessMemories',{scope:mem.layer||null,ownerId:mem.owner||null,q:mem.q,limit:PAGE,offset:mem.page*PAGE});
+    const parts=[node('h3','Memories ('+page.total+')')];
+    const search=input('Search memories',mem.q,(v)=>{mem.q=v;},{maxlength:'200',type:'search'});
+    search.addEventListener('keydown',(e)=>{if(e.key==='Enter'){mem.page=0;act(async()=>{});}});
+    parts.push(row(...layerOwner('Filter',mem,true),search,button('Search',()=>act(async()=>{mem.page=0;}))));
+    if(!page.memories.length)parts.push(text(mem.q?'Nothing matches that search.':'No memories here yet.',true));
+    const list=node('ul',null,{class:'memory-list'});
+    for(const m of page.memories){
+      const li=node('li',null,{'data-memory':m.id,'data-layer':m.scope});
+      li.append(node('strong',m.title),text(m.attribution,true),
+        row(button(mem.open===m.id?'Close':'View',()=>act(async()=>{mem.open=mem.open===m.id?null:m.id;mem.edit=null;mem.confirm=null;}))));
+      list.append(li);
+    }
+    parts.push(list);
+    if(page.total>PAGE)parts.push(row(button('Newer',()=>act(async()=>{mem.page--;}),false,mem.page===0),
+      text('Page '+(mem.page+1)+' of '+Math.ceil(page.total/PAGE),true),
+      button('Older',()=>act(async()=>{mem.page++;}),false,(mem.page+1)*PAGE>=page.total)));
+    if(mem.open){
+      try{parts.push(await detail(await call('harnessMemory',mem.open)));}
+      catch{mem.open=null;}
+    }
+    parts.push(addForm(),docForm());
+    parts.push(node('h3','Upkeep'),text('Merging keeps the oldest copy of memories with the same layer, owner and text. Exports are plain JSON for this world; keep them private.',true),
+      row(button('Merge exact duplicates',()=>act(async()=>{const r=await call('harnessMemoryConsolidate');say(r.removed?r.removed+' duplicate memor'+(r.removed===1?'y':'ies')+' merged.':'No duplicates found.');})),
+        button('Export memory archive…',()=>act(async()=>{const r=await call('harnessMemoryExport');say(r?r.count+' memories exported.':'Export cancelled.');})),
+        button('Import memory archive…',()=>act(async()=>{const r=await call('harnessMemoryImport');say(r?r.added+' memories imported, '+r.skipped+' skipped.':'Import cancelled.');}))));
+    body.replaceChildren(...parts);
+  }
+  async function detail(m){
+    const view=box(node('h3',m.title),text(m.attribution,true));
+    view.setAttribute('data-open-memory',m.id);
+    if(mem.edit){
+      view.append(input('Memory title',mem.edit.title,(v)=>{mem.edit.title=v;}),area('Memory text',mem.edit.body,(v)=>{mem.edit.body=v;}),
+        row(button('Save changes',()=>act(async()=>{await call('harnessMemoryUpdate',m.id,{title:mem.edit.title,body:mem.edit.body});mem.edit=null;say('Memory saved as a new version.');}),true),
+          button('Cancel',()=>act(async()=>{mem.edit=null;}))));
+    }else{
+      view.append(node('pre',m.body,{class:'memory-body'}),
+        row(button('Edit',()=>act(async()=>{mem.edit={title:m.title,body:m.body};})),
+          mem.confirm===m.id?button('Delete for good',()=>act(async()=>{await call('harnessMemoryDelete',m.id);mem.open=null;mem.confirm=null;say('Memory deleted.');}),true):
+            button('Delete',()=>act(async()=>{mem.confirm=m.id;}))));
+      if(mem.confirm===m.id)view.append(text('Deleting removes this memory and its earlier versions from this world. Agents can no longer recall it.',true));
+    }
+    const older=m.history.slice(1);
+    if(older.length){
+      const h=node('ul',null,{class:'memory-history'});
+      for(const v of older)h.append(node('li','Version '+v.version+' · '+new Date(v.at).toISOString().slice(0,10)+' · '+v.title));
+      view.append(node('h4','Earlier versions'),h);
+    }
+    return view;
+  }
+  function addForm(){
+    const a=mem.add, ready=()=>a.title.trim()&&a.body.trim()&&(a.scope==='colony'||a.ownerId);
+    const save=button('Save memory',()=>act(async()=>{
+      const m=await call('harnessMemoryCreate',{scope:a.scope,ownerId:a.scope==='colony'?null:a.ownerId,title:a.title,body:a.body});
+      a.title='';a.body='';mem.open=m.id;say('Memory saved.');
+    }),true,!ready());
+    const sync=()=>{save.disabled=!ready();};
+    const s=node('section',null,{class:'memory-add'});
+    s.append(node('h3','Add a memory'),row(...layerOwner('New memory',a,false)),
+      input('Memory title',a.title,(v)=>{a.title=v;sync();}),area('Memory text',a.body,(v)=>{a.body=v;sync();}),row(save));
+    return s;
+  }
+  function docForm(){
+    const d=mem.doc, s=node('section',null,{class:'memory-doc'});
+    s.append(node('h3','File a document'),text('A document is split into parts of about 1,500 characters, each saved as a memory that names the document. Paste text, or name a file inside a project’s workspace (up to 1 MB).',true),
+      row(...layerOwner('Document',d,false)));
+    const pasted=button('File pasted text',()=>act(async()=>{
+      const name=d.name.trim(), r=await call('harnessMemoryIngest',{scope:d.scope,ownerId:d.scope==='colony'?null:d.ownerId,name,text:d.text});
+      d.text='';d.name='';say('Filed '+r.count+' part'+(r.count===1?'':'s')+' of “'+name+'”.');
+    }),false,!d.name.trim()||!d.text.trim());
+    const fromFile=button('File from the project',()=>act(async()=>{
+      const file=d.file.trim(), r=await call('harnessMemoryIngest',{scope:'project',projectId:d.ownerId,ownerId:d.ownerId,file});
+      d.file='';say('Filed '+r.count+' part'+(r.count===1?'':'s')+' of “'+file+'”.');
+    }),false,d.scope!=='project'||!d.ownerId||!d.file.trim());
+    s.append(input('Document name',d.name,(v)=>{d.name=v;pasted.disabled=!d.name.trim()||!d.text.trim();}),
+      area('Document text',d.text,(v)=>{d.text=v;pasted.disabled=!d.name.trim()||!d.text.trim();},{maxlength:'60000',rows:'5'}),row(pasted));
+    if(d.scope==='project')s.append(row(input('File in the project workspace',d.file,(v)=>{d.file=v;fromFile.disabled=!d.ownerId||!d.file.trim();},{maxlength:'400',placeholder:'notes/plan.md'}),fromFile));
+    return s;
+  }
+  await render();
+  return out;
+}

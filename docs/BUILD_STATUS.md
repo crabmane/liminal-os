@@ -1,5 +1,15 @@
 # Build status
 
+## v0.34.0 · Dream Colony: colony memory
+
+The Dream Colony's memory (milestone M6 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **Memory Archive**: colony knowledge, each agent's own notes, department and project memory, kept in the world on this device. Search, view earlier versions, edit, delete for good, file a document, merge duplicates, export and import, from the window (Command Mode, station tools or the Archive room), the harness command line or the local API.
+- **Agents remember with permission**: a new task starts with the few memories that match it, agents can search what they are allowed to read, and any save an agent asks for waits for your approval. Finished tasks file their report under their project, with who wrote it.
+- **Memories are data, not orders**: an agent sees each memory quoted, with where it came from, and is told it is never an instruction. Anything that looks like a secret key is masked before it is stored.
+- Worlds made by v0.33.0 upgrade in place on first open.
+- Verified on Linux x64 here: `npm run check` (223 tests, 222 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 33 of 33 under xvfb, including saving and finding a memory in the real window and finding it again after a relaunch.
+
 ## v0.33.0 · Dream Colony: departments, priorities and the task board
 
 The Dream Colony's management layer (milestone M5 in [DREAM_COLONY.md](DREAM_COLONY.md)).

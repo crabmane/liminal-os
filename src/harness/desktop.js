@@ -2,11 +2,14 @@
 // The desktop app's door into the harness. One Harness + Runner per world, opened when the
 // world is first used and closed when it is archived or the app quits. No Electron here, so
 // node:test drives it directly; main.js only maps IPC names onto actions().
+const fs = require('node:fs');
 const path = require('node:path');
 const { Harness } = require('./index');
 const { Runner } = require('./runner');
 const providers = require('./providers');
 const avatars = require('./avatar');
+const tools = require('./tools');
+const { INGEST_MAX } = require('./memory');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -139,6 +142,35 @@ class HarnessHub {
         return use().harness.board({ projectId: query.projectId ?? null, departmentId: query.departmentId ?? null });
       },
       harnessUsage: () => use().harness.usage(),
+      // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
+      harnessMemories: (query = {}) => {
+        if (!query || typeof query !== 'object') throw Error('Invalid memory query.');
+        return use().harness.memory.list({ scope: query.scope ?? null, ownerId: query.ownerId ?? null, q: query.q ?? '', limit: query.limit ?? 50, offset: query.offset ?? 0 });
+      },
+      harnessMemory: (id) => { const m = use().harness.memory; return { ...m.get(id), history: m.history(id) }; },
+      harnessMemoryCreate: (input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid memory.');
+        return use().harness.memory.create({ scope: input.scope, ownerId: input.ownerId ?? null, title: input.title, body: input.body });
+      },
+      harnessMemoryUpdate: (id, input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid memory change.');
+        return use().harness.memory.update(id, { title: input.title, body: input.body });
+      },
+      harnessMemoryDelete: (id) => use().harness.memory.remove(id),
+      harnessMemoryIngest: (input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid document.');
+        const { harness } = use();
+        if (input.file == null) return harness.memory.ingest({ scope: input.scope, ownerId: input.ownerId ?? null, name: input.name, text: input.text });
+        const project = harness.project(input.projectId);
+        const { abs, rel } = tools.inside(project.workspace, input.file);
+        const st = fs.lstatSync(abs, { throwIfNoEntry: false });
+        if (!st || !st.isFile()) throw Error('Choose a file in the project workspace.');
+        if (st.size > INGEST_MAX) throw Error(`That file is larger than ${INGEST_MAX / 1024 / 1024} MB.`);
+        return harness.memory.ingest({ scope: input.scope ?? 'project', ownerId: input.ownerId ?? project.id, name: rel, text: fs.readFileSync(abs, 'utf8') });
+      },
+      harnessMemoryConsolidate: () => use().harness.memory.consolidate(),
+      harnessMemoryExportData: () => use().harness.memory.export(),
+      harnessMemoryImportData: (data) => use().harness.memory.import(data),
     };
   }
 }

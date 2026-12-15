@@ -13,6 +13,7 @@ const providers = require('./providers');
 const { ensureToken } = require('./auth');
 const { serve } = require('./server');
 const { routes } = require('./api');
+const { INGEST_MAX } = require('./memory');
 
 const HELP = `LIMINAL OS harness (headless)
 
@@ -32,6 +33,13 @@ Commands
   assign --agent N --department N      (--department none takes the agent out)
   board [--project N] [--department N] tasks in board columns
   usage                           tokens, model time and tasks per agent, department, project
+  memory add --layer L [--owner N] --title T --body B
+                                  L is agent, department, project or colony (no owner)
+  memory list [--layer L] [--owner N] [--search words]
+  memory show <id> | memory edit <id> [--title T] [--body B] | memory delete <id>
+  memory ingest --file F --layer L [--owner N] [--title T]   a text file, split into memories
+  memory consolidate              remove exact duplicates in the same layer
+  memory export --out F | memory import --file F
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
   cancel <task id>
@@ -49,7 +57,8 @@ const OPTIONS = {
   script: { type: 'string' }, project: { type: 'string' }, agent: { type: 'string' }, title: { type: 'string' },
   goal: { type: 'string' }, 'max-steps': { type: 'string' }, 'max-tokens': { type: 'string' }, watch: { type: 'boolean' },
   after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
-  priority: { type: 'string' }, department: { type: 'string' },
+  priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
+  body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
 };
 
 function whole(raw, label) {
@@ -78,6 +87,66 @@ function byName(list, name, what) {
 }
 function short(id) { return String(id || '').slice(0, 8); }
 
+// memory add|list|show|edit|delete|ingest|consolidate|export|import
+function memoryCommand(h, sub, rest, o, out) {
+  const m = h.memory;
+  const owner = (layer) => {
+    if (layer === 'colony' || layer === undefined) return null;
+    const list = { agent: h.agents(), department: h.departments(), project: h.projects() }[layer];
+    if (!list) throw Error('--layer is agent, department, project or colony.');
+    return byName(list, o.owner, layer).id;
+  };
+  const pick = (prefix) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM memories WHERE id LIKE ?', prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one memory; give more of its id.` : `No memory with id ${prefix || '(none)'}.`);
+    return ids[0].id;
+  };
+  const brief = (x) => `${short(x.id)}  ${x.title}  · ${x.attribution}`;
+  switch (sub) {
+    case 'add': { const x = m.create({ scope: o.layer, ownerId: owner(o.layer), title: o.title, body: o.body }); out(`Saved ${brief(x)}`); return 0; }
+    case 'list': {
+      const r = m.list({ scope: o.layer ?? null, ownerId: o.layer && o.owner ? owner(o.layer) : null, q: o.search ?? '', limit: 200 });
+      if (!r.memories.length) out('No memories.');
+      for (const x of r.memories) out(brief(x));
+      return 0;
+    }
+    case 'show': {
+      const id = pick(rest[0]), x = m.get(id);
+      out(`${x.title}\n${x.attribution}\n\n${x.body}`);
+      for (const v of m.history(id).slice(1)) out(`\n--- version ${v.version} (${new Date(v.at).toISOString().slice(0, 16).replace('T', ' ')})\n${v.title}\n${v.body}`);
+      return 0;
+    }
+    case 'edit': { const x = m.update(pick(rest[0]), { ...(o.title === undefined ? {} : { title: o.title }), ...(o.body === undefined ? {} : { body: o.body }) }); out(`Now ${brief(x)}`); return 0; }
+    case 'delete': { m.remove(pick(rest[0])); out('Deleted.'); return 0; }
+    case 'ingest': {
+      if (!o.file) throw Error('Use: memory ingest --file F --layer L [--owner N]');
+      if (fs.statSync(o.file).size > INGEST_MAX) throw Error(`A document may be at most ${INGEST_MAX / 1024} KB.`);
+      const r = m.ingest({ scope: o.layer, ownerId: owner(o.layer), name: o.title ?? path.basename(o.file), text: fs.readFileSync(o.file, 'utf8') });
+      out(`Ingested as ${r.count} ${r.count === 1 ? 'memory' : 'memories'}.`);
+      return 0;
+    }
+    case 'consolidate': { out(`Removed ${m.consolidate().removed} duplicate(s).`); return 0; }
+    case 'export': {
+      if (!o.out) throw Error('Use: memory export --out F');
+      const data = m.export();
+      try { fs.writeFileSync(o.out, JSON.stringify(data, null, 2), { encoding: 'utf8', flag: 'wx', mode: 0o600 }); }
+      catch (e) { if (e.code === 'EEXIST') throw Error(`${o.out} already exists; choose a new file name.`); throw e; }
+      out(`Exported ${data.memories.length} memories to ${o.out}.`);
+      return 0;
+    }
+    case 'import': {
+      if (!o.file) throw Error('Use: memory import --file F');
+      if (fs.statSync(o.file).size > 64 * 1024 * 1024) throw Error('That file is too large to be a memory export.');
+      let data;
+      try { data = JSON.parse(fs.readFileSync(o.file, 'utf8')); } catch { throw Error('That file is not JSON.'); }
+      const r = m.import(data);
+      out(`Imported ${r.added}, skipped ${r.skipped} (already here, or no owner of that name in this world).`);
+      return 0;
+    }
+    default: throw Error('Use: memory add|list|show|edit|delete|ingest|consolidate|export|import (see help).');
+  }
+}
+
 // One readable line per event.
 function line(h, e) {
   const who = e.agentId ? (() => { try { return h.agent(e.agentId).name; } catch { return short(e.agentId); } })() : 'harness';
@@ -97,6 +166,12 @@ function line(h, e) {
     'task.budget': () => `hit the ${d.limit} limit (${d.used} of ${d.max})`,
     'provider.error': () => `provider error: ${d.message}`,
     'harness.stop': () => d.stopped ? 'Stop All' : 'resumed',
+    'memory.created': () => `saved "${d.title}" to ${d.scope} memory (${d.source})${d.redacted ? ', secrets masked' : ''}`,
+    'memory.updated': () => `memory "${d.title}" is now version ${d.version}`,
+    'memory.deleted': () => `deleted ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}`,
+    'memory.ingested': () => `ingested "${d.document}" as ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}${d.redacted ? ', secrets masked' : ''}`,
+    'memory.consolidated': () => `consolidated memory: ${d.removed} duplicate(s) removed`,
+    'memory.imported': () => `imported ${d.added} memories, skipped ${d.skipped}`,
     'harness.recovered': () => `recovered ${d.tasks} interrupted task(s)`,
   }[e.type];
   return `${new Date(e.at).toISOString().slice(11, 19)}  ${who.padEnd(10)} ${text ? text() : e.type}`;
@@ -236,6 +311,7 @@ async function main(argv, out = console.log) {
         show('Agents', u.agents, names(h.agents())); show('Departments', u.departments, names(h.departments())); show('Projects', u.projects, names(h.projects()));
         return 0;
       }
+      case 'memory': return memoryCommand(h, sub, rest, o, out);
       case 'run': return await runQueued(h, { watch: o.watch, out });
       case 'approve': case 'deny': {
         if (!sub) throw Error(`Use: ${cmd} <approval id>`);

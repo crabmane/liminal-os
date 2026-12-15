@@ -433,6 +433,22 @@ let app;
   check('Command Mode puts Rivet in a department and the task board and usage follow it', board.done.join() === 'Start a log' && board.other === 1 &&
     board.rivet?.slice(1, 3).join() === '1,1' && board.dept, board);
   await shot(p, 'accept-2d-task-board');
+
+  // M6 memory: the finished task's report is in the archive; a note is saved and found by search.
+  await p.getByRole('button', { name: /^Open the memory archive/ }).click({ timeout: 5000 }).catch(() => {});
+  await p.waitForSelector('.memory-list', { timeout: 10000 }).catch(() => {});
+  const filed = await p.evaluate(() => document.querySelector('.memory-list')?.innerText ?? '');
+  await p.fill('[aria-label="Memory title"]', 'Quiet hours', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Memory text"]', 'No construction after midnight.', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Save memory').catch(() => {});
+  await p.waitForFunction(() => document.querySelectorAll('[data-memory]').length === 2, null, { timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="Search memories"]', 'midnight', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Search').catch(() => {});
+  await p.waitForFunction(() => document.querySelectorAll('[data-memory]').length === 1, null, { timeout: 10000 }).catch(() => {});
+  const found = await p.evaluate(() => [...document.querySelectorAll('[data-memory] strong')].map((s) => s.textContent));
+  check('The Memory Archive holds the finished task’s report and finds a saved note by search',
+    /Start a log/.test(filed) && /report of “Start a log” by Rivet \(scripted, not AI\)/.test(filed) && found.join() === 'Quiet hours', { filed, found });
+  await shot(p, 'accept-2d-memory-archive');
   await app.close();
 
   // Full relaunch on the same profile, then reopen the receipt.
@@ -452,6 +468,11 @@ let app;
   const dept = crew.departments.find((d) => d.name === 'Builders');
   check('The department and its member survive a relaunch', !!dept && crew.agents.find((a) => a.name === 'Rivet')?.departmentId === dept.id,
     { departments: crew.departments.map((d) => d.name) });
+  const kept6 = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId;
+    return { all: (await window.mall.scopedCall(w, 'harnessMemories', {})).total, hit: (await window.mall.scopedCall(w, 'harnessMemories', { q: 'midnight' })).memories.map((m) => m.title) };
+  });
+  check('Colony memory and its search survive a relaunch', kept6.all === 2 && kept6.hit.join() === 'Quiet hours', kept6);
   check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 3 && /Rivet[^\n]*\n[^\n]*1 done/.test(roster), { roster });
   await app.close();
 

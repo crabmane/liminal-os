@@ -173,7 +173,7 @@ test('a scripted task reads, asks to write, waits for approval, then writes once
   assert.equal(h.approval(pending.id).status, 'used');
   assert.equal(h.agent(agent.id).state, 'completed');
   assert.deepEqual(types(h, task.id), ['task.created', 'task:running', 'agent:planning', 'agent:working', 'step.model', 'agent:tool', 'step.tool', 'agent:working', 'step.model',
-    'approval.requested', 'task:approval', 'agent:approval', 'approval.decided', 'task:queued', 'task:running', 'agent:planning', 'agent:tool', 'step.tool', 'agent:working', 'step.model', 'task:done', 'agent:completed']);
+    'approval.requested', 'task:approval', 'agent:approval', 'approval.decided', 'task:queued', 'task:running', 'agent:planning', 'agent:tool', 'step.tool', 'agent:working', 'step.model', 'task:done', 'memory.created', 'agent:completed']);
   assert.equal(h.events.list({ taskId: task.id }).find(e => e.type === 'task.created').data.scripted, true);
   assert.deepEqual(h.messages(task.id).map(m => m.role), ['system', 'user', 'assistant', 'tool', 'assistant', 'tool', 'assistant']);
 });

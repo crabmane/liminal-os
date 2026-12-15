@@ -224,6 +224,26 @@ const api = {
     try{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.project(id);return true;}catch{return false;}
   }}),
   demolish:(seed,coords)=>tools().build.demolish(seed,coords),
+  // Memory archive files go through native dialogs; nothing is overwritten and imports are size-capped.
+  harnessMemoryExport:async()=>{
+    const data=api.harnessMemoryExportData();
+    const selected=await dialog.showSaveDialog(win,{title:'Export the colony memory archive',defaultPath:`colony-memory-${new Date().toISOString().slice(0,10)}.json`,
+      filters:[{name:'Memory archive',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,JSON.stringify(data,null,2),{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the memory archive.');}
+    return {count:data.memories.length};
+  },
+  harnessMemoryImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a colony memory archive',properties:['openFile'],filters:[{name:'Memory archive',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const file=selected.filePaths[0], st=fs.statSync(file);
+    if(!st.isFile()||st.size>64*1024*1024)throw Error('Choose a memory archive file under 64 MB.');
+    let data;try{data=JSON.parse(fs.readFileSync(file,'utf8'));}catch{throw Error('That file is not a memory archive.');}
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the memory archive and import again.');
+    return api.harnessMemoryImportData(data);
+  },
   serverRoom:()=>machineTelemetry({os,metrics:app.getAppMetrics(),
     harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),
