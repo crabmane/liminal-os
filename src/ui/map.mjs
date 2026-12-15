@@ -1,6 +1,6 @@
-import { SPRITES, CREW_SPRITES, PX, snap, stamp } from './sprites.mjs';
+import { SPRITES, CREW_SPRITES, PX, snap, stamp, avatarSprite } from './sprites.mjs';
 import { SIZE, NOOK, GOLD } from './expedition.mjs';
-import { iso, openWorld, cameraFor, wingsInView, tileOf } from './world.mjs';
+import { iso, openWorld, frameOf, HOME, clampZoom, clampFocus, inAtrium, locate, wingsInView, tileOf, FOOTPRINT, inFootprint, VIEW } from './world.mjs';
 import { HOOD, inHood, hoodTile, hoodKind, hoodOpen, HOMES, HANGOUTS, ROLE_JOB, SIGNS, BANNER, NAMES } from './neighborhood.mjs';
 export const ROOMS = {
   atrium: { label: 'Atrium', code: '01', at: [5, 8], tag: [4, 10], color: '#ffd69f' },
@@ -49,7 +49,7 @@ export function walkPath(from, to) {
   return [];
 }
 // The atrium and the generated wings around it share one walking surface.
-export const stationWorld=(seed,worldId)=>openWorld({seed,worldId,atrium:accessible});
+export const stationWorld=(seed,worldId,building)=>openWorld({seed,worldId,atrium:accessible,building});
 // Mix two #rrggbb colours so block sides take their hue from the top face and the dusk.
 export function mix(a,b,t){
   const n=(h)=>[1,3,5].map((i)=>parseInt(h.slice(i,i+2),16));
@@ -78,9 +78,11 @@ function svg(tag, attrs = {}, label = '') {
   return el;
 }
 const poly = (fill, ...args) => svg('path', {d:stairOutline(args), fill, 'shape-rendering':'crispEdges'});
+// name is a sprite from SPRITES, or a built sprite object (a Dream Colony avatar).
 function pixels(g, name, x, y, options){
-  const piece=svg('g',{class:'pixel-sprite','data-sprite':name,'shape-rendering':'crispEdges'});
-  for(const data of stamp(SPRITES[name],x,y,options))piece.append(svg('path',data));
+  const built=typeof name==='object';
+  const piece=svg('g',{class:'pixel-sprite','data-sprite':built?'avatar':name,'shape-rendering':'crispEdges'});
+  for(const data of stamp(built?name:SPRITES[name],x,y,options))piece.append(svg('path',data));
   g.append(piece);
   return piece;
 }
@@ -102,80 +104,51 @@ function foliage(g,x,y,seed,max=8){
     if(i%3===0)square(g,x+dx+6,yy+2,2,2,'#d2ac93');
   }
 }
-function backdrop(){
-  const g=svg('g',{'aria-hidden':'true',class:'architecture','pointer-events':'none'});
-  // A stepped barrel roof, layers of glass and rose dusk behind the atrium.
-  const vault=[[16,185],[36,130],[76,81],[135,47],[216,25],[289,17],[431,17],[504,25],[585,47],[644,81],[684,130],[704,185]];
-  const defs=svg('defs'), clip=svg('clipPath',{id:'dream-vault-cut'});
-  clip.append(poly('#fff',...vault,[700,206],[20,206]));
-  defs.append(clip);g.append(defs);
-  const sky=svg('g',{'data-scenery':'rose-glass-vault','clip-path':'url(#dream-vault-cut)'});
-  const bands=['#060a1c','#091026','#0c1530','#0f1b3b','#132247','#172a53','#1c335f','#223c6b'];
-  bands.forEach((color,i)=>box(sky,14,12+i*24,692,26,color));
-  const cloud=(x,y,w,c)=>sky.append(poly(c,[x,y+16],[x+10,y+16],[x+10,y+10],[x+24,y+10],
-    [x+24,y+4],[x+w-24,y+4],[x+w-24,y],[x+w-10,y],[x+w-10,y+6],
-    [x+w,y+6],[x+w,y+20],[x,y+20]));
-  // Faint nebula drifts instead of cloud.
-  cloud(73,44,112,'#1b2b5a');cloud(155,62,128,'#26346b');cloud(439,32,126,'#2a2560');cloud(538,68,98,'#1f3d6b');
-  cloud(26,86,107,'#213565');cloud(601,101,89,'#2c3a72');
-  // An amber ringed planet hangs outside the dome; the ring is pixel squares, not a stroke.
-  sky.append(poly('#e9a35f',[568,46],[578,42],[586,42],[594,50],[596,58],[590,68],[580,70],[570,66],[564,56]),
-    poly('#ffcf8a',[572,48],[580,45],[586,46],[590,52],[582,54],[574,54]));
-  for(let i=0;i<9;i++)square(sky,552+i*6,62-Math.round(i*1.4),6,2,i%2?'#7fe6f2':'#bff6ff');
-  for(const x of [90,150,213,277,335,385,443,507,570,630]){
-    const inner=360+(x-360)*.38;
-    sky.append(svg('path',{d:`M${x},15 Q${x},79 ${inner},182`,fill:'none',stroke:'#16223c','stroke-width':4,opacity:.78}));
-    sky.append(svg('path',{d:`M${x+3},15 Q${x+3},78 ${inner+3},182`,fill:'none',stroke:'#5ff0e6','stroke-width':1,opacity:.42}));
-  }
-  for(const [y,raise] of [[49,20],[78,23],[104,23],[129,20],[153,17],[174,13]]){
-    sky.append(svg('path',{d:`M16,${y+raise} Q360,${y-raise} 704,${y+raise}`,fill:'none',stroke:'#1c2c4c','stroke-width':3}));
-  }
-  for(let i=0;i<34;i++){
-    const x=34+((i*137)%656), y=24+((i*59)%144);
-    sky.append(svg('rect',{x:snap(x),y:snap(y),width:2,height:4,fill:i%3===0?'#ffffff':'#9fe8ff',class:'star s'+(i%3),'shape-rendering':'crispEdges'}));
-  }
-  g.append(sky,svg('path',{d:stairOutline([...vault,[700,206],[20,206]]),fill:'none',stroke:'#6d7e96','stroke-width':4}));
-  // Raised galleries are scenic and intentionally cannot receive clicks.
-  const arcade=svg('g',{'data-scenery':'upper-gallery'});
-  for(const origin of [30,530]){
-    const left=origin<200, edge=left?234:484, x=origin;
-    arcade.append(poly('#404c57',[x,92],[x+160,92],[left?edge:x+160,123],[left?edge:x,155],[x,170]));
-    box(arcade,x,110,160,52,'#434c5a');
-    box(arcade,x,141,160,21,'#4c5771');
-    box(arcade,x,159,160,4,'#6c73be');
-    for(let c=0;c<5;c++){
-      const v=x+8+30*c;
-      box(arcade,v,116,22,27,c%2===0?'#3e4c61':'#3d4b53');
-      box(arcade,v,116,22,3,'#737fd0');
-      box(arcade,v+3,121,14,13,c%2===0?'#5b70a7':'#748998',{opacity:'.62'});
-      box(arcade,v+7,123,2,13,'#8395e4');
-      box(arcade,v,148,20,2,'#2a3940');
-      box(arcade,v+2,142,2,15,'#2e3a43');
-      box(arcade,v+16,142,2,15,'#2e3a43');
-    }
-    foliage(arcade,x+29,150,4,8);foliage(arcade,x+132,149,2,6);
-    for(const p of [x+2,x+152]){
-      box(arcade,p,94,8,72,'#636e85');
-      box(arcade,p+2,94,2,70,'#707eb0');
-    }
-  }
-  g.append(arcade);
-  const banner=svg('g',{'data-scenery':'dreamworld-banner'});
-  banner.append(poly('#1d2d38',[266,43],[454,43],[451,121],[428,127],[361,136],[287,128],[269,123]),
-    poly('#3a4c5d',[270,46],[450,46],[445,116],[420,121],[361,130],[292,121],[274,116]));
-  box(banner,274,44,172,4,'#698191');
-  for(const [x,y,w] of [[282,105,36],[298,110,26],[412,105,29],[396,113,30],[323,120,20]]){
-    square(banner,x,y,w,2,'#586f9f');square(banner,x+8,y-2,w-12,2,'#6279b0');
-  }
-  banner.append(svg('text',{x:348,y:69,fill:'#ffe7a8','text-anchor':'middle',class:'dream-banner-title','font-family':'monospace','font-size':14},'LIMINAL STATION'));
-  // Stairway and doorway are original small pixel marks, not a pasted image.
-  const emblem=svg('g',{transform:'translate(70 -34)'});
-  emblem.append(poly('#718be9',[350,108],[350,89],[354,83],[366,83],[370,89],[370,108]),
-    poly('#ffd1bf',[354,106],[354,90],[357,87],[363,87],[366,90],[366,106]));
-  for(let i=0;i<4;i++)square(emblem,350-i*4,105+i*3,20+i*8,2,i%2?'#6681bc':'#7a8fe0');
-  banner.append(emblem);
-  g.append(banner);
+// Open ground under the whole colony: one wide diamond of grass that follows the camera, filled
+// with a repeating tuft pattern, so the land costs two nodes however far the view goes.
+function ground(){
+  const g=svg('g',{'aria-hidden':'true','pointer-events':'none','data-scenery':'ground'});
+  const defs=svg('defs'), pat=svg('pattern',{id:'ground-tufts',patternUnits:'userSpaceOnUse',width:112,height:56});
+  pat.append(svg('rect',{width:112,height:56,fill:'#2c4636'}));
+  for(const [x,y,w,c] of [[8,6,4,'#3b5c45'],[40,20,6,'#35533f'],[70,10,4,'#456b4f'],[92,38,4,'#3b5c45'],[22,40,6,'#263d2f'],[58,46,4,'#4a6f50'],[100,4,2,'#6b8a5a'],[30,28,2,'#7a6a4a'],[84,24,2,'#8a7a52']])
+    pat.append(svg('rect',{x,y,width:w,height:2,fill:c}));
+  defs.append(pat);
+  g.append(defs,svg('path',{fill:'url(#ground-tufts)','data-ground':''}));
   return g;
+}
+// The ground moves in whole-wing steps, so panning rewrites one attribute now and then.
+function placeGround(scene,[fx,fy]){
+  const span=6*SIZE, x=Math.round(fx/SIZE)*SIZE, y=Math.round(fy/SIZE)*SIZE, k=x+':'+y;
+  if(scene.groundKey===k)return;
+  scene.groundKey=k;
+  const pt=(a,b)=>iso(a,b).join(',');
+  scene.ground.lastChild.setAttribute('d',`M${pt(x-span,y-span)}L${pt(x+span,y-span)}L${pt(x+span,y+span)}L${pt(x-span,y+span)}Z`);
+}
+// Walls make the atrium read as one building: tall back walls on its north and west edges and
+// low cut-away walls on its south and east edges, open at the three doorways.
+const WALL='#3a4770', CAP='#8a96c4';
+function backWalls(){
+  const g=svg('g',{class:'architecture','data-scenery':'back-wall','pointer-events':'none','aria-hidden':'true'}), H=26;
+  for(let i=0;i<N;i++){
+    g.append(poly(mix(WALL,'#ffffff',.08),iso(i,0),iso(i+1,0),iso(i+1,0,H),iso(i,0,H)),
+      poly(CAP,iso(i,-.14,H),iso(i+1,-.14,H),iso(i+1,0,H),iso(i,0,H)),
+      poly(mix(WALL,DUSK,.25),iso(0,i),iso(0,i+1),iso(0,i+1,H),iso(0,i,H)),
+      poly(CAP,iso(-.14,i,H),iso(0,i,H),iso(0,i+1,H),iso(-.14,i+1,H)));
+  }
+  return g;
+}
+const FRONT_DOORS=new Set(['s:1','s:8','e:8']);
+function frontWalls(){
+  const rows=[], H=7;
+  for(let i=0;i<N;i++){
+    if(!FRONT_DOORS.has('s:'+i)){const g=svg('g',{'data-scenery':'cutaway-wall','pointer-events':'none'});
+      g.append(poly(WALL,iso(i,N),iso(i+1,N),iso(i+1,N,H),iso(i,N,H)),poly(CAP,iso(i,N-.14,H),iso(i+1,N-.14,H),iso(i+1,N,H),iso(i,N,H)));
+      rows.push([i+N-.1,i,g]);}
+    if(!FRONT_DOORS.has('e:'+i)){const g=svg('g',{'data-scenery':'cutaway-wall','pointer-events':'none'});
+      g.append(poly(mix(WALL,DUSK,.3),iso(N,i),iso(N,i+1),iso(N,i+1,H),iso(N,i,H)),poly(CAP,iso(N-.14,i,H),iso(N,i,H),iso(N,i+1,H),iso(N-.14,i+1,H)));
+      rows.push([N-1+i+.9,N-.1,g]);}
+  }
+  return rows;
 }
 function directoryKiosk(){
   const g=svg('g',{class:'prop fountain','data-scenery':'directory-kiosk'});
@@ -245,15 +218,6 @@ function dustMotes(){
   }
   return g;
 }
-function vignette(){
-  const g=svg('g',{'data-scenery':'vignette','pointer-events':'none','aria-hidden':'true'});
-  const grad=svg('radialGradient',{id:'dusk-vignette',cx:'.5',cy:'.55',r:'.68'});
-  grad.append(svg('stop',{offset:'.55','stop-color':'#050916','stop-opacity':'0'}),
-    svg('stop',{offset:'1','stop-color':'#050916','stop-opacity':'.55'}));
-  const defs=svg('defs');defs.append(grad);
-  g.append(defs,svg('rect',{x:0,y:0,width:720,height:460,fill:'url(#dusk-vignette)'}));
-  return g;
-}
 function block(x,y,h,color,kind) {
   const a=[x+.06,y+.06], b=[x+.94,y+.06], c=[x+.94,y+.94], d=[x+.06,y+.94];
   const g=svg('g',{class: 'prop ' + kind});
@@ -303,26 +267,19 @@ function floorColor(x,y) {
   if(y>6 && x>7) return light?'#3f8f8f':'#337676';
   return light?'#5f7193':'#4b5b7b';
 }
-function pawn(x,y,{flip=false,step=0}={}) {
-  const [a,b]=iso(x+.5,y+.5);
-  const g=svg('g',{id:'walker','aria-hidden':'true'});
-  square(g,a-8,b+2,16,4,'#292741');
-  square(g,a-5,b,14,3,'#292741');
-  pixels(g,'actor',a-14,b-30,{flip,step});
+// The selection: a gold diamond on the chosen tile. The colony is watched from above, not walked.
+function cursor(x,y){
+  const g=svg('g',{id:'cursor','aria-hidden':'true','pointer-events':'none'});
+  const pt=(a,b)=>iso(a,b).join(',');
+  g.append(svg('path',{d:`M${pt(x,y)}L${pt(x+1,y)}L${pt(x+1,y+1)}L${pt(x,y+1)}Z`,fill:'#ffe7a8',opacity:'.18'}),
+    svg('path',{d:`M${pt(x,y)}L${pt(x+1,y)}L${pt(x+1,y+1)}L${pt(x,y+1)}Z`,fill:'none',stroke:'#ffe7a8','stroke-width':2,class:'cursor-edge'}));
   return g;
 }
-// Ease the actor across one tile instead of snapping; long jumps (directory travel) still cut.
-export const STEP_MS=84;
-const still=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const adjacent=(from,to)=>!!from&&Math.abs(from[0]-to[0])+Math.abs(from[1]-to[1])===1;
-function glide(el,from,to){
-  if(!adjacent(from,to)||typeof el.animate!=='function'||still())return;
-  const [a,b]=iso(...from),[c,d]=iso(...to);
-  el.animate([{transform:`translate(${a-c}px,${b-d}px)`},{transform:'translate(0,0)'}],{duration:STEP_MS,easing:'linear'});
-}
+// Comfort and display choices (data-motion, data-effects on the page) win over the system setting.
+const still=()=>{const d=globalThis.document?.documentElement?.dataset??{};if(d.motion==='reduce'||d.effects==='low')return true;if(d.motion==='full')return false;return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;};
 const scenes = new WeakMap();
 function buildScene(root){
-  const floor=svg('g'), props=svg('g'), signs=svg('g'), roof=backdrop();
+  const floor=svg('g'), props=svg('g'), signs=svg('g'), land=ground(), sel=svg('g',{'data-layer':'selection'});
   // Everything that scrolls with the camera sits in one group; the vignette stays on the glass.
   const stage=svg('g',{'data-layer':'station'}), under=svg('g',{'pointer-events':'none','aria-hidden':'true'});
   const decks=svg('g'), names=svg('g',{'pointer-events':'none','aria-hidden':'true'});
@@ -350,15 +307,16 @@ function buildScene(root){
     if((x+y)%2===0){square(details,a-4,b-6,2,2,shade);square(details,a+4,b+6,2,2,shade);}
     floor.append(details);
   }
-  const ordered=objects.filter((p)=>p[4]!=='pool').map(([x,y,h,c,k])=>[x+y,x,block(x,y,h,c,k)]);
+  floor.append(backWalls());
+  const ordered=objects.filter((p)=>p[4]!=='pool').map(([x,y,h,c,k])=>[x+y,x,block(x,y,h,c,k)]).concat(frontWalls());
   ordered.push([12.9,6,directoryKiosk()],[18.9,11,threshold()]);
   ordered.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const row of ordered)props.append(row[2]);
-  stage.append(roof,under,floor,decks,nightLights(),props,dustMotes(),names,signs);
+  stage.append(land,under,floor,decks,sel,nightLights(),props,dustMotes(),names,signs);
   const mini=svg('g',{'data-layer':'minimap','aria-hidden':'true'});
-  root.replaceChildren(stage,vignette(),mini);
+  root.replaceChildren(stage,mini);
   return {props,signs,base:ordered,ordered,player:null,previous:null,flip:false,current:null,key:null,furniture:null,placed:[],crew:[],crewKey:null,
-    stage,under,decks,names,wings:new Map(),decor:[],nooks:[],nookKey:'',world:null,own:null,camera:[0,0],pan:null,
+    stage,under,decks,names,sel,ground:land,groundKey:null,wings:new Map(),decor:[],nooks:[],nookKey:'',world:null,own:null,frame:'',pad:[0,0],view:null,stockKey:null,stock:null,picked:null,
     crewAt:new Map(),walks:new Map(),walkTimer:null,homes:[],homeKey:'',mini,miniKey:null,miniDots:new Map(),miniPlayer:null};
 }
 // Generated wings are open decks: a tile either exists or is empty space, so nothing tall
@@ -368,7 +326,7 @@ const RIM=8;
 const floored=(wing,x,y)=>x>=0&&y>=0&&x<SIZE&&y<SIZE&&(wing.grid[y][x]||(x>0&&y>0&&x<SIZE-1&&y<SIZE-1));
 function wingArt(root,world,cx,cy){
   const wing=world.wing(cx,cy), theme=wing.theme, [x0,y0]=tileOf(cx,cy), id=key(cx,cy);
-  const deck=svg('g',{'data-wing':id}), rim=svg('g',{'data-wing':id}), props=[];
+  const deck=svg('g',{'data-wing':id}), rim=svg('g',{'data-wing':id}), props=[], foot=[];
   let left='', right='';
   for(let ly=0;ly<SIZE;ly++)for(let lx=0;lx<SIZE;lx++){
     if(!floored(wing,lx,ly))continue;
@@ -384,6 +342,7 @@ function wingArt(root,world,cx,cy){
     if(!open){
       const pick=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;
       props.push([x+y,x,pick%3===0?block(x,y,8,mix(theme.wall,'#2f4a44',.5),'blossom'):block(x,y,pick%3===1?14:22,theme.wall,'crate')]);
+      if(inFootprint(lx,ly))foot.push(props.at(-1)[2]);
     }
   }
   rim.append(svg('path',{d:left,fill:mix(theme.wall,DUSK,.3),'shape-rendering':'crispEdges'}),
@@ -396,7 +355,7 @@ function wingArt(root,world,cx,cy){
   const [sx,sy]=iso(x0+1,y0+1,10);
   const sign=svg('text',{x:sx,y:sy,'text-anchor':'middle',class:'wing-sign',fill:theme.lamp},
     (wing.hub?'Passage hub':theme.name+' '+cx+','+cy).toUpperCase());
-  return {cx,cy,hub:wing.hub,deck,rim,sign,props};
+  return {cx,cy,hub:wing.hub,deck,rim,sign,props,foot};
 }
 // The Crew Neighborhood is drawn from its plan instead of a seed: streets, paving, lawns and
 // porches, low hedges along the atrium edge, homes in their owners' colours and the places
@@ -409,6 +368,45 @@ function slab(g,x,y,w,d,h,color){
   g.append(poly(mix(color,DUSK,.5),iso(...e,h),iso(...c,h),iso(...c),iso(...e)),
     poly(mix(color,DUSK,.68),iso(...b,h),iso(...c,h),iso(...c),iso(...b)),
     poly(color,iso(...a,h),iso(...b,h),iso(...c,h),iso(...e,h)));
+}
+// Buildings the owner put up in a wing. Each look is original pixel geometry; the click opens
+// the real tool the building stands for.
+const BUILDING_LOOK={
+  command_office:{h:44,color:'#6b7fb8',glass:'#9ff3ff'},
+  approval_desk:{h:22,color:'#c9a25a',glass:'#fff1b8'},
+  project_lab:{h:26,color:'#5aa87a',glass:'#c1f6c2'},
+  server_room:{h:24,color:'#3f5a73',glass:'#7cf3ff'},
+  workflow_hall:{h:30,color:'#8a5ab8',glass:'#ffd1ff'},
+  automation_plant:{h:28,color:'#6b7d3a',glass:'#e8ff8a'},
+  engineering_lab:{h:30,color:'#3a5f7d',glass:'#8ad8ff'},
+  plugin_store:{h:24,color:'#6a4a7d',glass:'#f0b4ff'},
+  relay_tower:{h:30,color:'#3d5a66',glass:'#9ef0ff'},
+  commons:{h:18,color:'#c98a5a',glass:'#ffd88a'},
+};
+function buildingArt(cx,cy,b){
+  const look=BUILDING_LOOK[b.kind], [x,y]=tileOf(cx,cy,FOOTPRINT[0],FOOTPRINT[1]), n=FOOTPRINT[2], h=look.h;
+  const g=svg('g',{class:'prop wing-building','data-building':b.kind,'data-wing':key(cx,cy),tabindex:'0',role:'button',
+    'aria-label':'Open '+b.label+(b.status?' · '+b.status:'')});
+  slab(g,x,y,n,n,h,look.color);
+  for(let i=0;i<3;i++){
+    const t=x+.3+i*.55, u=y+.3+i*.55, lit=b.alert&&i===1?'#ff6b6b':look.glass;
+    g.append(poly(lit,iso(t,y+n-.06,h-8),iso(t+.3,y+n-.06,h-8),iso(t+.3,y+n-.06,h-16),iso(t,y+n-.06,h-16)),
+      poly(mix(lit,DUSK,.35),iso(x+n-.06,u,h-8),iso(x+n-.06,u+.3,h-8),iso(x+n-.06,u+.3,h-16),iso(x+n-.06,u,h-16)));
+  }
+  g.append(poly(mix(look.color,'#ffffff',.25),iso(x+.3,y+.3,h+4),iso(x+n-.3,y+.3,h+4),iso(x+n-.3,y+n-.3,h+4),iso(x+.3,y+n-.3,h+4)));
+  let signUp=14;
+  if(b.kind==='relay_tower'){
+    // A lattice mast with two signal bars; the top light is lit while workers are online.
+    const m=x+n/2, k=y+n/2, top=h+40;
+    g.append(poly(mix(look.color,DUSK,.4),iso(m-.08,k,h+4),iso(m+.08,k,h+4),iso(m+.02,k,top),iso(m-.02,k,top)));
+    for(const [z,w] of [[h+18,.5],[h+30,.32]])g.append(poly(look.glass,iso(m-w,k,z),iso(m+w,k,z),iso(m+w,k,z-2),iso(m-w,k,z-2)));
+    const [lx,ly]=iso(m,k,top+3);square(g,lx-2,ly-2,4,4,!b.status||/^0 of|link off/.test(b.status)?'#5a6470':'#9effa0');
+    signUp=46;
+  }
+  const [sx,sy]=iso(x+n/2,y+n/2,h+signUp);
+  g.append(svg('text',{x:sx,y:sy,'text-anchor':'middle',class:'building-sign',fill:look.glass},b.label.toUpperCase()),
+    svg('title',{},b.label+(b.status?' · '+b.status:'')+' · click to open'));
+  return g;
 }
 function house(g,x,y,home,porch){
   const h=18, roof=home?.color??'#59607e', lit=!!home?.lit;
@@ -448,6 +446,7 @@ function hoodProp(scene,x,y,k){
   }else if(k==='g'){slab(g,x,y,1,1,5,'#5f4b3c');for(const dx of [-8,0,8])square(g,cx+dx-1,cy-10,2,4,'#7fd08a');
     g.append(poly('#9fe8d8',iso(x+.12,y+.12,18),iso(x+.88,y+.12,18),iso(x+.88,y+.88,18),iso(x+.12,y+.88,18)));
     g.lastChild.setAttribute('opacity','.22');
+    g.append(svg('path',{class:'zone zone-grow',d:`M${iso(x,y,5)}L${iso(x+1,y,5)}L${iso(x+1,y+1,5)}L${iso(x,y+1,5)}Z`,fill:'#7fd08a',opacity:'.2',stroke:'#9ff0b8','stroke-width':1.5,'stroke-dasharray':'4 3'}));
   }else if(k==='C'){
     if(hoodKind(x-1,y)==='C')return null;
     let w=1;while(hoodKind(x+w,y)==='C')w++;
@@ -461,6 +460,21 @@ function hoodProp(scene,x,y,k){
     for(const [dx,dy] of [[2,-6],[0,-4],[-2,-2],[0,0],[2,2]])square(g,px+dx,py+dy,4,2,'#ffe27a');}
   else return null;
   if(NAMES[k]&&k!=='h')g.append(svg('title',{},NAMES[k]));
+  return g;
+}
+// RimWorld-style zones in the Crew Neighborhood: the garden plots are the growing zone, and a
+// stockpile by the work yard holds crates for the colony's simulated stores (src/core/colony.js).
+const STOCK=Object.freeze([[9,17,'rations'],[10,17,'power'],[11,17,'parts']]);
+const STOCK_LOOK={rations:['#c9a26a','#8a6a40',20],power:['#6fb6d8','#3f6f8a',20],parts:['#a6a9b8','#5f6378',3]};
+const ZONE_SIGNS=Object.freeze([['STOCKPILE',[10,17],'#ffd69f'],['GROWING ZONE',[7,13],'#9ff0b8']]);
+const stockLevel=(kind,n)=>Math.max(0,Math.min(4,Math.ceil((+n||0)/STOCK_LOOK[kind][2])));
+function crates(x,y,kind,stock){
+  const n=stock?stockLevel(kind,stock[kind]):0;
+  if(!n)return null;
+  const [top,side]=STOCK_LOOK[kind], g=svg('g',{class:'prop stock-pile','data-stock':kind,'data-level':String(n)});
+  const spots=[[.18,.18],[.55,.18],[.18,.55],[.4,.36]];
+  for(let i=0;i<n;i++){const [dx,dy]=spots[i];slab(g,x+dx,y+dy,.3,.3,i===3?14:7,i%2?side:top);}
+  g.append(svg('title',{},'Stockpile (simulation): '+kind+' '+Math.round(+stock[kind]||0)));
   return g;
 }
 function hoodArt(root,scene,cx,cy){
@@ -484,6 +498,12 @@ function hoodArt(root,scene,cx,cy){
     if(!hoodTile(x+1,y))right+=stairOutline([iso(x+1,y),iso(x+1,y+1),iso(x+1,y+1,-RIM),iso(x+1,y,-RIM)]);
     if(!open){const g=hoodProp(scene,x,y,k);if(g)props.push([x+y,x,g]);}
   }
+  for(const [x,y,kind] of STOCK){
+    if(x<x0||y<y0||x>=x0+SIZE||y>=y0+SIZE)continue;
+    marks.append(svg('path',{class:'zone zone-stock',d:`M${iso(x,y)}L${iso(x+1,y)}L${iso(x+1,y+1)}L${iso(x,y+1)}Z`,fill:'#e0b46a',opacity:'.22',stroke:'#ffd69f','stroke-width':1.5,'stroke-dasharray':'4 3'}));
+    const pile=crates(x,y,kind,scene.stock);
+    if(pile)props.push([x+y,x,pile]);
+  }
   deck.append(marks);
   if(left)rim.append(svg('path',{d:left,fill:'#2d3a3a','shape-rendering':'crispEdges'}));
   if(right)rim.append(svg('path',{d:right,fill:'#1f2a2c','shape-rendering':'crispEdges'}));
@@ -493,6 +513,10 @@ function hoodArt(root,scene,cx,cy){
     const [sx,sy]=iso(at[0]+.5,at[1]+.5,label==='PARK'?24:42);
     sign.append(svg('text',{x:sx,y:sy,'text-anchor':'middle',class:'wing-sign hood-sign',fill:ink},label));
   }
+  for(const [label,at,ink] of ZONE_SIGNS)if(here(at)){
+    const [sx,sy]=iso(at[0]+.5,at[1]+.5,label==='STOCKPILE'?20:30);
+    sign.append(svg('text',{x:sx,y:sy,'text-anchor':'middle',class:'wing-sign zone-sign',fill:ink},label));
+  }
   if(here(BANNER[1])){const [bx,by]=iso(BANNER[1][0]+.5,BANNER[1][1]+.5,12);
     sign.append(svg('text',{x:bx,y:by,'text-anchor':'middle',class:'wing-sign',fill:BANNER[2]},BANNER[0]));}
   return {cx,cy,hub:false,hood:true,deck,rim,sign,props};
@@ -500,13 +524,13 @@ function hoodArt(root,scene,cx,cy){
 function dropWing(w){w.deck.remove();w.rim.remove();w.sign.remove();for(const row of w.props)row[2].remove();}
 // Keep only the wings near the camera in the document, then move the camera.
 const NEAR=48, FAR=150;
-function streamWorld(root,scene,open,world,location,stepped){
+function streamWorld(root,scene,open,world,view){
   let changed=false;
   if(scene.world!==world){
     for(const w of scene.wings.values())dropWing(w);
-    scene.wings.clear();scene.world=world;scene.camera=[0,0];scene.nookKey=null;changed=true;stepped=false;
+    scene.wings.clear();scene.world=world;scene.nookKey=null;scene.buildKey=null;changed=true;
   }
-  const camera=cameraFor(...location,scene.camera);
+  const camera=frameOf(view.focus,view.zoom,scene.pad);
   const keep=new Set(wingsInView(camera,FAR).map((c)=>key(...c)));
   for(const [id,w] of scene.wings)if(!keep.has(id)){dropWing(w);scene.wings.delete(id);changed=true;}
   for(const [cx,cy] of wingsInView(camera,NEAR)){
@@ -529,17 +553,31 @@ function streamWorld(root,scene,open,world,location,stepped){
     });
     scene.nookKey=nookKey;changed=true;
   }
-  if(changed){scene.decor=[...scene.wings.values()].flatMap((w)=>w.props).concat(scene.nooks);reorder(scene);}
-  const [fx,fy]=scene.camera, [tx,ty]=camera;
-  if(fx===tx&&fy===ty)return;
-  scene.camera=camera;
-  if(tx||ty)scene.stage.setAttribute('transform',`translate(${-tx},${-ty})`);else scene.stage.removeAttribute('transform');
-  scene.pan?.cancel?.();scene.pan=null;
-  if(!stepped||typeof scene.stage.animate!=='function'||still())return;
-  // One tile of scroll keeps pace with the walker's glide; a bigger reframe eases in.
-  const far=Math.hypot(tx-fx,ty-fy), slow=far>40;
-  scene.pan=scene.stage.animate([{transform:`translate(${-fx}px,${-fy}px)`},{transform:`translate(${-tx}px,${-ty}px)`}],
-    {duration:slow?Math.min(360,far*2.4):STEP_MS,easing:slow?'ease-out':'linear'});
+  // A building hides the scenery on its plot and stands over it.
+  const built=[...scene.wings.values()].map((w)=>[w,open?.buildings?.get(key(w.cx,w.cy))])
+    .filter(([w,b])=>!w.hub&&!w.hood&&Object.hasOwn(BUILDING_LOOK,b?.kind??''));
+  const buildKey=built.map(([w,b])=>key(w.cx,w.cy)+'='+b.kind+'/'+(b.status??'')+(b.alert?'!':'')).join('|');
+  if(buildKey!==(scene.buildKey??'')){
+    for(const row of scene.built??[])row[2].remove();
+    for(const w of scene.wings.values())for(const p of w.foot??[])p.removeAttribute('display');
+    scene.built=built.map(([w,b])=>{
+      for(const p of w.foot??[])p.setAttribute('display','none');
+      const g=buildingArt(w.cx,w.cy,b), [x,y]=tileOf(w.cx,w.cy,...FOOTPRINT);
+      const go=()=>scene.onBuilding?.(w.cx,w.cy);
+      g.addEventListener('click',go);
+      g.addEventListener('keydown',(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault?.();go();}});
+      return [x+y+2,x+1,g];
+    });
+    scene.buildKey=buildKey;changed=true;
+  }
+  if(changed){scene.decor=[...scene.wings.values()].flatMap((w)=>w.props).concat(scene.nooks,scene.built??[]);reorder(scene);}
+  placeGround(scene,view.focus);
+  const z=clampZoom(view.zoom), [a,b]=iso(...view.focus), r=(n)=>Math.round(n*100)/100;
+  const tx=r(VIEW[0]/2-z*a), ty=r(VIEW[1]/2-z*b);
+  const frame=tx||ty||z!==1?`translate(${tx},${ty})`+(z!==1?` scale(${r(z)})`:''):'';
+  if(frame===scene.frame)return;
+  scene.frame=frame;
+  if(frame)scene.stage.setAttribute('transform',frame);else scene.stage.removeAttribute('transform');
 }
 // Each role keeps a post near the room where its work happens. Agents never block walking.
 const POSTS={
@@ -635,23 +673,27 @@ export function walkCrew(root,steps=1){
   return scene.walks.size;
 }
 function updateCrew(scene,crew=[],world){
-  const signature=JSON.stringify(crew.map((c)=>[c.id,c.role,c.status,c.label,c.duty??null,c.job??null,c.color??null,c.factionName??null]));
+  const signature=JSON.stringify(crew.map((c)=>[c.id,c.role,c.status,c.label,c.duty??null,c.job??null,c.color??null,c.factionName??null,c.avatar??null,c.state??null]));
   if(signature===scene.crewKey)return false;
   scene.crewKey=signature;
   for(const row of scene.crew)row[2].remove();
   const spots=crewSpots(crew), here=new Set(spots.map(([m])=>m.id));
   for(const id of [...scene.crewAt.keys()])if(!here.has(id)){scene.crewAt.delete(id);scene.walks.delete(id);}
   scene.crew=spots.map(([member,target],i)=>{
-    const sprite=CREW_SPRITES[member.role]??'coordinator';
+    const sprite=member.avatar?avatarSprite(member.avatar):CREW_SPRITES[member.role]??'coordinator';
     const group=svg('g',{class:'prop crew','data-crew':member.id,'data-role':member.role,'data-status':member.status,'data-duty':member.duty??'','aria-hidden':'true'});
+    if(member.agent)group.setAttribute('data-agent-state',member.state);
     const body=svg('g');group.append(body);
     const [a,b]=iso(.5,.5);
+    body.append(svg('ellipse',{class:'pick-ring',cx:a,cy:b+2,rx:18,ry:9,fill:'none',stroke:'#ffe7a8','stroke-width':2}));
     square(body,a-7,b+1,14,4,colourOf(member)??'#1b1730');
-    pixels(body,sprite,a-14,b-32,{flip:i%2===1}).classList?.add('c'+(i%3));
-    badge(body,a,b-34,member.status);
+    pixels(body,sprite,a-14,b-(member.avatar?34:32),{flip:i%2===1}).classList?.add('c'+(i%3));
+    badge(body,a,b-(member.avatar?36:34),member.status);
     const sim=member.factionName?' · '+member.factionName+(member.duty&&member.duty!=='work'?' (sim: '+member.duty+')':''):'';
     const where=member.status!=='idle'?'':' · Crew Neighborhood'+(member.factionName||!member.duty?'':' (sim: '+member.duty+')');
-    group.append(svg('title',{},member.label+' · '+member.role+(member.status==='idle'?'':' · '+member.status)+sim+where+' · click to talk'));
+    const doing=member.agent?' · '+member.state+(member.scripted?' (scripted, not AI)':''):member.status==='idle'?'':' · '+member.status;
+    group.append(svg('title',{},member.label+' · '+(member.agent?member.profession:member.role)+doing+sim+where+(member.agent?' · click for Command Mode':' · click to talk')));
+    group.append(svg('text',{class:'pawn-name',x:a,y:b+16,'text-anchor':'middle'},member.label));
     group.addEventListener('click',()=>scene.onCrew?.(member.id));
     const row=[0,0,group];row.id=member.id;
     const from=scene.crewAt.get(member.id), path=from&&!still()?world.path(from,target):[];
@@ -694,7 +736,6 @@ function updateHousing(scene, layout) {
 function reorder(scene){
   scene.ordered=[...scene.base,...scene.placed,...scene.crew,...scene.decor].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const [, ,g] of scene.ordered)scene.props.append(g);
-  scene.key=null;
 }
 // A small top-down map in the corner: the atrium, the Crew Neighborhood and the wings around
 // the walker, with a dot per crew member (lit = a real session is open; click to talk).
@@ -743,13 +784,13 @@ function drawMini(scene,world){
   scene.miniDots.clear();
   g.append(scene.miniPlayer);
 }
-function updateMini(scene,location,crew=[]){
-  const world=scene.world, origin=miniWindow(location), keyNow=origin.join(':')+'|'+(scene.miniHidden?'h':'');
-  scene.miniAt=location;scene.miniRoster=crew;
+function updateMini(scene,focus,selected,crew=[]){
+  const world=scene.world, origin=miniWindow(focus), keyNow=origin.join(':')+'|'+(scene.miniHidden?'h':'');
+  scene.miniAt=focus;scene.miniSel=selected;scene.miniRoster=crew;
   showMini(scene);
   if(scene.miniHidden)return;
   if(keyNow!==scene.miniKey){scene.miniOrigin=origin;scene.miniKey=keyNow;scene.miniCrew=null;drawMini(scene,world);}
-  moveDot(scene,scene.miniPlayer,location);
+  moveDot(scene,scene.miniPlayer,selected);
   const crewKey=scene.crewKey;
   if(crewKey!==scene.miniCrew){
     scene.miniCrew=crewKey;
@@ -760,7 +801,7 @@ function updateMini(scene,location,crew=[]){
       if(!member)continue;
       const working=member.status!=='idle';
       const dot=svg('rect',{width:4,height:4,class:'crew-dot','data-crew-dot':member.id,fill:working?'#9ff0b8':colourOf(member)??'#b9b2d6',stroke:working?'#e9fff1':'#211937','stroke-width':1});
-      dot.append(svg('title',{},member.label+(working?' · '+member.status:' · Crew Neighborhood')+' · click to talk'));
+      dot.append(svg('title',{},member.label+(working?' · '+(member.agent?member.state:member.status):' · Crew Neighborhood')+(member.agent?' · click for Command Mode':' · click to talk')));
       dot.addEventListener('click',()=>scene.onCrew?.(member.id));
       scene.miniDots.set(member.id,dot);
       scene.mini.insertBefore(dot,scene.miniPlayer);
@@ -780,33 +821,39 @@ export function toggleMinimap(root){
   if(!scene)return false;
   scene.miniHidden=!scene.miniHidden;scene.miniKey=null;
   if(scene.miniHidden||!scene.miniAt)showMini(scene);
-  else updateMini(scene,scene.miniAt,scene.miniRoster);
+  else updateMini(scene,scene.miniAt,scene.miniSel,scene.miniRoster);
   return !scene.miniHidden;
 }
-// `open` carries the app's world ({world, nooks}); without it the default seed is drawn.
+// The camera: a focus tile and a zoom. Without one from the app, the atrium is framed, or the
+// selected tile when it lies out in the wings.
+const defaultView=(location)=>({focus:inAtrium(...location)?[...HOME]:location.map((n)=>n+.5),zoom:1});
+function pick(scene,id){
+  if(scene.picked===id&&scene.pickKey===scene.crewKey)return;
+  scene.picked=id;scene.pickKey=scene.crewKey;
+  for(const row of scene.crew)row[2].setAttribute('class','prop crew'+(row.id===id?' picked':''));
+}
+// `open` carries the app's world ({world, nooks, buildings, view, selected, stock});
+// without it the default seed is drawn. `location` is the selected tile, shown by the cursor.
 export function drawMap(root, location, room, markers, onTile, layout, crew, open) {
   let scene=scenes.get(root);
   if(!scene){scene=buildScene(root);scenes.set(root,scene);}
-  scene.onTile=onTile;scene.onCrew=open?.onCrew;
+  scene.onTile=onTile;scene.onCrew=open?.onCrew;scene.onBuilding=open?.onBuilding;scene.open=open;
   updateHousing(scene,layout);
   const world=open?.world??(scene.own??=stationWorld());
-  if(updateCrew(scene,crew,world))reorder(scene);
-  streamWorld(root,scene,open,world,location,adjacent(scene.previous,location));
-  updateMini(scene,location,crew);
-  const positionKey=location.join(':');
-  if(scene.key!==positionKey){
-    if(scene.previous){
-      const [x,y]=location,[oldX,oldY]=scene.previous;
-      if(x-oldX!==y-oldY) scene.flip=x-oldX<y-oldY;
-    }
-    scene.player?.remove();
-    scene.player=pawn(...location,{flip:scene.flip,step:scene.previous?(location[0]+location[1])%2:0});
-    glide(scene.player,scene.previous,location);
-    const next=scene.ordered.find(([depth,x])=>depth>location[0]+location[1]||
-      (depth===location[0]+location[1] && x>location[0]));
-    scene.props.insertBefore(scene.player,next?.[2]??null);
-    scene.key=positionKey;scene.previous=[...location];
+  const stock=open?.stock??null, stockKey=stock?STOCK.map(([, ,k])=>stockLevel(k,stock[k])).join(':'):'';
+  if(stockKey!==(scene.stockKey??'')){
+    scene.stock=stock;scene.stockKey=stockKey;
+    for(const [id,w] of scene.wings)if(w.hood){dropWing(w);scene.wings.delete(id);}
+    scene.decor=[...scene.wings.values()].flatMap((w)=>w.props).concat(scene.nooks,scene.built??[]);
   }
+  if(updateCrew(scene,crew,world))reorder(scene);
+  pick(scene,open?.selected??null);
+  const view=open?.view??defaultView(location);
+  scene.view={focus:clampFocus(view.focus),zoom:clampZoom(view.zoom)};
+  streamWorld(root,scene,open,world,scene.view);
+  updateMini(scene,scene.view.focus,location,crew);
+  const positionKey=location.join(':');
+  if(scene.key!==positionKey){scene.sel.replaceChildren(cursor(...location));scene.key=positionKey;}
   const signature=room+JSON.stringify(markers);
   if(signature===scene.current)return;
   scene.current=signature;
@@ -823,4 +870,61 @@ export function drawMap(root, location, room, markers, onTile, layout, crew, ope
     g.addEventListener('click',()=>scene.onTile(r.at,id));
     signs.append(g);
   }
+}
+// Move the camera without redrawing anything else: drag, wheel and keyboard panning call this
+// on every step, so it only streams wings and sets one transform.
+export function viewMap(root,view){
+  const scene=scenes.get(root);
+  if(!scene?.world)return false;
+  scene.view={focus:clampFocus(view.focus),zoom:clampZoom(view.zoom)};
+  streamWorld(root,scene,scene.open,scene.world,scene.view);
+  updateMini(scene,scene.view.focus,scene.miniSel??[0,0],scene.miniRoster);
+  return true;
+}
+// Fit the drawing to the map's box on screen: the viewBox grows with the window so a bigger
+// window shows more of the station (pixels stay between half and one and a half times size).
+export function fitMap(root,width,height){
+  const scene=scenes.get(root);
+  if(!scene||!(width>0&&height>0))return false;
+  const s=Math.max(.5,Math.min(1.5,width/VIEW[0],height/VIEW[1])), W=width/s, H=height/s;
+  const ox=(W-VIEW[0])/2, oy=(H-VIEW[1])/2, r=(n)=>Math.round(n*100)/100;
+  root.setAttribute('viewBox',[-ox,-oy,W,H].map(r).join(' '));
+  scene.pad=[ox,oy];
+  // The station map sits in the top-left corner: the console folds out over the right side.
+  scene.mini.setAttribute('transform',`translate(${r(-ox+4/s)},${r(-oy+4/s)})`);
+  if(scene.view&&scene.world)streamWorld(root,scene,scene.open,scene.world,scene.view);
+  return true;
+}
+// Where a crew member stands now, for centring the camera on them.
+export function crewTile(root,id){
+  const at=scenes.get(root)?.crewAt.get(id);
+  return at?[...at]:null;
+}
+// What an inspect card says about a tile. Plain facts from the drawing and the world: no
+// claim about real work, which only the crew cards carry.
+export function describeTile(root,x,y){
+  const scene=scenes.get(root), world=scene?.world??stationWorld(), open=scene?.open;
+  if(inAtrium(x,y)){
+    const door=Object.entries(ROOMS).find(([,r])=>r.at[0]===x&&r.at[1]===y);
+    if(door)return {title:door[1].label,place:'Atrium',walkable:true,room:door[0],lines:['Doorway: press E or Enter to go in.']};
+    const fixture=objects.find(([a,b])=>a===x&&b===y);
+    return {title:accessible(x,y)?'Atrium floor':'Atrium fixture',place:'Atrium',walkable:accessible(x,y),lines:fixture?['Built in; nothing to do here.']:[]};
+  }
+  if(hoodTile(x,y)){
+    const k=hoodKind(x,y), home=HOMES.findIndex(([at])=>at[0]===x&&at[1]===y);
+    const stock=STOCK.find(([a,b])=>a===x&&b===y);
+    if(home>=0){const who=scene?.homes?.[home];return {title:'Home '+(home+1),place:'Crew Neighborhood',walkable:false,lines:[who?'Home of '+who.label+(who.lit?'; resting now (simulation).':'.'):'Empty home.']};}
+    if(stock){const n=Math.round(+scene?.stock?.[stock[2]]||0);return {title:'Stockpile zone',place:'Crew Neighborhood',walkable:true,lines:[stock[2][0].toUpperCase()+stock[2].slice(1)+' stored: '+n+' (simulation).']};}
+    if(k==='g')return {title:'Growing zone',place:'Crew Neighborhood',walkable:false,lines:['Garden plot. Crew on the hydroponics job tend it (simulation).']};
+    if(NAMES[k])return {title:NAMES[k],place:'Crew Neighborhood',walkable:hoodOpen(x,y),lines:[]};
+    return {title:k==='='?'Street':hoodOpen(x,y)?'Open ground':'Scenery',place:'Crew Neighborhood',walkable:hoodOpen(x,y),lines:[]};
+  }
+  const at=locate(x,y);
+  if(!at)return {title:'Open space',place:'Beyond the station',walkable:false,lines:['Nothing is built here.']};
+  const wing=world.wing(at.cx,at.cy), walkable=world.walkable(x,y);
+  const place=at.hub?'Passage Hub':wing.theme.name+' '+at.cx+','+at.cy;
+  const b=open?.buildings?.get(key(at.cx,at.cy));
+  if(inFootprint(at.x,at.y)&&b)return {title:b.label??b.kind.replace(/_/g,' ').replace(/^./,(c)=>c.toUpperCase()),place,walkable:false,building:[at.cx,at.cy],lines:['Status: '+(b.status??'unknown')+'.']};
+  if(at.x===NOOK[0]&&at.y===NOOK[1]&&!at.hub){const item=open?.nooks?.get(key(at.cx,at.cy));return {title:'Nook',place,walkable,lines:[item&&item!=='empty'?'Furnished: '+item+'.':'Empty nook.']};}
+  return {title:walkable?'Deck':'Empty space',place,walkable,lines:inFootprint(at.x,at.y)?['Building plot.']:[]};
 }

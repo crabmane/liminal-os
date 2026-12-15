@@ -1,0 +1,29 @@
+{
+  "schema": "liminal-plugin/1",
+  "id": "night-shift-pack",
+  "version": "1.0.0",
+  "name": "Night Shift Pack",
+  "description": "A Cartographer profession, a workflow that maps a codebase, and a dark teal colour theme. Data only: it runs no code.",
+  "author": "LIMINAL OS",
+  "license": "MIT",
+  "compat": { "sdk": 1, "app": ">=0.38.0" },
+  "permissions": [],
+  "capabilities": ["professions", "workflow-templates", "themes"],
+  "contributes": {
+    "professions": [
+      { "name": "Cartographer", "focus": "mapping codebases", "instructions": "Start from the top-level folders, then follow imports. Report a short map: each part, what it does and what it depends on.",
+        "avatar": { "body": "person", "skin": "#e8b98f", "hair": "short", "hairColor": "#b8442f", "outfit": "#3f8f4a", "accessory": "glasses" } }
+    ],
+    "workflowTemplates": [
+      { "id": "map-the-code", "name": "Map the code", "description": "An agent maps the project's workspace, you approve the map, and the run is archived to colony memory.",
+        "steps": [
+          { "id": "map", "kind": "agent", "title": "Map", "goal": "Read the project workspace and write a short map of it: each part, what it does, what it depends on.\n{{input}}" },
+          { "id": "review", "kind": "approval", "title": "Review the map", "after": ["map"] },
+          { "id": "keep", "kind": "archive", "title": "Archive", "after": ["review"] }
+        ] }
+    ],
+    "themes": [
+      { "id": "deep-teal", "name": "Deep Teal", "colors": { "bg": "#071a1c", "panel": "#0d2629", "panel2": "#133238", "fg": "#e6f4f1", "muted": "#9cc3bd", "edge": "#2a5a5e", "accent": "#f0b44c", "cyan": "#5fd6d0", "green": "#7fd88a" } }
+    ]
+  }
+}

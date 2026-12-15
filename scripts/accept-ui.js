@@ -1,6 +1,7 @@
-// Acceptance through the real Electron window. M1: keyboard and mouse walking, the sample
+// Acceptance through the real Electron window. M1: the overseer map (cursor keys, camera pan and
+// zoom, click to inspect; the colony-sim rework replaced walking), the sample
 // check, Export patch (Save As answered by a stub in the main process), receipt reopen
-// after a full relaunch, and rough step-latency and memory numbers. M4: a walk out through
+// after a full relaunch, and rough step-latency and memory numbers. M4: the cursor out through
 // the Passage Gate into the open world, with wing streaming, frame time and page size, then
 // one bulk nook change and its undo through the main-process allowlist.
 // M2: a nightly Night Shift series queued and cancelled through the main-process allowlist.
@@ -13,6 +14,8 @@
 const { _electron } = require('playwright-core');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
+const { execFile, spawn } = require('child_process');
+const net = require('net');
 
 // With --package <folder> the run starts a packaged build's own Electron from that folder, which loads
 // the copy of the sources under resources/app, and first checks that this copy is what it drives.
@@ -37,7 +40,16 @@ const SHOTS = process.env.ACCEPT_SHOTS || '';
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-'));
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-out-'));
 const chromium = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-chromium-'));
-const scratch = { profile: prof, export: out, 'Electron data': chromium };
+const workerDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-accept-worker-'));
+const scratch = { profile: prof, export: out, 'Electron data': chromium, 'worker key': workerDir };
+// M10: a real worker process on the same Electron the app runs on, as plain Node. A Linux package is
+// driven through its own liminal-worker launcher; elsewhere Electron is started the way the launchers do.
+const WORKER_CLI = path.join(TARGET.app, 'src', 'harness', 'worker-cli.js');
+const workerCommand = (args) => (PACKAGE && process.platform !== 'win32' ? [path.join(PACKAGE, 'liminal-worker'), args] : [TARGET.exe, [WORKER_CLI, ...args]]);
+const workerEnv = () => { const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' }; delete env.ELECTRON_ENABLE_LOGGING; return env; };
+let worker = null, workerLog = '';
+const stopWorker = () => { if (worker && worker.exitCode === null && worker.signalCode === null) worker.kill('SIGTERM'); };
+const freePort = () => new Promise((ok, no) => { const s = net.createServer().on('error', no).listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 const failures = [];
 const check = (name, ok, detail) => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail === undefined ? '' : ' ' + JSON.stringify(detail)}`);
@@ -58,7 +70,29 @@ const launch = () => _electron.launch({
 });
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const click = async (p, name) => { await p.getByRole('button', { name, exact: true }).first().click({ timeout: 10000 }); await p.waitForTimeout(400); };
-const walker = (p) => p.evaluate(() => { const r = document.getElementById('walker')?.getBoundingClientRect(); return r ? [Math.round(r.x), Math.round(r.y)] : null; });
+const cursor = (p) => p.evaluate(() => { const r = document.getElementById('cursor')?.getBoundingClientRect(); return r ? [Math.round(r.x), Math.round(r.y)] : null; });
+// Drags the map so an element sits in the middle of the part no window covers, as a person
+// would before clicking something under the console.
+async function reveal(p, selector) {
+  const spot = await p.evaluate((sel) => {
+    const el = document.querySelector(sel), map = document.getElementById('mall-map');
+    if (!el || !map) return null;
+    const m = map.getBoundingClientRect(), e = el.getBoundingClientRect(), desk = document.getElementById('desk');
+    const bar = document.querySelector('.tabbar')?.getBoundingClientRect();
+    const right = desk && !desk.classList.contains('collapsed') ? desk.getBoundingClientRect().left : m.right;
+    const bottom = bar?.height ? bar.top : m.bottom;
+    return { from: [m.left + (right - m.left) / 2, m.top + (bottom - m.top) / 2], el: [e.x + e.width / 2, e.y + e.height / 2] };
+  }, selector);
+  if (!spot) return;
+  const dx = spot.from[0] - spot.el[0], dy = spot.from[1] - spot.el[1];
+  if (Math.hypot(dx, dy) < 40) return;
+  await p.mouse.move(spot.from[0] - dx / 2, spot.from[1] - dy / 2);
+  await p.mouse.down();
+  await p.mouse.move(spot.from[0] + dx / 2, spot.from[1] + dy / 2, { steps: 8 });
+  await p.mouse.up();
+  await p.waitForTimeout(150);
+}
+const stage = (p) => p.evaluate(() => document.querySelector('#mall-map [data-layer="station"]')?.getAttribute('transform') || '');
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const bodyText = (p) => p.evaluate(() => document.body.innerText);
 const status = async (p) => (await bodyText(p)).match(/Patch exported\.|Choose a new name[^\n]*|Export cancelled\./g) || [];
@@ -74,7 +108,7 @@ function cleanup() {
 }
 async function waitMoved(p, from, ms = 2000) {
   const t0 = Date.now();
-  while (Date.now() - t0 < ms) { const now = await walker(p); if (!same(now, from)) return Date.now() - t0; await p.waitForTimeout(5); }
+  while (Date.now() - t0 < ms) { const now = await cursor(p); if (!same(now, from)) return Date.now() - t0; await p.waitForTimeout(5); }
   return null;
 }
 
@@ -89,7 +123,7 @@ let app;
   let p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
-  await p.waitForSelector('#walker', { timeout: 20000 });
+  await p.waitForSelector('#cursor', { timeout: 20000 });
   await p.waitForTimeout(800);
   await shot(p, 'accept-1-start');
 
@@ -141,18 +175,20 @@ let app;
   const ownProfile = fs.existsSync(path.join(prof, 'mall.db'));
   check('The run keeps to its own scratch folders', ownData && apart && ownProfile, { electronData: ownData, apartFromInstalledApp: apart, profile: ownProfile });
 
-  // Keyboard walking. The spawn tile has a blocked tile to its north.
+  // The overseer map (colony-sim rework): the arrow keys move the selection cursor a tile, the
+  // camera pans and zooms on its own, and E goes in at a doorway. The spawn tile has a blocked
+  // tile to its north.
   await p.mouse.click(5, 5);
-  const start = await walker(p);
-  await p.keyboard.press('w');
-  check('W into a blocked tile does not move', same(await walker(p), start));
+  const start = await cursor(p);
+  await p.keyboard.press('ArrowUp');
+  check('Up into a blocked tile does not move the cursor', same(await cursor(p), start));
   const moves = [];
   for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']) {
-    const before = await walker(p);
+    const before = await cursor(p);
     await p.keyboard.press(k);
     moves.push(await waitMoved(p, before) !== null);
   }
-  check('Arrow keys move the walker every time', moves.every(Boolean), moves);
+  check('Arrow keys move the cursor every time', moves.every(Boolean), moves);
   // Step cost inside the renderer: time from a key event to the next painted frame.
   const frames = await p.evaluate(async () => {
     const out = [];
@@ -166,34 +202,59 @@ let app;
   });
   const median = Math.round(frames[10]), worst = Math.round(frames[19]);
   check('Median step-to-frame time under 50 ms', median < 50, { medianMs: median, worstMs: worst });
-  for (const k of ['w', 'w', 'w', 'a', 'a', 'w', 'w', 'a', 'a', 'w']) await p.keyboard.press(k);
+  // The camera: WASD pans, the wheel zooms about the pointer, a drag pans, H comes home. None of
+  // them moves the selection.
+  const held = await cursor(p), homeView = await stage(p);
+  for (let i = 0; i < 3; i++) await p.keyboard.press('d');
+  const panned = await stage(p);
+  const box = await p.locator('#mall-map').boundingBox();
+  await p.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.55);
+  await p.mouse.wheel(0, -300);
+  await p.waitForTimeout(150);
+  const zoomed = await stage(p);
+  await p.mouse.down();
+  await p.mouse.move(box.x + box.width * 0.35 + 80, box.y + box.height * 0.55 + 40, { steps: 6 });
+  await p.mouse.up();
+  const dragged = await stage(p);
+  const selectionKept = await p.evaluate(() => ([...document.querySelectorAll('#panel p')].map((e) => e.textContent).find((t) => / · tile \d+, \d+/.test(t)) || ''));
+  await p.keyboard.press('h');
+  const backHome = await stage(p);
+  check('WASD, the wheel and a drag move the camera and H brings it home', homeView === '' && /^translate\(/.test(panned) && /scale\(/.test(zoomed) &&
+    dragged !== zoomed && backHome === '' && same(await cursor(p), held) && !/Passage hub/.test(selectionKept),
+    { homeView, panned, zoomed, dragged, backHome });
+  await shot(p, 'accept-1b-camera');
+  // The Greenhouse door is five steps west and two north of the spawn tile, around the planters.
+  for (const k of ['ArrowLeft', 'ArrowUp', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowUp']) await p.keyboard.press(k);
   await p.keyboard.press('e');
   await p.waitForTimeout(600);
-  check('WASD then E enters a room', /Greenhouse/.test(await bodyText(p)));
+  check('Arrow keys then E enter a room', /^Greenhouse/m.test(await p.evaluate(() => document.getElementById('panel').innerText)));
   await shot(p, 'accept-2-walked');
 
-  // Mouse walking: click nearby floor tiles (nearest first) until one walks the avatar there.
+  // Mouse selection: click nearby floor tiles (nearest first) until one takes the cursor and
+  // shows its inspect card.
   await click(p, '01 Atrium');
-  await p.waitForTimeout(1500);
+  await p.waitForTimeout(600);
   const candidates = await p.evaluate(() => {
-    const w = document.getElementById('walker').getBoundingClientRect();
-    const wx = w.x + w.width / 2, wy = w.y + w.height;
+    const w = document.getElementById('cursor').getBoundingClientRect();
+    const wx = w.x + w.width / 2, wy = w.y + w.height / 2;
     return [...document.querySelectorAll('.tile.walkable')].map((t) => {
       const r = t.getBoundingClientRect();
       return { tile: t.dataset.tile, d: Math.hypot(r.x + r.width / 2 - wx, r.y + r.height / 2 - wy) };
     }).filter((c) => c.d > 20).sort((a, b) => a.d - b.d).slice(0, 8).map((c) => c.tile);
   });
-  let walked = null;
+  let picked = null;
   for (const tile of candidates) {
-    const before = await walker(p);
+    const before = await cursor(p);
     try { await p.locator(`[data-tile="${tile}"]`).click({ timeout: 1500 }); } catch { continue; }
     const ms = await waitMoved(p, before, 1500);
-    if (ms !== null) { walked = tile; break; }
+    if (ms !== null) { picked = tile; break; }
   }
-  check('Clicking a floor tile walks there', walked !== null, { tile: walked, tried: candidates.length });
+  const card = await p.evaluate(() => ({ kind: document.getElementById('inspect')?.dataset.kind, text: document.getElementById('inspect')?.innerText || '' }));
+  check('Clicking a floor tile selects it and opens its inspect card', picked !== null && card.kind === 'tile' && /tile \d+, \d+/.test(card.text),
+    { tile: picked, tried: candidates.length, card: card.text.slice(0, 120) });
 
   // Open world (M4): out through the Passage Gate and east along the gate row, which is open
-  // in every wing. Wings are built ahead of the walker and dropped behind it, so the page
+  // in every wing. Wings are built ahead of the cursor and dropped behind it, so the page
   // has to stay about the same size however far the walk goes.
   const world = () => p.evaluate(() => ({
     place: document.getElementById('floor-context').textContent,
@@ -206,7 +267,7 @@ let app;
   }));
   await click(p, '09 Passage Gate');
   const home = await world();
-  for (let i = 0; i < 4; i++) { await p.keyboard.press('d'); await p.waitForTimeout(90); }
+  for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(90); }
   await p.waitForTimeout(400);
   const hub = await world();
   check('Passage Gate opens onto the same floor', hub.place === 'PIXEL EDITION / PASSAGE HUB' && home.atrium === 144 && hub.atrium === 144 && !home.camera && !!hub.camera && hub.hub,
@@ -219,7 +280,7 @@ let app;
   });
   let peak = hub;
   for (let i = 0; i < 40; i++) {
-    await p.keyboard.press('d');
+    await p.keyboard.press('ArrowRight');
     await p.waitForTimeout(60);
     if (i % 8 === 7) { const now = await world(); if (now.nodes > peak.nodes) peak = now; }
   }
@@ -231,14 +292,14 @@ let app;
   await p.waitForTimeout(400);
   const far = await world();
   if (far.nodes > peak.nodes) peak = far;
-  check('Wings stream in and out on a 40 tile walk', /^PIXEL EDITION \/ [A-Z ]+ 6,0$/.test(far.place) && !far.hub && far.atrium === 144 && peak.wings <= 40 && peak.nodes <= 7000,
+  check('Wings stream in and out as the cursor crosses 40 tiles', /^PIXEL EDITION \/ [A-Z ]+ 6,0$/.test(far.place) && !far.hub && far.atrium === 144 && peak.wings <= 40 && peak.nodes <= 7000,
     { place: far.place, wings: far.wings, peakWings: peak.wings, peakNodes: peak.nodes });
   const frameMs = Math.round(gaps[Math.floor(gaps.length / 2)]), slowMs = Math.round(gaps[Math.floor(gaps.length * 0.95)]);
   check('Median frame under 50 ms while the wings stream', gaps.length > 30 && frameMs < 50, { medianMs: frameMs, p95Ms: slowMs, frames: gaps.length });
   await shot(p, 'accept-2b-open-world');
   const spots = await p.evaluate(() => {
-    const w = document.getElementById('walker').getBoundingClientRect();
-    const wx = w.x + w.width / 2, wy = w.y + w.height;
+    const w = document.getElementById('cursor').getBoundingClientRect();
+    const wx = w.x + w.width / 2, wy = w.y + w.height / 2;
     return [...document.querySelectorAll('.wing-tile.walkable')].map((t) => {
       const r = t.getBoundingClientRect();
       return { tile: t.dataset.worldTile, d: Math.hypot(r.x + r.width / 2 - wx, r.y + r.height / 2 - wy) };
@@ -250,9 +311,9 @@ let app;
     await p.waitForTimeout(900);
     if ((await world()).at !== far.at) { deck = tile; break; }
   }
-  check('Clicking a deck tile walks there', deck !== null, { tile: deck, tried: spots.length });
+  check('Clicking a deck tile selects it', deck !== null, { tile: deck, tried: spots.length });
 
-  // Bulk nook editing (M4): one press furnishes the block of wings around the walker, the map
+  // Bulk nook editing (M4): one press furnishes the block of wings around the cursor, the map
   // shows it in every wing of the block that is built, and one press of Undo takes it back.
   const nookState = () => p.evaluate(() => {
     const lines = [...document.querySelectorAll('#nook-bulk p')].map((e) => e.textContent);
@@ -267,7 +328,7 @@ let app;
   await click(p, 'Furnish the block');
   const lit = await nookState();
   await shot(p, 'accept-2c-bulk-nooks');
-  check('Furnish the block fills the nooks around the walker', lit.lines.includes('Furnished 9 nooks with Reading lamp.') &&
+  check('Furnish the block fills the nooks around the cursor', lit.lines.includes('Furnished 9 nooks with Reading lamp.') &&
     lit.lines.includes('Furnished nooks: 9 in this seed, 9 in this world. One world holds 256.') && lit.built >= 1 && lit.lamps === lit.built && lit.own === 'lamp',
     { said: lit.lines.slice(-2), lamps: lit.lamps, builtInBlock: lit.built });
   await click(p, 'Undo last bulk change');
@@ -275,6 +336,28 @@ let app;
   check('Undo last bulk change empties them again', dark.lines.includes('Undid the last bulk change: 9 nooks put back.') &&
     dark.lines.includes('Furnished nooks: 0 in this seed, 0 in this world. One world holds 256.') && dark.lamps === 0 && dark.own === 'empty',
     { said: dark.lines.slice(-2), lamps: dark.lamps });
+  // Construction (Dream Colony M4): put a Server Room up in the wing the cursor is on. It
+  // stands on the map, opens on a click with numbers measured on this machine, leads back to
+  // the wing, and is saved (checked again after the relaunch).
+  const plot = await p.evaluate(() => ([...document.querySelectorAll('#panel p')].map((e) => e.textContent).find((t) => / · tile \d+, \d+/.test(t)) || '').match(/wing (-?\d+), (-?\d+)/)?.slice(1, 3).join(':'));
+  await p.selectOption('#build-kind', 'server_room');
+  await click(p, 'Build here');
+  await p.waitForTimeout(400);
+  const raised = await p.evaluate(() => ({
+    said: document.getElementById('construction').innerText,
+    on: [...document.querySelectorAll('#mall-map [data-building]')].map((g) => g.dataset.wing + ' ' + g.dataset.building),
+  }));
+  await shot(p, 'accept-2c2-server-room-built');
+  await reveal(p, `#mall-map [data-building="server_room"][data-wing="${plot}"]`);
+  await p.locator(`#mall-map [data-building="server_room"][data-wing="${plot}"]`).click({ timeout: 5000 });
+  await p.waitForFunction(() => /Not a simulation\./.test(document.getElementById('panel').innerText), null, { timeout: 10000 });
+  const room = await p.evaluate(() => document.getElementById('panel').innerText);
+  await shot(p, 'accept-2c3-server-room');
+  await click(p, 'Back to the wing');
+  const wingAgain = await p.evaluate(() => document.getElementById('panel').innerText);
+  check('A Server Room built in a wing stands on the map and opens measured numbers', !!plot && raised.on.includes(plot + ' server_room') && /This wing has a Server Room/.test(raised.said) &&
+    /^Server Room · this device/m.test(room) && /Memory in use: \d+ of \d+ MB/.test(room) && /\d+ processes · \d+ MB working set/.test(room) && /This wing has a Server Room/.test(wingAgain),
+    { plot, on: raised.on, room: room.slice(0, 300) });
   await click(p, 'Return to the Atrium');
   await p.waitForTimeout(600);
   const back = await world();
@@ -336,7 +419,7 @@ let app;
   await click(p, 'Staff Tower');
   await p.getByPlaceholder('e.g. Stockroom reviewer').fill('Quill');
   await click(p, 'Create staff profile'); await p.waitForTimeout(500);
-  await click(p, 'Open Colony');
+  await click(p, 'Colony');
   await p.waitForSelector('[data-colony-crew]', { timeout: 10000 });
   await p.getByLabel('New faction name').fill('Night Owls');
   await click(p, 'Found faction');
@@ -350,10 +433,13 @@ let app;
     /^Tick \d+ · rations \d+/.test(colony.dock) && /Sim: Night Owls/.test(colony.roster) && !colony.lamp && colony.avatars === 1, colony);
   await shot(p, 'accept-2d-colony');
 
-  // Crew chat: clicking an avatar on the floor opens a chat with that crew member. No model is
-  // reached until the user approves a message, so here nothing is sent and nothing is stored.
+  // Crew chat: clicking an avatar on the floor opens its inspect card, and the card's Talk opens a
+  // chat with that crew member. No model is reached until the user approves a message, so here
+  // nothing is sent and nothing is stored.
   await click(p, 'Back to Atrium'); await p.waitForTimeout(600);
-  const viaAvatar = await p.locator('[data-crew] .pixel-sprite').first().click({ timeout: 5000 }).then(() => true, () => false);
+  const viaAvatar = await p.locator('[data-crew] .pixel-sprite').first().click({ timeout: 5000 })
+    .then(() => p.waitForSelector('#inspect[data-kind="crew"]', { timeout: 5000 }))
+    .then(() => p.locator('#inspect button[aria-label^="Talk to "]').click({ timeout: 5000 })).then(() => true, () => false);
   if (!viaAvatar) await p.getByRole('button', { name: 'Talk to Quill', exact: true }).click({ timeout: 5000 }).catch(() => {});
   await p.waitForSelector('textarea[aria-label="Message to Quill"]', { timeout: 10000 }).catch(() => {});
   const sendButton = () => p.getByRole('button', { name: /^Approve and send to / });
@@ -364,19 +450,329 @@ let app;
     /can only talk/.test(chat.panel) && /No messages yet\. Say hello to Quill\./.test(chat.panel) && disabledAtFirst &&
     /Ollama is not running locally|Local model list loaded|No eligible local model/.test(chat.notice), { ...chat, viaAvatar, disabledAtFirst });
   await shot(p, 'accept-2d-crew-chat');
+
+  // Command Mode: the real harness behind the window (IPC, runner, live events). A scripted crew,
+  // labelled and using no model, is given a task; it asks to write and writes only after approval.
+  await click(p, 'Back to Atrium'); await p.waitForTimeout(400);
+  await p.locator('#command-open').click({ timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="Starter crew provider"]', 'scripted', { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  await click(p, 'Create starter crew').catch(() => {});
+  await p.waitForSelector('[aria-label="Open Command Mode for Rivet"]', { timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="New project name"]', 'Moon garden', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Create project').catch(() => {});
+  await p.waitForSelector('[aria-label="Task goal"]', { timeout: 10000 }).catch(() => {});
+  await p.selectOption('[aria-label="Task agent"]', { label: 'Rivet · Engineer' }, { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Task title"]', 'Start a log', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Task goal"]', 'Write the colony log.', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Queue task').catch(() => {});
+  const asked = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+  const logFile = path.join(prof, 'harness', 'workspaces', 'moon-garden', 'colony-log.md');
+  const before = await p.evaluate(() => ({ agents: document.querySelectorAll('[data-crew^="h:"] [data-sprite="avatar"]').length,
+    waiting: document.querySelector('[data-crew^="h:"][data-agent-state="approval"]')?.getAttribute('data-status') ?? null,
+    roster: document.getElementById('crew-roster').innerText }));
+  const writtenEarly = fs.existsSync(logFile);
+  await click(p, 'Approve this write').catch(() => {});
+  await p.waitForFunction(() => /Start a log · Rivet · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
+  const after = await p.evaluate(() => document.getElementById('panel').innerText);
+  check('Command Mode runs a labelled scripted agent through a write approval', asked && before.agents === 3 && before.waiting === 'review' &&
+    /scripted, not AI/.test(before.roster) && !writtenEarly && /Start a log · Rivet · done/.test(after) && /scripted step \(not AI\)/.test(after) &&
+    /scripted demo \(not AI\)/.test(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : ''),
+    { asked, ...before, writtenEarly, written: fs.existsSync(logFile) });
+  await shot(p, 'accept-2d-command-mode');
+  // On a small screen (hosted Windows is 1024x768) the colonist bar once ran under the console,
+  // hiding colonists' buttons, and the header pushed the page sideways.
+  const fit = await p.evaluate(() => {
+    const desk = document.getElementById('desk'), bar = document.getElementById('crew-roster').getBoundingClientRect();
+    return { barRight: Math.round(bar.right), deskLeft: desk.classList.contains('collapsed') ? null : Math.round(desk.getBoundingClientRect().left),
+      sideways: document.documentElement.scrollWidth - innerWidth, mast: Math.round(document.querySelector('.mast').getBoundingClientRect().height) };
+  });
+  check('The colonist bar stops at the console and the page does not scroll sideways', fit.deskLeft !== null && fit.barRight <= fit.deskLeft &&
+    fit.sideways <= 0, fit);
+
+  // M5 management: a department, Rivet in it, the task board filtered to it and the usage table.
+  await p.fill('[aria-label="New department name"]', 'Builders', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Create department').catch(() => {});
+  await p.waitForSelector('[data-department]', { timeout: 10000 }).catch(() => {});
+  await p.locator('[aria-label="Open Command Mode for Rivet"]').click({ timeout: 5000 }).catch(() => {});
+  // The panel redraws on live events, so the choice is made again until the panel shows it. (These
+  // checks once failed on hosted Windows; the cause was its 1024x768 screen, pinned by the fit check.)
+  let tries = 0;
+  for (; tries < 5; tries++) {
+    await p.selectOption('[aria-label="Rivet department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
+    if (await p.waitForFunction(() => /Builders · Rivet/.test(document.getElementById('panel').innerText), null, { timeout: 4000 }).then(() => true, () => false)) break;
+  }
+  for (let i = 0; i < 5; i++) {
+    await p.selectOption('[aria-label="Board department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
+    if (await p.waitForFunction(() => document.querySelectorAll('[data-column="done"] [data-task]').length > 0, null, { timeout: 4000 }).then(() => true, () => false)) break;
+  }
+  await p.waitForTimeout(600);
+  const board = await p.evaluate(() => ({
+    done: [...document.querySelectorAll('[data-column="done"] [data-task]')].map((li) => li.textContent.split(' · ')[0]),
+    other: document.querySelectorAll('.task-board [data-task]').length,
+    rivet: [...document.querySelectorAll('table.usage tr')].map((tr) => [...tr.children].map((c) => c.textContent)).find((r) => r[0] === 'Rivet') ?? null,
+    dept: [...document.querySelectorAll('table.usage tr')].map((tr) => tr.children[0]?.textContent).includes('Department Builders'),
+    panel: document.getElementById('panel').innerText.slice(0, 400) }));
+  check('Command Mode puts Rivet in a department and the task board and usage follow it', board.done.join() === 'Start a log' && board.other === 1 &&
+    board.rivet?.slice(1, 3).join() === '1,1' && board.dept, { ...board, tries, panel: board.done.length ? undefined : board.panel });
+  await shot(p, 'accept-2d-task-board');
+
+  // M6 memory: the finished task's report is in the archive; a note is saved and found by search.
+  await p.getByRole('button', { name: /^Open the memory archive/ }).click({ timeout: 5000 }).catch(() => {});
+  await p.waitForSelector('.memory-list', { timeout: 10000 }).catch(() => {});
+  const filed = await p.evaluate(() => document.querySelector('.memory-list')?.innerText ?? '');
+  await p.fill('[aria-label="Memory title"]', 'Quiet hours', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Memory text"]', 'No construction after midnight.', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Save memory').catch(() => {});
+  await p.waitForFunction(() => document.querySelectorAll('[data-memory]').length === 2, null, { timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="Search memories"]', 'midnight', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Search').catch(() => {});
+  await p.waitForFunction(() => document.querySelectorAll('[data-memory]').length === 1, null, { timeout: 10000 }).catch(() => {});
+  const found = await p.evaluate(() => [...document.querySelectorAll('[data-memory] strong')].map((s) => s.textContent));
+  check('The Memory Archive holds the finished task’s report and finds a saved note by search',
+    /Start a log/.test(filed) && /report of “Start a log” by Rivet \(scripted, not AI\)/.test(filed) && found.join() === 'Quiet hours', { filed, found });
+  await shot(p, 'accept-2d-memory-archive');
+
+  // M7 automation: a Daily digest workflow from the template, run by hand; its agent station is a
+  // real task (the scripted crew asks to write, approved in Command Mode) and the run is archived.
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.automation-new', { timeout: 10000 }).catch(() => {});
+  await p.selectOption('[aria-label="Template"]', 'daily-digest', { timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="Agent for every station"]', { label: 'Rivet' }, { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Workflow name"]', 'Morning digest', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Create workflow').catch(() => {});
+  await p.waitForSelector('[data-open-workflow] .wf-station', { timeout: 10000 }).catch(() => {});
+  const made = await p.evaluate(() => ({ stations: document.querySelectorAll('.wf-station').length, off: document.querySelector('[data-workflow]')?.dataset.on }));
+  await click(p, 'Run now').catch(() => {});
+  await p.waitForSelector('[data-step="digest"][data-status="running"]', { timeout: 10000 }).catch(() => {});
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  const gated = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+  await click(p, 'Approve this write').catch(() => {});
+  await p.waitForFunction(() => /Morning digest · Digest · Rivet · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('[data-step="archive"][data-status="done"]', { timeout: 15000 }).catch(() => {});
+  const ran = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId, state = await window.mall.scopedCall(w, 'harnessState');
+    const project = state.projects.find((x) => x.name === 'Moon garden');
+    return { runs: (await window.mall.scopedCall(w, 'harnessWorkflowRuns', null)).map((r) => r.status),
+      archived: (await window.mall.scopedCall(w, 'harnessMemories', { scope: 'project', ownerId: project?.id, q: 'Morning digest' })).memories.map((m) => m.title),
+      stations: [...document.querySelectorAll('.wf-station')].map((x) => x.dataset.step + ':' + x.dataset.status),
+      memories: (await window.mall.scopedCall(w, 'harnessMemories', {})).total };
+  });
+  check('The Automation Plant runs a Daily digest workflow through a real agent task and archives the run',
+    made.stations === 2 && made.off === 'false' && gated && ran.runs.join() === 'done' && ran.stations.join() === 'digest:done,archive:done' &&
+    ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
+  await shot(p, 'accept-2d-automation-plant');
+
+  // M8 engineering lab: a repository for Moon garden, a check added through the native
+  // confirmation (stubbed here, and it must show the exact command), run by hand, and the file
+  // it wrote committed. Nothing is pushed anywhere.
+  await app.evaluate(({ dialog }) => {
+    globalThis.__boxes = [];
+    dialog.showMessageBox = async (_w, o) => { globalThis.__boxes.push({ message: o.message, detail: o.detail }); return { response: 0 }; };
+  });
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Engineering Lab/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.engineering-lab', { timeout: 10000 }).catch(() => {});
+  await p.selectOption('[aria-label="Lab project"]', { label: 'Moon garden' }, { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(400);
+  await click(p, 'Start a repository').catch(() => {});
+  await p.waitForSelector('[data-repo="yes"]', { timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="Program"]', 'node', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Arguments, one per line"]', '-e\nrequire("fs").writeFileSync("garden.txt","ok");console.log("garden ok")', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Add check…').catch(() => {});
+  await p.waitForSelector('[data-check="test"]', { timeout: 10000 }).catch(() => {});
+  await click(p, 'Run now').catch(() => {});
+  await p.waitForSelector('[data-run-status="passed"]', { timeout: 20000 }).catch(() => {});
+  await p.waitForSelector('[data-change="garden.txt"]', { timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="Commit message"]', 'Add the garden note', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Commit changes').catch(() => {});
+  await p.waitForFunction(() => document.querySelectorAll('[data-commit]').length === 2, null, { timeout: 10000 }).catch(() => {});
+  const lab = await p.evaluate(() => ({ repo: document.querySelector('[data-repo]')?.dataset.repo,
+    commits: [...document.querySelectorAll('[data-commit]')].map((li) => li.textContent.split(' · ').pop()),
+    runs: [...document.querySelectorAll('[data-run-status]')].map((li) => li.dataset.runStatus),
+    clean: /No uncommitted changes/.test(document.querySelector('.lab-repo')?.innerText ?? '') }));
+  const boxes = await app.evaluate(() => globalThis.__boxes);
+  check('The Engineering Lab starts a repository, adds a confirmed check, runs it and commits what it wrote',
+    lab.repo === 'yes' && lab.runs.join() === 'passed' && lab.commits.join() === 'Add the garden note,Start of the project repository' && lab.clean &&
+    boxes.length === 1 && /Add the check “test” for Moon garden/.test(boxes[0].message) && /Command: node -e .*garden\.txt.*not in a sandbox/s.test(boxes[0].detail), { lab, boxes });
+  await shot(p, 'accept-2d-engineering-lab');
+
+  // M9 Plugin Store: install the catalog's Text Tally after reviewing what it may do, run its
+  // WebAssembly tool in the sandboxed child process, then turn on the Night Shift Pack's theme.
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Plugin Store/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.plugin-store', { timeout: 10000 }).catch(() => {});
+  const install = async (id) => {
+    await p.locator(`[data-catalog="${id}"]`).getByRole('button', { name: 'Review and install…', exact: true }).click({ timeout: 10000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    await p.locator(`[data-catalog="${id}"]`).getByRole('button', { name: 'Install now', exact: true }).click({ timeout: 10000 }).catch(() => {});
+    await p.waitForSelector(`[data-plugin="${id}"][data-enabled="yes"]`, { timeout: 10000 }).catch(() => {});
+  };
+  await install('text-tally');
+  const reviewed = await p.evaluate(() => [...document.querySelectorAll('[data-plugin="text-tally"] [data-permission]')].map((li) => li.dataset.permission));
+  await p.fill('[aria-label="Text for tally"]', 'moon garden\nnight shift\n', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Run tally').catch(() => {});
+  await p.waitForSelector('.plugin-result', { timeout: 15000 }).catch(() => {});
+  const tally = await p.evaluate(() => { const r = document.querySelector('.plugin-result'); return { ok: r?.dataset.ok, text: r?.textContent ?? '' }; });
+  await install('night-shift-pack');
+  await p.selectOption('[aria-label="Colour theme"]', { label: 'Deep Teal (Night Shift Pack)' }, { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(800);
+  const themed = await p.evaluate(() => ({ on: document.documentElement.classList.contains('plugin-theme'), bg: document.documentElement.style.getPropertyValue('--bg') }));
+  check('The Plugin Store installs a catalog plugin, runs its sandboxed tool and applies a plugin theme',
+    reviewed.join() === 'compute,workspace:read' && tally.ok === 'yes' && /^lines 2, words 4, bytes 24\n\(\d+ ms, sandboxed\)$/.test(tally.text) &&
+    themed.on && themed.bg === '#071a1c', { reviewed, tally, themed });
+  await shot(p, 'accept-2e-plugin-store');
+
+  // M10 Relay Tower: open the worker link on this computer, make a one-time join code, enroll a real
+  // worker process with it, run an agent's model calls on that worker (the scripted demo, labelled)
+  // while its write still waits for approval here, and see the job recorded as done on the worker.
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Relay Tower/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.relay-link', { timeout: 10000 }).catch(() => {});
+  const relayPort = await freePort();
+  await p.fill('[aria-label="Worker link port"]', String(relayPort), { timeout: 5000 }).catch(() => {});
+  await click(p, 'Open the link').catch(() => {});
+  await p.waitForSelector('.relay-link[data-listening="yes"]', { timeout: 10000 }).catch(() => {});
+  await click(p, 'Make a join code').catch(() => {});
+  const joinLine = await p.locator('.relay-code').textContent({ timeout: 10000 }).catch(() => '');
+  const [joinExe, joinArgs] = workerCommand(['join', joinLine.split(' ').pop(), '--name', 'accept-worker', '--state', workerDir]);
+  const joined = await new Promise((done) => execFile(joinExe, joinArgs, { env: workerEnv(), timeout: 30000 }, (e, so, se) => done({ ok: !e, out: String(so) + String(se) })));
+  const [runExe, runArgs] = workerCommand(['run', '--state', workerDir]);
+  worker = spawn(runExe, runArgs, { env: workerEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+  worker.stdout.on('data', (d) => { workerLog += d; }); worker.stderr.on('data', (d) => { workerLog += d; });
+  await click(p, 'Hide the code').catch(() => {});
+  const onlineAt = Date.now();
+  let online = false;
+  while (!online && Date.now() - onlineAt < 30000) {
+    online = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkers')).online === 1).catch(() => false);
+    if (!online) await p.waitForTimeout(250);
+  }
+  await click(p, 'Back to Atrium').catch(() => {});
+  await p.locator('#command-open').click({ timeout: 5000 }).catch(() => {});
+  await p.locator('details.add-agent > summary').click({ timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="New agent name"]', 'Relay', { timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="New agent provider"]', 'scripted', { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(400);
+  const runsOn = await p.evaluate(() => [...document.querySelectorAll('[aria-label="New agent runs on"] option')].map((o) => o.textContent));
+  await p.selectOption('[aria-label="New agent runs on"]', 'any', { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(400);
+  await click(p, 'Add agent').catch(() => {});
+  await p.waitForSelector('[aria-label="Open Command Mode for Relay"]', { timeout: 10000 }).catch(() => {});
+  await p.fill('[aria-label="New project name"]', 'Relay yard', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Create project').catch(() => {});
+  await p.waitForTimeout(400);
+  await p.selectOption('[aria-label="Task agent"]', { label: 'Relay · Engineer' }, { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Task title"]', 'Relay log', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Task goal"]', 'Write the colony log from the worker.', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Queue task').catch(() => {});
+  const relayAsked = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 20000 }).then(() => true, () => false);
+  const relayFile = path.join(prof, 'harness', 'workspaces', 'relay-yard', 'colony-log.md');
+  const relayEarly = fs.existsSync(relayFile);
+  await click(p, 'Approve this write').catch(() => {});
+  await p.waitForFunction(() => /Relay log · Relay · done/.test(document.getElementById('panel').innerText), null, { timeout: 20000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Relay Tower/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.relay-jobs li[data-job="done"]', { timeout: 10000 }).catch(() => {});
+  const relay = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId, s = await window.mall.scopedCall(w, 'harnessState');
+    return { card: document.querySelector('.relay-card')?.innerText ?? '', online: document.querySelector('.relay-card')?.dataset.online ?? null,
+      jobs: [...document.querySelectorAll('.relay-jobs li')].map((li) => li.dataset.job + ' ' + li.innerText),
+      label: s.agents.find((a) => a.name === 'Relay')?.providerLabel ?? null,
+      task: s.tasks.find((t) => t.title === 'Relay log')?.status ?? null };
+  });
+  check('The Relay Tower enrolls a real worker process and an agent’s model calls run on it, with the write still approved here',
+    joined.ok && /Enrolled as "accept-worker"/.test(joined.out) && online && relay.online === 'yes' && /accept-worker · online/.test(relay.card) &&
+    JSON.stringify(runsOn) === JSON.stringify(['This computer', 'Any worker (Relay Tower)', 'Worker accept-worker']) && /on any worker/.test(relay.label ?? '') &&
+    relayAsked && !relayEarly && relay.task === 'done' && fs.existsSync(relayFile) &&
+    relay.jobs.length >= 2 && relay.jobs.every((j) => /^done .*the scripted demo · Done on accept-worker/.test(j)),
+    { joined, online, runsOn, relay, relayAsked, relayEarly, worker: workerLog.slice(-600) });
+  await shot(p, 'accept-2f-relay-tower');
+
+  // M11 Comfort and display: choose less motion, low effects, daylight and a bigger size; the page
+  // follows at once and the choices are saved beside the worlds. Escape closes the panel and ? opens it
+  // again at the keyboard list (checked again after the relaunch).
+  await click(p, 'Back to Atrium').catch(() => {});
+  const dprBefore = await p.evaluate(() => window.devicePixelRatio);
+  await click(p, 'Comfort and display').catch(() => {});
+  await p.waitForSelector('.settings', { timeout: 10000 }).catch(() => {});
+  for (const id of ['display-motion-reduce', 'display-effects-low', 'display-lighting-day', 'display-scale-125']) {
+    if (id === 'display-scale-125') await shot(p, 'accept-2g-comfort');
+    await p.check('#' + id, { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(300);
+  }
+  // At 125% the console must still fit inside the window.
+  const comfort = await p.evaluate(() => {
+    const desk = document.getElementById('desk').getBoundingClientRect();
+    return { ...document.documentElement.dataset, dpr: window.devicePixelRatio, deskFits: desk.left >= 0 && desk.right <= innerWidth + 1,
+      motes: getComputedStyle(document.querySelector('[data-scenery="dust-motes"]') ?? document.body).display };
+  });
+  let comfortFile = null;
+  try { comfortFile = JSON.parse(fs.readFileSync(path.join(prof, 'display.json'), 'utf8')); } catch {}
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(400);
+  const closedByEscape = await p.evaluate(() => !document.querySelector('.settings'));
+  await p.keyboard.press('?');
+  await p.waitForSelector('.settings', { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(300);
+  const keysFocus = await p.evaluate(() => document.activeElement?.id ?? null);
+  check('Comfort and display applies motion, effects, light and size at once, saves them, and Escape and ? work',
+    comfort.motion === 'reduce' && comfort.effects === 'low' && comfort.lighting === 'day' && comfort.motes === 'none' && comfort.deskFits &&
+    Math.abs(comfort.dpr / dprBefore - 1.25) < 0.01 && comfortFile?.motion === 'reduce' && comfortFile?.effects === 'low' &&
+    comfortFile?.lighting === 'day' && comfortFile?.scale === 125 && closedByEscape && keysFocus === 'keyboard-help',
+    { comfort, dprBefore, comfortFile, closedByEscape, keysFocus });
+  await click(p, 'Back to Atrium').catch(() => {});
+  const memoriesBefore = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessMemories', {})).total);
   await app.close();
 
   // Full relaunch on the same profile, then reopen the receipt.
   app = await launch();
   p = await app.firstWindow();
   p.on('pageerror', (e) => errors.push(e.message));
-  await p.waitForSelector('#walker', { timeout: 20000 });
+  await p.waitForSelector('#cursor', { timeout: 20000 });
+  const comfortBack = await p.evaluate(() => ({ ...document.documentElement.dataset, dpr: window.devicePixelRatio }));
+  check('Comfort and display choices survive a relaunch', comfortBack.motion === 'reduce' && comfortBack.effects === 'low' &&
+    comfortBack.lighting === 'day' && Math.abs(comfortBack.dpr / dprBefore - 1.25) < 0.01, { comfortBack, dprBefore });
+  await p.evaluate(() => window.mall.call('displaySet', { motion: 'system', effects: 'full', lighting: 'night', scale: 100 }));
+  await p.waitForTimeout(300);
   await click(p, '04 Customer Service'); await p.waitForTimeout(2500);
   await click(p, 'Open latest receipt'); await p.waitForTimeout(800);
   const reopened = await bodyText(p);
   check('Receipt reopens after relaunch', !!receiptId && (reopened.match(/#\d+/) || [])[0] === receiptId && /Export patch/.test(reopened), { receiptId });
   await shot(p, 'accept-3-reopened');
+  const roster = await p.evaluate(() => document.getElementById('crew-roster').innerText);
+  const kept = await p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'buildings', 'after-hours'));
+  check('The Server Room is still standing after the relaunch', kept.length === 1 && kept[0].kind === 'server_room' && kept[0].cx + ':' + kept[0].cy === plot, kept);
+  const crew = await p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState'));
+  const dept = crew.departments.find((d) => d.name === 'Builders');
+  check('The department and its member survive a relaunch', !!dept && crew.agents.find((a) => a.name === 'Rivet')?.departmentId === dept.id,
+    { departments: crew.departments.map((d) => d.name) });
+  const kept6 = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId;
+    return { all: (await window.mall.scopedCall(w, 'harnessMemories', {})).total, hit: (await window.mall.scopedCall(w, 'harnessMemories', { q: 'midnight' })).memories.map((m) => m.title) };
+  });
+  check('Colony memory and its search survive a relaunch', kept6.all === memoriesBefore && kept6.all >= 3 && kept6.hit.join() === 'Quiet hours', { ...kept6, memoriesBefore });
+  const kept7 = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkflows')).map((w) => [w.name, w.lastRun?.status]));
+  check('The workflow and its finished run survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done']]), kept7);
+  const kept9 = await p.evaluate(async () => {
+    const v = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessPlugins');
+    return { on: v.installed.filter((x) => x.enabled).map((x) => x.id).sort(), theme: v.theme?.key ?? null, themed: document.documentElement.classList.contains('plugin-theme') };
+  });
+  check('Installed plugins and the chosen theme survive a relaunch', kept9.on.join() === 'night-shift-pack,text-tally' && kept9.theme === 'night-shift-pack/deep-teal' && kept9.themed, kept9);
+  check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 4 && /Rivet[^\n]*\n[^\n]*2 done/.test(roster), { roster });
+  // The worker kept running while the app was closed; the reopened colony opens its link again and
+  // the worker's backoff brings it back without a new join code.
+  const backAt = Date.now();
+  let rejoined = null;
+  while (Date.now() - backAt < 45000) {
+    rejoined = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkers'))).catch(() => null);
+    if (rejoined?.online === 1) break;
+    await p.waitForTimeout(500);
+  }
+  check('The worker link reopens after a relaunch and the worker reconnects on its own', rejoined?.listening && rejoined.port === relayPort && rejoined.online === 1 &&
+    rejoined.workers.length === 1 && rejoined.workers[0].name === 'accept-worker', { listening: rejoined?.listening, port: rejoined?.port, online: rejoined?.online, waitedMs: Date.now() - backAt });
   await app.close();
+  stopWorker();
 
   check('No renderer errors', errors.length === 0, errors);
   check('Chromium tried no outbound request', egress.length === 0, [...new Set(egress)]);
@@ -386,6 +782,7 @@ let app;
   process.exit(failures.length ? 1 : 0);
 })().catch(async (e) => {
   console.error('FAIL', e);
+  stopWorker();
   // Close the app before removing its folders, or Windows keeps hold of them.
   await Promise.race([Promise.resolve(app?.close()).catch(() => {}), new Promise((done) => setTimeout(done, 10000))]);
   cleanup();

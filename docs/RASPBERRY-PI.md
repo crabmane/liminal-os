@@ -45,6 +45,10 @@ From another Linux machine, pass a downloaded and checksum-verified Electron lin
 - **Local Ollama:** Ollama has a Linux arm64 build (`curl -fsSL https://ollama.com/install.sh | sh`, see [Ollama's Linux docs](https://docs.ollama.com/linux)). The Pi runs models on its CPU, so pick a small model (a few billion parameters or fewer) and expect replies to take a while. The app never installs or pulls models; you choose one you already have.
 - **Claude Code:** the native installer supports Linux ARM64 and needs 4 GB of RAM or more (`curl -fsSL https://claude.ai/install.sh | bash`, see [Claude Code setup](https://code.claude.com/docs/en/setup)). Sign in once in a terminal; the app then finds `claude` on your PATH.
 
+## Use the Pi as a worker for a colony on another computer
+
+The Pi can run model calls for a colony on your PC instead of running the whole app. Open the link and make a join code in that colony's **Relay Tower**, then in the portable folder on the Pi run `./liminal-worker join LW1.…` once and `./liminal-worker run` to start. It needs no open desktop session, so it can run over SSH or as a service (the libraries the app needs must still be installed). The Pi offers whatever it has: Ollama models (above), its own Claude Code, or the scripted demo. How it works and how it is secured: `docs/WORKERS.md` in a source checkout.
+
 ## Troubleshooting
 
 **The window is blank, black or garbled.** Chromium (inside Electron) has had drawing problems on kernels that use 16K memory pages, and the Pi 5's default kernel does. Both launchers print a note when the page size is not 4K. To switch to the 4K kernel, add this line to `/boot/firmware/config.txt` and reboot (see [Raspberry Pi kernel docs](https://www.raspberrypi.com/documentation/computers/linux_kernel.html)):
@@ -60,7 +64,7 @@ LIMINAL_GPU=off ./liminal-os        # portable build
 LIMINAL_GPU=off ./start-liminal.sh  # from source
 ```
 
-The town is drawn with SVG, so it stays usable without the GPU.
+The town is drawn with SVG, so it stays usable without the GPU. Once the window opens, **Comfort and display** (in the station tools) can keep this choice for you ("Draw without the graphics card", used from the next start), and **Effects: Low** stops the light pools, dust and every animation, which saves the Pi's processor. Night light costs least; Dusk and Day brighten the map with a filter.
 
 **"The SUID sandbox helper binary was found, but is not configured correctly."** Give Chromium's sandbox helper its permissions once, inside the app folder (`node_modules/electron/dist` when running from source):
 
@@ -76,3 +80,4 @@ Do not turn the sandbox off with `--no-sandbox`.
 - A first launch on Raspberry Pi OS (Wayland desktop), with and without `kernel=kernel8.img`.
 - Whether the GPU path works or `LIMINAL_GPU=off` is needed.
 - Frame feel while walking, memory use, and an Ollama reply time with a small model.
+- A worker run: `./liminal-worker join` and `run` on the Pi against a colony on another computer (proven only between processes on one Linux x64 machine so far).

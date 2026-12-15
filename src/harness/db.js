@@ -1,0 +1,182 @@
+'use strict';
+// The harness database: one harness.db per world. Forward-only migrations numbered by
+// PRAGMA user_version, each in its own transaction. A file newer than this code is refused
+// and left untouched, so an older app never guesses at a newer schema.
+const { DatabaseSync } = require('node:sqlite');
+
+function tx(db, fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try { const out = fn(); db.exec('COMMIT'); return out; }
+  catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
+}
+
+const MIGRATIONS = Object.freeze([
+  // 1: the record of everything the harness does.
+  (db) => db.exec(`
+    CREATE TABLE events(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, type TEXT NOT NULL,
+      agent_id TEXT, task_id TEXT, data TEXT NOT NULL);
+    CREATE INDEX events_task ON events(task_id, id);
+    CREATE TABLE agents(
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, profession TEXT NOT NULL, provider TEXT NOT NULL,
+      avatar TEXT NOT NULL, state TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE TABLE projects(
+      id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, folder TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL);
+    CREATE TABLE tasks(
+      id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
+      agent_id TEXT NOT NULL REFERENCES agents(id), parent_id TEXT REFERENCES tasks(id),
+      depth INTEGER NOT NULL DEFAULT 0, title TEXT NOT NULL, goal TEXT NOT NULL, status TEXT NOT NULL,
+      budget TEXT NOT NULL, usage TEXT NOT NULL, result TEXT, error TEXT,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, finished_at INTEGER);
+    CREATE INDEX tasks_status ON tasks(status);
+    CREATE TABLE messages(
+      task_id TEXT NOT NULL REFERENCES tasks(id), seq INTEGER NOT NULL, role TEXT NOT NULL, body TEXT NOT NULL,
+      PRIMARY KEY(task_id, seq));
+    CREATE TABLE tool_calls(
+      id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id), seq INTEGER NOT NULL,
+      tool TEXT NOT NULL, args TEXT NOT NULL, digest TEXT NOT NULL, risk TEXT NOT NULL, state TEXT NOT NULL,
+      output TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX tool_calls_task ON tool_calls(task_id, seq);
+    CREATE TABLE approvals(
+      id TEXT PRIMARY KEY, call_id TEXT NOT NULL UNIQUE REFERENCES tool_calls(id), task_id TEXT NOT NULL,
+      digest TEXT NOT NULL, summary TEXT NOT NULL, status TEXT NOT NULL,
+      created_at INTEGER NOT NULL, decided_at INTEGER);
+    CREATE INDEX approvals_status ON approvals(status);
+  `),
+  // 2: a tool call keeps the provider's own call id, and a delegation its sub-task.
+  (db) => db.exec(`
+    ALTER TABLE tool_calls ADD COLUMN ref TEXT;
+    ALTER TABLE tool_calls ADD COLUMN child_id TEXT REFERENCES tasks(id);
+  `),
+  // 3: management. Departments group agents; a queued task's priority orders the queue.
+  (db) => db.exec(`
+    CREATE TABLE departments(
+      id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, created_at INTEGER NOT NULL);
+    ALTER TABLE agents ADD COLUMN department_id TEXT REFERENCES departments(id);
+    ALTER TABLE tasks ADD COLUMN priority INTEGER NOT NULL DEFAULT 1;
+    CREATE INDEX tasks_queue ON tasks(status, priority, created_at);
+  `),
+  // 4: memory. Layered, attributed memories with their earlier versions and an FTS5 index kept
+  // in step by triggers. n is an explicit integer key so VACUUM cannot renumber the index's rows.
+  (db) => db.exec(`
+    CREATE TABLE memories(
+      n INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
+      scope TEXT NOT NULL CHECK(scope IN ('agent','department','project','colony')), owner_id TEXT,
+      title TEXT NOT NULL, body TEXT NOT NULL,
+      source TEXT NOT NULL CHECK(source IN ('user','agent','document','task','import')), source_ref TEXT,
+      agent_id TEXT, task_id TEXT, version INTEGER NOT NULL DEFAULT 1,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX memories_layer ON memories(scope, owner_id, updated_at);
+    CREATE TABLE memory_versions(
+      memory_id TEXT NOT NULL, version INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, changed_at INTEGER NOT NULL,
+      PRIMARY KEY(memory_id, version));
+    CREATE VIRTUAL TABLE memory_fts USING fts5(title, body, content='memories', content_rowid='n', tokenize='porter unicode61');
+    CREATE TRIGGER memories_ai AFTER INSERT ON memories BEGIN
+      INSERT INTO memory_fts(rowid, title, body) VALUES(new.n, new.title, new.body); END;
+    CREATE TRIGGER memories_ad AFTER DELETE ON memories BEGIN
+      INSERT INTO memory_fts(memory_fts, rowid, title, body) VALUES('delete', old.n, old.title, old.body); END;
+    CREATE TRIGGER memories_au AFTER UPDATE OF title, body ON memories BEGIN
+      INSERT INTO memory_fts(memory_fts, rowid, title, body) VALUES('delete', old.n, old.title, old.body);
+      INSERT INTO memory_fts(rowid, title, body) VALUES(new.n, new.title, new.body); END;
+  `),
+  // 5: automation. Workflow definitions, their runs (each keeps the definition it started with),
+  // one row per step of a run, and every task a workflow made (so its tasks never trigger one).
+  (db) => db.exec(`
+    CREATE TABLE workflows(
+      id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, project_id TEXT NOT NULL REFERENCES projects(id),
+      definition TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, schedule TEXT, trigger TEXT,
+      enabled INTEGER NOT NULL DEFAULT 1, next_run_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX workflows_due ON workflows(enabled, next_run_at);
+    CREATE TABLE workflow_runs(
+      id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL REFERENCES workflows(id), version INTEGER NOT NULL, definition TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('running','waiting','done','failed','cancelled')),
+      trigger TEXT NOT NULL CHECK(trigger IN ('manual','schedule','event')), input TEXT NOT NULL DEFAULT '', error TEXT,
+      started_at INTEGER NOT NULL, finished_at INTEGER);
+    CREATE INDEX workflow_runs_by ON workflow_runs(workflow_id, status, started_at);
+    CREATE TABLE workflow_steps(
+      run_id TEXT NOT NULL REFERENCES workflow_runs(id), step_id TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('pending','running','waiting','done','failed','skipped','cancelled')),
+      attempt INTEGER NOT NULL DEFAULT 0, task_id TEXT REFERENCES tasks(id), output TEXT, error TEXT, retry_at INTEGER,
+      started_at INTEGER, finished_at INTEGER, PRIMARY KEY(run_id, step_id));
+    CREATE INDEX workflow_steps_due ON workflow_steps(status, retry_at);
+    CREATE TABLE workflow_tasks(
+      task_id TEXT PRIMARY KEY REFERENCES tasks(id), run_id TEXT NOT NULL, step_id TEXT NOT NULL);
+  `),
+  // 6: development tools. Where a project's repository started (or was imported from), the
+  // checks a person defined for it, and each run of one (kept per check, newest 30).
+  (db) => db.exec(`
+    ALTER TABLE projects ADD COLUMN git_base TEXT;
+    ALTER TABLE projects ADD COLUMN git_source TEXT;
+    CREATE TABLE checks(
+      id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), name TEXT NOT NULL, program TEXT NOT NULL,
+      args TEXT NOT NULL, timeout_sec INTEGER NOT NULL, ask INTEGER NOT NULL DEFAULT 1,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(project_id, name));
+    CREATE TABLE check_runs(
+      id TEXT PRIMARY KEY, check_id TEXT NOT NULL, project_id TEXT NOT NULL REFERENCES projects(id), name TEXT NOT NULL,
+      command TEXT NOT NULL, by TEXT NOT NULL CHECK(by IN ('user','agent','workflow')), task_id TEXT, run_id TEXT, step_id TEXT,
+      status TEXT NOT NULL CHECK(status IN ('running','passed','failed','timeout','cancelled','error','interrupted')),
+      pid INTEGER, exit_code INTEGER, output TEXT, started_at INTEGER NOT NULL, finished_at INTEGER);
+    CREATE INDEX check_runs_by ON check_runs(check_id, started_at);
+    CREATE INDEX check_runs_step ON check_runs(run_id, step_id);
+  `),
+  // 7: plugins (M9). Each kept version's manifest and file hashes; the files live under plugins/.
+  (db) => db.exec(`
+    CREATE TABLE plugins(
+      id TEXT PRIMARY KEY, version TEXT NOT NULL, digest TEXT NOT NULL, enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
+      source TEXT NOT NULL CHECK(source IN ('catalog','folder')), note TEXT, installed_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE TABLE plugin_versions(
+      plugin TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, manifest TEXT NOT NULL, files TEXT NOT NULL,
+      source TEXT NOT NULL, added_at INTEGER NOT NULL, PRIMARY KEY(plugin, version));
+    CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  `),
+  // 8: distributed workers (M10). Link keys are never stored: each is derived from worker-secret.
+  // A job row records who ran what and how it ended; its prompt and reply are not kept here.
+  (db) => db.exec(`
+    CREATE TABLE workers(
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, key_gen INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL CHECK(status IN ('active','revoked')), platform TEXT NOT NULL, capabilities TEXT NOT NULL,
+      concurrency INTEGER NOT NULL DEFAULT 1, enrolled_at INTEGER NOT NULL, last_seen_at INTEGER, last_address TEXT, revoked_at INTEGER);
+    CREATE TABLE worker_jobs(
+      id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('model')), need TEXT NOT NULL, target TEXT,
+      task_id TEXT, agent_id TEXT, worker_id TEXT, attempts INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL CHECK(status IN ('queued','leased','done','failed','cancelled','abandoned')),
+      error TEXT, created_at INTEGER NOT NULL, leased_at INTEGER, finished_at INTEGER, ms INTEGER);
+    CREATE INDEX worker_jobs_recent ON worker_jobs(created_at);
+  `),
+]);
+
+function refuseNewer(db, known) {
+  const have = db.prepare('PRAGMA user_version').get().user_version;
+  if (have > known) throw Error(`This harness.db uses schema ${have}, newer than this app understands (${known}). Update LIMINAL OS; the file was left unchanged.`);
+  return have;
+}
+
+function migrate(db, migrations = MIGRATIONS) {
+  const have = refuseNewer(db, migrations.length);
+  for (let v = have; v < migrations.length; v++) {
+    tx(db, () => { migrations[v](db); db.exec(`PRAGMA user_version=${v + 1}`); });
+  }
+  return migrations.length;
+}
+
+// A damaged file is refused when the world opens, not halfway through a task, and left as it is.
+function damaged(e) {
+  const why = String(e.message || e);
+  if (!/not a database|malformed|corrupt|damaged/i.test(why)) return e;
+  return Object.assign(Error(`This world's harness.db is damaged (${why.slice(0, 120)}). It was left unchanged. Restore a world backup, or move harness.db aside to start the harness empty.`), { code: 'HARNESS_DB_DAMAGED' });
+}
+
+function openHarnessDb(file, { migrations = MIGRATIONS } = {}) {
+  let db;
+  try {
+    db = new DatabaseSync(file);
+    refuseNewer(db, migrations.length); // before any pragma that would rewrite the file header
+    const check = db.prepare('PRAGMA quick_check(1)').get()?.quick_check;
+    if (check !== 'ok') throw Error(`damaged: ${check}`);
+    db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;');
+    migrate(db, migrations);
+    return db;
+  } catch (e) { try { db?.close(); } catch {} throw damaged(e); }
+}
+
+module.exports = { openHarnessDb, migrate, tx, MIGRATIONS, SCHEMA: MIGRATIONS.length };

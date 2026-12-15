@@ -10,31 +10,39 @@
 </head>
 <body>
 <header class="mast">
-  <div class="brand"><span class="mark" aria-hidden="true">◈</span><span>LIMINAL OS<small>STATION TOWN · LOCAL CREW HARNESS</small></span></div>
-  <div class="stamp"><span></span> WORLD / <strong id="world-context">Closing Shift</strong></div>
+  <div class="brand"><span class="mark" aria-hidden="true">◈</span><span>LIMINAL OS<small>THE DREAM COLONY · LOCAL CREW HARNESS</small></span></div>
+  <div class="stamp"><span></span> WORLD / <strong id="world-context">Closing Shift</strong> <span id="floor-context" class="floor-context">PIXEL EDITION / ATRIUM</span></div>
+  <p id="colony-stats" class="colony-stats" title="Colony stores (simulation)">No colony yet.</p>
+  <div class="hour" id="station-clock">--:--<small>LOCAL TIME</small></div>
   <div id="run-state" class="run-state" role="status" aria-live="polite" data-state="idle"><span class="lamp" aria-hidden="true"></span><span id="run-label">IDLE</span></div>
   <button id="stop" class="stop">Stop new jobs</button>
 </header>
 <main class="station">
-  <aside class="crew-dock" aria-labelledby="crew-title">
-    <div class="dock-head"><span class="eyebrow">ROSTER</span><h2 id="crew-title">Crew</h2></div>
-    <ul id="crew-roster" class="roster"></ul>
-    <h3>Colony · simulation</h3>
-    <p id="colony-stats" class="colony-stats muted">No colony yet.</p>
-    <button id="colony-open" type="button" class="dock-button">Open Colony</button>
+  <section class="world" aria-labelledby="world-title">
+    <h1 id="world-title" class="sr-only">Liminal Station</h1>
+    <div class="canvas"><svg id="mall-map" viewBox="0 0 720 460" tabindex="0" role="img" aria-label="Isometric colony map seen from above: the atrium, the Crew Neighborhood south of it where idle crew live, and the generated wings around them. Drag or use WASD to pan, the wheel or plus and minus to zoom, and click a tile or colonist to inspect it. The directory below visits every building."></svg></div>
+    <ul id="crew-roster" class="roster colonist-bar" aria-label="Colonists"></ul>
+    <aside id="inspect" class="inspect" aria-label="Inspect" aria-live="polite"></aside>
+    <div class="instructions" id="map-instructions">Drag or WASD to pan · wheel to zoom · click to inspect</div>
+    <div class="tabbar">
+      <nav id="directory" aria-label="Station directory"></nav>
+      <div class="tabs">
+        <button id="command-open" type="button" class="dock-button">Command Mode</button>
+        <button id="colony-open" type="button" class="dock-button">Colony</button>
+        <button id="overview-toggle" type="button" class="dock-button" aria-controls="overview" aria-expanded="false">Overview</button>
+        <button id="desk-toggle" type="button" class="dock-button" aria-controls="desk" aria-expanded="true">Console</button>
+      </div>
+    </div>
+  </section>
+  <aside class="crew-dock collapsed" id="overview" aria-labelledby="crew-title">
+    <div class="dock-head"><span class="eyebrow">OVERVIEW</span><h2 id="crew-title">Colony</h2></div>
     <h3>Standings</h3>
     <ol id="leaderboard" class="standings"></ol>
     <h3>Building gear</h3>
     <ul id="gear-legend" class="gear"></ul>
-    <p class="dock-note">A lit lamp means a real run or session is in progress. Mood, energy, jobs, factions and colony stock are a simulation layered on your crew; they never start or change real work. Crew with no open session walk home to the Crew Neighborhood south of the atrium.</p>
+    <p class="dock-note">A lit lamp means a real run or session is in progress. Mood, energy, jobs, factions, zones and colony stock are a simulation layered on your crew; they never start or change real work. Crew with no open session walk home to the Crew Neighborhood south of the atrium. AI agents from Command Mode show their recorded harness state; they work only through the model you set and every file write waits for you.</p>
   </aside>
-  <section class="world" aria-labelledby="world-title">
-    <div class="world-head"><div><div class="eyebrow">SECTOR 01 / NIGHT CYCLE</div><h1 id="world-title">Liminal Station</h1><div class="floorstrap"><span>CLOSING SHIFT</span> <span id="floor-context">PIXEL EDITION / ATRIUM</span></div></div><div class="hour" id="station-clock">--:--<small>LOCAL TIME</small></div></div>
-    <div class="canvas"><svg id="mall-map" viewBox="0 0 720 460" role="img" aria-label="Isometric station map: the atrium, the Crew Neighborhood south of it where idle crew live, and the generated wings around them. Use the directory below to visit its buildings."></svg></div>
-    <nav id="directory" aria-label="Station directory"></nav>
-    <div class="instructions" id="map-instructions">WASD / arrow keys to walk · E to enter · use the directory to travel directly</div>
-  </section>
-  <aside class="desk" aria-label="Comms">
+  <aside class="desk" id="desk" aria-label="Comms">
     <div class="paper-head"><span class="eyebrow">COMMS / OPERATOR CONSOLE</span><span class="status-dot"></span></div>
     <p id="notice" role="status" aria-live="polite"></p>
     <div id="panel"></div>

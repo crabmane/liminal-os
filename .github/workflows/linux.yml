@@ -16,7 +16,9 @@ concurrency:
 jobs:
   # x64 on the usual runner, arm64 on GitHub's Linux arm64 runner: the arm64 run stands in for a
   # Raspberry Pi 5 (docs/RASPBERRY-PI.md) until one is tried. Each run also makes the portable
-  # folder, checks it, drives its window, and keeps it as a .tar.gz (tar keeps the run permissions).
+  # folder, checks it, drives its window, and keeps it as a .tar.gz made the same way every time
+  # (scripts/release-check.js archive: sorted names, the commit's time, no owners; tar keeps the run
+  # permissions).
   linux:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     name: linux-${{ matrix.arch }}
@@ -59,7 +61,9 @@ jobs:
           package=$(find release -mindepth 1 -maxdepth 1 -type d -name '*-linux-${{ matrix.arch }}')
           node scripts/package-linux.js --verify "$package"
           xvfb-run -a npm run accept:ui -- --package "$package"
-          tar -czf "$package.tar.gz" -C release "$(basename "$package")"
+          node scripts/release-check.js archive "$package"
+      - name: Release checks (versions, licences, the package made twice gives the same bytes)
+        run: npm run release:check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-${{ matrix.arch }}

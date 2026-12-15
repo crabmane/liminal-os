@@ -1,0 +1,117 @@
+'use strict';
+// Typed harness events. Every state change the harness makes is one of these, validated,
+// appended to the events table and then pushed to subscribers (the window, the headless
+// event stream). Avatars and the Observatory draw only from these.
+
+// Real execution states from the spec (section 7). Nothing else may be shown as an agent's state.
+const AGENT_STATES = Object.freeze(['idle', 'planning', 'working', 'tool', 'collaborating', 'approval',
+  'dependencies', 'testing', 'blocked', 'failed', 'completed', 'offline']);
+const TASK_STATES = Object.freeze(['queued', 'running', 'approval', 'waiting', 'done', 'failed', 'cancelled']);
+const TERMINAL = Object.freeze(['done', 'failed', 'cancelled']);
+
+// Field kinds: s string, s? optional string, i integer >= 0, i? optional, n? optional integer (any sign), b boolean, o plain object.
+const TYPES = Object.freeze({
+  'agent.created': { name: 's', profession: 's', provider: 's' },
+  'agent.updated': { fields: 'o' },
+  'agent.state': { state: AGENT_STATES, reason: 's?' },
+  'project.created': { name: 's' },
+  'task.created': { title: 's', parentId: 's?', scripted: 'b', priority: ['low', 'normal', 'high', undefined] },
+  'task.priority': { priority: ['low', 'normal', 'high'] },
+  'department.created': { name: 's' },
+  'department.removed': { name: 's' },
+  'agent.department': { department: 's?' },
+  'memory.created': { scope: ['agent', 'department', 'project', 'colony'], title: 's', source: ['user', 'agent', 'document', 'task', 'import'], redacted: 'b' },
+  'memory.updated': { scope: ['agent', 'department', 'project', 'colony'], title: 's', version: 'i' },
+  'memory.deleted': { scope: ['agent', 'department', 'project', 'colony'], count: 'i' },
+  'memory.ingested': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i', redacted: 'b' },
+  'memory.consolidated': { removed: 'i' },
+  'memory.imported': { added: 'i', skipped: 'i' },
+  'workflow.saved': { workflow: 's', version: 'i', created: 'b' },
+  'workflow.deleted': { workflow: 's' },
+  'workflow.run': { runId: 's', workflow: 's', status: ['running', 'waiting', 'done', 'failed', 'cancelled'], trigger: ['manual', 'schedule', 'event'], reason: 's?' },
+  'workflow.step': { runId: 's', step: 's', kind: ['agent', 'approval', 'condition', 'archive', 'check', 'commit'],
+    status: ['running', 'waiting', 'done', 'failed', 'skipped', 'cancelled', 'retrying'], attempt: 'i', reason: 's?' },
+  'workflow.skipped': { workflow: 's', trigger: ['schedule', 'event'], reason: 's' },
+  'git.repo': { project: 's', action: ['init', 'import'] },
+  'git.commit': { project: 's', sha: 's', files: 'i', by: ['user', 'agent', 'workflow'] },
+  'check.saved': { check: 's', project: 's', created: 'b' },
+  'check.deleted': { check: 's', project: 's' },
+  'check.run': { runId: 's', check: 's', project: 's', status: ['running', 'passed', 'failed', 'timeout', 'cancelled', 'error', 'interrupted'],
+    by: ['user', 'agent', 'workflow'], exitCode: 'n?', ms: 'i?' },
+  'plugin.changed': { plugin: 's', version: 's?', action: ['installed', 'updated', 'enabled', 'disabled', 'rolled-back', 'removed', 'theme'], theme: 's?' },
+  'plugin.run': { plugin: 's', tool: 's', by: ['agent', 'user'], outcome: ['ok', 'error', 'timeout', 'refused', 'stopped'], ms: 'i' },
+  'worker.enrolled': { worker: 's', name: 's' },
+  'worker.link': { worker: 's', name: 's', state: ['online', 'offline'], reason: 's?' },
+  'worker.revoked': { worker: 's', name: 's' },
+  'worker.job': { jobId: 's', need: 's', worker: 's?', outcome: ['done', 'failed', 'requeued', 'cancelled', 'timeout'], attempt: 'i', ms: 'i?', reason: 's?' },
+  'task.state': { status: TASK_STATES, reason: 's?' },
+  'task.budget': { limit: 's', used: 'i', max: 'i' },
+  'step.model': { seq: 'i', provider: 's', model: 's', tokensIn: 'i', tokensOut: 'i', estimated: 'b', ms: 'i', toolCalls: 'i', worker: 's?' },
+  'step.tool': { seq: 'i', callId: 's', tool: 's', risk: 's', outcome: ['ok', 'error', 'denied', 'refused'], summary: 's?' },
+  'approval.requested': { approvalId: 's', callId: 's', tool: 's', summary: 's' },
+  'approval.decided': { approvalId: 's', decision: ['approved', 'denied', 'void'] },
+  'provider.error': { provider: 's', message: 's' },
+  'harness.recovered': { tasks: 'i' },
+  'harness.restored': { tasks: 'i', approvals: 'i', checks: 'i', workflows: 'i', plugins: 'i', workers: 'i', agents: 'i' },
+  'harness.stop': { stopped: 'b' },
+});
+const MAX_DATA = 8192;
+const { tx } = require('./db');
+
+function check(type, data) {
+  const shape = TYPES[type];
+  if (!shape) throw Error('Unknown harness event type: ' + type);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error(`Event ${type} needs an object.`);
+  for (const key of Object.keys(data)) if (!Object.hasOwn(shape, key)) throw Error(`Event ${type} has an unknown field: ${key}`);
+  for (const [key, kind] of Object.entries(shape)) {
+    const v = data[key];
+    const bad = Array.isArray(kind) ? !kind.includes(v)
+      : kind === 's' ? typeof v !== 'string' || !v
+      : kind === 's?' ? v !== undefined && v !== null && typeof v !== 'string'
+      : kind === 'i' ? !Number.isSafeInteger(v) || v < 0
+      : kind === 'i?' ? v !== undefined && (!Number.isSafeInteger(v) || v < 0)
+      : kind === 'n?' ? v !== undefined && !Number.isSafeInteger(v)
+      : kind === 'b' ? typeof v !== 'boolean'
+      : kind === 'o' ? !v || typeof v !== 'object' || Array.isArray(v) : true;
+    if (bad) throw Error(`Event ${type} field ${key} is invalid.`);
+  }
+  const json = JSON.stringify(data);
+  if (json.length > MAX_DATA) throw Error(`Event ${type} is too large.`);
+  return json;
+}
+
+class EventLog {
+  constructor(db, { now = Date.now } = {}) {
+    this.db = db; this.now = now; this.subs = new Set(); this.pending = null;
+    this.insert = db.prepare('INSERT INTO events(at,type,agent_id,task_id,data) VALUES(?,?,?,?,?)');
+  }
+  // Persists first, then notifies. A subscriber that throws never loses the event or stops others.
+  append(type, data, { agentId = null, taskId = null } = {}) {
+    const json = check(type, data);
+    const at = this.now();
+    const id = Number(this.insert.run(at, type, agentId, taskId, json).lastInsertRowid);
+    const event = { id, at, type, agentId, taskId, data: JSON.parse(json) };
+    if (this.pending) this.pending.push(event); else this.notify(event);
+    return event;
+  }
+  notify(event) { for (const fn of this.subs) { try { fn(event); } catch {} } }
+  // Runs fn in one transaction; its events reach subscribers only after the commit.
+  transaction(fn) {
+    if (this.pending) return fn();
+    this.pending = [];
+    let done;
+    try { const out = tx(this.db, fn); done = this.pending; return out; }
+    finally { this.pending = null; if (done) done.forEach(e => this.notify(e)); }
+  }
+  on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
+  list({ after = 0, limit = 200, taskId = null } = {}) {
+    if (!Number.isSafeInteger(after) || after < 0) throw Error('Invalid event cursor.');
+    const n = Math.min(Math.max(1, limit | 0), 1000);
+    const rows = taskId
+      ? this.db.prepare('SELECT * FROM events WHERE id>? AND task_id=? ORDER BY id LIMIT ?').all(after, taskId, n)
+      : this.db.prepare('SELECT * FROM events WHERE id>? ORDER BY id LIMIT ?').all(after, n);
+    return rows.map(r => ({ id: r.id, at: r.at, type: r.type, agentId: r.agent_id, taskId: r.task_id, data: JSON.parse(r.data) }));
+  }
+}
+
+module.exports = { EventLog, check, TYPES, AGENT_STATES, TASK_STATES, TERMINAL };

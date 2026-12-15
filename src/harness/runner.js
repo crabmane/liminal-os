@@ -1,0 +1,307 @@
+'use strict';
+// Drives queued tasks through the harness: one task per agent at a time, a few at once,
+// every step stored before it is acted on. Cancel aborts the provider call in flight; Stop All
+// aborts everything and keeps the tasks queued until Resume. Only one runner per harness.db
+// executes (it holds an OS file lock; a small file names its pid); any other opens it for watching.
+const fs = require('node:fs');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+const providers = require('./providers');
+const tools = require('./tools');
+const { TERMINAL } = require('./events');
+
+const MEMORY_TOOLS = ['recall', 'remember'];
+const GIT_TOOLS = ['git_status', 'git_diff', 'git_log', 'git_commit'];
+
+const LOCK = 'harness.lock'; // the owner's pid, for messages only
+const MUTEX = 'harness.mutex'; // the lock itself
+const LOCK_WAIT_MS = 2000; // the OS may take a moment to drop a dead owner's lock
+
+class Runner {
+  constructor(harness, { concurrency = 2, chat = providers.chat, claudeExecutable, launch, env = process.env } = {}) {
+    this.h = harness;
+    this.concurrency = Math.max(1, Math.min(8, concurrency | 0));
+    this.chat = chat;
+    this.callOptions = { claudeExecutable, launch, env };
+    this.running = new Map();
+    this.paused = false;
+    this.active = false;
+    this.waiters = [];
+    harness.onChange = () => this.schedule();
+  }
+
+  // Takes the execution lock. Returns false when another live process already runs this world.
+  // The lock is a write lock SQLite takes on a file of its own, so the operating system drops it
+  // when the owner ends, however it ends. A pid alone was not enough: Windows soon gives a dead
+  // runner's pid to another process, and the world then stayed read-only for as long as that ran.
+  start() {
+    const file = path.join(this.h.folder, LOCK);
+    const mutex = path.join(this.h.folder, MUTEX);
+    // Create it only when missing: on POSIX, closing any handle to the file drops this process's lock.
+    try { fs.closeSync(fs.openSync(mutex, 'wx', 0o600)); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    const db = new DatabaseSync(mutex);
+    try { db.exec(`PRAGMA busy_timeout=${LOCK_WAIT_MS}`); db.exec('BEGIN IMMEDIATE'); }
+    catch (e) {
+      db.close();
+      if (e.errcode !== 5) throw e; // SQLITE_BUSY: another runner holds it
+      let other = null;
+      try { other = JSON.parse(fs.readFileSync(file, 'utf8')).pid; } catch {}
+      this.active = false; this.owner = Number.isSafeInteger(other) ? other : null;
+      return false;
+    }
+    this.mutex = db;
+    fs.writeFileSync(file, JSON.stringify({ pid: process.pid }), { mode: 0o600 });
+    this.lockFile = file; this.active = true;
+    // Other processes (the CLI, the API) may queue, decide or cancel work in the same harness.db.
+    this.timer = setInterval(() => this.schedule(), 1500);
+    this.timer.unref();
+    this.schedule();
+    return true;
+  }
+  close() {
+    clearInterval(this.timer);
+    this.stopAll({ quiet: true });
+    if (this.lockFile) { try { if (JSON.parse(fs.readFileSync(this.lockFile, 'utf8')).pid === process.pid) fs.rmSync(this.lockFile); } catch {} }
+    // The mutex file stays: deleting it could let two processes lock two different files.
+    if (this.mutex) { try { this.mutex.close(); } catch {} this.mutex = null; }
+    this.lockFile = null; this.active = false;
+  }
+
+  status() { return { active: this.active, paused: this.paused, running: [...this.running.keys()], owner: this.owner || null }; }
+
+  stopAll({ quiet = false } = {}) {
+    this.paused = true;
+    for (const r of this.running.values()) r.ctl.abort('stop');
+    this.h.dev.stopChecks(); // workflow checks too; an agent's check also stops with its task
+    this.h.plugins.stop(); // plugin tools someone is trying in the Plugin Store
+    if (!quiet) this.h.events.append('harness.stop', { stopped: true });
+  }
+  resume() {
+    this.paused = false;
+    this.h.events.append('harness.stop', { stopped: false });
+    this.schedule();
+  }
+  cancel(taskId) {
+    const ids = this.h.cancelTask(taskId);
+    for (const id of ids) this.running.get(id)?.ctl.abort('cancel');
+    return ids;
+  }
+
+  schedule() {
+    for (const [id, r] of this.running) { // cancelled elsewhere: stop its call in flight
+      if (TERMINAL.includes(this.h.get('SELECT status FROM tasks WHERE id=?', id)?.status)) r.ctl.abort('cancel');
+    }
+    if (this.active && !this.paused) {
+      this.h.automation.tick(); // due schedules and retries; nothing automatic fires while stopped
+      this.h.automation.startChecks(); // workflow check steps run only in the process that executes
+      const busy = new Set([...this.running.values()].map(r => r.agentId));
+      for (const t of this.h.all("SELECT id, agent_id FROM tasks WHERE status='queued' ORDER BY priority DESC, created_at, rowid")) {
+        if (this.running.size >= this.concurrency) break;
+        if (busy.has(t.agent_id) || this.running.has(t.id)) continue;
+        busy.add(t.agent_id);
+        const ctl = new AbortController();
+        this.running.set(t.id, { agentId: t.agent_id, ctl });
+        this.loop(t.id, ctl.signal).catch(() => {}).finally(() => { this.running.delete(t.id); this.schedule(); });
+      }
+    }
+    if (!this.running.size && !this.h.dev.live.size) for (const w of this.waiters.splice(0)) w();
+  }
+  // Resolves once nothing is running (everything left is done, waiting on a person, or stopped).
+  idle() { return new Promise(r => setImmediate(() => (this.running.size || this.h.dev.live.size ? this.waiters.push(r) : r()))); }
+
+  async loop(id, signal) {
+    const h = this.h;
+    let t = h.task(id);
+    if (t.status !== 'queued') return;
+    h.events.transaction(() => { h.setStatus(id, 'running'); h.agentState(t.agentId, 'planning', id); });
+    try {
+      let last = null;
+      for (;;) {
+        if (signal.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
+        t = h.task(id);
+        if (TERMINAL.includes(t.status)) return;
+        const call = h.nextCall(id);
+        if (call) {
+          // Every handled call must leave its state; if one does not, fail the task instead of spinning.
+          if (last === call.id + call.state) throw Error(`Tool call ${call.seq} did not advance from "${call.state}".`);
+          last = call.id + call.state;
+          if (await this.handle(t, call, signal)) return;
+          continue;
+        }
+        last = null;
+        const over = this.overBudget(t);
+        if (over) {
+          h.events.append('task.budget', over.event, { agentId: t.agentId, taskId: id });
+          h.finish(id, 'failed', { error: over.message });
+          return;
+        }
+        const agent = h.agent(t.agentId);
+        h.agentState(agent.id, 'working', id);
+        const started = Date.now();
+        let reply;
+        try {
+          const request = { messages: h.messages(id), tools: [...tools.definitions(), ...h.plugins.definitions()], signal, timeoutMs: t.budget.callTimeoutMs };
+          // A worker provider is answered by another machine through the Relay Tower.
+          // Checked again on every turn, not only when the agent was saved: a stored setting
+          // (say, from a restored backup) never reaches a model this app would refuse to set up.
+          const provider = providers.validate(agent.provider);
+          reply = provider.kind === 'worker' ? await h.workers.chat(provider, { ...request, taskId: id, agentId: agent.id })
+            : await this.chat(provider, { ...request, ...this.callOptions });
+        } catch (e) {
+          if (signal.aborted || e.aborted) throw e;
+          h.events.append('provider.error', { provider: agent.providerLabel, message: String(e.message || e).slice(0, 500) }, { agentId: agent.id, taskId: id });
+          throw e;
+        }
+        if (signal.aborted) throw Object.assign(Error('Stopped.'), { aborted: true }); // a late reply is not kept
+        if (TERMINAL.includes(h.task(id).status)) return; // cancelled by another process meanwhile
+        h.recordStep(id, agent, reply, Date.now() - started);
+        if (!reply.toolCalls.length && !reply.protocolError) { h.finish(id, 'done', { result: String(reply.text || '').slice(0, 20000) }); return; }
+      }
+    } catch (e) {
+      if (signal.reason === 'cancel') return;
+      if (signal.reason === 'stop') {
+        if (h.task(id).status === 'running') h.events.transaction(() => { h.setStatus(id, 'queued', 'Stopped with Stop All.'); h.agentState(t.agentId, 'idle', id); });
+        return;
+      }
+      h.finish(id, 'failed', { error: String(e.message || e).slice(0, 1000) });
+    }
+  }
+
+  overBudget(t) {
+    const { budget: b, usage: u } = t;
+    const tokens = u.tokensIn + u.tokensOut;
+    if (u.steps >= b.maxSteps) return { message: `Stopped at the step limit (${b.maxSteps} model steps).`, event: { limit: 'steps', used: u.steps, max: b.maxSteps } };
+    if (tokens >= b.maxTokens) return { message: `Stopped at the token budget (${tokens} of ${b.maxTokens}${u.estimated ? ', partly estimated' : ''}).`, event: { limit: 'tokens', used: tokens, max: b.maxTokens } };
+    if (u.ms >= b.maxMs) return { message: `Stopped at the time limit (${Math.round(b.maxMs / 1000)} s of work).`, event: { limit: 'time', used: u.ms, max: b.maxMs } };
+    return null;
+  }
+
+  // Handles the next open tool call. Resolves true when the task must wait (approval, sub-task).
+  async handle(t, call, signal) {
+    const h = this.h;
+    if (call.state === 'invalid') { h.completeCall(call, 'error', call.output || 'Invalid tool call.', 'refused'); return false; }
+    if (call.state === 'denied') { h.completeCall(call, 'rejected', 'The user did not approve this action. Do not try it again unless the user asks.', 'denied'); return false; }
+    if (call.state === 'pending') { h.requestApproval(call); return true; }
+    if (call.state === 'waiting') return this.collect(t, call);
+    if ((call.risk === 'write' || call.risk === 'plugin') && call.state === 'planned') { h.requestApproval(call); return true; }
+    if (call.risk === 'delegate' && call.state === 'planned') return this.delegate(t, call);
+    // A check waits for the user unless the user turned asking off for that check.
+    if (call.risk === 'command' && call.state === 'planned') {
+      if (h.dev.asks(t.projectId, call.args)) { h.requestApproval(call); return true; }
+      return this.command(t, call, signal);
+    }
+    if (call.risk === 'write' || call.risk === 'plugin' || (call.risk === 'command' && call.state === 'approved')) {
+      // Approved: the approval must be bound to exactly this call's tool and arguments (and, for a
+      // plugin tool, to the plugin version that was on when the approval was asked).
+      const a = h.get("SELECT digest, status FROM approvals WHERE call_id=?", call.id);
+      const now = call.risk === 'plugin' ? h.plugins.digestFor(call.tool, call.args) : tools.digest(call.tool, call.args);
+      if (!a || a.status !== 'approved' || a.digest !== call.digest || now !== call.digest) {
+        const what = { write: 'write', command: 'check', plugin: 'plugin call' }[call.risk];
+        h.completeCall(call, 'error', `This ${what} did not match its approval${call.risk === 'plugin' ? ' (the plugin changed or was turned off since)' : ''}, so it was not run.`, 'refused');
+        return false;
+      }
+    }
+    if (call.risk === 'plugin') return this.plugin(t, call, signal);
+    return call.risk === 'command' ? this.command(t, call, signal) : this.execute(t, call);
+  }
+
+  // Runs a check the user defined. The task holds its slot while the check runs; cancelling the
+  // task or Stop All stops the check's whole process tree.
+  async command(t, call, signal) {
+    const h = this.h;
+    h.events.transaction(() => {
+      if (call.state === 'approved') h.run("UPDATE approvals SET status='used', decided_at=COALESCE(decided_at,?) WHERE call_id=?", Date.now(), call.id); // single use
+      h.callState(call.id, 'running');
+      h.agentState(t.agentId, 'testing', t.id);
+    });
+    const started = Date.now();
+    let out, ran = false;
+    try { const r = await h.dev.runForAgent(t, call, signal); out = r.text; ran = r.ran; }
+    catch (e) { out = 'Error: ' + (e.message || e); }
+    if (!h.db.isOpen) return true;
+    h.events.transaction(() => {
+      h.addUsage(t.id, { ms: Date.now() - started });
+      h.completeCall(call, ran ? 'done' : 'error', out, ran ? 'ok' : 'error');
+    });
+    return false;
+  }
+
+  // Runs an approved plugin tool in its isolated host process; cancel and Stop All kill it.
+  async plugin(t, call, signal) {
+    const h = this.h;
+    h.events.transaction(() => {
+      h.run("UPDATE approvals SET status='used', decided_at=COALESCE(decided_at,?) WHERE call_id=?", Date.now(), call.id); // single use
+      h.callState(call.id, 'running');
+      h.agentState(t.agentId, 'tool', t.id);
+    });
+    const started = Date.now();
+    let out, ran = false;
+    try { const r = await h.plugins.runForAgent(t, call, signal); out = r.text; ran = r.ran; }
+    catch (e) { out = 'Error: ' + (e.message || e); } // stopped too: the call gets its result, the loop then sees the abort
+    if (!h.db.isOpen) return true;
+    h.events.transaction(() => {
+      h.addUsage(t.id, { ms: Date.now() - started });
+      h.completeCall(call, ran ? 'done' : 'error', out, ran ? 'ok' : 'error');
+    });
+    return false;
+  }
+
+  execute(t, call) {
+    const h = this.h;
+    h.events.transaction(() => {
+      if (call.risk === 'write') h.run("UPDATE approvals SET status='used', decided_at=COALESCE(decided_at,?) WHERE call_id=?", Date.now(), call.id); // single use
+      h.callState(call.id, 'running');
+      h.agentState(t.agentId, 'tool', t.id);
+    });
+    const started = Date.now();
+    let out, ok = true;
+    try {
+      out = MEMORY_TOOLS.includes(call.tool) ? h.memory.tool(call.tool, call.args, t)
+        : GIT_TOOLS.includes(call.tool) ? h.dev.tool(call.tool, call.args, t)
+        : tools.run(call.tool, call.args, h.project(t.projectId).workspace);
+    }
+    catch (e) { ok = false; out = 'Error: ' + (e.message || e); }
+    h.events.transaction(() => {
+      h.addUsage(t.id, { ms: Date.now() - started });
+      h.completeCall(call, ok ? 'done' : 'error', out, ok ? 'ok' : 'error');
+    });
+    return false;
+  }
+
+  delegate(t, call) {
+    const h = this.h;
+    const target = h.get('SELECT id FROM agents WHERE lower(name)=lower(?)', call.args.agent.trim());
+    let child;
+    try {
+      if (!target) throw Error(`There is no agent named "${call.args.agent.slice(0, 40)}".`);
+      if (target.id === t.agentId) throw Error('Do this part yourself instead of delegating it to yourself.');
+      h.events.transaction(() => {
+        h.agentState(t.agentId, 'collaborating', t.id);
+        child = h.createTask({ projectId: t.projectId, agentId: target.id, parentId: t.id, title: call.args.title, goal: call.args.goal, budget: t.budget });
+        h.callState(call.id, 'waiting', { childId: child.id });
+        h.setStatus(t.id, 'waiting', 'Waiting for a sub-task.');
+        h.agentState(t.agentId, 'dependencies', t.id);
+      });
+    } catch (e) {
+      h.completeCall(call, 'error', 'Could not delegate: ' + e.message, 'error');
+      return false;
+    }
+    return true;
+  }
+
+  // A delegated sub-task's result becomes the delegate call's output once the sub-task ends.
+  collect(t, call) {
+    const h = this.h;
+    const child = h.task(call.childId);
+    if (!TERMINAL.includes(child.status)) {
+      if (t.status !== 'waiting') h.events.transaction(() => { h.setStatus(t.id, 'waiting', 'Waiting for a sub-task.'); h.agentState(t.agentId, 'dependencies', t.id); });
+      return true;
+    }
+    const who = h.agent(child.agentId).name;
+    const out = child.status === 'done' ? `${who} finished "${child.title}":\n${child.result || ''}` : `${who}'s sub-task "${child.title}" ${child.status}: ${child.error || ''}`;
+    h.completeCall(call, child.status === 'done' ? 'done' : 'error', out, child.status === 'done' ? 'ok' : 'error');
+    return false;
+  }
+}
+
+module.exports = { Runner, LOCK, MUTEX };

@@ -50,8 +50,11 @@ test('crew chat opens from the roster or an avatar and sends one approved messag
   assert.deepEqual(calls.find((c)=>c[0]==='crewChat').slice(1),['p1','b',{text:'How was the shift?',route:'ollama',model:'llama3.2:3b',approved:true}]);
   assert.match(panel.textContent,/Bo \(llama3\.2:3b · Local Ollama\)/);
   assert.equal(panel.querySelector('[aria-label="Message to Bo"]').value,'','the draft clears after a reply');
-  // An avatar on the floor opens the same chat for its crew member.
+  // An avatar on the floor opens its inspect card, and the card's Talk opens the same chat.
   document.querySelector('[data-crew="a"]').dispatchEvent(new window.Event('click'));
+  await until(()=>document.querySelector('#inspect[data-kind="crew"]')?.textContent.includes('Ada'),'inspect card for Ada');
+  assert.equal(document.querySelector('[data-crew="a"]').getAttribute('class'),'prop crew picked','the picked colonist is marked on the map');
+  document.querySelector('[aria-label="Talk to Ada (inspect card)"]').click();
   await until(()=>panel.querySelector('[aria-label="Message to Ada"]'),'chat panel for Ada');
   const route=panel.querySelector('[aria-label="Model route"]');
   route.querySelector('option[selected]').removeAttribute('selected');route.querySelector('option[value="claude-code"]').selected=true;route.dispatchEvent(new window.Event('change'));

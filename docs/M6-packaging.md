@@ -8,6 +8,8 @@ This build is an **unsigned, portable Windows folder**. Keep all files together;
 2. In PowerShell, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\smoke-windows.ps1 -VerifyOnly` from the extracted folder. This verifies the shipped files against the SHA-256 manifest without launching anything. A stock Windows 11 refuses to run any script file, this one included, so the command carries `-ExecutionPolicy Bypass`: it applies to that one command and changes no setting on the PC. Compare the ZIP hash against a value obtained independently from the trusted maintainer when available. The included manifest detects file changes but is not publisher authentication.
 3. Double-click **Launch LIMINAL OS.cmd**. You don't need Node.js to run a packaged copy. Windows may warn that this release is unsigned; only run code from a source you trust. Do not disable Windows security to run it.
 
+To use this PC as a worker for a colony on another computer, run `liminal-worker.cmd join LW1.…` once and `liminal-worker.cmd run` from the folder (make the code in that colony's Relay Tower; see `WORKERS.md` in a source checkout). Windows Firewall may ask before the colony's own link listens on a network address.
+
 The folder can move independently of profiles. By default the app uses its normal Windows local Electron user-data directory; it does not carry your profile on a removable drive. Git and Ollama are optional external programs for the corresponding features, not included in the package. The offline rehearsal needs neither.
 
 ## Build from the source kit
@@ -57,7 +59,7 @@ npm start
 
 Replace both paths with your own. The parent of the destination must already exist; the destination itself must not. Launch with that variable only from the recovery terminal. A trusted portable copy can also use this recovered profile by launching its bundled Windows script from that same terminal. Close that terminal or run `Remove-Item Env:LIMINAL_2D_PROFILE` to return to the normal profile on the next launch.
 
-Restore verifies the listed file checksums, their project scope, and database integrity. It opens the recovered world separately as a default world with dispatch paused and queued Night Shift jobs cancelled. There is no automatic replay, merge, or change to the original world. A later action needs fresh approval. Older version-1 workflow-only backups are supported and cannot restore side stores they never captured. Only restore backups you recognize and control; SHA-256 here detects accidental changes, not a maliciously rewritten manifest or an untrusted publisher.
+Restore verifies the listed file checksums, their project scope, and database integrity. It opens the recovered world separately as a default world with dispatch paused and queued Night Shift jobs cancelled. There is no automatic replay, merge, or change to the original world. A later action needs fresh approval. Since v0.41.0 a backup also carries the AI harness (`harness/harness.db`). Its layout must match the one this version would make and every project folder must be a plain name, or nothing is written; a restored colony starts disarmed (unfinished tasks cancelled, approvals void, remote models, plugins, checks and workers off) and its project workspaces start empty. Older version-1 workflow-only backups are supported and cannot restore side stores they never captured. Only restore backups you recognize and control; SHA-256 here detects accidental changes, not a maliciously rewritten manifest or an untrusted publisher.
 
 ## Windows CI vs. acceptance
 

@@ -1,0 +1,731 @@
+#!/usr/bin/env node
+'use strict';
+// Headless control of a Dream Colony world: the same harness the desktop app uses, from a
+// terminal. `npm run harness -- help` lists the commands.
+const fs = require('node:fs');
+const { findExecutable } = require('../core/staff');
+const os = require('node:os');
+const path = require('node:path');
+const { parseArgs } = require('node:util');
+const { Harness, PRIORITIES } = require('./index');
+const { Runner } = require('./runner');
+const providers = require('./providers');
+const { ensureToken } = require('./auth');
+const { serve } = require('./server');
+const { routes } = require('./api');
+const { INGEST_MAX } = require('./memory');
+const plugins = require('./plugins');
+const workers = require('./workers');
+
+const HELP = `LIMINAL OS harness (headless)
+
+  npm run harness -- <command> --dir <world folder> [options]
+  (or set LIMINAL_HARNESS_DIR instead of --dir)
+
+Commands
+  status                          agents, projects, recent tasks, pending approvals
+  agent add --name N [--profession P] --provider K [--model M] [--endpoint URL]
+            [--key-env VAR] [--remote] [--script file.json]
+            [--on-worker any|NAME]   K is ollama, openai-compatible, claude-code or scripted;
+                                  --on-worker runs ollama, claude-code or scripted on a worker machine
+  project add --name N
+  task add --project N --agent N --title T --goal G [--max-steps n] [--max-tokens n]
+            [--priority low|normal|high]
+  priority <task id> low|normal|high   move a queued task in the queue
+  department add --name N | department list
+  assign --agent N --department N      (--department none takes the agent out)
+  board [--project N] [--department N] tasks in board columns
+  usage                           tokens, model time and tasks per agent, department, project
+  memory add --layer L [--owner N] --title T --body B
+                                  L is agent, department, project or colony (no owner)
+  memory list [--layer L] [--owner N] [--search words]
+  memory show <id> | memory edit <id> [--title T] [--body B] | memory delete <id>
+  memory ingest --file F --layer L [--owner N] [--title T]   a text file, split into memories
+  memory consolidate              remove exact duplicates in the same layer
+  memory export --out F | memory import --file F
+  workflow list | templates | show <name> | runs [<name>] | status <run id>
+  workflow new --template T --project N --agent N [--name N]   from a template
+  workflow import --file F --project N | workflow export <name> --out F
+  workflow start <name> [--input text]   (then: run)
+  workflow approve|deny <run id> <step id> | workflow cancel <run id>
+  workflow on|off <name> | workflow delete <name>
+  workflow schedule <name> --every MIN | --daily HH:MM | --none
+                                  schedules and the task.done trigger fire while
+                                  'run --watch' or 'serve' keeps the world running
+  repo status|init|log|diff <project> [--file F]   the project's own Git repository
+  repo import <project> --from FOLDER  copy a local repository into an empty project
+  repo commit <project> --message M | repo patch <project> --out F
+                                  a patch file is how work leaves the colony (git am it yourself)
+  check list <project> | check runs <project> [name]
+  check add <project> <name> --program P [--arg A ...] [--timeout S] [--no-ask]
+                                  a command agents may ask to run; it runs as you, not in a sandbox
+  check remove <project> <name> | check run <project> <name>
+  plugin validate <folder> | plugin new <folder> --name N   (no --dir needed)
+  plugin catalog | list | show <id>
+  plugin install <catalog id> | plugin install --from FOLDER   prints what it may do
+  plugin on|off <id> | remove <id> | rollback <id> <version>
+  plugin run <id> <tool> --input T | --file F   runs in the WebAssembly sandbox
+  plugin theme <plugin/theme> | plugin theme --none
+  workers [list] | workers jobs    machines that run model calls for this world (Relay Tower)
+  workers listen [--host ADDR] [--port n] | workers off
+                                  where 'run --watch' and 'serve' open the encrypted worker link
+                                  (default 127.0.0.1:47820; give a network address for other machines)
+  workers enroll                  print a one-time join code and wait for a worker to use it
+  workers revoke <name> | workers remove <name>
+  run [--watch]                   run queued tasks until they finish or wait on you
+  approve <id> | deny <id>        decide a pending file write
+  cancel <task id>
+  show <task id>                  the task with its full conversation
+  events [--after n] [--task id]
+  serve [--port n]                runner plus the loopback API (token in harness-token)
+  smoke --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--keep]
+                                  one real read-and-answer task in a throwaway world
+
+Exit codes: 0 ok, 1 error or failed task, 3 waiting for your approval.`;
+
+const OPTIONS = {
+  dir: { type: 'string' }, name: { type: 'string' }, profession: { type: 'string' }, provider: { type: 'string' },
+  model: { type: 'string' }, endpoint: { type: 'string' }, 'key-env': { type: 'string' }, remote: { type: 'boolean' },
+  script: { type: 'string' }, project: { type: 'string' }, agent: { type: 'string' }, title: { type: 'string' },
+  goal: { type: 'string' }, 'max-steps': { type: 'string' }, 'max-tokens': { type: 'string' }, watch: { type: 'boolean' },
+  after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
+  priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
+  body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
+  template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
+  from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
+  timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
+};
+
+function whole(raw, label) {
+  if (raw === undefined) return undefined;
+  if (!/^\d{1,9}$/.test(raw)) throw Error(`--${label} takes a whole number.`);
+  return Number(raw);
+}
+// --on-worker any|<name> runs the model on a worker machine (Relay Tower) instead of here.
+function providerFrom(o, h = null) {
+  const local = localProvider(o);
+  const on = o['on-worker'];
+  if (on === undefined) return local;
+  const worker = on === 'any' ? null : byName(h ? h.workers.list().filter(w => w.status === 'active') : [], on, 'enrolled worker').id;
+  return providers.validate({ kind: 'worker', worker, provider: local });
+}
+function localProvider(o) {
+  const kind = o.provider;
+  if (!kind) throw Error('Give --provider (ollama, openai-compatible, claude-code or scripted).');
+  if (kind === 'scripted') {
+    if (!o.script) throw Error('A scripted provider needs --script <file.json> (an array of turns).');
+    return providers.validate({ kind, script: JSON.parse(fs.readFileSync(o.script, 'utf8')) });
+  }
+  const c = { kind };
+  if (o.model !== undefined) c.model = o.model;
+  if (o.endpoint !== undefined) c.endpoint = o.endpoint;
+  if (o['key-env'] !== undefined) c.keyEnv = o['key-env'];
+  if (o.remote) c.remote = true;
+  return providers.validate(c);
+}
+function byName(list, name, what) {
+  const hit = list.find(x => x.id === name) || list.find(x => x.name.toLowerCase() === String(name || '').toLowerCase());
+  if (!hit) throw Error(`No ${what} named "${name}". Known: ${list.map(x => x.name).join(', ') || 'none yet'}.`);
+  return hit;
+}
+function short(id) { return String(id || '').slice(0, 8); }
+
+// memory add|list|show|edit|delete|ingest|consolidate|export|import
+function memoryCommand(h, sub, rest, o, out) {
+  const m = h.memory;
+  const owner = (layer) => {
+    if (layer === 'colony' || layer === undefined) return null;
+    const list = { agent: h.agents(), department: h.departments(), project: h.projects() }[layer];
+    if (!list) throw Error('--layer is agent, department, project or colony.');
+    return byName(list, o.owner, layer).id;
+  };
+  const pick = (prefix) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM memories WHERE id LIKE ?', prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one memory; give more of its id.` : `No memory with id ${prefix || '(none)'}.`);
+    return ids[0].id;
+  };
+  const brief = (x) => `${short(x.id)}  ${x.title}  · ${x.attribution}`;
+  switch (sub) {
+    case 'add': { const x = m.create({ scope: o.layer, ownerId: owner(o.layer), title: o.title, body: o.body }); out(`Saved ${brief(x)}`); return 0; }
+    case 'list': {
+      const r = m.list({ scope: o.layer ?? null, ownerId: o.layer && o.owner ? owner(o.layer) : null, q: o.search ?? '', limit: 200 });
+      if (!r.memories.length) out('No memories.');
+      for (const x of r.memories) out(brief(x));
+      return 0;
+    }
+    case 'show': {
+      const id = pick(rest[0]), x = m.get(id);
+      out(`${x.title}\n${x.attribution}\n\n${x.body}`);
+      for (const v of m.history(id).slice(1)) out(`\n--- version ${v.version} (${new Date(v.at).toISOString().slice(0, 16).replace('T', ' ')})\n${v.title}\n${v.body}`);
+      return 0;
+    }
+    case 'edit': { const x = m.update(pick(rest[0]), { ...(o.title === undefined ? {} : { title: o.title }), ...(o.body === undefined ? {} : { body: o.body }) }); out(`Now ${brief(x)}`); return 0; }
+    case 'delete': { m.remove(pick(rest[0])); out('Deleted.'); return 0; }
+    case 'ingest': {
+      if (!o.file) throw Error('Use: memory ingest --file F --layer L [--owner N]');
+      if (fs.statSync(o.file).size > INGEST_MAX) throw Error(`A document may be at most ${INGEST_MAX / 1024} KB.`);
+      const r = m.ingest({ scope: o.layer, ownerId: owner(o.layer), name: o.title ?? path.basename(o.file), text: fs.readFileSync(o.file, 'utf8') });
+      out(`Ingested as ${r.count} ${r.count === 1 ? 'memory' : 'memories'}.`);
+      return 0;
+    }
+    case 'consolidate': { out(`Removed ${m.consolidate().removed} duplicate(s).`); return 0; }
+    case 'export': {
+      if (!o.out) throw Error('Use: memory export --out F');
+      const data = m.export();
+      try { fs.writeFileSync(o.out, JSON.stringify(data, null, 2), { encoding: 'utf8', flag: 'wx', mode: 0o600 }); }
+      catch (e) { if (e.code === 'EEXIST') throw Error(`${o.out} already exists; choose a new file name.`); throw e; }
+      out(`Exported ${data.memories.length} memories to ${o.out}.`);
+      return 0;
+    }
+    case 'import': {
+      if (!o.file) throw Error('Use: memory import --file F');
+      if (fs.statSync(o.file).size > 64 * 1024 * 1024) throw Error('That file is too large to be a memory export.');
+      let data;
+      try { data = JSON.parse(fs.readFileSync(o.file, 'utf8')); } catch { throw Error('That file is not JSON.'); }
+      const r = m.import(data);
+      out(`Imported ${r.added}, skipped ${r.skipped} (already here, or no owner of that name in this world).`);
+      return 0;
+    }
+    default: throw Error('Use: memory add|list|show|edit|delete|ingest|consolidate|export|import (see help).');
+  }
+}
+
+// repo status|init|import|diff|log|commit|patch <project>
+async function repoCommand(h, sub, rest, o, out) {
+  const p = byName(h.projects(), rest[0], 'project'), d = h.dev;
+  switch (sub) {
+    case 'status': {
+      const s = d.status(p.id);
+      if (!s.available) { out('Git is not installed (or not on PATH).'); return 1; }
+      if (!s.repo) { out(`${p.name} has no repository. Start one with: repo init ${p.name}`); return 0; }
+      out(`${p.name}: branch ${s.branch || '?'}, ${s.commits} commit(s) since it started${s.source ? `, imported from ${s.source}` : ''}`);
+      out(s.clean ? 'No uncommitted changes.' : s.changes.map(c => `  ${c.code.padEnd(2)} ${c.path}`).join('\n') + (s.more ? `\n  [${s.more} more]` : ''));
+      return 0;
+    }
+    case 'init': { d.init(p.id); out(`Started a repository in ${p.workspace}`); return 0; }
+    case 'import': {
+      if (!o.from) throw Error('Use: repo import <project> --from <repository folder>');
+      const s = await d.importRepo(p.id, path.resolve(o.from));
+      out(`Copied ${s.source} into ${p.name} (branch ${s.branch}). The copy has no remote; the original is untouched.`);
+      return 0;
+    }
+    case 'diff': { const x = d.diff(p.id, { file: o.file ?? null }); out(x.empty ? 'No changes against the last commit.' : `${x.stat}\n\n${x.text}`); return 0; }
+    case 'log': { const list = d.log(p.id); if (!list.length) out('No commits yet.'); for (const c of list) out(`${c.short} ${new Date(c.at).toISOString().slice(0, 10)} ${c.author}: ${c.subject}`); return 0; }
+    case 'commit': {
+      if (!o.message) throw Error('Use: repo commit <project> --message M');
+      const c = d.commit(p.id, o.message, { by: 'user' });
+      out(`Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).`);
+      return 0;
+    }
+    case 'patch': {
+      if (!o.out) throw Error('Use: repo patch <project> --out <file>');
+      const x = d.patch(p.id);
+      try { fs.writeFileSync(o.out, x.text, { flag: 'wx' }); }
+      catch (e) { if (e.code === 'EEXIST') throw Error(`${o.out} already exists; choose a new file name.`); throw e; }
+      out(`Wrote ${x.commits} commit(s) to ${o.out}${x.uncommitted ? ' (uncommitted changes are not in it)' : ''}. Apply it in your own checkout with: git am ${o.out}`);
+      return 0;
+    }
+    default: throw Error('Use: repo status|init|import|diff|log|commit|patch <project>');
+  }
+}
+
+// check list|add|remove|run|runs <project> [name]
+async function checkCommand(h, sub, rest, o, out) {
+  const p = byName(h.projects(), rest[0], 'project'), d = h.dev;
+  const named = () => {
+    const c = d.byName(p.id, rest[1] ?? '');
+    if (!c) throw Error(`${p.name} has no check named "${rest[1] ?? ''}". Its checks: ${d.checks({ projectId: p.id }).map(x => x.name).join(', ') || 'none yet'}.`);
+    return c;
+  };
+  switch (sub) {
+    case 'list': {
+      const list = d.checks({ projectId: p.id });
+      if (!list.length) out('No checks yet.');
+      for (const c of list) out(`${c.name.padEnd(12)} ${c.command}  ·  ${c.ask ? 'asks you first' : 'runs without asking'}, ${c.timeoutSeconds} s${c.resolved ? '' : '  (program not found on PATH)'}${c.lastRun ? `  ·  last ${c.lastRun.status}` : ''}`);
+      return 0;
+    }
+    case 'add': {
+      const c = d.saveCheck(null, { projectId: p.id, name: rest[1], program: o.program, args: o.arg ?? [], ask: !o['no-ask'],
+        ...(o.timeout === undefined ? {} : { timeoutSeconds: whole(o.timeout, 'timeout') }) });
+      out(`Added check "${c.name}": ${c.command}${c.resolved ? '' : ' (warning: the program is not on PATH)'}. It runs as you, in the project folder, not in a sandbox.`);
+      return 0;
+    }
+    case 'remove': { const c = named(); d.removeCheck(c.id); out(`Removed check "${c.name}".`); return 0; }
+    case 'run': {
+      const c = named();
+      out(`Running ${c.command} in ${p.workspace}`);
+      const r = await d.startCheck(c.id, { by: 'user' }).done;
+      out(`${r.status}${r.exitCode != null ? ` (exit ${r.exitCode})` : ''}\n${r.output}`);
+      return r.status === 'passed' ? 0 : 1;
+    }
+    case 'runs': {
+      const c = rest[1] ? named() : null;
+      for (const r of d.checkRuns({ projectId: p.id, checkId: c?.id ?? null })) out(`${short(r.id)}  ${new Date(r.startedAt).toISOString().slice(0, 16).replace('T', ' ')}  ${r.name.padEnd(12)} ${r.status}${r.exitCode != null ? ` (exit ${r.exitCode})` : ''} [${r.by}]`);
+      return 0;
+    }
+    default: throw Error('Use: check list|add|remove|run|runs <project> [name]');
+  }
+}
+
+// workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule
+function workflowCommand(h, sub, rest, o, out) {
+  const a = h.automation;
+  const named = (name) => byName(a.list(), name, 'workflow');
+  const run = (prefix) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM workflow_runs WHERE id LIKE ?', prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one run; give more of its id.` : `No workflow run with id ${prefix || '(none)'}.`);
+    return ids[0].id;
+  };
+  const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '—');
+  const how = (w) => [w.schedule ? (w.schedule.every ? `every ${w.schedule.every} min` : `daily ${w.schedule.daily}`) : null, w.trigger ? 'when a task finishes' : null].filter(Boolean).join(', ') || 'by hand';
+  switch (sub) {
+    case 'list': {
+      const list = a.list();
+      if (!list.length) out('No workflows. Start from one: workflow templates');
+      for (const w of list) out(`${w.name.padEnd(22)} ${(w.enabled ? 'on' : 'off').padEnd(4)} ${w.steps.length} steps · ${how(w)} · ${w.projectName ?? '?'} · last run ${w.lastRun ? w.lastRun.status : 'never'}`);
+      return 0;
+    }
+    case 'templates': { for (const t of a.templates()) out(`${t.id.padEnd(16)} ${t.name}: ${t.description}`); return 0; }
+    case 'show': { out(JSON.stringify(a.get(named(rest[0]).id), null, 2)); return 0; }
+    case 'runs': {
+      const list = a.runs({ workflowId: rest[0] ? named(rest[0]).id : null, limit: 30 });
+      if (!list.length) out('No runs yet.');
+      for (const x of list) out(`${short(x.id)}  ${x.workflow.padEnd(20)} ${x.status.padEnd(9)} ${x.trigger.padEnd(8)} ${when(x.startedAt)}${x.error ? '  — ' + x.error : ''}`);
+      return 0;
+    }
+    case 'status': {
+      const x = a.run(run(rest[0]));
+      out(`${x.workflow} · ${x.status} (${x.trigger}, started ${when(x.startedAt)})${x.error ? '\n' + x.error : ''}`);
+      for (const s of x.steps) out(`  ${s.id.padEnd(14)} ${s.kind.padEnd(9)} ${s.status.padEnd(9)}${s.attempt > 1 ? ` try ${s.attempt}` : ''}${s.error ? '  — ' + s.error : ''}`);
+      return 0;
+    }
+    case 'new': {
+      if (!o.template) throw Error('Use: workflow new --template T --project N --agent N [--name N]');
+      const w = a.fromTemplate({ templateId: o.template, projectId: byName(h.projects(), o.project, 'project').id, agentId: byName(h.agents(), o.agent, 'agent').id, ...(o.name ? { name: o.name } : {}) });
+      out(`Created “${w.name}” (${w.steps.length} steps, ${w.enabled ? 'on' : 'off until you turn it on: workflow on'}).`);
+      return 0;
+    }
+    case 'import': {
+      if (!o.file) throw Error('Use: workflow import --file F --project N');
+      if (fs.statSync(o.file).size > 1024 * 1024) throw Error('That file is too large to be a workflow.');
+      let data;
+      try { data = JSON.parse(fs.readFileSync(o.file, 'utf8')); } catch { throw Error('That file is not a LIMINAL OS workflow.'); }
+      const w = a.import(data, { projectId: byName(h.projects(), o.project, 'project').id });
+      out(`Imported “${w.name}”${w.enabled ? '' : ' (off until you turn it on)'}.`);
+      return 0;
+    }
+    case 'export': {
+      if (!o.out) throw Error('Use: workflow export <name> --out F');
+      const data = a.export(named(rest[0]).id);
+      try { fs.writeFileSync(o.out, JSON.stringify(data, null, 2), { encoding: 'utf8', flag: 'wx', mode: 0o600 }); }
+      catch (e) { if (e.code === 'EEXIST') throw Error(`${o.out} already exists; choose a new file name.`); throw e; }
+      out(`Exported “${data.name}” to ${o.out}.`);
+      return 0;
+    }
+    case 'start': {
+      const x = a.start(named(rest[0]).id, { input: o.input ?? '' });
+      out(`Started ${short(x.id)} of “${x.workflow}”. Continue with: npm run harness -- run`);
+      return 0;
+    }
+    case 'approve': case 'deny': {
+      if (!rest[1]) throw Error(`Use: workflow ${sub} <run id> <step id>`);
+      const x = a.decide(run(rest[0]), rest[1], sub === 'approve' ? 'approved' : 'denied');
+      out(`${sub === 'approve' ? 'Approved' : 'Denied'}. The run is ${x.status}.${x.status === 'running' ? ' Continue with: npm run harness -- run' : ''}`);
+      return 0;
+    }
+    case 'cancel': { a.cancel(run(rest[0])); out('Cancelled the run and its open tasks.'); return 0; }
+    case 'on': case 'off': { const w = a.update(named(rest[0]).id, { enabled: sub === 'on' }); out(`“${w.name}” is ${sub}${w.nextRunAt ? `; next run ${when(w.nextRunAt)} UTC` : ''}.`); return 0; }
+    case 'delete': { const w = named(rest[0]); a.remove(w.id); out(`Deleted “${w.name}” and its run history.`); return 0; }
+    case 'schedule': {
+      const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : undefined;
+      if (schedule === undefined) throw Error('Use: workflow schedule <name> --every MIN | --daily HH:MM | --none');
+      const w = a.update(named(rest[0]).id, { schedule });
+      out(`“${w.name}” runs ${how(w)}${w.enabled ? (w.nextRunAt ? `; next ${when(w.nextRunAt)} UTC` : '') : ' once you turn it on'}.`);
+      return 0;
+    }
+    default: throw Error('Use: workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule (see help).');
+  }
+}
+
+// One readable line per event.
+function line(h, e) {
+  const who = e.agentId ? (() => { try { return h.agent(e.agentId).name; } catch { return short(e.agentId); } })() : 'harness';
+  const d = e.data;
+  const text = {
+    'task.created': () => `queued "${d.title}"${d.parentId ? ' (delegated)' : ''}${d.priority && d.priority !== 'normal' ? ` (${d.priority} priority)` : ''}${d.scripted ? ' [scripted, not AI]' : ''}`,
+    'task.priority': () => `task ${short(e.taskId)} is now ${d.priority} priority`,
+    'department.created': () => `department ${d.name} opened`,
+    'department.removed': () => `department ${d.name} closed`,
+    'agent.department': () => d.department ? `joined ${d.department}` : 'left its department',
+    'task.state': () => `task ${short(e.taskId)} is ${d.status}${d.reason ? ': ' + d.reason : ''}`,
+    'agent.state': () => `is ${d.state}`,
+    'step.model': () => `${d.provider === 'scripted' ? 'scripted (not AI)' : d.provider + ' ' + (d.model || '')}: ${d.tokensIn} in, ${d.tokensOut} out${d.estimated ? ' (estimated)' : ''}, ${d.ms} ms, ${d.toolCalls} tool call(s)`,
+    'step.tool': () => `${d.tool} ${d.outcome}${d.summary ? ': ' + d.summary.split('\n')[0].slice(0, 100) : ''}`,
+    'approval.requested': () => `asks to ${d.summary.split('\n')[0]}  (approve ${d.approvalId})`,
+    'approval.decided': () => `approval ${short(d.approvalId)} ${d.decision}`,
+    'task.budget': () => `hit the ${d.limit} limit (${d.used} of ${d.max})`,
+    'provider.error': () => `provider error: ${d.message}`,
+    'harness.stop': () => d.stopped ? 'Stop All' : 'resumed',
+    'memory.created': () => `saved "${d.title}" to ${d.scope} memory (${d.source})${d.redacted ? ', secrets masked' : ''}`,
+    'memory.updated': () => `memory "${d.title}" is now version ${d.version}`,
+    'memory.deleted': () => `deleted ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}`,
+    'memory.ingested': () => `ingested "${d.document}" as ${d.count} ${d.scope} ${d.count === 1 ? 'memory' : 'memories'}${d.redacted ? ', secrets masked' : ''}`,
+    'memory.consolidated': () => `consolidated memory: ${d.removed} duplicate(s) removed`,
+    'memory.imported': () => `imported ${d.added} memories, skipped ${d.skipped}`,
+    'harness.recovered': () => `recovered ${d.tasks} interrupted task(s)`,
+    'workflow.saved': () => `workflow "${d.workflow}" ${d.created ? 'created' : `saved (version ${d.version})`}`,
+    'workflow.deleted': () => `workflow "${d.workflow}" deleted`,
+    'workflow.run': () => `workflow "${d.workflow}" run ${short(d.runId)} is ${d.status} (${d.trigger})${d.reason ? ': ' + d.reason : ''}`,
+    'workflow.step': () => `workflow step ${d.step} (${d.kind}) ${d.status}${d.attempt > 1 ? `, try ${d.attempt}` : ''}${d.reason ? ': ' + d.reason : ''}`,
+    'workflow.skipped': () => `workflow "${d.workflow}" skipped its ${d.trigger === 'schedule' ? 'scheduled' : 'triggered'} run: ${d.reason}`,
+    'git.repo': () => `${d.action === 'import' ? 'imported a repository into' : 'started a repository for'} ${d.project}`,
+    'git.commit': () => `commit ${d.sha.slice(0, 7)} in ${d.project} (${d.files} file${d.files === 1 ? '' : 's'}, by ${d.by})`,
+    'check.saved': () => `check "${d.check}" ${d.created ? 'added to' : 'changed in'} ${d.project}`,
+    'check.deleted': () => `check "${d.check}" removed from ${d.project}`,
+    'plugin.changed': () => d.action === 'theme' ? `theme set to ${d.theme}` : `plugin ${d.plugin}${d.version ? ' ' + d.version : ''} ${d.action}`,
+    'plugin.run': () => `plugin ${d.plugin} tool ${d.tool}: ${d.outcome}, ${d.ms} ms [${d.by}]`,
+    'check.run': () => `check "${d.check}" in ${d.project}: ${d.status}${d.exitCode != null ? ` (exit ${d.exitCode})` : ''}${d.ms != null ? `, ${d.ms} ms` : ''} [${d.by}]`,
+  }[e.type];
+  return `${new Date(e.at).toISOString().slice(11, 19)}  ${who.padEnd(10)} ${text ? text() : e.type}`;
+}
+
+// plugin validate|new need no world; the rest act on the world's installed plugins.
+function pluginDev(sub, rest, o, out) {
+  const dir = rest[0];
+  if (!dir) throw Error(`Use: plugin ${sub} <folder>`);
+  if (sub === 'validate') {
+    const files = plugins.readPackage(dir), m = plugins.validate(files);
+    out(`${m.name} ${m.version} (${m.id}) is a valid ${plugins.SCHEMA_ID} plugin for LIMINAL OS ${m.compat.app}.`);
+    out(`Permissions: ${m.permissions.join(', ') || 'none'}. Adds: ${m.capabilities.join(', ')}. Fingerprint ${plugins.digestOf(files)}`);
+    return 0;
+  }
+  const name = typeof o.name === 'string' ? o.name.trim() : '';
+  if (!name) throw Error('Use: plugin new <folder> --name N');
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'my-plugin';
+  if (fs.existsSync(dir) && fs.readdirSync(dir).length) throw Error('Choose a new or empty folder.');
+  fs.mkdirSync(dir, { recursive: true });
+  const manifest = { schema: plugins.SCHEMA_ID, id: /^[a-z]/.test(id) ? id : 'p-' + id.slice(0, 28), version: '0.1.0', name: name.slice(0, 40),
+    description: 'Describe what this plugin adds.', author: 'You', license: 'MIT', compat: { sdk: 1, app: `>=${plugins.APP_VERSION}` },
+    permissions: [], capabilities: ['professions'],
+    contributes: { professions: [{ name: 'Surveyor', focus: 'surveying the workspace', instructions: 'Say what this profession should do differently.' }] } };
+  fs.writeFileSync(path.join(dir, plugins.MANIFEST), JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' });
+  plugins.validate(plugins.readPackage(dir));
+  out(`Made ${path.join(dir, plugins.MANIFEST)}. Edit it, check it with: npm run harness -- plugin validate ${dir}\nThe format is in docs/PLUGIN_SDK.md.`);
+  return 0;
+}
+
+function describePlugin(p) {
+  const c = p.contributes, adds = [...c.tools.map(t => `tool ${t.name}`), ...c.professions.map(x => `profession ${x.name}`),
+    ...c.workflowTemplates.map(w => `workflow ${w.name}`), ...c.themes.map(t => `theme ${t.name}`)];
+  return [`${p.name} ${p.version} (${p.id}) by ${p.author}, ${p.license}`, `  ${p.description}`, `  Adds: ${adds.join(', ') || 'nothing'}`,
+    ...(p.permissions.length ? ['  May:', ...p.permissions.map(x => `    - ${x.text}`)] : ['  May: nothing (runs no code)'])];
+}
+
+async function pluginCommand(h, sub, rest, o, out) {
+  const P = h.plugins;
+  const show = (r) => { for (const l of describePlugin(r)) out(l); };
+  switch (sub) {
+    case 'catalog': {
+      for (const c of P.catalog()) {
+        if (c.error) { out(`${c.catalogId}: not usable (${c.error})`); continue; }
+        out(`${c.catalogId.padEnd(18)} ${c.name} ${c.version}  ·  ${c.change}${c.compatible ? '' : `  (needs LIMINAL OS ${c.compat.app})`}`);
+      }
+      return 0;
+    }
+    case 'list': {
+      const list = P.list();
+      if (!list.length) out('No plugins installed.');
+      for (const p of list) out(`${p.id.padEnd(18)} ${p.version.padEnd(8)} ${p.enabled ? 'on ' : 'off'}  ${p.name}${p.note ? `  (${p.note})` : ''}`);
+      return 0;
+    }
+    case 'show': { if (!rest[0]) throw Error('Use: plugin show <id>'); const p = P.info(rest[0]); show(p); out(`  Versions kept: ${p.versions.map(v => v.version).join(', ')}`); return 0; }
+    case 'install': {
+      const files = o.from ? plugins.readPackage(o.from) : P.catalogPackage(rest[0]);
+      const pv = P.preview(files);
+      show(pv);
+      const r = P.install(files, { digest: pv.digest, source: o.from ? 'folder' : 'catalog' });
+      out(`${pv.change === 'update' ? 'Updated' : 'Installed'}; it is ${r.enabled ? 'on' : 'off'}${r.note ? `: ${r.note}` : '.'}`);
+      return 0;
+    }
+    case 'on': case 'off': { if (!rest[0]) throw Error(`Use: plugin ${sub} <id>`); const r = P.enable(rest[0], sub === 'on'); out(`${r.name} is ${r.enabled ? 'on' : 'off'}.`); return 0; }
+    case 'remove': { if (!rest[0]) throw Error('Use: plugin remove <id>'); P.remove(rest[0]); out(`Removed ${rest[0]} and its kept versions.`); return 0; }
+    case 'rollback': { if (!rest[1]) throw Error('Use: plugin rollback <id> <version>'); const r = P.rollback(rest[0], rest[1]); out(`${r.name} is back at ${r.version}; it is ${r.enabled ? 'on' : 'off'}${r.note ? `: ${r.note}` : '.'}`); return 0; }
+    case 'run': {
+      if (!rest[1] || (o.input === undefined) === (o.file === undefined)) throw Error('Use: plugin run <id> <tool> --input T | --file F');
+      let input;
+      if (o.file !== undefined) {
+        const st = fs.statSync(o.file);
+        if (!st.isFile() || st.size > plugins.LIMITS.input) throw Error(`Give a file of at most ${plugins.LIMITS.input / 1024} KB.`);
+        input = fs.readFileSync(o.file);
+      } else input = Buffer.from(o.input, 'utf8');
+      const r = await P.run(rest[0], rest[1], input, { by: 'user' });
+      out(r.text);
+      return 0;
+    }
+    case 'theme': {
+      if (o.none) { P.setTheme(null); out('Back to the default colours.'); return 0; }
+      if (!rest[0]) { for (const t of P.themes()) out(`${t.key.padEnd(28)} ${t.name} (${t.plugin})`); out(`Current: ${P.theme()?.key ?? 'default'}`); return 0; }
+      out(`Theme set to ${P.setTheme(rest[0]).name}.`);
+      return 0;
+    }
+    default: throw Error('Use: plugin catalog|list|show|install|on|off|remove|rollback|run|theme  (validate and new take a folder)');
+  }
+}
+
+function linkUp(h, out, error) {
+  const s = h.workers.status();
+  if (error) out(`Worker link not opened: ${error}`);
+  else if (s.listening) out(`Worker link open on ${s.host}:${s.port} (encrypted). Make join codes with: workers enroll, or POST /v1/workers/enroll`);
+}
+function workerLine(w) {
+  const where = w.online ? `online, ${w.running} running, load ${w.load}` : w.status === 'revoked' ? 'revoked' : `offline${w.lastSeenAt ? ', last seen ' + new Date(w.lastSeenAt).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : ''}`;
+  return `${w.name.padEnd(16)} ${(w.platform.os + '/' + w.platform.arch).padEnd(14)} ${where}. Offers: ${w.offers.join(', ') || 'nothing yet'}${w.models.length ? ` (${w.models.join(', ')})` : ''}`;
+}
+async function workersCommand(h, sub = 'list', rest, o, out) {
+  const W = h.workers;
+  const named = (name) => byName(W.list(), name, 'worker');
+  switch (sub) {
+    case 'list': {
+      const s = W.status(), saved = s.saved;
+      out(saved ? `Worker link: ${saved.host}:${saved.port}, opened by 'run --watch' and 'serve'.` : 'Worker link: off. Turn it on with: workers listen');
+      const list = W.list();
+      if (!list.length) out('No workers enrolled.');
+      for (const w of list) out(workerLine(w));
+      return 0;
+    }
+    case 'jobs': {
+      const list = W.recent({ limit: 30 });
+      if (!list.length) out('No worker jobs yet.');
+      for (const j of list) out(`${new Date(j.createdAt).toISOString().slice(11, 19)} ${j.status.padEnd(9)} ${j.offers.padEnd(18)} ${j.worker || '-'}${j.attempts > 1 ? ` (${j.attempts} tries)` : ''}${j.ms != null ? ` ${j.ms} ms` : ''}${j.error ? '  — ' + j.error : ''}`);
+      return 0;
+    }
+    case 'listen': {
+      const host = o.host || '127.0.0.1', port = whole(o.port, 'port') ?? workers.DEFAULT_PORT;
+      const known = workers.addresses();
+      const hit = known.find(a => a.address === host);
+      if (!hit) throw Error(`${host} is not an address of this computer. Choose one of: ${known.map(a => a.address).join(', ')}`);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('--port is 1 to 65535.');
+      h.run("INSERT INTO settings VALUES('workers.listen',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", JSON.stringify({ host, port }));
+      out(`The worker link will open on ${host}:${port} when this world runs ('run --watch' or 'serve').`);
+      if (hit.lan) out('That address is on your network: other machines there can reach the link. Only machines with a join code or a worker key get past its encryption.');
+      return 0;
+    }
+    case 'off': { h.run("DELETE FROM settings WHERE key='workers.listen'"); out('The worker link stays off. A world already running keeps its link until it stops.'); return 0; }
+    case 'enroll': {
+      const runner = new Runner(h);
+      if (!runner.start()) throw Error(`This world is running in process ${runner.owner}. Make the join code there: in the Relay Tower, or POST /v1/workers/enroll to its API.`);
+      try {
+        const saved = W.saved() || { host: '127.0.0.1', port: workers.DEFAULT_PORT };
+        await W.listen({ ...saved, remember: false });
+        const { code, expiresAt } = W.enroll();
+        out(`On the worker machine run:\n\n  liminal-worker join ${code}\n\nThe code works once, until ${new Date(expiresAt).toISOString().slice(11, 19)} UTC. Waiting… (Ctrl+C stops)`);
+        const before = new Set(W.list().map(w => w.id));
+        const got = await new Promise((resolve) => {
+          const off = h.events.on((e) => { if (e.type === 'worker.enrolled' && !before.has(e.data.worker)) { off(); clearTimeout(t); resolve(e.data.name); } });
+          const t = setTimeout(() => { off(); resolve(null); }, expiresAt - Date.now() + 1000);
+          process.once('SIGINT', () => { off(); clearTimeout(t); resolve(null); });
+        });
+        if (!got) { out('No worker used the code.'); return 1; }
+        out(`Enrolled "${got}". It connects when this world runs ('run --watch' or 'serve').`);
+        return 0;
+      } finally { await W.unlisten({ forget: false }); runner.close(); }
+    }
+    case 'revoke': { if (!rest[0]) throw Error('Use: workers revoke <name>'); const w = W.revoke(named(rest[0]).id); out(`Revoked ${w.name}. Its key no longer opens the link.`); return 0; }
+    case 'remove': { if (!rest[0]) throw Error('Use: workers remove <name>'); const w = named(rest[0]); W.forget(w.id); out(`Removed ${w.name} from the list.`); return 0; }
+    default: throw Error('Use: workers list | jobs | listen | off | enroll | revoke <name> | remove <name>');
+  }
+}
+
+async function runQueued(h, { watch = false, out = console.log } = {}) {
+  const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
+  if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world. Use that one, or stop it first.`);
+  const off = h.events.on(e => out(line(h, e)));
+  try {
+    if (watch) {
+      linkUp(h, out, await h.workers.resume());
+      out('Watching. Ctrl+C stops (open tasks go back to the queue).');
+      await new Promise(resolve => process.once('SIGINT', resolve));
+      return 0;
+    }
+    await runner.idle();
+    // A workflow step waiting to retry: wait for it rather than leave the run half done.
+    for (let due = h.automation.nextRetryAt(); due != null; due = h.automation.nextRetryAt()) {
+      await new Promise(resolve => setTimeout(resolve, Math.min(Math.max(0, due - Date.now()), 120000) + 50));
+      runner.schedule();
+      await runner.idle();
+    }
+    const waiting = h.approvals(), gates = h.automation.waiting();
+    for (const a of waiting) out(`\nWaiting for you: ${a.summary}\n  npm run harness -- approve ${a.id}   (or deny)`);
+    for (const g of gates) out(`\nWaiting for you: ${g.workflow} · ${g.title}: ${g.prompt}\n  npm run harness -- workflow approve ${g.runId} ${g.step}   (or deny)`);
+    if (waiting.length || gates.length) return 3;
+    return h.tasks({ limit: 20 }).some(t => t.status === 'failed') ? 1 : 0;
+  } finally { off(); runner.close(); }
+}
+
+async function smoke(o, out) {
+  const config = providerFrom(o);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-smoke-'));
+  const h = new Harness(dir);
+  try {
+    const label = providers.label(config);
+    out(`Smoke test with ${label}${config.kind === 'scripted' ? ' — this proves the plumbing only, not a model' : ''}`);
+    const project = h.createProject({ name: 'Smoke' });
+    fs.writeFileSync(path.join(project.workspace, 'notes.txt'), 'Colony log, day 1.\nThe first crop planted in the dream colony is moonbeans.\n');
+    const agent = h.createAgent({ name: 'Oracle', profession: 'Oracle', provider: config });
+    const task = h.createTask({ projectId: project.id, agentId: agent.id, title: 'Read the log',
+      goal: 'Use the read_file tool to read notes.txt, then answer in one sentence: what is the first crop? Do not write any file.',
+      budget: { maxSteps: 6, maxTokens: 40000 } });
+    await runQueued(h, { out });
+    const t = h.task(task.id);
+    const steps = h.events.list({ taskId: task.id, limit: 1000 });
+    const read = steps.some(e => e.type === 'step.tool' && e.data.tool === 'read_file' && e.data.outcome === 'ok');
+    const counted = steps.filter(e => e.type === 'step.model');
+    const real = counted.length > 0 && counted.every(e => !e.data.estimated);
+    const answered = t.status === 'done' && /moonbean/i.test(t.result || '');
+    out(`\nTask ${t.status}. Steps ${t.usage.steps}, tokens ${t.usage.tokensIn} in / ${t.usage.tokensOut} out${t.usage.estimated ? ' (partly estimated)' : ''}.`);
+    out(`  read notes.txt with a tool: ${read ? 'yes' : 'NO'}`);
+    out(`  answer names the crop:     ${answered ? 'yes' : 'NO'}${t.result ? ' — "' + t.result.slice(0, 160).replace(/\s+/g, ' ') + '"' : ''}`);
+    out(`  token counts from provider: ${config.kind === 'scripted' ? 'not applicable (scripted)' : real ? 'yes' : 'no (estimated)'}`);
+    if (t.error) out(`  error: ${t.error}`);
+    const pass = read && answered;
+    out(pass ? 'SMOKE PASSED' : 'SMOKE FAILED');
+    return pass ? 0 : 1;
+  } finally {
+    h.close();
+    if (o.keep) out(`World kept at ${dir}`); else fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+async function main(argv, out = console.log) {
+  const { values: o, positionals: [cmd, sub, ...rest] } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
+  if (!cmd || cmd === 'help') { out(HELP); return 0; }
+  if (cmd === 'smoke') return smoke(o, out);
+  if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
+  const dir = o.dir || process.env.LIMINAL_HARNESS_DIR;
+  if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
+  const h = new Harness(dir);
+  try {
+    switch (cmd) {
+      case 'status': {
+        const s = h.state();
+        if (o.json) { out(JSON.stringify(s, null, 2)); return 0; }
+        out(`World ${h.folder} (schema ${s.schema})`);
+        out('Agents:'); for (const a of s.agents) out(`  ${a.name.padEnd(12)} ${a.profession.padEnd(10)} ${a.state.padEnd(12)} ${a.providerLabel}`);
+        out('Projects:'); for (const p of s.projects) out(`  ${p.name}  (${p.workspace})`);
+        out('Tasks:'); for (const t of s.tasks) out(`  ${short(t.id)}  ${t.status.padEnd(9)} ${t.title}${t.error ? '  — ' + t.error : ''}`);
+        out('Waiting for you:'); for (const a of s.approvals) out(`  ${a.id}  ${a.summary.split('\n')[0]}`);
+        for (const g of s.automation.approvals) out(`  workflow ${g.workflow} · ${g.title} (workflow approve ${g.runId} ${g.step})`);
+        return 0;
+      }
+      case 'agent': {
+        if (sub === 'list') { for (const a of h.agents()) out(`${a.id}  ${a.name} (${a.profession}) ${a.providerLabel}`); return 0; }
+        if (sub !== 'add') throw Error('Use: agent add … or agent list');
+        const a = h.createAgent({ name: o.name, profession: o.profession, provider: providerFrom(o, h) });
+        out(`Added ${a.name}, ${a.profession}, using ${a.providerLabel}.`);
+        return 0;
+      }
+      case 'project': {
+        if (sub !== 'add') throw Error('Use: project add --name N');
+        const p = h.createProject({ name: o.name });
+        out(`Added project ${p.name}. Its workspace is ${p.workspace}`);
+        return 0;
+      }
+      case 'task': {
+        if (sub !== 'add') throw Error('Use: task add --project N --agent N --title T --goal G');
+        const budget = {};
+        if (o['max-steps'] !== undefined) budget.maxSteps = whole(o['max-steps'], 'max-steps');
+        if (o['max-tokens'] !== undefined) budget.maxTokens = whole(o['max-tokens'], 'max-tokens');
+        const t = h.createTask({ projectId: byName(h.projects(), o.project, 'project').id, agentId: byName(h.agents(), o.agent, 'agent').id, title: o.title, goal: o.goal, budget,
+          ...(o.priority === undefined ? {} : { priority: o.priority }) });
+        out(`Queued ${t.id} "${t.title}". Start it with: npm run harness -- run`);
+        return 0;
+      }
+      case 'priority': {
+        const level = rest[0];
+        if (!sub || !level) throw Error('Use: priority <task id> low|normal|high');
+        const t = h.setPriority(sub, level);
+        out(`"${t.title}" is now ${t.priority} priority.`);
+        return 0;
+      }
+      case 'department': {
+        if (sub === 'list') { for (const d of h.departments()) out(`${d.name}: ${h.agents().filter(a => a.departmentId === d.id).map(a => a.name).join(', ') || 'no agents'}`); return 0; }
+        if (sub !== 'add') throw Error('Use: department add --name N or department list');
+        out(`Added department ${h.createDepartment({ name: o.name }).name}.`);
+        return 0;
+      }
+      case 'assign': {
+        const a = byName(h.agents(), o.agent, 'agent');
+        const d = o.department === 'none' ? null : byName(h.departments(), o.department, 'department');
+        h.assignDepartment(a.id, d?.id ?? null);
+        out(d ? `${a.name} is in ${d.name}.` : `${a.name} is in no department.`);
+        return 0;
+      }
+      case 'board': {
+        const b = h.board({ projectId: o.project ? byName(h.projects(), o.project, 'project').id : null,
+          departmentId: o.department ? byName(h.departments(), o.department, 'department').id : null });
+        for (const [col, list] of Object.entries(b)) {
+          out(`${col} (${list.length})`);
+          for (const t of list) out(`  ${short(t.id)}  ${t.priority.padEnd(6)} ${t.title}`);
+        }
+        return 0;
+      }
+      case 'usage': {
+        const u = h.usage(), names = (list) => Object.fromEntries(list.map(x => [x.id, x.name]));
+        const show = (title, rows, name) => {
+          out(title);
+          for (const [id, e] of Object.entries(rows)) out(`  ${(name[id] ?? (id === 'none' ? '(none)' : short(id))).padEnd(16)} ${e.tasks} tasks (${e.done} done) · ${e.tokensIn} in, ${e.tokensOut} out${e.estimated ? ' (some estimated)' : ''} · ${e.modelSeconds} s`);
+        };
+        show('Agents', u.agents, names(h.agents())); show('Departments', u.departments, names(h.departments())); show('Projects', u.projects, names(h.projects()));
+        return 0;
+      }
+      case 'memory': return memoryCommand(h, sub, rest, o, out);
+      case 'workflow': return workflowCommand(h, sub, rest, o, out);
+      case 'repo': return await repoCommand(h, sub, rest, o, out);
+      case 'check': return await checkCommand(h, sub, rest, o, out);
+      case 'plugin': return await pluginCommand(h, sub, rest, o, out);
+      case 'workers': return await workersCommand(h, sub, rest, o, out);
+      case 'run': return await runQueued(h, { watch: o.watch, out });
+      case 'approve': case 'deny': {
+        if (!sub) throw Error(`Use: ${cmd} <approval id>`);
+        const a = h.decide(sub, cmd === 'approve' ? 'approved' : 'denied');
+        out(`${a.status === 'approved' ? 'Approved' : 'Denied'}: ${a.summary.split('\n')[0]}. Continue with: npm run harness -- run`);
+        return 0;
+      }
+      case 'cancel': {
+        if (!sub) throw Error('Use: cancel <task id>');
+        const ids = h.cancelTask(sub);
+        out(`Cancelled ${ids.length} task(s).`);
+        return 0;
+      }
+      case 'show': {
+        if (!sub) throw Error('Use: show <task id>');
+        const t = h.task(sub);
+        out(JSON.stringify({ ...t, messages: h.messages(sub) }, null, 2));
+        return 0;
+      }
+      case 'events': {
+        for (const e of h.events.list({ after: whole(o.after, 'after') ?? 0, limit: 1000, taskId: o.task || null })) out(`${String(e.id).padStart(5)} ${line(h, e)}`);
+        return 0;
+      }
+      case 'serve': {
+        const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
+        if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
+        const { file, token } = ensureToken(h.folder);
+        linkUp(h, out, await h.workers.resume());
+        const api = await serve({ token, routes: routes(h, runner), port: whole(o.port, 'port') ?? 0 });
+        out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
+        const off = h.events.on(e => out(line(h, e)));
+        await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
+        off(); runner.close(); await api.close();
+        return 0;
+      }
+      default: throw Error(`Unknown command "${cmd}". Run: npm run harness -- help`);
+    }
+  } finally { h.close(); }
+}
+
+if (require.main === module) {
+  main(process.argv.slice(2)).then(code => { process.exitCode = code; }, (e) => { console.error('Error: ' + (e.message || e)); process.exitCode = 1; });
+}
+
+module.exports = { main, line };

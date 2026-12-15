@@ -1,0 +1,40 @@
+# Worker machines (the Relay Tower)
+
+A worker is another computer you own, such as a Raspberry Pi 5 or a second PC, that runs model calls for the agents of one colony. The colony keeps everything else: tasks, tools, files, approvals, memory and the budget. A worker only receives the conversation for one model turn, runs it on its own model and sends the reply back.
+
+## What a worker can run
+
+- **Ollama** on the worker itself (`127.0.0.1:11434` on that machine), with the models it has pulled.
+- **Claude Code** signed in on the worker (its own `claude` command and subscription).
+- **The scripted demo**, for checking the link without a model.
+
+An OpenAI-compatible server is not offered on workers, because the colony would be asking another machine to call an address of its choosing. Run that one on the colony's own computer.
+
+## Set one up
+
+1. In the colony, open the **Relay Tower** (Command Mode, Station tools, or a Relay Tower building).
+2. **Open the link.** "This computer only" (127.0.0.1) is for a worker on the same computer. To reach a Pi or another PC, pick this computer's network address; the app asks you to confirm in a system dialog first, and your firewall may ask too. The port defaults to 47820.
+3. **Make a join code.** It works once and for 10 minutes. The panel shows the full command.
+4. On the worker machine, run the command it shows:
+   - a Linux or Pi portable folder: `./liminal-worker join LW1.…` then `./liminal-worker run`
+   - a Windows portable folder: `liminal-worker.cmd join LW1.…` then `liminal-worker.cmd run`
+   - a source checkout (Node 24): `npm run worker -- join LW1.…` then `npm run worker -- run`
+
+   `--name NAME` names the worker; `--state DIR` keeps its key somewhere other than `~/.liminal-worker`. `status` shows what it offers and which colony it belongs to; `forget` deletes its key.
+5. The worker appears in the Relay Tower as online, with what it offers. In Command Mode, set an agent's **runs on** to "Any worker" or to that worker. Its model calls now go there; the task log says which worker ran each turn.
+
+The harness command line has the same steps: `workers listen [--host ADDR] [--port n]`, `workers enroll`, `workers list`, `workers jobs`, `workers revoke <name>`, `workers remove <name>`, `workers off`, and `agent add ... --on-worker any|NAME`.
+
+## How it is kept safe
+
+- **Encrypted and authenticated.** The link is TLS 1.2 with a pre-shared key per worker (ECDHE-PSK with ChaCha20-Poly1305). The key is derived from a secret file in the world folder that only you can read and is never stored in the database. A join code is a one-time key that expires after 10 minutes, is held only in memory and is never written to disk.
+- **Not on the network by default.** The link is off until you open it, binds one address (never every interface), and asks you before it listens on anything but 127.0.0.1. Nothing administrative is reachable over it: a worker can only say hello, send heartbeats and return job results.
+- **Workers run model calls only.** A worker never sees your files, never runs a tool and never answers an approval. If a model asks for a tool, the request comes back to the colony, which handles it exactly as it would for a local model.
+- **Revoke at any time.** Revoking a worker cuts its connection and its key stops working at once. Stop All cancels running worker jobs.
+- **Recovery.** Workers send a heartbeat every 5 seconds and count as gone after 15. A job on a worker that drops is sent again (to another worker if one fits), up to 3 tries. If the colony restarts, open worker jobs are marked abandoned and their tasks go back in the queue, as after any restart. A worker reconnects on its own when the colony comes back.
+
+## Known limits
+
+- Not yet run on a real Raspberry Pi; the Linux arm64 build passes CI, and the worker program is part of every portable package.
+- One colony per worker. To move a worker to another colony, run `forget`, then `join` with that colony's code.
+- The worker's identity name is sent before encryption starts (it is a random id, not a secret). The colony sees which models a worker offers.

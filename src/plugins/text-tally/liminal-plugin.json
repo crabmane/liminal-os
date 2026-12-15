@@ -1,0 +1,17 @@
+{
+  "schema": "liminal-plugin/1",
+  "id": "text-tally",
+  "version": "1.0.0",
+  "name": "Text Tally",
+  "description": "Counts the lines, words and bytes of a text or of one workspace file. A small example of a WebAssembly tool.",
+  "author": "LIMINAL OS",
+  "license": "MIT",
+  "compat": { "sdk": 1, "app": ">=0.38.0" },
+  "permissions": ["compute", "workspace:read"],
+  "capabilities": ["tools"],
+  "contributes": {
+    "tools": [
+      { "name": "tally", "description": "Count the lines, words and bytes of a text, or of a file of the project workspace.", "module": "tally.wasm", "input": "text-or-file", "timeoutMs": 2000 }
+    ]
+  }
+}

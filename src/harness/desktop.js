@@ -1,0 +1,271 @@
+'use strict';
+// The desktop app's door into the harness. One Harness + Runner per world, opened when the
+// world is first used and closed when it is archived or the app quits. No Electron here, so
+// node:test drives it directly; main.js only maps IPC names onto actions().
+const fs = require('node:fs');
+const path = require('node:path');
+const { Harness } = require('./index');
+const { Runner } = require('./runner');
+const providers = require('./providers');
+const avatars = require('./avatar');
+const tools = require('./tools');
+const { INGEST_MAX } = require('./memory');
+const plugins = require('./plugins');
+const workerLink = require('./workers');
+
+// The window offers only providers that stay on this computer or use the user's own Claude Code
+// sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
+// CLI or the loopback API, never from the renderer.
+function desktopProvider(input) {
+  if (!input || typeof input !== 'object') throw Error('Choose a provider.');
+  if (input.kind === 'scripted') return providers.validate({ kind: 'scripted', script: DEMO_SCRIPT });
+  if (input.kind === 'worker') {
+    const inner = input.provider;
+    if (!inner || typeof inner !== 'object' || !providers.ON_WORKER.includes(inner.kind)) throw Error('A worker runs Ollama, Claude Code or the scripted demo.');
+    return providers.validate({ kind: 'worker', worker: input.worker ?? null, provider: inner.kind === 'scripted' ? { kind: 'scripted', script: DEMO_SCRIPT } : inner });
+  }
+  if (input.kind === 'openai-compatible' && (input.remote || input.keyEnv)) throw Error('Remote endpoints and key variables are set up with the harness command line, not from the window.');
+  const p = providers.validate(input);
+  if (p.kind === 'openai-compatible' && p.remote) throw Error('Only an endpoint on this computer can be used from the window.');
+  return p;
+}
+
+// A fixed, labelled walk through the tools so the approval flow can be seen without a model.
+const DEMO_SCRIPT = Object.freeze([
+  { say: 'Looking at the workspace first.', tool: { name: 'list_files', arguments: { path: '.' } } },
+  { say: 'I will leave a short log for the colony.', tool: { name: 'write_file', arguments: { path: 'colony-log.md', content: '# Colony log\n\nThis file was written by the scripted demo (not AI) after you approved it.\n' } } },
+  { say: 'Scripted demo finished. No model was used.' },
+]);
+
+const STARTERS = Object.freeze([
+  { name: 'Vesper', profession: 'Architect' },
+  { name: 'Rivet', profession: 'Engineer' },
+  { name: 'Lumen', profession: 'Oracle' },
+]);
+
+function message(m) {
+  const content = typeof m.content === 'string' ? m.content : '';
+  const out = { role: m.role, content: content.length > 4000 ? content.slice(0, 4000) + '\n[…]' : content };
+  if (Array.isArray(m.tool_calls) && m.tool_calls.length) out.tools = m.tool_calls.map(c => c.function?.name || c.name).filter(Boolean);
+  return out;
+}
+
+class HarnessHub {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env } = {}) {
+    this.send = send;
+    this.options = { claudeExecutable, chat, launch, env };
+    this.worlds = new Map();
+  }
+  // Opens (once) the harness of a world. paused mirrors the world's Stop All state.
+  open(worldId, root, { paused = false } = {}) {
+    let w = this.worlds.get(worldId);
+    if (w) return w;
+    const harness = new Harness(path.join(root, 'harness'));
+    const opts = Object.fromEntries(Object.entries(this.options).filter(([, v]) => v !== undefined));
+    const runner = new Runner(harness, opts);
+    if (paused) runner.paused = true;
+    const off = harness.events.on(event => this.send(worldId, event));
+    w = { harness, runner, off, linkError: null };
+    this.worlds.set(worldId, w);
+    // The worker link lives with the runner: only the process that runs this world opens it.
+    if (runner.start()) harness.workers.resume().then((error) => { w.linkError = error; }, () => {});
+    return w;
+  }
+  // Opens the worker link. A network address (not this computer only) is confirmed by the main
+  // process first; the window's own action accepts only 127.0.0.1.
+  async listenWorkers(worldId, root, opts, { host = '127.0.0.1', port = workerLink.DEFAULT_PORT } = {}) {
+    const w = this.open(worldId, root, opts);
+    if (!w.runner.active) throw Error(`This world is running in another process (pid ${w.runner.owner}). Open the worker link there.`);
+    const s = await w.harness.workers.listen({ host: String(host), port: Number(port) });
+    w.linkError = null;
+    return s;
+  }
+  workersView(worldId, root, opts) {
+    const { harness, linkError } = this.open(worldId, root, opts);
+    const W = harness.workers;
+    return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
+  }
+  close(worldId) {
+    const w = this.worlds.get(worldId);
+    if (!w) return;
+    this.worlds.delete(worldId);
+    w.off(); w.runner.close(); w.harness.close();
+  }
+  closeAll() { for (const id of [...this.worlds.keys()]) this.close(id); }
+  // Recorded token use for the Server Room: what the providers reported (or the harness estimated).
+  usage(worldId, root, opts) {
+    const { harness } = this.open(worldId, root, opts);
+    const r = harness.get(`SELECT COUNT(*) AS tasks, COALESCE(SUM(json_extract(usage,'$.tokensIn')),0) AS tokensIn,
+      COALESCE(SUM(json_extract(usage,'$.tokensOut')),0) AS tokensOut, COALESCE(MAX(json_extract(usage,'$.estimated')),0) AS estimated,
+      COALESCE(SUM(json_extract(usage,'$.ms')),0) AS ms FROM tasks`);
+    return { tasks: r.tasks, tokensIn: r.tokensIn, tokensOut: r.tokensOut, estimated: !!r.estimated, modelSeconds: Math.round(r.ms / 100) / 10 };
+  }
+  // Stop All covers every open world, like the rest of the app's dispatch.
+  stopAll() { for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
+  resume(worldId) { const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
+
+  // IPC actions. world() returns { id, root, paused } for the active world.
+  actions(world) {
+    const use = () => { const a = world(); return this.open(a.id, a.root, { paused: a.paused }); };
+    return {
+      harnessState: () => {
+        const { harness, runner } = use();
+        return { ...harness.state(), runner: runner.status(), parts: avatars.PARTS,
+          professions: Object.fromEntries(harness.plugins.professions().map(p => [p.name, p.focus])),
+          providers: ['ollama', 'openai-compatible', 'claude-code', 'scripted'].map(kind => ({ kind, label: providers.KINDS[kind] })),
+          workers: harness.workers.list().filter(x => x.status === 'active').map(x => ({ id: x.id, name: x.name, online: x.online, needs: x.needs, models: x.models })),
+          relay: (({ listening, online, enrolled }) => ({ listening, online, enrolled }))(harness.workers.status()) };
+      },
+      harnessAgentCreate: (input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid agent.');
+        return use().harness.createAgent({ ...input, provider: desktopProvider(input.provider) });
+      },
+      harnessAgentUpdate: (id, input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid agent change.');
+        const change = { ...input };
+        if (change.provider !== undefined) change.provider = desktopProvider(change.provider);
+        return use().harness.updateAgent(id, change);
+      },
+      // Three starter agents sharing one provider. Names already taken are skipped, not renamed.
+      harnessStarter: (provider) => {
+        const { harness } = use();
+        const p = desktopProvider(provider);
+        const taken = new Set(harness.agents().map(a => a.name.toLowerCase()));
+        return STARTERS.filter(s => !taken.has(s.name.toLowerCase())).map(s => harness.createAgent({ ...s, provider: p }));
+      },
+      harnessProjectCreate: (input) => use().harness.createProject(input),
+      harnessTaskCreate: (input) => {
+        if (!input || typeof input !== 'object' || input.parentId != null) throw Error('Sub-tasks are made by agents with the delegate tool.');
+        return use().harness.createTask(input);
+      },
+      harnessTask: (id) => {
+        const { harness } = use();
+        const task = harness.task(id);
+        const calls = harness.all('SELECT id, seq, tool, risk, state, substr(output,1,300) AS output FROM tool_calls WHERE task_id=? ORDER BY seq', id).map(r => ({ ...r }));
+        return { task, messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls };
+      },
+      // { latest: n } gives the newest n events, newest first; otherwise events after a cursor.
+      harnessEvents: (query = {}) => {
+        if (!query || typeof query !== 'object') throw Error('Invalid event query.');
+        const { harness } = use();
+        if (query.latest != null) {
+          const n = Math.min(Math.max(1, query.latest | 0), 200);
+          return harness.all('SELECT * FROM events ORDER BY id DESC LIMIT ?', n)
+            .map(r => ({ id: r.id, at: r.at, type: r.type, agentId: r.agent_id, taskId: r.task_id, data: JSON.parse(r.data) }));
+        }
+        return harness.events.list({ after: query.after ?? 0, limit: query.limit ?? 100, taskId: query.taskId ?? null });
+      },
+      harnessDecide: (approvalId, decision) => use().harness.decide(approvalId, decision),
+      harnessCancel: (taskId) => use().runner.cancel(taskId),
+      harnessPriority: (taskId, priority) => use().harness.setPriority(taskId, priority),
+      harnessDepartmentCreate: (input) => use().harness.createDepartment(input),
+      harnessDepartmentRemove: (id) => use().harness.removeDepartment(id),
+      harnessAssign: (agentId, departmentId) => use().harness.assignDepartment(agentId, departmentId),
+      harnessBoard: (query = {}) => {
+        if (!query || typeof query !== 'object') throw Error('Invalid board query.');
+        return use().harness.board({ projectId: query.projectId ?? null, departmentId: query.departmentId ?? null });
+      },
+      harnessUsage: () => use().harness.usage(),
+      // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
+      harnessMemories: (query = {}) => {
+        if (!query || typeof query !== 'object') throw Error('Invalid memory query.');
+        return use().harness.memory.list({ scope: query.scope ?? null, ownerId: query.ownerId ?? null, q: query.q ?? '', limit: query.limit ?? 50, offset: query.offset ?? 0 });
+      },
+      harnessMemory: (id) => { const m = use().harness.memory; return { ...m.get(id), history: m.history(id) }; },
+      harnessMemoryCreate: (input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid memory.');
+        return use().harness.memory.create({ scope: input.scope, ownerId: input.ownerId ?? null, title: input.title, body: input.body });
+      },
+      harnessMemoryUpdate: (id, input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid memory change.');
+        return use().harness.memory.update(id, { title: input.title, body: input.body });
+      },
+      harnessMemoryDelete: (id) => use().harness.memory.remove(id),
+      harnessMemoryIngest: (input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid document.');
+        const { harness } = use();
+        if (input.file == null) return harness.memory.ingest({ scope: input.scope, ownerId: input.ownerId ?? null, name: input.name, text: input.text });
+        const project = harness.project(input.projectId);
+        const { abs, rel } = tools.inside(project.workspace, input.file);
+        const st = fs.lstatSync(abs, { throwIfNoEntry: false });
+        if (!st || !st.isFile()) throw Error('Choose a file in the project workspace.');
+        if (st.size > INGEST_MAX) throw Error(`That file is larger than ${INGEST_MAX / 1024 / 1024} MB.`);
+        return harness.memory.ingest({ scope: input.scope ?? 'project', ownerId: input.ownerId ?? project.id, name: rel, text: fs.readFileSync(abs, 'utf8') });
+      },
+      harnessMemoryConsolidate: () => use().harness.memory.consolidate(),
+      harnessMemoryExportData: () => use().harness.memory.export(),
+      harnessMemoryImportData: (data) => use().harness.memory.import(data),
+      // Automation Plant: workflows the runner really executes. Saving checks the whole graph.
+      harnessWorkflows: () => use().harness.automation.list(),
+      harnessWorkflow: (id) => use().harness.automation.get(id),
+      harnessWorkflowTemplates: () => use().harness.automation.templates(),
+      harnessWorkflowFromTemplate: (input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid template choice.');
+        return use().harness.automation.fromTemplate({ templateId: input.templateId, name: input.name, projectId: input.projectId, agentId: input.agentId });
+      },
+      harnessWorkflowSave: (id, input) => {
+        if (!input || typeof input !== 'object') throw Error('Invalid workflow.');
+        const a = use().harness.automation;
+        return id == null ? a.create(input) : a.update(id, input);
+      },
+      harnessWorkflowDelete: (id) => use().harness.automation.remove(id),
+      harnessWorkflowRun: (id, input) => use().harness.automation.start(id, { input: typeof input === 'string' ? input : '' }),
+      harnessWorkflowRuns: (workflowId) => use().harness.automation.runs({ workflowId: workflowId ?? null, limit: 20 }),
+      harnessWorkflowRunDetail: (runId) => use().harness.automation.run(runId),
+      harnessWorkflowCancel: (runId) => use().harness.automation.cancel(runId),
+      harnessWorkflowDecide: (runId, step, decision) => use().harness.automation.decide(runId, step, decision),
+      harnessWorkflowExportData: (id) => use().harness.automation.export(id),
+      harnessWorkflowImportData: (data, projectId) => use().harness.automation.import(data, { projectId }),
+      // Engineering Lab. Defining a check and importing a folder are not here: the main process
+      // adds them behind a native confirmation and a folder dialog (see main.js).
+      harnessLab: (projectId) => {
+        const d = use().harness.dev, repo = d.status(projectId);
+        return { repo, log: repo.repo ? d.log(projectId, { limit: 15 }) : [], checks: d.checks({ projectId }), runs: d.checkRuns({ projectId, limit: 15 }) };
+      },
+      harnessRepoInit: (projectId) => use().harness.dev.init(projectId),
+      harnessRepoDiff: (projectId, file) => use().harness.dev.diff(projectId, { file: typeof file === 'string' && file.trim() ? file.trim() : null }),
+      harnessRepoCommit: (projectId, message) => use().harness.dev.commit(projectId, message, { by: 'user' }),
+      harnessCheckRun: (checkId) => {
+        const { harness, runner } = use();
+        if (runner.paused) throw Error('Stop All is on. Resume dispatch first.');
+        return { id: harness.dev.startCheck(checkId, { by: 'user' }).id };
+      },
+      harnessCheckCancel: (runId) => use().harness.dev.cancelCheckRun(runId),
+      harnessCheckRemove: (checkId) => use().harness.dev.removeCheck(checkId),
+      harnessCheckRunDetail: (runId) => use().harness.dev.checkRun(runId),
+      // Plugin Store. Installing from a folder is not here: the main process adds it behind a
+      // folder dialog and a native confirmation that lists the permissions (see main.js).
+      harnessPlugins: () => {
+        const p = use().harness.plugins;
+        return { installed: p.list(), catalog: p.catalog(), themes: p.themes(), theme: p.theme(), sdk: plugins.SDK_VERSION, app: plugins.APP_VERSION };
+      },
+      harnessPluginInstall: (catalogId, digest) => {
+        const p = use().harness.plugins;
+        return p.install(p.catalogPackage(catalogId), { digest, source: 'catalog' });
+      },
+      harnessPluginEnable: (id, on) => use().harness.plugins.enable(id, on === true),
+      harnessPluginRollback: (id, version) => use().harness.plugins.rollback(id, version),
+      harnessPluginRemove: (id) => use().harness.plugins.remove(id),
+      harnessPluginTheme: (key) => use().harness.plugins.setTheme(key == null ? null : key),
+      // Relay Tower (distributed workers).
+      harnessWorkers: () => { const a = world(); return this.workersView(a.id, a.root, { paused: a.paused }); },
+      harnessWorkersListen: async (input) => {
+        const a = world(), host = String(input?.host ?? '127.0.0.1');
+        if (host !== '127.0.0.1') throw Error('A network address is chosen with the confirmation from the main window.');
+        await this.listenWorkers(a.id, a.root, { paused: a.paused }, { host, port: input?.port ?? workerLink.DEFAULT_PORT });
+        return this.workersView(a.id, a.root, { paused: a.paused });
+      },
+      harnessWorkersOff: async () => { const a = world(); await use().harness.workers.unlisten(); return this.workersView(a.id, a.root, { paused: a.paused }); },
+      harnessWorkerEnroll: () => use().harness.workers.enroll(),
+      harnessWorkerRevoke: (id) => use().harness.workers.revoke(id),
+      harnessWorkerForget: (id) => use().harness.workers.forget(id),
+      harnessPluginTry: (id, tool, input) => {
+        const { harness, runner } = use();
+        if (runner.paused) throw Error('Stop All is on. Resume dispatch first.');
+        return harness.plugins.tryTool(id, tool, input);
+      },
+    };
+  }
+}
+
+module.exports = { HarnessHub, desktopProvider, DEMO_SCRIPT, STARTERS };

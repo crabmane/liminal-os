@@ -1,6 +1,6 @@
 {
   "name": "liminal-os-closing-shift-2d",
-  "version": "0.30.1",
+  "version": "0.42.0",
   "private": true,
   "license": "MIT",
   "description": "LIMINAL OS: an offline, isometric 2D mall for local agent work",
@@ -12,11 +12,17 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.*\"",
     "rehearse": "node src/core/rehearse.js",
+    "harness": "node src/harness/cli.js",
+    "worker": "node src/harness/worker-cli.js",
+    "check": "npm test && npm run rehearse",
     "package:win": "node scripts/package-win.js",
     "package:linux": "node scripts/package-linux.js",
     "mcp:receipts": "node scripts/mcp-receipts.js",
     "accept:ui": "node scripts/accept-ui.js",
-    "accept:native": "node scripts/accept-native.js"
+    "accept:native": "node scripts/accept-native.js",
+    "drill": "node scripts/recovery-drill.js",
+    "bench": "node scripts/bench.js",
+    "release:check": "node scripts/release-check.js"
   },
   "devDependencies": {
     "electron": "45.6.1",

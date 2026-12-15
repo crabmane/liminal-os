@@ -258,4 +258,8 @@ class StaffDesk {
     } finally{this.diagnosticActive=false;if(cwd){try{fs.rmSync(cwd,{recursive:true,force:true});}catch{}}}
   }
 }
-module.exports={StaffDesk};
+// The same PATH search without a staff store, for the headless harness command line.
+function findExecutable(name,nativeOnly,{env=process.env,platform=process.platform}={}){
+  return StaffDesk.prototype.find.call({env,platform,dirs:StaffDesk.prototype.dirs},name,nativeOnly);
+}
+module.exports={StaffDesk,findExecutable};

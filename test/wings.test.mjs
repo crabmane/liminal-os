@@ -10,12 +10,13 @@ import shift from '../src/core/shift.js';
 import { ROOMS } from '../src/ui/map.mjs';
 import { inHood } from '../src/ui/neighborhood.mjs';
 import { keepGlobals } from './dom.mjs';
+import { removeLater } from './tempdir.js';
 const {LayoutStore}=layout;
 const {Mall}=shift;
 
 function temp(t){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-wings-'));
-  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  removeLater(dir);
   return dir;
 }
 
@@ -357,7 +358,7 @@ test('the Passage Gate opens onto the same floor: walk into a wing, save a real 
   assert.equal(nook.getAttribute('data-wing'),'1:0');
   click('East');click('West');
   assert.equal(wingReads,1,'moving within a wing does not read storage again');
-  // A button that was just clicked does not swallow the walking keys; the furnishing list keeps its own.
+  // A button that was just clicked does not swallow the map keys; the furnishing list keeps its own.
   const keyOn=(el,key)=>{
     const event=new window.Event('keydown',{bubbles:true,cancelable:true});
     Object.defineProperty(event,'key',{value:key});
@@ -365,39 +366,47 @@ test('the Passage Gate opens onto the same floor: walk into a wing, save a real 
     return event.defaultPrevented;
   };
   const saveButton=[...document.querySelectorAll('button')].find(b=>b.textContent==='Save wing nook');
-  assert.equal(keyOn(saveButton,'d'),true);
+  assert.equal(keyOn(saveButton,'ArrowRight'),true);
   assert.match(panel(),/wing 1, 0 · tile 2, 4\./);
   assert.equal(keyOn(select,'d'),false);
   assert.equal(keyOn(select,'ArrowDown'),false);
   assert.equal(keyOn(saveButton,'e'),false);
   assert.match(panel(),/wing 1, 0 · tile 2, 4\./);
-  keyOn(saveButton,'a');
+  keyOn(saveButton,'ArrowLeft');
   assert.match(panel(),/wing 1, 0 · tile 1, 4\./);
+  // WASD pans the camera and leaves the selection where it is.
+  const stage=()=>map().querySelector('[data-layer="station"]').getAttribute('transform');
+  const framed=stage();
+  assert.equal(keyOn(saveButton,'d'),true);
+  assert.notEqual(stage(),framed,'D pans the view');
+  assert.match(panel(),/wing 1, 0 · tile 1, 4\./);
+  keyOn(saveButton,'a');
+  assert.equal(stage(),framed,'A pans it back');
 
   click('Return to the Atrium');
   assert.match(panel(),/Atrium/);
   assert.doesNotMatch(panel(),/Passage hub|wing 1, 0/);
   assert.equal(place(),'PIXEL EDITION / ATRIUM');
-  // Keyboard entry at the threshold confirms the atrium actor did not teleport.
+  // Keyboard entry at the threshold confirms the selection did not jump.
   press('e');
   assert.match(panel(),/Passage Gate/);
   assert.match(panel(),/Atrium · tile 12, 9\./);
 
-  // A click on a deck tile walks there, and stepping off the atrium opens the console unasked.
+  // A click on a deck tile selects it, and selecting past the atrium opens the console unasked.
   click('01 Atrium');
   assert.doesNotMatch(panel(),/After-hours passage/);
   tile([15,8]).dispatchEvent(new window.Event('click'));
   assert.match(panel(),/Passage hub · tile 4, 4\./);
   assert.equal(place(),'PIXEL EDITION / PASSAGE HUB');
-  // The same keys walk on both sides of the gate; empty space beside the bridge is not a step.
-  press('a');press('ArrowLeft');press('A');
+  // The same arrow keys move the cursor on both sides of the gate; empty space beside the bridge is not a step.
+  press('ArrowLeft');press('ArrowLeft');press('ArrowLeft');
   assert.match(panel(),/Passage hub · tile 1, 4\./);
-  press('w');
+  press('ArrowUp');
   assert.match(panel(),/Passage hub · tile 1, 4\./);
-  press('a');
+  press('ArrowLeft');
   assert.match(panel(),/Atrium · tile 12, 9\./);
   assert.equal(place(),'PIXEL EDITION / ATRIUM');
-  press('d');
+  press('ArrowRight');
   assert.match(panel(),/Passage hub · tile 1, 4\./);
   assert.equal(wingReads,1,'the hub has no nook to read');
 

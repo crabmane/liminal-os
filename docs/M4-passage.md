@@ -2,9 +2,9 @@
 
 ## Walk out and come back
 
-1. The atrium and the generated wings are one floor on one map. From the Atrium, choose **Walk to Passage Gate**, click the gold gate tile or its sign, or choose **09 Passage Gate** in the directory. A walker can also stand on the marker and press E.
-2. Keep walking east and you are on the passage hub, then in the next wing. Use WASD or arrow keys, the four direction buttons in the Passage Gate console, or click any reachable deck tile. Gold tiles on a wing's edges are its gates. Three more doorways lead out of the atrium: one further north on the east side and two on the south side.
-3. Outside the atrium the view follows the walker and the strip above the map names the wing. Walk back in through any doorway, or use **Return to the Atrium** in the console, which puts the walker on the gold threshold tile. The room directory remains an accessible shortcut.
+1. The atrium and the generated wings are one floor on one map. From the Atrium, choose **Walk to Passage Gate**, click the gold gate tile or its sign, or choose **09 Passage Gate** in the directory. You can also move the cursor onto the marker and press E.
+2. Keep going east and the cursor is on the passage hub, then in the next wing. Use the arrow keys, the four direction buttons in the Passage Gate console, or click any reachable deck tile; drag, WASD and the wheel move the camera on its own. Gold tiles on a wing's edges are its gates. Three more doorways lead out of the atrium: one further north on the east side and two on the south side.
+3. The camera keeps the cursor inside the part of the map the console leaves open, and the strip above the map names the wing. Walk back in through any doorway, or use **Return to the Atrium** in the console, which puts the cursor on the gold threshold tile. The room directory remains an accessible shortcut.
 
 Each wing is a 7×7 deck whose four gates meet a central cross-shaped corridor, so there is always a way through. Wings tile the plane around the atrium's east and south sides; the dome side to the north-west stays empty. Only the wings near the view are in the page: they are built ahead of the walker and dropped behind it. A click searches a bounded area, so it never scans the whole station.
 

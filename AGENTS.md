@@ -3,3 +3,11 @@ This is the main LIMINAL OS app: the offline isometric 2D mall.
 Run `npm test` and `node src/core/rehearse.js` after changes. Follow docs/BUILD_STATUS.md.
 The renderer is unprivileged. Keep native actions allowlisted; no generic shell, network, or arbitrary file access from the renderer.
 Never portray a scripted run as an AI integration. Never edit a checkout or publish without authorization.
+
+## Dream Colony (2026-12-15 onward)
+The Dream Colony spec is in docs/dream-colony/ (MASTER_PROMPT.md, ROADMAP.md, and the spec's own AGENTS/CLAUDE files). Progress, evidence and where to resume: docs/DREAM_COLONY.md. Decisions: docs/dream-colony/ARCHITECTURE.md. Threat model: docs/dream-colony/THREAT_MODEL.md.
+- The AI harness (src/harness) comes before more colony simulation. It has no Electron import.
+- Every agent state, task, step, tool call and approval comes from a typed, persisted harness event. Simulation stays labelled as simulation; the scripted provider is labelled "scripted (not AI)" everywhere.
+- Tools are scoped to a project workspace and risk-rated; a write needs an approval bound to that exact call. No shell tool without OS-level isolation.
+- Provider keys come only from environment variables; never store them in a database, event, memory, log or commit.
+- One verified commit per milestone: `npm run check` and `xvfb-run -a npm run accept:ui` green, docs/DREAM_COLONY.md updated.

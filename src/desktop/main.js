@@ -2,17 +2,24 @@
 const { app, BrowserWindow, ipcMain, session, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const { Multiverse } = require('../core/multiverse');
 const { Workflows } = require('../core/workflows');
 const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
 const { Colony } = require('../core/colony');
 const { talk } = require('../core/crew-chat');
+const { HarnessHub } = require('../harness/desktop');
+const pluginLib = require('../harness/plugins');
+const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
+const { ConstructionStore } = require('../core/construction');
+const { machineTelemetry } = require('../core/telemetry');
 const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
 const { importSessionTranscript, transcriptProviderLabel } = require('../core/session-import');
+const display = require('../core/display');
 const { renderStudioReleaseCard } = require('../core/studio-artifact');
 const { previewShare,commitShare,listShares } = require('../core/world-share');
 const {randomUUID}=require('node:crypto');
@@ -53,7 +60,7 @@ function tools(){
       receipts:(pid)=>current.summary().receipts.filter(x=>x.project===pid),
     });
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
-    modules.set(id,{layout,staff,eco,colony:new Colony(current.root),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony:new Colony(current.root),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -68,8 +75,16 @@ async function pickStaffTranscript(provider){
     return selected.canceled?null:selected.filePaths[0]??null;
   }finally{staffPickerOpen=false;}
 }
+// Dream Colony harness: one Harness + Runner per world, events pushed to the window as they happen.
+const hub=new HarnessHub({
+  send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
+  claudeExecutable:()=>tools().staff.find('claude',true),
+});
 const api = {
+  ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
+  displayGet: () => displayView(),
+  displaySet: (change) => { shown = display.save(PROFILE, display.merge(shown, change)); applyScale(); return displayView(); },
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
   runModel: (id, options) => mall().runModel(id, options),
@@ -82,14 +97,16 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();}
-    return value?worlds.stopAll():mall().pause(false);
+    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.stopAll();return worlds.stopAll();}
+    const resumed=mall().pause(false);
+    hub.resume(worlds.activeId);
+    return resumed;
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
   worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();return worlds.switch(id);},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();
+    chatAbort?.abort();sealedReceipts.clear();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     return next;
@@ -206,6 +223,118 @@ const api = {
   furnishWings:(seed,list,furnishing)=>tools().layout.wingSetMany(seed,list,furnishing),
   clearWings:(seed)=>tools().layout.wingClear(seed),
   undoWings:(seed)=>tools().layout.wingUndo(seed),
+  buildingCatalog:()=>tools().build.catalog(),
+  buildings:(seed)=>tools().build.list(seed),
+  build:(seed,coords,order)=>tools().build.build(seed,coords,order,{projectExists:(id)=>{
+    try{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.project(id);return true;}catch{return false;}
+  }}),
+  demolish:(seed,coords)=>tools().build.demolish(seed,coords),
+  // Memory archive files go through native dialogs; nothing is overwritten and imports are size-capped.
+  harnessMemoryExport:async()=>{
+    const data=api.harnessMemoryExportData();
+    const selected=await dialog.showSaveDialog(win,{title:'Export the colony memory archive',defaultPath:`colony-memory-${new Date().toISOString().slice(0,10)}.json`,
+      filters:[{name:'Memory archive',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,JSON.stringify(data,null,2),{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the memory archive.');}
+    return {count:data.memories.length};
+  },
+  harnessMemoryImport:async()=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a colony memory archive',properties:['openFile'],filters:[{name:'Memory archive',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const file=selected.filePaths[0], st=fs.statSync(file);
+    if(!st.isFile()||st.size>64*1024*1024)throw Error('Choose a memory archive file under 64 MB.');
+    let data;try{data=JSON.parse(fs.readFileSync(file,'utf8'));}catch{throw Error('That file is not a memory archive.');}
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the memory archive and import again.');
+    return api.harnessMemoryImportData(data);
+  },
+  // Workflow files: same rules as the memory archive (native dialogs, no overwrite, size cap).
+  harnessWorkflowExport:async(id)=>{
+    const data=api.harnessWorkflowExportData(id);
+    const safe=data.name.replace(/[^A-Za-z0-9 _-]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'workflow';
+    const selected=await dialog.showSaveDialog(win,{title:'Export a workflow',defaultPath:`${safe}.workflow.json`,filters:[{name:'Workflow',extensions:['json']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,JSON.stringify(data,null,2),{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not export the workflow.');}
+    return {name:data.name};
+  },
+  harnessWorkflowImport:async(projectId)=>{
+    const worldId=worlds.activeId;
+    const selected=await dialog.showOpenDialog(win,{title:'Import a workflow',properties:['openFile'],filters:[{name:'Workflow',extensions:['json']}]});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const file=selected.filePaths[0], st=fs.statSync(file);
+    if(!st.isFile()||st.size>1024*1024)throw Error('Choose a workflow file under 1 MB.');
+    let data;try{data=JSON.parse(fs.readFileSync(file,'utf8'));}catch{throw Error('That file is not a LIMINAL OS workflow.');}
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Automation Plant and import again.');
+    return api.harnessWorkflowImportData(data,projectId);
+  },
+  // Engineering Lab. A check is a command that runs as the user, so saving one needs a native
+  // confirmation that shows the exact command; the renderer alone cannot define one.
+  harnessCheckSave:async(id,input)=>{
+    const worldId=worlds.activeId, {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    const c=harness.dev.normalize(input,id?harness.dev.checkRow(id):null);
+    const shown=[c.program,...c.args.map((a)=>/^[A-Za-z0-9_\-.:/\\=@+,]+$/.test(a)?a:JSON.stringify(a))].join(' ');
+    const choice=await dialog.showMessageBox(win,{type:'warning',buttons:[id?'Save changes':'Add check','Cancel'],defaultId:1,cancelId:1,noLink:true,
+      title:'Engineering Lab check',message:`${id?'Change':'Add'} the check “${c.name}” for ${harness.project(c.projectId).name}?`,
+      detail:`Command: ${shown}\n\nIt runs as you, in the project folder, not in a sandbox. ${c.ask?'Agents must ask you before every run.':'Agents may run it without asking you.'} Time limit ${c.timeoutSeconds} s.`});
+    if(choice.response!==0)return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Engineering Lab and save the check again.');
+    return harness.dev.saveCheck(id||null,input);
+  },
+  harnessRepoImport:async(projectId)=>{
+    const worldId=worlds.activeId, {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    harness.project(projectId);
+    const selected=await dialog.showOpenDialog(win,{title:'Copy a local Git repository into this project',properties:['openDirectory']});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Engineering Lab and import again.');
+    return harness.dev.importRepo(projectId,selected.filePaths[0]);
+  },
+  // Plugin Store: a plugin from a folder is third-party code, so installing it needs a native
+  // confirmation that names its author and every permission. The files read here are the ones
+  // installed: the digest is taken from this same read.
+  harnessPluginInstallFolder:async()=>{
+    const worldId=worlds.activeId, {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    const selected=await dialog.showOpenDialog(win,{title:'Install a LIMINAL OS plugin from a folder',properties:['openDirectory']});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const files=pluginLib.readPackage(selected.filePaths[0]), p=harness.plugins.preview(files);
+    const adds=[...p.contributes.tools.map(t=>'tool '+t.name),...p.contributes.professions.map(x=>'profession '+x.name),
+      ...p.contributes.workflowTemplates.map(w=>'workflow '+w.name),...p.contributes.themes.map(t=>'theme '+t.name)].join(', ')||'nothing';
+    const perms=p.permissions.length?p.permissions.map(x=>'• '+x.text).join('\n'):'• none (it runs no code)';
+    const choice=await dialog.showMessageBox(win,{type:'warning',buttons:[p.change==='update'?'Update plugin':'Install plugin','Cancel'],defaultId:1,cancelId:1,noLink:true,
+      title:'Plugin Store',message:`${p.change==='update'?'Update':'Install'} “${p.name}” ${p.version} by ${p.author}?`,
+      detail:`Third-party plugin from a folder. It adds: ${adds}.\n\nIt may:\n${perms}\n\nIts code runs as WebAssembly in a separate process with no file, network or program access, and every agent call waits for your approval.\n\nFingerprint ${p.digest.slice(0,16)}`});
+    if(choice.response!==0)return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Plugin Store and install again.');
+    return harness.plugins.install(files,{digest:p.digest,source:'folder'});
+  },
+  // Relay Tower: a network address lets other machines on that network reach the worker link,
+  // so opening it there needs a native confirmation. This computer only (127.0.0.1) needs none.
+  harnessWorkersListenNetwork:async(input)=>{
+    const worldId=worlds.activeId, opts={paused:mall().isPaused()};
+    const host=String(input?.host??''), port=Number(input?.port??workerLink.DEFAULT_PORT);
+    const hit=workerLink.addresses().find(a=>a.address===host&&a.lan);
+    if(!hit)throw Error('Choose one of this computer\'s network addresses.');
+    const choice=await dialog.showMessageBox(win,{type:'warning',buttons:['Open the link','Cancel'],defaultId:1,cancelId:1,noLink:true,
+      title:'Relay Tower',message:`Open the worker link on ${host}:${port}?`,
+      detail:`Machines on the network of ${hit.label} can reach this port. Only a machine with a one-time join code or a worker key you enrolled gets past its encryption (TLS with pre-shared keys).\n\nWorkers run model calls only. Tools, files and approvals stay on this computer.\n\nYour firewall may ask whether to allow it.`});
+    if(choice.response!==0)return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Relay Tower again.');
+    await hub.listenWorkers(worldId,mall().root,opts,{host,port});
+    return hub.workersView(worldId,mall().root,opts);
+  },
+  harnessPatchExport:async(projectId)=>{
+    const {harness}=hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});
+    const data=harness.dev.patch(projectId);
+    const safe=data.project.replace(/[^A-Za-z0-9 _-]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'project';
+    const selected=await dialog.showSaveDialog(win,{title:'Export the project commits as a patch',defaultPath:`${safe}.patch`,filters:[{name:'Patch',extensions:['patch']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,data.text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not write the patch.');}
+    return {commits:data.commits,uncommitted:data.uncommitted};
+  },
+  serverRoom:()=>machineTelemetry({os,metrics:app.getAppMetrics(),
+    harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),
   'ecosystem.preview':(manifest,digest)=>tools().eco.preview(manifest,digest),
   'ecosystem.install':(manifest,digest,permissions)=>tools().eco.install(manifest,digest,permissions),
@@ -276,12 +405,18 @@ const api = {
     return true;
   },
 };
-// LIMINAL_GPU=off draws without the graphics card, for a board whose driver Chromium cannot use
-// (docs/RASPBERRY-PI.md). It has to be set before the app is ready.
-if (process.env.LIMINAL_GPU === 'off') app.disableHardwareAcceleration();
+// The profile folder holds the worlds and this computer's comfort and display choices.
+const PROFILE = process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift');
+let shown = display.load(PROFILE);
+// Drawing without the graphics card (the display choice, or LIMINAL_GPU=off for a board whose driver
+// Chromium cannot use, docs/RASPBERRY-PI.md) has to be set before the app is ready.
+const gpuByEnv = process.env.LIMINAL_GPU === 'off', gpuOff = gpuByEnv || shown.gpu === 'off';
+if (gpuOff) app.disableHardwareAcceleration();
+const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoomFactor(shown.scale / 100); };
+const displayView = () => ({ prefs: shown, gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
-  worlds = new Multiverse(process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift'));
+  worlds = new Multiverse(PROFILE);
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
   // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
   // cold start, outside the request filter below, so it is switched off before any window exists.
@@ -289,14 +424,14 @@ else app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_detail, cb) => cb({ cancel: true }));
-  win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS',
-    backgroundColor: '#12191b', webPreferences: { preload: path.join(__dirname, 'preload.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
+  win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS', icon: path.join(__dirname, 'icon.png'),
+    backgroundColor: '#12191b', webPreferences: { zoomFactor: shown.scale / 100, preload: path.join(__dirname, 'preload.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['displayGet','displaySet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }
@@ -321,7 +456,7 @@ else app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => {
-  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();
+  clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();
 });

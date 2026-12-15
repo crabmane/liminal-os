@@ -1,0 +1,490 @@
+'use strict';
+// Development tools for a project's workspace (M8): an isolated Git repository per project and
+// the project's checks (named test or build commands that the user defines).
+//
+// Git always runs with an explicit --git-dir and --work-tree, from the harness folder, so it can
+// never reach a repository above the workspace. No shell, a scrubbed environment, hooks,
+// fsmonitor, external diff, text conversion and signing turned off, every network protocol
+// refused, no remote kept. Nothing is ever pushed or fetched: work leaves as a patch file.
+//
+// Checks are NOT a sandbox. A check runs as the user, in the project folder, with the program the
+// user named, resolved to an absolute path outside the workspaces (the project folder is never
+// searched), with only the environment variables a build tool needs. Only a person defines a
+// check; an agent can only ask to run one, and each run waits for the user's approval unless
+// the user turned that off for that check.
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn, spawnSync } = require('node:child_process');
+const { randomUUID } = require('node:crypto');
+const tools = require('./tools');
+
+const WIN = process.platform === 'win32';
+const GIT_TIMEOUT_MS = 30000;
+const CLONE_TIMEOUT_MS = 10 * 60000;
+const DIFF_MAX = 64 * 1024;
+const PATCH_MAX = 4 * 1024 * 1024;
+const OUT_KEEP = 16 * 1024;
+const BUF_MAX = 256 * 1024;
+const MAX_CHECKS = 12;
+const MAX_RUNNING = 4;
+const KEEP_CHECK_RUNS = 30;
+const CHANGES_MAX = 300;
+const CHECK_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+const PROGRAM = /^[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}$/;
+const ARG = /^[^\x00-\x1f\x7f]{0,200}$/;
+const CMD_SAFE = /^[A-Za-z0-9_\-.:/\\=@+,]*$/; // all that may reach cmd.exe for a .cmd or .bat
+const CMD_PATH_BAD = /["%^&|<>!]/;
+const MESSAGE = /^[^\x00-\x09\x0b-\x1f\x7f]{1,500}$/;
+const AUTHOR_EMAIL = 'colony@liminal.invalid';
+const CHECK_STATUS = ['running', 'passed', 'failed', 'timeout', 'cancelled', 'error', 'interrupted'];
+const KEEP_ENV = new Set(['PATH', 'PATHEXT', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH',
+  'APPDATA', 'LOCALAPPDATA', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'COMMONPROGRAMFILES', 'TEMP', 'TMP', 'TMPDIR',
+  'LANG', 'LC_ALL', 'LC_CTYPE', 'TZ', 'USER', 'USERNAME', 'LOGNAME', 'TERM', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'NUMBER_OF_PROCESSORS']);
+
+// Only what a build tool needs: no API keys, tokens or GIT_* settings reach a child process.
+function scrubbedEnv(src = process.env) {
+  const env = {};
+  for (const k of Object.keys(src)) if (KEEP_ENV.has(k.toUpperCase()) && typeof src[k] === 'string') env[k] = src[k];
+  if (WIN) env.NoDefaultCurrentDirectoryInExePath = '1'; // cmd.exe must not run programs from the project folder
+  return env;
+}
+const envGet = (env, name) => env[Object.keys(env).find(k => k.toUpperCase() === name)];
+function within(child, parent) {
+  const rel = path.relative(parent, child);
+  return rel === '' || (!!rel && !rel.startsWith('..') && !path.isAbsolute(rel));
+}
+// A bare program name to an absolute file on PATH, skipping relative PATH entries and any folder
+// inside `avoid` (the workspaces). The current folder is never searched.
+function resolveProgram(name, env, avoid = []) {
+  if (!PROGRAM.test(name)) return null;
+  const dirs = String(envGet(env, 'PATH') || '').split(path.delimiter).filter(d => d && path.isAbsolute(d));
+  const exts = WIN && !path.extname(name) ? String(envGet(env, 'PATHEXT') || '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean) : [''];
+  for (const d of dirs) {
+    let real;
+    try { real = fs.realpathSync(d); } catch { continue; }
+    if (avoid.some(a => within(real, a))) continue;
+    for (const e of exts) {
+      const f = path.join(real, name + e);
+      try {
+        const st = fs.statSync(f);
+        if (st.isFile() && (WIN || (st.mode & 0o111))) return f;
+      } catch {}
+    }
+  }
+  return null;
+}
+// How a check starts: [file, args, options]. Windows runs .cmd and .bat files only through
+// cmd.exe, so their arguments are held to a character set cmd.exe does not interpret.
+function launchSpec(exe, args, env) {
+  if (WIN && /\.(cmd|bat)$/i.test(exe)) {
+    if (CMD_PATH_BAD.test(exe)) throw Error('That program lives in a folder whose name cmd.exe would misread.');
+    const bad = args.find(a => !CMD_SAFE.test(a));
+    if (bad !== undefined) throw Error(`“${bad.slice(0, 40)}” cannot be passed to a .cmd or .bat program safely. Use letters, digits and - _ . : / \\ = @ + , only.`);
+    const comspec = envGet(env, 'COMSPEC') || path.join(envGet(env, 'SYSTEMROOT') || 'C:\\Windows', 'System32', 'cmd.exe');
+    return [comspec, ['/d', '/s', '/c', `""${exe}"${args.map(a => ' ' + a).join('')}"`], { windowsVerbatimArguments: true }];
+  }
+  return [exe, args, {}];
+}
+const show = (program, args) => [program, ...args.map(a => (/^[A-Za-z0-9_\-.:/\\=@+,]+$/.test(a) ? a : JSON.stringify(a)))].join(' ');
+const clip = (s, n) => (s.length > n ? s.slice(0, n) + `\n[cut at ${n} characters]` : s);
+const tail = (s, n) => (s.length > n ? `[first ${s.length - n} characters cut]\n` + s.slice(-n) : s);
+function alive(pid) {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+}
+
+class DevTools {
+  constructor(h) {
+    this.h = h;
+    this.live = new Map(); // check run id -> { kill }
+    this.noHooks = path.join(h.folder, 'no-hooks');
+  }
+
+  // ---- Git ---------------------------------------------------------------------------------
+  gitExe() {
+    if (!this._git || !fs.existsSync(this._git)) this._git = resolveProgram('git', scrubbedEnv(), [this.h.workspaces]);
+    return this._git;
+  }
+  gitEnv(extra = {}) { return { ...scrubbedEnv(), GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', ...extra }; }
+  gitArgs(ws) {
+    fs.mkdirSync(this.noHooks, { recursive: true, mode: 0o700 });
+    // core.autocrlf: Git for Windows installs with it on, which would turn an agent's LF files into
+    // CRLF on checkout and back on commit. The project's bytes are what the agent wrote.
+    const cfg = ['core.fsmonitor=false', 'core.autocrlf=false', 'core.safecrlf=false', `core.hooksPath=${this.noHooks}`, 'commit.gpgsign=false', 'tag.gpgsign=false', 'core.pager=cat',
+      'protocol.allow=never', 'credential.helper=', 'diff.external=', 'core.sshCommand=false', 'submodule.recurse=false', 'color.ui=false'];
+    const out = cfg.flatMap(c => ['-c', c]);
+    return ws ? [...out, `--git-dir=${path.join(ws, '.git')}`, `--work-tree=${ws}`] : out;
+  }
+  // Runs git synchronously from the harness folder. ok lists exit codes that are not errors.
+  git(ws, args, { ok = [0], env, input } = {}) {
+    const exe = this.gitExe();
+    if (!exe) throw Error('Git is not installed (or not on PATH). Install Git to use the repository tools.');
+    const r = spawnSync(exe, [...this.gitArgs(ws), ...args], { cwd: this.h.folder, env: env || this.gitEnv(), input, encoding: 'utf8',
+      timeout: GIT_TIMEOUT_MS, maxBuffer: PATCH_MAX + 1024 * 1024, windowsHide: true });
+    if (r.error) throw Error(r.error.code === 'ETIMEDOUT' ? 'Git took too long and was stopped.' : r.error.code === 'ENOBUFS' ? 'Git produced too much output.' : `Git could not run: ${r.error.message}`);
+    if (!ok.includes(r.status)) throw Error('Git: ' + String(r.stderr || r.stdout || `exit ${r.status}`).trim().split('\n').slice(-3).join(' ').slice(0, 400));
+    return { out: r.stdout, code: r.status };
+  }
+  isRepo(ws) {
+    try { const st = fs.lstatSync(path.join(ws, '.git')); return st.isDirectory() && !st.isSymbolicLink(); } catch { return false; }
+  }
+  repoOf(projectId) {
+    const p = this.h.project(projectId);
+    if (!this.isRepo(p.workspace)) throw Error(`“${p.name}” has no repository yet. Start one in the Engineering Lab first.`);
+    return p;
+  }
+  meta(projectId) { return this.h.get('SELECT git_base base, git_source source FROM projects WHERE id=?', projectId) || {}; }
+  status(projectId) {
+    const p = this.h.project(projectId), m = this.meta(projectId);
+    const out = { projectId: p.id, project: p.name, available: !!this.gitExe(), repo: false, branch: null, head: null, base: m.base || null,
+      source: m.source || null, commits: 0, changes: [], more: 0, clean: true };
+    if (!out.available || !this.isRepo(p.workspace)) return out;
+    out.repo = true;
+    const raw = this.git(p.workspace, ['status', '--porcelain=v1', '-z', '--branch', '--untracked-files=all', '--no-renames']).out.split('\0').filter(Boolean);
+    const head = raw[0]?.startsWith('## ') ? raw.shift().slice(3) : '';
+    out.branch = head.replace(/^No commits yet on /, '').split('...')[0] || null;
+    const changes = raw.map(e => ({ code: e.slice(0, 2).trim() || '?', path: e.slice(3) }));
+    out.changes = changes.slice(0, CHANGES_MAX); out.more = Math.max(0, changes.length - CHANGES_MAX); out.clean = !changes.length;
+    try { out.head = this.git(p.workspace, ['rev-parse', '--verify', '-q', 'HEAD']).out.trim() || null; } catch { out.head = null; }
+    if (out.head) out.commits = Number(this.git(p.workspace, ['rev-list', '--count', out.base ? `${out.base}..HEAD` : 'HEAD']).out.trim()) || 0;
+    return out;
+  }
+  // A new repository in the workspace, with one commit of whatever is there now as its start.
+  init(projectId) {
+    const p = this.h.project(projectId);
+    if (this.isRepo(p.workspace)) throw Error(`“${p.name}” already has a repository.`);
+    if (fs.existsSync(path.join(p.workspace, '.git'))) throw Error('The project folder has a .git entry that is not a repository folder. Remove it first.');
+    this.git(null, ['init', '-q', '--initial-branch=main', '--', p.workspace]);
+    this.git(p.workspace, ['add', '-A']);
+    this.git(p.workspace, ['-c', 'user.name=LIMINAL OS', '-c', `user.email=${AUTHOR_EMAIL}`, 'commit', '-q', '--no-verify', '--allow-empty', '-m', 'Start of the project repository']);
+    const base = this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim();
+    this.h.events.transaction(() => {
+      this.h.run('UPDATE projects SET git_base=?, git_source=NULL WHERE id=?', base, p.id);
+      this.h.events.append('git.repo', { project: p.name, action: 'init' });
+    });
+    return this.status(projectId);
+  }
+  // Copies a local repository into an empty workspace. The copy keeps no remote and no hooks, so
+  // nothing done here can reach the original or the network. Only the desktop's folder dialog and
+  // the command line call this; the loopback API cannot name a folder.
+  async importRepo(projectId, source) {
+    const p = this.h.project(projectId);
+    if (typeof source !== 'string' || !source || source.length > 1000 || /[\x00-\x1f]/.test(source) || !path.isAbsolute(source)) throw Error('Give the full path of a local repository folder.');
+    let real;
+    try { real = fs.realpathSync(source); } catch { throw Error('That folder does not exist.'); }
+    if (!fs.statSync(real).isDirectory() || !fs.existsSync(path.join(real, '.git'))) throw Error('That folder is not a Git repository (it has no .git).');
+    if (within(real, this.h.folder) || within(this.h.folder, real)) throw Error('Choose a repository outside the colony\'s own folder.');
+    if (fs.readdirSync(p.workspace).length) throw Error(`“${p.name}”'s folder is not empty. Import into a new, empty project.`);
+    const exe = this.gitExe();
+    if (!exe) throw Error('Git is not installed (or not on PATH). Install Git to import a repository.');
+    await new Promise((resolve, reject) => {
+      const args = [...this.gitArgs(null), '-c', 'protocol.file.allow=always', 'clone', '-q', '--no-local', '--no-hardlinks', '--single-branch', '--no-tags', '--', real, p.workspace];
+      const child = spawn(exe, args, { cwd: this.h.folder, env: this.gitEnv(), windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+      let err = '';
+      child.stderr.on('data', d => { err = (err + d).slice(-2000); });
+      const timer = setTimeout(() => child.kill(), CLONE_TIMEOUT_MS);
+      timer.unref?.();
+      child.on('error', e => { clearTimeout(timer); reject(Error('Git could not run: ' + e.message)); });
+      child.on('close', code => { clearTimeout(timer); code === 0 ? resolve() : reject(Error('Git could not copy that repository: ' + (err.trim().split('\n').pop() || `exit ${code}`).slice(0, 300))); });
+    }).catch((e) => {
+      for (const n of fs.readdirSync(p.workspace)) fs.rmSync(path.join(p.workspace, n), { recursive: true, force: true }); // only what the failed copy made
+      throw e;
+    });
+    this.git(p.workspace, ['remote', 'remove', 'origin'], { ok: [0, 2] });
+    const base = this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim();
+    this.h.events.transaction(() => {
+      this.h.run('UPDATE projects SET git_base=?, git_source=? WHERE id=?', base, real, p.id);
+      this.h.events.append('git.repo', { project: p.name, action: 'import' });
+    });
+    return this.status(projectId);
+  }
+  // Everything a commit would include, against the last commit: stages into a throwaway index so
+  // the repository's own index is never touched.
+  diff(projectId, { file = null } = {}) {
+    const p = this.repoOf(projectId);
+    if (file != null) file = tools.inside(p.workspace, file).rel;
+    const index = path.join(this.h.folder, `.diff-index-${randomUUID()}`);
+    try {
+      const real = path.join(p.workspace, '.git', 'index');
+      if (fs.existsSync(real)) fs.copyFileSync(real, index);
+      const env = this.gitEnv({ GIT_INDEX_FILE: index });
+      this.git(p.workspace, ['add', '-A'], { env });
+      const spec = ['--no-ext-diff', '--no-textconv', '--no-color', '--cached', 'HEAD', '--', ...(file && file !== '.' ? [file] : [])];
+      const stat = this.git(p.workspace, ['diff', '--stat=100', ...spec], { env }).out;
+      const text = this.git(p.workspace, ['diff', ...spec], { env }).out;
+      return { stat: stat.trim(), text: clip(text, DIFF_MAX), cut: text.length > DIFF_MAX, empty: !text };
+    } finally { fs.rmSync(index, { force: true }); }
+  }
+  log(projectId, { limit = 20 } = {}) {
+    const p = this.repoOf(projectId);
+    const n = Math.max(1, Math.min(100, limit | 0 || 20));
+    if (!this.git(p.workspace, ['rev-parse', '--verify', '-q', 'HEAD'], { ok: [0, 1] }).out.trim()) return [];
+    return this.git(p.workspace, ['log', `-n${n}`, '--format=%H%x1f%h%x1f%an%x1f%at%x1f%s%x1e']).out.split('\x1e').map(s => s.trim()).filter(Boolean).map(s => {
+      const [sha, short, author, at, subject] = s.split('\x1f');
+      return { sha, short, author, at: Number(at) * 1000, subject };
+    });
+  }
+  // Stages everything and commits. The author is the agent, the workflow or the user's own Git name.
+  commit(projectId, message, { by = 'user', author = null } = {}) {
+    const p = this.repoOf(projectId);
+    if (typeof message !== 'string' || !MESSAGE.test(message.trim())) throw Error('Write a commit message (1–500 characters).');
+    this.git(p.workspace, ['add', '-A']);
+    if (this.git(p.workspace, ['diff', '--cached', '--quiet', '--no-ext-diff'], { ok: [0, 1] }).code === 0) throw Error('Nothing to commit: the workspace matches the last commit.');
+    const files = this.git(p.workspace, ['diff', '--cached', '--name-only', '-z', '--no-ext-diff']).out.split('\0').filter(Boolean).length;
+    let name = author, email = AUTHOR_EMAIL;
+    if (!name) {
+      try { name = this.git(p.workspace, ['config', '--get', 'user.name'], { ok: [0, 1] }).out.trim(); email = this.git(p.workspace, ['config', '--get', 'user.email'], { ok: [0, 1] }).out.trim() || AUTHOR_EMAIL; } catch {}
+      name = name || 'LIMINAL OS user';
+    }
+    this.git(p.workspace, ['-c', `user.name=${name.replace(/[<>\n]/g, '')}`, '-c', `user.email=${email.replace(/[<>\n\s]/g, '')}`, 'commit', '-q', '--no-verify', '-m', message.trim()]);
+    const sha = this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim();
+    this.h.events.append('git.commit', { project: p.name, sha: sha.slice(0, 12), files, by });
+    return { sha, short: sha.slice(0, 7), files, message: message.trim() };
+  }
+  // The commits since the repository started (or was imported) as one mailbox patch, for
+  // `git am` in the user's own checkout. This is the only way work leaves the workspace.
+  patch(projectId) {
+    const p = this.repoOf(projectId), s = this.status(projectId);
+    if (!s.head || !s.commits) throw Error('There are no commits since the repository started. Commit the changes first.');
+    const range = s.base ? [`${s.base}..HEAD`] : ['--root', 'HEAD'];
+    const text = this.git(p.workspace, ['format-patch', '--stdout', '--no-color', '--no-signature', '--no-ext-diff', ...range]).out;
+    if (text.length > PATCH_MAX) throw Error('The patch is larger than 4 MB.');
+    return { project: p.name, commits: s.commits, uncommitted: !s.clean, text };
+  }
+
+  // ---- checks ------------------------------------------------------------------------------
+  checkRow(id) {
+    const r = this.h.get('SELECT * FROM checks WHERE id=?', id);
+    if (!r) throw Error('No such check.');
+    return r;
+  }
+  view(r) {
+    const args = JSON.parse(r.args);
+    const last = this.h.get('SELECT id, status, exit_code, started_at, finished_at FROM check_runs WHERE check_id=? ORDER BY started_at DESC, rowid DESC LIMIT 1', r.id);
+    return { id: r.id, projectId: r.project_id, project: this.h.project(r.project_id).name, name: r.name, program: r.program, args, command: show(r.program, args),
+      timeoutSeconds: r.timeout_sec, ask: !!r.ask, resolved: resolveProgram(r.program, scrubbedEnv(), [this.h.workspaces]), createdAt: r.created_at, updatedAt: r.updated_at,
+      lastRun: last ? { id: last.id, status: last.status, exitCode: last.exit_code, startedAt: last.started_at, finishedAt: last.finished_at } : null };
+  }
+  check(id) { return this.view(this.checkRow(id)); }
+  checks({ projectId = null } = {}) {
+    if (projectId != null) this.h.project(projectId);
+    return this.h.all(`SELECT * FROM checks ${projectId != null ? 'WHERE project_id=?' : ''} ORDER BY created_at, rowid`, ...(projectId != null ? [projectId] : [])).map(r => this.view(r));
+  }
+  byName(projectId, name) {
+    const r = this.h.get('SELECT * FROM checks WHERE project_id=? AND name=?', projectId, String(name).trim().toLowerCase());
+    return r ? this.view(r) : null;
+  }
+  normalize(input, existing = null) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('Invalid check.');
+    for (const k of Object.keys(input)) if (!['projectId', 'name', 'program', 'args', 'timeoutSeconds', 'ask'].includes(k)) throw Error(`A check has no "${k}" setting.`);
+    const projectId = existing ? existing.project_id : input.projectId;
+    this.h.project(projectId);
+    const name = String(input.name ?? existing?.name ?? '').trim().toLowerCase();
+    if (!CHECK_NAME.test(name)) throw Error('A check name is 1–32 lowercase letters, digits or dashes, starting with a letter (for example "test").');
+    const program = String(input.program ?? existing?.program ?? '').trim();
+    if (!PROGRAM.test(program)) throw Error('Name the program only (for example npm, node, python or cargo), without a folder.');
+    const args = input.args ?? (existing ? JSON.parse(existing.args) : []);
+    if (!Array.isArray(args) || args.length > 20 || args.some(a => typeof a !== 'string' || !ARG.test(a))) throw Error('Give up to 20 arguments, each up to 200 characters.');
+    const t = input.timeoutSeconds ?? existing?.timeout_sec ?? 600;
+    if (!Number.isSafeInteger(t) || t < 5 || t > 3600) throw Error('The time limit is 5 to 3600 seconds.');
+    const ask = input.ask ?? (existing ? !!existing.ask : true);
+    if (typeof ask !== 'boolean') throw Error('"ask" is true or false.');
+    return { projectId, name, program, args, timeoutSeconds: t, ask };
+  }
+  // Only people call this: the desktop asks for a native confirmation first, the CLI is the user
+  // at a terminal, and the loopback API refuses.
+  saveCheck(id, input) {
+    const h = this.h, existing = id ? this.checkRow(id) : null;
+    const c = this.normalize(input, existing);
+    const clash = h.get('SELECT id FROM checks WHERE project_id=? AND name=?', c.projectId, c.name);
+    if (clash && clash.id !== id) throw Error(`This project already has a check named “${c.name}”.`);
+    if (!existing && h.get('SELECT COUNT(*) n FROM checks WHERE project_id=?', c.projectId).n >= MAX_CHECKS) throw Error(`A project has at most ${MAX_CHECKS} checks.`);
+    const now = h.now(), newId = id || randomUUID();
+    h.events.transaction(() => {
+      if (existing) h.run('UPDATE checks SET name=?, program=?, args=?, timeout_sec=?, ask=?, updated_at=? WHERE id=?', c.name, c.program, JSON.stringify(c.args), c.timeoutSeconds, c.ask ? 1 : 0, now, id);
+      else h.run('INSERT INTO checks(id,project_id,name,program,args,timeout_sec,ask,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)', newId, c.projectId, c.name, c.program, JSON.stringify(c.args), c.timeoutSeconds, c.ask ? 1 : 0, now, now);
+      h.events.append('check.saved', { check: c.name, project: h.project(c.projectId).name, created: !existing });
+    });
+    return this.check(newId);
+  }
+  removeCheck(id) {
+    const r = this.checkRow(id);
+    this.h.events.transaction(() => {
+      this.h.run('DELETE FROM checks WHERE id=?', id);
+      this.h.events.append('check.deleted', { check: r.name, project: this.h.project(r.project_id).name });
+    });
+    return { id };
+  }
+  runView(r) {
+    return { id: r.id, checkId: r.check_id, projectId: r.project_id, name: r.name, command: r.command, by: r.by, taskId: r.task_id, workflowRunId: r.run_id, stepId: r.step_id,
+      status: r.status, exitCode: r.exit_code, output: r.output || '', startedAt: r.started_at, finishedAt: r.finished_at };
+  }
+  checkRun(id) {
+    const r = this.h.get('SELECT * FROM check_runs WHERE id=?', id);
+    if (!r) throw Error('No such check run.');
+    return this.runView(r);
+  }
+  checkRuns({ checkId = null, projectId = null, limit = 20 } = {}) {
+    const where = [], args = [];
+    if (checkId) { where.push('check_id=?'); args.push(checkId); }
+    if (projectId) { where.push('project_id=?'); args.push(projectId); }
+    return this.h.all(`SELECT * FROM check_runs ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY started_at DESC, rowid DESC LIMIT ?`, ...args, Math.max(1, Math.min(100, limit | 0 || 20))).map(r => this.runView(r));
+  }
+  // Starts a check. Returns { id, done } where done resolves to the finished run. onDone runs
+  // inside the transaction that records the result (the automation plant hooks in there).
+  startCheck(checkId, { by = 'user', taskId = null, runId = null, stepId = null, signal = null, onDone = null } = {}) {
+    const h = this.h, c = this.checkRow(checkId), p = h.project(c.project_id), args = JSON.parse(c.args);
+    if (this.live.size >= MAX_RUNNING) throw Error(`${MAX_RUNNING} checks are already running. Wait for one to finish.`);
+    const id = randomUUID(), started = h.now(), command = show(c.program, args);
+    h.events.transaction(() => {
+      h.run("INSERT INTO check_runs(id,check_id,project_id,name,command,by,task_id,run_id,step_id,status,pid,started_at) VALUES(?,?,?,?,?,?,?,?,?,'running',?,?)",
+        id, c.id, p.id, c.name, command, by, taskId, runId, stepId, process.pid, started);
+      h.events.append('check.run', { runId: id, check: c.name, project: p.name, status: 'running', by });
+    });
+    let settle;
+    const done = new Promise(r => { settle = r; });
+    let finished = false;
+    const finish = (status, exitCode, output) => {
+      if (finished) return;
+      finished = true;
+      this.live.delete(id);
+      const text = tail(tools.redact(output.replace(/\r\n/g, '\n')), OUT_KEEP);
+      const ms = Math.max(0, h.now() - started);
+      try {
+        if (h.db.isOpen) {
+          h.events.transaction(() => {
+            h.run('UPDATE check_runs SET status=?, exit_code=?, output=?, finished_at=? WHERE id=? AND status=?', status, exitCode, text, h.now(), id, 'running');
+            h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms });
+            this.prune(c.id);
+            onDone?.(this.checkRun(id));
+          });
+          h.changed();
+        }
+      } finally { settle(h.db.isOpen ? this.checkRun(id) : { id, status, exitCode, output: text }); }
+    };
+    const env = scrubbedEnv();
+    const exe = resolveProgram(c.program, env, [h.workspaces]);
+    let spec;
+    try {
+      if (!exe) throw Error(`Could not find “${c.program}” on PATH. (The project folder is never searched for programs.)`);
+      spec = launchSpec(exe, args, env);
+    } catch (e) { finish('error', null, e.message); return { id, done }; }
+    const chunks = []; let size = 0;
+    const take = (d) => { chunks.push(d); size += d.length; while (size > BUF_MAX && chunks.length > 1) size -= chunks.shift().length; };
+    let child;
+    try {
+      child = spawn(spec[0], spec[1], { ...spec[2], cwd: p.workspace, env, windowsHide: true, detached: !WIN, stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (e) { finish('error', null, `Could not start ${c.program}: ${e.message}`); return { id, done }; }
+    let why = null;
+    const kill = (reason) => {
+      if (finished || why) return;
+      why = reason;
+      if (WIN) spawnSync(path.join(envGet(env, 'SYSTEMROOT') || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+      else {
+        try { process.kill(-child.pid, 'SIGTERM'); } catch {}
+        setTimeout(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }, 2000).unref();
+      }
+    };
+    this.live.set(id, { kill });
+    const timer = setTimeout(() => kill('timeout'), c.timeout_sec * 1000);
+    timer.unref();
+    const onAbort = () => kill('cancelled');
+    if (signal) { if (signal.aborted) onAbort(); else signal.addEventListener('abort', onAbort, { once: true }); }
+    child.stdout.on('data', take); child.stderr.on('data', take);
+    child.on('error', (e) => { clearTimeout(timer); finish('error', null, `Could not start ${c.program}: ${e.message}`); });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      const out = Buffer.concat(chunks).toString('utf8');
+      if (why === 'timeout') finish('timeout', code, out + `\n[stopped after the ${c.timeout_sec} s time limit]`);
+      else if (why) finish('cancelled', code, out + '\n[stopped]');
+      else finish(code === 0 ? 'passed' : 'failed', code, out);
+    });
+    return { id, done };
+  }
+  cancelCheckRun(id) {
+    const r = this.checkRun(id);
+    if (r.status !== 'running') throw Error('That check run has already finished.');
+    const live = this.live.get(id);
+    if (!live) throw Error('That check is running in another LIMINAL OS process; stop it there.');
+    live.kill('cancelled');
+    return { id };
+  }
+  prune(checkId) {
+    this.h.run(`DELETE FROM check_runs WHERE id IN (SELECT id FROM check_runs WHERE check_id=? AND status!='running' ORDER BY started_at DESC, rowid DESC LIMIT -1 OFFSET ?)`, checkId, KEEP_CHECK_RUNS);
+  }
+  // A check run whose process is gone (the app closed or crashed mid-run) is marked interrupted.
+  recover() {
+    const lost = this.h.all("SELECT id, name, project_id, by, pid FROM check_runs WHERE status='running'").filter(r => r.pid === process.pid ? !this.live.has(r.id) : !alive(r.pid));
+    if (!lost.length) return [];
+    this.h.events.transaction(() => {
+      for (const r of lost) {
+        this.h.run("UPDATE check_runs SET status='interrupted', output=COALESCE(output,'')||?, finished_at=? WHERE id=?", 'The app closed before this check finished, so its result is unknown.', this.h.now(), r.id);
+        this.h.events.append('check.run', { runId: r.id, check: r.name, project: this.h.project(r.project_id).name, status: 'interrupted', by: r.by });
+        if (r.by === 'workflow') this.h.automation.checkFinished(this.checkRun(r.id));
+      }
+    });
+    return lost.map(r => r.id);
+  }
+  stopChecks() { for (const l of this.live.values()) l.kill('cancelled'); }
+  close() { this.stopChecks(); }
+
+  // ---- agent tools -------------------------------------------------------------------------
+  // Read-only git tools run synchronously; git_commit runs after its approval.
+  tool(name, args, t) {
+    if (name === 'git_status') {
+      const s = this.status(t.projectId);
+      if (!s.available) return 'Git is not installed on this computer.';
+      if (!s.repo) return 'This project has no repository. The user can start one in the Engineering Lab.';
+      const lines = [`Branch ${s.branch || '?'}, ${s.commits} commit${s.commits === 1 ? '' : 's'} since the repository started.`];
+      lines.push(s.clean ? 'No uncommitted changes.' : 'Uncommitted changes:\n' + s.changes.map(c => `${c.code.padEnd(2)} ${c.path}`).join('\n') + (s.more ? `\n[${s.more} more]` : ''));
+      return clip(tools.redact(lines.join('\n')), tools.OUT_MAX);
+    }
+    if (name === 'git_diff') {
+      const d = this.diff(t.projectId, { file: args.path || null });
+      return d.empty ? 'No changes against the last commit.' : clip(tools.redact(`${d.stat}\n\n${d.text}`), tools.OUT_MAX);
+    }
+    if (name === 'git_log') {
+      const n = Number.parseInt(args.limit ?? '10', 10);
+      const list = this.log(t.projectId, { limit: Number.isFinite(n) ? n : 10 });
+      return list.length ? clip(list.map(c => `${c.short} ${new Date(c.at).toISOString().slice(0, 10)} ${c.author}: ${c.subject}`).join('\n'), tools.OUT_MAX) : 'No commits yet.';
+    }
+    if (name === 'git_commit') {
+      const agent = this.h.agent(t.agentId);
+      const c = this.commit(t.projectId, args.message, { by: 'agent', author: `${agent.name} (agent)` });
+      return `Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).`;
+    }
+    throw Error(`${name} does not run here.`);
+  }
+  // Whether an agent's run_check call waits for the user. An unknown check does not (it fails).
+  asks(projectId, args) { return this.byName(projectId, args?.name ?? '')?.ask ?? false; }
+  async runForAgent(t, call, signal) {
+    const c = this.byName(t.projectId, call.args.name);
+    if (!c) {
+      const names = this.checks({ projectId: t.projectId }).map(x => x.name);
+      throw Error(`This project has no check named “${String(call.args.name).slice(0, 40)}”.${names.length ? ' Its checks: ' + names.join(', ') + '.' : ' The user has not defined any checks.'}`);
+    }
+    const a = this.h.get('SELECT created_at FROM approvals WHERE call_id=?', call.id);
+    if (a && c.updatedAt > a.created_at) throw Error('The check was changed after the user approved this run, so it was not run. Ask again.');
+    const { done } = this.startCheck(c.id, { by: 'agent', taskId: t.id, signal });
+    const r = await done;
+    const head = { passed: `Check “${c.name}” passed`, failed: `Check “${c.name}” failed (exit ${r.exitCode})`, timeout: `Check “${c.name}” ran out of time`,
+      cancelled: `Check “${c.name}” was stopped`, error: `Check “${c.name}” could not run`, interrupted: `Check “${c.name}” was interrupted` }[r.status];
+    return { ran: r.status === 'passed' || r.status === 'failed', status: r.status, text: clip(`${head}. Command: ${c.command}\n${r.output}`, tools.OUT_MAX) };
+  }
+  // What the approval card shows for a git_commit or run_check call.
+  summary(call, t) {
+    if (call.tool === 'run_check') {
+      const c = this.byName(t.projectId, call.args.name);
+      return c ? `Run the check “${c.name}” in the project folder: ${c.command}\n(runs as you, not in a sandbox; time limit ${c.timeoutSeconds} s)` : `Run a check named “${String(call.args.name).slice(0, 40)}” (this project has none by that name).`;
+    }
+    if (call.tool === 'git_commit') {
+      let stat = '';
+      try { stat = this.diff(t.projectId).stat; } catch (e) { stat = e.message; }
+      return `Commit every change in the project repository with the message:\n“${String(call.args.message).slice(0, 300)}”\n${stat.slice(0, 500)}`;
+    }
+    return null;
+  }
+}
+
+module.exports = { DevTools, resolveProgram, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, MAX_CHECKS, MAX_RUNNING };

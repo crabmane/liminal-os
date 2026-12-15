@@ -50,7 +50,7 @@ function transcript(label, messages) {
 
 // Runs the user's own Claude Code once in print mode, with every built-in tool, MCP server and
 // slash command off and nothing saved to its session history. Input goes in on stdin.
-function claudeConverse({ executable, launch = spawn, env = process.env, system, label, messages, model, signal, timeout = 120000 }) {
+function claudeConverse({ executable, launch = spawn, env = process.env, system, label, messages, model, signal, timeout = 120000, input, maxText = 2000 }) {
   if (!executable) return Promise.reject(Error('No native Claude Code executable on PATH. Install Claude Code and sign in once by running claude in a terminal.'));
   if (model && !CLAUDE_MODEL.test(model)) return Promise.reject(Error('Enter a Claude Code model name such as sonnet, or leave it blank.'));
   const args = ['-p', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-session-persistence',
@@ -92,10 +92,16 @@ function claudeConverse({ executable, launch = spawn, env = process.env, system,
         done(reject, Error('Claude Code did not answer' + why)); return;
       }
       const used = json.modelUsage && typeof json.modelUsage === 'object' ? Object.keys(json.modelUsage)[0] : null;
-      done(resolve, { text: text.trim().slice(0, 2000), model: typeof used === 'string' && CLAUDE_MODEL.test(used) ? used : model || 'Claude Code default' });
+      const n = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null);
+      // Claude Code reports prompt-cache writes and reads apart from input_tokens; the model
+      // still read them, so they count as input.
+      const u = json.usage, fresh = n(u?.input_tokens);
+      const input = fresh === null ? null : fresh + (n(u.cache_creation_input_tokens) ?? 0) + (n(u.cache_read_input_tokens) ?? 0);
+      done(resolve, { text: text.trim().slice(0, maxText), model: typeof used === 'string' && CLAUDE_MODEL.test(used) ? used : model || 'Claude Code default',
+        usage: { input, output: n(u?.output_tokens) } });
     });
     child.stdin?.on('error', () => {});
-    child.stdin?.end(transcript(label, messages));
+    child.stdin?.end(input ?? transcript(label, messages));
   });
 }
 
@@ -130,4 +136,4 @@ async function talk({ project, staffId, input, colony, summary, isPaused, ollama
   return { log: colony.chatSave(project, summary, staffId, text, reply), route: reply.route, model: reply.model };
 }
 
-module.exports = { ROUTES, MAX_TEXT, HISTORY, message, persona, turns, transcript, claudeConverse, talk };
+module.exports = { ROUTES, MAX_TEXT, HISTORY, CLAUDE_MODEL, message, persona, turns, transcript, claudeConverse, talk };

@@ -1,0 +1,64 @@
+'use strict';
+// Comfort and display choices for this computer: motion, effects, light, size, sound and the
+// graphics card. They belong to the app, not to a world, so they live beside the worlds in the
+// profile folder. Every field is checked; anything unknown falls back to its default.
+const fs = require('node:fs');
+const path = require('node:path');
+
+const FILE = 'display.json';
+const CHOICES = Object.freeze({
+  motion: ['system', 'reduce', 'full'],
+  effects: ['full', 'balanced', 'low'],
+  lighting: ['night', 'dusk', 'day'],
+  scale: [100, 125, 150],
+  gpu: ['on', 'off'],
+});
+const CUES = Object.freeze(['approval', 'done', 'failed']);
+const DEFAULTS = Object.freeze({
+  motion: 'system', effects: 'full', lighting: 'night', scale: 100, gpu: 'on',
+  sound: Object.freeze({ on: false, volume: 50, approval: true, done: true, failed: true }),
+});
+
+const ok = (value, field) => CHOICES[field].includes(value);
+// A bad value keeps what was there before (base), and the default only if that is bad too.
+const pick = (value, field, base) => (ok(value, field) ? value : ok(base[field], field) ? base[field] : DEFAULTS[field]);
+const okVolume = (v) => Number.isInteger(v) && v >= 0 && v <= 100;
+
+// A whole, valid set of choices from anything (a saved file, a renderer request, nothing).
+function normalize(input = {}, base = DEFAULTS) {
+  const src = input && typeof input === 'object' ? input : {};
+  const out = {};
+  for (const field of Object.keys(CHOICES)) out[field] = pick(field in src ? src[field] : base[field], field, base);
+  const s = src.sound && typeof src.sound === 'object' ? src.sound : {};
+  const was = base.sound || DEFAULTS.sound;
+  const volume = 'volume' in s ? Number(s.volume) : was.volume;
+  out.sound = {
+    on: typeof s.on === 'boolean' ? s.on : !!was.on,
+    volume: okVolume(volume) ? volume : okVolume(was.volume) ? was.volume : DEFAULTS.sound.volume,
+  };
+  for (const cue of CUES) out.sound[cue] = typeof s[cue] === 'boolean' ? s[cue] : was[cue] !== false;
+  return out;
+}
+
+// Change some choices and keep the rest.
+function merge(current, change) {
+  const c = change && typeof change === 'object' ? change : {};
+  return normalize({ ...current, ...c, sound: { ...current.sound, ...(c.sound && typeof c.sound === 'object' ? c.sound : {}) } }, current);
+}
+
+function load(dir) {
+  try { return normalize(JSON.parse(fs.readFileSync(path.join(dir, FILE), 'utf8'))); }
+  catch { return normalize(); }
+}
+
+// Written to a temporary file and renamed, so a crash never leaves half a file.
+function save(dir, prefs) {
+  const value = normalize(prefs);
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, FILE), tmp = file + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
+  fs.renameSync(tmp, file);
+  return value;
+}
+
+module.exports = { FILE, CHOICES, CUES, DEFAULTS, normalize, merge, load, save };

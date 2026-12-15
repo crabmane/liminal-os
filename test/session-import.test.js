@@ -5,10 +5,11 @@ const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
 const {importSessionTranscript}=require('../src/core/session-import');
+const { removeLater } = require('./tempdir');
 
 function temp(t){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-session-'));
-  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  removeLater(dir);
   return (name,body)=>{const file=path.join(dir,name);fs.writeFileSync(file,body);return file;};
 }
 test('native-selected JSONL yields only allowlisted counts and validated UTC dates',t=>{

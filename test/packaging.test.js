@@ -5,9 +5,10 @@ const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
 const {assemblePortable,verifyPortable}=require('../scripts/package-win');
+const { removeLater } = require('./tempdir');
 function fixture(t){
   const base=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-package-test-'));
-  t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
+  removeLater(base);
   const projectRoot=path.join(base,'project'),electronDist=path.join(base,'electron'),output=path.join(base,'portable');
   const save=(relative,value='fixture')=>{
     const target=path.join(base,relative);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,value);
@@ -19,7 +20,7 @@ function fixture(t){
   save('electron/locales/en-US.pak');save('electron/LICENSE');
   save('project/package.json',JSON.stringify({name:'liminal-test',version:'0.2.0',main:'src/desktop/main.js',devDependencies:{electron:'45.6.1',linkedom:'test'}}));
   save('project/package-lock.json',JSON.stringify({packages:{'node_modules/electron':{version:'45.6.1'}}}));
-  for(const file of ['src/core/shift.js','src/core/rehearse.js','src/desktop/main.js','src/desktop/preload.js','src/ui/index.html','src/ui/example.txt',
+  for(const file of ['src/core/shift.js','src/harness/index.js','src/harness/worker-cli.js','src/plugins/demo/liminal-plugin.json','src/plugins/demo/tool.wasm','src/core/rehearse.js','src/desktop/main.js','src/desktop/preload.js','src/ui/index.html','src/ui/example.txt',
     'scripts/smoke-windows.ps1','docs/M6-packaging.md','secret.txt','node_modules/dev/test.js']) save('project/'+file);
   return {base,projectRoot,electronDist,output,save,arch:'x64'};
 }
@@ -27,13 +28,19 @@ test('stages a clean portable package, exact app-only payload and checksums',t=>
   const f=fixture(t);
   const built=assemblePortable(f);
   assert.equal(built.output,f.output);
-  assert.deepEqual(verifyPortable(f.output),{platform:'win32',arch:'x64',files:13,electronVersion:'45.6.1',appVersion:'0.2.0'});
+  assert.deepEqual(verifyPortable(f.output),{platform:'win32',arch:'x64',files:18,electronVersion:'45.6.1',appVersion:'0.2.0'});
   const app=path.join(f.output,'resources','app');
   assert.equal(JSON.parse(fs.readFileSync(path.join(app,'package.json'))).main,'src/desktop/main.js');
+  assert.ok(fs.existsSync(path.join(app,'src','harness','index.js')),'the harness the main process loads is packaged');
+  assert.ok(fs.existsSync(path.join(app,'src','plugins','demo','tool.wasm')),'the plugin catalog, WebAssembly included, is packaged');
   for(const relative of ['secret.txt','node_modules','src/core/rehearse.js','src/ui/example.txt'])
     assert.equal(fs.existsSync(path.join(app,relative)),false);
   assert.equal(fs.existsSync(path.join(f.output,'resources','default_app.asar')),false);
   assert.match(fs.readFileSync(path.join(f.output,'Launch LIMINAL OS.cmd'),'utf8'),/electron\.exe/);
+  // The worker program runs on the bundled Electron as plain Node, with every argument passed on.
+  assert.equal(fs.readFileSync(path.join(f.output,'liminal-worker.cmd'),'utf8'),
+    '@echo off\r\nsetlocal\r\nset ELECTRON_RUN_AS_NODE=1\r\n"%~dp0electron.exe" "%~dp0resources\\app\\src\\harness\\worker-cli.js" %*\r\n');
+  assert.ok(fs.existsSync(path.join(app,'src','harness','worker-cli.js')));
   assert.throws(()=>assemblePortable(f),/already exists/);
   assert.deepEqual(fs.readdirSync(f.base).sort(),['electron','portable','project']);
 });

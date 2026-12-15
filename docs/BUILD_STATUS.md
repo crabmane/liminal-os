@@ -1,5 +1,137 @@
 # Build status
 
+## v0.42.0 · Dream Colony: release readiness
+
+The Dream Colony's release milestone (M13 in [DREAM_COLONY.md](DREAM_COLONY.md)). Nothing was published.
+
+- **Reproducible Linux package**: built twice, the two archives are the same byte for byte. `npm run release:check` proves it, checks that every version number agrees, and audits the licences of everything in the lockfile.
+- **New guides**: [INSTALL.md](INSTALL.md) for installing, verifying, backing up and removing the app; [E2E_RESULTS.md](E2E_RESULTS.md) for what has been run end to end and where; [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) for the owner before tagging; [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+- **Windows CI fixed**: hosted Windows had not passed since the harness landed, because the tests deleted their temporary folders before closing the database inside them. The tests now clean up after everything closes, and fail on Linux too if a test leaves a file open. That uncovered a real Windows bug, now fixed: Git for Windows changed the line endings of an agent's files.
+- **A crashed colony no longer locks its world on Windows**: the runner's lock trusted a process id, and Windows soon gives a dead process's id to another program, so a world could stay read-only until that program closed. The lock is now one the operating system drops when the owner ends, however it ends.
+- **Fits a 1024x768 screen**: there the colonist bar ran under the open console, hiding colonists' buttons, and the header pushed the page sideways. The bar now centres on the part of the map the windows leave, and the floor name and colony stores shorten with an ellipsis first. Found by hosted Windows, whose screen is that size.
+- Verified on Linux x64 here: `npm test` (297 tests, 296 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 44 of 44 under xvfb at 1280x1024 and at 1024x768 (the packaged-app run, 44 of 44, came before this fix), `npm run release:check` ok, `npm audit` 0. The whole hosted windows-x64 job passed at b4f3330 (`npm test` with the recovery drill, rehearse, 44 of 44 window checks, the real Save As dialog from source and from the packaged build, the package verify and the read-me self-check), and so did linux-x64 and linux-arm64. Still owed: one real-model task from the window on the owner's PC, and an independent review.
+
+## v0.41.0 · Dream Colony: hardening
+
+The Dream Colony's hardening milestone (M12 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **World backups now include the AI harness**: agents, projects, tasks, memories, workflows. A backup is treated as untrusted: one with a changed database layout or an odd project folder is refused before anything is written, and a restored colony starts with nothing armed (unfinished tasks cancelled, approvals void, remote models off, plugins, checks and workers removed). Files in project workspaces are not in backups.
+- **Safer file tools**: an agent can no longer write through a hard link or hang on a named pipe in its workspace, and more kinds of keys are masked.
+- **Tighter plugin sandbox**: the plugin process refuses to run with any permission beyond reading itself.
+- **Crash recovery is drilled**: `npm run drill` kills a running colony again and again and checks nothing broke and no write ran twice. A damaged harness database is refused and left as it was, with a message saying what to do.
+- **Benchmarks**: `npm run bench`, results in [BENCHMARKS.md](BENCHMARKS.md). A security review is in [SECURITY_REVIEW.md](dream-colony/SECURITY_REVIEW.md).
+- Verified on Linux x64 here: `npm test` (288 tests, 287 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 43 of 43 under xvfb and 44 of 44 against the packaged app. Not yet run on Windows or a Pi; an independent security review is still owed.
+
+## v0.40.0 · Dream Colony: Comfort and display
+
+The Dream Colony's polish milestone (M11 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **Comfort and display** (station tools, or press ?): less or full motion, effects Full, Balanced or Low (Low holds everything still, good for a Raspberry Pi), Night, Dusk or Day light, 100, 125 or 150% size, and drawing without the graphics card from the next start. Choices apply at once and are kept for this computer.
+- **Sound cues**, off until you turn them on: a short tone when an agent waits for your approval, when a task finishes and when one fails, each on its own switch, with a volume. The app makes the tones itself; there are no sound files.
+- **Keyboard**: F6 moves between the map, colonists, directory and console; Escape closes the inspect card, then the panel; ? shows every key.
+- **A window icon** of its own: a lit colony dome under a star, drawn as pixel art by a script in the repository.
+- Verified on Linux x64 here: `npm test` (276 tests, 275 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 43 of 43 under xvfb and 44 of 44 against the packaged app, including the choices surviving a relaunch. Not yet tried by hand on Windows or a Pi.
+
+## v0.39.0 · Dream Colony: the Relay Tower
+
+The Dream Colony's distributed workers (milestone M10 in [DREAM_COLONY.md](DREAM_COLONY.md)); how to set one up is in [WORKERS.md](WORKERS.md).
+
+- **Run your agents' model calls on another machine you own**, such as a Raspberry Pi 5 or a second PC: Ollama on that machine, its own Claude Code, or the scripted demo. Tasks, tools, files, approvals and budgets stay in the colony.
+- **An encrypted link you open yourself**: TLS with a key per worker, off by default, one address only, and a system confirmation before it listens on the network. A worker joins with a one-time code that lasts 10 minutes. Revoke a worker at any time.
+- **Workers recover**: heartbeats every 5 seconds, a dropped job is sent again up to 3 tries, and a worker reconnects on its own after the colony restarts.
+- **The worker program ships in every portable package** (`liminal-worker` on Linux and the Pi, `liminal-worker.cmd` on Windows) and runs without a desktop session; from source it is `npm run worker`.
+- From the window (the Relay Tower: Command Mode, station tools or a new building, plus a "runs on" choice per agent), the harness command line (`workers …`, `--on-worker`) or the local API (list, make a code, revoke). Worlds made by v0.38 upgrade in place.
+- Verified on Linux x64 here: `npm test` (269 tests, 268 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 41 of 41 under xvfb, including a real worker process that joins, runs an agent's model calls and reconnects after a relaunch, and 42 of 42 against the packaged app, using the packaged `liminal-worker`. Not yet run on a real Raspberry Pi.
+
+## v0.38.0 · Dream Colony: the Plugin Store
+
+The Dream Colony's plugin ecosystem (milestone M9 in [DREAM_COLONY.md](DREAM_COLONY.md)); how to write one is in [PLUGIN_SDK.md](PLUGIN_SDK.md).
+
+- **Plugins add agent tools, professions, workflow templates and colour themes**, per world. They come from the catalog shipped with the app or from a folder you pick; nothing is downloaded.
+- **Plugin tools are sandboxed WebAssembly**: no imports, bounded memory, one call per locked-down process with a time limit. Every agent call to one waits for your approval, and that approval is void if the plugin changes first. Stop All stops them.
+- **You see what a plugin may do before you install it**: author, what it adds, each permission and a fingerprint. An update that asks for more installs turned off. Keep up to 5 versions and roll back; turn off; remove.
+- **Two plugins in the catalog**: Text Tally (a real WebAssembly tool that counts lines, words and bytes of a text or a workspace file) and Night Shift Pack (a Cartographer profession, a Map the code workflow and a Deep Teal theme).
+- From the window (the Plugin Store: Command Mode, station tools or a new building), the harness command line (`plugin validate`, `plugin new` for authors) or the local API (read and turn off only). Worlds made by v0.37 upgrade in place.
+- Verified on Linux x64 here: `npm test` (254 tests, 253 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 39 of 39 under xvfb, including installing Text Tally, running its tool and a theme surviving a relaunch, and 40 of 40 against the packaged app (`npm run package:linux`, then `--package`), where the sandbox runs inside the packaged Electron.
+
+## v0.37.1 · Packaged builds include the AI harness
+
+- The portable Windows and Linux packages left out `src/harness`, which the main process has loaded since the Dream Colony harness arrived, so a packaged app never opened its window (hosted CI showed it; the source build was fine). The package now carries it, and the packaging tests check for it.
+- Verified on Linux x64 here: `npm run package:linux`, then `npm run accept:ui -- --package` 38 of 38 under xvfb against the packaged copy.
+
+## v0.37.0 · Dream Colony: the Engineering Lab
+
+The Dream Colony's development tools (milestone M8 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **A Git repository per project, kept inside the world**: start one or copy in a local repository (its remotes are dropped). See changes and diffs, commit, read the log and save the work as a patch file. Nothing is pushed or fetched, and Git hooks never run.
+- **Checks you define**: a named command such as `npm test`, with a time limit, run in the project folder. Adding or changing one asks you in a system dialog that shows the exact command. Checks run as you and are not a sandbox; the window says so.
+- **Agents use them with permission**: agents can read status, diffs and the log, ask to commit (you approve) and ask to run a check by name (you approve, unless you said that check needs no asking). Stop All stops running checks.
+- **Build, test, commit workflow**: new check and commit stations in the Automation Plant and a template that builds, tests, asks you, commits, or lists fixes when the test fails.
+- From the window (Engineering Lab: Command Mode, station tools or the new building), the harness command line or the local API. Worlds made by v0.36.0 upgrade in place.
+- Verified on Linux x64 here: `npm test` (243 tests, 242 pass, 1 skipped by design), rehearse ok, and `npm run accept:ui` 37 of 37 under xvfb, including a check run and a commit from the real window.
+
+## v0.36.0 · Dream Colony: a colony-sim map
+
+The owner asked to rework the whole map to be more like colony sims. The station is now seen from above, like an overseer in a colony sim, instead of through a walking avatar.
+
+- **The map fills the window.** Drag or WASD (Shift for bigger steps) to pan, the wheel or + and − to zoom about the pointer, H to come home over the atrium. A bigger window shows more of the colony. The camera never moves the selection.
+- **Select, then inspect.** Click a tile or a colonist and an inspect card opens at the bottom left: a colonist's recorded state (session or harness state, tasks done, the simulation's faction, mood and energy) with Talk or Open Command Mode, Center and Close; a tile's place, what stands there and Go in at a doorway. The arrow keys move a blinking selection cursor a tile at a time, and the camera keeps it inside the part of the map the console leaves open.
+- **Colonist bar** along the top: one compact card per crew member with portrait, job, run lamp, simulation line and Talk. Colonists on the map carry name tags and a ring when picked.
+- **Colony look:** open ground under the whole station, walls on the atrium's back and cut-away front edges, a **growing zone** over the garden plots and a **stockpile** in the work yard whose crates follow the colony's rations, power and parts (labelled simulation). The station map moved to the top-left corner and follows the camera.
+- **Layout:** a slim top bar (world, place, colony stock, local time, run state, Stop All), the bottom bar with the room directory and the Command Mode, Colony, Overview and Console windows; Overview and Console fold away to give the map the window.
+- Verified on Linux x64 here: `npm run check` (234 tests, 233 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 36 of 36 under xvfb. The window run now checks the cursor keys and a blocked tile, panning with WASD, zooming with the wheel, dragging and coming home with H, entering the Greenhouse by arrow keys and E (the old WASD check passed without reaching the door), clicking a tile into its inspect card, streaming wings as the cursor crosses 40 tiles, and talking to a colonist from its inspect card.
+
+## v0.35.0 · Dream Colony: the Automation Plant
+
+The Dream Colony's automation (milestone M7 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **Workflows your agents really run**: lines of stations where each agent station becomes a real task, approval stations wait for you, condition stations pick a branch and archive stations file the run in project memory. Stations run side by side when nothing orders them.
+- **Retries and failure paths**: a failed agent station tries again after a pause (up to three times), then stops the run and its other open work, or carries on if you set it to.
+- **Schedules and triggers**: every few minutes, daily at a time, or whenever a task in the project finishes. Nothing automatic fires while dispatch is stopped, runs never pile up, and a workflow's own work never sets one off.
+- **Templates**: Release train, Daily digest and Review finished work. Automatic ones start switched off. Export and import carry agents by name.
+- From the window (Automation Plant: Command Mode, station tools or the new building), the harness command line or the local API. Worlds made by v0.34.0 upgrade in place.
+- Verified on Linux x64 here: `npm run check` (234 tests, 233 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 35 of 35 under xvfb, including running a workflow in the real window and finding it again after a relaunch.
+
+## v0.34.0 · Dream Colony: colony memory
+
+The Dream Colony's memory (milestone M6 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **Memory Archive**: colony knowledge, each agent's own notes, department and project memory, kept in the world on this device. Search, view earlier versions, edit, delete for good, file a document, merge duplicates, export and import, from the window (Command Mode, station tools or the Archive room), the harness command line or the local API.
+- **Agents remember with permission**: a new task starts with the few memories that match it, agents can search what they are allowed to read, and any save an agent asks for waits for your approval. Finished tasks file their report under their project, with who wrote it.
+- **Memories are data, not orders**: an agent sees each memory quoted, with where it came from, and is told it is never an instruction. Anything that looks like a secret key is masked before it is stored.
+- Worlds made by v0.33.0 upgrade in place on first open.
+- Verified on Linux x64 here: `npm run check` (223 tests, 222 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 33 of 33 under xvfb, including saving and finding a memory in the real window and finding it again after a relaunch.
+
+## v0.33.0 · Dream Colony: departments, priorities and the task board
+
+The Dream Colony's management layer (milestone M5 in [DREAM_COLONY.md](DREAM_COLONY.md)).
+
+- **Departments**: group AI agents into up to 12 named departments from Command Mode, the harness command line or the local API. Removing a department keeps its agents.
+- **Job priority**: each task is low, normal or high. Agents take the highest queued task first, then the oldest; a hand-off keeps its parent's place; a queued task can be moved up or down.
+- **Task board**: Queued, Working, Waiting for you, Done and Stopped, highest priority first, filtered by project or department.
+- **Usage**: tasks, tokens and model time per agent, department and project, as the model providers reported them (marked where estimated).
+- Worlds made by v0.32.0 upgrade in place on first open: tasks become normal priority, agents start without a department.
+- Verified on Linux x64 here: `npm run check` (213 tests, 212 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 31 of 31 under xvfb, including putting an agent in a department in the real window and finding it there after a relaunch.
+
+## v0.32.0 · Dream Colony: districts, buildings and a Server Room
+
+The Dream Colony's living world (milestone M4 in [DREAM_COLONY.md](DREAM_COLONY.md)), and the first real-model run.
+
+- **The AI harness answered through a real model.** On amp's PC, `npm run harness -- smoke --provider claude-code` passed with amp's own Claude Code sign-in: the agent used a tool to read a file and answered from it, with token counts from the provider. Claude Code's prompt-cache tokens now count as input (they were left out, so input was undercounted).
+- **Districts**: every wing beyond the hub belongs to one of ten districts from its seed, from the Commercial Corridor to the Brutalist Research Facility, with its own colours and name; a rare Hidden Zone turns up far from the hub. Paths are unchanged.
+- **Construction**: stand in a wing and use the Construction box in the Passage Gate console to put up one building there: Command Office, Approval Desk, Project Lab, Server Room, Workflow Hall or Colony Commons. Each opens a real tool, and its sign shows real numbers (agents working, approvals waiting, a project's tasks). Building is free; only what you build is saved, and Demolish puts the wing back as the seed made it.
+- **Server Room**: memory, load, the app's processes and the agents' token use, measured on this device when you open it. Not a simulation.
+- Verified on Linux x64 here: `npm run check` (206 tests, 205 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 29 of 29 under xvfb, including building a Server Room in the real window, opening it from the map and finding it still standing after a relaunch.
+
+## v0.31.0 · Dream Colony: AI agents in the station (Command Mode)
+
+amp asked for the Dream Colony spec, starting with a working AI harness. This version puts the harness (Dream Colony milestones M1 to M3, tracked in [DREAM_COLONY.md](DREAM_COLONY.md)) into the window.
+
+- **Command Mode** (dock button, atrium Station tools, or click an agent): create agents with a provider each (local Ollama, a local OpenAI-compatible server, or your own Claude Code sign-in; a scripted demo is offered and labelled "not AI"), or a starter crew of three (Vesper the Architect, Rivet the Engineer, Lumen the Oracle). Make a project (a folder inside the world), give an agent a task, approve or deny each file write it proposes, cancel a task, and read its conversation, tool calls, token counts and the live activity log.
+- **Avatars**: each agent's look is built from parts (body, skin, hair, hair colour, outfit, accessory) and drawn as pixel art on the floor and in the roster. Agents walk to their atrium posts while they work and home to the Crew Neighborhood when idle; the badge and the run lamp follow the harness's recorded state (an approval shows the review badge).
+- Stop All stops every world's agents; Resume restarts the active world's. Remote endpoints and key variables stay command-line only (`npm run harness -- help`).
+- Verified on Linux x64 here: `npm run check` (198 tests, 197 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 27 of 27 under xvfb, including a scripted agent run through a write approval in the real window and the crew surviving a relaunch. **No real model has answered yet**: the container cannot download one. See the Blockers in DREAM_COLONY.md for the one command that closes it on the PC.
+
 ## v0.30.1 · Known bugs fixed
 
 amp asked to fix everything known. These were the open bugs and review findings; the app gains no feature.
