@@ -5,9 +5,9 @@ const path=require('node:path');
 const {createHash}=require('node:crypto');
 
 const MANIFEST='SHA256SUMS.json';
-const APP_DIRS=['core','desktop','harness','ui'];
+const APP_DIRS=['core','desktop','harness','plugins','ui'];
 const MACHINE={x64:0x8664,arm64:0xaa64,ia32:0x014c};
-const EXT=new Set(['.js','.mjs','.cjs','.html','.css','.json','.svg','.png','.jpg','.jpeg','.webp','.ico','.woff2','.ttf','.ogg','.wav']);
+const EXT=new Set(['.js','.mjs','.cjs','.html','.css','.json','.svg','.png','.jpg','.jpeg','.webp','.ico','.woff2','.ttf','.ogg','.wav','.wasm','.wat']);
 const LAUNCH='Launch LIMINAL OS.cmd';
 const SKIP_RUNTIME=new Set(['src/core/rehearse.js']);
 const SKIP_DIST=new Set(['resources/default_app.asar','resources/app','resources/app.asar']);

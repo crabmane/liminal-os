@@ -62,6 +62,7 @@ class Runner {
     this.paused = true;
     for (const r of this.running.values()) r.ctl.abort('stop');
     this.h.dev.stopChecks(); // workflow checks too; an agent's check also stops with its task
+    this.h.plugins.stop(); // plugin tools someone is trying in the Plugin Store
     if (!quiet) this.h.events.append('harness.stop', { stopped: true });
   }
   resume() {
@@ -128,7 +129,7 @@ class Runner {
         const started = Date.now();
         let reply;
         try {
-          reply = await this.chat(agent.provider, { messages: h.messages(id), tools: tools.definitions(), signal, timeoutMs: t.budget.callTimeoutMs, ...this.callOptions });
+          reply = await this.chat(agent.provider, { messages: h.messages(id), tools: [...tools.definitions(), ...h.plugins.definitions()], signal, timeoutMs: t.budget.callTimeoutMs, ...this.callOptions });
         } catch (e) {
           if (signal.aborted || e.aborted) throw e;
           h.events.append('provider.error', { provider: agent.providerLabel, message: String(e.message || e).slice(0, 500) }, { agentId: agent.id, taskId: id });
@@ -165,21 +166,25 @@ class Runner {
     if (call.state === 'denied') { h.completeCall(call, 'rejected', 'The user did not approve this action. Do not try it again unless the user asks.', 'denied'); return false; }
     if (call.state === 'pending') { h.requestApproval(call); return true; }
     if (call.state === 'waiting') return this.collect(t, call);
-    if (call.risk === 'write' && call.state === 'planned') { h.requestApproval(call); return true; }
+    if ((call.risk === 'write' || call.risk === 'plugin') && call.state === 'planned') { h.requestApproval(call); return true; }
     if (call.risk === 'delegate' && call.state === 'planned') return this.delegate(t, call);
     // A check waits for the user unless the user turned asking off for that check.
     if (call.risk === 'command' && call.state === 'planned') {
       if (h.dev.asks(t.projectId, call.args)) { h.requestApproval(call); return true; }
       return this.command(t, call, signal);
     }
-    if (call.risk === 'write' || (call.risk === 'command' && call.state === 'approved')) {
-      // Approved: the approval must be bound to exactly this call's tool and arguments.
+    if (call.risk === 'write' || call.risk === 'plugin' || (call.risk === 'command' && call.state === 'approved')) {
+      // Approved: the approval must be bound to exactly this call's tool and arguments (and, for a
+      // plugin tool, to the plugin version that was on when the approval was asked).
       const a = h.get("SELECT digest, status FROM approvals WHERE call_id=?", call.id);
-      if (!a || a.status !== 'approved' || a.digest !== call.digest || tools.digest(call.tool, call.args) !== call.digest) {
-        h.completeCall(call, 'error', `This ${call.risk === 'write' ? 'write' : 'check'} did not match its approval, so it was not run.`, 'refused');
+      const now = call.risk === 'plugin' ? h.plugins.digestFor(call.tool, call.args) : tools.digest(call.tool, call.args);
+      if (!a || a.status !== 'approved' || a.digest !== call.digest || now !== call.digest) {
+        const what = { write: 'write', command: 'check', plugin: 'plugin call' }[call.risk];
+        h.completeCall(call, 'error', `This ${what} did not match its approval${call.risk === 'plugin' ? ' (the plugin changed or was turned off since)' : ''}, so it was not run.`, 'refused');
         return false;
       }
     }
+    if (call.risk === 'plugin') return this.plugin(t, call, signal);
     return call.risk === 'command' ? this.command(t, call, signal) : this.execute(t, call);
   }
 
@@ -196,6 +201,26 @@ class Runner {
     let out, ran = false;
     try { const r = await h.dev.runForAgent(t, call, signal); out = r.text; ran = r.ran; }
     catch (e) { out = 'Error: ' + (e.message || e); }
+    if (!h.db.isOpen) return true;
+    h.events.transaction(() => {
+      h.addUsage(t.id, { ms: Date.now() - started });
+      h.completeCall(call, ran ? 'done' : 'error', out, ran ? 'ok' : 'error');
+    });
+    return false;
+  }
+
+  // Runs an approved plugin tool in its isolated host process; cancel and Stop All kill it.
+  async plugin(t, call, signal) {
+    const h = this.h;
+    h.events.transaction(() => {
+      h.run("UPDATE approvals SET status='used', decided_at=COALESCE(decided_at,?) WHERE call_id=?", Date.now(), call.id); // single use
+      h.callState(call.id, 'running');
+      h.agentState(t.agentId, 'tool', t.id);
+    });
+    const started = Date.now();
+    let out, ran = false;
+    try { const r = await h.plugins.runForAgent(t, call, signal); out = r.text; ran = r.ran; }
+    catch (e) { out = 'Error: ' + (e.message || e); } // stopped too: the call gets its result, the loop then sees the abort
     if (!h.db.isOpen) return true;
     h.events.transaction(() => {
       h.addUsage(t.id, { ms: Date.now() - started });

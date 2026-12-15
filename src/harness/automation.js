@@ -316,12 +316,16 @@ class Automation {
     return { removed: id };
   }
 
-  templates() { return TEMPLATES.map(t => ({ id: t.id, name: t.name, description: t.description, steps: t.steps.length, schedule: t.schedule ?? null, trigger: t.trigger ?? null })); }
+  // Built-in templates, then those of enabled plugins (ids "<plugin>/<template>").
+  templates() {
+    return [...TEMPLATES, ...this.h.plugins.templates()].map(t => ({ id: t.id, name: t.name, description: t.description, steps: t.steps.length,
+      schedule: t.schedule ?? null, trigger: t.trigger ?? null, plugin: t.plugin ?? null }));
+  }
   // A template becomes a workflow; it starts switched off when it has a schedule or a trigger,
   // so nothing runs on its own until the user turns it on.
   fromTemplate(input) {
     plain(input, 'template choice'); only(input, ['templateId', 'name', 'projectId', 'agentId'], 'A template choice');
-    const t = TEMPLATES.find(x => x.id === input.templateId);
+    const t = TEMPLATES.find(x => x.id === input.templateId) ?? (typeof input.templateId === 'string' ? this.h.plugins.template(input.templateId) : null);
     if (!t) throw Error('No such template.');
     const steps = t.steps.map(s => (s.kind === 'agent' ? { ...s, agentId: input.agentId } : { ...s }));
     const automatic = !!(t.schedule || t.trigger);

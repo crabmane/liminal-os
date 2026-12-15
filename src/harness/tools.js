@@ -160,4 +160,4 @@ function summary(name, args) {
   return `${name} ${canonical(args).slice(0, 400)}`;
 }
 
-module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, inside, redact, summary, OUT_MAX };
+module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, inside, readText, redact, summary, OUT_MAX };

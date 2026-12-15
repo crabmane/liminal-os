@@ -245,3 +245,10 @@ main.station>.collapsed{display:none}
 @keyframes cursor{50%{opacity:.45}}
 @media(prefers-reduced-motion:reduce){#cursor .cursor-edge{animation:none}}
 @media(max-width:900px){.instructions{display:none}.mast .colony-stats,.stamp span.floor-context{display:none}main.station>.desk{width:auto;left:8px;top:auto;height:45%}}
+
+/* Plugin Store and plugin colour themes (custom properties set by market-panel.mjs). */
+.plugin-card{border:1px solid var(--edge);border-radius:3px;padding:8px 12px;margin:.6rem 0}.plugin-card h4{margin:.2rem 0}.plugin-card[data-enabled="no"]{opacity:.8}
+.plugin-perms{margin:.2rem 0}.plugin-try textarea{width:100%;font:12px/1.4 ui-monospace,monospace;color:inherit;background:#211c39;border:1px solid var(--edge);border-radius:3px;padding:6px}
+.plugin-result[data-ok="no"]{border-color:#a77269}
+html.plugin-theme .desk,html.plugin-theme .mast{background:var(--panel)}html.plugin-theme button,html.plugin-theme select{background:var(--panel2);border-color:var(--edge)}
+html.plugin-theme .world{background:radial-gradient(ellipse at 51% 48%,var(--panel2) 0%,var(--bg) 70%)}html.plugin-theme .readout,html.plugin-theme .desk pre,html.plugin-theme .plugin-try textarea{background:var(--bg)}html.plugin-theme .mark{color:var(--cyan)}

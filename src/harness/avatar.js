@@ -20,8 +20,9 @@ const PROFESSIONS = Object.freeze({
 const DEFAULT = PROFESSIONS.Engineer.avatar;
 
 // Fills missing parts from the profession's look and refuses anything not in the part lists.
-function normalize(avatar, profession) {
-  const base = PROFESSIONS[profession]?.avatar || DEFAULT;
+// A plugin profession passes its own look as `base`.
+function normalize(avatar, profession, base = null) {
+  base = PROFESSIONS[profession]?.avatar || base || DEFAULT;
   if (avatar == null) return { ...base };
   if (typeof avatar !== 'object' || Array.isArray(avatar)) throw Error('Invalid avatar.');
   const out = { ...base };

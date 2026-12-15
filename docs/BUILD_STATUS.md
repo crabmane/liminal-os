@@ -1,5 +1,16 @@
 # Build status
 
+## v0.38.0 · Dream Colony: the Plugin Store
+
+The Dream Colony's plugin ecosystem (milestone M9 in [DREAM_COLONY.md](DREAM_COLONY.md)); how to write one is in [PLUGIN_SDK.md](PLUGIN_SDK.md).
+
+- **Plugins add agent tools, professions, workflow templates and colour themes**, per world. They come from the catalog shipped with the app or from a folder you pick; nothing is downloaded.
+- **Plugin tools are sandboxed WebAssembly**: no imports, bounded memory, one call per locked-down process with a time limit. Every agent call to one waits for your approval, and that approval is void if the plugin changes first. Stop All stops them.
+- **You see what a plugin may do before you install it**: author, what it adds, each permission and a fingerprint. An update that asks for more installs turned off. Keep up to 5 versions and roll back; turn off; remove.
+- **Two plugins in the catalog**: Text Tally (a real WebAssembly tool that counts lines, words and bytes of a text or a workspace file) and Night Shift Pack (a Cartographer profession, a Map the code workflow and a Deep Teal theme).
+- From the window (the Plugin Store: Command Mode, station tools or a new building), the harness command line (`plugin validate`, `plugin new` for authors) or the local API (read and turn off only). Worlds made by v0.37 upgrade in place.
+- Verified on Linux x64 here: `npm test` (254 tests, 253 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 39 of 39 under xvfb, including installing Text Tally, running its tool and a theme surviving a relaunch, and 40 of 40 against the packaged app (`npm run package:linux`, then `--package`), where the sandbox runs inside the packaged Electron.
+
 ## v0.37.1 · Packaged builds include the AI harness
 
 - The portable Windows and Linux packages left out `src/harness`, which the main process has loaded since the Dream Colony harness arrived, so a packaged app never opened its window (hosted CI showed it; the source build was fine). The package now carries it, and the packaging tests check for it.

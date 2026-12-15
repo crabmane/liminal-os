@@ -60,12 +60,13 @@ function eventText(e,names,titles){
 
 export async function commandPanel({call,act,say,open,paused=false,node,button,row,text,box}){
   const out=node('div',null,{class:'command-mode'});
-  out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write waits for your approval here. Scripted agents use no model and are labelled.',true));
+  out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
   const state=await call('harnessState');
   const names=Object.fromEntries(state.agents.map((a)=>[a.id,a.name]));
   if(open)out.append(row(button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
     button('Open the Automation Plant ('+(state.automation?.workflows??0)+(state.automation?.approvals?.length?' · '+state.automation.approvals.length+' waiting':'')+')',()=>open('automation')),
-    button('Open the Engineering Lab ('+(state.lab?.checks??0)+' checks)',()=>open('lab'))));
+    button('Open the Engineering Lab ('+(state.lab?.checks??0)+' checks)',()=>open('lab')),
+    button('Open the Plugin Store ('+(state.plugins?.enabled??0)+' on)',()=>open('market'))));
   const titles=Object.fromEntries(state.tasks.map((t)=>[t.id,t.title]));
   const pick=(label,options,current,onPick)=>{
     const sel=node('select',null,{'aria-label':label});

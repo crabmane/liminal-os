@@ -62,7 +62,7 @@ test('Command Mode creates a crew, queues a task, shows the approval and the ava
   document.getElementById('command-open').click();
   await until(() => /No agents yet/.test(panel.textContent), 'empty Command Mode');
   assert.match(panel.textContent, /^Command Mode · AI agents/);
-  assert.match(panel.textContent, /Every write waits for your approval/);
+  assert.match(panel.textContent, /Every write, and every call to a plugin tool, waits for your approval/);
   await acted(() => choose('Starter crew provider', 'scripted'), 'provider picked');
   assert.equal(panel.querySelector('[aria-label="Starter crew model"]'), null, 'scripted needs no model');
   await acted(() => btn('Create starter crew').click(), 'crew created');

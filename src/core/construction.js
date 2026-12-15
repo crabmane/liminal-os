@@ -11,6 +11,7 @@ const BUILDINGS = Object.freeze({
   workflow_hall: Object.freeze({ label: 'Workflow Hall', opens: 'workflows', about: 'Your saved workflows (Workflow Stockroom).' }),
   automation_plant: Object.freeze({ label: 'Automation Plant', opens: 'automation', about: 'Agent workflows the harness runs: schedules, retries and approvals.' }),
   engineering_lab: Object.freeze({ label: 'Engineering Lab', opens: 'lab', about: 'Each project\'s own Git repository, its diff and commits, and the checks agents may ask to run.' }),
+  plugin_store: Object.freeze({ label: 'Plugin Store', opens: 'market', about: 'Plugins: sandboxed agent tools, professions, workflow templates and colour themes.' }),
   commons: Object.freeze({ label: 'Colony Commons', opens: 'colony', about: 'The colony simulation, labelled as a game.' }),
 });
 const MAX_BUILDINGS = 64;

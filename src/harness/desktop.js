@@ -10,6 +10,7 @@ const providers = require('./providers');
 const avatars = require('./avatar');
 const tools = require('./tools');
 const { INGEST_MAX } = require('./memory');
+const plugins = require('./plugins');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -89,7 +90,7 @@ class HarnessHub {
       harnessState: () => {
         const { harness, runner } = use();
         return { ...harness.state(), runner: runner.status(), parts: avatars.PARTS,
-          professions: Object.fromEntries(Object.entries(avatars.PROFESSIONS).map(([k, v]) => [k, v.focus])),
+          professions: Object.fromEntries(harness.plugins.professions().map(p => [p.name, p.focus])),
           providers: ['ollama', 'openai-compatible', 'claude-code', 'scripted'].map(kind => ({ kind, label: providers.KINDS[kind] })) };
       },
       harnessAgentCreate: (input) => {
@@ -209,6 +210,25 @@ class HarnessHub {
       harnessCheckCancel: (runId) => use().harness.dev.cancelCheckRun(runId),
       harnessCheckRemove: (checkId) => use().harness.dev.removeCheck(checkId),
       harnessCheckRunDetail: (runId) => use().harness.dev.checkRun(runId),
+      // Plugin Store. Installing from a folder is not here: the main process adds it behind a
+      // folder dialog and a native confirmation that lists the permissions (see main.js).
+      harnessPlugins: () => {
+        const p = use().harness.plugins;
+        return { installed: p.list(), catalog: p.catalog(), themes: p.themes(), theme: p.theme(), sdk: plugins.SDK_VERSION, app: plugins.APP_VERSION };
+      },
+      harnessPluginInstall: (catalogId, digest) => {
+        const p = use().harness.plugins;
+        return p.install(p.catalogPackage(catalogId), { digest, source: 'catalog' });
+      },
+      harnessPluginEnable: (id, on) => use().harness.plugins.enable(id, on === true),
+      harnessPluginRollback: (id, version) => use().harness.plugins.rollback(id, version),
+      harnessPluginRemove: (id) => use().harness.plugins.remove(id),
+      harnessPluginTheme: (key) => use().harness.plugins.setTheme(key == null ? null : key),
+      harnessPluginTry: (id, tool, input) => {
+        const { harness, runner } = use();
+        if (runner.paused) throw Error('Stop All is on. Resume dispatch first.');
+        return harness.plugins.tryTool(id, tool, input);
+      },
     };
   }
 }

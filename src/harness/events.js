@@ -38,6 +38,8 @@ const TYPES = Object.freeze({
   'check.deleted': { check: 's', project: 's' },
   'check.run': { runId: 's', check: 's', project: 's', status: ['running', 'passed', 'failed', 'timeout', 'cancelled', 'error', 'interrupted'],
     by: ['user', 'agent', 'workflow'], exitCode: 'n?', ms: 'i?' },
+  'plugin.changed': { plugin: 's', version: 's?', action: ['installed', 'updated', 'enabled', 'disabled', 'rolled-back', 'removed', 'theme'], theme: 's?' },
+  'plugin.run': { plugin: 's', tool: 's', by: ['agent', 'user'], outcome: ['ok', 'error', 'timeout', 'refused', 'stopped'], ms: 'i' },
   'task.state': { status: TASK_STATES, reason: 's?' },
   'task.budget': { limit: 's', used: 'i', max: 'i' },
   'step.model': { seq: 'i', provider: 's', model: 's', tokensIn: 'i', tokensOut: 'i', estimated: 'b', ms: 'i', toolCalls: 'i' },

@@ -19,7 +19,7 @@ function fixture(t){
   save('electron/locales/en-US.pak');save('electron/LICENSE');
   save('project/package.json',JSON.stringify({name:'liminal-test',version:'0.2.0',main:'src/desktop/main.js',devDependencies:{electron:'45.6.1',linkedom:'test'}}));
   save('project/package-lock.json',JSON.stringify({packages:{'node_modules/electron':{version:'45.6.1'}}}));
-  for(const file of ['src/core/shift.js','src/harness/index.js','src/core/rehearse.js','src/desktop/main.js','src/desktop/preload.js','src/ui/index.html','src/ui/example.txt',
+  for(const file of ['src/core/shift.js','src/harness/index.js','src/plugins/demo/liminal-plugin.json','src/plugins/demo/tool.wasm','src/core/rehearse.js','src/desktop/main.js','src/desktop/preload.js','src/ui/index.html','src/ui/example.txt',
     'scripts/smoke-windows.ps1','docs/M6-packaging.md','secret.txt','node_modules/dev/test.js']) save('project/'+file);
   return {base,projectRoot,electronDist,output,save,arch:'x64'};
 }
@@ -27,10 +27,11 @@ test('stages a clean portable package, exact app-only payload and checksums',t=>
   const f=fixture(t);
   const built=assemblePortable(f);
   assert.equal(built.output,f.output);
-  assert.deepEqual(verifyPortable(f.output),{platform:'win32',arch:'x64',files:14,electronVersion:'45.6.1',appVersion:'0.2.0'});
+  assert.deepEqual(verifyPortable(f.output),{platform:'win32',arch:'x64',files:16,electronVersion:'45.6.1',appVersion:'0.2.0'});
   const app=path.join(f.output,'resources','app');
   assert.equal(JSON.parse(fs.readFileSync(path.join(app,'package.json'))).main,'src/desktop/main.js');
   assert.ok(fs.existsSync(path.join(app,'src','harness','index.js')),'the harness the main process loads is packaged');
+  assert.ok(fs.existsSync(path.join(app,'src','plugins','demo','tool.wasm')),'the plugin catalog, WebAssembly included, is packaged');
   for(const relative of ['secret.txt','node_modules','src/core/rehearse.js','src/ui/example.txt'])
     assert.equal(fs.existsSync(path.join(app,relative)),false);
   assert.equal(fs.existsSync(path.join(f.output,'resources','default_app.asar')),false);

@@ -14,6 +14,7 @@ const { ensureToken } = require('./auth');
 const { serve } = require('./server');
 const { routes } = require('./api');
 const { INGEST_MAX } = require('./memory');
+const plugins = require('./plugins');
 
 const HELP = `LIMINAL OS harness (headless)
 
@@ -57,6 +58,12 @@ Commands
   check add <project> <name> --program P [--arg A ...] [--timeout S] [--no-ask]
                                   a command agents may ask to run; it runs as you, not in a sandbox
   check remove <project> <name> | check run <project> <name>
+  plugin validate <folder> | plugin new <folder> --name N   (no --dir needed)
+  plugin catalog | list | show <id>
+  plugin install <catalog id> | plugin install --from FOLDER   prints what it may do
+  plugin on|off <id> | remove <id> | rollback <id> <version>
+  plugin run <id> <tool> --input T | --file F   runs in the WebAssembly sandbox
+  plugin theme <plugin/theme> | plugin theme --none
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
   cancel <task id>
@@ -359,9 +366,94 @@ function line(h, e) {
     'git.commit': () => `commit ${d.sha.slice(0, 7)} in ${d.project} (${d.files} file${d.files === 1 ? '' : 's'}, by ${d.by})`,
     'check.saved': () => `check "${d.check}" ${d.created ? 'added to' : 'changed in'} ${d.project}`,
     'check.deleted': () => `check "${d.check}" removed from ${d.project}`,
+    'plugin.changed': () => d.action === 'theme' ? `theme set to ${d.theme}` : `plugin ${d.plugin}${d.version ? ' ' + d.version : ''} ${d.action}`,
+    'plugin.run': () => `plugin ${d.plugin} tool ${d.tool}: ${d.outcome}, ${d.ms} ms [${d.by}]`,
     'check.run': () => `check "${d.check}" in ${d.project}: ${d.status}${d.exitCode != null ? ` (exit ${d.exitCode})` : ''}${d.ms != null ? `, ${d.ms} ms` : ''} [${d.by}]`,
   }[e.type];
   return `${new Date(e.at).toISOString().slice(11, 19)}  ${who.padEnd(10)} ${text ? text() : e.type}`;
+}
+
+// plugin validate|new need no world; the rest act on the world's installed plugins.
+function pluginDev(sub, rest, o, out) {
+  const dir = rest[0];
+  if (!dir) throw Error(`Use: plugin ${sub} <folder>`);
+  if (sub === 'validate') {
+    const files = plugins.readPackage(dir), m = plugins.validate(files);
+    out(`${m.name} ${m.version} (${m.id}) is a valid ${plugins.SCHEMA_ID} plugin for LIMINAL OS ${m.compat.app}.`);
+    out(`Permissions: ${m.permissions.join(', ') || 'none'}. Adds: ${m.capabilities.join(', ')}. Fingerprint ${plugins.digestOf(files)}`);
+    return 0;
+  }
+  const name = typeof o.name === 'string' ? o.name.trim() : '';
+  if (!name) throw Error('Use: plugin new <folder> --name N');
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'my-plugin';
+  if (fs.existsSync(dir) && fs.readdirSync(dir).length) throw Error('Choose a new or empty folder.');
+  fs.mkdirSync(dir, { recursive: true });
+  const manifest = { schema: plugins.SCHEMA_ID, id: /^[a-z]/.test(id) ? id : 'p-' + id.slice(0, 28), version: '0.1.0', name: name.slice(0, 40),
+    description: 'Describe what this plugin adds.', author: 'You', license: 'MIT', compat: { sdk: 1, app: `>=${plugins.APP_VERSION}` },
+    permissions: [], capabilities: ['professions'],
+    contributes: { professions: [{ name: 'Surveyor', focus: 'surveying the workspace', instructions: 'Say what this profession should do differently.' }] } };
+  fs.writeFileSync(path.join(dir, plugins.MANIFEST), JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' });
+  plugins.validate(plugins.readPackage(dir));
+  out(`Made ${path.join(dir, plugins.MANIFEST)}. Edit it, check it with: npm run harness -- plugin validate ${dir}\nThe format is in docs/PLUGIN_SDK.md.`);
+  return 0;
+}
+
+function describePlugin(p) {
+  const c = p.contributes, adds = [...c.tools.map(t => `tool ${t.name}`), ...c.professions.map(x => `profession ${x.name}`),
+    ...c.workflowTemplates.map(w => `workflow ${w.name}`), ...c.themes.map(t => `theme ${t.name}`)];
+  return [`${p.name} ${p.version} (${p.id}) by ${p.author}, ${p.license}`, `  ${p.description}`, `  Adds: ${adds.join(', ') || 'nothing'}`,
+    ...(p.permissions.length ? ['  May:', ...p.permissions.map(x => `    - ${x.text}`)] : ['  May: nothing (runs no code)'])];
+}
+
+async function pluginCommand(h, sub, rest, o, out) {
+  const P = h.plugins;
+  const show = (r) => { for (const l of describePlugin(r)) out(l); };
+  switch (sub) {
+    case 'catalog': {
+      for (const c of P.catalog()) {
+        if (c.error) { out(`${c.catalogId}: not usable (${c.error})`); continue; }
+        out(`${c.catalogId.padEnd(18)} ${c.name} ${c.version}  ·  ${c.change}${c.compatible ? '' : `  (needs LIMINAL OS ${c.compat.app})`}`);
+      }
+      return 0;
+    }
+    case 'list': {
+      const list = P.list();
+      if (!list.length) out('No plugins installed.');
+      for (const p of list) out(`${p.id.padEnd(18)} ${p.version.padEnd(8)} ${p.enabled ? 'on ' : 'off'}  ${p.name}${p.note ? `  (${p.note})` : ''}`);
+      return 0;
+    }
+    case 'show': { if (!rest[0]) throw Error('Use: plugin show <id>'); const p = P.info(rest[0]); show(p); out(`  Versions kept: ${p.versions.map(v => v.version).join(', ')}`); return 0; }
+    case 'install': {
+      const files = o.from ? plugins.readPackage(o.from) : P.catalogPackage(rest[0]);
+      const pv = P.preview(files);
+      show(pv);
+      const r = P.install(files, { digest: pv.digest, source: o.from ? 'folder' : 'catalog' });
+      out(`${pv.change === 'update' ? 'Updated' : 'Installed'}; it is ${r.enabled ? 'on' : 'off'}${r.note ? `: ${r.note}` : '.'}`);
+      return 0;
+    }
+    case 'on': case 'off': { if (!rest[0]) throw Error(`Use: plugin ${sub} <id>`); const r = P.enable(rest[0], sub === 'on'); out(`${r.name} is ${r.enabled ? 'on' : 'off'}.`); return 0; }
+    case 'remove': { if (!rest[0]) throw Error('Use: plugin remove <id>'); P.remove(rest[0]); out(`Removed ${rest[0]} and its kept versions.`); return 0; }
+    case 'rollback': { if (!rest[1]) throw Error('Use: plugin rollback <id> <version>'); const r = P.rollback(rest[0], rest[1]); out(`${r.name} is back at ${r.version}; it is ${r.enabled ? 'on' : 'off'}${r.note ? `: ${r.note}` : '.'}`); return 0; }
+    case 'run': {
+      if (!rest[1] || (o.input === undefined) === (o.file === undefined)) throw Error('Use: plugin run <id> <tool> --input T | --file F');
+      let input;
+      if (o.file !== undefined) {
+        const st = fs.statSync(o.file);
+        if (!st.isFile() || st.size > plugins.LIMITS.input) throw Error(`Give a file of at most ${plugins.LIMITS.input / 1024} KB.`);
+        input = fs.readFileSync(o.file);
+      } else input = Buffer.from(o.input, 'utf8');
+      const r = await P.run(rest[0], rest[1], input, { by: 'user' });
+      out(r.text);
+      return 0;
+    }
+    case 'theme': {
+      if (o.none) { P.setTheme(null); out('Back to the default colours.'); return 0; }
+      if (!rest[0]) { for (const t of P.themes()) out(`${t.key.padEnd(28)} ${t.name} (${t.plugin})`); out(`Current: ${P.theme()?.key ?? 'default'}`); return 0; }
+      out(`Theme set to ${P.setTheme(rest[0]).name}.`);
+      return 0;
+    }
+    default: throw Error('Use: plugin catalog|list|show|install|on|off|remove|rollback|run|theme  (validate and new take a folder)');
+  }
 }
 
 async function runQueued(h, { watch = false, out = console.log } = {}) {
@@ -427,6 +519,7 @@ async function main(argv, out = console.log) {
   const { values: o, positionals: [cmd, sub, ...rest] } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
   if (!cmd || cmd === 'help') { out(HELP); return 0; }
   if (cmd === 'smoke') return smoke(o, out);
+  if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
   const dir = o.dir || process.env.LIMINAL_HARNESS_DIR;
   if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
   const h = new Harness(dir);
@@ -508,6 +601,7 @@ async function main(argv, out = console.log) {
       case 'workflow': return workflowCommand(h, sub, rest, o, out);
       case 'repo': return await repoCommand(h, sub, rest, o, out);
       case 'check': return await checkCommand(h, sub, rest, o, out);
+      case 'plugin': return await pluginCommand(h, sub, rest, o, out);
       case 'run': return await runQueued(h, { watch: o.watch, out });
       case 'approve': case 'deny': {
         if (!sub) throw Error(`Use: ${cmd} <approval id>`);

@@ -10,6 +10,7 @@ const { StaffDesk } = require('../core/staff');
 const { Colony } = require('../core/colony');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
+const pluginLib = require('../harness/plugins');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
 const { machineTelemetry } = require('../core/telemetry');
@@ -284,6 +285,24 @@ const api = {
     if(selected.canceled||!selected.filePaths?.[0])return null;
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Engineering Lab and import again.');
     return harness.dev.importRepo(projectId,selected.filePaths[0]);
+  },
+  // Plugin Store: a plugin from a folder is third-party code, so installing it needs a native
+  // confirmation that names its author and every permission. The files read here are the ones
+  // installed: the digest is taken from this same read.
+  harnessPluginInstallFolder:async()=>{
+    const worldId=worlds.activeId, {harness}=hub.open(worldId,mall().root,{paused:mall().isPaused()});
+    const selected=await dialog.showOpenDialog(win,{title:'Install a LIMINAL OS plugin from a folder',properties:['openDirectory']});
+    if(selected.canceled||!selected.filePaths?.[0])return null;
+    const files=pluginLib.readPackage(selected.filePaths[0]), p=harness.plugins.preview(files);
+    const adds=[...p.contributes.tools.map(t=>'tool '+t.name),...p.contributes.professions.map(x=>'profession '+x.name),
+      ...p.contributes.workflowTemplates.map(w=>'workflow '+w.name),...p.contributes.themes.map(t=>'theme '+t.name)].join(', ')||'nothing';
+    const perms=p.permissions.length?p.permissions.map(x=>'• '+x.text).join('\n'):'• none (it runs no code)';
+    const choice=await dialog.showMessageBox(win,{type:'warning',buttons:[p.change==='update'?'Update plugin':'Install plugin','Cancel'],defaultId:1,cancelId:1,noLink:true,
+      title:'Plugin Store',message:`${p.change==='update'?'Update':'Install'} “${p.name}” ${p.version} by ${p.author}?`,
+      detail:`Third-party plugin from a folder. It adds: ${adds}.\n\nIt may:\n${perms}\n\nIts code runs as WebAssembly in a separate process with no file, network or program access, and every agent call waits for your approval.\n\nFingerprint ${p.digest.slice(0,16)}`});
+    if(choice.response!==0)return null;
+    if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Plugin Store and install again.');
+    return harness.plugins.install(files,{digest:p.digest,source:'folder'});
   },
   harnessPatchExport:async(projectId)=>{
     const {harness}=hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});

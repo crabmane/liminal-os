@@ -2,7 +2,8 @@
 // Routes of the headless API over one world's Harness and Runner. server.js serves them on
 // loopback with the world's token; this file only maps requests onto harness calls.
 const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
-const at = (p) => new RegExp('^/v1/' + p.replace(/:id/g, ID) + '$');
+const PID = '([a-z][a-z0-9-]{1,29})';
+const at = (p) => new RegExp('^/v1/' + p.replace(/:id/g, ID).replace(/:pid/g, PID) + '$');
 
 function object(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error('Send a JSON object.');
@@ -75,6 +76,11 @@ function routes(h, runner) {
     } },
     { method: 'GET', path: at('check-runs/:id'), run: (m) => h.dev.checkRun(m[1]) },
     { method: 'POST', path: at('check-runs/:id/cancel'), run: (m) => h.dev.cancelCheckRun(m[1]) },
+    // Plugins. Reading, and turning one off; installing and turning on need the desktop's
+    // review of the permissions or the CLI.
+    { method: 'GET', path: at('plugins'), run: () => ({ installed: h.plugins.list(), catalog: h.plugins.catalog(), themes: h.plugins.themes(), theme: h.plugins.theme() }) },
+    { method: 'GET', path: at('plugins/:pid'), run: (m) => h.plugins.info(m[1]) },
+    { method: 'POST', path: at('plugins/:pid/off'), run: (m) => h.plugins.enable(m[1], false) },
     { method: 'POST', path: at('stop'), run: () => { runner.stopAll(); return runner.status(); } },
     { method: 'POST', path: at('resume'), run: () => { runner.resume(); return runner.status(); } },
   ];

@@ -569,6 +569,32 @@ let app;
     lab.repo === 'yes' && lab.runs.join() === 'passed' && lab.commits.join() === 'Add the garden note,Start of the project repository' && lab.clean &&
     boxes.length === 1 && /Add the check “test” for Moon garden/.test(boxes[0].message) && /Command: node -e .*garden\.txt.*not in a sandbox/s.test(boxes[0].detail), { lab, boxes });
   await shot(p, 'accept-2d-engineering-lab');
+
+  // M9 Plugin Store: install the catalog's Text Tally after reviewing what it may do, run its
+  // WebAssembly tool in the sandboxed child process, then turn on the Night Shift Pack's theme.
+  await p.click('#command-open', { timeout: 5000 }).catch(() => {});
+  await p.getByRole('button', { name: /^Open the Plugin Store/ }).click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.plugin-store', { timeout: 10000 }).catch(() => {});
+  const install = async (id) => {
+    await p.locator(`[data-catalog="${id}"]`).getByRole('button', { name: 'Review and install…', exact: true }).click({ timeout: 10000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    await p.locator(`[data-catalog="${id}"]`).getByRole('button', { name: 'Install now', exact: true }).click({ timeout: 10000 }).catch(() => {});
+    await p.waitForSelector(`[data-plugin="${id}"][data-enabled="yes"]`, { timeout: 10000 }).catch(() => {});
+  };
+  await install('text-tally');
+  const reviewed = await p.evaluate(() => [...document.querySelectorAll('[data-plugin="text-tally"] [data-permission]')].map((li) => li.dataset.permission));
+  await p.fill('[aria-label="Text for tally"]', 'moon garden\nnight shift\n', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Run tally').catch(() => {});
+  await p.waitForSelector('.plugin-result', { timeout: 15000 }).catch(() => {});
+  const tally = await p.evaluate(() => { const r = document.querySelector('.plugin-result'); return { ok: r?.dataset.ok, text: r?.textContent ?? '' }; });
+  await install('night-shift-pack');
+  await p.selectOption('[aria-label="Colour theme"]', { label: 'Deep Teal (Night Shift Pack)' }, { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(800);
+  const themed = await p.evaluate(() => ({ on: document.documentElement.classList.contains('plugin-theme'), bg: document.documentElement.style.getPropertyValue('--bg') }));
+  check('The Plugin Store installs a catalog plugin, runs its sandboxed tool and applies a plugin theme',
+    reviewed.join() === 'compute,workspace:read' && tally.ok === 'yes' && /^lines 2, words 4, bytes 24\n\(\d+ ms, sandboxed\)$/.test(tally.text) &&
+    themed.on && themed.bg === '#071a1c', { reviewed, tally, themed });
+  await shot(p, 'accept-2e-plugin-store');
   const memoriesBefore = ran.memories;
   await app.close();
 
@@ -596,6 +622,11 @@ let app;
   check('Colony memory and its search survive a relaunch', kept6.all === memoriesBefore && kept6.all >= 3 && kept6.hit.join() === 'Quiet hours', { ...kept6, memoriesBefore });
   const kept7 = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkflows')).map((w) => [w.name, w.lastRun?.status]));
   check('The workflow and its finished run survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done']]), kept7);
+  const kept9 = await p.evaluate(async () => {
+    const v = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessPlugins');
+    return { on: v.installed.filter((x) => x.enabled).map((x) => x.id).sort(), theme: v.theme?.key ?? null, themed: document.documentElement.classList.contains('plugin-theme') };
+  });
+  check('Installed plugins and the chosen theme survive a relaunch', kept9.on.join() === 'night-shift-pack,text-tally' && kept9.theme === 'night-shift-pack/deep-teal' && kept9.themed, kept9);
   check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 3 && /Rivet[^\n]*\n[^\n]*2 done/.test(roster), { roster });
   await app.close();
 
