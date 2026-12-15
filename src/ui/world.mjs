@@ -1,5 +1,5 @@
 // One continuous station: the hand-built atrium at the origin and generated wings tiled
-// around its east and south sides. Geometry, walking rules and the follow camera; no DOM.
+// around its east and south sides. Geometry, walking rules and the overseer camera; no DOM.
 import { SIZE, createChunk } from './expedition.mjs';
 import { inHood, hoodChunk } from './neighborhood.mjs';
 
@@ -78,21 +78,38 @@ export function openWorld({ seed = 'after-hours', worldId = 'local', atrium = ()
   return { seed, worldId, key: worldId + '\n' + seed, wing, walkable, path, building };
 }
 
-// The classic framing holds while the walker is inside the atrium. Outside, the view follows
-// with a dead zone, so a short walk does not scroll the whole station.
-const ZONE = Object.freeze([260, 170, 460, 300]);
-export function cameraFor(x, y, previous = [0, 0]) {
-  if (inAtrium(x, y)) return [0, 0];
-  const [a, b] = iso(x + .5, y + .5);
-  const sx = a - previous[0], sy = b - previous[1];
-  return [previous[0] + (sx < ZONE[0] ? sx - ZONE[0] : sx > ZONE[2] ? sx - ZONE[2] : 0),
-    previous[1] + (sy < ZONE[1] ? sy - ZONE[1] : sy > ZONE[3] ? sy - ZONE[3] : 0)];
+// The overseer camera: a focus tile at the centre of the 720 by 460 frame, and a zoom. HOME
+// frames the atrium exactly as the station has always been drawn, so it needs no transform.
+export const HOME = Object.freeze([39 / 7, 39 / 7]);
+export const ZOOM = Object.freeze({ min: 0.6, max: 2.25 });
+export const clampZoom = (z) => Math.min(ZOOM.max, Math.max(ZOOM.min, Number.isFinite(z) ? z : 1));
+const REACH = ORIGIN[0] + (MAX_WING + 1) * SIZE;
+export const clampFocus = ([x, y]) => [Math.min(REACH, Math.max(-REACH, +x || 0)), Math.min(REACH, Math.max(-REACH, +y || 0))];
+// The world-pixel rectangle a camera shows; `pad` adds frame pixels round the 720 by 460 frame
+// (a window wider or taller than the frame shows that much more of the world).
+export function frameOf(focus = HOME, zoom = 1, pad = [0, 0]) {
+  const z = clampZoom(zoom), [a, b] = iso(...focus);
+  const width = (VIEW[0] + 2 * pad[0]) / z, height = (VIEW[1] + 2 * pad[1]) / z;
+  return { left: a - width / 2, top: b - height / 2, width, height };
+}
+// A drag or key press moves the picture by (dx, dy) frame pixels; this is the focus tile after it.
+export function panBy([x, y], dx, dy, zoom = 1) {
+  const z = clampZoom(zoom), d = -dx / z / 28, s = -dy / z / 14;
+  return clampFocus([x + (s + d) / 2, y + (s - d) / 2]);
+}
+// The tile under a point of the frame, for a camera at `focus` and `zoom`.
+export function tileAt(focus, zoom, px, py) {
+  const z = clampZoom(zoom), [a, b] = iso(...focus);
+  const d = (a + (px - VIEW[0] / 2) / z - 360) / 28, s = (b + (py - VIEW[1] / 2) / z - 74) / 14;
+  return [Math.floor((s + d) / 2), Math.floor((s - d) / 2)];
 }
 
-// Wings whose diamond touches the camera frame grown by `margin` pixels, back to front.
+// Wings whose diamond touches the camera frame (a frameOf rectangle, or the top-left corner of a
+// 720 by 460 frame) grown by `margin` pixels, back to front.
 export function wingsInView(camera, margin = 0) {
-  const left = camera[0] - margin, right = camera[0] + VIEW[0] + margin;
-  const top = camera[1] - margin, bottom = camera[1] + VIEW[1] + margin;
+  const r = Array.isArray(camera) ? { left: camera[0], top: camera[1], width: VIEW[0], height: VIEW[1] } : camera;
+  const left = r.left - margin, right = r.left + r.width + margin;
+  const top = r.top - margin, bottom = r.top + r.height + margin;
   const tile = (sx, sy) => { const d = (sx - 360) / 28, s = (sy - 74) / 14; return [(s + d) / 2, (s - d) / 2]; };
   const corners = [tile(left, top), tile(right, top), tile(left, bottom), tile(right, bottom)];
   const span = (axis) => corners.map((c) => Math.floor((c[axis] - ORIGIN[axis]) / SIZE));

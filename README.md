@@ -16,7 +16,7 @@ The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles,
 5. **Customer Service** opens with the failing original link, passing draft and exact patch. **Export patch…** creates a new file you choose. It does not edit the original. Close the app, reopen, visit **Customer Service → Open latest receipt** to verify the saved result.
 6. Try **Claim two-guide sample**. The check will ask which guide is intended and will not produce a patch until you choose. Both guides remain intact.
 
-Use WASD or arrow keys to walk, click a floor tile to walk there, and press E at a room marker to enter. The directory buttons give keyboard-accessible direct travel. **Stop All** pauses new dispatch and cancels the app's local model request. An independent Ollama process may take time to stop computing. You can still read existing receipts.
+The map fills the window and you look down on the colony like an overseer. Drag or use WASD to pan, the mouse wheel or + and − to zoom, and H to come back over the atrium. Click a tile or a colonist to open its inspect card; the arrow keys move the selection cursor a tile at a time, and E (or Go in on the card) enters a room at a doorway. The colonist bar along the top shows every crew member's job and lamp, and the bottom bar holds the room directory (keyboard-accessible direct travel) and the Command Mode, Colony, Overview and Console windows. **Stop All** pauses new dispatch and cancels the app's local model request. An independent Ollama process may take time to stop computing. You can still read existing receipts.
 
 ## Linux and Raspberry Pi 5
 

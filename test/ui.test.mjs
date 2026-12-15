@@ -28,7 +28,7 @@ test('decorative art preserves the tile grid and the real Passage Gate hit targe
   const root=document.querySelector('#map'), calls=[];
   drawMap(root,ROOMS.atrium.at,'atrium',{},(...args)=>calls.push(args));
   assert.equal(root.querySelectorAll('[data-tile]').length,144);
-  for(const key of ['rose-glass-vault','upper-gallery','dreamworld-banner','directory-kiosk','passage-arch','floor-glint'])
+  for(const key of ['ground','back-wall','cutaway-wall','directory-kiosk','passage-arch','floor-glint'])
     assert.ok(root.querySelector('[data-scenery="'+key+'"]'),key);
   assert.equal(root.querySelector('.architecture').getAttribute('pointer-events'),'none');
   assert.ok(root.querySelectorAll('[data-scenery="floor-glint"]').length<60);
@@ -37,17 +37,20 @@ test('decorative art preserves the tile grid and the real Passage Gate hit targe
   assert.deepEqual(calls,[[at,'passage']]);
 });
 
-test('map movement reuses the artwork and moves the pixel actor on the new tile',(t)=>{
+test('a new selection reuses the artwork and moves only the cursor',(t)=>{
   const {window}=parseHTML('<html><body><svg id="map"></svg></body></html>');
   useDocument(t,window.document);
   const root=document.getElementById('map');
   drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{});
   const tile=root.querySelector('.tile'), roof=root.querySelector('.architecture');
-  const before=root.querySelector('#walker .pixel-sprite').innerHTML;
+  const before=root.querySelector('#cursor path').getAttribute('d'), stage=root.querySelector('[data-layer="station"]');
   drawMap(root,[5,9],'atrium',{},()=>{});
   assert.equal(root.querySelector('.tile'),tile);
   assert.equal(root.querySelector('.architecture'),roof);
-  assert.notEqual(root.querySelector('#walker .pixel-sprite').innerHTML,before);
+  assert.equal(root.querySelectorAll('#cursor').length,1);
+  assert.notEqual(root.querySelector('#cursor path').getAttribute('d'),before);
+  assert.equal(root.querySelector('#cursor').getAttribute('pointer-events'),'none','the cursor never takes a click');
+  assert.equal(stage.hasAttribute('transform'),false,'selecting inside the atrium never moves the camera');
 });
 
 test('every pair of room markers is connected by valid four-way steps', ()=>{
@@ -211,14 +214,14 @@ test('night ambience is decorative, never blocks clicks, and block sides follow 
   useDocument(t,document);
   const root=document.querySelector('#map');
   drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{});
-  for(const key of ['night-light','dust-motes','vignette']){
+  for(const key of ['night-light','dust-motes','ground']){
     const layer=root.querySelector('[data-scenery="'+key+'"]');
     assert.ok(layer,key);assert.equal(layer.getAttribute('pointer-events'),'none',key);
   }
-  assert.ok(root.querySelectorAll('.star').length>20);
+  assert.ok(root.querySelector('pattern#ground-tufts'),'the colony stands on open ground');
   assert.ok(!root.innerHTML.includes('#243236'),'old teal side faces are gone');
   drawMap(root,[5,9],'atrium',{},()=>{});
-  assert.ok(root.querySelector('#walker'),'actor still draws when animate() is unavailable');
+  assert.ok(root.querySelector('#cursor'),'the cursor still draws when animate() is unavailable');
 });
 
 test('staff avatars stand at role posts while working, go home to the neighborhood when idle, and never block walking',async(t)=>{

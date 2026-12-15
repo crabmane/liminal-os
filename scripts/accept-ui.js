@@ -1,6 +1,7 @@
-// Acceptance through the real Electron window. M1: keyboard and mouse walking, the sample
+// Acceptance through the real Electron window. M1: the overseer map (cursor keys, camera pan and
+// zoom, click to inspect; the colony-sim rework replaced walking), the sample
 // check, Export patch (Save As answered by a stub in the main process), receipt reopen
-// after a full relaunch, and rough step-latency and memory numbers. M4: a walk out through
+// after a full relaunch, and rough step-latency and memory numbers. M4: the cursor out through
 // the Passage Gate into the open world, with wing streaming, frame time and page size, then
 // one bulk nook change and its undo through the main-process allowlist.
 // M2: a nightly Night Shift series queued and cancelled through the main-process allowlist.
@@ -58,7 +59,29 @@ const launch = () => _electron.launch({
 });
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const click = async (p, name) => { await p.getByRole('button', { name, exact: true }).first().click({ timeout: 10000 }); await p.waitForTimeout(400); };
-const walker = (p) => p.evaluate(() => { const r = document.getElementById('walker')?.getBoundingClientRect(); return r ? [Math.round(r.x), Math.round(r.y)] : null; });
+const cursor = (p) => p.evaluate(() => { const r = document.getElementById('cursor')?.getBoundingClientRect(); return r ? [Math.round(r.x), Math.round(r.y)] : null; });
+// Drags the map so an element sits in the middle of the part no window covers, as a person
+// would before clicking something under the console.
+async function reveal(p, selector) {
+  const spot = await p.evaluate((sel) => {
+    const el = document.querySelector(sel), map = document.getElementById('mall-map');
+    if (!el || !map) return null;
+    const m = map.getBoundingClientRect(), e = el.getBoundingClientRect(), desk = document.getElementById('desk');
+    const bar = document.querySelector('.tabbar')?.getBoundingClientRect();
+    const right = desk && !desk.classList.contains('collapsed') ? desk.getBoundingClientRect().left : m.right;
+    const bottom = bar?.height ? bar.top : m.bottom;
+    return { from: [m.left + (right - m.left) / 2, m.top + (bottom - m.top) / 2], el: [e.x + e.width / 2, e.y + e.height / 2] };
+  }, selector);
+  if (!spot) return;
+  const dx = spot.from[0] - spot.el[0], dy = spot.from[1] - spot.el[1];
+  if (Math.hypot(dx, dy) < 40) return;
+  await p.mouse.move(spot.from[0] - dx / 2, spot.from[1] - dy / 2);
+  await p.mouse.down();
+  await p.mouse.move(spot.from[0] + dx / 2, spot.from[1] + dy / 2, { steps: 8 });
+  await p.mouse.up();
+  await p.waitForTimeout(150);
+}
+const stage = (p) => p.evaluate(() => document.querySelector('#mall-map [data-layer="station"]')?.getAttribute('transform') || '');
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const bodyText = (p) => p.evaluate(() => document.body.innerText);
 const status = async (p) => (await bodyText(p)).match(/Patch exported\.|Choose a new name[^\n]*|Export cancelled\./g) || [];
@@ -74,7 +97,7 @@ function cleanup() {
 }
 async function waitMoved(p, from, ms = 2000) {
   const t0 = Date.now();
-  while (Date.now() - t0 < ms) { const now = await walker(p); if (!same(now, from)) return Date.now() - t0; await p.waitForTimeout(5); }
+  while (Date.now() - t0 < ms) { const now = await cursor(p); if (!same(now, from)) return Date.now() - t0; await p.waitForTimeout(5); }
   return null;
 }
 
@@ -89,7 +112,7 @@ let app;
   let p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
-  await p.waitForSelector('#walker', { timeout: 20000 });
+  await p.waitForSelector('#cursor', { timeout: 20000 });
   await p.waitForTimeout(800);
   await shot(p, 'accept-1-start');
 
@@ -141,18 +164,20 @@ let app;
   const ownProfile = fs.existsSync(path.join(prof, 'mall.db'));
   check('The run keeps to its own scratch folders', ownData && apart && ownProfile, { electronData: ownData, apartFromInstalledApp: apart, profile: ownProfile });
 
-  // Keyboard walking. The spawn tile has a blocked tile to its north.
+  // The overseer map (colony-sim rework): the arrow keys move the selection cursor a tile, the
+  // camera pans and zooms on its own, and E goes in at a doorway. The spawn tile has a blocked
+  // tile to its north.
   await p.mouse.click(5, 5);
-  const start = await walker(p);
-  await p.keyboard.press('w');
-  check('W into a blocked tile does not move', same(await walker(p), start));
+  const start = await cursor(p);
+  await p.keyboard.press('ArrowUp');
+  check('Up into a blocked tile does not move the cursor', same(await cursor(p), start));
   const moves = [];
   for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']) {
-    const before = await walker(p);
+    const before = await cursor(p);
     await p.keyboard.press(k);
     moves.push(await waitMoved(p, before) !== null);
   }
-  check('Arrow keys move the walker every time', moves.every(Boolean), moves);
+  check('Arrow keys move the cursor every time', moves.every(Boolean), moves);
   // Step cost inside the renderer: time from a key event to the next painted frame.
   const frames = await p.evaluate(async () => {
     const out = [];
@@ -166,34 +191,59 @@ let app;
   });
   const median = Math.round(frames[10]), worst = Math.round(frames[19]);
   check('Median step-to-frame time under 50 ms', median < 50, { medianMs: median, worstMs: worst });
-  for (const k of ['w', 'w', 'w', 'a', 'a', 'w', 'w', 'a', 'a', 'w']) await p.keyboard.press(k);
+  // The camera: WASD pans, the wheel zooms about the pointer, a drag pans, H comes home. None of
+  // them moves the selection.
+  const held = await cursor(p), homeView = await stage(p);
+  for (let i = 0; i < 3; i++) await p.keyboard.press('d');
+  const panned = await stage(p);
+  const box = await p.locator('#mall-map').boundingBox();
+  await p.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.55);
+  await p.mouse.wheel(0, -300);
+  await p.waitForTimeout(150);
+  const zoomed = await stage(p);
+  await p.mouse.down();
+  await p.mouse.move(box.x + box.width * 0.35 + 80, box.y + box.height * 0.55 + 40, { steps: 6 });
+  await p.mouse.up();
+  const dragged = await stage(p);
+  const selectionKept = await p.evaluate(() => ([...document.querySelectorAll('#panel p')].map((e) => e.textContent).find((t) => / · tile \d+, \d+/.test(t)) || ''));
+  await p.keyboard.press('h');
+  const backHome = await stage(p);
+  check('WASD, the wheel and a drag move the camera and H brings it home', homeView === '' && /^translate\(/.test(panned) && /scale\(/.test(zoomed) &&
+    dragged !== zoomed && backHome === '' && same(await cursor(p), held) && !/Passage hub/.test(selectionKept),
+    { homeView, panned, zoomed, dragged, backHome });
+  await shot(p, 'accept-1b-camera');
+  // The Greenhouse door is five steps west and two north of the spawn tile, around the planters.
+  for (const k of ['ArrowLeft', 'ArrowUp', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowUp']) await p.keyboard.press(k);
   await p.keyboard.press('e');
   await p.waitForTimeout(600);
-  check('WASD then E enters a room', /Greenhouse/.test(await bodyText(p)));
+  check('Arrow keys then E enter a room', /^Greenhouse/m.test(await p.evaluate(() => document.getElementById('panel').innerText)));
   await shot(p, 'accept-2-walked');
 
-  // Mouse walking: click nearby floor tiles (nearest first) until one walks the avatar there.
+  // Mouse selection: click nearby floor tiles (nearest first) until one takes the cursor and
+  // shows its inspect card.
   await click(p, '01 Atrium');
-  await p.waitForTimeout(1500);
+  await p.waitForTimeout(600);
   const candidates = await p.evaluate(() => {
-    const w = document.getElementById('walker').getBoundingClientRect();
-    const wx = w.x + w.width / 2, wy = w.y + w.height;
+    const w = document.getElementById('cursor').getBoundingClientRect();
+    const wx = w.x + w.width / 2, wy = w.y + w.height / 2;
     return [...document.querySelectorAll('.tile.walkable')].map((t) => {
       const r = t.getBoundingClientRect();
       return { tile: t.dataset.tile, d: Math.hypot(r.x + r.width / 2 - wx, r.y + r.height / 2 - wy) };
     }).filter((c) => c.d > 20).sort((a, b) => a.d - b.d).slice(0, 8).map((c) => c.tile);
   });
-  let walked = null;
+  let picked = null;
   for (const tile of candidates) {
-    const before = await walker(p);
+    const before = await cursor(p);
     try { await p.locator(`[data-tile="${tile}"]`).click({ timeout: 1500 }); } catch { continue; }
     const ms = await waitMoved(p, before, 1500);
-    if (ms !== null) { walked = tile; break; }
+    if (ms !== null) { picked = tile; break; }
   }
-  check('Clicking a floor tile walks there', walked !== null, { tile: walked, tried: candidates.length });
+  const card = await p.evaluate(() => ({ kind: document.getElementById('inspect')?.dataset.kind, text: document.getElementById('inspect')?.innerText || '' }));
+  check('Clicking a floor tile selects it and opens its inspect card', picked !== null && card.kind === 'tile' && /tile \d+, \d+/.test(card.text),
+    { tile: picked, tried: candidates.length, card: card.text.slice(0, 120) });
 
   // Open world (M4): out through the Passage Gate and east along the gate row, which is open
-  // in every wing. Wings are built ahead of the walker and dropped behind it, so the page
+  // in every wing. Wings are built ahead of the cursor and dropped behind it, so the page
   // has to stay about the same size however far the walk goes.
   const world = () => p.evaluate(() => ({
     place: document.getElementById('floor-context').textContent,
@@ -206,7 +256,7 @@ let app;
   }));
   await click(p, '09 Passage Gate');
   const home = await world();
-  for (let i = 0; i < 4; i++) { await p.keyboard.press('d'); await p.waitForTimeout(90); }
+  for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(90); }
   await p.waitForTimeout(400);
   const hub = await world();
   check('Passage Gate opens onto the same floor', hub.place === 'PIXEL EDITION / PASSAGE HUB' && home.atrium === 144 && hub.atrium === 144 && !home.camera && !!hub.camera && hub.hub,
@@ -219,7 +269,7 @@ let app;
   });
   let peak = hub;
   for (let i = 0; i < 40; i++) {
-    await p.keyboard.press('d');
+    await p.keyboard.press('ArrowRight');
     await p.waitForTimeout(60);
     if (i % 8 === 7) { const now = await world(); if (now.nodes > peak.nodes) peak = now; }
   }
@@ -231,14 +281,14 @@ let app;
   await p.waitForTimeout(400);
   const far = await world();
   if (far.nodes > peak.nodes) peak = far;
-  check('Wings stream in and out on a 40 tile walk', /^PIXEL EDITION \/ [A-Z ]+ 6,0$/.test(far.place) && !far.hub && far.atrium === 144 && peak.wings <= 40 && peak.nodes <= 7000,
+  check('Wings stream in and out as the cursor crosses 40 tiles', /^PIXEL EDITION \/ [A-Z ]+ 6,0$/.test(far.place) && !far.hub && far.atrium === 144 && peak.wings <= 40 && peak.nodes <= 7000,
     { place: far.place, wings: far.wings, peakWings: peak.wings, peakNodes: peak.nodes });
   const frameMs = Math.round(gaps[Math.floor(gaps.length / 2)]), slowMs = Math.round(gaps[Math.floor(gaps.length * 0.95)]);
   check('Median frame under 50 ms while the wings stream', gaps.length > 30 && frameMs < 50, { medianMs: frameMs, p95Ms: slowMs, frames: gaps.length });
   await shot(p, 'accept-2b-open-world');
   const spots = await p.evaluate(() => {
-    const w = document.getElementById('walker').getBoundingClientRect();
-    const wx = w.x + w.width / 2, wy = w.y + w.height;
+    const w = document.getElementById('cursor').getBoundingClientRect();
+    const wx = w.x + w.width / 2, wy = w.y + w.height / 2;
     return [...document.querySelectorAll('.wing-tile.walkable')].map((t) => {
       const r = t.getBoundingClientRect();
       return { tile: t.dataset.worldTile, d: Math.hypot(r.x + r.width / 2 - wx, r.y + r.height / 2 - wy) };
@@ -250,9 +300,9 @@ let app;
     await p.waitForTimeout(900);
     if ((await world()).at !== far.at) { deck = tile; break; }
   }
-  check('Clicking a deck tile walks there', deck !== null, { tile: deck, tried: spots.length });
+  check('Clicking a deck tile selects it', deck !== null, { tile: deck, tried: spots.length });
 
-  // Bulk nook editing (M4): one press furnishes the block of wings around the walker, the map
+  // Bulk nook editing (M4): one press furnishes the block of wings around the cursor, the map
   // shows it in every wing of the block that is built, and one press of Undo takes it back.
   const nookState = () => p.evaluate(() => {
     const lines = [...document.querySelectorAll('#nook-bulk p')].map((e) => e.textContent);
@@ -267,7 +317,7 @@ let app;
   await click(p, 'Furnish the block');
   const lit = await nookState();
   await shot(p, 'accept-2c-bulk-nooks');
-  check('Furnish the block fills the nooks around the walker', lit.lines.includes('Furnished 9 nooks with Reading lamp.') &&
+  check('Furnish the block fills the nooks around the cursor', lit.lines.includes('Furnished 9 nooks with Reading lamp.') &&
     lit.lines.includes('Furnished nooks: 9 in this seed, 9 in this world. One world holds 256.') && lit.built >= 1 && lit.lamps === lit.built && lit.own === 'lamp',
     { said: lit.lines.slice(-2), lamps: lit.lamps, builtInBlock: lit.built });
   await click(p, 'Undo last bulk change');
@@ -275,7 +325,7 @@ let app;
   check('Undo last bulk change empties them again', dark.lines.includes('Undid the last bulk change: 9 nooks put back.') &&
     dark.lines.includes('Furnished nooks: 0 in this seed, 0 in this world. One world holds 256.') && dark.lamps === 0 && dark.own === 'empty',
     { said: dark.lines.slice(-2), lamps: dark.lamps });
-  // Construction (Dream Colony M4): put a Server Room up in the wing the walker stands in. It
+  // Construction (Dream Colony M4): put a Server Room up in the wing the cursor is on. It
   // stands on the map, opens on a click with numbers measured on this machine, leads back to
   // the wing, and is saved (checked again after the relaunch).
   const plot = await p.evaluate(() => ([...document.querySelectorAll('#panel p')].map((e) => e.textContent).find((t) => / · tile \d+, \d+/.test(t)) || '').match(/wing (-?\d+), (-?\d+)/)?.slice(1, 3).join(':'));
@@ -287,6 +337,7 @@ let app;
     on: [...document.querySelectorAll('#mall-map [data-building]')].map((g) => g.dataset.wing + ' ' + g.dataset.building),
   }));
   await shot(p, 'accept-2c2-server-room-built');
+  await reveal(p, `#mall-map [data-building="server_room"][data-wing="${plot}"]`);
   await p.locator(`#mall-map [data-building="server_room"][data-wing="${plot}"]`).click({ timeout: 5000 });
   await p.waitForFunction(() => /Not a simulation\./.test(document.getElementById('panel').innerText), null, { timeout: 10000 });
   const room = await p.evaluate(() => document.getElementById('panel').innerText);
@@ -357,7 +408,7 @@ let app;
   await click(p, 'Staff Tower');
   await p.getByPlaceholder('e.g. Stockroom reviewer').fill('Quill');
   await click(p, 'Create staff profile'); await p.waitForTimeout(500);
-  await click(p, 'Open Colony');
+  await click(p, 'Colony');
   await p.waitForSelector('[data-colony-crew]', { timeout: 10000 });
   await p.getByLabel('New faction name').fill('Night Owls');
   await click(p, 'Found faction');
@@ -371,10 +422,13 @@ let app;
     /^Tick \d+ · rations \d+/.test(colony.dock) && /Sim: Night Owls/.test(colony.roster) && !colony.lamp && colony.avatars === 1, colony);
   await shot(p, 'accept-2d-colony');
 
-  // Crew chat: clicking an avatar on the floor opens a chat with that crew member. No model is
-  // reached until the user approves a message, so here nothing is sent and nothing is stored.
+  // Crew chat: clicking an avatar on the floor opens its inspect card, and the card's Talk opens a
+  // chat with that crew member. No model is reached until the user approves a message, so here
+  // nothing is sent and nothing is stored.
   await click(p, 'Back to Atrium'); await p.waitForTimeout(600);
-  const viaAvatar = await p.locator('[data-crew] .pixel-sprite').first().click({ timeout: 5000 }).then(() => true, () => false);
+  const viaAvatar = await p.locator('[data-crew] .pixel-sprite').first().click({ timeout: 5000 })
+    .then(() => p.waitForSelector('#inspect[data-kind="crew"]', { timeout: 5000 }))
+    .then(() => p.locator('#inspect button[aria-label^="Talk to "]').click({ timeout: 5000 })).then(() => true, () => false);
   if (!viaAvatar) await p.getByRole('button', { name: 'Talk to Quill', exact: true }).click({ timeout: 5000 }).catch(() => {});
   await p.waitForSelector('textarea[aria-label="Message to Quill"]', { timeout: 10000 }).catch(() => {});
   const sendButton = () => p.getByRole('button', { name: /^Approve and send to / });
@@ -488,7 +542,7 @@ let app;
   app = await launch();
   p = await app.firstWindow();
   p.on('pageerror', (e) => errors.push(e.message));
-  await p.waitForSelector('#walker', { timeout: 20000 });
+  await p.waitForSelector('#cursor', { timeout: 20000 });
   await click(p, '04 Customer Service'); await p.waitForTimeout(2500);
   await click(p, 'Open latest receipt'); await p.waitForTimeout(800);
   const reopened = await bodyText(p);

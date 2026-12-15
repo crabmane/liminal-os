@@ -1,5 +1,16 @@
 # Build status
 
+## v0.36.0 · Dream Colony: a colony-sim map
+
+The owner asked to rework the whole map to be more like colony sims. The station is now seen from above, like an overseer in a colony sim, instead of through a walking avatar.
+
+- **The map fills the window.** Drag or WASD (Shift for bigger steps) to pan, the wheel or + and − to zoom about the pointer, H to come home over the atrium. A bigger window shows more of the colony. The camera never moves the selection.
+- **Select, then inspect.** Click a tile or a colonist and an inspect card opens at the bottom left: a colonist's recorded state (session or harness state, tasks done, the simulation's faction, mood and energy) with Talk or Open Command Mode, Center and Close; a tile's place, what stands there and Go in at a doorway. The arrow keys move a blinking selection cursor a tile at a time, and the camera keeps it inside the part of the map the console leaves open.
+- **Colonist bar** along the top: one compact card per crew member with portrait, job, run lamp, simulation line and Talk. Colonists on the map carry name tags and a ring when picked.
+- **Colony look:** open ground under the whole station, walls on the atrium's back and cut-away front edges, a **growing zone** over the garden plots and a **stockpile** in the work yard whose crates follow the colony's rations, power and parts (labelled simulation). The station map moved to the top-left corner and follows the camera.
+- **Layout:** a slim top bar (world, place, colony stock, local time, run state, Stop All), the bottom bar with the room directory and the Command Mode, Colony, Overview and Console windows; Overview and Console fold away to give the map the window.
+- Verified on Linux x64 here: `npm run check` (234 tests, 233 pass, 1 skipped by design; rehearse ok) and `npm run accept:ui` 36 of 36 under xvfb. The window run now checks the cursor keys and a blocked tile, panning with WASD, zooming with the wheel, dragging and coming home with H, entering the Greenhouse by arrow keys and E (the old WASD check passed without reaching the door), clicking a tile into its inspect card, streaming wings as the cursor crosses 40 tiles, and talking to a colonist from its inspect card.
+
 ## v0.35.0 · Dream Colony: the Automation Plant
 
 The Dream Colony's automation (milestone M7 in [DREAM_COLONY.md](DREAM_COLONY.md)).

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import { ROOMS, accessible, drawMap, stationWorld } from '../src/ui/map.mjs';
 import { SIZE } from '../src/ui/expedition.mjs';
-import { ATRIUM, VIEW, iso, inAtrium, wingExists, tileOf, locate, openWorld, cameraFor, wingsInView } from '../src/ui/world.mjs';
+import { ATRIUM, VIEW, iso, inAtrium, wingExists, tileOf, locate, openWorld, wingsInView, HOME, ZOOM, clampZoom, frameOf, panBy, tileAt } from '../src/ui/world.mjs';
 import { useDocument } from './dom.mjs';
 
 const near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
@@ -94,24 +94,29 @@ test('click-to-walk routes are shortest four-way walks and the search stays boun
   assert.deepEqual(world.path(tileOf(0, 0, 3, 3), tileOf(30, 30, 3, 3)), []);
 });
 
-test('the camera keeps the classic frame in the atrium and follows with a dead zone outside', () => {
-  for (let y = 0; y < ATRIUM; y++) for (let x = 0; x < ATRIUM; x++) {
-    assert.deepEqual(cameraFor(x, y, [900, -300]), [0, 0]);
+test('the overseer camera frames the atrium at home, pans by frame pixels and zooms within bounds', () => {
+  assert.deepEqual(iso(...HOME), [VIEW[0] / 2, VIEW[1] / 2], 'home centres the classic frame, so it needs no transform');
+  assert.deepEqual(frameOf(HOME, 1), { left: 0, top: 0, width: VIEW[0], height: VIEW[1] });
+  // A bigger window (pad) or zooming out shows more world; zooming in shows less, centred the same.
+  const wide = frameOf(HOME, 1, [100, 50]), out = frameOf(HOME, .6), close = frameOf(HOME, 2);
+  assert.deepEqual([wide.width, wide.height], [VIEW[0] + 200, VIEW[1] + 100]);
+  assert.ok(out.width > VIEW[0] && close.width < VIEW[0]);
+  assert.equal(out.left + out.width / 2, VIEW[0] / 2);
+  assert.equal(clampZoom(9), ZOOM.max);assert.equal(clampZoom(0), ZOOM.min);assert.equal(clampZoom(NaN), 1);
+  // Dragging the picture moves the world under the pointer by exactly the drag, at any zoom.
+  for (const z of [.6, 1, 2]) {
+    const after = panBy(HOME, 56, -42, z), [a, b] = iso(...HOME), [c, d] = iso(...after);
+    assert.ok(Math.abs((a - c) * z - 56) < 1e-9 && Math.abs((b - d) * z + 42) < 1e-9, 'zoom ' + z);
+    assert.deepEqual(panBy(after, -56, 42, z).map((n) => Math.round(n * 1e9) / 1e9), HOME.map((n) => Math.round(n * 1e9) / 1e9));
   }
-  let camera = [0, 0], moved = 0;
-  for (let x = 12; x <= 80; x++) {
-    const next = cameraFor(x, 8, camera);
-    const [sx, sy] = iso(x + .5, 8.5);
-    assert.ok(sx - next[0] >= 260 && sx - next[0] <= 460 && sy - next[1] >= 170 && sy - next[1] <= 300, 'the walker stays in the zone');
-    assert.deepEqual(cameraFor(x, 8, next), next, 'standing still never scrolls');
-    if (next[0] !== camera[0] || next[1] !== camera[1]) moved++;
-    camera = next;
-  }
-  assert.ok(moved > 60, 'a long walk scrolls along');
-  // Turning back uses the slack first: the first steps west do not move the view.
-  const turned = cameraFor(79, 8, camera);
-  assert.deepEqual(turned, camera);
-  assert.deepEqual(cameraFor(11, 8, camera), [0, 0], 'stepping into the atrium restores its frame');
+  // The tile under the middle of the frame is the focus tile; a tile to the right is east-north.
+  assert.deepEqual(tileAt(HOME, 1, VIEW[0] / 2, VIEW[1] / 2), [5, 5]);
+  assert.deepEqual(tileAt([20.5, 8.5], 2, VIEW[0] / 2, VIEW[1] / 2), [20, 8]);
+  assert.deepEqual(tileAt(HOME, 1, VIEW[0] / 2 + 56, VIEW[1] / 2), [6, 4]);
+  // Panning never leaves the generated world behind.
+  let far = HOME;
+  for (let i = 0; i < 5000; i++) far = panBy(far, -5600, 0, .6);
+  assert.ok(far.every(Number.isFinite) && Math.abs(far[0]) < 1e5, String(far));
 });
 
 test('only the wings around the view are ever listed', () => {
@@ -133,7 +138,7 @@ test('only the wings around the view are ever listed', () => {
   assert.deepEqual(wingsInView([0, -14 * 7 * 60], 150), [], 'nothing is generated north-west of the atrium');
 });
 
-test('the station map streams wings in and out around the walker and keeps the atrium grid',(t)=>{
+test('the station map streams wings in and out around the camera and keeps the atrium grid',(t)=>{
   const { window } = parseHTML('<html><body><svg id="map"></svg></body></html>');
   useDocument(t,window.document);
   const root = document.getElementById('map');
@@ -148,7 +153,7 @@ test('the station map streams wings in and out around the walker and keeps the a
   assert.ok(atHome.includes('PASSAGE HUB'));
   assert.ok(atHome.length >= 4 && atHome.length <= 16, String(atHome.length));
   assert.equal(stage().hasAttribute('transform'), false, 'the atrium keeps its classic frame');
-  assert.equal(root.querySelectorAll('#walker').length, 1);
+  assert.equal(root.querySelectorAll('#cursor').length, 1);
   assert.doesNotMatch(root.textContent, /#\d/, 'map text never looks like a receipt number');
   // A wing tile is a click target in world coordinates; empty space and props are not.
   root.querySelector('[data-world-tile="15:8"]').dispatchEvent(new window.Event('click'));
@@ -160,19 +165,19 @@ test('the station map streams wings in and out around the walker and keeps the a
     assert.equal(tile.hasAttribute('data-tile'), false);
   }
 
-  // Walk east along the gate line: the view follows, far wings leave the document, new ones arrive.
+  // Select east along the gate line: the view follows, far wings leave the document, new ones arrive.
   let most = tiles;
   for (let x = 12; x <= 150; x++) {
     draw([x, 8]);
     if (x % 23 === 0) most = Math.max(most, root.querySelectorAll('[data-world-tile]').length);
   }
   assert.match(stage().getAttribute('transform'), /^translate\(-\d+,-\d+\)$/);
-  assert.ok(root.querySelector('[data-world-tile="150:8"]'), 'the wing under the walker is drawn');
+  assert.ok(root.querySelector('[data-world-tile="150:8"]'), 'the wing under the cursor is drawn');
   assert.equal(root.querySelector('[data-world-tile="15:8"]'), null, 'the hub was dropped once out of view');
   assert.equal(signs().includes('PASSAGE HUB'), false);
   assert.ok(most < tiles * 4, 'the document stays bounded: ' + most + ' deck tiles at most, ' + tiles + ' at home');
   assert.equal(root.querySelectorAll('[data-tile]').length, 144);
-  assert.equal(root.querySelectorAll('#walker').length, 1);
+  assert.equal(root.querySelectorAll('#cursor').length, 1);
 
   // Coming home restores exactly what was there before.
   draw(ROOMS.atrium.at);

@@ -77,6 +77,14 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 - Known issues: as M6. A write approval inside a workflow's agent task is answered in Command Mode, not in the Automation Plant. `harness.db` (with workflows) is still not in world backups; workflow export covers definitions. Self-reviewed; an independent review is still owed before merge.
 - Next: M8 (development tools: isolated Git workspace, command, test and review workflows, permission checks).
 
+### Map rework · colony-sim overseer view — verified (owner's ask, between M7 and M8)
+
+- Ask (2026-12-15, on the M7 screenshot): "rework the entire map to be more like colony sims". Read as a RimWorld-style overseer view; the owner was told and could ask to keep the walker.
+- Scope: `src/ui/world.mjs` camera model (`HOME`, `ZOOM`, `clampZoom`, `clampFocus`, `frameOf`, `panBy`, `tileAt`; `wingsInView` takes a frame rect), replacing the walker's dead-zone camera. `src/ui/map.mjs`: no walking avatar; a selection cursor (`#cursor`, never takes a click), open ground, back walls and cut-away front walls, growing-zone and stockpile overlays with crates from colony resources, colonist name tags and pick rings, `viewMap`, `fitMap` (the drawing grows with the window), `crewTile`, `describeTile`; the station map follows the camera, top left. `src/ui/app.mjs`: WASD pans, arrows move the cursor, drag pans, wheel and +/− zoom about a point, H home, Escape clears the pick, click selects, inspect card, colonist bar, folding Overview and Console, and a camera that keeps the cursor in the open part of the map. `index.html` and `style.css`: full-window map, top bar, bottom bar.
+- Tests: world, ui, wings and chat-ui tests updated for the new behaviour (camera maths, cursor instead of walker, arrows instead of WASD for the cursor, avatar → inspect card → Talk). `npm run check`: 234 tests, 233 pass, 1 skipped; rehearse ok. `xvfb-run -a npm run accept:ui`: 36 of 36 (new: "WASD, the wheel and a drag move the camera and H brings it home"; reworded cursor and inspect checks; "Arrow keys then E enter a room" now really reaches the Greenhouse door).
+- Known issues: as M7. Hand feel of drag and wheel on the owner's PC is untested.
+- Next: M8 (development tools: isolated Git workspace, command, test and review workflows, permission checks).
+
 ### M8–M13 — not started
 
 See [ROADMAP.md](dream-colony/ROADMAP.md).
