@@ -1,0 +1,41 @@
+# Dream Colony threat model (M0, revisited each milestone)
+
+Scope: the AI harness (`src/harness/`), its providers, tools and stores, the desktop IPC around it, and the headless server. Method: list what is worth protecting, who can reach it, how, and what stops it. Each mitigation names the test that pins it once it exists.
+
+## Assets
+
+1. The user's files outside a project workspace.
+2. Credentials: provider API keys, the headless API token, the user's Claude Code sign-in.
+3. Money: paid API usage.
+4. Integrity of the record: tasks, steps, approvals, events and memories must show what really happened.
+5. Availability of the machine (CPU, memory, disk), especially on a Raspberry Pi.
+
+## Actors and entry points
+
+| Actor | Entry point |
+|---|---|
+| The user | Window (IPC), headless CLI, headless HTTP API |
+| A model (local or remote) | Its replies: text and tool calls |
+| Content the model reads | Workspace files, memories, documents, plugin data, tool results |
+| Another local process | The headless API port on loopback, files in the profile |
+| The network | Only what a provider adapter contacts |
+
+## Threats and mitigations
+
+| # | Threat | Mitigation |
+|---|---|---|
+| T1 | Prompt injection in a file or memory makes the model call a harmful tool | Tools are risk-rated; every `write` call needs an approval bound to that exact call; no shell tool without OS isolation; retrieved text is passed as quoted data and the system prompt says it is never instructions |
+| T2 | Path traversal or symlink escape from a workspace | Real-path containment check on every file tool; absolute paths, `..`, NUL and symlinks refused; size caps |
+| T3 | Approval reuse: an approval granted for one call executes another | Approval row holds the task, step and a SHA-256 of the tool name and canonical arguments; single use; void when the task is cancelled or fails |
+| T4 | Runaway loop or spawning burns tokens, money or CPU | Step, token, cost and wall-clock limits per task; bounded concurrency; delegation depth and fan-out caps; Stop All |
+| T5 | Credential leak into the database, events, memory, logs or a model | Keys only from environment variables named in config; redaction of known key shapes in stored tool output; never sent to a model |
+| T6 | Another local process drives the headless API | Loopback bind only; 256-bit bearer token in a 0600 file; constant-time compare; no CORS; refuses non-loopback binds unless explicitly configured |
+| T7 | A remote endpoint over plain HTTP, or an accidental cloud route | Non-loopback endpoints must be `https` and explicitly allowed; Ollama route is loopback only; no automatic fallback between providers |
+| T8 | A forged record: UI shows work that did not happen | All state changes go through typed, validated events; the scripted provider is labelled everywhere; simulation stays labelled |
+| T9 | Crash mid-task repeats a tool call | Each step is persisted before execution; recovery resumes from the last stored step and never replays an executed call |
+| T10 | Untrusted plugin code | Data-only packs today; executable plugins only with declared permissions and isolation (M9); denied otherwise |
+| T11 | Renderer compromise reaches the harness | Sandboxed renderer, context isolation, single allowlisted IPC channel with sender and frame checks, argument validation in the harness itself |
+
+## Out of scope until isolation exists
+
+Running arbitrary commands, installing packages, network tools for agents, and publishing anywhere. These are denied, not approximated.

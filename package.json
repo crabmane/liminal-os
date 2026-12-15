@@ -12,6 +12,7 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.*\"",
     "rehearse": "node src/core/rehearse.js",
+    "check": "npm test && npm run rehearse",
     "package:win": "node scripts/package-win.js",
     "package:linux": "node scripts/package-linux.js",
     "mcp:receipts": "node scripts/mcp-receipts.js",
