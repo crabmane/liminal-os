@@ -120,3 +120,22 @@ test('the API runs a task from request to approval to result', async t => {
   assert.equal((await go('POST', '/v1/stop', {})).body.paused, true);
   assert.equal((await go('POST', '/v1/resume', {})).body.paused, false);
 });
+
+// The command line must hand the runner the owner's native Claude Code, or the claude-code
+// provider can never run headless. A shell shim is refused; a native binary is used (here the
+// node binary stands in, so the call itself fails, but with Claude Code's error, not "not found").
+test('smoke finds a native claude on PATH and refuses a shim', { skip: process.platform === 'win32' && 'needs symlink rights' }, async () => {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-claude-bin-'));
+  const saved = process.env.PATH;
+  const run = async () => { const lines = []; await main(['smoke', '--provider', 'claude-code'], (l) => lines.push(l)); return lines.join('\n'); };
+  try {
+    fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\necho hi\n', { mode: 0o755 });
+    process.env.PATH = bin;
+    assert.match(await run(), /No native Claude Code executable/);
+    fs.rmSync(path.join(bin, 'claude'));
+    fs.symlinkSync(process.execPath, path.join(bin, 'claude'));
+    const text = await run();
+    assert.doesNotMatch(text, /No native Claude Code executable/);
+    assert.match(text, /Claude Code did not answer|SMOKE FAILED/);
+  } finally { process.env.PATH = saved; fs.rmSync(bin, { recursive: true, force: true }); }
+});

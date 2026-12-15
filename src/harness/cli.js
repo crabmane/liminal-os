@@ -3,6 +3,7 @@
 // Headless control of a Dream Colony world: the same harness the desktop app uses, from a
 // terminal. `npm run harness -- help` lists the commands.
 const fs = require('node:fs');
+const { findExecutable } = require('../core/staff');
 const os = require('node:os');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
@@ -91,7 +92,7 @@ function line(h, e) {
 }
 
 async function runQueued(h, { watch = false, out = console.log } = {}) {
-  const runner = new Runner(h);
+  const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
   if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world. Use that one, or stop it first.`);
   const off = h.events.on(e => out(line(h, e)));
   try {
@@ -209,7 +210,7 @@ async function main(argv, out = console.log) {
         return 0;
       }
       case 'serve': {
-        const runner = new Runner(h);
+        const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
         const { file, token } = ensureToken(h.folder);
         const api = await serve({ token, routes: routes(h, runner), port: whole(o.port, 'port') ?? 0 });
