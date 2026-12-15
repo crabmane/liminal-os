@@ -27,7 +27,7 @@ function fixture(t,{machine=0xb7}={}){
   save('project/package.json',JSON.stringify({name:'liminal-test',version:'0.2.0',main:'src/desktop/main.js',devDependencies:{electron:'45.6.1'}}));
   save('project/package-lock.json',JSON.stringify({packages:{'node_modules/electron':{version:'45.6.1'}}}));
   save('project/docs/RASPBERRY-PI.md','# Pi');
-  for(const file of ['src/core/shift.js','src/core/rehearse.js','src/desktop/main.js','src/desktop/preload.js','src/ui/index.html','secret.txt'])
+  for(const file of ['src/core/shift.js','src/harness/index.js','src/core/rehearse.js','src/desktop/main.js','src/desktop/preload.js','src/ui/index.html','secret.txt'])
     save('project/'+file);
   return {base,projectRoot,electronDist,output,save,arch:'arm64'};
 }
@@ -36,12 +36,13 @@ test('builds an arm64 folder with the launcher, the read-me and the run permissi
   const f=fixture(t);
   const built=assemblePortable(f);
   assert.equal(built.output,f.output);
-  assert.deepEqual(verifyPortable(f.output),{platform:'linux',arch:'arm64',files:13,electronVersion:'45.6.1',appVersion:'0.2.0'});
+  assert.deepEqual(verifyPortable(f.output),{platform:'linux',arch:'arm64',files:14,electronVersion:'45.6.1',appVersion:'0.2.0'});
   const manifest=JSON.parse(fs.readFileSync(path.join(f.output,'SHA256SUMS.json'),'utf8'));
   const executable=manifest.files.filter(row=>row.executable).map(row=>row.file).sort();
   assert.deepEqual(executable,['chrome-sandbox','chrome_crashpad_handler','electron','liminal-os']);
   assert.equal(fs.readFileSync(path.join(f.output,'PORTABLE-READ-ME.md'),'utf8'),'# Pi');
   assert.equal(fs.readFileSync(path.join(f.output,'liminal-os'),'utf8'),LAUNCHER);
+  assert.ok(fs.existsSync(path.join(f.output,'resources','app','src','harness','index.js')),'the harness the main process loads is packaged');
   for(const relative of ['resources/app/secret.txt','resources/app/src/core/rehearse.js','resources/default_app.asar'])
     assert.equal(fs.existsSync(path.join(f.output,relative)),false,relative);
   assert.throws(()=>assemblePortable(f),/already exists/);

@@ -1,5 +1,10 @@
 # Build status
 
+## v0.37.1 · Packaged builds include the AI harness
+
+- The portable Windows and Linux packages left out `src/harness`, which the main process has loaded since the Dream Colony harness arrived, so a packaged app never opened its window (hosted CI showed it; the source build was fine). The package now carries it, and the packaging tests check for it.
+- Verified on Linux x64 here: `npm run package:linux`, then `npm run accept:ui -- --package` 38 of 38 under xvfb against the packaged copy.
+
 ## v0.37.0 · Dream Colony: the Engineering Lab
 
 The Dream Colony's development tools (milestone M8 in [DREAM_COLONY.md](DREAM_COLONY.md)).
