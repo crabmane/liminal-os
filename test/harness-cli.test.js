@@ -12,10 +12,11 @@ const { Runner } = require('../src/harness/runner');
 const { serve } = require('../src/harness/server');
 const { routes } = require('../src/harness/api');
 const { ensureToken } = require('../src/harness/auth');
+const { removeLater } = require('./tempdir');
 
 function tmp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-cli-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  removeLater(dir);
   return dir;
 }
 async function cli(...args) {

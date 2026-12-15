@@ -14,6 +14,7 @@ const P = require('../src/harness/plugins');
 const { routes } = require('../src/harness/api');
 const { main } = require('../src/harness/cli');
 const { HarnessHub } = require('../src/harness/desktop');
+const { removeLater } = require('./tempdir');
 
 const FIX = path.join(__dirname, 'fixtures', 'plugins');
 const TALLY = path.join(P.CATALOG, 'text-tally');
@@ -103,7 +104,7 @@ test('manifests are checked strictly: permissions, capabilities, files, names, t
   assert.throws(() => P.validate(pkg(PACK, m => { m.contributes.professions[0].name = 'Engineer'; return m; })), /Engineer is a built-in profession/);
   // On disk: a flat folder of plain files only.
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-pkg-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  removeLater(root);
   const sub = writePkg(path.join(root, 'sub'), P.readPackage(TALLY));
   fs.mkdirSync(path.join(sub, 'nested'));
   assert.throws(() => P.readPackage(sub), /"nested" is a folder/);
@@ -261,7 +262,7 @@ test('professions, workflow templates and themes come from enabled plugins only'
 
 test('CLI: validate and new need no world; install, list, run and theme act on one', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-cli-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  removeLater(root);
   const run = async (...args) => { const lines = []; await main(args, (l) => lines.push(l)); return lines.join('\n'); };
   assert.match(await run('plugin', 'validate', TALLY), /Text Tally 1\.0\.0 \(text-tally\) is a valid liminal-plugin\/1 plugin.*\nPermissions: compute, workspace:read/);
   const made = path.join(root, 'mine');

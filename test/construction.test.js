@@ -9,8 +9,9 @@ const { LayoutStore } = require('../src/core/layout');
 const { ConstructionStore, MAX_BUILDINGS } = require('../src/core/construction');
 const { machineTelemetry } = require('../src/core/telemetry');
 const { HarnessHub } = require('../src/harness/desktop');
+const { removeLater } = require('./tempdir');
 
-const temp = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-build-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
+const temp = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-build-')); removeLater(d); return d; };
 
 test('one building per generated wing, saved per seed, refused where there is no plot', (t) => {
   const dir = temp(t);

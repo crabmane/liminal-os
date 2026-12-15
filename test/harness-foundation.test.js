@@ -12,10 +12,11 @@ const { EventLog } = require('../src/harness/events');
 const { ensureToken, authorized } = require('../src/harness/auth');
 const { serve } = require('../src/harness/server');
 const { Harness } = require('../src/harness');
+const { removeLater } = require('./tempdir');
 
 function tmp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-m1-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  removeLater(dir);
   return dir;
 }
 const tables = (db) => db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r => r.name);

@@ -12,10 +12,11 @@ const { Runner } = require('../src/harness/runner');
 const { MIGRATIONS, migrate } = require('../src/harness/db');
 const { routes } = require('../src/harness/api');
 const { main } = require('../src/harness/cli');
+const { removeLater } = require('./tempdir');
 
 function tmp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-m5-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  removeLater(dir);
   return dir;
 }
 const scripted = (...script) => ({ kind: 'scripted', script });

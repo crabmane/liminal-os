@@ -13,6 +13,7 @@ const { Runner } = require('../src/harness/runner');
 const { RETRY_BASE_MS, nextRun } = require('../src/harness/automation');
 const { routes } = require('../src/harness/api');
 const { main } = require('../src/harness/cli');
+const { removeLater } = require('./tempdir');
 
 const T0 = new Date(2026, 11, 15, 6, 30, 0, 0).getTime(); // local 06:30, whatever the zone
 function world(t, { chat } = {}) {
@@ -288,7 +289,7 @@ test('templates, export and import keep agents by name and automatic starts off'
 
 test('runs survive a restart, and editing a workflow leaves a run under way alone', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-m7-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  removeLater(dir);
   let h = new Harness(dir);
   const project = h.createProject({ name: 'Garden' });
   const a = h.createAgent({ name: 'Rivet', profession: 'Engineer', provider: { kind: 'scripted', script: [{ say: 'built' }] } });

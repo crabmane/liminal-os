@@ -14,12 +14,13 @@ const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
 const W = require('../src/harness/workers');
 const { WorkerNode, join, forget, readState, runModelJob } = require('../src/harness/worker');
+const { removeLater } = require('./tempdir');
 
 const CLI = path.join(__dirname, '..', 'src', 'harness', 'worker-cli.js');
 const SCRIPTED = { needs: ['model:scripted'], models: [] };
 function tmp(t, prefix = 'harness-m10-') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  removeLater(dir);
   return dir;
 }
 async function colony(t, opts = {}) {
@@ -273,7 +274,7 @@ test('the worker program joins, reports and runs as its own process', async (t) 
   let log = '';
   child.stdout.on('data', d => { log += d; });
   child.stderr.on('data', d => { log += d; });
-  const exited = new Promise(res => child.on('exit', res));
+  const exited = new Promise(res => child.on('exit', (code, signal) => res({ code, signal })));
   t.after(() => { if (child.exitCode === null) child.kill(); });
   await until(() => h.workers.list().some(w => w.name === 'cli-pi' && w.online), 15000);
   const agent = h.createAgent({ name: 'Cli', provider: onWorker(script({ say: 'From another process.' })) });
@@ -282,7 +283,9 @@ test('the worker program joins, reports and runs as its own process', async (t) 
   await until(() => h.task(task.id).status === 'done', 15000);
   assert.equal(h.task(task.id).result, 'From another process.');
   child.kill('SIGTERM');
-  assert.equal(await exited, process.platform === 'win32' ? 1 : 0, log);
+  // On Linux the worker catches SIGTERM and leaves cleanly; Windows has no signals, so Node ends the process outright.
+  const ended = await exited;
+  if (process.platform === 'win32') assert.equal(ended.signal, 'SIGTERM', log); else assert.equal(ended.code, 0, log);
   assert.match(log, /Connected to the colony at 127\.0\.0\.1:\d+ as cli-pi/);
   assert.match((await run(['forget'])).out, /Worker key deleted/);
 });

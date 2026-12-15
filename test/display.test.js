@@ -5,8 +5,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const display = require('../src/core/display');
+const { removeLater } = require('./tempdir');
 
-const tmp = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-display-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
+const tmp = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-display-')); removeLater(d); return d; };
 
 test('display choices: defaults, every field checked, unknown keys dropped', () => {
   assert.deepEqual(display.normalize(), { ...display.DEFAULTS, sound: { ...display.DEFAULTS.sound } });

@@ -9,10 +9,11 @@ const os = require('node:os');
 const path = require('node:path');
 const { Harness } = require('../src/harness');
 const { drill } = require('../scripts/recovery-drill');
+const { removeLater } = require('./tempdir');
 
 test('a damaged harness.db is refused with a clear message and left byte for byte as it was', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-damaged-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  removeLater(dir);
   const h = new Harness(dir);
   h.createProject({ name: 'Garden' });
   for (let i = 0; i < 300; i++) h.events.append('harness.recovered', { tasks: i });

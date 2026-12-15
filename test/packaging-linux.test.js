@@ -8,13 +8,14 @@ const path=require('node:path');
 const os=require('node:os');
 const {execFileSync}=require('node:child_process');
 const {assemblePortable,verifyPortable,LAUNCHER,WORKER_LAUNCHER}=require('../scripts/package-linux');
+const { removeLater } = require('./tempdir');
 
 const posix=process.platform!=='win32';
 const ROOT=path.join(__dirname,'..');
 const elf=(machine)=>{const b=Buffer.alloc(64);b.writeUInt32BE(0x7f454c46,0);b[4]=2;b[5]=1;b.writeUInt16LE(machine,18);return b;};
 function fixture(t,{machine=0xb7}={}){
   const base=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-package-linux-'));
-  t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
+  removeLater(base);
   const projectRoot=path.join(base,'project'),electronDist=path.join(base,'electron'),output=path.join(base,'portable');
   const save=(relative,value='fixture',mode)=>{
     const target=path.join(base,relative);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,value);

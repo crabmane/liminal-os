@@ -12,10 +12,11 @@ const { Runner } = require('../src/harness/runner');
 const { routes } = require('../src/harness/api');
 const { main } = require('../src/harness/cli');
 const { ftsQuery, chunks, INGEST_MAX } = require('../src/harness/memory');
+const { removeLater } = require('./tempdir');
 
 function tmp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-m6-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  removeLater(dir);
   return dir;
 }
 function world(t) {

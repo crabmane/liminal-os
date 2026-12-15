@@ -10,12 +10,13 @@ import shift from '../src/core/shift.js';
 import { ROOMS } from '../src/ui/map.mjs';
 import { inHood } from '../src/ui/neighborhood.mjs';
 import { keepGlobals } from './dom.mjs';
+import { removeLater } from './tempdir.js';
 const {LayoutStore}=layout;
 const {Mall}=shift;
 
 function temp(t){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-wings-'));
-  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  removeLater(dir);
   return dir;
 }
 

@@ -5,9 +5,10 @@ const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
 const {assemblePortable,verifyPortable}=require('../scripts/package-win');
+const { removeLater } = require('./tempdir');
 function fixture(t){
   const base=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-package-test-'));
-  t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
+  removeLater(base);
   const projectRoot=path.join(base,'project'),electronDist=path.join(base,'electron'),output=path.join(base,'portable');
   const save=(relative,value='fixture')=>{
     const target=path.join(base,relative);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,value);

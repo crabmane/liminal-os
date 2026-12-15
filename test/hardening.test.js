@@ -12,6 +12,7 @@ const tools = require('../src/harness/tools');
 const P = require('../src/harness/plugins');
 const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
+const { removeLater } = require('./tempdir');
 
 const FIX = path.join(__dirname, 'fixtures', 'plugins');
 const TALLY = path.join(P.CATALOG, 'text-tally');
@@ -19,7 +20,7 @@ const posixOnly = process.platform === 'win32' && 'POSIX file system features';
 
 function tmp(t, prefix = 'harden-') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  removeLater(dir);
   return dir;
 }
 

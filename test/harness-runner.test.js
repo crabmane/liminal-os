@@ -11,10 +11,11 @@ const providers = require('../src/harness/providers');
 const tools = require('../src/harness/tools');
 const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
+const { removeLater } = require('./tempdir');
 
 function tmp(t, prefix = 'harness-m2-') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  removeLater(dir);
   return dir;
 }
 function world(t, opts = {}) {

@@ -7,10 +7,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { HarnessHub, desktopProvider, STARTERS } = require('../src/harness/desktop');
+const { removeLater } = require('./tempdir');
 
 function tmp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-hub-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  removeLater(dir);
   return dir;
 }
 const until = async (ok, label) => { for (let i = 0; i < 200; i++) { const v = ok(); if (v) return v; await new Promise(r => setTimeout(r, 5)); } assert.fail(label); };
