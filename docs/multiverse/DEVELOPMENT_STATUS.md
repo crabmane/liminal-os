@@ -51,6 +51,10 @@ The Archive and Crew Quarters expose private, categorized references owned by on
 
 A current Crew Memory reference can create a separate review task for its owning agent. The task and any headless handoff bind the reviewed source revision; edits or removing that reference block the request before provider use. A synthetic worker test verifies the revoked reference results in no network request. Agent memory is not silently retrieved or automatically attached.
 
+## AFTERHOURS first operations floor
+
+The fourth native world is reachable through ETERNAL TRANSIT. Its four local departments save briefs, team assignments, and links to existing Workbench records, showing their actual task status. The first slice does not start work, grant tools, send information, or change the underlying job when a crew member changes departments. The full phase still needs publication-free handoff exports and actual cost reporting; no dollar estimates or fictional throughput are shown.
+
 ## Next independently testable expansion
 
 Add bounded task scheduling and a Stop control for a separate process before introducing a long-lived worker. Preserve per-request approvals, one writer, interrupted-run recovery, cost limits, and separate private/public reports.

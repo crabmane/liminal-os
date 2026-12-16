@@ -12,6 +12,7 @@ const Providers = preload("res://src/providers.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
 const CrewMemory = preload("res://src/crew_memory.gd")
+const Afterhours = preload("res://src/afterhours.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
@@ -19,6 +20,7 @@ const WorldWindow = preload("res://src/world_window.gd")
 var atlas := Atlas.new()
 var world_registry := WorldRegistry.new()
 var multiverse: RefCounted
+var afterhours: RefCounted
 var world_window: Control
 var world_button: Button
 var floor_button: Button
@@ -55,6 +57,7 @@ func _ready() -> void:
 	profile = core.profile
 	multiverse = Multiverse.new(profile,world_registry)
 	workbench = core.workbench
+	afterhours = Afterhours.new(profile,workbench)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	core.job_settled.connect(_model_done)
@@ -231,10 +234,84 @@ func _world_panel() -> void:
 	var you: Dictionary = multiverse.visitor("you")
 	if you.world == "somnia" and you.ride.is_empty():
 		_btn("SOMNIA field journal", _somnia)
+	if you.world == "afterhours" and you.ride.is_empty():
+		_btn("AFTERHOURS operations floor", _afterhours_floor)
 	_btn("Shared Command Mode", _task_board)
 	_btn("Shared Archive", _archive)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
+
+func _afterhours_floor() -> void:
+	_clear_details()
+	title.text = "AFTERHOURS · Operations Floor"
+	info.text = "Organize the same crew and workbench into departments. Assignments and task links do not start jobs or change permissions."
+	features.add_child(_label("Departments",18))
+	var departments: Dictionary = afterhours.departments()
+	for id: String in departments:
+		var linked: Array = afterhours.tasks(id)
+		var members := PackedStringArray()
+		for agent: String in CrewMemory.MEMBERS:
+			if afterhours.assignment(agent) == id:
+				members.append(agent)
+		var labels := " · " + ", ".join(members) if not members.is_empty() else " · vacant"
+		_btn("%s · %d tracked%s" % [departments[id],linked.size(),labels],_department.bind(id))
+	_btn("Assign crew to departments",_assign_departments)
+	_btn("Back to World Directory",_world_panel)
+
+func _assign_departments() -> void:
+	_clear_details()
+	features.add_child(_label("Assign crew · AFTERHOURS",18))
+	var departments: Dictionary = afterhours.departments()
+	var ids: Array = departments.keys()
+	for agent: String in CrewMemory.MEMBERS:
+		var label_options := OptionButton.new()
+		for id: String in ids:
+			label_options.add_item(str(departments[id]))
+		label_options.select(maxi(0,ids.find(afterhours.assignment(agent))))
+		features.add_child(_label(agent))
+		features.add_child(label_options)
+		_btn("Save " + agent + "’s department",func() -> void:
+			var result: Dictionary = afterhours.assign(agent,ids[label_options.selected])
+			status.text = result.get("error","Crew assignment saved. Existing permissions are unchanged.")
+			if result.get("ok",false): _assign_departments())
+	_btn("Back to departments",_afterhours_floor)
+
+func _department(id: String) -> void:
+	_clear_details()
+	title.text = "AFTERHOURS · " + str(afterhours.departments().get(id,"Department"))
+	info.text = "A local brief and links to existing work. Task status comes from Command Mode."
+	var brief := TextEdit.new()
+	brief.custom_minimum_size.y = 132
+	brief.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	brief.placeholder_text = "Write a local department brief"
+	brief.text = afterhours.brief(id)
+	features.add_child(brief)
+	_btn("Save department brief",func() -> void:
+		var result: Dictionary = afterhours.save_brief(id,brief.text)
+		status.text = result.get("error","Department brief saved locally."))
+	var linked: Array = afterhours.tasks(id)
+	var already := []
+	for row: Dictionary in linked:
+		var task_id := int(row.id)
+		already.append(task_id)
+		_btn("#%d %s · %s" % [task_id,row.title,row.state],_task_details.bind(task_id))
+		_btn("Unlink #%d from department" % task_id,func() -> void:
+			var result: Dictionary = afterhours.unlink_task(id,task_id)
+			status.text = result.get("error","Link removed. Original task unchanged.")
+			if result.get("ok",false): _department(id))
+	var choices := OptionButton.new()
+	var candidates: Array[int] = []
+	for row: Dictionary in workbench.tasks():
+		if afterhours.assignment(row.crew) == id and int(row.id) not in already:
+			choices.add_item("#%d %s" % [int(row.id),row.title])
+			candidates.append(int(row.id))
+	if not candidates.is_empty():
+		features.add_child(choices)
+		_btn("Link existing task",func() -> void:
+			var result: Dictionary = afterhours.link_task(id,candidates[choices.selected])
+			status.text = result.get("error","Existing task linked. Nothing ran.")
+			if result.get("ok",false): _department(id))
+	_btn("Back to departments",_afterhours_floor)
 
 func _somnia() -> void:
 	_clear_details()
@@ -1086,6 +1163,26 @@ func _smoke() -> void:
 	ok = ok and core.memory.entries("June").is_empty() and profile.state.notes.get("Crew memory fixture") == "Version two."
 	ok = ok and workbench.preview(int(from_memory.get("id",0))).has("error")
 
+	ok = ok and world_registry.route("mall","afterhours") == ["mall","eternal-transit","afterhours"]
+	ok = ok and restored.board("you","eternal-transit",154.0).get("ok",false)
+	ok = ok and restored.reconcile(166.0).get("arrived",[]) == ["you"]
+	ok = ok and restored.board("you","afterhours",167.0).get("ok",false)
+	ok = ok and restored.reconcile(179.0).get("arrived",[]) == ["you"]
+	_afterhours_floor()
+	ok = ok and title.text == "AFTERHOURS · Operations Floor" and afterhours.departments().size() == 4
+	var board_before: Array = workbench.tasks()
+	ok = ok and afterhours.assign("June","research").get("ok",false)
+	ok = ok and afterhours.link_task("operations",1).has("error")
+	ok = ok and afterhours.link_task("research",1).get("ok",false)
+	ok = ok and afterhours.save_brief("research","Keep local notes.").get("ok",false)
+	var saved_department := Afterhours.new(Profile.new(profile.path),workbench)
+	ok = ok and saved_department.brief("research") == "Keep local notes."
+	ok = ok and saved_department.tasks("research").size() == 1 and saved_department.tasks("research")[0].state == "done"
+	ok = ok and afterhours.assign("June","creative").get("ok",false)
+	ok = ok and afterhours.tasks("research").is_empty() and afterhours.tasks("creative").size() == 1
+	ok = ok and afterhours.unlink_task("creative",1).get("ok",false) and afterhours.tasks("creative").is_empty()
+
+	ok = ok and board_before == workbench.tasks()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")

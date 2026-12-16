@@ -9,12 +9,14 @@ func _ready() -> void:
 	clip_contents = true
 
 func _draw() -> void:
-	var ground := Color("#242842") if view == "eternal-transit" else Color("#a886b0")
+	var ground := Color("#242842") if view == "eternal-transit" else (Color("#171d31") if view == "afterhours" else Color("#a886b0"))
 	draw_rect(Rect2(Vector2.ZERO,size),ground)
 	var model := size / Vector2(560, 400)
 	draw_set_transform(Vector2.ZERO, 0.0, model)
 	if view == "eternal-transit":
 		_station()
+	elif view == "afterhours":
+		_afterhours()
 	else:
 		_colony()
 	draw_set_transform(Vector2.ZERO)
@@ -56,3 +58,29 @@ func _colony() -> void:
 		draw_rect(Rect2(at-Vector2(4,14),Vector2(8,9)),Color("#656689"))
 	draw_string(get_theme_default_font(),Vector2(168,303),"SOMNIA  //  FIELD STATION",
 		HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#f5e9fa"))
+
+func _afterhours() -> void:
+	draw_rect(Rect2(54,39,452,230),Color("#282840"))
+	draw_rect(Rect2(70,54,420,189),Color("#151d37"))
+	for i: int in range(25):
+		var x := 74 + posmod(i*37,403)
+		var h := 20 + posmod(i*43,115)
+		draw_rect(Rect2(x,240-h,12,h),Color("#303650"))
+		for window: int in range(2, int(h/8)):
+			draw_rect(Rect2(x+4,237-window*8,4,2),Color("#e0ad8a"))
+	for i: int in range(52):
+		var x := 72 + posmod(i*53,416)
+		var y := 58 + posmod(i*i*37,174)
+		draw_line(Vector2(x,y),Vector2(x-4,y+9),Color("#58638280"),1)
+	for x: int in [72,172,278,384,486]:
+		draw_rect(Rect2(x,51,4,196),Color("#685a73"))
+	draw_rect(Rect2(0,250,560,150),Color("#332d43"))
+	for x: int in [55,176,299,422]:
+		draw_rect(Rect2(x,273,87,12),Color("#826f84"))
+		draw_rect(Rect2(x+5,285,78,32),Color("#4a415d"))
+		draw_rect(Rect2(x+20,252,19,19),Color("#171b2b"))
+		draw_rect(Rect2(x+23,255,13,11),Color("#a0c0a3"))
+		draw_rect(Rect2(x+57,278,15,2),Color("#eecbad"))
+	draw_rect(Rect2(105,331,350,36),Color("#1f2233"))
+	draw_string(get_theme_default_font(),Vector2(127,355),"AFTERHOURS  //  OPERATIONS FLOOR",
+		HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#f4c09c"))

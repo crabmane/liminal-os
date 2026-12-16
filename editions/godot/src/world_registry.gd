@@ -1,7 +1,7 @@
 extends RefCounted
 
 const SOURCE := "res://data/world_registry.json"
-const IDS := ["mall", "eternal-transit", "somnia"]
+const IDS := ["mall", "eternal-transit", "somnia", "afterhours"]
 const ROW_FIELDS := ["id", "name", "description", "accent"]
 var valid := false
 var error := ""
@@ -24,7 +24,7 @@ func load_manifest(data: Variant) -> bool:
 		return false
 	if not data.get("worlds") is Array or data.worlds.size() != IDS.size():
 		return false
-	if not data.get("links") is Array or data.links.size() != 2:
+	if not data.get("links") is Array or data.links.size() != IDS.size() - 1:
 		return false
 	var rows := {}
 	var graph := {}
