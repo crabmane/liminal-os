@@ -343,6 +343,9 @@ async function main() {
   const p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
+  // The app opens on the colony map (v0.43.0); the way to a receipt below is on the local floor.
+  await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  await click(p, 'Local view');
   await p.waitForSelector('#cursor', { timeout: 20000 });
   await p.waitForTimeout(800);
 
