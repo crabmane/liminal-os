@@ -69,3 +69,7 @@ Full shared-runtime parity, Electron save import, live provider tests, multi-age
 ## CROSSROADS first story depot
 
 Travel to the frontier from ETERNAL TRANSIT. Separate universes contain fictional characters, private drafts, approved canon and recent revision history. Revising a draft does not alter canon; promoting it requires exact content and audience approval. Character views show only current canon approved for them. Copy current canon as versioned JSON without publishing or altering the real crew. Standalone tests cover scoped knowledge, stale approval, restart, read-only operation, and corrupted-version preservation. Multiplayer, agent writing and world-builder tooling remain outside this slice.
+
+## ABYSSAL first evidence archive
+
+Travel to the deep-sea evidence terminal to pin an existing local Archive note revision to a user-authored claim. The terminal distinguishes current, changed and missing revisions; it does not judge the truth of a claim. Revisions are checked again on save and reopen. Export a local report via clipboard or remove only the citation. No source bodies are copied and no sources are fetched. Research collaboration, outside documents and verified claim workflows remain open.

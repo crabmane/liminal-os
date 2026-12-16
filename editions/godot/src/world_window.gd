@@ -21,6 +21,8 @@ func _draw() -> void:
 		_network_room()
 	elif view == "crossroads":
 		_crossroads()
+	elif view == "abyssal":
+		_abyssal()
 	else:
 		_colony()
 	draw_set_transform(Vector2.ZERO)
@@ -131,3 +133,20 @@ func _crossroads() -> void:
 		draw_rect(Rect2(x,y,3,3),Color("#bc84b7"))
 	draw_rect(Rect2(112,330,340,41),Color("#301f34"))
 	draw_string(get_theme_default_font(),Vector2(137,355),"CROSSROADS  //  STORY DEPOT",HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#f5c68e"))
+
+func _abyssal() -> void:
+	draw_rect(Rect2(0,0,560,400),Color("#102c43"))
+	for i: int in range(24):
+		var x := posmod(i*137,560)
+		var y := 22 + posmod(i*67,277)
+		draw_rect(Rect2(x,y,3,3),Color("#2f7181"))
+	draw_rect(Rect2(68,91,424,228),Color("#315c6a"))
+	draw_rect(Rect2(81,105,398,200),Color("#102d48"))
+	for x: int in [92,218,344,469]: draw_rect(Rect2(x,100,6,214),Color("#518996"))
+	for x: int in [115,244,368]:
+		draw_rect(Rect2(x,196,86,73),Color("#287383"))
+		draw_rect(Rect2(x+10,206,66,35),Color("#0d394a"))
+		draw_rect(Rect2(x+19,214,47,3),Color("#80e8db"))
+		draw_rect(Rect2(x+19,223,26,3),Color("#4b98a3"))
+	draw_rect(Rect2(113,334,334,39),Color("#142638"))
+	draw_string(get_theme_default_font(),Vector2(137,360),"ABYSSAL  //  EVIDENCE ARCHIVE",HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#9deded"))
