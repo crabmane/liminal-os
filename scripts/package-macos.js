@@ -20,7 +20,7 @@ function main() {
   const source = path.resolve(path.dirname(electron), '..', '..');
   if (path.basename(source) !== 'Electron.app' || !fs.statSync(electron).isFile()) throw Error('Run npm ci to install Electron.app.');
   const arch = process.arch === 'x64' ? 'x86_64' : 'arm64';
-  run('/usr/bin/lipo', ['-verify_arch', arch, electron]);
+  run('/usr/bin/lipo', [electron, '-verify_arch', arch]);
   const electronVersion = fs.readFileSync(path.join(source, '..', 'version'), 'utf8').trim().replace(/^v/, '');
   if (electronVersion !== pin) throw Error('Installed Electron does not match the declared version. Run npm ci.');
 
@@ -59,7 +59,7 @@ function main() {
     run('/usr/bin/ditto', ['-x', '-k', zip, verify]);
     const extracted = path.join(verify, bundle);
     verifySignature(extracted);
-    run('/usr/bin/lipo', ['-verify_arch', arch, path.join(extracted, 'Contents', 'MacOS', 'Electron')]);
+    run('/usr/bin/lipo', [path.join(extracted, 'Contents', 'MacOS', 'Electron'), '-verify_arch', arch]);
     write(staged, zipName + '.sha256', shaFile(zip).sha256 + '  ' + zipName + '\n');
     fs.renameSync(staged, output);
     console.log(output);

@@ -109,7 +109,7 @@ jobs:
               extracted/LiminalOS.arm64 --headless -- --smoke
               ;;
             windows-x64)
-              unzip -q "$archive" -d extracted
+              python -m zipfile -e "$archive" extracted
               python -c "import subprocess; subprocess.run(['extracted/LiminalOS.exe','--headless','--','--smoke'], check=True, timeout=60)"
               ;;
             macos)
@@ -117,7 +117,7 @@ jobs:
               app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
               test -n "$app"
               executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
-              lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/$executable"
+              lipo "$app/Contents/MacOS/$executable" -verify_arch x86_64 arm64
               "$app/Contents/MacOS/$executable" --headless -- --smoke
               ;;
           esac

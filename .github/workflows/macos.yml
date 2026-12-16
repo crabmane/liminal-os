@@ -31,6 +31,12 @@ jobs:
           node-version: '24'
       - name: Check native architecture
         run: test "$(node -p 'process.arch')" = "${{ matrix.arch }}"
+      - name: Choose a physical fixture path on macOS
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/liminal-fixtures"
+          temp=$(cd "$RUNNER_TEMP/liminal-fixtures" && pwd -P)
+          printf 'TMPDIR=%s\nTMP=%s\nTEMP=%s\n' "$temp" "$temp" "$temp" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm test
       - run: npm run rehearse

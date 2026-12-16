@@ -5,9 +5,11 @@ const Map = preload("res://src/map.gd")
 const Floor = preload("res://src/floor.gd")
 const Profile = preload("res://src/profile.gd")
 const Demo = preload("res://src/demo_check.gd")
+const Workbench = preload("res://src/workbench.gd")
 
 var atlas := Atlas.new()
 var profile: RefCounted
+var workbench: RefCounted
 var map: Control
 var floor_view: Control
 var time_label: Label
@@ -25,6 +27,7 @@ var smoke: bool
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
 	profile = Profile.new() if not smoke else Profile.new("user://smoke-%d.json" % OS.get_process_id())
+	workbench = Workbench.new(profile)
 	_layout()
 	_select("nexus")
 	_set_time()
@@ -154,9 +157,11 @@ func _select(id: String) -> void:
 	_clear_details()
 	match id:
 		"nexus":
+			_btn("Command Mode · task board", _task_board)
 			_btn("Comfort and display", _settings)
 			_btn("Offline sample check (not AI)", _sample)
 		"archive": _btn("Open local Archive", _archive)
+		"industrial": _btn("Workflows · task dependencies", _task_board)
 		"engineering": _btn("Open Arcade QA fixture", _sample)
 		"mall": _btn("Open latest receipt", _receipt)
 	for gate: Dictionary in atlas.data.gates:
@@ -230,6 +235,110 @@ func _archive() -> void:
 	for key: String in notes.keys():
 		_btn(key, func() -> void: name.text = key; body.text = str(notes[key]))
 	_btn("Back to district", _select.bind(selected))
+
+func _task_board() -> void:
+	_clear_details()
+	features.add_child(_label("Command Mode · local recipes (not AI)", 18))
+	features.add_child(_label("Queue bounded offline work, choose a crew label and optional prerequisite, then approve each exact input. Nothing runs automatically."))
+	var paused: bool = workbench.board.paused
+	_btn("Resume dispatch" if paused else "Stop new tasks", func() -> void:
+		_board_result(workbench.pause(not paused), "Dispatch resumed." if paused else "Dispatch paused."))
+	_btn("Queue a new task", _new_task)
+	for name: String in Workbench.CREW:
+		var queued := 0
+		var done := 0
+		for item: Dictionary in workbench.tasks():
+			if item.crew == name:
+				if item.state == "queued": queued += 1
+				if item.state == "done": done += 1
+		features.add_child(_label("%s · %s · %d queued / %d finished" % [name, Workbench.CREW[name], queued, done]))
+	for item: Dictionary in workbench.tasks():
+		_btn("#%d  %s · %s" % [int(item.id), item.title, item.state], _task_details.bind(int(item.id)))
+	if not workbench.board.events.is_empty():
+		_btn("Open activity log", _task_events)
+	_btn("Back to district", _select.bind(selected))
+
+func _new_task() -> void:
+	_clear_details()
+	features.add_child(_label("Queue an offline task", 18))
+	var title_input := LineEdit.new()
+	title_input.placeholder_text = "Task title"
+	title_input.max_length = 80
+	features.add_child(title_input)
+	var recipe := OptionButton.new()
+	recipe.add_item(Workbench.RECIPES.fixture)
+	recipe.add_item(Workbench.RECIPES.note)
+	features.add_child(recipe)
+	var titles: Array = profile.state.notes.keys()
+	var note := OptionButton.new()
+	note.add_item("Choose an Archive note")
+	for title_text: String in titles: note.add_item(title_text)
+	features.add_child(note)
+	note.hide()
+	recipe.item_selected.connect(func(i: int) -> void: note.visible = i == 1)
+	var names: Array = Workbench.CREW.keys()
+	var crew := OptionButton.new()
+	for n: String in names: crew.add_item(n)
+	features.add_child(crew)
+	var prior := OptionButton.new()
+	prior.add_item("No prerequisite")
+	var prerequisites: Array[int] = [0]
+	for item: Dictionary in workbench.tasks():
+		if item.state != "cancelled":
+			prior.add_item("After #%d · %s" % [int(item.id), item.title])
+			prerequisites.append(int(item.id))
+	features.add_child(prior)
+	_btn("Queue task", func() -> void:
+		var kind := "fixture" if recipe.selected == 0 else "note"
+		var input: String = titles[note.selected - 1] if kind == "note" and note.selected > 0 else ""
+		_board_result(workbench.add(title_input.text, kind, names[crew.selected], input, prerequisites[prior.selected]), "Task queued; nothing ran."))
+	_btn("Back to board", _task_board)
+
+func _task_details(id: int) -> void:
+	_clear_details()
+	var job: Dictionary = workbench.task(id)
+	if job.is_empty():
+		_task_board()
+		return
+	features.add_child(_label(job.title, 18))
+	features.add_child(_label("#%d · %s · %s" % [id, job.crew, job.state]))
+	if int(job.after) > 0:
+		features.add_child(_label("Requires task #%d to finish." % int(job.after)))
+	if job.state == "done":
+		var words: Dictionary = job.result
+		if job.recipe == "note":
+			features.add_child(_label("%s\n%d words · %d characters\nInput SHA-256: %s" % [words.get("note",""), int(words.get("words",0)),
+				int(words.get("characters",0)), words.get("input_sha256","")]))
+		else:
+			features.add_child(_label("Original passed: %s\nDraft passed: %s" % [str(words.get("original_passed")),str(words.get("draft_passed"))]))
+	if job.state == "queued":
+		var preview: Dictionary = workbench.preview(id)
+		if preview.has("error"):
+			features.add_child(_label(preview.error))
+		else:
+			features.add_child(_label("Approve: " + Workbench.RECIPES[preview.recipe] + "\n" + (
+				"Note: " + preview.note + "\nInput SHA-256: " + preview.input.sha256_text() if preview.recipe == "note" else
+				"Bundled fixture only.\n" + Demo.ORIGINAL + "\n" + Demo.DRAFT)))
+			_btn("Approve exact input and run", func() -> void:
+				var result: Dictionary = workbench.run(id, preview.fingerprint)
+				status.text = result.get("error","Task complete. No input was edited.")
+				_task_details(id))
+		_btn("Cancel queued task", func() -> void: _board_result(workbench.cancel(id), "Queued task cancelled."))
+	_btn("Back to board", _task_board)
+
+func _task_events() -> void:
+	_clear_details()
+	features.add_child(_label("Task activity · recorded actions only", 18))
+	var events: Array = workbench.board.events.duplicate()
+	events.reverse()
+	for event: Dictionary in events:
+		features.add_child(_label("%s · %s%s" % [event.time, "Task #%d " % int(event.id) if int(event.id) else "", event.action]))
+	_btn("Back to board", _task_board)
+
+func _board_result(result: Dictionary, message: String) -> void:
+	status.text = result.get("error", message)
+	if result.get("ok", false):
+		_task_board()
 
 func _sample() -> void:
 	_clear_details()
@@ -333,6 +442,37 @@ func _smoke() -> void:
 	var reopened := Profile.new(profile.path)
 	ok = ok and reopened.state.notes.get("Smoke note") == "Stored locally." and reopened.state.receipt.get("draft_passed") == true
 	ok = ok and reopened.state.bays.get("E:0") == "Freight test bay"
+	# Exercise the same visible task controls used in a normal app session.
+	_select("nexus")
+	for button: Node in features.get_children():
+		if button is Button and button.text == "Command Mode · task board":
+			button.pressed.emit()
+			break
+	ok = ok and features.get_child(0).text == "Command Mode · local recipes (not AI)"
+	var first: Dictionary = workbench.add("Count an Archive note", "note", "June", "Smoke note")
+	var second: Dictionary = workbench.add("Run a check after the note", "fixture", "Kit", "", 1)
+	ok = ok and first.get("ok",false) and second.get("ok",false) and workbench.preview(2).has("error")
+	var stale: Dictionary = workbench.preview(1)
+	ok = ok and profile.set_value("notes", "Smoke note", "Two real words") == OK
+	ok = ok and workbench.run(1,stale.get("fingerprint","")).has("error")
+	var approved: Dictionary = workbench.preview(1)
+	_task_details(1)
+	for button: Node in features.get_children():
+		if button is Button and button.text == "Approve exact input and run":
+			button.pressed.emit()
+			break
+	ok = ok and not approved.has("error") and workbench.task(1).get("state") == "done"
+	ok = ok and int(workbench.task(1).get("result",{}).get("words",0)) == 3
+	ok = ok and workbench.pause(true).get("ok",false) and workbench.preview(2).has("error")
+	ok = ok and workbench.pause(false).get("ok",false)
+	var second_approval: Dictionary = workbench.preview(2)
+	ok = ok and workbench.run(2,second_approval.get("fingerprint","")).get("ok",false)
+	ok = ok and workbench.run(2,second_approval.get("fingerprint","")).has("error")
+	ok = ok and workbench.add("Cancel me","fixture","Moss").get("ok",false)
+	ok = ok and workbench.cancel(3).get("ok",false) and workbench.preview(3).has("error")
+	var reopened_board := Workbench.new(Profile.new(profile.path))
+	ok = ok and reopened_board.task(2).get("state") == "done" and reopened_board.task(3).get("state") == "cancelled"
+	ok = ok and reopened_board.board.events.size() == 8
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")
