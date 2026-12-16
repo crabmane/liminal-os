@@ -11,6 +11,7 @@ const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
+const CrewMemory = preload("res://src/crew_memory.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
@@ -369,6 +370,7 @@ func _settings() -> void:
 func _archive() -> void:
 	_clear_details()
 	features.add_child(_label("Archive · stored in this Godot profile", 18))
+	_btn("Crew Memory", _memory_roster)
 	_btn("Import one project text file…", _pick_text)
 	var notes: Dictionary = profile.state.notes
 	var name := LineEdit.new()
@@ -438,6 +440,7 @@ func _crew_roster() -> void:
 	open_chat = "*"
 	features.add_child(_label("Crew Quarters · optional model chat", 18))
 	_btn("Crew Permissions", _crew_permissions)
+	_btn("Crew Memory", _memory_roster)
 	features.add_child(_label("One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
 	for name: String in CrewChat.ROLES:
 		var state := " · replying" if crew_chat.running == name else " · idle"
@@ -445,6 +448,77 @@ func _crew_roster() -> void:
 		member.icon = portraits[name]
 		features.add_child(_label(str(CrewChat.ROLES[name])))
 	_btn("Back to district", _select.bind(selected))
+
+func _memory_roster() -> void:
+	_clear_details()
+	features.add_child(_label("Crew Memory",18))
+	features.add_child(_label("Reviewed references to local Archive notes. They stay with the crew member across worlds and are never automatically sent to a model."))
+	for agent: String in CrewMemory.MEMBERS:
+		_btn("%s · %d references" % [agent,core.memory.entries(agent).size()], _agent_memory.bind(agent))
+	_btn("Back to district", _select.bind(selected))
+
+func _agent_memory(agent: String) -> void:
+	_clear_details()
+	features.add_child(_label(agent + " · memory references",18))
+	_btn("Add a reviewed Archive reference", _choose_memory.bind(agent))
+	for row: Dictionary in core.memory.entries(agent):
+		_btn("%s: %s (%s)" % [row.kind,row.title,row.state], _memory_detail.bind(agent,row))
+	_btn("Back to Crew Memory", _memory_roster)
+
+func _choose_memory(agent: String) -> void:
+	_clear_details()
+	features.add_child(_label("Choose one Archive note for " + agent,18))
+	var titles: Array = profile.state.notes.keys()
+	titles.sort()
+	if titles.is_empty():
+		features.add_child(_label("Create a note in the Archive first."))
+		_btn("Open Archive", _archive)
+	else:
+		var notes := OptionButton.new()
+		var kind := OptionButton.new()
+		for name: String in titles: notes.add_item(name)
+		for category: String in CrewMemory.KINDS: kind.add_item(category)
+		features.add_child(notes)
+		features.add_child(kind)
+		_btn("Preview reference", func() -> void:
+			_review_memory(agent,titles[notes.selected],CrewMemory.KINDS[kind.selected]))
+	_btn("Back to " + agent, _agent_memory.bind(agent))
+
+func _review_memory(agent: String, title_text: String, kind: String) -> void:
+	var reviewed: Dictionary = core.memory.preview(agent,title_text,kind)
+	if reviewed.has("error"):
+		status.text = reviewed.error
+		return
+	_clear_details()
+	features.add_child(_label("Remember as " + kind + " · " + agent,18))
+	features.add_child(_label(title_text + "
+
+" + str(reviewed.body)))
+	_btn("Save reviewed reference", func() -> void:
+		var result: Dictionary = core.memory.remember(agent,title_text,kind,reviewed.proof)
+		status.text = result.get("error","Local reference saved. No model request was sent.")
+		if result.get("ok",false): _agent_memory(agent))
+	_btn("Back without saving", _agent_memory.bind(agent))
+
+func _memory_detail(agent: String, row: Dictionary) -> void:
+	_clear_details()
+	features.add_child(_label("%s · %s" % [row.kind,row.title],18))
+	features.add_child(_label("Last reviewed %s UTC · %s" % [row.at,row.state]))
+	if row.state == "changed":
+		features.add_child(_label("The Archive text changed after this reference was approved. Review the new version before trusting it."))
+		_btn("Review the changed note", _review_memory.bind(agent,row.title,row.kind))
+	elif row.state == "current":
+		var current: Dictionary = core.memory.preview(agent,row.title,row.kind)
+		if current.has("body"): features.add_child(_label(current.body))
+	_btn("Remove reference…", func() -> void:
+		_clear_details()
+		features.add_child(_label("Remove this memory reference? The Archive note will remain unchanged."))
+		_btn("Remove reference only", func() -> void:
+			var result: Dictionary = core.memory.forget(agent,row.title,row.kind,row.proof)
+			status.text = result.get("error","Reference removed.")
+			if result.get("ok",false): _agent_memory(agent))
+		_btn("Keep reference", _agent_memory.bind(agent)))
+	_btn("Back to " + agent, _agent_memory.bind(agent))
 
 func _crew_permissions() -> void:
 	_clear_details()
@@ -957,6 +1031,17 @@ func _smoke() -> void:
 	ok = ok and core.permissions.check("Moss","ollama",true).has("error") and core.permissions.check("Moss","ollama",false).get("ok",false)
 	ok = ok and core.permissions.check("Kit","ollama",true).get("ok",false)
 	ok = ok and core.permissions.audit().size() == 2
+	ok = ok and profile.set_value("notes","Crew memory fixture","Version one.") == OK
+	var saved_memory: Dictionary = core.memory.preview("June","Crew memory fixture","Decision")
+	ok = ok and core.memory.remember("June","Crew memory fixture","Decision",saved_memory.get("proof","")).get("ok",false)
+	ok = ok and core.memory.entries("Kit").is_empty() and core.memory.entries("June")[0].state == "current"
+	ok = ok and profile.set_value("notes","Crew memory fixture","Version two.") == OK
+	ok = ok and core.memory.entries("June")[0].state == "changed"
+	ok = ok and core.memory.remember("June","Crew memory fixture","Decision",saved_memory.get("proof","")).has("error")
+	var refreshed_memory: Dictionary = core.memory.preview("June","Crew memory fixture","Decision")
+	ok = ok and core.memory.remember("June","Crew memory fixture","Decision",refreshed_memory.get("proof","")).get("ok",false)
+	_memory_roster()
+	ok = ok and features.get_child(0).text == "Crew Memory"
 	var queue_before: Array = workbench.tasks()
 	ok = ok and multiverse.board("you","somnia",100.0).has("error")
 	ok = ok and multiverse.board("you","eternal-transit",100.0).get("ok",false)
@@ -981,6 +1066,11 @@ func _smoke() -> void:
 	ok = ok and restored.visitor("you").world == "mall" and restored.visitor("june").world == "somnia"
 	ok = ok and restored.record_site("quiet-stack","Wrong world").has("error")
 	ok = ok and restored.ledger.sites.get("quiet-stack") == "First observation" and queue_before == workbench.tasks()
+	var reopened_memory := CrewMemory.new(Profile.new(profile.path))
+	ok = ok and reopened_memory.entries("June").size() == 1 and reopened_memory.entries("June")[0].state == "current"
+	ok = ok and core.memory.forget("June","Crew memory fixture","Decision",refreshed_memory.get("proof","")).get("ok",false)
+	ok = ok and core.memory.entries("June").is_empty() and profile.state.notes.get("Crew memory fixture") == "Version two."
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")

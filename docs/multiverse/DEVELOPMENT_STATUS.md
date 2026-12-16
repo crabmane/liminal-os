@@ -43,6 +43,10 @@ The shared Godot core persists per-provider UTC daily attempt caps, reservations
 
 The roster can restrict provider and attachment eligibility independently for June, Kit, and Moss across the desktop and worker. Exact review/approval is still required, and denial happens before a request can reserve quota or reach a provider. The local redacted change log stores only agent, switch, state, and UTC time. Tests include direct chat denial, user isolation, and a staged worker approval denied after revocation with no HTTP request.
 
+## Local crew memory references
+
+The Archive and Crew Quarters expose private, categorized references owned by one crew member. A reference pins a specific reviewed note revision, goes stale when the note changes, and can be removed without changing the note. References live in the shared local profile independently of travel and are never sent automatically. Smoke tests verify separation between agents, rejection of stale review, persistence after cross-world travel and reopen, and removal with the underlying note intact.
+
 ## Next independently testable expansion
 
 Add bounded task scheduling and a Stop control for a separate process before introducing a long-lived worker. Preserve per-request approvals, one writer, interrupted-run recovery, cost limits, and separate private/public reports.
