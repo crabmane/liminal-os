@@ -3,6 +3,7 @@ extends Node
 signal changed
 signal job_finished(id: int, reply: Dictionary)
 const Providers = preload("res://src/providers.gd")
+const Usage = preload("res://src/usage_ledger.gd")
 const ROLES := {
 	"June": "Archivist. Organize the supplied text and distinguish evidence from assumptions.",
 	"Kit": "Engineer. Explain practical approaches and call out limitations or tests.",
@@ -11,6 +12,8 @@ const ROLES := {
 const MODELS := "^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,79}$"
 const LIMIT := 5
 var profile: RefCounted
+var usage_ledger: RefCounted
+var permissions: RefCounted
 var running := ""
 var last := {}
 var _http: HTTPRequest
@@ -48,10 +51,19 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	if outgoing.has("error"): return outgoing
 	if expected.is_empty() or expected != outgoing.fingerprint:
 		return {"error":"The approved preview has changed. Preview it again."}
+	if permissions == null: return {"error":"The local Crew Permissions guard is unavailable."}
+	var gate: Dictionary = permissions.check(agent,provider,not attachment.is_empty())
+	if gate.has("error"): return gate
 	var variable: String = Providers.INFO[provider].key
 	var auth := Providers.headers(provider, OS.get_environment(variable) if not variable.is_empty() else "")
 	if auth.is_empty():
 		return {"error":"Set " + variable + " in the environment that launches Godot. Do not paste keys into the app."}
+	if usage_ledger == null:
+		return {"error":"The local usage guard is unavailable."}
+	var day := Usage.utc_day()
+	var reserved: Dictionary = usage_ledger.reserve(provider,day)
+	if reserved.has("error"): return reserved
+	outgoing.usage_day = day
 	var http := HTTPRequest.new()
 	http.max_redirects = 0
 	http.timeout = 120.0
@@ -110,6 +122,10 @@ func _complete(result: int, code: int, _headers: PackedStringArray, payload: Pac
 	_http = null
 	running = ""
 	var reply := decode(result, code, payload, outgoing.provider)
+	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and payload.size() <= 65536:
+		var counts := Providers.usage(outgoing.provider,JSON.parse_string(payload.get_string_from_utf8()))
+		var metered: Dictionary = usage_ledger.report(outgoing.provider,outgoing.usage_day,counts)
+		if not counts.is_empty() and metered.get("ok",false): reply["usage"] = counts
 	if reply.has("error"):
 		last[agent] = reply.error
 	elif _job == 0:

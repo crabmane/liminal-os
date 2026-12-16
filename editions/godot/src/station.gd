@@ -10,6 +10,7 @@ const CrewChat = preload("res://src/crew_chat.gd")
 const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
+const Usage = preload("res://src/usage_ledger.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
@@ -156,7 +157,7 @@ func _layout() -> void:
 	features = VBoxContainer.new()
 	features.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(features)
-	status = _label("Godot preview · Offline · Own local profile", 14)
+	status = _label("Read-only: another instance owns this profile or a writer lock remains." if profile.read_only else "Godot preview · Own local profile", 14)
 	base.add_child(status)
 
 func _tick_world() -> void:
@@ -436,6 +437,7 @@ func _crew_roster() -> void:
 	_clear_details()
 	open_chat = "*"
 	features.add_child(_label("Crew Quarters · optional model chat", 18))
+	_btn("Crew Permissions", _crew_permissions)
 	features.add_child(_label("One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
 	for name: String in CrewChat.ROLES:
 		var state := " · replying" if crew_chat.running == name else " · idle"
@@ -443,6 +445,32 @@ func _crew_roster() -> void:
 		member.icon = portraits[name]
 		features.add_child(_label(str(CrewChat.ROLES[name])))
 	_btn("Back to district", _select.bind(selected))
+
+func _crew_permissions() -> void:
+	_clear_details()
+	features.add_child(_label("Crew Permissions",18))
+	features.add_child(_label("These switches gate new requests for this agent in every world and in the worker. Turning a switch on still requires exact approval. Changing a switch does not cancel a request already sent."))
+	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","archive_context":"Attach an Archive note"}
+	for agent: String in CrewChat.ROLES:
+		features.add_child(_label(agent,17))
+		var rules: Dictionary = core.permissions.rules(agent)
+		for key: String in labels:
+			var action := CheckButton.new()
+			action.text = labels[key]
+			action.button_pressed = rules[key]
+			action.disabled = profile.read_only
+			features.add_child(action)
+			action.toggled.connect(func(allowed: bool) -> void:
+				var result: Dictionary = core.permissions.set_permission(agent,key,allowed)
+				status.text = result.get("error","Crew permissions saved.")
+				if result.has("error"): action.set_pressed_no_signal(not allowed))
+	var changes: Array = core.permissions.audit()
+	changes.reverse()
+	if not changes.is_empty():
+		features.add_child(_label("Recent changes (UTC)",17))
+		for event: Dictionary in changes.slice(0,6):
+			features.add_child(_label("%s · %s · %s %s" % [event.utc,event.agent,labels[event.permission],"on" if event.enabled else "off"]))
+	_btn("Back to crew roster", _crew_roster)
 
 func _show_chat(agent: String, model_name: String, selected_provider: String = "ollama", task_id: int = 0) -> void:
 	_clear_details()
@@ -515,7 +543,9 @@ You: %s
 			if ready.has("error"):
 				status.text = ready.error
 			else:
-				_chat_preview(agent, ready, task_id, input.get("fingerprint","")))
+				var gate: Dictionary = core.permissions.check(agent,provider,not ready.attachment.is_empty())
+				if gate.has("error"): status.text = gate.error
+				else: _chat_preview(agent, ready, task_id, input.get("fingerprint","")))
 	if task_id > 0:
 		_btn("Back to task", _task_details.bind(task_id))
 	else:
@@ -554,6 +584,16 @@ Exact attached note (no path sent):
 			result = core.send_chat(agent,ready.model,ready.prompt,true,ready.fingerprint,ready.provider)
 		status.text = result.get("error","Approved model reply started.")
 		if task_id > 0 and result.get("ok",false): _task_details(task_id))
+	if task_id > 0:
+		var delay := OptionButton.new()
+		for label: String in ["Worker: start any time", "Worker: after 1 minute", "Worker: after 2 minutes", "Worker: after 5 minutes"]:
+			delay.add_item(label)
+		features.add_child(delay)
+		_btn("Save one approval for headless worker", func() -> void:
+			var result: Dictionary = core.stage_worker(task_id,ready.model,ready.prompt,true,ready.provider,
+				task_approval,ready.fingerprint,Time.get_unix_time_from_system(),[0,60,120,300][delay.selected])
+			status.text = result.get("error","Worker approval saved for 10 minutes. No request has been sent.")
+			if result.get("ok",false): _task_details(task_id))
 	_btn("Cancel preview", _show_chat.bind(agent,ready.model,ready.provider,task_id))
 
 func _model_done(task_id: int, result: Dictionary) -> void:
@@ -566,10 +606,31 @@ func _chat_changed() -> void:
 	elif not open_chat.is_empty():
 		_show_chat(open_chat, pending_model, pending_provider)
 
+func _usage_panel() -> void:
+	_clear_details()
+	features.add_child(_label("Usage and request limits",18))
+	var stats: Dictionary = core.usage.snapshot(Usage.utc_day())
+	features.add_child(_label("UTC day: %s. Limits are local counts of request attempts, not a dollar cap. Cost is unavailable here. Missing provider usage is shown separately." % stats.utc_day))
+	for provider: String in Providers.INFO:
+		var row: Dictionary = stats.providers[provider]
+		features.add_child(_label("%s: %d/%d attempts · %d input + %d output tokens reported · %d attempts without token data" %
+			[Providers.INFO[provider].label,row.attempts,row.limit,row.input,row.output,row.attempts-row.reported]))
+		var setting := SpinBox.new()
+		setting.min_value = 0
+		setting.max_value = 100
+		setting.value = row.limit
+		features.add_child(setting)
+		_btn("Save limit: " + str(Providers.INFO[provider].label), func() -> void:
+			var result: Dictionary = core.usage.set_limit(provider,int(setting.value))
+			status.text = result.get("error","Daily request limit saved.")
+			_usage_panel())
+	_btn("Back to Command Mode", _task_board)
+
 func _task_board() -> void:
 	_clear_details()
 	features.add_child(_label("Command Mode · local recipes (not AI)", 18))
 	_btn("Crew chat · optional local model", _crew_roster)
+	_btn("Usage and request limits", _usage_panel)
 	features.add_child(_label("Queue bounded offline work, choose a crew label and optional prerequisite, then approve each exact input. Nothing runs automatically."))
 	var paused: bool = workbench.board.paused
 	_btn("Resume dispatch" if paused else "Pause dispatch and cancel reply", func() -> void:
@@ -652,7 +713,17 @@ func _task_details(id: int) -> void:
 		features.add_child(_label(str(job.result.error)))
 	if job.state == "running":
 		_btn("Cancel model request", crew_chat.cancel)
-	if job.state == "queued":
+	if job.state == "queued" and profile.state.worker_handoff.get("id",0) == id:
+		var ticket: Dictionary = profile.state.worker_handoff
+		var earliest: float = float(ticket.get("not_before",ticket.get("at",0)))
+		var local_bias: int = Time.get_time_zone_from_system().bias * 60
+		var soon := Time.get_datetime_string_from_unix_time(int(earliest) + local_bias,true)
+		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved."))
+		_btn("Revoke worker approval", func() -> void:
+			var result: Dictionary = core.revoke_worker()
+			status.text = result.get("error","Worker approval revoked.")
+			_task_details(id))
+	elif job.state == "queued":
 		var preview: Dictionary = workbench.preview(id)
 		if preview.has("error"):
 			features.add_child(_label(preview.error))
@@ -863,6 +934,29 @@ func _smoke() -> void:
 	_select("hypernet")
 	_world_panel()
 	ok = ok and title.text == "Multiverse World Directory"
+	var test_day := "2026-12-16"
+	ok = ok and core.usage.set_limit("openai",1).get("ok",false)
+	ok = ok and core.usage.reserve("openai",test_day).get("ok",false)
+	ok = ok and core.usage.reserve("openai",test_day).has("error")
+	ok = ok and Providers.usage("openai",{"usage":{"prompt_tokens":12,"completion_tokens":3}}) == {"input":12,"output":3}
+	ok = ok and Providers.usage("claude",{"usage":{"input_tokens":6,"output_tokens":3,"cache_read_input_tokens":4}}) == {"input":10,"output":3}
+	ok = ok and Providers.usage("ollama",{"prompt_eval_count":3}).is_empty()
+	ok = ok and core.usage.report("openai",test_day,{"input":12,"output":3}).get("ok",false)
+	ok = ok and core.usage.report("openai",test_day,{"input":99,"output":0}).has("error")
+	var restored_usage := Usage.new(Profile.new(profile.path))
+	ok = ok and restored_usage.snapshot(test_day).providers.openai.input == 12
+	ok = ok and restored_usage.snapshot("2026-12-17").providers.openai.attempts == 0
+	ok = ok and core.usage.set_limit("claude",0).get("ok",false)
+	ok = ok and core.usage.reserve("claude",test_day).has("error")
+	ok = ok and core.permissions.set_permission("June","ollama",false).get("ok",false)
+	var denied := CrewChat.preview("June","fixture-only:local","Denied chat",true)
+	var permission_block: Dictionary = core.send_chat("June","fixture-only:local","Denied chat",true,denied.fingerprint,"ollama")
+	ok = ok and "disabled for this agent" in permission_block.get("error","")
+	ok = ok and core.usage.snapshot(Usage.utc_day()).providers.ollama.attempts == 0
+	ok = ok and core.permissions.set_permission("Moss","archive_context",false).get("ok",false)
+	ok = ok and core.permissions.check("Moss","ollama",true).has("error") and core.permissions.check("Moss","ollama",false).get("ok",false)
+	ok = ok and core.permissions.check("Kit","ollama",true).get("ok",false)
+	ok = ok and core.permissions.audit().size() == 2
 	var queue_before: Array = workbench.tasks()
 	ok = ok and multiverse.board("you","somnia",100.0).has("error")
 	ok = ok and multiverse.board("you","eternal-transit",100.0).get("ok",false)
@@ -895,9 +989,10 @@ func _smoke() -> void:
 	get_tree().quit(0 if ok else 1)
 
 func _crew_http_smoke() -> void:
+	var allowed: Dictionary = core.usage.set_limit("ollama",2)
 	var ready := CrewChat.preview("June", "fixture-only:local", "Claim scope test", true)
 	var result: Dictionary = crew_chat.send("June","fixture-only:local","Claim scope test",true,ready.fingerprint)
-	var ok: bool = result.get("ok", false) == true
+	var ok: bool = allowed.get("ok",false) and result.get("ok", false) == true
 	if ok:
 		ok = crew_chat.running == "June" and crew_chat.send("Kit","fixture-only:local","Claim scope test",true,ready.fingerprint).has("error")
 		for i: int in range(200):
@@ -919,6 +1014,11 @@ func _crew_http_smoke() -> void:
 		var fresh := Workbench.new(Profile.new(profile.path))
 		ok = ok and fresh.task(1).get("state") == "done" and fresh.task(1).get("result",{}).get("answer") == "Loopback protocol verified."
 		ok = ok and profile.state.notes.get("Fixture") == "Synthetic note only."
+		var over_limit: Dictionary = core.send_chat("June","fixture-only:local","Claim scope test",true,ready.fingerprint,"ollama")
+		ok = ok and over_limit.has("error") and "daily request limit" in over_limit.get("error","")
+		var stats: Dictionary = core.usage.snapshot(Usage.utc_day()).providers.ollama
+		ok = ok and stats.attempts == 2 and stats.reported == 2 and stats.input == 14 and stats.output == 6
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok: print("GODOT_CREW_HTTP_OK")
 	else: push_error("Crew HTTP acceptance failed: " + str(crew_chat.last))

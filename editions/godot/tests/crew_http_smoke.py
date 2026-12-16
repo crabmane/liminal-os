@@ -2,6 +2,8 @@
 import http.server
 import json
 import pathlib
+import os
+import tempfile
 import subprocess
 import sys
 import threading
@@ -28,7 +30,8 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         if len(posts) == 3:
             time.sleep(0.5)  # Ensure the last request outlives removal of its scene.
         payload = json.dumps({
-            "done": True, "message": {"role": "assistant", "content": "Loopback protocol verified."}
+            "done": True, "prompt_eval_count": 7, "eval_count": 3,
+            "message": {"role": "assistant", "content": "Loopback protocol verified."}
         }).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -58,6 +61,61 @@ if __name__ == "__main__":
             print(core.stderr, end="", file=sys.stderr)
             if core.returncode or "GODOT_CORE_SCENE_OK" not in core.stdout or len(posts) != 3:
                 raise SystemExit("Core scene-lifetime smoke failed")
+            def fixture(scope, variant=None):
+                env = {**os.environ, "XDG_DATA_HOME": scope, "XDG_CACHE_HOME": scope, "XDG_CONFIG_HOME": scope}
+                seed = [args[0], "--headless", "--path", project, "--script",
+                        "res://tests/worker_stage_smoke.gd", "--", "--worker-stage-fixture"]
+                stage = subprocess.run(seed + ([variant] if variant else []), capture_output=True,
+                                       text=True, env=env, timeout=15, check=True)
+                assert "GODOT_HANDOFF_STAGED" in stage.stdout, stage.stdout + stage.stderr
+                return env
+
+            for variant in ["--expired-fixture", "--changed-fixture", "--scheduled-fixture", "--revoked-fixture"]:
+                with tempfile.TemporaryDirectory(prefix="liminal-refusal-") as scope:
+                    fixture(scope, variant)
+                    assert len(posts) == 3, "An invalid approval made an HTTP request"
+
+            with tempfile.TemporaryDirectory(prefix="liminal-worker-") as scope:
+                env = fixture(scope)
+                worker = [args[0], "--headless", "--path", project, "--script",
+                          "res://src/worker_once.gd", "--", "--worker-once"]
+                ran = subprocess.run(worker, capture_output=True, text=True, env=env, timeout=15, check=True)
+                status = json.loads(ran.stdout.splitlines()[-1])
+                assert status == {"version": 1, "ok": True, "task": 1, "state": "done"}
+                assert len(posts) == 4
+                replay = subprocess.run(worker, capture_output=True, text=True, env=env, timeout=15)
+                assert replay.returncode == 1 and "No approved worker job" in replay.stdout and len(posts) == 4
+                profile = json.loads(next(pathlib.Path(scope).rglob("colony-v1.json")).read_text())
+                assert not profile["worker_handoff"]
+                assert profile["workbench"]["tasks"][0]["result"]["answer"] == "Loopback protocol verified."
+                assert profile["notes"]["Worker fixture"] == "Synthetic note only."
+                print("GODOT_WORKER_ONCE_OK")
+            with tempfile.TemporaryDirectory(prefix="liminal-stop-") as scope:
+                env = fixture(scope, "--stop-fixture")
+                wait_args = [args[0], "--headless", "--path", project, "--script",
+                             "res://src/worker_once.gd", "--", "--worker-once", "--wait-until-due"]
+                stop_args = wait_args[:-2] + ["--worker-stop"]
+                with subprocess.Popen(wait_args, env=env, stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE, text=True) as waiting:
+                    try:
+                        deadline = time.monotonic() + 5
+                        while not list(pathlib.Path(scope).rglob("worker.*")) and time.monotonic() < deadline:
+                            time.sleep(.025)
+                        requested = subprocess.run(stop_args, env=env, capture_output=True, text=True,
+                                                   timeout=10, check=True)
+                        assert json.loads(requested.stdout.splitlines()[-1])["state"] == "stop_requested"
+                        out, err = waiting.communicate(timeout=10)
+                        assert waiting.returncode == 0 and json.loads(out.splitlines()[-1])["state"] == "stopped", err
+                    finally:
+                        if waiting.poll() is None:
+                            waiting.kill()
+                    saved = next(pathlib.Path(scope).rglob("colony-v1.json"))
+                    assert not json.loads(saved.read_text())["worker_handoff"]
+                    assert not saved.with_name("colony-v1.json.writer").exists()
+                    assert len(posts) == 4, "A stopped waiting worker dispatched a request"
+                    no_worker = subprocess.run(stop_args, env=env, capture_output=True, text=True, timeout=10)
+                    assert no_worker.returncode == 1 and "No reachable headless worker" in no_worker.stdout
+                    print("GODOT_WORKER_STOP_OK")
         finally:
             server.shutdown()
             thread.join()

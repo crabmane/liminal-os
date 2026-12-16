@@ -1,7 +1,8 @@
 extends RefCounted
 
 var path: String
-var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}}
+var read_only := false
+var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}}
 
 func _init(location: String = "user://colony-v1.json") -> void:
 	path = location
@@ -10,13 +11,14 @@ func _init(location: String = "user://colony-v1.json") -> void:
 		if file != null and file.get_length() <= 1048576:
 			var saved: Variant = JSON.parse_string(file.get_as_text())
 			if saved is Dictionary and saved.get("version") == 1:
-				for key: String in ["notes", "bays", "receipt", "workbench", "crew_chat", "multiverse", "agent_defaults"]:
+				for key: String in ["notes", "bays", "receipt", "workbench", "crew_chat", "multiverse", "agent_defaults", "worker_handoff", "model_usage", "agent_policy"]:
 					if saved.get(key) is Dictionary:
 						state[key] = saved[key]
 				if saved.get("lighting") in ["Local", "Night", "Dawn", "Day", "Dusk"]:
 					state.lighting = saved.lighting
 
 func save() -> Error:
+	if read_only: return ERR_UNAUTHORIZED
 	var payload := JSON.stringify(state)
 	if payload.to_utf8_buffer().size() > 1048576:
 		return ERR_OUT_OF_MEMORY

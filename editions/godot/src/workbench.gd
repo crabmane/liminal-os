@@ -7,7 +7,7 @@ const RECIPES := {"note":"Count words in one Archive note", "fixture":"Run Arcad
 var profile: RefCounted
 var board: Dictionary
 
-func _init(p: RefCounted) -> void:
+func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 	profile = p
 	board = {"next": 1, "paused": false, "tasks": [], "events": []}
 	var saved: Dictionary = p.state.workbench
@@ -26,8 +26,9 @@ func _init(p: RefCounted) -> void:
 			var interrupted := []
 			for entry: Dictionary in board.tasks:
 				if entry.state == "running": interrupted.append(int(entry.id))
-			for id: int in interrupted:
-				finish_model(id, {"error":"Interrupted by app close. No automatic retry."})
+			if recover_on_open:
+				for id: int in interrupted:
+					finish_model(id, {"error":"Interrupted by app close. No automatic retry."})
 
 func tasks() -> Array:
 	return board.tasks.duplicate(true)

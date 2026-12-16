@@ -17,9 +17,25 @@ June, Kit, and Moss can chat or take a reviewed model task. The provider default
 3. Open the task, review the exact message, attached note, endpoint, and model, then approve one request. Cloud providers can receive that text and meter it. Nothing runs on dependency completion alone.
 4. Read the saved result. Optionally copy it into a new Archive draft. No implicit original writes, no shell, no network tools or plugin loading, no retry after a restart or cancellation. Clearing a chat does not clear separately recorded tasks or provider-side records.
 
-**Model defaults:** In Crew Chat, select a provider and model and choose **Save this agent’s model default**. Future chat and task previews prefill it, but you can override it and must still acknowledge the provider and approve each exact request. Work remains owned by the runtime if a world scene is replaced. The app must remain running; there is no background daemon.
+**Model defaults:** In Crew Chat, select a provider and model and choose **Save this agent’s model default**. Future chat and task previews prefill it, but you can override it and must still acknowledge the provider and approve each exact request. Work remains owned by the runtime if a world scene is replaced. The desktop core runs while its app process lives; the one-shot worker below is separate, and there is no background daemon.
+
+**Run one approved task without the desktop:** On a model task preview, use **Save one approval for headless worker**. It saves the approved text locally for ten minutes and makes no request. Close the desktop, then run from the repository:
+
+    godot --headless --path editions/godot --script res://src/worker_once.gd -- --worker-once
+
+Use the same OS account/profile and the chosen provider's normal environment variables. The preview can set the earliest start to now or after 1, 2, or 5 minutes. An early invocation sends nothing and leaves the approval intact; add `--wait-until-due` after `--worker-once` to let this explicitly started process wait for the selected window. It holds the profile's writer lock while waiting. Nothing launches the worker automatically. The command attempts exactly one approval, consumes it before any request, saves the receipt, and exits. It does not start a listener, retry unobserved actions, or keep processing other tasks. Reopen Command Mode to see the result. To undo a staged approval before running, choose **Revoke worker approval** on the task. The desktop pause control also revokes it.
+
+To request a stop from a second terminal while a headless worker is waiting or active:
+
+    godot --headless --path editions/godot --script res://src/worker_once.gd -- --worker-stop
+
+This targets only the worker associated with the current local profile lease, not the desktop or a future worker. It revokes a waiting approval or cancels LIMINAL OS's in-flight HTTP request. A remote model provider may still finish or bill a request it already received. The stop path has no network listener and does not grant the second process permission to write the profile.
 
 The app only sends requests to the three fixed endpoints (Ollama loopback and the two vendor HTTPS APIs), does not follow redirects, and does not send prior chat or read any additional files for the model. Approval is bound to the reviewed endpoint and exact request body. The provider may retain data or continue billing after client-side cancellation; do not attach keys or sensitive work unless you intend to share it. Native fixture tests check provider schemas and response rejection, selected text import, and an actual loopback HTTP task lifecycle using a fake daemon. They do not establish authenticated Claude/GPT inference or real Ollama inference.
+
+**Usage limits:** In **Command Mode → Usage and request limits**, set a local per-provider daily limit (UTC). Defaults are 10 attempts each for Claude/GPT and 50 for Ollama. An attempt is reserved and saved before a request is issued; no paid call is retried automatically. If a provider reports usable token counts, the app records those counts (including separately reported Claude cached input). Other attempts show as having no token data. The budget applies only to this LIMINAL OS profile; dollars and charges outside this profile are not tracked. Use your provider's own billing controls for a spending limit.
+
+**Crew Permissions:** Open the Crew Quarters roster and select **Crew Permissions**. Disable Ollama, Claude, GPT, or Archive attachments independently for June, Kit, and Moss. Changes apply to new requests in every world and to staged worker requests at the moment they are claimed. They do not cancel already-sent requests. Enabled switches only make a provider eligible: exact per-request approval and request limits still apply. Changes are recorded locally without saving prompts, note text, or credentials in the permission audit.
 
 ## Build
 
