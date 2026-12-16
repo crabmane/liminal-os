@@ -8,12 +8,14 @@ const API_VERSION := 1
 const Profile = preload("res://src/profile.gd")
 const Lease = preload("res://src/profile_lease.gd")
 const Handoff = preload("res://src/approved_handoff.gd")
+const Usage = preload("res://src/usage_ledger.gd")
 const Workbench = preload("res://src/workbench.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
 var profile: RefCounted
 var workbench: RefCounted
 var crew_chat: Node
 var lease: RefCounted
+var usage: RefCounted
 var observer := false
 
 func _ready() -> void:
@@ -26,8 +28,10 @@ func _ready() -> void:
 	profile = Profile.new(path)
 	profile.read_only = not writer
 	workbench = Workbench.new(profile,writer)
+	usage = Usage.new(profile)
 	crew_chat = CrewChat.new()
 	crew_chat.profile = profile
+	crew_chat.usage_ledger = usage
 	crew_chat.job_finished.connect(_settle_job)
 	add_child(crew_chat)
 	if "--runtime-status" in arguments:

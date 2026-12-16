@@ -30,7 +30,8 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         if len(posts) == 3:
             time.sleep(0.5)  # Ensure the last request outlives removal of its scene.
         payload = json.dumps({
-            "done": True, "message": {"role": "assistant", "content": "Loopback protocol verified."}
+            "done": True, "prompt_eval_count": 7, "eval_count": 3,
+            "message": {"role": "assistant", "content": "Loopback protocol verified."}
         }).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

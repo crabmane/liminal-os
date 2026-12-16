@@ -63,3 +63,26 @@ static func _message(message: Variant) -> String:
 	if (message.has("tool_calls") and message.tool_calls not in [null,[]]) or message.get("function_call") != null:
 		return ""
 	return message.content
+
+static func usage(provider: String, payload: Variant) -> Dictionary:
+	if not payload is Dictionary: return {}
+	var usage_row: Variant = payload if provider == "ollama" else payload.get("usage")
+	if not usage_row is Dictionary: return {}
+	var input_key: String = {"ollama":"prompt_eval_count","claude":"input_tokens","openai":"prompt_tokens"}.get(provider,"")
+	var output_key: String = {"ollama":"eval_count","claude":"output_tokens","openai":"completion_tokens"}.get(provider,"")
+	if input_key.is_empty(): return {}
+	var input := _reported_count(usage_row.get(input_key))
+	var output := _reported_count(usage_row.get(output_key))
+	if input < 0 or output < 0: return {}
+	if provider == "claude":
+		for key: String in ["cache_creation_input_tokens","cache_read_input_tokens"]:
+			if usage_row.has(key):
+				var cache := _reported_count(usage_row[key])
+				if cache < 0: return {}
+				input += cache
+	return {"input":input,"output":output}
+
+static func _reported_count(value: Variant) -> int:
+	if value is not float and value is not int: return -1
+	if not is_finite(float(value)) or value < 0 or value > 1000000 or float(int(value)) != float(value): return -1
+	return int(value)

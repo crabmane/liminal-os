@@ -35,6 +35,10 @@ The preview can stage one request for an earliest start of now, 1, 2, or 5 minut
 
 A worker-only stop signal is scoped to the current local writer lease. A second process can request cancellation without acquiring the profile writer lock. The worker revokes a waiting approval, or cancels its local HTTP request if already dispatched. A separate-process fixture verifies cancellation while waiting, no network request, no saved approval, clean lease release, and refusal when no worker exists. It does not prove the provider stops billing or acting once it received a request.
 
+## Native model metering and attempt limits
+
+The shared Godot core persists per-provider UTC daily attempt caps, reservations before outbound dispatch, and only token counts reported by the supported model APIs. Unknown token counts stay unknown, and there is no dollar estimate. A network fixture demonstrated that a third attempt is refused before another HTTP request and that the two successful responses contributed exact provider counts.
+
 ## Next independently testable expansion
 
 Add bounded task scheduling and a Stop control for a separate process before introducing a long-lived worker. Preserve per-request approvals, one writer, interrupted-run recovery, cost limits, and separate private/public reports.
