@@ -73,3 +73,7 @@ Travel to the frontier from ETERNAL TRANSIT. Separate universes contain fictiona
 ## ABYSSAL first evidence archive
 
 Travel to the deep-sea evidence terminal to pin an existing local Archive note revision to a user-authored claim. The terminal distinguishes current, changed and missing revisions; it does not judge the truth of a claim. Revisions are checked again on save and reopen. Export a local report via clipboard or remove only the citation. No source bodies are copied and no sources are fetched. Research collaboration, outside documents and verified claim workflows remain open.
+
+## POOLNET first focus sanctuary
+
+Travel to a quiet poolroom, start a one-to-180-minute focus countdown, and explicitly record an early stop or completed session. A timer remains due after restart without claiming that you were actively working. The panel reads the local clock and does not run a background audio or render loop. Tests cover reopen, duplicate starts, backwards clock, late confirmation, persistence, and write failure. Ambient settings and project workspaces remain open.

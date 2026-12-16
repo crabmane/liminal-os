@@ -56,6 +56,7 @@ jobs:
           python3 "$project/tests/profile_lease_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/crossroads_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/abyssal_smoke.gd
+          "$gd" --headless --path "$project" --script res://tests/poolnet_smoke.gd
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
           "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
           "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"

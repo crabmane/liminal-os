@@ -16,6 +16,7 @@ const Afterhours = preload("res://src/afterhours.gd")
 const DeadSignal = preload("res://src/dead_signal.gd")
 const CrossroadsPanel = preload("res://src/crossroads_panel.gd")
 const AbyssalPanel = preload("res://src/abyssal_panel.gd")
+const PoolnetPanel = preload("res://src/poolnet_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
@@ -27,6 +28,7 @@ var afterhours: RefCounted
 var dead_signal: RefCounted
 var crossroads_panel: RefCounted
 var abyssal_panel: RefCounted
+var poolnet_panel: RefCounted
 var world_window: Control
 var world_button: Button
 var floor_button: Button
@@ -67,6 +69,7 @@ func _ready() -> void:
 	dead_signal = DeadSignal.new(profile)
 	crossroads_panel = CrossroadsPanel.new(profile)
 	abyssal_panel = AbyssalPanel.new(profile)
+	poolnet_panel = PoolnetPanel.new(profile)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	core.job_settled.connect(_model_done)
@@ -174,6 +177,7 @@ func _layout() -> void:
 	base.add_child(status)
 
 func _tick_world() -> void:
+	if poolnet_panel != null: poolnet_panel.tick()
 	if multiverse == null or world_window == null: return
 	var now := Time.get_unix_time_from_system()
 	var update: Dictionary = multiverse.reconcile(now) if world_registry.valid else {"arrived":[]}
@@ -251,6 +255,8 @@ func _world_panel() -> void:
 		_btn("CROSSROADS story depot", crossroads_panel.open.bind(self))
 	if you.world == "abyssal" and you.ride.is_empty():
 		_btn("ABYSSAL evidence archive", abyssal_panel.open.bind(self))
+	if you.world == "poolnet" and you.ride.is_empty():
+		_btn("POOLNET focus sanctuary", poolnet_panel.open.bind(self))
 	_btn("Shared Command Mode", _task_board)
 	_btn("Shared Archive", _archive)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
@@ -1273,6 +1279,20 @@ func _smoke() -> void:
 	ok = ok and abyssal_panel.store.save_citation(evidence.get("note",""),evidence.get("claim",""),evidence.get("fingerprint","")).get("ok",false)
 	var evidence_reopen := AbyssalPanel.new(Profile.new(profile.path))
 	ok = ok and evidence_reopen.store.citations().size() == 1 and evidence_reopen.store.citations()[0].status == "current"
+	ok = ok and world_registry.route("mall","poolnet") == ["mall","eternal-transit","poolnet"]
+	ok = ok and restored.board("you","eternal-transit",258.0).get("ok",false)
+	ok = ok and restored.reconcile(270.0).get("arrived",[]) == ["you"]
+	ok = ok and restored.board("you","poolnet",271.0).get("ok",false)
+	ok = ok and restored.reconcile(283.0).get("arrived",[]) == ["you"]
+	poolnet_panel.open(self)
+	ok = ok and title.text == "POOLNET · Focus Sanctuary"
+	ok = ok and poolnet_panel.store.start(1).get("ok",false)
+	poolnet_panel.open(self)
+	ok = ok and is_instance_valid(poolnet_panel.clock_label)
+	ok = ok and poolnet_panel.stop_button.disabled == false and poolnet_panel.finish_button.disabled == true
+	var focus_reopen := PoolnetPanel.new(Profile.new(profile.path))
+	ok = ok and focus_reopen.store.current().get("duration_seconds",0) == 60
+	ok = ok and poolnet_panel.store.stop().get("ok",false)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")
