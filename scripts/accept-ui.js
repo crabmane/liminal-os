@@ -27,11 +27,12 @@ if (given.length && !(given.length === 2 && given[0] === '--package' && given[1]
   process.exit(1);
 }
 const APP = path.resolve(__dirname, '..');
-const EXE_NAME = process.platform === 'win32' ? 'electron.exe' : 'electron';
+const MAC = process.platform === 'darwin';
+const EXE_NAME = process.platform === 'win32' ? 'electron.exe' : MAC ? 'Contents/MacOS/Electron' : 'electron';
 const PACKAGE = given.length ? path.resolve(process.env.INIT_CWD || process.cwd(), given[1]) : null;
 const TARGET = PACKAGE
-  ? { exe: path.join(PACKAGE, EXE_NAME), args: [], cwd: PACKAGE, app: path.join(PACKAGE, 'resources', 'app') }
-  : { exe: path.join(APP, 'node_modules/electron/dist', EXE_NAME), args: [APP], cwd: APP, app: APP };
+  ? { exe: path.join(PACKAGE, EXE_NAME), args: [], cwd: PACKAGE, app: MAC ? path.join(PACKAGE, 'Contents', 'Resources', 'app') : path.join(PACKAGE, 'resources', 'app') }
+  : { exe: MAC ? require('electron') : path.join(APP, 'node_modules/electron/dist', EXE_NAME), args: [APP], cwd: APP, app: APP };
 if (PACKAGE && !(fs.existsSync(TARGET.exe) && fs.existsSync(path.join(TARGET.app, 'package.json')))) {
   console.error(`FAIL ${PACKAGE} is not a packaged build: it has no ${EXE_NAME} with an app under resources.`);
   process.exit(1);
@@ -45,7 +46,7 @@ const scratch = { profile: prof, export: out, 'Electron data': chromium, 'worker
 // M10: a real worker process on the same Electron the app runs on, as plain Node. A Linux package is
 // driven through its own liminal-worker launcher; elsewhere Electron is started the way the launchers do.
 const WORKER_CLI = path.join(TARGET.app, 'src', 'harness', 'worker-cli.js');
-const workerCommand = (args) => (PACKAGE && process.platform !== 'win32' ? [path.join(PACKAGE, 'liminal-worker'), args] : [TARGET.exe, [WORKER_CLI, ...args]]);
+const workerCommand = (args) => (PACKAGE && process.platform === 'linux' ? [path.join(PACKAGE, 'liminal-worker'), args] : [TARGET.exe, [WORKER_CLI, ...args]]);
 const workerEnv = () => { const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' }; delete env.ELECTRON_ENABLE_LOGGING; return env; };
 let worker = null, workerLog = '';
 const stopWorker = () => { if (worker && worker.exitCode === null && worker.signalCode === null) worker.kill('SIGTERM'); };
@@ -481,19 +482,33 @@ let app;
     moves.push(await waitMoved(p, before) !== null);
   }
   check('Arrow keys move the cursor every time', moves.every(Boolean), moves);
-  // Step cost inside the renderer: time from a key event to the next painted frame.
-  const frames = await p.evaluate(async () => {
+  // Measure the first frame on which a key step is ready to render. Waiting for *two*
+  // rAF callbacks imposes a 67 ms floor on 30 Hz runners even when the cursor moves immediately.
+  const timing = await p.evaluate(async () => {
     const out = [];
+    const point = () => {
+      const r = document.getElementById('cursor')?.getBoundingClientRect();
+      return r ? [Math.round(r.x), Math.round(r.y)].join(',') : null;
+    };
+    let changed = 0;
     for (let i = 0; i < 20; i++) {
-      const t0 = performance.now();
+      // Start sampling just after the prior frame's callback, so every step uses the
+      // same interval. The next render callback must see a different cursor position.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const before = point(), t0 = performance.now();
       window.dispatchEvent(new KeyboardEvent('keydown', { key: i % 2 ? 'ArrowRight' : 'ArrowLeft' }));
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      out.push(performance.now() - t0);
+      await new Promise((resolve) => requestAnimationFrame(() => {
+        const after = point();
+        if (before !== null && after !== null && before !== after) changed++;
+        out.push(performance.now() - t0);
+        resolve();
+      }));
     }
-    return out.sort((a, b) => a - b);
+    return { frames: out.sort((a, b) => a - b), changed };
   });
-  const median = Math.round(frames[10]), worst = Math.round(frames[19]);
-  check('Median step-to-frame time under 50 ms', median < 50, { medianMs: median, worstMs: worst });
+  const median = Math.round(timing.frames[10]), worst = Math.round(timing.frames[19]);
+  check('Median key step to first render-ready cursor frame under 50 ms',
+    median < 50 && timing.changed === 20, { medianMs: median, worstMs: worst, changed: timing.changed });
   // The camera: WASD pans, the wheel zooms about the pointer, a drag pans, H comes home. None of
   // them moves the selection.
   const held = await cursor(p), homeView = await stage(p);

@@ -1,0 +1,763 @@
+extends Control
+
+const Atlas = preload("res://src/atlas.gd")
+const Map = preload("res://src/map.gd")
+const Floor = preload("res://src/floor.gd")
+const Profile = preload("res://src/profile.gd")
+const Demo = preload("res://src/demo_check.gd")
+const Workbench = preload("res://src/workbench.gd")
+const CrewChat = preload("res://src/crew_chat.gd")
+const Portraits = preload("res://src/portraits.gd")
+const Providers = preload("res://src/providers.gd")
+const ScopedText = preload("res://src/scoped_text.gd")
+
+var atlas := Atlas.new()
+var profile: RefCounted
+var workbench: RefCounted
+var crew_chat: Node
+var open_chat := ""
+var pending_model := ""
+var pending_provider := "ollama"
+var viewed_task := 0
+var portraits := {}
+var map: Control
+var floor_view: Control
+var time_label: Label
+var title: Label
+var info: Label
+var status: Label
+var features: VBoxContainer
+var directory: OptionButton
+var selected := "nexus"
+var ride_epoch := 0
+var wing := {}
+var block := 0
+var smoke: bool
+
+func _ready() -> void:
+	smoke = "--smoke" in OS.get_cmdline_user_args()
+	profile = Profile.new() if not smoke and not "--crew-http-smoke" in OS.get_cmdline_user_args() else Profile.new("user://smoke-%d.json" % OS.get_process_id())
+	workbench = Workbench.new(profile)
+	crew_chat = CrewChat.new()
+	crew_chat.profile = profile
+	add_child(crew_chat)
+	crew_chat.changed.connect(_chat_changed)
+	crew_chat.job_finished.connect(_model_done)
+	for name: String in CrewChat.ROLES: portraits[name] = Portraits.draw(name)
+	_layout()
+	_select("nexus")
+	_set_time()
+	var timer := Timer.new()
+	timer.wait_time = 1
+	timer.timeout.connect(_set_time)
+	timer.autostart = true
+	add_child(timer)
+	if smoke:
+		_smoke.call_deferred()
+	elif "--crew-http-smoke" in OS.get_cmdline_user_args():
+		_crew_http_smoke.call_deferred()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):
+		_set_time()
+
+func _layout() -> void:
+	var frame := MarginContainer.new()
+	add_child(frame)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right", "top", "bottom"]:
+		frame.add_theme_constant_override("margin_" + side, 17)
+	var base := VBoxContainer.new()
+	frame.add_child(base)
+	base.add_theme_constant_override("separation", 10)
+	var bar := HBoxContainer.new()
+	base.add_child(bar)
+	var logo := _label("◈  LIMINAL OS  /  THE DREAM COLONY", 24)
+	logo.modulate = Color("#eac7ff")
+	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(logo)
+	time_label = _label("--:--:--", 18)
+	bar.add_child(time_label)
+	var local := Button.new()
+	local.text = "Local floor"
+	bar.add_child(local)
+	local.pressed.connect(func() -> void:
+		floor_view.visible = not floor_view.visible
+		map.visible = not floor_view.visible
+		local.text = "Colony map" if floor_view.visible else "Local floor"
+		if floor_view.visible: floor_view.grab_focus())
+	var layout := HBoxContainer.new()
+	layout.add_theme_constant_override("separation", 14)
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	base.add_child(layout)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(left)
+	map = Map.new()
+	map.atlas = atlas
+	map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map.district_selected.connect(_select)
+	left.add_child(map)
+	floor_view = Floor.new()
+	floor_view.atlas = atlas
+	floor_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	floor_view.room_opened.connect(_open_room)
+	floor_view.hide()
+	left.add_child(floor_view)
+	var layers := HBoxContainer.new()
+	left.add_child(layers)
+	for name: String in map.layers.keys():
+		var toggle := CheckButton.new()
+		toggle.text = name
+		toggle.button_pressed = map.layers[name]
+		toggle.toggled.connect(func(active: bool) -> void: map.layers[name] = active; map.queue_redraw())
+		layers.add_child(toggle)
+	var side := VBoxContainer.new()
+	side.custom_minimum_size.x = 360
+	layout.add_child(side)
+	directory = OptionButton.new()
+	side.add_child(directory)
+	for d: Dictionary in atlas.data.districts:
+		directory.add_item(d.n + "  " + d.name)
+	directory.item_selected.connect(func(i: int) -> void: _select(atlas.data.districts[i].id))
+	title = _label("", 22)
+	side.add_child(title)
+	info = _label("", 15)
+	side.add_child(info)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side.add_child(scroll)
+	features = VBoxContainer.new()
+	features.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(features)
+	status = _label("Godot preview · Offline · Own local profile", 14)
+	base.add_child(status)
+
+func _open_room(id: String) -> void:
+	var room: Dictionary = atlas.data.rooms[id]
+	var at: Array = room.at
+	var goal := Vector2i(int(at[0]), int(at[1]))
+	floor_view.focus = goal
+	floor_view.move(goal)
+	title.text = str(room.label)
+	info.text = "Local floor · Room " + str(room.code)
+	match id:
+		"archive": _archive()
+		"arcade", "shop": _sample()
+		"outbox": _receipt()
+		"atrium": _settings()
+		_:
+			_clear_details()
+			features.add_child(_label("This room is accessible on the native floor. Its full tool is still in the Electron edition."))
+			_btn("Back to district", _select.bind(selected))
+
+func _set_time() -> void:
+	var clock := Time.get_time_dict_from_system()
+	var mode: String = profile.state.lighting
+	var light: String = Atlas.phase(clock.hour) if mode == "Local" else mode
+	time_label.text = "%02d:%02d:%02d  ·  %s" % [clock.hour, clock.minute, clock.second, light.to_upper()]
+	if light != map.phase:
+		map.phase = light
+		map.queue_redraw()
+
+func _select(id: String) -> void:
+	ride_epoch += 1
+	selected = id
+	wing = {}
+	map.selected = id
+	map.train = ""
+	map.queue_redraw()
+	var d: Dictionary = atlas.districts[id]
+	directory.select(int(d.n) - 1)
+	title.text = d.n + "  " + d.name
+	info.text = d.landmark + "\n" + d.role
+	_clear_details()
+	match id:
+		"nexus":
+			_btn("Command Mode · task board", _task_board)
+			_btn("Comfort and display", _settings)
+			_btn("Offline sample check (not AI)", _sample)
+		"archive": _btn("Open local Archive", _archive)
+		"residential": _btn("Crew chat · June, Kit, and Moss", _crew_roster)
+		"industrial": _btn("Workflows · task dependencies", _task_board)
+		"engineering": _btn("Open Arcade QA fixture", _sample)
+		"mall": _btn("Open latest receipt", _receipt)
+	for gate: Dictionary in atlas.data.gates:
+		if gate.from == id:
+			_btn("Enter " + str(gate.name), _enter_wing.bind(gate))
+	features.add_child(_label("Transit · choose a destination", 18))
+	var stops := OptionButton.new()
+	features.add_child(stops)
+	var destinations: Array[String] = []
+	for other: Dictionary in atlas.data.districts:
+		if other.id != id:
+			destinations.append(other.id)
+			stops.add_item(other.n + " " + other.name)
+	var itinerary := _label("")
+	features.add_child(itinerary)
+	var preview := func(index: int) -> void:
+		var path := atlas.ride(id, destinations[index])
+		var names := PackedStringArray()
+		for step: String in path:
+			names.append(atlas.districts[step].n)
+		itinerary.text = "Route: " + " → ".join(names)
+	stops.item_selected.connect(preview)
+	preview.call(0)
+	_btn("Board train or lift", func() -> void: _ride(destinations[stops.selected]))
+
+func _ride(to: String) -> void:
+	var path := atlas.ride(selected, to)
+	if path.is_empty():
+		return
+	ride_epoch += 1
+	var ticket := ride_epoch
+	for stop: String in path:
+		if ticket != ride_epoch: return
+		map.train = stop
+		map.queue_redraw()
+		status.text = "Transit · " + str(atlas.districts[stop].name)
+		await get_tree().create_timer(0.26).timeout
+	if ticket == ride_epoch:
+		_select(to)
+		status.text = "Arrived at " + str(atlas.districts[to].name)
+
+func _settings() -> void:
+	_clear_details()
+	features.add_child(_label("Lighting", 19))
+	for mode: String in ["Local", "Dawn", "Day", "Dusk", "Night"]:
+		_btn("Follow local time" if mode == "Local" else mode, func() -> void:
+			_write("lighting", "", mode, "Lighting: " + mode)
+			_set_time())
+	_btn("Back to district", _select.bind(selected))
+
+func _archive() -> void:
+	_clear_details()
+	features.add_child(_label("Archive · stored in this Godot profile", 18))
+	_btn("Import one project text file…", _pick_text)
+	var notes: Dictionary = profile.state.notes
+	var name := LineEdit.new()
+	name.placeholder_text = "Note title (1–60 characters)"
+	name.max_length = 60
+	features.add_child(name)
+	var body := TextEdit.new()
+	body.placeholder_text = "Write a local note"
+	body.custom_minimum_size.y = 140
+	body.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	features.add_child(body)
+	_btn("Save note", func() -> void:
+		var key := name.text.strip_edges()
+		if key.is_empty() or body.text.length() > 20000:
+			status.text = "Use a title and at most 20,000 characters."
+			return
+		_write("notes", key, body.text, "Saved note: " + key)
+		_archive())
+	for key: String in notes.keys():
+		_btn(key, func() -> void: name.text = key; body.text = str(notes[key]))
+	_btn("Back to district", _select.bind(selected))
+
+func _pick_text() -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.md, *.txt, *.json, *.csv ; Small UTF-8 text files"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_clear_details()
+		features.add_child(_label("Read this selected file into a local preview?
+" + path))
+		_btn("Read selected file", func() -> void:
+			var file := ScopedText.read_selected(path)
+			if file.has("error"):
+				status.text = file.error
+			else:
+				_preview_import(file))
+		_btn("Cancel import", _archive))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+func _preview_import(file: Dictionary) -> void:
+	_clear_details()
+	features.add_child(_label("Copy into the local Archive: " + str(file.name), 18))
+	features.add_child(_label("This copies only the previewed text into a new note. Nothing is sent to a provider or edited in the original file.
+
+" + str(file.text)))
+	_btn("Save as new Archive note", func() -> void:
+		_save_copied_note("Imported " + str(file.name).left(40), file.text)
+		_archive())
+	_btn("Back without saving", _archive)
+
+func _save_copied_note(title_text: String, value: String) -> void:
+	var name := title_text
+	for i: int in range(1,65):
+		if not profile.state.notes.has(name):
+			_write("notes",name,value,"Saved separate Archive note: " + name)
+			return
+		name = title_text + " #" + str(i + 1)
+	status.text = "Could not find a free Archive note name."
+
+func _crew_roster() -> void:
+	_clear_details()
+	open_chat = "*"
+	features.add_child(_label("Crew Quarters · optional model chat", 18))
+	features.add_child(_label("One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
+	for name: String in CrewChat.ROLES:
+		var state := " · replying" if crew_chat.running == name else " · idle"
+		var member := _btn(name + state, _show_chat.bind(name, ""))
+		member.icon = portraits[name]
+		features.add_child(_label(str(CrewChat.ROLES[name])))
+	_btn("Back to district", _select.bind(selected))
+
+func _show_chat(agent: String, model_name: String, selected_provider: String = "ollama", task_id: int = 0) -> void:
+	_clear_details()
+	open_chat = agent if task_id == 0 else ""
+	viewed_task = task_id
+	pending_model = model_name
+	pending_provider = selected_provider
+	features.add_child(_label(agent + " · " + ("replying" if crew_chat.running == agent else "model console"), 18))
+	var previous: String = crew_chat.last.get(agent, "")
+	if not previous.is_empty(): features.add_child(_label(previous))
+	if crew_chat.running == agent:
+		_btn("Cancel current reply", crew_chat.cancel)
+	if task_id == 0:
+		var history: Array = crew_chat.history(agent)
+		for entry: Dictionary in history:
+			features.add_child(_label("%s · %s
+You: %s
+%s: %s" % [entry.at, entry.model, entry.prompt, agent, entry.answer]))
+		if not history.is_empty() and crew_chat.running != agent:
+			_btn("Clear local history…", func() -> void:
+				_clear_details()
+				features.add_child(_label("Delete %s’s saved local chat turns? This cannot be undone." % agent))
+				_btn("Delete saved chat", func() -> void:
+					var err: Error = profile.set_value("crew_chat", agent, [])
+					status.text = "Local chat cleared." if err == OK else "Could not clear the history."
+					_show_chat(agent,model_name,selected_provider))
+				_btn("Keep saved chat", _show_chat.bind(agent,model_name,selected_provider)))
+	if crew_chat.running.is_empty():
+		var providers: Array = Providers.INFO.keys()
+		var choice := OptionButton.new()
+		for provider: String in providers: choice.add_item(Providers.INFO[provider].label)
+		choice.select(maxi(0,providers.find(selected_provider)))
+		features.add_child(choice)
+		var model := LineEdit.new()
+		model.max_length = 80
+		model.placeholder_text = "Exact model ID from the selected provider"
+		model.text = model_name
+		features.add_child(model)
+		var message := TextEdit.new()
+		message.placeholder_text = "One instruction for " + agent
+		if task_id > 0:
+			message.text = "Review the attached text. Summarize it, then point out gaps or corrections. Return an advisory draft."
+		message.custom_minimum_size.y = 105
+		message.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+		features.add_child(message)
+		var consent := CheckBox.new()
+		features.add_child(consent)
+		var consent_text := func(index: int) -> void:
+			consent.button_pressed = false
+			consent.text = "I disabled Ollama cloud features" if providers[index] == "ollama" else "I understand this goes to an external API and may cost money"
+		choice.item_selected.connect(consent_text)
+		consent_text.call(choice.selected)
+		_btn("Preview exact request", func() -> void:
+			if workbench.board.paused:
+				status.text = "Dispatch is paused. Resume from Command Mode."
+				return
+			var input: Dictionary = workbench.preview(task_id) if task_id > 0 else {}
+			if input.has("error"):
+				status.text = input.error
+				return
+			var provider: String = providers[choice.selected]
+			var ready := CrewChat.preview(agent, model.text, message.text, consent.button_pressed, provider, input.get("input",""))
+			if ready.has("error"):
+				status.text = ready.error
+			else:
+				_chat_preview(agent, ready, task_id, input.get("fingerprint","")))
+	if task_id > 0:
+		_btn("Back to task", _task_details.bind(task_id))
+	else:
+		_btn("Back to crew roster", _crew_roster)
+
+func _chat_preview(agent: String, ready: Dictionary, task_id: int = 0, task_approval: String = "") -> void:
+	_clear_details()
+	open_chat = agent if task_id == 0 else ""
+	viewed_task = task_id
+	pending_model = ready.model
+	pending_provider = ready.provider
+	features.add_child(_label("Approve one model request", 18))
+	var description := "To: %s
+Model: %s
+
+Role instructions:
+%s
+
+Your message:
+%s" % [ready.url, ready.model, ready.system, ready.prompt]
+	description += "
+
+No attachment or chat history." if ready.attachment.is_empty() else "
+
+Exact attached note (no path sent):
+" + str(ready.attachment)
+	features.add_child(_label(description))
+	_btn("Approve and send once", func() -> void:
+		if workbench.board.paused or not crew_chat.running.is_empty():
+			status.text = "Dispatch is paused or another model is busy."
+			return
+		if task_id > 0:
+			var started: Dictionary = workbench.start_model(task_id, task_approval)
+			if started.has("error"):
+				status.text = started.error
+				return
+		var result: Dictionary = crew_chat.send(agent, ready.model, ready.prompt, true, ready.fingerprint, ready.provider, ready.attachment, task_id)
+		status.text = result.get("error", "Approved model reply started.")
+		if task_id > 0:
+			if result.has("error"):
+				_model_done(task_id, result)
+			else:
+				_task_details(task_id))
+	_btn("Cancel preview", _show_chat.bind(agent,ready.model,ready.provider,task_id))
+
+func _model_done(task_id: int, reply: Dictionary) -> void:
+	var outcome: Dictionary = workbench.finish_model(task_id,reply)
+	status.text = outcome.get("error",reply.get("error","Model task reply saved; source note unchanged."))
+	if viewed_task == task_id:
+		_task_details(task_id)
+
+func _chat_changed() -> void:
+	if open_chat == "*":
+		_crew_roster()
+	elif not open_chat.is_empty():
+		_show_chat(open_chat, pending_model, pending_provider)
+
+func _task_board() -> void:
+	_clear_details()
+	features.add_child(_label("Command Mode · local recipes (not AI)", 18))
+	_btn("Crew chat · optional local model", _crew_roster)
+	features.add_child(_label("Queue bounded offline work, choose a crew label and optional prerequisite, then approve each exact input. Nothing runs automatically."))
+	var paused: bool = workbench.board.paused
+	_btn("Resume dispatch" if paused else "Pause dispatch and cancel reply", func() -> void:
+		if not paused: crew_chat.cancel()
+		_board_result(workbench.pause(not paused), "Dispatch resumed." if paused else "Dispatch paused."))
+	_btn("Queue a new task", _new_task)
+	for name: String in Workbench.CREW:
+		var queued := 0
+		var done := 0
+		for item: Dictionary in workbench.tasks():
+			if item.crew == name:
+				if item.state == "queued": queued += 1
+				if item.state == "done": done += 1
+		features.add_child(_label("%s · %s · %d queued / %d finished" % [name, Workbench.CREW[name], queued, done]))
+	for item: Dictionary in workbench.tasks():
+		_btn("#%d  %s · %s" % [int(item.id), item.title, item.state], _task_details.bind(int(item.id)))
+	if not workbench.board.events.is_empty():
+		_btn("Open activity log", _task_events)
+	_btn("Back to district", _select.bind(selected))
+
+func _new_task() -> void:
+	_clear_details()
+	features.add_child(_label("Queue an offline task", 18))
+	var title_input := LineEdit.new()
+	title_input.placeholder_text = "Task title"
+	title_input.max_length = 80
+	features.add_child(title_input)
+	var recipe := OptionButton.new()
+	recipe.add_item(Workbench.RECIPES.fixture)
+	recipe.add_item(Workbench.RECIPES.note)
+	recipe.add_item(Workbench.RECIPES.model)
+	features.add_child(recipe)
+	var titles: Array = profile.state.notes.keys()
+	var note := OptionButton.new()
+	note.add_item("Choose an Archive note")
+	for title_text: String in titles: note.add_item(title_text)
+	features.add_child(note)
+	note.hide()
+	recipe.item_selected.connect(func(i: int) -> void: note.visible = i > 0)
+	var names: Array = Workbench.CREW.keys()
+	var crew := OptionButton.new()
+	for n: String in names: crew.add_item(n)
+	features.add_child(crew)
+	var prior := OptionButton.new()
+	prior.add_item("No prerequisite")
+	var prerequisites: Array[int] = [0]
+	for item: Dictionary in workbench.tasks():
+		if item.state != "cancelled":
+			prior.add_item("After #%d · %s" % [int(item.id), item.title])
+			prerequisites.append(int(item.id))
+	features.add_child(prior)
+	_btn("Queue task", func() -> void:
+		var kind: String = ["fixture","note","model"][recipe.selected]
+		var input: String = titles[note.selected - 1] if kind in ["note","model"] and note.selected > 0 else ""
+		_board_result(workbench.add(title_input.text, kind, names[crew.selected], input, prerequisites[prior.selected]), "Task queued; nothing ran."))
+	_btn("Back to board", _task_board)
+
+func _task_details(id: int) -> void:
+	_clear_details()
+	viewed_task = id
+	var job: Dictionary = workbench.task(id)
+	if job.is_empty():
+		_task_board()
+		return
+	features.add_child(_label(job.title, 18))
+	features.add_child(_label("#%d · %s · %s" % [id, job.crew, job.state]))
+	if int(job.after) > 0:
+		features.add_child(_label("Requires task #%d to finish." % int(job.after)))
+	if job.state == "done":
+		var words: Dictionary = job.result
+		if job.recipe == "note":
+			features.add_child(_label("%s\n%d words · %d characters\nInput SHA-256: %s" % [words.get("note",""), int(words.get("words",0)),
+				int(words.get("characters",0)), words.get("input_sha256","")]))
+		elif job.recipe == "model":
+			features.add_child(_label(str(words.get("answer",""))))
+			_btn("Save answer as a new Archive note", func() -> void:
+				_save_copied_note("Draft from task " + str(id), str(words.get("answer",""))))
+		else:
+			features.add_child(_label("Original passed: %s\nDraft passed: %s" % [str(words.get("original_passed")),str(words.get("draft_passed"))]))
+	if job.state in ["failed","cancelled"] and job.result.has("error"):
+		features.add_child(_label(str(job.result.error)))
+	if job.state == "running":
+		_btn("Cancel model request", crew_chat.cancel)
+	if job.state == "queued":
+		var preview: Dictionary = workbench.preview(id)
+		if preview.has("error"):
+			features.add_child(_label(preview.error))
+		elif job.recipe == "model":
+			_btn("Review inputs and select model", _show_chat.bind(job.crew,"","ollama",id))
+		else:
+			features.add_child(_label("Approve: " + Workbench.RECIPES[preview.recipe] + "\n" + (
+				"Note: " + preview.note + "\nInput SHA-256: " + preview.input.sha256_text() if preview.recipe == "note" else
+				"Bundled fixture only.\n" + Demo.ORIGINAL + "\n" + Demo.DRAFT)))
+			_btn("Approve exact input and run", func() -> void:
+				var result: Dictionary = workbench.run(id, preview.fingerprint)
+				status.text = result.get("error","Task complete. No input was edited.")
+				_task_details(id))
+		_btn("Cancel queued task", func() -> void: _board_result(workbench.cancel(id), "Queued task cancelled."))
+	_btn("Back to board", _task_board)
+
+func _task_events() -> void:
+	_clear_details()
+	features.add_child(_label("Task activity · recorded actions only", 18))
+	var events: Array = workbench.board.events.duplicate()
+	events.reverse()
+	for event: Dictionary in events:
+		features.add_child(_label("%s · %s%s" % [event.time, "Task #%d " % int(event.id) if int(event.id) else "", event.action]))
+	_btn("Back to board", _task_board)
+
+func _board_result(result: Dictionary, message: String) -> void:
+	status.text = result.get("error", message)
+	if result.get("ok", false):
+		_task_board()
+
+func _sample() -> void:
+	_clear_details()
+	features.add_child(_label("Arcade QA · offline fixture (not AI)", 18))
+	features.add_child(_label("Scope: two app-owned sample strings. Nothing in your workspace is read or changed.\n\nOriginal: " + Demo.ORIGINAL + "\nDraft: " + Demo.DRAFT))
+	var fingerprint := Demo.approval()
+	_btn("Approve and run exact fixture", func() -> void:
+		var out := Demo.run(fingerprint)
+		if out.is_empty():
+			status.text = "The preview no longer matches. Reopen the fixture."
+			return
+		_write("receipt", "", out, "Offline check finished; fixture left intact.")
+		_receipt())
+	_btn("Back to district", _select.bind(selected))
+
+func _receipt() -> void:
+	_clear_details()
+	var receipt: Dictionary = profile.state.receipt
+	features.add_child(_label("Latest saved receipt", 18))
+	if receipt.is_empty():
+		features.add_child(_label("No check yet. Run the Arcade QA fixture first."))
+	else:
+		features.add_child(_label("%s\n%s (local)\n\n%s\n%s\n\n%s\n%s" % [receipt.get("kind", ""), receipt.get("at", ""),
+			"Original passed: " + str(receipt.get("original_passed")), receipt.get("original", ""),
+			"Draft passed: " + str(receipt.get("draft_passed")), receipt.get("draft", "")]))
+	_btn("Back to district", _select.bind(selected))
+
+func _enter_wing(gate: Dictionary) -> void:
+	wing = gate
+	block = 0
+	_wing_details()
+
+func _wing_details() -> void:
+	_clear_details()
+	features.add_child(_label("%s · Block %d" % [wing.name, block + 1], 18))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (str(wing.side) + ":" + str(block)).hash()
+	var corridor := PackedStringArray()
+	for i: int in range(6):
+		corridor.append("%s%s%s" % ["■".repeat(rng.randi_range(1, 4)), "◉", "■".repeat(rng.randi_range(1, 4))])
+	features.add_child(_label("Threshold → " + " ─ ".join(corridor) + " → Outward"))
+	var key := "%s:%d" % [wing.side, block]
+	var bay := LineEdit.new()
+	bay.placeholder_text = "Name this block’s bay"
+	bay.max_length = 40
+	bay.text = str(profile.state.bays.get(key, ""))
+	features.add_child(bay)
+	_btn("Save bay", func() -> void:
+		if not bay.text.strip_edges().is_empty():
+			_write("bays", key, bay.text.strip_edges(), "Bay saved."))
+	if block < 4095:
+		_btn("Explore outward", func() -> void: block += 1; _wing_details())
+	if block > 0:
+		_btn("Previous block", func() -> void: block -= 1; _wing_details())
+	_btn("Return to station", _select.bind(selected))
+
+func _write(section: String, key: String, value: Variant, message: String) -> void:
+	var err: Error = profile.set_value(section, key, value)
+	status.text = message if err == OK else "Could not save: " + error_string(err)
+
+func _clear_details() -> void:
+	open_chat = ""
+	viewed_task = 0
+	for child: Node in features.get_children():
+		features.remove_child(child)
+		child.queue_free()
+
+func _btn(caption: String, action: Callable) -> Button:
+	var control := Button.new()
+	control.text = caption
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	control.pressed.connect(action)
+	features.add_child(control)
+	return control
+
+func _label(copy: String, font_size: int = 15) -> Label:
+	var label := Label.new()
+	label.text = copy
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font_size)
+	return label
+
+func _smoke() -> void:
+	var ok: bool = atlas.districts.size() == 12 and atlas.data.gates.size() == 4
+	for from: String in atlas.districts:
+		for to: String in atlas.districts:
+			if from != to:
+				var path := atlas.ride(from, to)
+				if path.is_empty() or path.front() != from or path.back() != to:
+					ok = false
+	for pair: Array in [[5,"Night"],[6,"Dawn"],[7,"Day"],[18,"Dusk"],[20,"Night"]]:
+		ok = ok and Atlas.phase(pair[0]) == pair[1]
+	_select("archive")
+	ok = ok and title.text == "04  The Archive" and ":" in time_label.text
+	ok = ok and not floor_view.path(Vector2i(5,2)).is_empty() and floor_view.path(Vector2i(5,6)).is_empty()
+	_archive()
+	ok = ok and profile.set_value("notes", "Smoke note", "Stored locally.") == OK
+	var receipt := Demo.run(Demo.approval())
+	ok = ok and not receipt.is_empty() and not receipt.original_passed and receipt.draft_passed
+	ok = ok and Demo.run("stale").is_empty() and profile.set_value("receipt", "", receipt) == OK
+	_enter_wing(atlas.data.gates[1])
+	ok = ok and profile.set_value("bays", "E:0", "Freight test bay") == OK
+	var reopened := Profile.new(profile.path)
+	ok = ok and reopened.state.notes.get("Smoke note") == "Stored locally." and reopened.state.receipt.get("draft_passed") == true
+	ok = ok and reopened.state.bays.get("E:0") == "Freight test bay"
+	# Exercise the same visible task controls used in a normal app session.
+	_select("nexus")
+	for button: Node in features.get_children():
+		if button is Button and button.text == "Command Mode · task board":
+			button.pressed.emit()
+			break
+	ok = ok and features.get_child(0).text == "Command Mode · local recipes (not AI)"
+	var first: Dictionary = workbench.add("Count an Archive note", "note", "June", "Smoke note")
+	var second: Dictionary = workbench.add("Run a check after the note", "fixture", "Kit", "", 1)
+	ok = ok and first.get("ok",false) and second.get("ok",false) and workbench.preview(2).has("error")
+	var stale: Dictionary = workbench.preview(1)
+	ok = ok and profile.set_value("notes", "Smoke note", "Two real words") == OK
+	ok = ok and workbench.run(1,stale.get("fingerprint","")).has("error")
+	var approved: Dictionary = workbench.preview(1)
+	_task_details(1)
+	for button: Node in features.get_children():
+		if button is Button and button.text == "Approve exact input and run":
+			button.pressed.emit()
+			break
+	ok = ok and not approved.has("error") and workbench.task(1).get("state") == "done"
+	ok = ok and int(workbench.task(1).get("result",{}).get("words",0)) == 3
+	ok = ok and workbench.pause(true).get("ok",false) and workbench.preview(2).has("error")
+	ok = ok and workbench.pause(false).get("ok",false)
+	var second_approval: Dictionary = workbench.preview(2)
+	ok = ok and workbench.run(2,second_approval.get("fingerprint","")).get("ok",false)
+	ok = ok and workbench.run(2,second_approval.get("fingerprint","")).has("error")
+	ok = ok and workbench.add("Cancel me","fixture","Moss").get("ok",false)
+	ok = ok and workbench.cancel(3).get("ok",false) and workbench.preview(3).has("error")
+	var reopened_board := Workbench.new(Profile.new(profile.path))
+	ok = ok and reopened_board.task(2).get("state") == "done" and reopened_board.task(3).get("state") == "cancelled"
+	ok = ok and reopened_board.board.events.size() == 8
+	var chat_ready := CrewChat.preview("June","test-model:local","Preview fixture",true)
+	ok = ok and not chat_ready.has("error") and CrewChat.preview("June","test-cloud","x",true).has("error")
+	ok = ok and CrewChat.preview("Moss","test-model:local","x",false).has("error")
+	ok = ok and crew_chat.send("June","test-model:local","Changed",true,chat_ready.get("fingerprint","")).has("error")
+	var decoded := CrewChat.decode(HTTPRequest.RESULT_SUCCESS,200, '{"done":true,"message":{"role":"assistant","content":"Fixture reply"}}'.to_utf8_buffer())
+	ok = ok and decoded.get("answer") == "Fixture reply"
+	ok = ok and CrewChat.decode(HTTPRequest.RESULT_SUCCESS,200, '{"done":true,"message":{"role":"assistant","content":"no","tool_calls":[{}]}}'.to_utf8_buffer()).has("error")
+	_select("residential")
+	_crew_roster()
+	ok = ok and portraits.size() == 3 and features.get_child(0).text == "Crew Quarters · optional model chat"
+	var claude := CrewChat.preview("Moss","claude-fixture","Review",true,"claude","Example note")
+	var gpt := CrewChat.preview("Moss","gpt-fixture","Review",true,"openai","Example note")
+	var claude_body: Dictionary = JSON.parse_string(claude.body)
+	var gpt_body: Dictionary = JSON.parse_string(gpt.body)
+	ok = ok and claude.url == "https://api.anthropic.com/v1/messages" and claude_body.messages.size() == 1
+	ok = ok and gpt.url == "https://api.openai.com/v1/chat/completions" and gpt_body.store == false
+	ok = ok and not claude_body.has("tools") and not gpt_body.has("tools")
+	ok = ok and gpt.fingerprint != claude.fingerprint
+	ok = ok and CrewChat.preview("Kit","gpt-fixture","Review",false,"openai").has("error")
+	ok = ok and CrewChat.preview("Kit","gpt-fixture","Review",true,"custom").has("error")
+	ok = ok and Providers.headers("openai","dummy")[-1] == "Authorization: Bearer dummy"
+	ok = ok and Providers.headers("claude","bad\nheader").is_empty()
+	ok = ok and Providers.text("claude",{"stop_reason":"end_turn","content":[{"type":"text","text":"Draft"}]}) == "Draft"
+	ok = ok and Providers.text("openai",{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Draft"}}]}) == "Draft"
+	ok = ok and Providers.text("openai",{"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":"Draft"}}]}).is_empty()
+	var source_path := ProjectSettings.globalize_path(profile.path + ".txt")
+	var source := FileAccess.open(source_path, FileAccess.WRITE)
+	source.store_string("Example note")
+	source.close()
+	var imported := ScopedText.read_selected(source_path)
+	ok = ok and imported.get("text") == "Example note" and ScopedText.read_selected(profile.path+".env").has("error")
+	DirAccess.remove_absolute(source_path)
+	ok = ok and workbench.add("Model note review","model","Moss","Smoke note").get("ok",false)
+	var approval: Dictionary = workbench.preview(4)
+	ok = ok and workbench.start_model(4,"invalid").has("error")
+	ok = ok and not approval.has("error") and workbench.start_model(4,approval.get("fingerprint","")).get("ok",false)
+	var interrupted := Workbench.new(Profile.new(profile.path))
+	ok = ok and interrupted.task(4).get("state") == "failed"
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
+	if ok:
+		print("GODOT_SMOKE_OK")
+	else:
+		push_error("Godot smoke failed")
+	get_tree().quit(0 if ok else 1)
+
+func _crew_http_smoke() -> void:
+	var ready := CrewChat.preview("June", "fixture-only:local", "Claim scope test", true)
+	var result: Dictionary = crew_chat.send("June","fixture-only:local","Claim scope test",true,ready.fingerprint)
+	var ok: bool = result.get("ok", false) == true
+	if ok:
+		ok = crew_chat.running == "June" and crew_chat.send("Kit","fixture-only:local","Claim scope test",true,ready.fingerprint).has("error")
+		for i: int in range(200):
+			if crew_chat.running.is_empty(): break
+			await get_tree().create_timer(.025).timeout
+		var reopened := Profile.new(profile.path)
+		var history: Array = reopened.state.crew_chat.get("June",[])
+		ok = ok and history.size() == 1 and history[0].get("answer") == "Loopback protocol verified."
+		crew_chat.cancel()
+		ok = ok and profile.set_value("notes","Fixture","Synthetic note only.") == OK
+		ok = ok and workbench.add("Review fixture","model","Moss","Fixture").get("ok",false)
+		var job: Dictionary = workbench.preview(1)
+		ok = ok and workbench.start_model(1,job.get("fingerprint","")).get("ok",false)
+		var model := CrewChat.preview("Moss","fixture-only:local","Claim scope test",true,"ollama",job.get("input",""))
+		ok = ok and crew_chat.send("Moss","fixture-only:local","Claim scope test",true,model.get("fingerprint",""),"ollama",job.get("input",""),1).get("ok",false)
+		for i: int in range(200):
+			if crew_chat.running.is_empty(): break
+			await get_tree().create_timer(.025).timeout
+		crew_chat.cancel()
+		var fresh := Workbench.new(Profile.new(profile.path))
+		ok = ok and fresh.task(1).get("state") == "done" and fresh.task(1).get("result",{}).get("answer") == "Loopback protocol verified."
+		ok = ok and profile.state.notes.get("Fixture") == "Synthetic note only."
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
+	if ok: print("GODOT_CREW_HTTP_OK")
+	else: push_error("Crew HTTP acceptance failed: " + str(crew_chat.last))
+	get_tree().quit(0 if ok else 1)

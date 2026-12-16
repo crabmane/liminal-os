@@ -164,7 +164,11 @@ function renderShell(){
   const c=data.colony;
   set('colony-stats',c?'Tick '+c.tick+' · rations '+c.resources.rations+' · power '+c.resources.power+' · parts '+c.resources.parts:selected?'No colony yet.':'Claim a storefront to found a colony.');
 }
+const clockDocument=document;
+let ticker;
 function tick(){
+  // A renderer that has been replaced must not leave a clock callback behind.
+  if(globalThis.document!==clockDocument){clearInterval(ticker);return;}
   // Read the wall clock every time, rather than counting seconds, so resume and clock changes
   // cannot leave the display running on an old time. Use the same sample for light and the clock.
   const now=new Date(), el=$('station-clock-value');
@@ -174,9 +178,9 @@ function tick(){
   }
   updateLighting(now);
 }
-tick();const ticker=setInterval(tick,1000);ticker?.unref?.();
+tick();ticker=setInterval(tick,1000);ticker?.unref?.();
 window.addEventListener('focus',tick);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
+clockDocument.addEventListener('visibilitychange',()=>{if(!clockDocument.hidden)tick();});
 function say(msg=''){ notes.textContent=msg; }
 async function refresh(){
   const prior=data.worldId;
