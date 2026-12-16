@@ -7,6 +7,7 @@ const RIDE_SECONDS := 12.0
 var registry: RefCounted
 var profile: RefCounted
 var ledger: Dictionary
+var anchors := {}
 
 func _init(p: RefCounted, world_registry: RefCounted) -> void:
 	profile = p
@@ -31,7 +32,7 @@ func _init(p: RefCounted, world_registry: RefCounted) -> void:
 						ledger.visitors[id].ride = {"to":ride.to,"started":departed,"arrives":arrived_at}
 	if old.get("log") is Array:
 		for row: Variant in old.log.slice(-40):
-			if row is Dictionary and row.get("rider") in RIDERS and row.get("name") in ["departed","arrived"] and row.get("world") is String and not registry.world(row.world).is_empty() and (row.get("at") is float or row.get("at") is int):
+			if row is Dictionary and row.get("rider") in RIDERS and row.get("name") in ["departed","arrived","cancelled"] and row.get("world") is String and not registry.world(row.world).is_empty() and (row.get("at") is float or row.get("at") is int):
 				ledger.log.append(row.duplicate(true))
 	if old.get("sites") is Dictionary:
 		for id: String in ["east-garden","quiet-stack","observatory"]:
@@ -41,7 +42,7 @@ func _init(p: RefCounted, world_registry: RefCounted) -> void:
 func visitor(id: String) -> Dictionary:
 	return ledger.visitors.get(id,{}).duplicate(true)
 
-func board(id: String, destination: String, now: float) -> Dictionary:
+func board(id: String, destination: String, now: float, ticks: int = -1) -> Dictionary:
 	var rider := visitor(id)
 	if rider.is_empty() or not is_finite(now) or now < 0: return {"error":"Unknown traveler or invalid system time."}
 	if not rider.ride.is_empty(): return {"error":"This traveler already has a train journey."}
@@ -50,14 +51,46 @@ func board(id: String, destination: String, now: float) -> Dictionary:
 	var next: Dictionary = ledger.duplicate(true)
 	next.visitors[id].ride = {"to":destination,"started":now,"arrives":now + RIDE_SECONDS}
 	_event(next,id,"departed",rider.world,now)
-	return _write(next)
+	var saved := _write(next)
+	if saved.get("ok",false):
+		anchors.erase(id)
+		if ticks >= 0: anchors[id] = {"ticks":ticks,"elapsed":0.0}
+	return saved
 
-func reconcile(now: float) -> Dictionary:
+func remaining(id: String, now: float, ticks: int = -1) -> float:
+	var ride: Dictionary = visitor(id).get("ride",{})
+	if ride.is_empty(): return 0.0
+	if not is_finite(now) or now < 0: return RIDE_SECONDS
+	var elapsed := clampf(now - float(ride.started),0.0,RIDE_SECONDS)
+	if ticks >= 0:
+		# Recover elapsed against the system clock once after restart, then use
+		# process-monotonic ticks so wall-clock corrections cannot move a live train.
+		if not anchors.has(id): anchors[id] = {"ticks":ticks,"elapsed":elapsed}
+		var anchor: Dictionary = anchors[id]
+		elapsed = float(anchor.elapsed) + float(maxi(0,ticks - int(anchor.ticks))) / 1000.0
+	return clampf(RIDE_SECONDS - elapsed,0.0,RIDE_SECONDS)
+
+func cancel(id: String, expected_started: float, now: float, ticks: int = -1) -> Dictionary:
+	var rider := visitor(id)
+	if rider.is_empty() or not is_finite(now) or now < 0: return {"error":"Unknown traveler or invalid system time."}
+	var ride: Dictionary = rider.ride
+	if ride.is_empty() or float(ride.started) != expected_started:
+		return {"error":"The selected trip changed; open its current ticket."}
+	if remaining(id,now,ticks) <= 0:
+		return {"error":"This train is already due. Wait for arrival to finish saving."}
+	var next: Dictionary = ledger.duplicate(true)
+	next.visitors[id].ride = {}
+	_event(next,id,"cancelled",rider.world,now)
+	var saved := _write(next)
+	if saved.get("ok",false): anchors.erase(id)
+	return saved
+
+func reconcile(now: float, ticks: int = -1) -> Dictionary:
 	if not is_finite(now) or now < 0: return {"error":"Invalid system time."}
 	var arrived: Array[String] = []
 	for id: String in RIDERS:
 		var ride: Dictionary = ledger.visitors[id].ride
-		if not ride.is_empty() and now >= float(ride.arrives): arrived.append(id)
+		if not ride.is_empty() and remaining(id,now,ticks) <= 0: arrived.append(id)
 	if arrived.is_empty(): return {"arrived":arrived}
 	var next: Dictionary = ledger.duplicate(true)
 	for id: String in arrived:
@@ -65,9 +98,10 @@ func reconcile(now: float) -> Dictionary:
 		var ride: Dictionary = row.ride
 		row.world = ride.to
 		row.ride = {}
-		_event(next,id,"arrived",row.world,float(ride.arrives))
+		_event(next,id,"arrived",row.world,now if ticks >= 0 else float(ride.arrives))
 	var written := _write(next)
 	if written.has("error"): return written
+	for id: String in arrived: anchors.erase(id)
 	return {"arrived":arrived}
 
 func record_site(site: String, notes: String) -> Dictionary:
