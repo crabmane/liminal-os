@@ -39,6 +39,8 @@ The app only sends requests to the three fixed endpoints (Ollama loopback and th
 
 **Crew Memory:** In the Archive or Crew Quarters, open **Crew Memory**. Save a reviewed note reference as a Decision, Preference, or Reference for a selected crew member. References follow the member across worlds and remain local; the feature never attaches them to a model request. If a note changes, the reference is marked changed until it is reviewed again. Removing the reference leaves the source note intact. You can explicitly queue a model review from a current reference. This only creates a draft task; sending still needs provider permission and exact-request approval. Changing or removing the reference invalidates a queued task or worker handoff.
 
+**AFTERHOURS:** Travel via ETERNAL TRANSIT to the Midnight Corporation and open **Operations Floor**. Organize the existing crew into Operations, Engineering, Research, or Creative, save a local department brief, and link real Workbench tasks. Status is read live from the same task board; moving a member moves their links without changing or starting any task. No external business actions, simulated productivity metrics, or finance integrations are enabled.
+
 ## Build
 
 Install the standard Godot 4.8 stable editor and matching official export templates. Import editions/godot/project.godot and press F5 to run the main scene. From the repo root:

@@ -1,9 +1,43 @@
 {
   "version": 1,
   "worlds": [
-    {"id":"mall","name":"LIMINAL OS","description":"The original mall, Archive and project hub.","accent":"#cdb3ee"},
-    {"id":"eternal-transit","name":"ETERNAL TRANSIT","description":"Transfer between the mall and SOMNIA from this midnight station.","accent":"#e5bd8c"},
-    {"id":"somnia","name":"SOMNIA","description":"A pastel dream colony with its own local expedition records.","accent":"#9fe0cd"}
+    {
+      "id": "mall",
+      "name": "LIMINAL OS",
+      "description": "The original mall, Archive and project hub.",
+      "accent": "#cdb3ee"
+    },
+    {
+      "id": "eternal-transit",
+      "name": "ETERNAL TRANSIT",
+      "description": "Transfer between the mall and SOMNIA from this midnight station.",
+      "accent": "#e5bd8c"
+    },
+    {
+      "id": "somnia",
+      "name": "SOMNIA",
+      "description": "A pastel dream colony with its own local expedition records.",
+      "accent": "#9fe0cd"
+    },
+    {
+      "id": "afterhours",
+      "name": "AFTERHOURS",
+      "description": "The Midnight Corporation: a shared department floor for organizing crew, local briefs and actual existing work.",
+      "accent": "#f5c399"
+    }
   ],
-  "links":[["mall","eternal-transit"],["eternal-transit","somnia"]]
+  "links": [
+    [
+      "mall",
+      "eternal-transit"
+    ],
+    [
+      "eternal-transit",
+      "somnia"
+    ],
+    [
+      "eternal-transit",
+      "afterhours"
+    ]
+  ]
 }
