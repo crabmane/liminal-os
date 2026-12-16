@@ -12,7 +12,8 @@ import { DISTRICTS, ROUTES, RAIL_LINES, BRIDGES, GATES, BOUNDS, LAYERS, HIDDEN_D
   drawColony, viewColony, SERVICES, servicesAt, isInterchange, planRide, rideCard, moveTrain } from '../src/ui/colony-map.mjs';
 
 const { Mall } = shift;
-const read = (file) => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
+// Windows checkouts may hand text files over with CRLF line ends; the tests read them as LF.
+const read = (file) => fs.readFileSync(new URL(file, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const ids = DISTRICTS.map((d) => d.id);
 const byNumber = (n) => DISTRICTS[n - 1].id;
 
