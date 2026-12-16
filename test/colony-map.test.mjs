@@ -8,7 +8,7 @@ import { keepGlobals, useDocument } from './dom.mjs';
 import shift from '../src/core/shift.js';
 
 import { ROOMS } from '../src/ui/map.mjs';
-import { DISTRICTS, ROUTES, RAIL_LINES, BRIDGES, GATES, BOUNDS, links, reach, routesFrom, district, districtOf, neighbour,
+import { DISTRICTS, ROUTES, RAIL_LINES, BRIDGES, GATES, BOUNDS, LAYERS, HIDDEN_DOORS, links, reach, routesFrom, district, districtOf, neighbour,
   drawColony, viewColony } from '../src/ui/colony-map.mjs';
 
 const { Mall } = shift;
@@ -159,6 +159,39 @@ test('the colony layer draws districts, routes, labels and crew, and reports cli
   assert.equal(label('nexus').classList.contains('alert'), false);
 });
 
+test('four system layers; a service line under every walkway; a hidden door only where a real room is behind it', (t) => {
+  assert.deepEqual(LAYERS.map((l) => l.n + ' ' + l.id), ['L1 concourse', 'L2 transit', 'L3 service', 'L4 hidden']);
+  for (const l of LAYERS) assert.ok(l.name && l.note.length > 20, l.n + ' says what it shows');
+  assert.match(LAYERS[2].note, /Scenery only/, 'the service deck is never passed off as a real limit');
+  // Each hidden door leads to something its district already opens.
+  assert.deepEqual(HIDDEN_DOORS.map((h) => h.id + '>' + h.in), ['dream>dreamscape', 'sandbox>backrooms']);
+  for (const h of HIDDEN_DOORS) {
+    const d = district(h.in), opens = [...(d.tool ? [d.tool[0]] : []), ...d.more.map((m) => m[0]), ...d.enter.map((e) => e[0])];
+    assert.ok(opens.some((name) => h.note.includes(name)), h.name + ' names a room that exists: ' + opens.join(', '));
+    assert.ok(h.at[0] > BOUNDS.x0 && h.at[0] < BOUNDS.x1 && h.at[1] > BOUNDS.y0 && h.at[1] < BOUNDS.y1, h.name + ' is inside the map');
+  }
+  const { document } = parseHTML('<html><body><svg id="m" viewBox="0 0 720 460"></svg></body></html>');
+  useDocument(t, document);
+  const root = document.getElementById('m');
+  drawColony(root, { selected: 'nexus', status: {}, crew: [] });
+  const layer = root.querySelector('[data-layer="colony"]');
+  const conduits = [...layer.querySelectorAll('[data-system-layer="service"] [data-conduit]')].map((c) => c.getAttribute('data-conduit'));
+  assert.deepEqual(conduits.sort(), BRIDGES.map(([a, b]) => a + ':' + b).sort());
+  const doors = [...layer.querySelectorAll('[data-system-layer="hidden"] [data-hidden-door]')];
+  assert.deepEqual(doors.map((g) => g.getAttribute('data-hidden-door')), ['dream', 'sandbox']);
+  assert.match(doors[0].querySelector('title').textContent, /Dream door.*Layout Studio/s);
+  // A door takes the pointer (the layer around it does not) and a click selects its district.
+  const picked = [];
+  drawColony(root, { selected: 'nexus', status: {}, crew: [], onDistrict: (id) => picked.push(id) });
+  for (const door of doors) door.dispatchEvent(new document.defaultView.Event('click', { bubbles: true }));
+  assert.deepEqual(picked, ['dreamscape', 'backrooms']);
+  assert.deepEqual(doors.map((g) => g.getAttribute('pointer-events')), ['all', 'all']);
+  // Every switchable part of the drawing belongs to exactly one of the four layers; the gates are not switchable.
+  const kinds = new Set([...layer.querySelectorAll('[data-system-layer]')].map((g) => g.getAttribute('data-system-layer')));
+  assert.deepEqual([...kinds].sort(), ['concourse', 'expansion', 'hidden', 'service', 'transit']);
+  for (const l of LAYERS) assert.equal(layer.querySelectorAll('[data-system-layer="' + l.id + '"]').length, 1, l.id);
+});
+
 test('the colony camera fits the whole colony, pans within bounds and zooms within limits', (t) => {
   const { document } = parseHTML('<html><body><svg id="m" viewBox="0 0 720 460"></svg></body></html>');
   useDocument(t, document);
@@ -185,19 +218,24 @@ test('the colony camera fits the whole colony, pans within bounds and zooms with
 });
 
 // The app itself: it opens on the colony map, and every way in still leads to the same tools and rooms.
-test('the app opens on the colony map; districts open their tools and rooms; C and the arrow keys work', async (t) => {
+// Boots the real app against a fresh world in a linkedom window.
+async function boot(t, tag) {
   keepGlobals(t, 'window', 'document');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-colony-map-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-' + tag + '-'));
   const mall = new Mall(dir);
   t.after(() => { mall.close(); fs.rmSync(dir, { recursive: true, force: true }); });
   const { window } = parseHTML(read('../src/ui/index.html'));
   Object.assign(globalThis, { window, document: window.document });
   window.Element.prototype.focus = function () {};
   window.mall = { call: async (name, ...args) => mall[name](...args) };
-  await import('../src/ui/app.mjs?colony-map');
+  await import('../src/ui/app.mjs?' + tag);
   const $ = (id) => document.getElementById(id);
-  const map = $('mall-map'), panel = $('panel');
   const press = (key) => { const e = new window.Event('keydown', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'key', { value: key }); window.dispatchEvent(e); };
+  return { window, $, press, map: $('mall-map'), panel: $('panel') };
+}
+
+test('the app opens on the colony map; districts open their tools and rooms; C and the arrow keys work', async (t) => {
+  const { window, $, press, map, panel } = await boot(t, 'colony-map');
   const buttons = () => [...panel.querySelectorAll('button')].map((b) => b.textContent);
   const click = (label) => { const b = [...panel.querySelectorAll('button')].find((x) => x.textContent === label); assert.ok(b, label); b.click(); };
   const heading = () => panel.querySelector('h2').textContent;
@@ -277,4 +315,50 @@ test('the app opens on the colony map; districts open their tools and rooms; C a
   assert.ok(map.querySelector('#cursor'));
   assert.match(panel.textContent, /Crew Neighborhood · tile/);
   await new Promise((resolve) => setTimeout(resolve, 0));   // let the wing console finish its read before the document goes away
+});
+
+test('the Overview window shows the world, a legend, the gates and four layer switches; keys 1 to 4 switch a layer', async (t) => {
+  const { $, press, map, panel } = await boot(t, 'colony-world');
+  const host = $('colony-overview');
+  const facts = () => [...host.querySelectorAll('.world-facts li')].map((li) => li.textContent);
+  const sw = (id) => host.querySelector('[data-layer-switch="' + id + '"]');
+  const shown = () => map.dataset.layers.split(' ').filter(Boolean);
+  assert.deepEqual([...host.querySelectorAll('h3')].map((h) => h.textContent), ['World overview', 'System layers', 'Legend', 'Expansion zones']);
+  assert.equal(facts()[0], '12 districts, all open');
+  assert.equal(facts()[1], '22 walkways · 2 rail lines · 1 lift');
+  assert.match(facts()[2], /^\d+ crew members?/);
+  assert.equal(facts()[4], 'Selected: 01 The Nexus');
+  // L3 starts off; the other three start on.
+  assert.deepEqual([...host.querySelectorAll('[data-layer-switch]')].map((b) => b.textContent + '=' + b.getAttribute('aria-pressed')),
+    ['L1 Public concourse=true', 'L2 Transit=true', 'L3 Service deck=false', 'L4 Hidden rooms=true']);
+  assert.deepEqual(shown(), ['concourse', 'transit', 'hidden']);
+  sw('transit').click();
+  assert.deepEqual(shown(), ['concourse', 'hidden']);
+  assert.equal(sw('transit').getAttribute('aria-pressed'), 'false');
+  assert.equal(map.querySelectorAll('[data-system-layer="transit"] [data-rail]').length, 13, 'a switch hides the rails by style; it removes nothing');
+  press('3');
+  assert.deepEqual(shown(), ['concourse', 'service', 'hidden']);
+  assert.equal(sw('service').getAttribute('aria-pressed'), 'true');
+  press('2'); press('4'); press('4');
+  assert.deepEqual(shown(), ['concourse', 'transit', 'service', 'hidden'], 'always listed in layer order');
+  press('5');
+  assert.deepEqual(shown(), ['concourse', 'transit', 'service', 'hidden'], 'there is no fifth layer');
+  // The legend explains every mark, and says plainly what is scenery and what is not built.
+  const legend = [...host.querySelectorAll('.world-legend li')];
+  assert.equal(legend.length, 9);
+  assert.equal(host.querySelectorAll('.world-legend svg[data-swatch]').length, 9);
+  assert.match(host.querySelector('.world-legend').textContent, /Service deck \(L3\): scenery.*Expansion plot: nothing built/s);
+  // The four gates: each selects the district it stands beside.
+  assert.deepEqual([...host.querySelectorAll('[data-gate]')].map((b) => b.textContent),
+    ['N gate · Skylight Galleries', 'E gate · Freight Annex', 'S gate · Lower Concourse', 'W gate · After Hours']);
+  host.querySelector('[data-gate="W"]').click();
+  assert.equal(panel.querySelector('h2').textContent, '09 Midnight District');
+  assert.equal(facts()[4], 'Selected: 09 Midnight District');
+  assert.match(host.textContent, /Nothing is built there yet\./);
+  // Number keys belong to the colony map only.
+  $('map-toggle').click();
+  assert.equal(map.dataset.mode, 'local');
+  press('3');
+  assert.deepEqual(shown(), ['concourse', 'transit', 'service', 'hidden']);
+  await new Promise((resolve) => setTimeout(resolve, 0));
 });

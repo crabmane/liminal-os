@@ -4,12 +4,14 @@
 import { applyDisplay, playCue } from './comfort.mjs';
 
 export const SHORTCUTS = Object.freeze([
+  ['C', 'Switch between the colony map and the local view'],
   ['W A S D', 'Pan the camera (hold Shift for a bigger step)'],
-  ['Arrow keys', 'Move the gold cursor one tile'],
+  ['Arrow keys', 'Colony map: move to the district in that direction. Local view: move the gold cursor one tile'],
   ['+ and −', 'Zoom in and out (the mouse wheel too)'],
-  ['H or Home', 'Camera back over the atrium'],
-  ['E', 'Enter the room under the cursor'],
-  ['M', 'Show or hide the station map'],
+  ['H or Home', 'Colony map: show the whole colony. Local view: camera back over the atrium'],
+  ['E', 'Colony map: go into the selected district. Local view: enter the room under the cursor'],
+  ['1 to 4', 'Colony map: show or hide a layer of the drawing (walkways, transit, service deck, hidden rooms)'],
+  ['M', 'Local view: show or hide the station map'],
   ['F6', 'Move between the map, the colonists, the directory and the console (Shift+F6 goes back)'],
   ['Escape', 'Close the inspect card, then close the open panel'],
   ['?', 'Open this panel at the keyboard list'],

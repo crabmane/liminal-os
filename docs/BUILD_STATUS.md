@@ -1,5 +1,16 @@
 # Build status
 
+## v0.44.0 · Colony map: world overview, legend and four layers
+
+Second milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R2). Nothing was published.
+
+- **The Overview window now starts with the colony** while the colony map is showing: the world at a glance (districts, walkways, rail lines, crew, agents and approvals waiting, all counted from the colony's own records), four layer switches, a legend for every mark on the map, and the four expansion zones. A gate in that list selects the district it stands beside.
+- **Four system layers, as in the world design**: L1 public concourse (the walkways), L2 transit (the Violet Loop, the Glass Shuttle and the south lift), L3 service deck (pipes and conduits under every walkway) and L4 hidden rooms (a door beside the Dreamscape and one beside the Backrooms). Each has a switch, and keys 1 to 4 do the same. L3 starts off.
+- **A switch only shows or hides part of the drawing.** The service deck is scenery and says so; it limits no real work. A hidden door is drawn only where a room already exists behind it (the Layout Studio, the Passage Gate); its tooltip says which, and a click selects that district. The choice lasts until the app closes.
+- **Keyboard list brought up to date** (Comfort and display, or press ?): it now names the colony map keys, including C and 1 to 4.
+- **Not built yet** (later milestones): the design's district directory details, riding the trains, the starter crew, the optional Platform 13 case, building at the gates and research.
+- Verified on Linux x64 here: `npm test` (308 tests, 307 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 48 of 48 under xvfb at 1280x1024 and at 1024x768. Not yet run on Windows or a Pi at this version, and the packaged app was not rebuilt.
+
 ## v0.43.0 · Colony map: twelve districts
 
 The owner's ask (2026-12-15, with a reference picture and a world design): make the map and app more like a colony sim and keep every feature. This is the first milestone of that rework; the plan is in [DREAM_COLONY.md](DREAM_COLONY.md). Nothing was published.

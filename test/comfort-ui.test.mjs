@@ -145,6 +145,7 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   press('?');
   await until(() => panel.querySelector('.settings') && focused?.id === 'keyboard-help', '? opened the keyboard list');
   assert.match(panel.querySelector('dl.keys').textContent, /F6.*Escape/s);
+  assert.match(panel.querySelector('dl.keys').textContent, /colony map and the local view.*1 to 4.*show or hide a layer/s, 'the colony map keys are listed');
 
   // F6 walks the regions: map, colonists (none here, so skipped), directory, console; Shift+F6 goes back.
   // On the colony map the directory is the district quick reference; on the local floor it is the station directory.

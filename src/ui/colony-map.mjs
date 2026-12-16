@@ -90,6 +90,18 @@ export const GATES=freeze([
 // Wide enough for the west gate's sign, which hangs past the Midnight District.
 export const BOUNDS=freeze({x0:-464,x1:414,y0:-300,y1:300});
 export const COLONY_ZOOM=freeze({min:.7,max:3.2});
+// The world design's four system layers. Each is a group in the drawing that the app can switch off.
+export const LAYERS=freeze([
+  freeze({id:'concourse',n:'L1',name:'Public concourse',note:'The walkways between districts.'}),
+  freeze({id:'transit',n:'L2',name:'Transit',note:'The Violet Loop, the Glass Shuttle and the south lift.'}),
+  freeze({id:'service',n:'L3',name:'Service deck',note:'Water pipes and power conduits under the walkways. Scenery only: they limit no real work.'}),
+  freeze({id:'hidden',n:'L4',name:'Hidden rooms',note:'Rooms off the public map, each behind its own door.'}),
+]);
+// The hidden rooms that exist today. Each door belongs to a district and says what is really behind it.
+export const HIDDEN_DOORS=freeze([
+  freeze({id:'dream',in:'dreamscape',name:'Dream door',at:freeze([96,-236]),color:'#ff9ad5',note:'Sketch a layout in the Layout Studio before anything is placed.'}),
+  freeze({id:'sandbox',in:'backrooms',name:'Sandbox door',at:freeze([-342,-216]),color:'#ffe27a',note:'The Passage Gate opens generated wings you can walk out of at any time.'}),
+]);
 
 // Where a crew member is drawn. A drawing convention over recorded state: someone with nothing open
 // is at home; an agent waiting for an approval waits at the Nexus, where approvals are answered;
@@ -412,6 +424,36 @@ function concourse(){
   }
   return g;
 }
+// The service deck hangs under each walkway: a pipe or a conduit, two hangers and a junction box.
+function service(){
+  const g=el('g',{'data-colony':'service','data-system-layer':'service','pointer-events':'none','aria-hidden':'true'});
+  BRIDGES.forEach(([a,b],i)=>{
+    const [p,q]=edge(a,b), low=([x,y])=>[x,y+7], tone=i%2?'#ff9d5c':'#5ce0c6';
+    for(const t of [.3,.7]){const h=lerp(p,q,t);stroke(g,h,low(h),'#2a2350',1.2);}
+    stroke(g,low(p),low(q),'#0d0a22',3.2,{opacity:.85});
+    stroke(g,low(p),low(q),tone,1.3,{'data-conduit':a+':'+b,'stroke-dasharray':'9 2'});
+    const [x,y]=low(lerp(p,q,.5));
+    rect(g,x-2.5,y-2,5,4,'#1c1740',{stroke:tone,'stroke-width':.8});
+  });
+  return g;
+}
+// A hidden room floats off the public map: a dashed outline, a door, and a thread back to its district.
+// The door takes the pointer (its tooltip says what is behind it; a click selects its district).
+function hidden(){
+  const g=el('g',{'data-colony':'hidden','data-system-layer':'hidden','pointer-events':'none','aria-hidden':'true'});
+  for(const door of HIDDEN_DOORS){
+    const room={at:door.at,r:2}, from=district(door.in), [x,y]=door.at, part=el('g',{class:'hidden-door','data-hidden-door':door.id,'data-in':door.in,'pointer-events':'all'});
+    part.append(el('title',{},door.name+'. '+door.note));
+    stroke(part,from.at,door.at,door.color,1,{'stroke-dasharray':'1.5 4',opacity:.6,'pointer-events':'none'});
+    part.append(el('path',{d:poly(corners(room)),fill:door.color,'fill-opacity':.12,stroke:door.color,'stroke-width':1.1,'stroke-dasharray':'3 3',opacity:.9}));
+    rect(part,x-4,y-13,8,13,'#140f2c',{stroke:door.color,'stroke-width':1.2});
+    rect(part,x-2,y-11,4,9,door.color,{opacity:.55,class:'colony-door'});
+    rect(part,x+1,y-7,1,1,'#140f2c');
+    part.append(el('text',{x:n1(x),y:n1(y+22),class:'colony-plot','text-anchor':'middle',fill:door.color},door.name.toUpperCase()));
+    g.append(part);
+  }
+  return g;
+}
 // Rail runs beside the bridge it shares, so both stay readable.
 function beside([p,q],off){
   const dx=q[0]-p[0], dy=q[1]-p[1], n=Math.hypot(dx,dy)||1, ox=-dy/n*off, oy=dx/n*off;
@@ -510,7 +552,9 @@ function build(root){
     labels.append(label);scene.labels.set(d.id,label);
   }
   for(const gate of GATES){const label=gateChip(gate);labels.append(label);scene.gates.set(gate.side,label);}
-  stage.append(heavens(),sea(),plots(),rocks,concourse(),transit(),isles,pawns,labels);
+  const secret=hidden();
+  for(const door of secret.querySelectorAll('[data-hidden-door]'))door.addEventListener('click',()=>scene.onDistrict?.(door.getAttribute('data-in')));
+  stage.append(heavens(),sea(),plots(),secret,rocks,service(),concourse(),transit(),isles,pawns,labels);
   layer.append(defs,sky(defs),stage);
   root.append(layer);
   return scene;

@@ -206,6 +206,54 @@ let app;
     inside.mode === 'local' && inside.cursorShown && inside.directoryShown && inside.strip === 0 && inside.place === 'PIXEL EDITION / ATRIUM' &&
     outside.mode === 'colony' && outside.heading === '01 The Nexus' && !outside.cursorShown,
     { tool: [tool.heading, tool.mode], back: back.heading, inside: [inside.mode, inside.cursorShown, inside.directoryShown, inside.strip, inside.place, inside.heading], outside: [outside.mode, outside.heading] });
+  // The Overview window on the colony map: the world at a glance, four layer switches, a legend
+  // and the gates. A switch (or its number key) shows or hides part of the drawing in the real
+  // window, and the window still fits above the district directory.
+  await click(p, 'Overview');
+  await p.waitForSelector('#colony-overview [data-layer-switch="service"]', { timeout: 10000 });
+  const layersAt = () => p.evaluate(() => {
+    const map = document.getElementById('mall-map');
+    const seen = (sel) => { const r = map.querySelector(sel)?.getBoundingClientRect(); return !!r && r.width + r.height > 0; };
+    const dock = document.getElementById('overview').getBoundingClientRect(), bar = document.querySelector('.tabbar').getBoundingClientRect();
+    return { on: map.dataset.layers, walk: seen('[data-system-layer="concourse"] [data-bridge]'), rail: seen('[data-system-layer="transit"] [data-rail]'),
+      pipe: seen('[data-system-layer="service"] [data-conduit]'), door: seen('[data-system-layer="hidden"] [data-hidden-door]'),
+      gate: seen('[data-system-layer="expansion"] [data-gate]'),
+      pressed: [...document.querySelectorAll('#colony-overview [data-layer-switch]')].map((b) => b.getAttribute('aria-pressed')).join(','),
+      facts: [...document.querySelectorAll('#colony-overview .world-facts li')].map((li) => li.textContent),
+      legend: document.querySelectorAll('#colony-overview .world-legend li').length, gates: document.querySelectorAll('#colony-overview [data-gate]').length,
+      fits: dock.height > 100 && dock.bottom <= bar.top + 1 && dock.left >= 0 && dock.right <= innerWidth,
+      districts: map.querySelectorAll('[data-layer="colony"] [data-district]').length, heading: document.querySelector('#panel h2')?.textContent ?? '' };
+  });
+  const layers0 = await layersAt();
+  await click(p, 'L2 Transit');
+  const railOff = await layersAt();
+  await p.keyboard.press('2');           // focus is still on the switch: the key must work from there
+  await p.keyboard.press('3');
+  await p.waitForTimeout(300);
+  const pipesOn = await layersAt();
+  await shot(p, 'accept-0-colony-layers');
+  await p.keyboard.press('1'); await p.keyboard.press('4');
+  await p.waitForTimeout(300);
+  const bare = await layersAt();
+  await p.keyboard.press('1'); await p.keyboard.press('4'); await p.keyboard.press('3');
+  await click(p, 'W gate · After Hours');
+  const gated = await layersAt();
+  // A hidden door on the map itself: a real click on it selects the district it belongs to.
+  const doorAt = await p.evaluate(() => { const r = document.querySelector('[data-hidden-door="dream"] .colony-door').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await p.mouse.click(...doorAt);
+  await p.waitForTimeout(300);
+  const doored = await layersAt();
+  await click(p, '01 The Nexus');
+  await click(p, 'Overview');
+  check('The Overview window shows the world, a legend and the gates, and its four switches (keys 1 to 4) show or hide walkways, rail, the service deck and hidden doors',
+    layers0.on === 'concourse transit hidden' && layers0.pressed === 'true,true,false,true' && layers0.walk && layers0.rail && !layers0.pipe && layers0.door && layers0.gate &&
+    layers0.facts[0] === '12 districts, all open' && layers0.facts[1] === '22 walkways · 2 rail lines · 1 lift' && layers0.legend === 9 && layers0.gates === 4 && layers0.fits &&
+    !railOff.rail && railOff.walk && railOff.pressed === 'true,false,false,true' &&
+    pipesOn.rail && pipesOn.pipe && pipesOn.pressed === 'true,true,true,true' &&
+    !bare.walk && !bare.door && bare.rail && bare.pipe && bare.gate && bare.districts === 12 &&
+    gated.on === layers0.on && gated.heading === '09 Midnight District' && gated.facts[4] === 'Selected: 09 Midnight District' &&
+    doored.heading === '10 The Dreamscape',
+    { start: layers0, railOff: [railOff.on, railOff.pressed], pipesOn: [pipesOn.on, pipesOn.pressed], bare: [bare.on, bare.walk, bare.door, bare.districts], gated: [gated.on, gated.heading, gated.facts[4]], door: [doorAt, doored.heading] });
   }
   // The rest of this run is on the local floor, as before the colony map existed.
   await click(p, 'Local view');

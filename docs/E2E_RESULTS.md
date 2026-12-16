@@ -1,6 +1,6 @@
 # End-to-end results
 
-What has been run end to end, where, and what has not. Updated for v0.43.0 (colony map, R1). Each row names the commit it ran on; a later commit is only covered where it says so.
+What has been run end to end, where, and what has not. Updated for v0.44.0 (colony map layers, R2). Each row names the commit it ran on; a later commit is only covered where it says so.
 
 ## Through the real app window (`npm run accept:ui`)
 
@@ -8,7 +8,7 @@ What has been run end to end, where, and what has not. Updated for v0.43.0 (colo
 
 | Where | Commit | Result |
 |---|---|---|
-| Linux x64 container, from source, xvfb | v0.43.0 (R1) | 47 of 47 at 1280x1024 and at 1024x768 (44 of 44 at v0.42.0, before the colony map) |
+| Linux x64 container, from source, xvfb | v0.44.0 (R2) | 48 of 48 at 1280x1024 and at 1024x768 (47 of 47 at v0.43.0; 44 of 44 at v0.42.0, before the colony map) |
 | Linux x64 container, packaged folder, xvfb | v0.42.0 (M13) | 44 of 44 (adds: the app under test is the copy inside the package) |
 | GitHub Actions linux-x64 and linux-arm64 (source, packaged, archive) | d619baf | passed |
 | GitHub Actions windows-x64 (`npm test`, then source, native Save As, packaged) | 033064e to d658471 | passed at M0 only. From M1 to M12 `npm test` failed or hit the 15-minute job limit, so the window checks never ran: test folders were deleted before the harness inside them closed (Windows refuses), and the hang hid four real failures. Fixed in 57c3835 and d619baf, including a product bug: Git for Windows converted agents' line endings. |
@@ -21,7 +21,7 @@ The checks cover: keyboard and camera, rooms and wings streaming (peak 29 wings,
 
 | What | Where | Commit | Result |
 |---|---|---|---|
-| `npm test` (unit, integration, adversarial, backup, recovery, release) | Linux x64 container | v0.43.0 (R1) | 306 tests, 305 pass, 1 skipped by design |
+| `npm test` (unit, integration, adversarial, backup, recovery, release) | Linux x64 container | v0.44.0 (R2) | 308 tests, 307 pass, 1 skipped by design |
 | `npm run rehearse` | Linux x64 container | v0.43.0 (R1) | ok |
 | Real model: `npm run harness -- smoke --provider claude-code` (tool read, correct answer, token counts) | Owner's PC, Windows 11, Claude Code 2.1.346 | 4ccc6b8 | passed, about 20 to 28 seconds a turn |
 | Recovery drill: SIGKILL at random moments, 3 seeds x 150 tasks | Linux x64 container | 0f1d9c4 tree | passed: no broken database, no write run twice |

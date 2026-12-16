@@ -1,5 +1,5 @@
 import { ROOMS, drawMap, stationWorld, toggleMinimap, viewMap, fitMap, describeTile, crewTile } from './map.mjs';
-import { DISTRICTS, district as findDistrict, districtOf, drawColony, viewColony, neighbour, routesFrom, COLONY_ZOOM } from './colony-map.mjs';
+import { DISTRICTS, district as findDistrict, districtOf, drawColony, viewColony, neighbour, routesFrom, COLONY_ZOOM, LAYERS, GATES, BRIDGES, ROUTES } from './colony-map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
@@ -61,6 +61,8 @@ let view={focus:[...HOME],zoom:1}, picked=null;
 // Two levels of one map. 'colony' is the whole Dream Colony, twelve districts from above;
 // 'local' is the walkable floor: the atrium, the Crew Neighborhood and the generated wings.
 let mode='colony', chosen='nexus', cview={x:0,y:0,zoom:1}, cfit=null;
+// Which system layers the colony map draws. The service deck starts off so the first view stays clear.
+const layers=new Set(['concourse','transit','hidden']);
 const HOME_DISTRICT={atrium:'nexus',shop:'mall',outbox:'mall',arcade:'engineering',archive:'archive',garden:'botanical',residence:'residential',transit:'hypernet',passage:'backrooms'};
 const HOOD_DOOR=[8,13];
 const near=(a,b,r)=>Math.abs(a[0]-b[0])<=r&&Math.abs(a[1]-b[1])<=r;
@@ -348,7 +350,7 @@ function districtStatus(){
 // inspect card sit just above it, whatever its height.
 function measureBar(){
   const bar=document.querySelector('.tabbar'), h=bar?.getBoundingClientRect?.().height;
-  if(h)bar.parentNode?.style?.setProperty?.('--bar-h',Math.round(h)+'px');
+  if(h)document.documentElement?.style?.setProperty?.('--bar-h',Math.round(h)+'px');
 }
 // The part of the picture the colony is fitted into: clear of the colonist bar and the hint line.
 function colonyArea(){const o=openArea();return o?{x0:o.x0+4,x1:o.x1-4,y0:o.y0+34,y1:o.y1-20}:null;}
@@ -360,6 +362,61 @@ function zoomColony(f,px=null,py=null){
   if(z2===z||!cfit)return;
   const ax=(px??cfit.cx)-cfit.cx, ay=(py??cfit.cy)-cfit.cy, r=z2/z;
   cview={x:ax-(ax-cview.x)*r,y:ay-(ay-cview.y)*r,zoom:z2};showColony();
+}
+// A layer switch shows or hides part of the drawing. Nothing real is turned off.
+function setLayer(id,on=!layers.has(id)){
+  const l=LAYERS.find((x)=>x.id===id);if(!l)return;
+  if(on)layers.add(id);else layers.delete(id);
+  picture.dataset.layers=LAYERS.filter((l)=>layers.has(l.id)).map((l)=>l.id).join(' ');
+  renderWorld();
+  say(l.n+' '+l.name+(on?' shown.':' hidden.'));
+}
+const LEGEND=[['line','#7fe9ff','Walkway (L1)'],['line','#b98cff','Violet Loop (L2)'],['dash','#d9f6ff','Glass Shuttle (L2)'],['dots','#ffd27a','South lift (L2)'],
+  ['dash','#5ce0c6','Service deck (L3): scenery'],['door','#ff9ad5','Door to a hidden room (L4)'],['plot','#b6a8f0','Expansion plot: nothing built'],
+  ['pawn','#9ff0b8','Crew member, drawn where their work is'],['alert','#ffcc66','Something is waiting for you']];
+function legendMark(kind,color){
+  const NS='http://www.w3.org/2000/svg', make=(tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
+  const svg=make('svg',{viewBox:'0 0 26 10',width:26,height:10,'aria-hidden':'true',class:'swatch','data-swatch':kind});
+  if(kind==='line'||kind==='dash'||kind==='dots')svg.append(make('line',{x1:1,y1:5,x2:25,y2:5,stroke:color,'stroke-width':2.4,...(kind==='dash'?{'stroke-dasharray':'7 3'}:kind==='dots'?{'stroke-dasharray':'2 3'}:{})}));
+  else if(kind==='door')svg.append(make('rect',{x:9,y:.6,width:8,height:8.8,fill:'#140f2c',stroke:color,'stroke-width':1.2}),make('rect',{x:11,y:2.4,width:4,height:6,fill:color,opacity:.6}));
+  else if(kind==='plot')svg.append(make('path',{d:'M13,.8L24,5L13,9.2L2,5Z',fill:color,'fill-opacity':.12,stroke:color,'stroke-width':1,'stroke-dasharray':'3 2'}));
+  else if(kind==='pawn')svg.append(make('rect',{x:10.5,y:3.4,width:5,height:6,fill:'#5a86c9'}),make('rect',{x:11,y:.4,width:4,height:3.4,fill:'#f0c8a0'}),make('rect',{x:16,y:.4,width:2.4,height:2.4,fill:color}));
+  else svg.append(make('circle',{cx:13,cy:5,r:3.6,fill:color,stroke:'#140f2c','stroke-width':1}));
+  return svg;
+}
+// The colony half of the Overview window: what the map shows, its four layers, a legend and the gates.
+function renderWorld(){
+  const host=$('colony-overview');if(!host)return;
+  if(!host.firstChild){
+    const switches=node('div',null,{class:'layer-switches',role:'group','aria-label':'System layers'});
+    LAYERS.forEach((l,i)=>{
+      const b=button(l.n+' '+l.name,()=>setLayer(l.id)), wrap=node('div',null,{class:'layer'});
+      b.dataset.layerSwitch=l.id;b.title='Key '+(i+1);
+      wrap.append(b,node('span',l.note));switches.append(wrap);
+    });
+    const legend=node('ul',null,{class:'world-legend'});
+    for(const [kind,color,label] of LEGEND){const li=node('li');li.append(legendMark(kind,color),node("span",label));legend.append(li);}
+    const zones=node('ul',null,{class:'world-zones'});
+    for(const g of GATES){
+      const d=findDistrict(g.from), li=node('li'), b=button(g.side+' gate · '+g.name,()=>{chooseDistrict(g.from,true);focusTitle();});
+      b.dataset.gate=g.side;b.title='Beside '+d.n+' '+d.name;
+      li.append(b);zones.append(li);
+    }
+    host.append(node('h3','World overview'),node('ul',null,{class:'world-facts'}),
+      node('h3','System layers'),switches,node('p','Keys 1 to 4 switch a layer on the colony map. A switch shows or hides part of the drawing and changes nothing else.',{class:'world-note'}),
+      node('h3','Legend'),legend,
+      node('h3','Expansion zones'),zones,node('p','Four plots wait at the gates. Nothing is built there yet.',{class:'world-note'}));
+  }
+  const h=harnessView, crew=data?.crew??[], d=findDistrict(chosen), n=(count,word)=>count+' '+word+(count===1?'':'s');
+  const waiting=(h?.approvals?.length??0)+(h?.automation?.approvals?.length??0);
+  const busy=h?h.agents.filter((a)=>AGENT_STATUS[a.state]==='active').length:0;
+  const facts=[DISTRICTS.length+' districts, all open',
+    n(BRIDGES.length,'walkway')+' · '+n(ROUTES.rail.length,'rail line')+' · '+n(ROUTES.lift.length,'lift'),
+    n(crew.length,'crew member')+(h?' · '+n(h.agents.length,'AI agent')+', '+busy+' working':''),
+    waiting?n(waiting,'approval')+' waiting for you':'Nothing is waiting for you',
+    'Selected: '+d.n+' '+d.name];
+  host.querySelector('.world-facts').replaceChildren(...facts.map((f,i)=>node('li',f,{class:i===3&&waiting?'alert':null})));
+  for(const l of LAYERS)host.querySelector('[data-layer-switch="'+l.id+'"]')?.setAttribute('aria-pressed',String(layers.has(l.id)));
 }
 // Selecting a district never closes a panel that is open; the directory strip and the console do.
 function chooseDistrict(id,show=false){
@@ -423,7 +480,8 @@ function renderMap(){
   if(mode==='colony'){
     const d=findDistrict(chosen), status=districtStatus();
     drawColony(picture,{selected:chosen,status,crew:data.crew??[],picked,onDistrict:(id)=>chooseDistrict(id),onCrew:(id)=>pickCrew(id)});
-    showColony();
+    picture.dataset.layers=LAYERS.filter((l)=>layers.has(l.id)).map((l)=>l.id).join(' ');
+    showColony();renderWorld();
     for(const [id,b] of Object.entries(strip)){
       if(id===chosen)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');
       const it=findDistrict(id);b.title=it.n+' '+it.name+': '+it.role+' '+(status[id]?.long??'');
@@ -863,6 +921,8 @@ window.addEventListener('keydown',(e)=>{
     else step(...CURSOR[k]);
     return;
   }
+  // Layer keys also work from a focused button (a switch keeps focus after a click), never from a field.
+  if(mode==='colony'&&k?.length===1&&k>='1'&&k<=String(LAYERS.length)&&!takesKeys(e.target)){setLayer(LAYERS[Number(k)-1].id);return;}
   if(isControl(e.target))return;
   if(k==='c'){setMode(mode==='colony'?'local':'colony');return;}
   if(mode==='colony'){
