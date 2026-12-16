@@ -1,14 +1,17 @@
 extends RefCounted
 
 const Demo = preload("res://src/demo_check.gd")
+const Memory = preload("res://src/crew_memory.gd")
 const CREW := {"June":"Archivist", "Kit":"Engineer", "Moss":"Reviewer"}
 const RECIPES := {"note":"Count words in one Archive note", "fixture":"Run Arcade QA sample link check", "model":"Ask a crew member to review an Archive note"}
 
 var profile: RefCounted
+var memory: RefCounted
 var board: Dictionary
 
 func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 	profile = p
+	memory = Memory.new(p)
 	board = {"next": 1, "paused": false, "tasks": [], "events": []}
 	var saved: Dictionary = p.state.workbench
 	if saved.get("next") is float and saved.get("paused") is bool and saved.get("tasks") is Array and saved.get("events") is Array:
@@ -38,7 +41,8 @@ func task(id: int) -> Dictionary:
 		if int(item.id) == id: return item.duplicate(true)
 	return {}
 
-func add(title: String, recipe: String, crew: String, note: String = "", after: int = 0) -> Dictionary:
+func add(title: String, recipe: String, crew: String, note: String = "", after: int = 0,
+		memory_ref: Dictionary = {}) -> Dictionary:
 	title = title.strip_edges()
 	if title.is_empty() or title.length() > 80 or not RECIPES.has(recipe) or not CREW.has(crew) or board.tasks.size() >= 64:
 		return {"error":"Use a title, a listed recipe and a crew member. Limit: 64 tasks."}
@@ -46,11 +50,18 @@ func add(title: String, recipe: String, crew: String, note: String = "", after: 
 		return {"error":"Select an existing Archive note."}
 	if after < 0 or (after != 0 and task(after).is_empty()):
 		return {"error":"Select an existing predecessor or no dependency."}
+	var reference := {}
+	if not memory_ref.is_empty():
+		if recipe != "model" or memory_ref.get("kind") is not String or memory_ref.get("proof") is not String:
+			return {"error":"Invalid crew memory reference."}
+		var allowed: Dictionary = memory.verify_reference(crew,note,memory_ref.kind,memory_ref.proof)
+		if allowed.has("error"): return allowed
+		reference = {"kind":memory_ref.kind,"proof":memory_ref.proof}
 	var next: Dictionary = board.duplicate(true)
 	var id := int(next.next)
 	next.next = id + 1
 	next.tasks.append({"id":id,"title":title,"recipe":recipe,"crew":crew,
-		"note":note if recipe in ["note","model"] else "", "after":after,"state":"queued","result":{}})
+		"note":note if recipe in ["note","model"] else "", "after":after,"state":"queued","result":{},"memory_ref":reference})
 	return _store(next, id, "queued")
 
 func preview(id: int) -> Dictionary:
@@ -59,10 +70,20 @@ func preview(id: int) -> Dictionary:
 	if board.paused: return {"error":"Dispatch is paused."}
 	if int(job.after) != 0 and task(int(job.after)).get("state") != "done":
 		return {"error":"Waiting for task #%d to complete." % int(job.after)}
+	var provenance: Variant = job.get("memory_ref",{})
+	if provenance is not Dictionary:
+		return {"error":"Invalid memory provenance."}
+	if not provenance.is_empty():
+		if job.recipe != "model" or provenance.get("kind") is not String or provenance.get("proof") is not String:
+			return {"error":"Invalid memory provenance."}
+		var current: Dictionary = memory.verify_reference(job.crew,job.note,provenance.kind,provenance.proof)
+		if current.has("error"): return current
 	var input: Variant = profile.state.notes.get(job.note) if job.recipe in ["note","model"] else Demo.approval()
 	if not input is String:
 		return {"error":"The selected Archive note is no longer available."}
-	var fingerprint := JSON.stringify([int(job.id), job.title, job.recipe, job.crew, job.note, int(job.after), input]).sha256_text()
+	var fingerprint_parts := [int(job.id), job.title, job.recipe, job.crew, job.note, int(job.after), input]
+	if not provenance.is_empty(): fingerprint_parts.append(provenance.proof)
+	var fingerprint := JSON.stringify(fingerprint_parts).sha256_text()
 	return {"title":job.title,"recipe":job.recipe,"crew":job.crew,"note":job.note,"input":input,"fingerprint":fingerprint}
 
 func run(id: int, approved: String) -> Dictionary:
