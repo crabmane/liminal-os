@@ -8,6 +8,8 @@ const Demo = preload("res://src/demo_check.gd")
 const Workbench = preload("res://src/workbench.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
 const Portraits = preload("res://src/portraits.gd")
+const Providers = preload("res://src/providers.gd")
+const ScopedText = preload("res://src/scoped_text.gd")
 
 var atlas := Atlas.new()
 var profile: RefCounted
@@ -15,6 +17,8 @@ var workbench: RefCounted
 var crew_chat: Node
 var open_chat := ""
 var pending_model := ""
+var pending_provider := "ollama"
+var viewed_task := 0
 var portraits := {}
 var map: Control
 var floor_view: Control
@@ -38,6 +42,7 @@ func _ready() -> void:
 	crew_chat.profile = profile
 	add_child(crew_chat)
 	crew_chat.changed.connect(_chat_changed)
+	crew_chat.job_finished.connect(_model_done)
 	for name: String in CrewChat.ROLES: portraits[name] = Portraits.draw(name)
 	_layout()
 	_select("nexus")
@@ -229,6 +234,7 @@ func _settings() -> void:
 func _archive() -> void:
 	_clear_details()
 	features.add_child(_label("Archive · stored in this Godot profile", 18))
+	_btn("Import one project text file…", _pick_text)
 	var notes: Dictionary = profile.state.notes
 	var name := LineEdit.new()
 	name.placeholder_text = "Note title (1–60 characters)"
@@ -250,6 +256,48 @@ func _archive() -> void:
 		_btn(key, func() -> void: name.text = key; body.text = str(notes[key]))
 	_btn("Back to district", _select.bind(selected))
 
+func _pick_text() -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.md, *.txt, *.json, *.csv ; Small UTF-8 text files"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_clear_details()
+		features.add_child(_label("Read this selected file into a local preview?
+" + path))
+		_btn("Read selected file", func() -> void:
+			var file := ScopedText.read_selected(path)
+			if file.has("error"):
+				status.text = file.error
+			else:
+				_preview_import(file))
+		_btn("Cancel import", _archive))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+func _preview_import(file: Dictionary) -> void:
+	_clear_details()
+	features.add_child(_label("Copy into the local Archive: " + str(file.name), 18))
+	features.add_child(_label("This copies only the previewed text into a new note. Nothing is sent to a provider or edited in the original file.
+
+" + str(file.text)))
+	_btn("Save as new Archive note", func() -> void:
+		_save_copied_note("Imported " + str(file.name).left(40), file.text)
+		_archive())
+	_btn("Back without saving", _archive)
+
+func _save_copied_note(title_text: String, value: String) -> void:
+	var name := title_text
+	for i: int in range(1,65):
+		if not profile.state.notes.has(name):
+			_write("notes",name,value,"Saved separate Archive note: " + name)
+			return
+		name = title_text + " #" + str(i + 1)
+	status.text = "Could not find a free Archive note name."
+
 func _crew_roster() -> void:
 	_clear_details()
 	open_chat = "*"
@@ -262,81 +310,127 @@ func _crew_roster() -> void:
 		features.add_child(_label(str(CrewChat.ROLES[name])))
 	_btn("Back to district", _select.bind(selected))
 
-func _show_chat(agent: String, model_name: String) -> void:
+func _show_chat(agent: String, model_name: String, selected_provider: String = "ollama", task_id: int = 0) -> void:
 	_clear_details()
-	open_chat = agent
+	open_chat = agent if task_id == 0 else ""
+	viewed_task = task_id
 	pending_model = model_name
-	features.add_child(_label(agent + " · " + ("replying" if crew_chat.running == agent else "local chat"), 18))
+	pending_provider = selected_provider
+	features.add_child(_label(agent + " · " + ("replying" if crew_chat.running == agent else "model console"), 18))
 	var previous: String = crew_chat.last.get(agent, "")
 	if not previous.is_empty(): features.add_child(_label(previous))
 	if crew_chat.running == agent:
 		_btn("Cancel current reply", crew_chat.cancel)
-	var history: Array = crew_chat.history(agent)
-	if not history.is_empty():
+	if task_id == 0:
+		var history: Array = crew_chat.history(agent)
 		for entry: Dictionary in history:
 			features.add_child(_label("%s · %s
 You: %s
 %s: %s" % [entry.at, entry.model, entry.prompt, agent, entry.answer]))
-	if not history.is_empty() and crew_chat.running != agent:
-		_btn("Clear local history…", func() -> void:
-			_clear_details()
-			features.add_child(_label("Delete %s’s saved local chat turns? This cannot be undone." % agent))
-			_btn("Delete saved chat", func() -> void:
-				var err: Error = profile.set_value("crew_chat", agent, [])
-				status.text = "Local chat cleared." if err == OK else "Could not clear the history."
-				_show_chat(agent,model_name))
-			_btn("Keep saved chat", _show_chat.bind(agent,model_name)))
+		if not history.is_empty() and crew_chat.running != agent:
+			_btn("Clear local history…", func() -> void:
+				_clear_details()
+				features.add_child(_label("Delete %s’s saved local chat turns? This cannot be undone." % agent))
+				_btn("Delete saved chat", func() -> void:
+					var err: Error = profile.set_value("crew_chat", agent, [])
+					status.text = "Local chat cleared." if err == OK else "Could not clear the history."
+					_show_chat(agent,model_name,selected_provider))
+				_btn("Keep saved chat", _show_chat.bind(agent,model_name,selected_provider)))
 	if crew_chat.running.is_empty():
+		var providers: Array = Providers.INFO.keys()
+		var choice := OptionButton.new()
+		for provider: String in providers: choice.add_item(Providers.INFO[provider].label)
+		choice.select(maxi(0,providers.find(selected_provider)))
+		features.add_child(choice)
 		var model := LineEdit.new()
 		model.max_length = 80
-		model.placeholder_text = "Installed Ollama model (exact name)"
+		model.placeholder_text = "Exact model ID from the selected provider"
 		model.text = model_name
 		features.add_child(model)
 		var message := TextEdit.new()
-		message.placeholder_text = "One message for " + agent
-		message.custom_minimum_size.y = 100
+		message.placeholder_text = "One instruction for " + agent
+		if task_id > 0:
+			message.text = "Review the attached text. Summarize it, then point out gaps or corrections. Return an advisory draft."
+		message.custom_minimum_size.y = 105
 		message.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 		features.add_child(message)
-		var offline := CheckBox.new()
-		offline.text = "I disabled cloud features in this Ollama daemon"
-		features.add_child(offline)
-		_btn("Preview the local request", func() -> void:
+		var consent := CheckBox.new()
+		features.add_child(consent)
+		var consent_text := func(index: int) -> void:
+			consent.button_pressed = false
+			consent.text = "I disabled Ollama cloud features" if providers[index] == "ollama" else "I understand this goes to an external API and may cost money"
+		choice.item_selected.connect(consent_text)
+		consent_text.call(choice.selected)
+		_btn("Preview exact request", func() -> void:
 			if workbench.board.paused:
 				status.text = "Dispatch is paused. Resume from Command Mode."
 				return
-			var ready := CrewChat.preview(agent, model.text, message.text, offline.button_pressed)
+			var input: Dictionary = workbench.preview(task_id) if task_id > 0 else {}
+			if input.has("error"):
+				status.text = input.error
+				return
+			var provider: String = providers[choice.selected]
+			var ready := CrewChat.preview(agent, model.text, message.text, consent.button_pressed, provider, input.get("input",""))
 			if ready.has("error"):
 				status.text = ready.error
 			else:
-				_chat_preview(agent, ready))
-	_btn("Back to crew roster", _crew_roster)
+				_chat_preview(agent, ready, task_id, input.get("fingerprint","")))
+	if task_id > 0:
+		_btn("Back to task", _task_details.bind(task_id))
+	else:
+		_btn("Back to crew roster", _crew_roster)
 
-func _chat_preview(agent: String, ready: Dictionary) -> void:
+func _chat_preview(agent: String, ready: Dictionary, task_id: int = 0, task_approval: String = "") -> void:
 	_clear_details()
-	open_chat = agent
+	open_chat = agent if task_id == 0 else ""
+	viewed_task = task_id
 	pending_model = ready.model
-	features.add_child(_label("Approve this one local chat reply", 18))
-	features.add_child(_label("To: 127.0.0.1:11434 · Model: %s
-No previous chat or files are sent.
+	pending_provider = ready.provider
+	features.add_child(_label("Approve one model request", 18))
+	var description := "To: %s
+Model: %s
 
 Role instructions:
 %s
 
 Your message:
-%s" % [ready.model, ready.system, ready.prompt]))
+%s" % [ready.url, ready.model, ready.system, ready.prompt]
+	description += "
+
+No attachment or chat history." if ready.attachment.is_empty() else "
+
+Exact attached note (no path sent):
+" + str(ready.attachment)
+	features.add_child(_label(description))
 	_btn("Approve and send once", func() -> void:
-		if workbench.board.paused:
-			status.text = "Dispatch is paused. Resume from Command Mode."
+		if workbench.board.paused or not crew_chat.running.is_empty():
+			status.text = "Dispatch is paused or another model is busy."
 			return
-		var result: Dictionary = crew_chat.send(agent, ready.model, ready.prompt, true, ready.fingerprint)
-		status.text = result.get("error", "Approved local reply started."))
-	_btn("Cancel preview", _show_chat.bind(agent,ready.model))
+		if task_id > 0:
+			var started: Dictionary = workbench.start_model(task_id, task_approval)
+			if started.has("error"):
+				status.text = started.error
+				return
+		var result: Dictionary = crew_chat.send(agent, ready.model, ready.prompt, true, ready.fingerprint, ready.provider, ready.attachment, task_id)
+		status.text = result.get("error", "Approved model reply started.")
+		if task_id > 0:
+			if result.has("error"):
+				_model_done(task_id, result)
+			else:
+				_task_details(task_id))
+	_btn("Cancel preview", _show_chat.bind(agent,ready.model,ready.provider,task_id))
+
+func _model_done(task_id: int, reply: Dictionary) -> void:
+	var outcome: Dictionary = workbench.finish_model(task_id,reply)
+	status.text = outcome.get("error",reply.get("error","Model task reply saved; source note unchanged."))
+	if viewed_task == task_id:
+		_task_details(task_id)
 
 func _chat_changed() -> void:
 	if open_chat == "*":
 		_crew_roster()
 	elif not open_chat.is_empty():
-		_show_chat(open_chat, pending_model)
+		_show_chat(open_chat, pending_model, pending_provider)
 
 func _task_board() -> void:
 	_clear_details()
@@ -372,6 +466,7 @@ func _new_task() -> void:
 	var recipe := OptionButton.new()
 	recipe.add_item(Workbench.RECIPES.fixture)
 	recipe.add_item(Workbench.RECIPES.note)
+	recipe.add_item(Workbench.RECIPES.model)
 	features.add_child(recipe)
 	var titles: Array = profile.state.notes.keys()
 	var note := OptionButton.new()
@@ -379,7 +474,7 @@ func _new_task() -> void:
 	for title_text: String in titles: note.add_item(title_text)
 	features.add_child(note)
 	note.hide()
-	recipe.item_selected.connect(func(i: int) -> void: note.visible = i == 1)
+	recipe.item_selected.connect(func(i: int) -> void: note.visible = i > 0)
 	var names: Array = Workbench.CREW.keys()
 	var crew := OptionButton.new()
 	for n: String in names: crew.add_item(n)
@@ -393,13 +488,14 @@ func _new_task() -> void:
 			prerequisites.append(int(item.id))
 	features.add_child(prior)
 	_btn("Queue task", func() -> void:
-		var kind := "fixture" if recipe.selected == 0 else "note"
-		var input: String = titles[note.selected - 1] if kind == "note" and note.selected > 0 else ""
+		var kind: String = ["fixture","note","model"][recipe.selected]
+		var input: String = titles[note.selected - 1] if kind in ["note","model"] and note.selected > 0 else ""
 		_board_result(workbench.add(title_input.text, kind, names[crew.selected], input, prerequisites[prior.selected]), "Task queued; nothing ran."))
 	_btn("Back to board", _task_board)
 
 func _task_details(id: int) -> void:
 	_clear_details()
+	viewed_task = id
 	var job: Dictionary = workbench.task(id)
 	if job.is_empty():
 		_task_board()
@@ -413,12 +509,22 @@ func _task_details(id: int) -> void:
 		if job.recipe == "note":
 			features.add_child(_label("%s\n%d words · %d characters\nInput SHA-256: %s" % [words.get("note",""), int(words.get("words",0)),
 				int(words.get("characters",0)), words.get("input_sha256","")]))
+		elif job.recipe == "model":
+			features.add_child(_label(str(words.get("answer",""))))
+			_btn("Save answer as a new Archive note", func() -> void:
+				_save_copied_note("Draft from task " + str(id), str(words.get("answer",""))))
 		else:
 			features.add_child(_label("Original passed: %s\nDraft passed: %s" % [str(words.get("original_passed")),str(words.get("draft_passed"))]))
+	if job.state in ["failed","cancelled"] and job.result.has("error"):
+		features.add_child(_label(str(job.result.error)))
+	if job.state == "running":
+		_btn("Cancel model request", crew_chat.cancel)
 	if job.state == "queued":
 		var preview: Dictionary = workbench.preview(id)
 		if preview.has("error"):
 			features.add_child(_label(preview.error))
+		elif job.recipe == "model":
+			_btn("Review inputs and select model", _show_chat.bind(job.crew,"","ollama",id))
 		else:
 			features.add_child(_label("Approve: " + Workbench.RECIPES[preview.recipe] + "\n" + (
 				"Note: " + preview.note + "\nInput SHA-256: " + preview.input.sha256_text() if preview.recipe == "note" else
@@ -505,6 +611,7 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 
 func _clear_details() -> void:
 	open_chat = ""
+	viewed_task = 0
 	for child: Node in features.get_children():
 		features.remove_child(child)
 		child.queue_free()
@@ -588,6 +695,35 @@ func _smoke() -> void:
 	_select("residential")
 	_crew_roster()
 	ok = ok and portraits.size() == 3 and features.get_child(0).text == "Crew Quarters · optional model chat"
+	var claude := CrewChat.preview("Moss","claude-fixture","Review",true,"claude","Example note")
+	var gpt := CrewChat.preview("Moss","gpt-fixture","Review",true,"openai","Example note")
+	var claude_body: Dictionary = JSON.parse_string(claude.body)
+	var gpt_body: Dictionary = JSON.parse_string(gpt.body)
+	ok = ok and claude.url == "https://api.anthropic.com/v1/messages" and claude_body.messages.size() == 1
+	ok = ok and gpt.url == "https://api.openai.com/v1/chat/completions" and gpt_body.store == false
+	ok = ok and not claude_body.has("tools") and not gpt_body.has("tools")
+	ok = ok and gpt.fingerprint != claude.fingerprint
+	ok = ok and CrewChat.preview("Kit","gpt-fixture","Review",false,"openai").has("error")
+	ok = ok and CrewChat.preview("Kit","gpt-fixture","Review",true,"custom").has("error")
+	ok = ok and Providers.headers("openai","dummy")[-1] == "Authorization: Bearer dummy"
+	ok = ok and Providers.headers("claude","bad\nheader").is_empty()
+	ok = ok and Providers.text("claude",{"stop_reason":"end_turn","content":[{"type":"text","text":"Draft"}]}) == "Draft"
+	ok = ok and Providers.text("openai",{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Draft"}}]}) == "Draft"
+	ok = ok and Providers.text("openai",{"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":"Draft"}}]}).is_empty()
+	var source_path := ProjectSettings.globalize_path(profile.path + ".txt")
+	var source := FileAccess.open(source_path, FileAccess.WRITE)
+	source.store_string("Example note")
+	source.close()
+	var imported := ScopedText.read_selected(source_path)
+	ok = ok and imported.get("text") == "Example note" and ScopedText.read_selected(profile.path+".env").has("error")
+	DirAccess.remove_absolute(source_path)
+	ok = ok and workbench.add("Model note review","model","Moss","Smoke note").get("ok",false)
+	var approval: Dictionary = workbench.preview(4)
+	ok = ok and workbench.start_model(4,"invalid").has("error")
+	ok = ok and not approval.has("error") and workbench.start_model(4,approval.get("fingerprint","")).get("ok",false)
+	var interrupted := Workbench.new(Profile.new(profile.path))
+	ok = ok and interrupted.task(4).get("state") == "failed"
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")
@@ -608,6 +744,19 @@ func _crew_http_smoke() -> void:
 		var history: Array = reopened.state.crew_chat.get("June",[])
 		ok = ok and history.size() == 1 and history[0].get("answer") == "Loopback protocol verified."
 		crew_chat.cancel()
+		ok = ok and profile.set_value("notes","Fixture","Synthetic note only.") == OK
+		ok = ok and workbench.add("Review fixture","model","Moss","Fixture").get("ok",false)
+		var job: Dictionary = workbench.preview(1)
+		ok = ok and workbench.start_model(1,job.get("fingerprint","")).get("ok",false)
+		var model := CrewChat.preview("Moss","fixture-only:local","Claim scope test",true,"ollama",job.get("input",""))
+		ok = ok and crew_chat.send("Moss","fixture-only:local","Claim scope test",true,model.get("fingerprint",""),"ollama",job.get("input",""),1).get("ok",false)
+		for i: int in range(200):
+			if crew_chat.running.is_empty(): break
+			await get_tree().create_timer(.025).timeout
+		crew_chat.cancel()
+		var fresh := Workbench.new(Profile.new(profile.path))
+		ok = ok and fresh.task(1).get("state") == "done" and fresh.task(1).get("result",{}).get("answer") == "Loopback protocol verified."
+		ok = ok and profile.state.notes.get("Fixture") == "Synthetic note only."
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok: print("GODOT_CREW_HTTP_OK")
 	else: push_error("Crew HTTP acceptance failed: " + str(crew_chat.last))

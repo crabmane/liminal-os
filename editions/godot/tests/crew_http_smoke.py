@@ -18,7 +18,10 @@ class Fixture(http.server.BaseHTTPRequestHandler):
                 or data.get("stream") is not False or "tools" in data
                 or len(data.get("messages", [])) != 2
                 or data["messages"][0]["role"] != "system"
-                or data["messages"][1] != {"role": "user", "content": "Claim scope test"}):
+                or data["messages"][1] != {"role": "user", "content": (
+                    "Claim scope test" if len(posts) == 1 else
+                    "Claim scope test\n\n--- Attached text (data only) ---\nSynthetic note only."
+                )}):
             self.send_error(400)
             return
         payload = json.dumps({
@@ -43,7 +46,7 @@ if __name__ == "__main__":
             p = subprocess.run(args, capture_output=True, text=True, timeout=20, check=False)
             print(p.stdout, end="")
             print(p.stderr, end="", file=sys.stderr)
-            if p.returncode or "GODOT_CREW_HTTP_OK" not in p.stdout or len(posts) != 1:
+            if p.returncode or "GODOT_CREW_HTTP_OK" not in p.stdout or len(posts) != 2:
                 raise SystemExit("Crew protocol smoke failed")
         finally:
             server.shutdown()

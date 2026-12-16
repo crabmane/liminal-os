@@ -2,7 +2,7 @@ extends RefCounted
 
 const Demo = preload("res://src/demo_check.gd")
 const CREW := {"June":"Archivist", "Kit":"Engineer", "Moss":"Reviewer"}
-const RECIPES := {"note":"Count words in one Archive note", "fixture":"Run Arcade QA sample link check"}
+const RECIPES := {"note":"Count words in one Archive note", "fixture":"Run Arcade QA sample link check", "model":"Ask a crew member to review an Archive note"}
 
 var profile: RefCounted
 var board: Dictionary
@@ -14,7 +14,7 @@ func _init(p: RefCounted) -> void:
 	if saved.get("next") is float and saved.get("paused") is bool and saved.get("tasks") is Array and saved.get("events") is Array:
 		var valid := true
 		for entry: Variant in saved.tasks:
-			if not entry is Dictionary or not entry.get("id") is float or not entry.get("title") is String or not entry.get("recipe") in RECIPES or not entry.get("crew") in CREW or not entry.get("note") is String or not entry.get("after") is float or not entry.get("state") in ["queued","done","cancelled"] or not entry.get("result") is Dictionary:
+			if not entry is Dictionary or not entry.get("id") is float or not entry.get("title") is String or not entry.get("recipe") in RECIPES or not entry.get("crew") in CREW or not entry.get("note") is String or not entry.get("after") is float or not entry.get("state") in ["queued","running","done","failed","cancelled"] or not entry.get("result") is Dictionary:
 				valid = false
 				break
 		for entry: Variant in saved.events:
@@ -23,6 +23,11 @@ func _init(p: RefCounted) -> void:
 				break
 		if valid and saved.tasks.size() <= 64 and saved.events.size() <= 160:
 			board = saved.duplicate(true)
+			var interrupted := []
+			for entry: Dictionary in board.tasks:
+				if entry.state == "running": interrupted.append(int(entry.id))
+			for id: int in interrupted:
+				finish_model(id, {"error":"Interrupted by app close. No automatic retry."})
 
 func tasks() -> Array:
 	return board.tasks.duplicate(true)
@@ -36,7 +41,7 @@ func add(title: String, recipe: String, crew: String, note: String = "", after: 
 	title = title.strip_edges()
 	if title.is_empty() or title.length() > 80 or not RECIPES.has(recipe) or not CREW.has(crew) or board.tasks.size() >= 64:
 		return {"error":"Use a title, a listed recipe and a crew member. Limit: 64 tasks."}
-	if recipe == "note" and (not profile.state.notes.get(note) is String or note.is_empty()):
+	if recipe in ["note","model"] and (not profile.state.notes.get(note) is String or note.is_empty()):
 		return {"error":"Select an existing Archive note."}
 	if after < 0 or (after != 0 and task(after).is_empty()):
 		return {"error":"Select an existing predecessor or no dependency."}
@@ -44,7 +49,7 @@ func add(title: String, recipe: String, crew: String, note: String = "", after: 
 	var id := int(next.next)
 	next.next = id + 1
 	next.tasks.append({"id":id,"title":title,"recipe":recipe,"crew":crew,
-		"note":note if recipe == "note" else "", "after":after,"state":"queued","result":{}})
+		"note":note if recipe in ["note","model"] else "", "after":after,"state":"queued","result":{}})
 	return _store(next, id, "queued")
 
 func preview(id: int) -> Dictionary:
@@ -53,7 +58,7 @@ func preview(id: int) -> Dictionary:
 	if board.paused: return {"error":"Dispatch is paused."}
 	if int(job.after) != 0 and task(int(job.after)).get("state") != "done":
 		return {"error":"Waiting for task #%d to complete." % int(job.after)}
-	var input: Variant = profile.state.notes.get(job.note) if job.recipe == "note" else Demo.approval()
+	var input: Variant = profile.state.notes.get(job.note) if job.recipe in ["note","model"] else Demo.approval()
 	if not input is String:
 		return {"error":"The selected Archive note is no longer available."}
 	var fingerprint := JSON.stringify([int(job.id), job.title, job.recipe, job.crew, job.note, int(job.after), input]).sha256_text()
@@ -64,6 +69,7 @@ func run(id: int, approved: String) -> Dictionary:
 	if ready.has("error"): return ready
 	if approved.is_empty() or approved != ready.fingerprint:
 		return {"error":"Approval does not match the current inputs. Preview this task again."}
+	if ready.recipe == "model": return {"error":"Use the provider approval screen for a model task."}
 	var result := {}
 	if ready.recipe == "fixture":
 		result = Demo.run(ready.input)
@@ -79,6 +85,32 @@ func run(id: int, approved: String) -> Dictionary:
 			item.result = result
 			break
 	return _store(next, id, "completed")
+
+func start_model(id: int, approval: String) -> Dictionary:
+	var ready := preview(id)
+	if ready.has("error"): return ready
+	if ready.recipe != "model" or approval.is_empty() or approval != ready.fingerprint:
+		return {"error":"Task or exact input has changed. Preview again."}
+	var next: Dictionary = board.duplicate(true)
+	for item: Dictionary in next.tasks:
+		if int(item.id) == id:
+			item.state = "running"
+			break
+	return _store(next, id, "model dispatch started")
+
+func finish_model(id: int, result: Dictionary) -> Dictionary:
+	var job := task(id)
+	if job.get("state") != "running": return {"error":"No matching running task."}
+	var next: Dictionary = board.duplicate(true)
+	var outcome := "done"
+	if result.has("error"):
+		outcome = "cancelled" if result.get("cancelled",false) else "failed"
+	for item: Dictionary in next.tasks:
+		if int(item.id) == id:
+			item.state = outcome
+			item.result = result.duplicate(true)
+			break
+	return _store(next, id, outcome)
 
 func cancel(id: int) -> Dictionary:
 	if task(id).get("state") != "queued": return {"error":"Only queued tasks can be cancelled."}
