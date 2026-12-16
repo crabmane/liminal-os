@@ -482,19 +482,33 @@ let app;
     moves.push(await waitMoved(p, before) !== null);
   }
   check('Arrow keys move the cursor every time', moves.every(Boolean), moves);
-  // Step cost inside the renderer: time from a key event to the next painted frame.
-  const frames = await p.evaluate(async () => {
+  // Measure the first frame on which a key step is ready to render. Waiting for *two*
+  // rAF callbacks imposes a 67 ms floor on 30 Hz runners even when the cursor moves immediately.
+  const timing = await p.evaluate(async () => {
     const out = [];
+    const point = () => {
+      const r = document.getElementById('cursor')?.getBoundingClientRect();
+      return r ? [Math.round(r.x), Math.round(r.y)].join(',') : null;
+    };
+    let changed = 0;
     for (let i = 0; i < 20; i++) {
-      const t0 = performance.now();
+      // Start sampling just after the prior frame's callback, so every step uses the
+      // same interval. The next render callback must see a different cursor position.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const before = point(), t0 = performance.now();
       window.dispatchEvent(new KeyboardEvent('keydown', { key: i % 2 ? 'ArrowRight' : 'ArrowLeft' }));
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      out.push(performance.now() - t0);
+      await new Promise((resolve) => requestAnimationFrame(() => {
+        const after = point();
+        if (before !== null && after !== null && before !== after) changed++;
+        out.push(performance.now() - t0);
+        resolve();
+      }));
     }
-    return out.sort((a, b) => a - b);
+    return { frames: out.sort((a, b) => a - b), changed };
   });
-  const median = Math.round(frames[10]), worst = Math.round(frames[19]);
-  check('Median step-to-frame time under 50 ms', median < 50, { medianMs: median, worstMs: worst });
+  const median = Math.round(timing.frames[10]), worst = Math.round(timing.frames[19]);
+  check('Median key step to first render-ready cursor frame under 50 ms',
+    median < 50 && timing.changed === 20, { medianMs: median, worstMs: worst, changed: timing.changed });
   // The camera: WASD pans, the wheel zooms about the pointer, a drag pans, H comes home. None of
   // them moves the selection.
   const held = await cursor(p), homeView = await stage(p);
