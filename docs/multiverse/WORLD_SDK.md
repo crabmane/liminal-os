@@ -4,7 +4,7 @@ The internal registry reads `editions/godot/data/world_registry.json`. It is a d
 
 - `version`: integer 1.
 - `worlds`: rows with stable `id`, a display `name`, `description`, and `accent` hex color.
-- `links`: undirected pairs of existing world IDs. The bundled worlds are `mall`, `eternal-transit`, `somnia`, and `afterhours`. Only direct registered links can be boarded.
+- `links`: undirected pairs of existing world IDs. The bundled worlds are `mall`, `eternal-transit`, `somnia`, `afterhours`, and `dead-signal`. Only direct registered links can be boarded.
 - The app rejects unknown IDs and invalid graph data before enabling the world directory. An ID is never a filesystem path.
 - The manifest cannot request or grant tools, network access, permission changes, or provider access.
 

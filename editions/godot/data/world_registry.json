@@ -24,6 +24,12 @@
       "name": "AFTERHOURS",
       "description": "The Midnight Corporation: a shared department floor for organizing crew, local briefs and actual existing work.",
       "accent": "#f5c399"
+    },
+    {
+      "id": "dead-signal",
+      "name": "DEAD SIGNAL",
+      "description": "The Infinite Network: a local review terminal for a selected Archive note. No network or repository changes.",
+      "accent": "#8bdbad"
     }
   ],
   "links": [
@@ -38,6 +44,10 @@
     [
       "eternal-transit",
       "afterhours"
+    ],
+    [
+      "eternal-transit",
+      "dead-signal"
     ]
   ]
 }

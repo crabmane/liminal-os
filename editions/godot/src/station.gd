@@ -13,6 +13,7 @@ const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
 const CrewMemory = preload("res://src/crew_memory.gd")
 const Afterhours = preload("res://src/afterhours.gd")
+const DeadSignal = preload("res://src/dead_signal.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
@@ -21,6 +22,7 @@ var atlas := Atlas.new()
 var world_registry := WorldRegistry.new()
 var multiverse: RefCounted
 var afterhours: RefCounted
+var dead_signal: RefCounted
 var world_window: Control
 var world_button: Button
 var floor_button: Button
@@ -58,6 +60,7 @@ func _ready() -> void:
 	multiverse = Multiverse.new(profile,world_registry)
 	workbench = core.workbench
 	afterhours = Afterhours.new(profile,workbench)
+	dead_signal = DeadSignal.new(profile)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	core.job_settled.connect(_model_done)
@@ -236,10 +239,50 @@ func _world_panel() -> void:
 		_btn("SOMNIA field journal", _somnia)
 	if you.world == "afterhours" and you.ride.is_empty():
 		_btn("AFTERHOURS operations floor", _afterhours_floor)
+	if you.world == "dead-signal" and you.ride.is_empty():
+		_btn("DEAD SIGNAL local review terminal", _dead_signal_terminal)
 	_btn("Shared Command Mode", _task_board)
 	_btn("Shared Archive", _archive)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
+
+func _dead_signal_terminal() -> void:
+	_clear_details()
+	title.text = "DEAD SIGNAL · Local Review"
+	info.text = "Inspect exactly one chosen Archive note. No shell, network, automatic scan, source edits, or model request."
+	var latest: Dictionary = dead_signal.latest()
+	if not latest.is_empty():
+		features.add_child(_label("Last report · " + str(latest.get("utc","")) + " UTC",18))
+		features.add_child(_label("Lines: %d · headings: %d · long lines: %d
+TODO: %d · FIXME: %d · assignment-like lines: %d" %
+			[latest.get("line_count",0),latest.get("headings",0),latest.get("long_lines",0),
+			latest.get("todos",0),latest.get("fixmes",0),latest.get("assignment_lines",0)]))
+		features.add_child(_label("These are local text counts, not vulnerabilities or verified secrets. The report stores no source text."))
+	var titles: Array = profile.state.notes.keys()
+	titles.sort()
+	if not titles.is_empty():
+		var select := OptionButton.new()
+		for note: String in titles: select.add_item(note)
+		features.add_child(select)
+		_btn("Preview one-note review",func() -> void:
+			var chosen: String = titles[select.selected]
+			var candidate: Dictionary = dead_signal.preview(chosen)
+			if candidate.get("ok",false): _review_dead_signal(chosen,candidate)
+			else: status.text = candidate.get("error","Could not preview the note."))
+	_btn("Open shared Archive",_archive)
+	_btn("Back to World Directory",_world_panel)
+
+func _review_dead_signal(note: String, candidate: Dictionary) -> void:
+	_clear_details()
+	features.add_child(_label("Approve an offline text count",18))
+	features.add_child(_label(str(candidate.get("scope","One local note only.")) + "
+Selected note: " + note + "
+No text or credentials are copied into the report."))
+	_btn("Approve exact revision and count",func() -> void:
+		var result: Dictionary = dead_signal.run(note,candidate.get("fingerprint",""))
+		status.text = result.get("error","Saved a redacted local report.")
+		if result.get("ok",false): _dead_signal_terminal())
+	_btn("Back without reviewing",_dead_signal_terminal)
 
 func _afterhours_floor() -> void:
 	_clear_details()
@@ -1183,6 +1226,24 @@ func _smoke() -> void:
 	ok = ok and afterhours.unlink_task("creative",1).get("ok",false) and afterhours.tasks("creative").is_empty()
 
 	ok = ok and board_before == workbench.tasks()
+	ok = ok and world_registry.route("mall","dead-signal") == ["mall","eternal-transit","dead-signal"]
+	ok = ok and restored.board("you","eternal-transit",180.0).get("ok",false)
+	ok = ok and restored.reconcile(192.0).get("arrived",[]) == ["you"]
+	ok = ok and restored.board("you","dead-signal",193.0).get("ok",false)
+	ok = ok and restored.reconcile(205.0).get("arrived",[]) == ["you"]
+	_dead_signal_terminal()
+	ok = ok and title.text == "DEAD SIGNAL · Local Review"
+	ok = ok and profile.set_value("notes","Review sample","# Heading\nTODO draft") == OK
+	var before_review: Dictionary = dead_signal.preview("Review sample")
+	ok = ok and before_review.get("ok",false)
+	ok = ok and profile.set_value("notes","Review sample","# Heading\nTODO draft\nDEMO_FLAG=fixture") == OK
+	ok = ok and dead_signal.run("Review sample",before_review.get("fingerprint","")).has("error")
+	var fresh_review: Dictionary = dead_signal.preview("Review sample")
+	var checked: Dictionary = dead_signal.run("Review sample",fresh_review.get("fingerprint",""))
+	ok = ok and checked.get("ok",false)
+	var report: Dictionary = DeadSignal.new(Profile.new(profile.path)).latest()
+	ok = ok and report.get("headings") == 1 and report.get("todos") == 1 and report.get("assignment_lines") == 1
+	ok = ok and "DEMO_FLAG" not in JSON.stringify(report) and "Review sample" not in JSON.stringify(report)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")

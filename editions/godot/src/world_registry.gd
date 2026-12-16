@@ -1,7 +1,7 @@
 extends RefCounted
 
 const SOURCE := "res://data/world_registry.json"
-const IDS := ["mall", "eternal-transit", "somnia", "afterhours"]
+const IDS := ["mall", "eternal-transit", "somnia", "afterhours", "dead-signal"]
 const ROW_FIELDS := ["id", "name", "description", "accent"]
 var valid := false
 var error := ""
