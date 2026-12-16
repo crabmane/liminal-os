@@ -1,0 +1,22 @@
+# LIMINAL OS Multiverse roadmap
+
+The current app remains usable throughout the migration. Deliver focused PRs and working vertical slices; do not merge without owner authorization. The phases below are acceptance gates, not shipping claims. See [status](DEVELOPMENT_STATUS.md) for evidence.
+
+| Phase | Deliverable | Exit evidence |
+| --- | --- | --- |
+| 1 | Stabilize Electron and the Godot preview | Compare actual features, preserve profiles; confirm exact-head packaged smokes for Windows, macOS and Linux, with performance and failed checks called out. |
+| 2 | Shared headless LIMINAL CORE and provider adapters | Real persisted task runs independently of rendering; test typed start/stop/approve, resume, exact model/endpoint binding, usage caps and cancellation using fixtures before live provider consent. |
+| 3 | Universal identities, memory and permission boundaries | An immutable agent ID survives moving across worlds and restoring an isolated profile; task history and grants survive unchanged, revoked grants stay revoked, memory access is scoped. |
+| 4 | World registry and loader | Validate versioned manifests and stable IDs; load only selected content; reject arbitrary code, duplicate IDs and malformed save data. |
+| 5 | Expand the mall hub | Walk or navigate by keyboard to the station; open the same real project/crew tools from menus without depending on virtual progression. |
+| 6 | ETERNAL TRANSIT | Persist journey and destination on restart, including missed time; attain a confirmed arrival independently of task dispatch; verify cancellation, monotonic progress and clock changes. |
+| 7 | SOMNIA | Save one procedural colony outpost, rooms and explicit assignments. Separate fictional routines/resources from verified project work; inspect one complete collaborative workflow. |
+| 8 | AFTERHOURS | Test a department project handoff and measured usage/expense report; no external activity or transaction without separate authorization. |
+| 9 | DEAD SIGNAL | Verify a scoped local repo review and report; defensively inspect authorized sources without exploit or autonomous offensive tooling; no implicit Git writes or network access. |
+| 10 | CROSSROADS | Start and reopen a creative universe with canonical revisions, character knowledge and export, without mixing fictional state with real agent permissions. |
+| 11 | ABYSSAL | Ingest an approved document fixture, locate evidence, and export a traceable report that separates confirmed, inferred and unknown claims. |
+| 12 | POOLNET | Persist a focus session, sound preferences and a quiet project workspace; verify restoration, keyboard accessibility and idle resource use. |
+| 13 | Community world SDK | Install, validate, update and safely remove one third-party data package from a disposable profile; enforce compatibility, permissions and dependency validation. |
+| 14 | Release baseline | Reproducible checksums, clean install/upgrade/rollback, threat review and package validation across supported platforms. Record native device and signing/notarization status separately. |
+
+The first slice can touch gates 3–7 without completing any of them. Reuse the existing offline kernel rather than duplicating permissions or introducing a second runtime solely for world traversal.

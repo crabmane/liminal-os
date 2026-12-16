@@ -5,6 +5,7 @@ import pathlib
 import subprocess
 import sys
 import threading
+import time
 
 posts = []
 
@@ -24,6 +25,8 @@ class Fixture(http.server.BaseHTTPRequestHandler):
                 )}):
             self.send_error(400)
             return
+        if len(posts) == 3:
+            time.sleep(0.5)  # Ensure the last request outlives removal of its scene.
         payload = json.dumps({
             "done": True, "message": {"role": "assistant", "content": "Loopback protocol verified."}
         }).encode("utf-8")
@@ -48,6 +51,13 @@ if __name__ == "__main__":
             print(p.stderr, end="", file=sys.stderr)
             if p.returncode or "GODOT_CREW_HTTP_OK" not in p.stdout or len(posts) != 2:
                 raise SystemExit("Crew protocol smoke failed")
+            core_args = [args[0], "--headless", "--path", project,
+                         "--script", "res://tests/core_scene_smoke.gd", "--", "--core-http-smoke"]
+            core = subprocess.run(core_args, capture_output=True, text=True, timeout=20, check=False)
+            print(core.stdout, end="")
+            print(core.stderr, end="", file=sys.stderr)
+            if core.returncode or "GODOT_CORE_SCENE_OK" not in core.stdout or len(posts) != 3:
+                raise SystemExit("Core scene-lifetime smoke failed")
         finally:
             server.shutdown()
             thread.join()
