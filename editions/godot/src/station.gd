@@ -6,10 +6,16 @@ const Floor = preload("res://src/floor.gd")
 const Profile = preload("res://src/profile.gd")
 const Demo = preload("res://src/demo_check.gd")
 const Workbench = preload("res://src/workbench.gd")
+const CrewChat = preload("res://src/crew_chat.gd")
+const Portraits = preload("res://src/portraits.gd")
 
 var atlas := Atlas.new()
 var profile: RefCounted
 var workbench: RefCounted
+var crew_chat: Node
+var open_chat := ""
+var pending_model := ""
+var portraits := {}
 var map: Control
 var floor_view: Control
 var time_label: Label
@@ -26,8 +32,13 @@ var smoke: bool
 
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
-	profile = Profile.new() if not smoke else Profile.new("user://smoke-%d.json" % OS.get_process_id())
+	profile = Profile.new() if not smoke and not "--crew-http-smoke" in OS.get_cmdline_user_args() else Profile.new("user://smoke-%d.json" % OS.get_process_id())
 	workbench = Workbench.new(profile)
+	crew_chat = CrewChat.new()
+	crew_chat.profile = profile
+	add_child(crew_chat)
+	crew_chat.changed.connect(_chat_changed)
+	for name: String in CrewChat.ROLES: portraits[name] = Portraits.draw(name)
 	_layout()
 	_select("nexus")
 	_set_time()
@@ -38,6 +49,8 @@ func _ready() -> void:
 	add_child(timer)
 	if smoke:
 		_smoke.call_deferred()
+	elif "--crew-http-smoke" in OS.get_cmdline_user_args():
+		_crew_http_smoke.call_deferred()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):
@@ -161,6 +174,7 @@ func _select(id: String) -> void:
 			_btn("Comfort and display", _settings)
 			_btn("Offline sample check (not AI)", _sample)
 		"archive": _btn("Open local Archive", _archive)
+		"residential": _btn("Crew chat · June, Kit, and Moss", _crew_roster)
 		"industrial": _btn("Workflows · task dependencies", _task_board)
 		"engineering": _btn("Open Arcade QA fixture", _sample)
 		"mall": _btn("Open latest receipt", _receipt)
@@ -236,12 +250,102 @@ func _archive() -> void:
 		_btn(key, func() -> void: name.text = key; body.text = str(notes[key]))
 	_btn("Back to district", _select.bind(selected))
 
+func _crew_roster() -> void:
+	_clear_details()
+	open_chat = "*"
+	features.add_child(_label("Crew Quarters · optional model chat", 18))
+	features.add_child(_label("One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
+	for name: String in CrewChat.ROLES:
+		var state := " · replying" if crew_chat.running == name else " · idle"
+		var member := _btn(name + state, _show_chat.bind(name, ""))
+		member.icon = portraits[name]
+		features.add_child(_label(str(CrewChat.ROLES[name])))
+	_btn("Back to district", _select.bind(selected))
+
+func _show_chat(agent: String, model_name: String) -> void:
+	_clear_details()
+	open_chat = agent
+	pending_model = model_name
+	features.add_child(_label(agent + " · " + ("replying" if crew_chat.running == agent else "local chat"), 18))
+	var previous: String = crew_chat.last.get(agent, "")
+	if not previous.is_empty(): features.add_child(_label(previous))
+	if crew_chat.running == agent:
+		_btn("Cancel current reply", crew_chat.cancel)
+	var history: Array = crew_chat.history(agent)
+	if not history.is_empty():
+		for entry: Dictionary in history:
+			features.add_child(_label("%s · %s
+You: %s
+%s: %s" % [entry.at, entry.model, entry.prompt, agent, entry.answer]))
+	if not history.is_empty() and crew_chat.running != agent:
+		_btn("Clear local history…", func() -> void:
+			_clear_details()
+			features.add_child(_label("Delete %s’s saved local chat turns? This cannot be undone." % agent))
+			_btn("Delete saved chat", func() -> void:
+				var err: Error = profile.set_value("crew_chat", agent, [])
+				status.text = "Local chat cleared." if err == OK else "Could not clear the history."
+				_show_chat(agent,model_name))
+			_btn("Keep saved chat", _show_chat.bind(agent,model_name)))
+	if crew_chat.running.is_empty():
+		var model := LineEdit.new()
+		model.max_length = 80
+		model.placeholder_text = "Installed Ollama model (exact name)"
+		model.text = model_name
+		features.add_child(model)
+		var message := TextEdit.new()
+		message.placeholder_text = "One message for " + agent
+		message.custom_minimum_size.y = 100
+		message.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+		features.add_child(message)
+		var offline := CheckBox.new()
+		offline.text = "I disabled cloud features in this Ollama daemon"
+		features.add_child(offline)
+		_btn("Preview the local request", func() -> void:
+			if workbench.board.paused:
+				status.text = "Dispatch is paused. Resume from Command Mode."
+				return
+			var ready := CrewChat.preview(agent, model.text, message.text, offline.button_pressed)
+			if ready.has("error"):
+				status.text = ready.error
+			else:
+				_chat_preview(agent, ready))
+	_btn("Back to crew roster", _crew_roster)
+
+func _chat_preview(agent: String, ready: Dictionary) -> void:
+	_clear_details()
+	open_chat = agent
+	pending_model = ready.model
+	features.add_child(_label("Approve this one local chat reply", 18))
+	features.add_child(_label("To: 127.0.0.1:11434 · Model: %s
+No previous chat or files are sent.
+
+Role instructions:
+%s
+
+Your message:
+%s" % [ready.model, ready.system, ready.prompt]))
+	_btn("Approve and send once", func() -> void:
+		if workbench.board.paused:
+			status.text = "Dispatch is paused. Resume from Command Mode."
+			return
+		var result: Dictionary = crew_chat.send(agent, ready.model, ready.prompt, true, ready.fingerprint)
+		status.text = result.get("error", "Approved local reply started."))
+	_btn("Cancel preview", _show_chat.bind(agent,ready.model))
+
+func _chat_changed() -> void:
+	if open_chat == "*":
+		_crew_roster()
+	elif not open_chat.is_empty():
+		_show_chat(open_chat, pending_model)
+
 func _task_board() -> void:
 	_clear_details()
 	features.add_child(_label("Command Mode · local recipes (not AI)", 18))
+	_btn("Crew chat · optional local model", _crew_roster)
 	features.add_child(_label("Queue bounded offline work, choose a crew label and optional prerequisite, then approve each exact input. Nothing runs automatically."))
 	var paused: bool = workbench.board.paused
-	_btn("Resume dispatch" if paused else "Stop new tasks", func() -> void:
+	_btn("Resume dispatch" if paused else "Pause dispatch and cancel reply", func() -> void:
+		if not paused: crew_chat.cancel()
 		_board_result(workbench.pause(not paused), "Dispatch resumed." if paused else "Dispatch paused."))
 	_btn("Queue a new task", _new_task)
 	for name: String in Workbench.CREW:
@@ -400,6 +504,7 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
 func _clear_details() -> void:
+	open_chat = ""
 	for child: Node in features.get_children():
 		features.remove_child(child)
 		child.queue_free()
@@ -473,9 +578,37 @@ func _smoke() -> void:
 	var reopened_board := Workbench.new(Profile.new(profile.path))
 	ok = ok and reopened_board.task(2).get("state") == "done" and reopened_board.task(3).get("state") == "cancelled"
 	ok = ok and reopened_board.board.events.size() == 8
+	var chat_ready := CrewChat.preview("June","test-model:local","Preview fixture",true)
+	ok = ok and not chat_ready.has("error") and CrewChat.preview("June","test-cloud","x",true).has("error")
+	ok = ok and CrewChat.preview("Moss","test-model:local","x",false).has("error")
+	ok = ok and crew_chat.send("June","test-model:local","Changed",true,chat_ready.get("fingerprint","")).has("error")
+	var decoded := CrewChat.decode(HTTPRequest.RESULT_SUCCESS,200, '{"done":true,"message":{"role":"assistant","content":"Fixture reply"}}'.to_utf8_buffer())
+	ok = ok and decoded.get("answer") == "Fixture reply"
+	ok = ok and CrewChat.decode(HTTPRequest.RESULT_SUCCESS,200, '{"done":true,"message":{"role":"assistant","content":"no","tool_calls":[{}]}}'.to_utf8_buffer()).has("error")
+	_select("residential")
+	_crew_roster()
+	ok = ok and portraits.size() == 3 and features.get_child(0).text == "Crew Quarters · optional model chat"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")
 	else:
 		push_error("Godot smoke failed")
+	get_tree().quit(0 if ok else 1)
+
+func _crew_http_smoke() -> void:
+	var ready := CrewChat.preview("June", "fixture-only:local", "Claim scope test", true)
+	var result: Dictionary = crew_chat.send("June","fixture-only:local","Claim scope test",true,ready.fingerprint)
+	var ok: bool = result.get("ok", false) == true
+	if ok:
+		ok = crew_chat.running == "June" and crew_chat.send("Kit","fixture-only:local","Claim scope test",true,ready.fingerprint).has("error")
+		for i: int in range(200):
+			if crew_chat.running.is_empty(): break
+			await get_tree().create_timer(.025).timeout
+		var reopened := Profile.new(profile.path)
+		var history: Array = reopened.state.crew_chat.get("June",[])
+		ok = ok and history.size() == 1 and history[0].get("answer") == "Loopback protocol verified."
+		crew_chat.cancel()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
+	if ok: print("GODOT_CREW_HTTP_OK")
+	else: push_error("Crew HTTP acceptance failed: " + str(crew_chat.last))
 	get_tree().quit(0 if ok else 1)
