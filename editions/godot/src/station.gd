@@ -27,6 +27,7 @@ var last_world_second := -1
 var profile: RefCounted
 var workbench: RefCounted
 var crew_chat: Node
+var core: Node
 var open_chat := ""
 var pending_model := ""
 var pending_provider := "ollama"
@@ -48,14 +49,13 @@ var smoke: bool
 
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
-	profile = Profile.new() if not smoke and not "--crew-http-smoke" in OS.get_cmdline_user_args() else Profile.new("user://smoke-%d.json" % OS.get_process_id())
-	multiverse = Multiverse.new(profile, world_registry)
-	workbench = Workbench.new(profile)
-	crew_chat = CrewChat.new()
-	crew_chat.profile = profile
-	add_child(crew_chat)
+	core = get_node("/root/LiminalCore")
+	profile = core.profile
+	multiverse = Multiverse.new(profile,world_registry)
+	workbench = core.workbench
+	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
-	crew_chat.job_finished.connect(_model_done)
+	core.job_settled.connect(_model_done)
 	for name: String in CrewChat.ROLES: portraits[name] = Portraits.draw(name)
 	_layout()
 	_select("nexus")
@@ -446,6 +446,10 @@ func _crew_roster() -> void:
 
 func _show_chat(agent: String, model_name: String, selected_provider: String = "ollama", task_id: int = 0) -> void:
 	_clear_details()
+	if model_name.is_empty():
+		var preferred: Dictionary = core.default_model(agent)
+		model_name = preferred.get("model",model_name)
+		selected_provider = preferred.get("provider",selected_provider)
 	open_chat = agent if task_id == 0 else ""
 	viewed_task = task_id
 	pending_model = model_name
@@ -481,6 +485,9 @@ You: %s
 		model.placeholder_text = "Exact model ID from the selected provider"
 		model.text = model_name
 		features.add_child(model)
+		_btn("Save this agent’s model default", func() -> void:
+			var result: Dictionary = core.save_default_model(agent,providers[choice.selected],model.text)
+			status.text = result.get("error","Model default saved. It does not authorize future requests."))
 		var message := TextEdit.new()
 		message.placeholder_text = "One instruction for " + agent
 		if task_id > 0:
@@ -540,25 +547,18 @@ Exact attached note (no path sent):
 		if workbench.board.paused or not crew_chat.running.is_empty():
 			status.text = "Dispatch is paused or another model is busy."
 			return
+		var result: Dictionary
 		if task_id > 0:
-			var started: Dictionary = workbench.start_model(task_id, task_approval)
-			if started.has("error"):
-				status.text = started.error
-				return
-		var result: Dictionary = crew_chat.send(agent, ready.model, ready.prompt, true, ready.fingerprint, ready.provider, ready.attachment, task_id)
-		status.text = result.get("error", "Approved model reply started.")
-		if task_id > 0:
-			if result.has("error"):
-				_model_done(task_id, result)
-			else:
-				_task_details(task_id))
+			result = core.dispatch_job(task_id,ready.model,ready.prompt,true,ready.provider,task_approval,ready.fingerprint)
+		else:
+			result = core.send_chat(agent,ready.model,ready.prompt,true,ready.fingerprint,ready.provider)
+		status.text = result.get("error","Approved model reply started.")
+		if task_id > 0 and result.get("ok",false): _task_details(task_id))
 	_btn("Cancel preview", _show_chat.bind(agent,ready.model,ready.provider,task_id))
 
-func _model_done(task_id: int, reply: Dictionary) -> void:
-	var outcome: Dictionary = workbench.finish_model(task_id,reply)
-	status.text = outcome.get("error",reply.get("error","Model task reply saved; source note unchanged."))
-	if viewed_task == task_id:
-		_task_details(task_id)
+func _model_done(task_id: int, result: Dictionary) -> void:
+	status.text = result.get("error","Model task reply saved; source note unchanged.")
+	if viewed_task == task_id: _task_details(task_id)
 
 func _chat_changed() -> void:
 	if open_chat == "*":
@@ -573,8 +573,7 @@ func _task_board() -> void:
 	features.add_child(_label("Queue bounded offline work, choose a crew label and optional prerequisite, then approve each exact input. Nothing runs automatically."))
 	var paused: bool = workbench.board.paused
 	_btn("Resume dispatch" if paused else "Pause dispatch and cancel reply", func() -> void:
-		if not paused: crew_chat.cancel()
-		_board_result(workbench.pause(not paused), "Dispatch resumed." if paused else "Dispatch paused."))
+		_board_result(core.pause_dispatch(not paused), "Dispatch resumed." if paused else "Dispatch paused."))
 	_btn("Queue a new task", _new_task)
 	for name: String in Workbench.CREW:
 		var queued := 0
@@ -911,9 +910,8 @@ func _crew_http_smoke() -> void:
 		ok = ok and profile.set_value("notes","Fixture","Synthetic note only.") == OK
 		ok = ok and workbench.add("Review fixture","model","Moss","Fixture").get("ok",false)
 		var job: Dictionary = workbench.preview(1)
-		ok = ok and workbench.start_model(1,job.get("fingerprint","")).get("ok",false)
 		var model := CrewChat.preview("Moss","fixture-only:local","Claim scope test",true,"ollama",job.get("input",""))
-		ok = ok and crew_chat.send("Moss","fixture-only:local","Claim scope test",true,model.get("fingerprint",""),"ollama",job.get("input",""),1).get("ok",false)
+		ok = ok and core.dispatch_job(1,"fixture-only:local","Claim scope test",true,"ollama",job.get("fingerprint",""),model.get("fingerprint","")).get("ok",false)
 		for i: int in range(200):
 			if crew_chat.running.is_empty(): break
 			await get_tree().create_timer(.025).timeout

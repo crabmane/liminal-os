@@ -8,6 +8,12 @@ Electron is the established feature baseline and Godot is a separate preview. El
 
 Godot now loads an allowlisted bundled graph by world ID. The local profile stores a versioned travel ledger keyed by traveler, while the task board and provider permissions remain in their existing separate records. Journey records are reconciled against current system time on reopen. This is a local navigation simulation, not synchronization between devices or a background runtime service.
 
+## Implemented application-lifetime core
+
+The Godot root owns `LiminalCore` as an autoload. It holds the profile, workbench, and model transport, and keeps pending jobs alive while an individual scene is unloaded or replaced. The station subscribes to a typed completion signal; the core, not a renderer, saves the result. The v1 status snapshot exposes only dispatch state, the active crew label, and counts (no prompt, key, path, or note content). Each crew member can store a model/provider default, and a job can override it; neither default nor override authorizes a request. Dispatch checks both the selected input fingerprint and the exact provider request fingerprint.
+
+The core runs in the same Godot process, needs no graphical scene, and has no inbound listener. It is not a daemon, remote worker, or shared SQLite runtime with Electron. Exiting the whole process can interrupt active work. Persisted interrupted jobs are marked failed on reopen and not retried automatically.
+
 ## Proposed seams
 
 - **Persistent LIMINAL CORE:** one authoritative agent/project identity, task lifecycle, memory scope, provider choice, permission ledger, receipt and event stream. Adapt the existing headless harness before considering a replacement. Design a versioned typed transport; default to same-device IPC, not a listener. An exact request fingerprint binds a decision to provider, destination, scope and input; no transport allows raw shell or arbitrary IO.

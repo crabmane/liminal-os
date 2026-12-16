@@ -5,6 +5,9 @@ config/name="LIMINAL OS Godot"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
+[autoload]
+LiminalCore="*res://src/liminal_core.gd"
+
 [display]
 window/size/viewport_width=1184
 window/size/viewport_height=760

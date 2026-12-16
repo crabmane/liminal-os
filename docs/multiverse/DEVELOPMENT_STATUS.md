@@ -13,8 +13,15 @@ Use the header’s World Directory or the Hypernet district button to board from
 
 Godot 4.8 headless main-scene smoke verified route rejection, independent traveler arrivals, no duplicate arrival after reconciliation, a full return trip, saved location and field note after reload, and unchanged task records. The same source also retains the earlier synthetic loopback provider smoke. Exact-head hosted packaging for this new slice is separate from the audited baseline above.
 
+## Implemented application-lifetime LIMINAL CORE (Godot)
+
+Godot now uses a root-level core for approval validation, dispatch, provider response persistence and per-agent provider/model defaults. The current window is no longer the owner of the HTTP client or task ledger. A source smoke runs an exact-approved model task against a local protocol fixture, frees the station during a delayed reply, lets the headless runtime accept and save it without a station, then recreates the station and checks the saved result. It also checks stale approval rejection, persisted model defaults, and paused dispatch. No provider credentials or live model inference were used.
+
+The travel-only [PR #21 preview checks](https://github.com/crabmane/liminal-os/actions/runs/49909749756) passed before the runtime change. Treat platform jobs for the runtime head as separate evidence.
+
 ## Next independently testable expansion
 
-Separate the existing scoped task/approval ledger from the scene lifecycle behind a typed runtime adapter. Introduce persistent agent model defaults without reading credentials, preserve task-specific overrides, then verify crash recovery and world-independent result receipts.
+Define a versioned local runtime transport and an explicit ownership/locking model before enabling a separate background process. Keep the renderer isolated from credentials and test same-device recovery on disposable data rather than opening the Electron profile.
+
 
 Full shared-runtime parity, Electron save import, live provider tests, multi-agent orchestration, executable extensions, external worlds, and production distribution remain open. Record subsequent verified outcomes here or in the linked implementation evidence, rather than marking untested phases green.
