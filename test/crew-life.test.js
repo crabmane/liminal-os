@@ -4,18 +4,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
 const { Colony } = require('../src/core/colony');
 const { CrewLife, crewActions, scene, MAX_BONDS } = require('../src/core/crew-life');
+const { tempDir } = require('./tempdir');
 
 function world(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-life-'));
+  const dir = tempDir('crew-life-');
   fs.mkdirSync(path.join(dir, 'harness'));
   const h = new Harness(path.join(dir, 'harness')), r = new Runner(h), colony = new Colony(dir), life = new CrewLife(colony.db, { now: () => 5 });
-  t.after(() => { if (h.db.isOpen) { r.close(); h.close(); } if (colony.db.isOpen) colony.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(() => { if (h.db.isOpen) { r.close(); h.close(); } if (colony.db.isOpen) colony.close(); });
   const project = h.createProject({ name: 'Garden' });
   const agent = (name, profession, say = 'ok') => h.createAgent({ name, profession, provider: { kind: 'scripted', script: [{ say }] } });
   return { dir, h, r, colony, life, project, agent };

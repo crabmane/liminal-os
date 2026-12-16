@@ -4,19 +4,17 @@
 // one, and a saved pairing is a suggestion that touches no task.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
 const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
 const { HarnessHub, STARTERS } = require('../src/harness/desktop');
 const { TYPES } = require('../src/harness/events');
+const { tempDir } = require('./tempdir');
 
 function world(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-crew-'));
+  const dir = tempDir('harness-crew-');
   const h = new Harness(dir);
   const r = new Runner(h);
-  t.after(() => { if (h.db.isOpen) { r.close(); h.close(); } fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(() => { if (h.db.isOpen) { r.close(); h.close(); } });
   const project = h.createProject({ name: 'Garden' });
   const agent = (name, profession, script) => h.createAgent({ name, profession, provider: { kind: 'scripted', script: Array.isArray(script) ? script : [{ say: script }] } });
   return { dir, h, r, project, agent };
@@ -25,9 +23,9 @@ const settle = async (r) => { for (let i = 0; i < 6; i++) { await r.idle(); awai
 
 test('the starter crew is June the archivist, Kit the engineer and Moss the reviewer', (t) => {
   assert.deepEqual(STARTERS.map(s => [s.name, s.profession]), [['June', 'Archivist'], ['Kit', 'Engineer'], ['Moss', 'Sentinel']]);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-crew-hub-'));
+  const dir = tempDir('harness-crew-hub-');
   const hub = new HarnessHub();
-  t.after(() => { hub.closeAll(); fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(() => hub.closeAll());
   const api = hub.actions(() => ({ id: 'w', root: dir, paused: false }));
   // A world that already has an agent called Kit keeps it: the name is skipped, never renamed.
   const mine = api.harnessAgentCreate({ name: 'kit', profession: 'Oracle', provider: { kind: 'scripted' } });
