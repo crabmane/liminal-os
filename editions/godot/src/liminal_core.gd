@@ -9,6 +9,7 @@ const Profile = preload("res://src/profile.gd")
 const Lease = preload("res://src/profile_lease.gd")
 const Handoff = preload("res://src/approved_handoff.gd")
 const Usage = preload("res://src/usage_ledger.gd")
+const AgentPolicy = preload("res://src/agent_policy.gd")
 const Workbench = preload("res://src/workbench.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
 var profile: RefCounted
@@ -16,6 +17,7 @@ var workbench: RefCounted
 var crew_chat: Node
 var lease: RefCounted
 var usage: RefCounted
+var permissions: RefCounted
 var observer := false
 
 func _ready() -> void:
@@ -29,9 +31,11 @@ func _ready() -> void:
 	profile.read_only = not writer
 	workbench = Workbench.new(profile,writer)
 	usage = Usage.new(profile)
+	permissions = AgentPolicy.new(profile)
 	crew_chat = CrewChat.new()
 	crew_chat.profile = profile
 	crew_chat.usage_ledger = usage
+	crew_chat.permissions = permissions
 	crew_chat.job_finished.connect(_settle_job)
 	add_child(crew_chat)
 	if "--runtime-status" in arguments:
@@ -100,6 +104,8 @@ func _approved_request(id: int, model: String, message: String, consent: bool, p
 	if request.has("error"): return request
 	if request.fingerprint != request_fingerprint:
 		return {"error":"The provider or exact request changed. Preview again."}
+	var gate: Dictionary = permissions.check(task.crew,provider,not request.attachment.is_empty())
+	if gate.has("error"): return gate
 	request.agent = task.crew
 	return request
 

@@ -39,6 +39,10 @@ A worker-only stop signal is scoped to the current local writer lease. A second 
 
 The shared Godot core persists per-provider UTC daily attempt caps, reservations before outbound dispatch, and only token counts reported by the supported model APIs. Unknown token counts stay unknown, and there is no dollar estimate. A network fixture demonstrated that a third attempt is refused before another HTTP request and that the two successful responses contributed exact provider counts.
 
+## Per-agent provider and Archive policies
+
+The roster can restrict provider and attachment eligibility independently for June, Kit, and Moss across the desktop and worker. Exact review/approval is still required, and denial happens before a request can reserve quota or reach a provider. The local redacted change log stores only agent, switch, state, and UTC time. Tests include direct chat denial, user isolation, and a staged worker approval denied after revocation with no HTTP request.
+
 ## Next independently testable expansion
 
 Add bounded task scheduling and a Stop control for a separate process before introducing a long-lived worker. Preserve per-request approvals, one writer, interrupted-run recovery, cost limits, and separate private/public reports.

@@ -35,6 +35,8 @@ The app only sends requests to the three fixed endpoints (Ollama loopback and th
 
 **Usage limits:** In **Command Mode → Usage and request limits**, set a local per-provider daily limit (UTC). Defaults are 10 attempts each for Claude/GPT and 50 for Ollama. An attempt is reserved and saved before a request is issued; no paid call is retried automatically. If a provider reports usable token counts, the app records those counts (including separately reported Claude cached input). Other attempts show as having no token data. The budget applies only to this LIMINAL OS profile; dollars and charges outside this profile are not tracked. Use your provider's own billing controls for a spending limit.
 
+**Crew Permissions:** Open the Crew Quarters roster and select **Crew Permissions**. Disable Ollama, Claude, GPT, or Archive attachments independently for June, Kit, and Moss. Changes apply to new requests in every world and to staged worker requests at the moment they are claimed. They do not cancel already-sent requests. Enabled switches only make a provider eligible: exact per-request approval and request limits still apply. Changes are recorded locally without saving prompts, note text, or credentials in the permission audit.
+
 ## Build
 
 Install the standard Godot 4.8 stable editor and matching official export templates. Import editions/godot/project.godot and press F5 to run the main scene. From the repo root:

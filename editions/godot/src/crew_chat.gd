@@ -13,6 +13,7 @@ const MODELS := "^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,79}$"
 const LIMIT := 5
 var profile: RefCounted
 var usage_ledger: RefCounted
+var permissions: RefCounted
 var running := ""
 var last := {}
 var _http: HTTPRequest
@@ -50,6 +51,9 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	if outgoing.has("error"): return outgoing
 	if expected.is_empty() or expected != outgoing.fingerprint:
 		return {"error":"The approved preview has changed. Preview it again."}
+	if permissions == null: return {"error":"The local Crew Permissions guard is unavailable."}
+	var gate: Dictionary = permissions.check(agent,provider,not attachment.is_empty())
+	if gate.has("error"): return gate
 	var variable: String = Providers.INFO[provider].key
 	var auth := Providers.headers(provider, OS.get_environment(variable) if not variable.is_empty() else "")
 	if auth.is_empty():

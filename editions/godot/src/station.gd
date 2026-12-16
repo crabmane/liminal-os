@@ -437,6 +437,7 @@ func _crew_roster() -> void:
 	_clear_details()
 	open_chat = "*"
 	features.add_child(_label("Crew Quarters · optional model chat", 18))
+	_btn("Crew Permissions", _crew_permissions)
 	features.add_child(_label("One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
 	for name: String in CrewChat.ROLES:
 		var state := " · replying" if crew_chat.running == name else " · idle"
@@ -444,6 +445,32 @@ func _crew_roster() -> void:
 		member.icon = portraits[name]
 		features.add_child(_label(str(CrewChat.ROLES[name])))
 	_btn("Back to district", _select.bind(selected))
+
+func _crew_permissions() -> void:
+	_clear_details()
+	features.add_child(_label("Crew Permissions",18))
+	features.add_child(_label("These switches gate new requests for this agent in every world and in the worker. Turning a switch on still requires exact approval. Changing a switch does not cancel a request already sent."))
+	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","archive_context":"Attach an Archive note"}
+	for agent: String in CrewChat.ROLES:
+		features.add_child(_label(agent,17))
+		var rules: Dictionary = core.permissions.rules(agent)
+		for key: String in labels:
+			var action := CheckButton.new()
+			action.text = labels[key]
+			action.button_pressed = rules[key]
+			action.disabled = profile.read_only
+			features.add_child(action)
+			action.toggled.connect(func(allowed: bool) -> void:
+				var result: Dictionary = core.permissions.set_permission(agent,key,allowed)
+				status.text = result.get("error","Crew permissions saved.")
+				if result.has("error"): action.set_pressed_no_signal(not allowed))
+	var changes: Array = core.permissions.audit()
+	changes.reverse()
+	if not changes.is_empty():
+		features.add_child(_label("Recent changes (UTC)",17))
+		for event: Dictionary in changes.slice(0,6):
+			features.add_child(_label("%s · %s · %s %s" % [event.utc,event.agent,labels[event.permission],"on" if event.enabled else "off"]))
+	_btn("Back to crew roster", _crew_roster)
 
 func _show_chat(agent: String, model_name: String, selected_provider: String = "ollama", task_id: int = 0) -> void:
 	_clear_details()
@@ -516,7 +543,9 @@ You: %s
 			if ready.has("error"):
 				status.text = ready.error
 			else:
-				_chat_preview(agent, ready, task_id, input.get("fingerprint","")))
+				var gate: Dictionary = core.permissions.check(agent,provider,not ready.attachment.is_empty())
+				if gate.has("error"): status.text = gate.error
+				else: _chat_preview(agent, ready, task_id, input.get("fingerprint","")))
 	if task_id > 0:
 		_btn("Back to task", _task_details.bind(task_id))
 	else:
@@ -919,6 +948,15 @@ func _smoke() -> void:
 	ok = ok and restored_usage.snapshot("2026-12-17").providers.openai.attempts == 0
 	ok = ok and core.usage.set_limit("claude",0).get("ok",false)
 	ok = ok and core.usage.reserve("claude",test_day).has("error")
+	ok = ok and core.permissions.set_permission("June","ollama",false).get("ok",false)
+	var denied := CrewChat.preview("June","fixture-only:local","Denied chat",true)
+	var permission_block: Dictionary = core.send_chat("June","fixture-only:local","Denied chat",true,denied.fingerprint,"ollama")
+	ok = ok and "disabled for this agent" in permission_block.get("error","")
+	ok = ok and core.usage.snapshot(Usage.utc_day()).providers.ollama.attempts == 0
+	ok = ok and core.permissions.set_permission("Moss","archive_context",false).get("ok",false)
+	ok = ok and core.permissions.check("Moss","ollama",true).has("error") and core.permissions.check("Moss","ollama",false).get("ok",false)
+	ok = ok and core.permissions.check("Kit","ollama",true).get("ok",false)
+	ok = ok and core.permissions.audit().size() == 2
 	var queue_before: Array = workbench.tasks()
 	ok = ok and multiverse.board("you","somnia",100.0).has("error")
 	ok = ok and multiverse.board("you","eternal-transit",100.0).get("ok",false)

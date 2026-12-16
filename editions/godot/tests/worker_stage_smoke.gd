@@ -27,6 +27,11 @@ func _run() -> void:
 		var expired: Dictionary = core.run_worker_once(now+601)
 		ok = ok and expired.has("error") and not core.snapshot().worker_pending
 		ok = ok and core.workbench.task(1).get("state") == "queued"
+	elif "--revoked-fixture" in OS.get_cmdline_user_args():
+		ok = ok and core.permissions.set_permission("Moss","ollama",false).get("ok",false)
+		var blocked: Dictionary = core.run_worker_once(now+1)
+		ok = ok and "disabled for this agent" in blocked.get("error","") and not core.snapshot().worker_pending
+		ok = ok and core.workbench.task(1).get("state") == "queued"
 	elif "--changed-fixture" in OS.get_cmdline_user_args():
 		ok = ok and core.profile.set_value("notes","Worker fixture","Changed after approval.") == OK
 		var changed: Dictionary = core.run_worker_once(now+1)
