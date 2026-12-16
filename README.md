@@ -7,6 +7,8 @@ LIMINAL OS is now this offline, 2D isometric station town for Windows-first test
 
 The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles, and a fixed two-unit pixel grid. Change the character maps in `src/ui/sprites.mjs` to redraw the sprites. The elevator and escalators are scenery. Exchange, Network, Academy, Studios and Multiverse are roadmap items, not working integrations.
 
+The station clock shows this device’s local time, including seconds. In **Comfort and display → Light**, **Follow local time** changes the map lighting at 6 a.m. (dawn), 7 a.m. (day), 6 p.m. (dusk), and 8 p.m. (night). No network or location access is needed. Previously saved fixed lighting modes still work, and the live clock stays on in every mode.
+
 ## Windows quick start
 
 1. Install **Node.js 24** (includes npm). Git is recommended so the test suite can verify that the exported patch is accepted by Git.

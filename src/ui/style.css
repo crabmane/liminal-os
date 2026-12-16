@@ -281,6 +281,7 @@ html.plugin-theme .world{background:radial-gradient(ellipse at 51% 48%,var(--pan
 :root[data-motion="reduce"] .mote{opacity:.5}
 :root[data-effects="balanced"] .pool-light,:root[data-effects="balanced"] .star,:root[data-effects="balanced"] .kiosk-sign,:root[data-effects="balanced"] .mote,:root[data-effects="balanced"] .pixel-sprite[data-sprite="cabinet"]{animation:none!important}:root[data-effects="balanced"] .mote{opacity:.5}
 :root[data-effects="low"] [data-scenery="night-light"],:root[data-effects="low"] [data-scenery="dust-motes"],:root[data-effects="low"] [data-scenery="floor-glint"]{display:none}
+:root[data-lighting="dawn"] #mall-map{filter:brightness(1.19) saturate(1.04)}
 :root[data-lighting="dusk"] #mall-map{filter:brightness(1.12) saturate(1.06)}
 :root[data-lighting="day"] #mall-map{filter:brightness(1.32) saturate(1.1) contrast(.96)}
 :root[data-lighting="day"] [data-scenery="night-light"],:root[data-lighting="day"] .star{display:none}

@@ -17,7 +17,7 @@ import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
 import { relayPanel } from './relay-panel.mjs';
 import { settingsPanel } from './settings-panel.mjs';
-import { applyDisplay, playCue, cueFor } from './comfort.mjs';
+import { applyDisplay, updateLighting, playCue, cueFor } from './comfort.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
@@ -164,8 +164,19 @@ function renderShell(){
   const c=data.colony;
   set('colony-stats',c?'Tick '+c.tick+' · rations '+c.resources.rations+' · power '+c.resources.power+' · parts '+c.resources.parts:selected?'No colony yet.':'Claim a storefront to found a colony.');
 }
-function tick(){const el=$('station-clock');if(el&&el.firstChild)el.firstChild.textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
-tick();const ticker=setInterval(tick,30000);ticker?.unref?.(); // never hold a test process open
+function tick(){
+  // Read the wall clock every time, rather than counting seconds, so resume and clock changes
+  // cannot leave the display running on an old time. Use the same sample for light and the clock.
+  const now=new Date(), el=$('station-clock-value');
+  if(el){
+    const local=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    if(el.textContent!==local)el.textContent=local;
+  }
+  updateLighting(now);
+}
+tick();const ticker=setInterval(tick,1000);ticker?.unref?.();
+window.addEventListener('focus',tick);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
 function say(msg=''){ notes.textContent=msg; }
 async function refresh(){
   const prior=data.worldId;

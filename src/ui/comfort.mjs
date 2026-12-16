@@ -1,12 +1,25 @@
 // Comfort and display choices applied to the page, and the colony's sound cues.
 // The cues are made here from plain tones (Web Audio oscillators): no sound files, nothing fetched.
 
-let prefs = { motion: 'system', effects: 'full', lighting: 'night', scale: 100, sound: { on: false, volume: 50, approval: true, done: true, failed: true } };
+let prefs = { motion: 'system', effects: 'full', lighting: 'local', scale: 100, sound: { on: false, volume: 50, approval: true, done: true, failed: true } };
+
+// These are artistic lighting phases, not a sunrise/sunset forecast.
+export function lightAt(now) {
+  const hour = now.getHours();
+  return hour < 6 || hour >= 20 ? 'night' : hour < 7 ? 'dawn' : hour < 18 ? 'day' : 'dusk';
+}
+
+export function updateLighting(now = new Date()) {
+  const d = globalThis.document?.documentElement?.dataset;
+  const phase = prefs.lighting === 'local' ? lightAt(now) : prefs.lighting;
+  if (d && d.lighting !== phase) d.lighting = phase;
+}
 
 export function applyDisplay(next) {
   if (next && typeof next === 'object') prefs = next;
   const d = globalThis.document?.documentElement?.dataset;
-  if (d) { d.motion = prefs.motion; d.effects = prefs.effects; d.lighting = prefs.lighting; }
+  if (d) { d.motion = prefs.motion; d.effects = prefs.effects; }
+  updateLighting();
   return prefs;
 }
 export const currentDisplay = () => prefs;
