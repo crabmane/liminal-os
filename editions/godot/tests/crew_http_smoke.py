@@ -2,6 +2,8 @@
 import http.server
 import json
 import pathlib
+import os
+import tempfile
 import subprocess
 import sys
 import threading
@@ -58,6 +60,35 @@ if __name__ == "__main__":
             print(core.stderr, end="", file=sys.stderr)
             if core.returncode or "GODOT_CORE_SCENE_OK" not in core.stdout or len(posts) != 3:
                 raise SystemExit("Core scene-lifetime smoke failed")
+            def fixture(scope, variant=None):
+                env = {**os.environ, "XDG_DATA_HOME": scope, "XDG_CACHE_HOME": scope, "XDG_CONFIG_HOME": scope}
+                seed = [args[0], "--headless", "--path", project, "--script",
+                        "res://tests/worker_stage_smoke.gd", "--", "--worker-stage-fixture"]
+                stage = subprocess.run(seed + ([variant] if variant else []), capture_output=True,
+                                       text=True, env=env, timeout=15, check=True)
+                assert "GODOT_HANDOFF_STAGED" in stage.stdout, stage.stdout + stage.stderr
+                return env
+
+            for variant in ["--expired-fixture", "--changed-fixture"]:
+                with tempfile.TemporaryDirectory(prefix="liminal-refusal-") as scope:
+                    fixture(scope, variant)
+                    assert len(posts) == 3, "An invalid approval made an HTTP request"
+
+            with tempfile.TemporaryDirectory(prefix="liminal-worker-") as scope:
+                env = fixture(scope)
+                worker = [args[0], "--headless", "--path", project, "--script",
+                          "res://src/worker_once.gd", "--", "--worker-once"]
+                ran = subprocess.run(worker, capture_output=True, text=True, env=env, timeout=15, check=True)
+                status = json.loads(ran.stdout.splitlines()[-1])
+                assert status == {"version": 1, "ok": True, "task": 1, "state": "done"}
+                assert len(posts) == 4
+                replay = subprocess.run(worker, capture_output=True, text=True, env=env, timeout=15)
+                assert replay.returncode == 1 and "No approved worker job" in replay.stdout and len(posts) == 4
+                profile = json.loads(next(pathlib.Path(scope).rglob("colony-v1.json")).read_text())
+                assert not profile["worker_handoff"]
+                assert profile["workbench"]["tasks"][0]["result"]["answer"] == "Loopback protocol verified."
+                assert profile["notes"]["Worker fixture"] == "Synthetic note only."
+                print("GODOT_WORKER_ONCE_OK")
         finally:
             server.shutdown()
             thread.join()

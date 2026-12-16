@@ -20,6 +20,10 @@ The Godot profile has a single writer via atomic directory creation on that devi
 
 The source CLI, `godot --headless --path editions/godot --script res://src/runtime_status.gd -- --runtime-status`, prints a versioned JSON status line without creating a station, claiming the writer lease, or invoking a model. It reports last persisted task counts and whether a lease directory exists, not live telemetry from the other process. The text contains no prompts, secrets, note contents, or project paths.
 
+## One approved headless task
+
+A model task preview can save one ten-minute handoff for the same-device CLI worker. The ticket stores the selected provider/model, instruction text, and exact approval fingerprints locally; it does not duplicate the selected note or store a key. No inference happens at approval time. The desktop must release its writer lease before `worker_once.gd` can acquire it. The worker consumes the ticket before any outbound request, then reconstructs and revalidates the task and approved payload. Stale, expired, revoked, paused, or replayed approvals never dispatch. A crash after consumption requires a new approval; it is not retried. This is a one-shot process without a graphical scene or inbound listener, not a daemon or automatic scheduler.
+
 ## Proposed seams
 
 - **Persistent LIMINAL CORE:** one authoritative agent/project identity, task lifecycle, memory scope, provider choice, permission ledger, receipt and event stream. Adapt the existing headless harness before considering a replacement. Design a versioned typed transport; default to same-device IPC, not a listener. An exact request fingerprint binds a decision to provider, destination, scope and input; no transport allows raw shell or arbitrary IO.

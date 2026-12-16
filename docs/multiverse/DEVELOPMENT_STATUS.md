@@ -23,9 +23,13 @@ The travel-only [PR #21 preview checks](https://github.com/crabmane/liminal-os/a
 
 The isolated two-process test verifies simultaneous ownership contention, no second-writer note changes or dispatch, clean release, stale-lock retention after a simulated abrupt exit, and a redacted version-1 status while a writer is present. This is a foundation for a future separate worker, not a process that keeps running after desktop exit.
 
+## One-shot approved worker
+
+A desktop preview can stage an exact model task, expire it after ten minutes, or revoke it. The source worker claims the profile with the app closed, consumes the approval first, runs one allowed request, writes the result, and exits. A local loopback test stages in one process, executes in a second, and verifies the saved result and the unchanged source. It also rejects expiry, an edited note, and replay with no requests. The fixture is synthetic; live model inference isn't claimed.
+
 ## Next independently testable expansion
 
-Add the first opt-in separate worker using the single-writer profile contract and a typed local-only handoff. Do not expose a listener, weaken approvals, or open an Electron profile. Test worker shutdown, recovery, and rendering reconnection using disposable data.
+Add bounded task scheduling and a Stop control for a separate process before introducing a long-lived worker. Preserve per-request approvals, one writer, interrupted-run recovery, cost limits, and separate private/public reports.
 
 
 Full shared-runtime parity, Electron save import, live provider tests, multi-agent orchestration, executable extensions, external worlds, and production distribution remain open. Record subsequent verified outcomes here or in the linked implementation evidence, rather than marking untested phases green.

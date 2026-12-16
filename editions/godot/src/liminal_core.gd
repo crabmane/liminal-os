@@ -7,6 +7,7 @@ signal dispatch_changed(paused: bool)
 const API_VERSION := 1
 const Profile = preload("res://src/profile.gd")
 const Lease = preload("res://src/profile_lease.gd")
+const Handoff = preload("res://src/approved_handoff.gd")
 const Workbench = preload("res://src/workbench.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
 var profile: RefCounted
@@ -51,7 +52,7 @@ func snapshot() -> Dictionary:
 			"done": completed += 1
 	return {"version":API_VERSION,"paused":workbench.board.paused,"agent":crew_chat.running,
 		"profile_mode":"read-only" if profile.read_only else "writer","writer_lease_present":lease.occupied(),
-		"queued":queued,"running":running,"done":completed}
+		"queued":queued,"running":running,"done":completed,"worker_pending":not profile.state.worker_handoff.is_empty()}
 
 func default_model(agent: String) -> Dictionary:
 	var saved: Variant = profile.state.agent_defaults.get(agent, {})
@@ -73,6 +74,18 @@ func send_chat(agent: String, model: String, message: String, consent: bool, fin
 
 func dispatch_job(id: int, model: String, message: String, consent: bool, provider: String,
 		task_fingerprint: String, request_fingerprint: String) -> Dictionary:
+	if profile.state.worker_handoff.get("id",0) == id:
+		return {"error":"A worker approval is already saved for this task. Revoke it before running in the desktop."}
+	var request := _approved_request(id,model,message,consent,provider,task_fingerprint,request_fingerprint)
+	if request.has("error"): return request
+	var started: Dictionary = workbench.start_model(id,task_fingerprint)
+	if started.has("error"): return started
+	var sent: Dictionary = crew_chat.send(request.agent,model,message,consent,request_fingerprint,provider,request.attachment,id)
+	if sent.has("error"): _settle_job(id,sent)
+	return sent
+
+func _approved_request(id: int, model: String, message: String, consent: bool, provider: String,
+		task_fingerprint: String, request_fingerprint: String) -> Dictionary:
 	if profile.read_only: return {"error":"This instance is read-only. Close the writer to run a job."}
 	if not crew_chat.running.is_empty(): return {"error":"Another model request is running."}
 	var task: Dictionary = workbench.preview(id)
@@ -83,16 +96,50 @@ func dispatch_job(id: int, model: String, message: String, consent: bool, provid
 	if request.has("error"): return request
 	if request.fingerprint != request_fingerprint:
 		return {"error":"The provider or exact request changed. Preview again."}
-	var started: Dictionary = workbench.start_model(id,task_fingerprint)
-	if started.has("error"): return started
-	var sent: Dictionary = crew_chat.send(task.crew,model,message,consent,request_fingerprint,provider,task.input,id)
-	if sent.has("error"): _settle_job(id,sent)
-	return sent
+	request.agent = task.crew
+	return request
+
+func stage_worker(id: int, model: String, message: String, consent: bool, provider: String,
+		task_fingerprint: String, request_fingerprint: String, now: float) -> Dictionary:
+	if not profile.state.worker_handoff.is_empty():
+		return {"error":"A worker approval is already saved. Revoke it before staging another."}
+	var request := _approved_request(id,model,message,consent,provider,task_fingerprint,request_fingerprint)
+	if request.has("error"): return request
+	var ticket := Handoff.build(id,request,task_fingerprint,now)
+	if not Handoff.validate(ticket,now): return {"error":"Could not create a valid worker approval."}
+	var err: Error = profile.set_value("worker_handoff","",ticket)
+	return {"ok":true} if err == OK else {"error":"Could not save worker approval."}
+
+func revoke_worker() -> Dictionary:
+	if profile.read_only: return {"error":"This instance is read-only."}
+	if profile.state.worker_handoff.is_empty(): return {"ok":true}
+	var err: Error = profile.set_value("worker_handoff","",{})
+	return {"ok":true} if err == OK else {"error":"Could not remove worker approval."}
+
+func run_worker_once(now: float) -> Dictionary:
+	if profile.read_only: return {"error":"Close the desktop/writer before using the headless worker."}
+	if workbench.board.paused: return {"error":"Dispatch is paused."}
+	var ticket: Dictionary = profile.state.worker_handoff.duplicate(true)
+	if ticket.is_empty(): return {"error":"No approved worker job."}
+	# Consume first, even on expiry, so a failed or interrupted action cannot be replayed.
+	var removed := revoke_worker()
+	if removed.has("error"): return removed
+	if not Handoff.validate(ticket,now):
+		return {"error":"The worker approval expired or was invalid. A fresh approval is needed."}
+	var id := int(ticket.id)
+	var result := dispatch_job(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,ticket.request_proof)
+	if result.get("ok",false): result.id = id
+	return result
 
 func pause_dispatch(value: bool) -> Dictionary:
 	if profile.read_only: return {"error":"This instance is read-only."}
 	# Stop active work even if the filesystem cannot persist the paused flag.
-	if value: crew_chat.cancel()
+	if value:
+		crew_chat.cancel()
+		var revoked := revoke_worker()
+		if revoked.has("error"):
+			workbench.pause(true)
+			return revoked
 	var result: Dictionary = workbench.pause(value)
 	if result.get("ok",false): dispatch_changed.emit(value)
 	return result

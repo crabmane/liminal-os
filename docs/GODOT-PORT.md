@@ -17,7 +17,13 @@ June, Kit, and Moss can chat or take a reviewed model task. The provider default
 3. Open the task, review the exact message, attached note, endpoint, and model, then approve one request. Cloud providers can receive that text and meter it. Nothing runs on dependency completion alone.
 4. Read the saved result. Optionally copy it into a new Archive draft. No implicit original writes, no shell, no network tools or plugin loading, no retry after a restart or cancellation. Clearing a chat does not clear separately recorded tasks or provider-side records.
 
-**Model defaults:** In Crew Chat, select a provider and model and choose **Save this agent’s model default**. Future chat and task previews prefill it, but you can override it and must still acknowledge the provider and approve each exact request. Work remains owned by the runtime if a world scene is replaced. The app must remain running; there is no background daemon.
+**Model defaults:** In Crew Chat, select a provider and model and choose **Save this agent’s model default**. Future chat and task previews prefill it, but you can override it and must still acknowledge the provider and approve each exact request. Work remains owned by the runtime if a world scene is replaced. The desktop core runs while its app process lives; the one-shot worker below is separate, and there is no background daemon.
+
+**Run one approved task without the desktop:** On a model task preview, use **Save one approval for headless worker**. It saves the approved text locally for ten minutes and makes no request. Close the desktop, then run from the repository:
+
+    godot --headless --path editions/godot --script res://src/worker_once.gd -- --worker-once
+
+Use the same OS account/profile and the chosen provider's normal environment variables. The command attempts exactly one approval, consumes it before any request, saves the receipt, and exits. It does not start a listener, retry unobserved actions, or keep processing other tasks. Reopen Command Mode to see the result. To undo a staged approval before running, choose **Revoke worker approval** on the task. The desktop pause control also revokes it.
 
 The app only sends requests to the three fixed endpoints (Ollama loopback and the two vendor HTTPS APIs), does not follow redirects, and does not send prior chat or read any additional files for the model. Approval is bound to the reviewed endpoint and exact request body. The provider may retain data or continue billing after client-side cancellation; do not attach keys or sensitive work unless you intend to share it. Native fixture tests check provider schemas and response rejection, selected text import, and an actual loopback HTTP task lifecycle using a fake daemon. They do not establish authenticated Claude/GPT inference or real Ollama inference.
 

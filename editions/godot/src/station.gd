@@ -554,6 +554,12 @@ Exact attached note (no path sent):
 			result = core.send_chat(agent,ready.model,ready.prompt,true,ready.fingerprint,ready.provider)
 		status.text = result.get("error","Approved model reply started.")
 		if task_id > 0 and result.get("ok",false): _task_details(task_id))
+	if task_id > 0:
+		_btn("Save one approval for headless worker", func() -> void:
+			var result: Dictionary = core.stage_worker(task_id,ready.model,ready.prompt,true,ready.provider,
+				task_approval,ready.fingerprint,Time.get_unix_time_from_system())
+			status.text = result.get("error","Worker approval saved for 10 minutes. No request has been sent.")
+			if result.get("ok",false): _task_details(task_id))
 	_btn("Cancel preview", _show_chat.bind(agent,ready.model,ready.provider,task_id))
 
 func _model_done(task_id: int, result: Dictionary) -> void:
@@ -652,7 +658,13 @@ func _task_details(id: int) -> void:
 		features.add_child(_label(str(job.result.error)))
 	if job.state == "running":
 		_btn("Cancel model request", crew_chat.cancel)
-	if job.state == "queued":
+	if job.state == "queued" and profile.state.worker_handoff.get("id",0) == id:
+		features.add_child(_label("Worker approval saved. Close this app before running the worker. The exact request expires after 10 minutes."))
+		_btn("Revoke worker approval", func() -> void:
+			var result: Dictionary = core.revoke_worker()
+			status.text = result.get("error","Worker approval revoked.")
+			_task_details(id))
+	elif job.state == "queued":
 		var preview: Dictionary = workbench.preview(id)
 		if preview.has("error"):
 			features.add_child(_label(preview.error))
