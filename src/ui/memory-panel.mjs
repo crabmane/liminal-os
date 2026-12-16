@@ -45,14 +45,19 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
     }
     return items;
   };
+  let compact=false, available=false;
+  try{available=(await call('researchList'))?.some((p)=>p.id==='memory'&&p.kept);}catch{/* Older test bridges have no research lab. */}
   const body=node('div');
   out.append(body);
+  function showPage(n){if(compact){mem.page=n;render().catch(e=>say(e.message));}else act(async()=>{mem.page=n;});}
   async function render(){
-    const page=await call('harnessMemories',{scope:mem.layer||null,ownerId:mem.owner||null,q:mem.q,limit:PAGE,offset:mem.page*PAGE});
+    const size=compact&&mem.q?3:PAGE;
+    const page=await call('harnessMemories',{scope:mem.layer||null,ownerId:mem.owner||null,q:mem.q,limit:size,offset:mem.page*size});
     const parts=[node('h3','Memories ('+page.total+')')];
     const search=input('Search memories',mem.q,(v)=>{mem.q=v;},{maxlength:'200',type:'search'});
-    search.addEventListener('keydown',(e)=>{if(e.key==='Enter'){mem.page=0;act(async()=>{});}});
-    parts.push(row(...layerOwner('Filter',mem,true),search,button('Search',()=>act(async()=>{mem.page=0;}))));
+    search.addEventListener('keydown',(e)=>{if(e.key==='Enter')showPage(0);});
+    parts.push(row(...layerOwner('Filter',mem,true),search,button('Search',()=>showPage(0))));
+    if(available)parts.push(button(compact?'Use standard result list':'Use research preset (3 results per page)',()=>{compact=!compact;mem.page=0;render().catch(e=>say(e.message));}));
     if(!page.memories.length)parts.push(text(mem.q?'Nothing matches that search.':'No memories here yet.',true));
     const list=node('ul',null,{class:'memory-list'});
     for(const m of page.memories){
@@ -62,9 +67,9 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
       list.append(li);
     }
     parts.push(list);
-    if(page.total>PAGE)parts.push(row(button('Newer',()=>act(async()=>{mem.page--;}),false,mem.page===0),
-      text('Page '+(mem.page+1)+' of '+Math.ceil(page.total/PAGE),true),
-      button('Older',()=>act(async()=>{mem.page++;}),false,(mem.page+1)*PAGE>=page.total)));
+    if(page.total>size)parts.push(row(button('Newer',()=>showPage(mem.page-1),false,mem.page===0),
+      text('Page '+(mem.page+1)+' of '+Math.ceil(page.total/size),true),
+      button('Older',()=>showPage(mem.page+1),false,(mem.page+1)*size>=page.total)));
     if(mem.open){
       try{parts.push(await detail(await call('harnessMemory',mem.open)));}
       catch{mem.open=null;}

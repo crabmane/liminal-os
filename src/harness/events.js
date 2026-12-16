@@ -20,6 +20,7 @@ const TYPES = Object.freeze({
   'department.created': { name: 's' },
   'department.removed': { name: 's' },
   'agent.department': { department: 's?' },
+  'crew.pairing': { a: 's', b: 's', status: ['saved', 'removed'] },
   'memory.created': { scope: ['agent', 'department', 'project', 'colony'], title: 's', source: ['user', 'agent', 'document', 'task', 'import'], redacted: 'b' },
   'memory.updated': { scope: ['agent', 'department', 'project', 'colony'], title: 's', version: 'i' },
   'memory.deleted': { scope: ['agent', 'department', 'project', 'colony'], count: 'i' },

@@ -148,6 +148,15 @@ footer{border-top:2px solid #1e2c52;font-family:var(--pixel)}
 .colony-crew,.colony-factions,.colony-events{list-style:none;padding:0;margin:.3rem 0}
 .colony-crew li,.colony-factions li{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid #263559}
 .colony-crew select,.colony-factions select{max-width:12rem}
+/* Crew Quarters: a pair's story reads as separate lines, one per scene line, decoration and debrief. */
+.crew-quarters .readout{display:grid;gap:6px;margin-top:4px}.crew-quarters .readout .row{margin:.2rem 0 .4rem}
+/* The casebook (fiction): each found line, scene line and ending reads on its own line. */
+.casebook .readout,#case-card{display:grid;gap:6px;margin-top:4px}.casebook .readout .row{margin:.2rem 0}
+.casebook [hidden]{display:none}
+.case-lines p{margin:0;padding:3px 0 3px 8px;border-left:2px solid #dfe6f5;color:#f3eeff}
+.case-leads li[data-solved="yes"] strong{color:#9ff0b8}
+.case-endings li[data-chosen="yes"]{box-shadow:inset 3px 0 0 var(--accent);padding-left:8px}
+.case-endings button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 #050915}
 .colony-events li{font-size:12px;padding:2px 0}
 .colony-events .tag{font:700 10px var(--pixel);margin-right:6px;color:#c9b8ff}
 .colony-events .tag.real{color:#9ff0b8}
@@ -242,8 +251,8 @@ main.station:has(>.crew-dock:not(.collapsed)){--bar-left:270px}
 .tabbar .tabs{display:flex;gap:4px;flex:0 0 auto}
 .tabbar .tabs button[aria-expanded="true"]{box-shadow:inset 0 0 0 2px var(--cyan),0 2px 0 #050915;color:var(--cyan)}
 /* Folding windows over the map. */
-main.station>.crew-dock{position:absolute;top:8px;left:8px;bottom:56px;width:250px;z-index:3;overflow:auto;border:0;box-shadow:inset 0 0 0 2px #23365f}
-main.station>.desk{position:absolute;top:8px;right:8px;bottom:56px;width:min(370px,42vw);z-index:3;overflow:auto;border:0;box-shadow:inset 0 0 0 2px #23365f;background:linear-gradient(180deg,rgba(17,28,59,.97),rgba(14,22,48,.97))}
+main.station>.crew-dock{position:absolute;top:8px;left:8px;bottom:calc(var(--bar-h,54px) + 2px);width:250px;z-index:3;overflow:auto;border:0;box-shadow:inset 0 0 0 2px #23365f}
+main.station>.desk{position:absolute;top:8px;right:8px;bottom:calc(var(--bar-h,54px) + 2px);width:min(370px,42vw);z-index:3;overflow:auto;border:0;box-shadow:inset 0 0 0 2px #23365f;background:linear-gradient(180deg,rgba(17,28,59,.97),rgba(14,22,48,.97))}
 main.station>.collapsed{display:none}
 /* Map marks: colonist name tags, the picked ring and zone overlays. */
 .pawn-name{font:700 8px var(--pixel);fill:#e9f1ff;paint-order:stroke;stroke:#0b1124;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
@@ -281,3 +290,79 @@ html.plugin-theme .world{background:radial-gradient(ellipse at 51% 48%,var(--pan
 .settings input[type="range"]{width:160px}
 .keys{display:grid;grid-template-columns:max-content 1fr;gap:3px 14px;margin:4px 0 0}.keys dt{font-family:var(--pixel);color:var(--cyan)}.keys dd{margin:0}
 #mall-map:focus-visible{outline:2px solid #ffe7a8;outline-offset:-2px}
+/* colony-map:start — the whole Dream Colony seen from above (src/ui/colony-map.mjs) */
+#mall-map[data-mode="colony"] [data-layer="station"],#mall-map[data-mode="colony"] [data-layer="minimap"]{display:none}
+#mall-map:not([data-mode="colony"]) [data-layer="colony"]{display:none}
+.district,.district-label,.colony-pawn{cursor:pointer}
+.district .district-ring{opacity:0}
+.district:hover .district-ring{opacity:.45}
+.district.selected .district-ring{opacity:1}
+.district:hover .isle-top{filter:brightness(1.12)}
+.district-label text,.colony-plot,.isle-sign,.colony-more{font:700 6.4px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;pointer-events:none}
+.district-label .chip-num{font-size:7.6px}
+.district-label .chip-status{font-weight:400;font-size:5.3px;letter-spacing:.02em}
+.district-label:hover .chip-box{stroke:#fff0c2}
+.district-label.current .chip-box{stroke:#ffe7a8;stroke-width:1.9}
+.colony-plot{font-size:5px;letter-spacing:.05em}
+.isle-sign{font-size:7.5px}
+.colony-pawn .pick-ring{animation:breathe 1.6s ease-in-out infinite}
+.colony-star{animation:twinkle 3.4s ease-in-out infinite}
+.colony-glow{animation:hum 2.6s ease-in-out infinite}
+.colony-neon{animation:flicker 4.2s linear infinite}
+.colony-portal{animation:breathe 2.8s ease-in-out infinite}
+.colony-float{animation:colony-bob 4.4s ease-in-out infinite}
+.colony-flow{animation:colony-flow 1.8s linear infinite}
+.colony-smoke{animation:colony-smoke 5s ease-out infinite}
+.colony-fall{animation:breathe 1.1s ease-in-out infinite}
+@keyframes colony-bob{50%{transform:translateY(-3px)}}
+@keyframes colony-flow{to{stroke-dashoffset:-20}}
+@keyframes colony-smoke{0%{transform:translate(0,0)}100%{transform:translate(7px,-12px);opacity:0}}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion="full"]) [data-layer="colony"] *{animation:none!important}}
+:root[data-effects="balanced"] .colony-star,:root[data-effects="balanced"] .colony-smoke,:root[data-effects="balanced"] .colony-flow,:root[data-effects="balanced"] .colony-fall{animation:none!important}
+:root[data-effects="low"] [data-colony="clouds"],:root[data-effects="low"] [data-colony="stars"]{display:none}
+:root[data-lighting="day"] [data-colony="stars"]{display:none}
+body[data-map="colony"] #directory,body:not([data-map="colony"]) #district-strip{display:none}
+.tabbar #district-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;flex:1 1 auto;min-width:0}
+.tabbar #district-strip button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:10.5px;padding:3px 5px;border-left:3px solid var(--district,#7fe9ff)}
+.instructions{bottom:calc(var(--bar-h,54px) + 5px)}
+.inspect{bottom:calc(var(--bar-h,54px) + 22px)}
+#district-strip button[aria-current="location"]{box-shadow:inset 0 0 0 2px var(--district,var(--accent)),0 2px 0 #050915;color:#fff}
+.desk .routes{margin:.2rem 0 .6rem;padding-left:1.1rem;font-size:12px;color:#cfe0ff;display:grid;gap:3px}
+.desk .plan{margin:.2rem 0 .35rem;font-size:12px;color:#cfe0ff}
+.desk .plan dt{font:700 10px var(--pixel);letter-spacing:.08em;color:#9fb6e6;text-transform:uppercase;margin-top:.4rem}
+.desk .plan dt:first-child{margin-top:0}
+.desk .plan dd{margin:2px 0 0;line-height:1.35}
+.row label[for="ride-to"]{align-self:center;font-size:12px;color:#cfe0ff}
+#ride-to{flex:1 1 9rem;min-width:0}
+#ride-card .routes{margin:.3rem 0}
+#ride-card .ride-destination{font-weight:700;color:#fff}
+#ride-card .ride-interchange{color:#ffe7a8}
+#ride-card[data-riding]{border-left:3px solid #b98cff}
+#mall-map:not([data-layers~="concourse"]) [data-system-layer="concourse"],#mall-map:not([data-layers~="transit"]) [data-system-layer="transit"],
+#mall-map:not([data-layers~="service"]) [data-system-layer="service"],#mall-map:not([data-layers~="hidden"]) [data-system-layer="hidden"]{display:none}
+.colony-door{animation:breathe 2.4s ease-in-out infinite}
+.hidden-door{cursor:pointer}
+body:not([data-map="colony"]) #colony-overview{display:none}
+#colony-overview h3:first-child{margin-top:.4rem}
+.world-facts,.world-legend,.world-zones{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12px;color:#cfe0ff}
+.world-facts li.alert{color:#ffcc66}
+.world-legend li{display:flex;align-items:center;gap:8px;line-height:1.25}
+.world-legend .swatch{flex:0 0 26px}
+.layer-switches{display:grid;gap:6px}
+.layer{display:grid;gap:2px}
+.layer span,.world-note{font-size:11px;color:#7f9ac9;line-height:1.3}
+.world-note{margin:.5rem 0 0}
+.layer button,.world-zones button{width:100%;text-align:left;font-size:11px;padding:4px 8px}
+.layer button::before{content:"OFF  " / "";color:#7f9ac9}
+.layer button[aria-pressed="true"]::before{content:"ON  " / "";color:#9ff0b8}
+.layer button[aria-pressed="true"]{box-shadow:inset 3px 0 0 #9ff0b8,0 2px 0 #050915}
+/* colony-map:end */
+
+.expansion-plan {
+  display: block;
+  width: min(100%, 22rem);
+  margin: .55rem 0;
+  border: 1px solid #8384b5;
+  background: #101429;
+}
+[data-expansion-panel] .row input { min-width: 6rem; max-width: 100%; }

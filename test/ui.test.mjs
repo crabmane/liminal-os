@@ -88,6 +88,10 @@ test('renderer controls drive a real check, ambiguity and the restored Outbox th
   };
   bindings();
   await import('../src/ui/app.mjs?first');
+  // The app opens on the colony map; the storefront flow starts from the Atrium, one click in from the Nexus.
+  assert.equal(document.getElementById('mall-map').dataset.mode,'colony');
+  await click('Enter Atrium');
+  assert.equal(document.getElementById('mall-map').dataset.mode,'local');
   assert.equal(document.querySelectorAll('#mall-map .tile').length,144);
   assert.ok(document.querySelector('#mall-map .fountain'));
   assert.ok(document.querySelector('#mall-map .lift'));
@@ -135,6 +139,7 @@ test('the Night Shift panel approves a nightly series, lists every night and can
   const shown=(id)=>document.getElementById(id).textContent;
   const buttons=(start)=>[...document.querySelectorAll('button')].filter((b)=>b.textContent.startsWith(start));
   await import('../src/ui/app.mjs?series');
+  await click('Enter Atrium');
   await click('Visit storefront');
   await click('Claim sample');
   await click('Go to Arcade QA');

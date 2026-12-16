@@ -8,6 +8,10 @@ const { Workflows } = require('../core/workflows');
 const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
 const { Colony } = require('../core/colony');
+const { CrewLife, crewActions } = require('../core/crew-life');
+const { ColonyResearch } = require('../core/colony-research');
+const { ColonyExpansion } = require('../core/colony-expansion');
+const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const pluginLib = require('../harness/plugins');
@@ -60,7 +64,9 @@ function tools(){
       receipts:(pid)=>current.summary().receipts.filter(x=>x.project===pid),
     });
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
-    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony:new Colony(current.root),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
+    const colony=new Colony(current.root);
+    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -80,6 +86,8 @@ const hub=new HarnessHub({
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
 });
+const crewDesk=()=>crewActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().life);
+const caseDesk=()=>caseActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().casebook,tools().life);
 const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
@@ -181,6 +189,18 @@ const api = {
   factionCreate:(id,input)=>{const t=tools();return t.colony.createFaction(id,t.staff.summary(id),input);},
   factionJoin:(id,input)=>{const t=tools();return t.colony.assignFaction(id,t.staff.summary(id),input);},
   factionTruce:(id,input)=>{const t=tools();return t.colony.truce(id,t.staff.summary(id),input);},
+  // Crew Quarters: real job records and saved pairings from the harness, beside the off-duty story from the colony save.
+  crewQuarters:()=>crewDesk().crewQuarters(),
+  crewPair:(input)=>crewDesk().crewPair(input),
+  crewUnpair:(input)=>crewDesk().crewUnpair(input),
+  crewOffer:(input)=>crewDesk().crewOffer(input),
+  crewStory:(input)=>crewDesk().crewStory(input),
+  crewForget:(input)=>crewDesk().crewForget(input),
+  researchList:()=>tools().research.overview(),
+  researchChange:(input)=>tools().research.change(input),
+  expansionChange:(input)=>{const t=tools();return t.expansion.change(t.layout.state().seed,input);},
+  caseBook:()=>caseDesk().caseBook(),
+  caseStep:(input)=>caseDesk().caseStep(input),
   crewChatLog:(id,staffId)=>{const t=tools();return t.colony.chatLog(id,t.staff.summary(id),staffId);},
   // Talking to a crew avatar: one approved message, one real model reply, nothing else. Stop All aborts it.
   crewChat:async(id,staffId,input)=>{

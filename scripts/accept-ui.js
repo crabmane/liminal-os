@@ -71,6 +71,26 @@ const launch = () => _electron.launch({
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const click = async (p, name) => { await p.getByRole('button', { name, exact: true }).first().click({ timeout: 10000 }); await p.waitForTimeout(400); };
 const cursor = (p) => p.evaluate(() => { const r = document.getElementById('cursor')?.getBoundingClientRect(); return r ? [Math.round(r.x), Math.round(r.y)] : null; });
+// Where the window's fixed parts are. Read until it stays the same for a while: what moved after
+// the map first appeared is kept, so a run on a slow machine shows what it waited for.
+const layoutOf = (p) => p.evaluate(() => {
+  const box = (el) => { const r = el?.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height].map((n) => Math.round(n * 10) / 10) : null; };
+  const map = document.getElementById('mall-map');
+  return { window: [innerWidth, innerHeight], mast: box(document.querySelector('.mast')), map: box(map), bar: box(document.querySelector('.tabbar')),
+    hud: box(document.querySelector('.hud')), viewBox: map?.getAttribute('viewBox') ?? null,
+    stage: map?.querySelector('[data-colony="stage"]')?.getAttribute('transform') ?? null };
+});
+async function settle(p, quietMs = 700, capMs = 15000) {
+  const t0 = Date.now(), seen = [];
+  let last = null, since = t0;
+  while (Date.now() - t0 < capMs) {
+    const now = JSON.stringify(await layoutOf(p));
+    if (now !== last) { seen.push({ ms: Date.now() - t0, layout: JSON.parse(now) }); last = now; since = Date.now(); }
+    else if (Date.now() - since >= quietMs) return { settled: true, ms: Date.now() - t0, seen };
+    await p.waitForTimeout(60);
+  }
+  return { settled: false, ms: Date.now() - t0, seen };
+}
 // Drags the map so an element sits in the middle of the part no window covers, as a person
 // would before clicking something under the console.
 async function reveal(p, selector) {
@@ -123,6 +143,263 @@ let app;
   let p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
+  // The colony map (second colony-sim rework): the app opens on the whole Dream Colony, twelve
+  // districts around the Nexus. Every district label has to be in the part of the map nothing
+  // covers and has to be the thing a click there hits; the local floor's cursor is not on screen.
+  await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  // The checks below compare where things are before and after a zoom and a pan, so they start
+  // once the window has stopped moving things about: the header and status bar fill in and the
+  // window takes its final size a moment after the map first appears, later on a slow machine.
+  const rest = await settle(p);
+  console.log('INFO layout at rest ' + JSON.stringify(rest.seen.length > 1 || !rest.settled ? rest : { settled: rest.settled, ms: rest.ms, changes: 0 }));
+  await shot(p, 'accept-0-colony-map');
+  {
+  const colonyAt = () => p.evaluate(() => {
+    const map = document.getElementById('mall-map'), m = map.getBoundingClientRect();
+    const desk = document.getElementById('desk'), bar = document.querySelector('.tabbar').getBoundingClientRect();
+    const right = desk.classList.contains('collapsed') ? m.right : desk.getBoundingClientRect().left;
+    const roster = document.getElementById('crew-roster').getBoundingClientRect();
+    const labels = [...map.querySelectorAll('[data-district-label]')].map((g) => {
+      const r = g.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      return { id: g.getAttribute('data-district-label'), inView: r.left >= m.left && r.right <= right && r.top >= m.top && r.bottom <= bar.top,
+        hit: document.elementFromPoint(x, y)?.closest('[data-district-label]')?.getAttribute('data-district-label') ?? null, at: [Math.round(x), Math.round(y)] };
+    });
+    return { mode: map.dataset.mode, districts: map.querySelectorAll('[data-layer="colony"] [data-district]').length, labels,
+      bridges: map.querySelectorAll('[data-bridge]').length, rail: map.querySelectorAll('[data-rail]').length,
+      strip: [...document.querySelectorAll('#district-strip button')].filter((b) => b.getBoundingClientRect().width > 0).length,
+      directoryShown: document.getElementById('directory').getBoundingClientRect().width > 0,
+      cursorShown: (document.getElementById('cursor')?.getBoundingClientRect().width ?? 0) > 0, rosterBottom: Math.round(roster.bottom),
+      place: document.getElementById('floor-context').textContent, heading: document.querySelector('#panel h2')?.textContent ?? null,
+      selected: map.querySelector('.district.selected')?.getAttribute('data-district') ?? null,
+      current: document.querySelector('#district-strip [aria-current]')?.dataset.district ?? null,
+      stage: map.querySelector('[data-colony="stage"]')?.getAttribute('transform') ?? '' };
+  });
+  const colony = await colonyAt();
+  check('The app opens on the colony map: twelve districts, every label in view and clickable, the district directory below',
+    colony.mode === 'colony' && colony.districts === 12 && colony.bridges === 22 && colony.rail === 13 && colony.labels.length === 12 &&
+    colony.labels.every((l) => l.inView && l.hit === l.id) && colony.strip === 12 && !colony.directoryShown && !colony.cursorShown &&
+    colony.heading === '01 The Nexus' && colony.selected === 'nexus' && colony.place === 'DREAM COLONY / 01 THE NEXUS', colony);
+  // A click selects a district, the arrow keys move the selection, the wheel zooms about the
+  // pointer, a drag pans and H shows the whole colony again. The check compares the camera before
+  // and after, which only means something while the window keeps its size. On Linux the window's
+  // menu bar takes its 27 px a moment after the first paint (over a second later on the hosted
+  // arm64 runner), and the colony is then fitted again, as it should be. So when the window changed
+  // size while this was being measured, it is measured again, and the lines below say so.
+  const frameOf = (l) => JSON.stringify([l.window, l.mast, l.map, l.bar, l.hud]);
+  let cam = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const before = await layoutOf(p);
+    const start = await colonyAt();
+    const archiveAt = start.labels.find((l) => l.id === 'archive').at;
+    await p.mouse.click(...archiveAt);
+    await p.waitForTimeout(200);
+    const clicked = await colonyAt();
+    await p.keyboard.press('ArrowRight');
+    await p.waitForTimeout(150);
+    const stepped = await colonyAt();
+    const stepTo = stepped.labels.find((l) => l.id === stepped.selected)?.at;
+    await p.mouse.move(...archiveAt);
+    await p.mouse.wheel(0, -400);
+    await p.waitForTimeout(200);
+    const zoomed = await colonyAt();
+    const zoomedArchive = zoomed.labels.find((l) => l.id === 'archive').at;
+    await p.mouse.down();
+    await p.mouse.move(archiveAt[0] + 90, archiveAt[1] + 40, { steps: 6 });
+    await p.mouse.up();
+    await p.waitForTimeout(150);
+    const panned = await colonyAt();
+    await p.keyboard.press('h');
+    await p.waitForTimeout(200);
+    const home = await colonyAt();
+    const after = await layoutOf(p);
+    const held = frameOf(before) === frameOf(after);
+    cam = { start, archiveAt, clicked, stepped, stepTo, zoomed, zoomedArchive, panned, home, attempt, held };
+    if (held) break;
+    console.log('INFO the window changed size during the colony camera check (attempt ' + attempt + '), so it is measured again ' + JSON.stringify({ before, after }));
+    await settle(p);
+  }
+  {
+  const { start, archiveAt, clicked, stepped, stepTo, zoomed, zoomedArchive, panned, home } = cam;
+  const scaleOf = (c) => Number(c.stage.match(/scale\(([\d.]+)\)/)?.[1] ?? 0);
+  check('On the colony map a click selects a district, arrow keys move the selection, the wheel zooms about the pointer, a drag pans and H goes home',
+    clicked.selected === 'archive' && clicked.heading === '04 The Archive' && clicked.current === 'archive' && clicked.place === 'DREAM COLONY / 04 THE ARCHIVE' &&
+    stepped.selected !== 'archive' && !!stepTo && stepTo[0] > archiveAt[0] && stepped.current === stepped.selected &&
+    scaleOf(zoomed) > scaleOf(start) * 1.1 && Math.hypot(zoomedArchive[0] - archiveAt[0], zoomedArchive[1] - archiveAt[1]) < 12 &&
+    panned.stage !== zoomed.stage && panned.selected === stepped.selected && home.stage === start.stage,
+    { clicked: [clicked.selected, clicked.heading, clicked.place], stepped: [stepped.selected, stepped.heading], scale: [scaleOf(start), scaleOf(zoomed)],
+      archive: [archiveAt, zoomedArchive], panned: panned.stage, home: home.stage, start: start.stage, attempt: cam.attempt, windowHeldStill: cam.held });
+  }
+  // A district opens its existing tool over the colony map and goes back to it; E goes inside
+  // where the district has a room, and C comes back out to that district.
+  await click(p, '10 Dreamscape');
+  await click(p, 'Layout Studio');
+  const tool = await colonyAt();
+  await shot(p, 'accept-0-colony-tool');
+  await click(p, 'Back to colony map');
+  const back = await colonyAt();
+  await click(p, '01 The Nexus');
+  await p.keyboard.press('e');
+  await p.waitForSelector('#cursor', { timeout: 10000 }).catch(() => {});
+  const inside = await colonyAt();
+  await p.keyboard.press('c');
+  await p.waitForTimeout(300);
+  const outside = await colonyAt();
+  check('A district opens its tool over the colony map, E goes inside to its room on the local floor and C comes back out',
+    tool.heading === 'Layout Studio' && tool.mode === 'colony' && back.heading === '10 The Dreamscape' &&
+    inside.mode === 'local' && inside.cursorShown && inside.directoryShown && inside.strip === 0 && inside.place === 'PIXEL EDITION / ATRIUM' &&
+    outside.mode === 'colony' && outside.heading === '01 The Nexus' && !outside.cursorShown,
+    { tool: [tool.heading, tool.mode], back: back.heading, inside: [inside.mode, inside.cursorShown, inside.directoryShown, inside.strip, inside.place, inside.heading], outside: [outside.mode, outside.heading] });
+  // The Overview window on the colony map: the world at a glance, four layer switches, a legend
+  // and the gates. A switch (or its number key) shows or hides part of the drawing in the real
+  // window, and the window still fits above the district directory.
+  await click(p, 'Overview');
+  await p.waitForSelector('#colony-overview [data-layer-switch="service"]', { timeout: 10000 });
+  const layersAt = () => p.evaluate(() => {
+    const map = document.getElementById('mall-map');
+    const seen = (sel) => { const r = map.querySelector(sel)?.getBoundingClientRect(); return !!r && r.width + r.height > 0; };
+    const dock = document.getElementById('overview').getBoundingClientRect(), bar = document.querySelector('.tabbar').getBoundingClientRect();
+    return { on: map.dataset.layers, walk: seen('[data-system-layer="concourse"] [data-bridge]'), rail: seen('[data-system-layer="transit"] [data-rail]'),
+      pipe: seen('[data-system-layer="service"] [data-conduit]'), door: seen('[data-system-layer="hidden"] [data-hidden-door]'),
+      gate: seen('[data-system-layer="expansion"] [data-gate]'),
+      pressed: [...document.querySelectorAll('#colony-overview [data-layer-switch]')].map((b) => b.getAttribute('aria-pressed')).join(','),
+      facts: [...document.querySelectorAll('#colony-overview .world-facts li')].map((li) => li.textContent),
+      legend: document.querySelectorAll('#colony-overview .world-legend li').length, gates: document.querySelectorAll('#colony-overview [data-gate]').length,
+      fits: dock.height > 100 && dock.bottom <= bar.top + 1 && dock.left >= 0 && dock.right <= innerWidth,
+      districts: map.querySelectorAll('[data-layer="colony"] [data-district]').length, heading: document.querySelector('#panel h2')?.textContent ?? '' };
+  });
+  const layers0 = await layersAt();
+  await click(p, 'L2 Transit');
+  const railOff = await layersAt();
+  await p.keyboard.press('2');           // focus is still on the switch: the key must work from there
+  await p.keyboard.press('3');
+  await p.waitForTimeout(300);
+  const pipesOn = await layersAt();
+  await shot(p, 'accept-0-colony-layers');
+  await p.keyboard.press('1'); await p.keyboard.press('4');
+  await p.waitForTimeout(300);
+  const bare = await layersAt();
+  await p.keyboard.press('1'); await p.keyboard.press('4'); await p.keyboard.press('3');
+  await click(p, 'W gate · After Hours');
+  const gated = await layersAt();
+  // A hidden door on the map itself: a real click on it selects the district it belongs to.
+  const doorAt = await p.evaluate(() => { const r = document.querySelector('[data-hidden-door="dream"] .colony-door').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await p.mouse.click(...doorAt);
+  await p.waitForTimeout(300);
+  const doored = await layersAt();
+  await click(p, '01 The Nexus');
+  await click(p, 'Overview');
+  check('The Overview window shows the world, a legend and the gates, and its four switches (keys 1 to 4) show or hide walkways, rail, the service deck and hidden doors',
+    layers0.on === 'concourse transit hidden' && layers0.pressed === 'true,true,false,true' && layers0.walk && layers0.rail && !layers0.pipe && layers0.door && layers0.gate &&
+    layers0.facts[0] === '12 districts, all open' && layers0.facts[1] === '22 walkways · 2 rail lines · 1 lift' && layers0.legend === 9 && layers0.gates === 4 && layers0.fits &&
+    !railOff.rail && railOff.walk && railOff.pressed === 'true,false,false,true' &&
+    pipesOn.rail && pipesOn.pipe && pipesOn.pressed === 'true,true,true,true' &&
+    !bare.walk && !bare.door && bare.rail && bare.pipe && bare.gate && bare.districts === 12 &&
+    gated.on === layers0.on && gated.heading === '09 Midnight District' && gated.facts[4] === 'Selected: 09 Midnight District' &&
+    doored.heading === '10 The Dreamscape',
+    { start: layers0, railOff: [railOff.on, railOff.pressed], pipesOn: [pipesOn.on, pipesOn.pressed], bare: [bare.on, bare.walk, bare.door, bare.districts], gated: [gated.on, gated.heading, gated.facts[4]], door: [doorAt, doored.heading] });
+  }
+  {
+  // R6: reach a gate through the same district controls used by the founder.
+  const enterAnnex = async () => {
+    await p.locator('#district-strip [data-district="industrial"]').click();
+    await click(p, 'Enter Freight Annex');
+    await p.locator('[data-expansion-panel] h3').waitFor();
+  };
+  await enterAnnex();
+  const wingPlan = () => p.locator('.expansion-plan').innerHTML();
+  const originalPlan = await wingPlan();
+  await click(p, 'Survey door 2');
+  await p.getByRole('textbox', { name: 'Bay 1 name', exact: true }).fill('Freight Test Lab');
+  await click(p, 'Save bay 1');
+  const bayHeading = p.locator('[data-expansion-room="1"] h4');
+  await bayHeading.filter({hasText: /^Freight Test Lab$/}).waitFor();
+  await click(p, 'Explore outward');
+  const heading = p.locator('[data-expansion-panel] h3');
+  await heading.filter({hasText: / · block 2$/i}).waitFor();
+  const outward = await heading.textContent();
+  await click(p, 'Previous block');
+  await heading.filter({hasText: / · block 1$/i}).waitFor();
+  const reusedPlan = await wingPlan(), savedBay = await bayHeading.textContent();
+  await click(p, 'Return to station');
+  const stationHeading = p.locator('#panel h2');
+  await stationHeading.filter({hasText: /^06 Industrial District$/}).waitFor();
+  const returnAt = await stationHeading.textContent();
+  check('Freight Annex block geometry and a saved fit-out survive unload and return by the original station',
+    outward === 'Freight Annex · block 2' && originalPlan === reusedPlan && savedBay === 'Freight Test Lab' && returnAt === '06 Industrial District',
+    {outward,savedBay,returnAt, sameGeometry: originalPlan === reusedPlan});
+  await p.locator('#district-strip [data-district="observatory"]').click();
+  await click(p,'Research Lab');
+  await click(p,'Run Transit layout');
+  await click(p,'Keep Botanical ⇄ Hypernet walking shortcut (simulation)');
+  await p.getByRole('button',{name:'Roll back Botanical ⇄ Hypernet walking shortcut (simulation)',exact:true}).waitFor();
+  await p.locator('#district-strip [data-district="botanical"]').click();
+  await click(p,'Take the garden shortcut');
+  check('A kept research result opens a walking shortcut without replacing the rail service',
+    (await p.locator('#panel h2').innerText()) === '12 Hypernet Transit Hub' && await p.locator('#ride-to').count()===1);
+  }
+  {
+  // A transit ride (L2). The boarding card says where the ride ends and its next interchange
+  // before anyone boards; boarding puts a car on the line with windows the colour of the district
+  // ahead; the ride changes line by itself, arrives by itself and selects the destination. A second
+  // ride is ended early with Arrive now. Machines that ask for less motion stand the car at each
+  // stop instead of sliding it, so this check asks where the car is, not how smoothly it got there.
+  await click(p, '12 Hypernet Hub');
+  await p.waitForSelector('#ride-to', { timeout: 10000 });
+  const rideAt = () => p.evaluate(() => {
+    const map = document.getElementById('mall-map'), car = map.querySelector('[data-colony="train"]'), r = car.getBoundingClientRect();
+    const text = (sel) => document.querySelector(sel)?.textContent ?? null;
+    return { shown: r.width + r.height > 0, at: [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)], service: car.getAttribute('data-service'),
+      leg: car.getAttribute('data-from') + '>' + car.getAttribute('data-to'), windows: [...new Set([...car.querySelectorAll('[data-train-window]')].map((w) => w.getAttribute('fill')))],
+      destination: text('#ride-card .ride-destination'), interchange: text('#ride-card .ride-interchange'), legs: [...document.querySelectorAll('#ride-card li')].map((li) => li.textContent),
+      status: text('#ride-status'), notice: text('#notice'), heading: text('#panel h2'), layers: map.dataset.layers,
+      plan: [...document.querySelectorAll('#district-plan dd')].map((dd) => dd.textContent), stops: document.querySelectorAll('#ride-to option').length,
+      current: document.querySelector('#district-strip [aria-current="location"]')?.textContent ?? null,
+      calm: document.documentElement.dataset.motion === 'reduce' || document.documentElement.dataset.effects === 'low' || (document.documentElement.dataset.motion !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches) };
+  });
+  const ride0 = await rideAt();
+  await shot(p, 'accept-0-colony-plan');
+  await p.selectOption('#ride-to', 'observatory');
+  await p.waitForTimeout(200);
+  const carded = await rideAt();
+  await click(p, 'Board');
+  const boarded = await rideAt();
+  await shot(p, 'accept-0-colony-ride');
+  await p.keyboard.press('2');           // the car is part of the transit layer: off with it, and on again
+  const railOff = await rideAt();
+  await p.keyboard.press('2');
+  const railOn = await rideAt();
+  await p.waitForFunction(() => document.querySelector('[data-colony="train"]').getAttribute('data-service') === 'glass', null, { timeout: 15000 });
+  const changed = await rideAt();
+  await shot(p, 'accept-0-colony-ride-rail');
+  await p.waitForFunction(() => document.querySelector('#panel h2')?.textContent === '05 The Observatory' && !!document.getElementById('ride-to'), null, { timeout: 20000 });
+  const arrived = await rideAt();
+  await p.selectOption('#ride-to', 'hypernet');
+  await click(p, 'Board');
+  const second = await rideAt();
+  await click(p, 'Arrive now');
+  const early = await rideAt();
+  await click(p, '01 The Nexus');
+  check('A transit ride shows its destination and next interchange before boarding, runs a car along the lift and the rail with windows the colour of the district ahead, and arrives',
+    ride0.stops === 11 && ride0.plan.length === 3 && ride0.plan[0] === 'Southern station and violet train hall' && !ride0.shown &&
+    ride0.destination === 'Destination: 01 The Nexus' && /^Next interchange: 01 The Nexus, your stop\./.test(ride0.interchange) &&
+    carded.destination === 'Destination: 05 The Observatory' && carded.interchange === 'Next interchange: 01 The Nexus, where you change to the Glass Shuttle.' &&
+    carded.legs.length === 2 && /^South lift from 12 Hypernet Transit Hub to 01 The Nexus \(1 stop\)$/.test(carded.legs[0]) && !carded.shown &&
+    boarded.shown && boarded.service === 'lift' && boarded.leg === 'hypernet>nexus' && boarded.windows.length === 1 && boarded.heading === '12 Hypernet Transit Hub' &&
+    boarded.notice === 'Boarded the South lift at 12 Hypernet Transit Hub for 05 The Observatory. No task waits for this ride.' &&
+    /^Riding the South lift from 12 Hypernet Transit Hub to 01 The Nexus\. Change there to the Glass Shuttle\.$/.test(boarded.status) &&
+    !railOff.shown && !/transit/.test(railOff.layers) && railOn.shown && /transit/.test(railOn.layers) &&
+    changed.shown && changed.service === 'glass' && /^nexus>engineering$|^engineering>observatory$/.test(changed.leg) && changed.windows.length === 1 &&
+    changed.windows[0] !== boarded.windows[0] && (changed.at[0] !== boarded.at[0] || changed.at[1] !== boarded.at[1]) &&
+    arrived.heading === '05 The Observatory' && arrived.current === '05 Observatory' && !arrived.shown && arrived.notice === 'Arrived at 05 The Observatory after 3 stops.' &&
+    second.shown && second.service === 'glass' && second.leg === 'observatory>engineering' &&
+    early.heading === '12 Hypernet Transit Hub' && !early.shown && early.notice === 'Arrived at 12 Hypernet Transit Hub after 3 stops.',
+    { calm: ride0.calm, before: [ride0.stops, ride0.destination, ride0.interchange], card: [carded.destination, carded.interchange, carded.legs],
+      boarded: [boarded.shown, boarded.service, boarded.leg, boarded.at, boarded.windows, boarded.status, boarded.notice], layer: [railOff.shown, railOff.layers, railOn.shown, railOn.layers],
+      changed: [changed.service, changed.leg, changed.at, changed.windows, changed.notice], arrived: [arrived.heading, arrived.current, arrived.shown, arrived.notice],
+      second: [second.service, second.leg], early: [early.heading, early.shown, early.notice] });
+  }
+  // The rest of this run is on the local floor, as before the colony map existed.
+  await click(p, 'Local view');
   await p.waitForSelector('#cursor', { timeout: 20000 });
   await p.waitForTimeout(800);
   await shot(p, 'accept-1-start');
@@ -458,11 +735,11 @@ let app;
   await p.selectOption('[aria-label="Starter crew provider"]', 'scripted', { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(600);
   await click(p, 'Create starter crew').catch(() => {});
-  await p.waitForSelector('[aria-label="Open Command Mode for Rivet"]', { timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('[aria-label="Open Command Mode for Kit"]', { timeout: 10000 }).catch(() => {});
   await p.fill('[aria-label="New project name"]', 'Moon garden', { timeout: 5000 }).catch(() => {});
   await click(p, 'Create project').catch(() => {});
   await p.waitForSelector('[aria-label="Task goal"]', { timeout: 10000 }).catch(() => {});
-  await p.selectOption('[aria-label="Task agent"]', { label: 'Rivet · Engineer' }, { timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="Task agent"]', { label: 'Kit · Engineer' }, { timeout: 5000 }).catch(() => {});
   await p.fill('[aria-label="Task title"]', 'Start a log', { timeout: 5000 }).catch(() => {});
   await p.fill('[aria-label="Task goal"]', 'Write the colony log.', { timeout: 5000 }).catch(() => {});
   await click(p, 'Queue task').catch(() => {});
@@ -473,10 +750,10 @@ let app;
     roster: document.getElementById('crew-roster').innerText }));
   const writtenEarly = fs.existsSync(logFile);
   await click(p, 'Approve this write').catch(() => {});
-  await p.waitForFunction(() => /Start a log · Rivet · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
+  await p.waitForFunction(() => /Start a log · Kit · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
   const after = await p.evaluate(() => document.getElementById('panel').innerText);
   check('Command Mode runs a labelled scripted agent through a write approval', asked && before.agents === 3 && before.waiting === 'review' &&
-    /scripted, not AI/.test(before.roster) && !writtenEarly && /Start a log · Rivet · done/.test(after) && /scripted step \(not AI\)/.test(after) &&
+    /scripted, not AI/.test(before.roster) && !writtenEarly && /Start a log · Kit · done/.test(after) && /scripted step \(not AI\)/.test(after) &&
     /scripted demo \(not AI\)/.test(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : ''),
     { asked, ...before, writtenEarly, written: fs.existsSync(logFile) });
   await shot(p, 'accept-2d-command-mode');
@@ -490,17 +767,17 @@ let app;
   check('The colonist bar stops at the console and the page does not scroll sideways', fit.deskLeft !== null && fit.barRight <= fit.deskLeft &&
     fit.sideways <= 0, fit);
 
-  // M5 management: a department, Rivet in it, the task board filtered to it and the usage table.
+  // M5 management: a department, Kit in it, the task board filtered to it and the usage table.
   await p.fill('[aria-label="New department name"]', 'Builders', { timeout: 5000 }).catch(() => {});
   await click(p, 'Create department').catch(() => {});
   await p.waitForSelector('[data-department]', { timeout: 10000 }).catch(() => {});
-  await p.locator('[aria-label="Open Command Mode for Rivet"]').click({ timeout: 5000 }).catch(() => {});
+  await p.locator('[aria-label="Open Command Mode for Kit"]').click({ timeout: 5000 }).catch(() => {});
   // The panel redraws on live events, so the choice is made again until the panel shows it. (These
   // checks once failed on hosted Windows; the cause was its 1024x768 screen, pinned by the fit check.)
   let tries = 0;
   for (; tries < 5; tries++) {
-    await p.selectOption('[aria-label="Rivet department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
-    if (await p.waitForFunction(() => /Builders · Rivet/.test(document.getElementById('panel').innerText), null, { timeout: 4000 }).then(() => true, () => false)) break;
+    await p.selectOption('[aria-label="Kit department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
+    if (await p.waitForFunction(() => /Builders · Kit/.test(document.getElementById('panel').innerText), null, { timeout: 4000 }).then(() => true, () => false)) break;
   }
   for (let i = 0; i < 5; i++) {
     await p.selectOption('[aria-label="Board department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
@@ -510,11 +787,11 @@ let app;
   const board = await p.evaluate(() => ({
     done: [...document.querySelectorAll('[data-column="done"] [data-task]')].map((li) => li.textContent.split(' · ')[0]),
     other: document.querySelectorAll('.task-board [data-task]').length,
-    rivet: [...document.querySelectorAll('table.usage tr')].map((tr) => [...tr.children].map((c) => c.textContent)).find((r) => r[0] === 'Rivet') ?? null,
+    kit: [...document.querySelectorAll('table.usage tr')].map((tr) => [...tr.children].map((c) => c.textContent)).find((r) => r[0] === 'Kit') ?? null,
     dept: [...document.querySelectorAll('table.usage tr')].map((tr) => tr.children[0]?.textContent).includes('Department Builders'),
     panel: document.getElementById('panel').innerText.slice(0, 400) }));
-  check('Command Mode puts Rivet in a department and the task board and usage follow it', board.done.join() === 'Start a log' && board.other === 1 &&
-    board.rivet?.slice(1, 3).join() === '1,1' && board.dept, { ...board, tries, panel: board.done.length ? undefined : board.panel });
+  check('Command Mode puts Kit in a department and the task board and usage follow it', board.done.join() === 'Start a log' && board.other === 1 &&
+    board.kit?.slice(1, 3).join() === '1,1' && board.dept, { ...board, tries, panel: board.done.length ? undefined : board.panel });
   await shot(p, 'accept-2d-task-board');
 
   // M6 memory: the finished task's report is in the archive; a note is saved and found by search.
@@ -530,7 +807,7 @@ let app;
   await p.waitForFunction(() => document.querySelectorAll('[data-memory]').length === 1, null, { timeout: 10000 }).catch(() => {});
   const found = await p.evaluate(() => [...document.querySelectorAll('[data-memory] strong')].map((s) => s.textContent));
   check('The Memory Archive holds the finished task’s report and finds a saved note by search',
-    /Start a log/.test(filed) && /report of “Start a log” by Rivet \(scripted, not AI\)/.test(filed) && found.join() === 'Quiet hours', { filed, found });
+    /Start a log/.test(filed) && /report of “Start a log” by Kit \(scripted, not AI\)/.test(filed) && found.join() === 'Quiet hours', { filed, found });
   await shot(p, 'accept-2d-memory-archive');
 
   // M7 automation: a Daily digest workflow from the template, run by hand; its agent station is a
@@ -539,7 +816,7 @@ let app;
   await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 }).catch(() => {});
   await p.waitForSelector('.automation-new', { timeout: 10000 }).catch(() => {});
   await p.selectOption('[aria-label="Template"]', 'daily-digest', { timeout: 5000 }).catch(() => {});
-  await p.selectOption('[aria-label="Agent for every station"]', { label: 'Rivet' }, { timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="Agent for every station"]', { label: 'Kit' }, { timeout: 5000 }).catch(() => {});
   await p.fill('[aria-label="Workflow name"]', 'Morning digest', { timeout: 5000 }).catch(() => {});
   await click(p, 'Create workflow').catch(() => {});
   await p.waitForSelector('[data-open-workflow] .wf-station', { timeout: 10000 }).catch(() => {});
@@ -549,7 +826,7 @@ let app;
   await p.click('#command-open', { timeout: 5000 }).catch(() => {});
   const gated = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 15000 }).then(() => true, () => false);
   await click(p, 'Approve this write').catch(() => {});
-  await p.waitForFunction(() => /Morning digest · Digest · Rivet · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
+  await p.waitForFunction(() => /Morning digest · Digest · Kit · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
   await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 }).catch(() => {});
   await p.waitForSelector('[data-step="archive"][data-status="done"]', { timeout: 15000 }).catch(() => {});
   const ran = await p.evaluate(async () => {
@@ -689,6 +966,177 @@ let app;
     { joined, online, runsOn, relay, relayAsked, relayEarly, worker: workerLog.slice(-600) });
   await shot(p, 'accept-2f-relay-tower');
 
+  // R4 Crew Quarters: Moss reviews June's finished task through a real workflow, with both writes
+  // approved by the user. While June's task is open her card shows the job record and no off-duty
+  // story. After the review the pair can be saved as a suggestion, and the home scene and its
+  // decoration (simulation) are offered. Checked again after the relaunch.
+  await click(p, 'Back to Atrium').catch(() => {});
+  const crewSetup = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId, call = (...a) => window.mall.scopedCall(w, ...a);
+    const s = await call('harnessState'), id = (name) => s.agents.find((a) => a.name === name)?.id;
+    const project = s.projects.find((x) => x.name === 'Moon garden');
+    const flow = await call('harnessWorkflowFromTemplate', { templateId: 'review-on-done', projectId: project.id, agentId: id('Moss') });
+    await call('harnessWorkflowSave', flow.id, { enabled: true });
+    await call('harnessTaskCreate', { agentId: id('June'), projectId: project.id, title: 'File the directories', goal: 'File the old shop directories in the colony log.' });
+    return { june: id('June'), moss: id('Moss'), flow: flow.id, tasks: s.tasks.length };
+  }).catch((e) => ({ error: String(e) }));
+  const approveFor = (agentId) => p.evaluate(async (id) => {
+    const w = (await window.mall.call('summary')).worldId;
+    for (let i = 0; i < 100; i++) {
+      const a = (await window.mall.scopedCall(w, 'harnessState')).approvals.find((x) => x.agentId === id);
+      if (a) { await window.mall.scopedCall(w, 'harnessDecide', a.id, 'approved'); return true; }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return false;
+  }, agentId).catch(() => false);
+  await p.waitForFunction(async (id) => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState')).approvals.some((a) => a.agentId === id),
+    crewSetup.june, { timeout: 20000 }).catch(() => {});
+  await p.locator('#crew-roster [aria-label="Inspect June"]').press('Enter', { timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('#inspect [data-job="open"]', { timeout: 10000 }).catch(() => {});
+  const juneCard = await p.evaluate(() => ({ job: document.querySelector('#inspect [data-job]')?.textContent ?? null, state: document.querySelector('#inspect [data-job]')?.dataset.job ?? null,
+    offDuty: document.querySelector('#inspect [data-off-duty]')?.textContent ?? null }));
+  const juneApproved = await approveFor(crewSetup.june), mossApproved = await approveFor(crewSetup.moss);
+  const crewReview = await p.evaluate(async (flowId) => {
+    const w = (await window.mall.call('summary')).worldId, call = (...a) => window.mall.scopedCall(w, ...a);
+    let v = null, flow = null;
+    for (let i = 0; i < 100; i++) {
+      v = await call('crewQuarters'); flow = (await call('harnessWorkflows')).find((x) => x.id === flowId);
+      if (v.pairs.some((x) => x.review) && flow?.lastRun?.status === 'done') break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    // The review is on record: switch the trigger off again, so later tasks in this run start no reviews.
+    await call('harnessWorkflowSave', flowId, { enabled: false });
+    return { pairs: v.pairs.map((x) => x.review && [x.review.reviewer, x.review.author, x.review.title]), run: flow?.lastRun?.status ?? null };
+  }, crewSetup.flow).catch((e) => ({ error: String(e) }));
+  await click(p, 'Crew Quarters').catch(() => {});
+  await p.waitForSelector('.crew-quarters [data-pair]', { timeout: 10000 }).catch(() => {});
+  const both = await p.evaluate(() => document.querySelector('.crew-quarters [data-pair] strong')?.textContent ?? '');
+  const beforeStory = await p.evaluate(async () => JSON.stringify((await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState')).tasks.map((t) => [t.id, t.status])));
+  await click(p, 'Save the pairing of ' + both + ' for future reviews').catch(() => {});
+  await click(p, 'Watch the scene of ' + both).catch(() => {});
+  await click(p, 'Place the decoration of ' + both + ' at home').catch(() => {});
+  await p.waitForSelector('.crew-quarters [data-decoration="placed"]', { timeout: 10000 }).catch(() => {});
+  const quarters = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId, s = await window.mall.scopedCall(w, 'harnessState'), v = await window.mall.scopedCall(w, 'crewQuarters');
+    const { routineFor } = await import('./crew-routines.mjs'), hour = new Date().getHours(), pair = document.querySelector('.crew-quarters [data-pair]');
+    const byId = Object.fromEntries(v.crew.map((c) => [c.id, c]));
+    return { heading: document.querySelector('#panel h2')?.textContent ?? '', pair: pair?.innerText ?? '', saved: pair?.dataset.saved ?? null,
+      bond: pair?.querySelector('[data-bond]')?.textContent ?? null, scene: pair?.querySelectorAll('[data-scene-line]').length ?? 0,
+      decoration: pair?.querySelector('[data-decoration]')?.textContent ?? null,
+      // Each crew line, with the off-duty story the routine table gives for this hour (or the one before, across the hour's turn).
+      crew: [...document.querySelectorAll('.crew-quarters [data-crew-member]')].map((li) => { const c = byId[li.dataset.crewMember], off = li.querySelector('[data-off-duty]')?.textContent ?? null;
+        return { name: c?.name, text: li.innerText, off, fits: [hour, (hour + 23) % 24].some((h) => off === 'Off duty (simulation): ' + routineFor(c, h).doing + '.') }; }),
+      pairings: s.pairings.map((x) => x.names.join(' and ')), tasks: JSON.stringify(s.tasks.map((t) => [t.id, t.status])) };
+  }).catch((e) => ({ error: String(e) }));
+  check('Crew Quarters shows the real job record, then saves a pairing from a completed review and plays the home scene as a labelled simulation',
+    !crewSetup.error && juneCard.state === 'open' && juneCard.job === 'Job: “File the directories” · waiting for your approval' && juneCard.offDuty === null &&
+    juneApproved && mossApproved && crewReview.run === 'done' && JSON.stringify(crewReview.pairs) === JSON.stringify([['Moss', 'June', 'File the directories']]) &&
+    /^(June and Moss|Moss and June)$/.test(both) && quarters.heading === 'Crew Quarters · pairings and off-duty life' && quarters.saved === 'yes' &&
+    /Completed review: Moss reviewed June’s finished work \(“File the directories”\)/.test(quarters.pair) && /^Simulation · /.test(quarters.bond ?? '') && quarters.scene >= 2 &&
+    /^At home: /.test(quarters.decoration ?? '') && JSON.stringify(quarters.pairings) === JSON.stringify([both]) &&
+    quarters.crew.length === 4 && quarters.crew.every((c) => /Idle: no open task\./.test(c.text) && c.fits) && quarters.tasks === beforeStory,
+    { crewSetup, juneCard, juneApproved, mossApproved, crewReview, both, quarters });
+  await p.evaluate(() => document.querySelector('.crew-quarters [data-pair]')?.scrollIntoView({ block: 'center' })).catch(() => {});
+  await shot(p, 'accept-2g-crew-quarters');
+
+  // R5 The optional case, "The missing Platform 13" (fiction), played in the real window. A district
+  // shows a case step only when one waits there; a wrong pick costs nothing; the last step boards the
+  // ordinary 08 to 12 ride and opens the scene in the casebook, where it can be skipped; either ending
+  // draws its own mark on its own map layer and the direct ride still runs. The real tasks are read
+  // before and after: the case touches none of them. Checked again after the relaunch.
+  const caseWork = () => p.evaluate(async () => JSON.stringify((await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState')).tasks.map((t) => [t.id, t.status]))).catch((e) => String(e));
+  const caseWorkBefore = await caseWork();
+  await p.locator('#inspect').getByRole('button', { name: 'Close', exact: true }).click({ timeout: 3000 }).catch(() => {});   // June's card from the check above stands over 08
+  const caseFromLocal = (await p.locator('#map-toggle').textContent().catch(() => '')) === 'Colony map';
+  if (caseFromLocal) await p.locator('#map-toggle').click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 10000 }).catch(() => {});
+  const caseGo = async (id) => { await p.locator('#district-strip [data-district="' + id + '"]').click({ timeout: 10000 }).catch(() => {}); await p.waitForTimeout(150); };
+  // Press something that redraws the panel, and wait for the redraw: the heading is a new element each time.
+  const caseDo = async (sel) => {
+    await p.evaluate(() => { const h = document.querySelector('#panel h2'); if (h) h.dataset.stale = '1'; });
+    await p.locator(sel).first().click({ timeout: 10000 }).catch(() => {});
+    await p.waitForFunction(() => { const h = document.querySelector('#panel h2'); return !!h && !h.dataset.stale; }, null, { timeout: 10000 }).catch(() => {});
+  };
+  const caseTake = async (id, pick) => { await caseGo(id); await caseDo(pick ? '#panel [data-case-pick="' + pick + '"]' : '#case-act'); };
+  const caseSeen = () => p.evaluate(async () => {
+    const text = (sel) => document.querySelector(sel)?.textContent ?? null, mark = document.querySelector('#mall-map [data-colony="case"]'), r = mark.getBoundingClientRect();
+    const car = document.querySelector('#mall-map [data-colony="train"]'), c = car.getBoundingClientRect();
+    const v = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'caseBook');
+    return { heading: text('#panel h2'), card: text('#case-card'), act: text('#case-act'), picks: [...document.querySelectorAll('#panel [data-case-pick]')].map((b) => b.dataset.casePick),
+      notice: text('#notice'), mark: mark.getAttribute('data-case-mark'), layer: mark.getAttribute('data-system-layer'), shown: r.width + r.height > 0, label: mark.textContent,
+      car: c.width + c.height > 0 ? car.getAttribute('data-from') + '>' + car.getAttribute('data-to') : null,
+      lines: [...document.querySelectorAll('[data-casebook] [data-scene-line]')].map((x) => x.textContent), at: text('[data-casebook] [data-scene-at]'),
+      pressed: [...document.querySelectorAll('[data-casebook] [data-ending] button')].map((b) => b.getAttribute('aria-pressed')).join(),
+      book: { ticket: v.ticket, final: v.final, ending: v.ending, shelved: v.shelved, mark: v.mark, leads: v.leads.map((l) => l.solved), items: v.items.length, waiting: v.now.map((m) => m.at).sort().join() } };
+  }).catch((e) => ({ error: String(e), book: {}, lines: [] }));
+  await caseGo('nexus');
+  const caseNexus = await caseSeen();
+  await caseGo('hypernet');
+  const caseBooth = await caseSeen();
+  await caseTake('hypernet');
+  await caseTake('nexus');
+  const casePlaced = await caseSeen();
+  await shot(p, 'accept-2g2-case-silver');
+  await caseTake('residential');
+  await caseTake('midnight', 'comet');
+  const caseWrong = await caseSeen();
+  await caseTake('midnight', 'train'); await caseTake('backrooms', 'window'); await caseTake('archive');
+  await caseTake('mall'); await caseTake('industrial', 'mirror'); await caseTake('observatory', '0013');
+  await caseTake('engineering'); await caseTake('dreamscape', 'board');
+  const caseSolved = await caseSeen();
+  await caseGo('botanical');
+  const caseLast = await caseSeen();
+  await caseDo('#case-act');
+  await p.waitForSelector('[data-casebook] [data-case-scene]', { timeout: 10000 }).catch(() => {});
+  const caseRiding = await caseSeen();
+  await p.locator('[data-casebook] [data-scene="skip"]').click({ timeout: 10000 }).catch(() => {});
+  const caseScene = await caseSeen();
+  await p.evaluate(() => document.querySelector('[data-casebook] [data-case-scene]')?.scrollIntoView({ block: 'start' })).catch(() => {});
+  await shot(p, 'accept-2g3-casebook');
+  // The ride ends by itself at 12 while the scene is read.
+  await p.waitForFunction(() => { const r = document.querySelector('#mall-map [data-colony="train"]').getBoundingClientRect(); return r.width + r.height === 0; }, null, { timeout: 30000 }).catch(() => {});
+  await caseDo('[data-casebook] [data-ending="garden"] button');
+  await p.waitForSelector('[data-casebook] [data-ending="garden"][data-chosen="yes"]', { timeout: 10000 }).catch(() => {});
+  const caseGarden = await caseSeen();
+  await shot(p, 'accept-2g4-case-garden');
+  await p.keyboard.press('4');           // the garden is off the public map: it goes with the hidden rooms layer
+  const caseGardenOff = await caseSeen();
+  await p.keyboard.press('4');
+  await caseDo('[data-casebook] [data-ending="market"] button');
+  await p.waitForSelector('[data-casebook] [data-ending="market"][data-chosen="yes"]', { timeout: 10000 }).catch(() => {});
+  const caseMarket = await caseSeen();
+  await p.keyboard.press('2');           // the night market is a stop: it goes with the transit layer
+  const caseMarketOff = await caseSeen();
+  await p.keyboard.press('2');
+  await click(p, 'Back to colony map').catch(() => {});
+  await caseGo('botanical');
+  await shot(p, 'accept-2g5-case-market');
+  await p.selectOption('#ride-to', 'hypernet').catch(() => {});
+  await p.waitForTimeout(200);
+  await click(p, 'Board').catch(() => {});
+  const caseRideAgain = await caseSeen();
+  await click(p, 'Arrive now').catch(() => {});
+  const caseArrived = await caseSeen();
+  const caseWorkAfter = await caseWork();
+  check('The optional Platform 13 case plays from the map to either ending, the scene can be skipped, and no task and no route changes',
+    !caseNexus.error && caseNexus.card === null && caseNexus.mark === null && !caseNexus.shown && caseNexus.book.ticket === 'booth' && caseNexus.book.waiting === 'hypernet' &&
+    /^The missing Platform 13 · fiction/.test(caseBooth.card ?? '') && caseBooth.act === 'Take the ticket from the booth' &&
+    casePlaced.mark === 'silver' && casePlaced.shown && casePlaced.layer === null && casePlaced.book.ticket === 'placed' && casePlaced.book.waiting === 'engineering,mall,residential' &&
+    caseWrong.notice === 'Not that one. Nothing is lost; look again.' && caseWrong.picks.join() === 'comet,train,dolphin' &&
+    caseSolved.book.leads.join() === 'true,true,true' && caseSolved.book.items === 3 && caseSolved.book.final === 'ready' && caseSolved.book.waiting === 'botanical' &&
+    caseLast.act === 'Replay closing time' && caseRiding.heading === 'Casebook · the missing Platform 13 (fiction)' && caseRiding.car === 'botanical>hypernet' &&
+    caseRiding.lines.length >= 1 && caseRiding.lines.length <= 6 && /The train toward 12 is boarding/.test(caseRiding.notice ?? '') &&
+    caseScene.lines.length === 6 && caseScene.at === 'End of the scene.' && /She has \S+’s voice\./.test(caseScene.lines[4] ?? '') && caseScene.book.final === 'seen' && caseScene.mark === 'silver' &&
+    caseGarden.mark === 'garden' && caseGarden.layer === 'hidden' && caseGarden.shown && /PLATFORM 13 · GARDEN/.test(caseGarden.label) && caseGarden.pressed === 'false,true' && !caseGardenOff.shown &&
+    caseMarket.mark === 'market' && caseMarket.layer === 'transit' && caseMarket.shown && /13 · NIGHT MARKET/.test(caseMarket.label) && caseMarket.pressed === 'true,false' && !caseMarketOff.shown &&
+    caseRideAgain.car === 'botanical>hypernet' && caseArrived.heading === '12 Hypernet Transit Hub' && caseArrived.car === null && caseArrived.mark === 'market' &&
+    caseWorkBefore === caseWorkAfter && JSON.parse(caseWorkBefore).length > 0,
+    { caseNexus, caseBooth: [caseBooth.card, caseBooth.act], casePlaced, caseWrong: [caseWrong.notice, caseWrong.picks], caseSolved: caseSolved.book, caseLast: caseLast.act, caseRiding, caseScene,
+      caseGarden, caseGardenOff: caseGardenOff.shown, caseMarket, caseMarketOff: caseMarketOff.shown, caseRideAgain: caseRideAgain.car, caseArrived: [caseArrived.heading, caseArrived.car, caseArrived.mark],
+      tasks: [JSON.parse(caseWorkBefore).length, caseWorkBefore === caseWorkAfter] });
+  // Back to the floor the run was on, for the checks that follow.
+  if (caseFromLocal) { await click(p, 'Local view').catch(() => {}); await p.waitForSelector('#cursor', { timeout: 20000 }).catch(() => {}); }
+
   // M11 Comfort and display: choose less motion, low effects, daylight and a bigger size; the page
   // follows at once and the choices are saved beside the worlds. Escape closes the panel and ? opens it
   // again at the keyboard list (checked again after the relaunch).
@@ -697,7 +1145,7 @@ let app;
   await click(p, 'Comfort and display').catch(() => {});
   await p.waitForSelector('.settings', { timeout: 10000 }).catch(() => {});
   for (const id of ['display-motion-reduce', 'display-effects-low', 'display-lighting-day', 'display-scale-125']) {
-    if (id === 'display-scale-125') await shot(p, 'accept-2g-comfort');
+    if (id === 'display-scale-125') await shot(p, 'accept-2h-comfort');
     await p.check('#' + id, { timeout: 5000 }).catch(() => {});
     await p.waitForTimeout(300);
   }
@@ -729,6 +1177,43 @@ let app;
   app = await launch();
   p = await app.firstWindow();
   p.on('pageerror', (e) => errors.push(e.message));
+  await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  // Crew Quarters from the colony map this time: the Residential district carries it. The saved
+  // pairing (harness record) and the placed decoration (colony save) are both still there.
+  await click(p, '07 Residential').catch(() => {});
+  await click(p, 'Crew Quarters').catch(() => {});
+  await p.waitForSelector('.crew-quarters [data-pair]', { timeout: 10000 }).catch(() => {});
+  const quartersBack = await p.evaluate(async () => {
+    const s = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState'), pair = document.querySelector('.crew-quarters [data-pair]');
+    return { saved: pair?.dataset.saved ?? null, name: pair?.querySelector('strong')?.textContent ?? '', decoration: pair?.querySelector('[data-decoration]')?.dataset.decoration ?? null,
+      text: pair?.querySelector('[data-decoration]')?.textContent ?? null, pairings: s.pairings.map((x) => x.names.join(' and ')) };
+  }).catch((e) => ({ error: String(e) }));
+  check('The saved pairing and the placed home decoration survive a relaunch, reached from the Residential district',
+    quartersBack.saved === 'yes' && /^(June and Moss|Moss and June) · saved pairing$/.test(quartersBack.name) && quartersBack.decoration === 'placed' &&
+    /^At home: /.test(quartersBack.text ?? '') && quartersBack.pairings.length === 1 && /^(June and Moss|Moss and June)$/.test(quartersBack.pairings[0]), quartersBack);
+  await click(p, 'Back to colony map').catch(() => {});
+  await p.locator('#district-strip [data-district="industrial"]').click();
+  await click(p,'Enter Freight Annex');
+  const reopenedBay=await p.locator('[data-expansion-room="1"] h4').innerText();
+  await click(p,'Return to station');
+  await p.locator('#district-strip [data-district="botanical"]').click();
+  const shortcutSaved=await p.getByRole('button',{name:'Take the garden shortcut',exact:true}).count()===1;
+  check('The fitted bay and the kept transit research survive a full relaunch',reopenedBay==='Freight Test Lab'&&shortcutSaved,{reopenedBay,shortcutSaved});
+  // The case is in the colony save: the ending, its mark on the map and the casebook are all back.
+  await p.locator('#district-strip [data-district="hypernet"]').click({ timeout: 10000 }).catch(() => {});
+  await click(p, 'Casebook').catch(() => {});
+  await p.waitForSelector('[data-casebook] [data-ending]', { timeout: 10000 }).catch(() => {});
+  const caseBack = await p.evaluate(async () => {
+    const v = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'caseBook'), mark = document.querySelector('#mall-map [data-colony="case"]'), r = mark.getBoundingClientRect();
+    return { mark: mark.getAttribute('data-case-mark'), shown: r.width + r.height > 0, ticket: v.ticket, final: v.final, ending: v.ending, leads: v.leads.map((l) => l.solved).join(), items: v.items.length,
+      heading: document.querySelector('#panel h2')?.textContent ?? '', lines: document.querySelectorAll('[data-casebook] [data-scene-line]').length,
+      chosen: document.querySelector('[data-casebook] [data-ending][data-chosen="yes"]')?.dataset.ending ?? null, solved: document.querySelectorAll('[data-casebook] [data-lead][data-solved="yes"]').length };
+  }).catch((e) => ({ error: String(e) }));
+  check('The case, its ending and its mark on the map survive a relaunch',
+    caseBack.mark === 'market' && caseBack.shown && caseBack.ticket === 'placed' && caseBack.final === 'seen' && caseBack.ending === 'market' && caseBack.leads === 'true,true,true' &&
+    caseBack.items === 3 && caseBack.heading === 'Casebook · the missing Platform 13 (fiction)' && caseBack.lines === 6 && caseBack.chosen === 'market' && caseBack.solved === 3, caseBack);
+  await click(p, 'Back to colony map').catch(() => {});
+  await click(p, 'Local view');
   await p.waitForSelector('#cursor', { timeout: 20000 });
   const comfortBack = await p.evaluate(() => ({ ...document.documentElement.dataset, dpr: window.devicePixelRatio }));
   check('Comfort and display choices survive a relaunch', comfortBack.motion === 'reduce' && comfortBack.effects === 'low' &&
@@ -745,7 +1230,7 @@ let app;
   check('The Server Room is still standing after the relaunch', kept.length === 1 && kept[0].kind === 'server_room' && kept[0].cx + ':' + kept[0].cy === plot, kept);
   const crew = await p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState'));
   const dept = crew.departments.find((d) => d.name === 'Builders');
-  check('The department and its member survive a relaunch', !!dept && crew.agents.find((a) => a.name === 'Rivet')?.departmentId === dept.id,
+  check('The department and its member survive a relaunch', !!dept && crew.agents.find((a) => a.name === 'Kit')?.departmentId === dept.id,
     { departments: crew.departments.map((d) => d.name) });
   const kept6 = await p.evaluate(async () => {
     const w = (await window.mall.call('summary')).worldId;
@@ -753,13 +1238,13 @@ let app;
   });
   check('Colony memory and its search survive a relaunch', kept6.all === memoriesBefore && kept6.all >= 3 && kept6.hit.join() === 'Quiet hours', { ...kept6, memoriesBefore });
   const kept7 = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkflows')).map((w) => [w.name, w.lastRun?.status]));
-  check('The workflow and its finished run survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done']]), kept7);
+  check('The workflows and their finished runs survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done'], ['Review finished work', 'done']]), kept7);
   const kept9 = await p.evaluate(async () => {
     const v = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessPlugins');
     return { on: v.installed.filter((x) => x.enabled).map((x) => x.id).sort(), theme: v.theme?.key ?? null, themed: document.documentElement.classList.contains('plugin-theme') };
   });
   check('Installed plugins and the chosen theme survive a relaunch', kept9.on.join() === 'night-shift-pack,text-tally' && kept9.theme === 'night-shift-pack/deep-teal' && kept9.themed, kept9);
-  check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 4 && /Rivet[^\n]*\n[^\n]*2 done/.test(roster), { roster });
+  check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 4 && /Kit[^\n]*\n[^\n]*2 done/.test(roster), { roster });
   // The worker kept running while the app was closed; the reopened colony opens its link again and
   // the worker's backoff brings it back without a new join code.
   const backAt = Date.now();

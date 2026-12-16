@@ -38,6 +38,7 @@ function eventText(e,names,titles){
     case 'task.priority':return task+' set to '+d.priority+' priority';
     case 'department.created':return 'Department '+d.name+' created';
     case 'department.removed':return 'Department '+d.name+' removed';
+    case 'crew.pairing':return 'Pairing of '+d.a+' and '+d.b+' '+d.status+' (a suggestion for future reviews)';
     case 'agent.department':return who+(d.department?' joined '+d.department:' left their department');
     case 'task.state':return task+' · '+d.status+(d.reason?' · '+d.reason:'');
     case 'task.budget':return task+' hit its '+d.limit+' limit ('+d.used+' of '+d.max+')';
@@ -126,7 +127,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   // Agents and their looks.
   out.append(node('h3','Agents'));
   if(!state.agents.length){
-    out.append(text('No agents yet. Start a crew of three (Vesper the Architect, Rivet the Engineer, Lumen the Oracle) on one provider, or add agents one by one below.'),
+    out.append(text('No agents yet. Start a crew of three (June the Archivist, Kit the Engineer, Moss the Sentinel who reviews) on one provider, or add agents one by one below.'),
       providerRow(cmd.starter,'Starter crew'),
       row(button('Create starter crew',()=>act(async()=>{
         const made=await call('harnessStarter',providerConfig(cmd.starter));
@@ -189,6 +190,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
 
   // Projects and tasks.
   out.append(node('h3','Give a task'));
+  if(state.pairings?.length)out.append(text('Saved pairings, a suggestion for reviews: '+state.pairings.map((p)=>p.names.join(' and ')).join('; ')+'. Nothing is assigned for you. Change them in Crew Quarters.',true));
   if(!state.projects.length)out.append(text('A project is a folder inside this world where agents work. Name one to begin.'));
   out.append(row(input('New project name',cmd.project,(v)=>{cmd.project=v;},{maxlength:'60',placeholder:'New project name'}),
     button('Create project',()=>act(async()=>{const p=await call('harnessProjectCreate',{name:cmd.project});cmd.project='';cmd.draft.projectId=p.id;say('Project '+p.name+' created.');}))));

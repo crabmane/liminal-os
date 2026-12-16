@@ -16,6 +16,7 @@ const { Automation } = require('./automation');
 const { DevTools } = require('./devtools');
 const { Plugins } = require('./plugins');
 const { Workers } = require('./workers');
+const { Crew } = require('./crew');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const GOAL_MAX = 4000;
@@ -73,6 +74,7 @@ class Harness {
     this.dev = new DevTools(this);
     this.plugins = new Plugins(this);
     this.workers = new Workers(this);
+    this.crew = new Crew(this);
     this.recover();
     this.dev.recover();
     this.workers.recover();
@@ -460,6 +462,7 @@ class Harness {
     return { schema: SCHEMA, agents: this.agents(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals(), memories: this.memory.count(),
       automation: { ...this.automation.summary(), approvals: this.automation.waiting() },
       plugins: this.plugins.summary(),
+      pairings: this.crew.pairings().map(p => ({ a: p.a, b: p.b, names: p.names })),
       lab: { repos: this.get('SELECT COUNT(*) n FROM projects WHERE git_base IS NOT NULL').n, checks: this.get('SELECT COUNT(*) n FROM checks').n, running: this.dev.live.size } };
   }
 }

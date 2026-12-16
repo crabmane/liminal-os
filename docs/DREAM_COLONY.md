@@ -132,3 +132,222 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 - Small screens: hosted Windows (a 1024x768 screen) showed the colonist bar running under the open console and the header pushing the page sideways; the bar now centres on the open part of the map and the header's floor name and stores shorten first. `scripts/accept-ui.js` checks the fit (fails without the fix at 1024x768).
 - Known issues: reproducibility is proven for the Linux package on one machine (Electron's own zip is the fixed input); the Windows ZIP is not yet built reproducibly. The MVP gate still needs one real-model task from the window on the owner's PC. Self-reviewed; an independent review is still owed before merge.
 - Next: nothing on the roadmap. The owner's PC runs and the review in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) remain.
+
+## Colony rework (after M13)
+
+The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony] sims like, but keep all the features and functions", with a reference picture (LIMINAL OS, The Dream Colony: a colony-simulation world map of twelve numbered districts on floating islands) and, at 23:42Z, the world design now kept as [WORLD_DESIGN.md](dream-colony/WORLD_DESIGN.md) ("add this to the list"). Read as: a two-level map. The colony map is the new front door and every existing tool and room hangs off a district; the tile floor stays as the local view. The owner has not yet confirmed that reading. The art is original; the reference is a guide to layout only.
+
+**Resume point:** the first milestone below that is not "verified".
+
+| Milestone | What | Status |
+|---|---|---|
+| R1 | Colony map, routes, districts wired to every tool and room, district directory | verified (v0.43.0) |
+| R2 | Side panels (world overview, legend, district index), system layers L1 to L4 as switches | verified (v0.44.0) |
+| R3 | The design's district directory (landmark, what the founder can do, first bay) and a transit ride between stations | verified (v0.45.0) |
+| R4 | Starter crew June, Kit and Moss | verified (v0.46.0) |
+| R5 | Optional case "The missing Platform 13" (never reads private files, changes clocks, fakes errors or runs code) | verified (v0.47.0) |
+| R6 | Four expansion gates (N 10, E 06, S 12, W 09), research programs, and the design's acceptance checks | not started |
+
+### R1 · Colony map — verified
+
+- Scope: new `src/ui/colony-map.mjs`: the district registry (`DISTRICTS`, twelve records with number, name, position, colours, role, tool, extra tools and rooms), `ROUTES` (walk, rail, lift, gates, exactly the JSON in the world design), `BRIDGES`, `reach`, `routesFrom`, `districtOf`, `neighbour`, `GATES`, `BOUNDS`, `drawColony` (islands, buildings, walkways, rail, lift, gate plots, labels with a live status line, crew pawns) and `viewColony` (the camera). `src/ui/app.mjs`: a map mode (`colony` at start, `local` for the floor), the district console (tool, extra tools, rooms, routes from here), the district directory in the bottom bar, `#map-toggle`, keys (arrows between districts, E in, C switch, WASD and drag pan, wheel and + − zoom about the pointer, H home), tools opened from a district close back to the colony map, F6 reaches the district directory. `index.html`, `style.css`: the strip, mode rules, and `--bar-h` so the hint line and inspect card clear a two-row bar.
+- District to feature map: 01 Nexus → Command Mode, Comfort and display, Atrium. 02 Infinite Mall → Plugin Store, Ecosystem Wing, Storefront, Customer Service. 03 Engineering → Engineering Lab, Arcade QA. 04 Archive → Memory Archive, Archive room. 05 Observatory → Server Room. 06 Industrial → Automation Plant, Workflows, Workflow Graph. 07 Residential → Staff Tower, Crew chat, Residences, Crew Neighborhood. 08 Botanical → Colony simulation (labelled), Greenhouse. 09 Midnight → Maintenance, Night Shift desk. 10 Dreamscape → Layout Studio. 11 Backrooms → Passage Gate. 12 Hypernet Hub → Relay Tower, World Directory, Transit. A test fails if a panel or room is added without a district.
+- Tests: `test/colony-map.test.mjs` (9: the registry; every panel and room belongs to a district; routes equal the JSON in the world design; all twelve reachable on foot with any one link closed, each within two links of the Nexus, a trip that bypasses the Nexus; both rail lines, the two transfers and the lift; `districtOf` and `neighbour`; drawing and clicks; the camera; the app from boot: opens on the colony map, each district's console, tool open and close, keys, the toggle). Existing ui, wings, comfort-ui and relay-ui tests now enter the local view or use the district directory first, because the app opens on the colony map. `npm run check`: 306 tests, 305 pass, 1 skipped; rehearse ok. `xvfb-run -a npm run accept:ui`: 47 of 47 at 1280x1024 and at 1024x768 (3 new: the app opens on the colony map with twelve districts and every label in view and clickable; click, arrows, wheel, drag and H; a district opens its tool, E goes in, C comes back).
+- Security and accessibility: renderer only; no new IPC, storage or network. Markup carries no inline styles (the content security policy forbids them); colours are set through the style object. Every district is a labelled button in the directory, the map has a text description, and reduced motion stops the map's animations.
+- Known issues: status lines are counts from recorded state, not a simulation; the trains are drawn but cannot be ridden yet; the four gates are empty plots; at 1024 px wide some directory names shorten with an ellipsis (the full name is in the tooltip). Not run on Windows, a Pi or the packaged app at this version. Self-reviewed.
+- Next: R2.
+
+### R2 · World overview, legend and system layers — verified
+
+- Scope: `src/ui/colony-map.mjs`: `LAYERS` (L1 concourse, L2 transit, L3 service, L4 hidden) and `HIDDEN_DOORS` (dream beside 10, sandbox beside 11); the drawing gains a service deck (`data-system-layer="service"`, one hung pipe run with a junction box under each of the 22 walkways) and a hidden layer (`data-system-layer="hidden"`, a dotted thread, a dashed room outline and a door for each; the door's tooltip says what is behind it and a click selects its district). `src/ui/app.mjs`: the shown layers (session only; L3 off at start) written to `#mall-map[data-layers]` in layer order, `setLayer`, keys 1 to 4 (from the map or a focused button, never from a field), and `renderWorld`, which fills `#colony-overview` at the top of the Overview window: world facts, layer switches (`aria-pressed` buttons, the ON and OFF marks kept out of their names), a nine-entry legend and the four gates. `style.css`: a layer that is off is hidden by one rule per layer; the Overview and Console now end above the two-row bottom bar (`--bar-h`). `settings-panel.mjs`: the keyboard list names the colony map keys. The district index of the reference picture is the directory strip from R1; no second copy was added.
+- Decisions: everything went into the existing left window, because the right window already shows the selected district and the bottom strip is the index. Gate plots stay visible whatever the switches say (they are the expansion zones, not one of the four layers). The design's third hidden door (the case door) waits for R5, when there is a case behind it.
+- Tests: `test/colony-map.test.mjs` (11, 2 new: the four layers, a conduit for every walkway, each hidden door names a room its district really opens and a click on it selects that district, every switchable group belongs to one layer; the app from boot: the four headings, the facts, L3 off, a click and keys 1 to 4 switch layers and remove nothing, no fifth layer, the legend, each gate selects its district, number keys do nothing on the local floor). `test/comfort-ui.test.mjs`: the keyboard list names the colony keys. `npm run check`: 308 tests, 307 pass, 1 skipped; rehearse ok. `xvfb-run -a npm run accept:ui`: 48 of 48 at 1280x1024 and at 1024x768 (1 new: in the real window the switches and keys show and hide walkways, rail, pipes and doors, key 2 works while the switch still has focus, the districts and gates stay, the window fits above the directory, a gate selects 09 Midnight, and a real click on the Dream door selects 10 Dreamscape).
+- Security and accessibility: renderer only; no new IPC, storage or network. The switches are toggle buttons with a pressed state and a plain name ("L2 Transit"); each says what it shows; the legend's marks are decorative and hidden from assistive technology, their labels are text. Nothing here reads a file or starts work.
+- Known issues: with both side windows open at 1024 px the map is small (close the Console for room); the layer choice is not saved between runs. Not run on Windows, a Pi or the packaged app at this version. Self-reviewed.
+- Windows CI at R1 (52e1c7c): `npm test` passed (306 tests, 294 pass, 12 skipped there by design, 0 fail) and the window checks passed 47 of 47; the native Save As script then failed, because it waited for the floor cursor and the app now opens on the colony map. `scripts/accept-native.js` now switches to the local view first. Its opening steps, run here on Linux, reach the receipt with a patch; the dialog itself only runs on Windows, so the proof is the next Windows run.
+- Hosted CI at f350550: windows-x64 passed every step (window checks, native Save As, package, packaged Save As, read-me self-check) and linux-x64 passed. linux-arm64 failed one window check, the colony camera one: its first reading of the map was taken while the page was still about 18 px taller than it ended up (header about 72 px, not 61), so the zoom and the H key were measured against positions that had since moved. The app had refitted the map correctly; what made the page taller for that moment on that runner is not known. `scripts/accept-ui.js` now waits until the header, map, bottom bar and status bar have stayed put for 0.7 s before the colony checks and prints what moved (`INFO layout at rest`), so the next slow run shows it. The colony is also refitted when the bottom bar changes height (it was already refitted when the map's own box does). The assertions are unchanged; 48 of 48 here at both screen sizes.
+- Hosted CI at 6e06743: windows-x64 and linux-x64 passed every step. linux-arm64 failed the same
+  colony camera check, and this time the log shows why: the layout was at rest when the check
+  began (`INFO layout at rest`, no changes in 0.75 s) with the colony fitted to a window 820 px
+  tall, and fitted to 793 px by the time the wheel zoomed. That is the window's own menu bar: on
+  Linux it takes its 27 px after the first paint (about 0.2 s after here, more than a second after
+  on that runner), the map gets shorter and the colony is fitted again, as it should be. The
+  check compared a camera from before that with one from after. It now notes the window, header,
+  map, bottom bar and status bar before and after its sequence, and measures again (at most three
+  times, each printed as `INFO the window changed size during the colony camera check`) when they
+  differ. The conditions it asserts are the same. Proved here by a scratch copy of the script that
+  shrinks the window 27 px during the check: attempt 1 is set aside, attempt 2 passes, 48 of 48.
+  Unchanged script: 48 of 48 at 1280x1024 and at 1024x768, first attempt.
+- Hosted CI at 329c0d8: windows-x64, linux-x64 and linux-arm64 passed every step. The arm64 log
+  shows the cause on the runner itself: `INFO the window changed size during the colony camera
+  check (attempt 1), so it is measured again`, and the check passed on the second measurement.
+- Next: R3.
+
+### R3 · District plans and a transit ride — verified
+
+- Scope: `src/ui/colony-map.mjs`: each district record gains `landmark`, `plan` and `bay`, copied word for word from the directory table in the world design; `SERVICES` (Violet Loop, nine stops in a loop; Glass Shuttle, five stops end to end; South lift, 12 and 01), `servicesAt`, `isInterchange` (01, 03, 04 and 12), `planRide(from, to)` (fewest stops, then fewest changes; it returns the legs, the path, the counts and the next interchange: where you change, one the ride passes, your own stop, or the next one down the line) and `rideCard(plan)` (the sentences the console shows). The drawing gains one car (`data-colony="train"`, in the transit layer, hidden until a ride; a smaller cabin on the lift) and `moveTrain(root, ride)`. `src/ui/app.mjs`: the district console adds "District plan" and "Transit (L2)" (a picker of the eleven other districts, the boarding card, Board). A ride is a clock and a list of hops: 1.5 s a hop and 0.35 s at each stop, or 0.7 s a stop with the car standing when less motion is asked for. Arrive now, the T key, and leaving the colony map or selecting another district ends a ride. `map.mjs` exports `still` (the reduced-motion test the floor already used). `settings-panel.mjs`: the keyboard list names T. `style.css`: the plan list and the ride card.
+- Decisions: a ride moves the map's selection and nothing else. No crew, task, record or file is touched, so the boarding notice ("No task waits for this ride.") is true by construction. All stops are open from the start, as the L2 rule in the design asks. The plan text is shown as a plan, with a note that only the buttons above it work today, so the design's wording ("approve or stop a run", "add platforms") is not read as a list of features. The missing platform between 08 and 12 belongs to R5; the ordinary 08 to 12 ride is one stop.
+- Tests: `test/colony-map.test.mjs` (16, 5 new: every district's three plan fields equal its row of the design's table; three services, four interchanges and a plan for all 132 pairs of districts whose legs join end to end along real rail, with as few stops as a search of the rail graph finds, both transfers and both ends of the lift used; the card's sentences for eight worked rides; the car sits on the rail it rides, at the station it leaves and no further than the next one, its windows the colour of the district ahead, a smaller cabin on the lift; the app from boot: the plan and its note, the picker and card before boarding, T, boarding draws the car and makes no call over the bridge up to arrival, a tool opens and closes mid-ride, Arrive now, getting off, the local view ends a ride, and with less motion asked for the car stands still and the ride still arrives by itself). The existing layer test now expects two groups in the transit layer (the lines and the car), and the console test expects the Board button. `test/comfort-ui.test.mjs`: the keyboard list names T. `npm run check`: 313 tests, 312 pass, 1 skipped; rehearse ok. `xvfb-run -a npm run accept:ui`: 49 of 49 at 1280x1024 and at 1024x768 (1 new, in the real window: the card before boarding, a car on the lift, key 2 hides and shows it with the rail, the change to the Glass Shuttle by itself with different window colours at a different place, arrival by itself at 05 with the directory following, and a second ride ended with Arrive now).
+- Security and accessibility: renderer only; no new IPC, storage or network. The picker is a labelled select; the card is text (destination, legs as a list, next interchange, totals); the ride's status line is text that changes at each stop; boarding, each change of line and arrival go to the notice line, which is a polite live region; the car is decorative and hidden from assistive technology. Reduced motion or low effects: the car does not slide.
+- Known issues: one ride and one car at a time; the car is small at the default zoom, the lift cabin most of all; a ride is not saved, so closing the app during one leaves the selection where it was. The design's check "keep a running task alive when the user rides a train" is covered here only by the ride making no calls; a run with a real task under way is left for R6's acceptance checks. Not run on Windows, a Pi or the packaged app at this version. Self-reviewed.
+- Hosted CI at 04015bc: linux-x64 and linux-arm64 passed; windows-x64 failed one new test in
+  `npm test`. Cause: the hosted Windows checkout gives text files CRLF line ends, and the test
+  that compares each district's plan with the table in the world design read the table row by
+  row with `\n`. Fix cea6ca8: the test reads the design with `\r\n` turned into `\n`. The
+  product was not wrong. At cea6ca8 all three runs passed every step.
+- Next: R4.
+
+### R4 · Starter crew June, Kit and Moss — verified
+
+- Scope: `src/harness/crew.js` (`h.crew`: `reviews()` reads completed reviews between two
+  agents from the task and workflow records; `pairings()`, `savePairing()`, `removePairing()`
+  keep the founder's suggested pairs under the settings key `crew.pairings`, at most 40; event
+  `crew.pairing` saved or removed). `src/harness/automation.js`: an event run records the task
+  that triggered it, which is how a workflow review is tied to the reviewed work.
+  `src/harness/desktop.js`: starter crew June/Archivist, Kit/Engineer, Moss/Sentinel; hub
+  action `harnessCrew`. `src/core/crew-life.js` (`CrewLife`: table `crew_bonds` in
+  `colony.db`, at most 60; the fixed scene, decoration and bench text for a pair; `crewActions`).
+  `src/desktop/main.js`: IPC actions `crewQuarters`, `crewPair`, `crewUnpair`, `crewOffer`,
+  `crewStory`, `crewForget`. `src/ui/crew-routines.mjs` (pure table: slot of the day, routine
+  by name for the three starters, by profession for the rest), `src/ui/crew-panel.mjs` (Crew
+  Quarters), `src/ui/colony-map.mjs` (an idle agent is drawn in its routine's district;
+  Residential carries Crew Quarters), `src/ui/app.mjs` (job record and off-duty line on the
+  inspect card; Crew Quarters in Station tools), `src/ui/command-panel.mjs` (starter text,
+  pairing hint, event text).
+- Decisions: the design says "Keep relationships in the colony save. Store an approved work
+  pairing separately as a suggested assignment." So there are two stores with no reference from
+  the harness to the story: the pairing is a harness setting, the friendship a row in
+  `colony.db`. A pairing can only be saved after a completed review between the two, so "skills
+  are evidenced by reviewed work" holds for it. The pairing is a hint in Command Mode and
+  nothing more: no code path assigns a reviewer from it. Routines run on the device clock in the
+  window only, are shown only for an agent with no open task, and are never read when work
+  starts. Agent states `completed` and `offline` count as idle for the routine, as they do on
+  the map. Scene text is fixed fiction with agent names in it and nothing from a task, file or
+  log. The alternate copy of the miniature at the station belongs to the case (R5).
+- Tests (15 new, 328 in all): `test/harness-crew.test.js` (4: a review through a workflow and
+  through a hand-off is found with author, reviewer and reviewed work; saving needs a completed
+  review; save and remove are recorded as events and survive a reopen; limits and bad input are
+  refused). `test/crew-life.test.js` (5: the three stories; offers, choices and forgetting; the
+  view joins job records, reviews, saved pairings and bonds; a story action changes no task,
+  approval or pairing; limits). `test/crew-routines.test.mjs` (5: the slot for all 24 hours;
+  June, Kit and Moss match the design sentence and differ from each other by day; every routine
+  names a real district; `districtOf` uses a routine only for an idle agent; no file under
+  `src/harness` mentions the routines, and the routine module has no import, clock or timer).
+  `test/crew-ui.test.mjs` (1, the window: pawns by routine at 14:00; the card's idle line and
+  off-duty line; at 23:00 a reviewed task asks for approval at once and the card shows the job
+  record with no off-duty line; Crew Quarters after both approvals; save, scene, decoration,
+  debrief, remove, save again, forget and offer again, with the task list byte for byte the
+  same throughout; the Command Mode hint and both event lines).
+- Window acceptance: 51 of 51 at 1280x1024 and at 1024x768 (2 new). In the real window Moss
+  reviews June's task through the "Review finished work" workflow with both writes approved;
+  June's card shows `Job: “File the directories” · waiting for your approval` while it waits;
+  Crew Quarters saves the pair, plays the scene and places the decoration with the task list
+  unchanged; after a relaunch the saved pairing and the placed decoration are still there,
+  reached this time from the Residential district on the colony map.
+- Security and accessibility: six new IPC actions on the existing allowlisted channel; each
+  takes two agent ids and at most one choice from a fixed list, checked in the main process. No
+  new file access, network or permission. The story is read by no harness code (tested). Every
+  button in Crew Quarters has a label naming the pair it acts on; the story block is labelled
+  "Simulation" and the pairing is described as a suggestion wherever it appears.
+- Known issues: a colony made before this version keeps its agents under their old names, so
+  the named routines and the two named scenes apply only to agents called June, Kit and Moss.
+  Routines follow the device clock at the moment the window draws; nothing animates the walk
+  between districts. A review is recognised by a workflow's review station or by a hand-off
+  task whose title contains "review". The scripted provider was used for every run here: no
+  real-model review has been made in the window.
+- Hosted CI at ee68b54: linux-x64 and linux-arm64 passed; windows-x64 failed one new test in
+  `npm test` (`test/crew-ui.test.mjs`, EPERM removing its temp folder). Cause: the test
+  registered the hook that removes the folder before the hook that closes the database in it,
+  and Windows refuses to remove a folder with an open file. Fix 14e162b: the crew tests make
+  their folders with `test/tempdir.js`, which removes them when the file ends. The product
+  was not wrong.
+- Hosted CI at 14e162b: windows-x64 and linux-arm64 passed; linux-x64 failed
+  `test/command-ui.test.mjs` once ("Kit selected"). Cause: two window tests ran in one
+  process, and the first app instance still had a redraw pending (250 ms after a harness
+  event) when the second test built its roster. Fix fbd2d59: the board test has a file of its
+  own, `test/command-board-ui.test.mjs`. Rule kept from here on: one window test with a live
+  harness per test file. At fbd2d59 all three runs passed every step.
+- Next: R5.
+
+### R5 · Optional case "The missing Platform 13" — verified
+
+- Scope: `src/core/casebook.js` (`Casebook`: one row in table `casebook` of `colony.db`; the
+  fixed route, prompts, choices, things found, scene and two endings; `view()` and `step()` for
+  act, end, shelve, reopen and reset; `caseActions` reads two names from outside for the view:
+  the first agent's for the voice in the last scene, and a pair's if they built the miniature
+  at home). `src/desktop/main.js`: IPC actions `caseBook` and `caseStep`.
+  `src/ui/case-panel.mjs` (the Casebook page and the scene player), `src/ui/colony-map.mjs`
+  (the mark by the 08 to 12 line: silver strip, night market on the transit layer, garden on
+  the hidden layer; 12 Hypernet carries the Casebook), `src/ui/app.mjs` (the case card in a
+  district's console; the last step boards the ordinary ride and opens the scene; Casebook in
+  Station tools), `src/ui/style.css`.
+- Decisions: the route is the design's, district for district, and a test reads the design to
+  hold it there. The case is a second, separate thing in the colony save: no harness code
+  knows it exists, and a step is a single row update, so "no task waits for it" is true by
+  construction. Leads open together and each keeps its own counter, because the design says
+  they can be worked "in any order". A wrong pick is free: nothing is counted and nothing is
+  lost. The scene's 47 seconds are story time only; nothing in the app waits, and the scene
+  player's one timer moves text and stops when the page leaves. The ride in the last step is
+  the same ride as any other 08 to 12 trip (same plan, same car, same Arrive now), so the
+  ending cannot alter a route. Platform 13 is drawn as a mark between two districts and is not
+  a district: the directory, the routes and the ride picker still count twelve. The garden
+  ending is drawn on the hidden rooms layer because its own text keeps it "off the public
+  map". Starting over asks twice in the page itself, since the app shows no dialogs.
+- Tests (9 new, 337 in all): `test/casebook.test.js` (8: the route against the world design;
+  the ticket first; leads in any order with the last train only after all three; leads worked
+  side by side and a wrong pick changing nothing; progress back after a restart; both endings,
+  put away, reopened and started over; tasks, approvals and events as they were while real
+  work runs on; the module loads nothing, reads no clock and can start nothing).
+  `test/case-ui.test.mjs` (1, the window: no mark and a step only at the booth to begin with;
+  the ticket taken and placed, and the strip silver; the three leads from the map with one
+  wrong pick; the Casebook with three solved leads, three things and the way to 08; the last
+  step boarding the normal ride and opening the scene; next line, skip and read again; June's
+  voice; each ending's mark and layer with the routes and the ride plan unchanged; a second
+  08 to 12 ride from the window; put away, reopened, started over with its two presses; and
+  agents and tasks byte for byte the same at the end).
+- Window acceptance: 53 of 53 at 1280x1024 and at 1024x768 (2 new). The case is played in the
+  real window from the booth to both endings after real tasks exist; the scene is skipped; the
+  garden goes with layer 4 and the market with layer 2; a second 08 to 12 ride runs after the
+  ending; the task list is the same before and after. After a relaunch the ending, its mark on
+  the map and the full casebook are still there.
+- Security and accessibility: two new IPC actions on the existing allowlisted channel.
+  `caseStep` takes one of five verbs with a district id and at most one choice, each checked
+  against fixed lists in the main process; anything else is refused. No new file access,
+  network or permission, and no shell. Every case button names the district it goes to or the
+  thing it does; the scene has Next line, Play or Pause, Skip to the end and Read again, and
+  is announced politely; the endings are toggle buttons that say which is chosen; nothing in
+  the case depends on colour alone or on timing.
+- Known issues: the case has one save per colony and one story. The voice is the first agent
+  by creation, whoever that is. The mark is small at the default zoom. The scene text is fixed
+  English. Only the scripted crew was used here.
+- Next: R6.
+
+### R6 · Expansion wings and research (v0.48.0)
+
+- The four expansion gates connect their adjacent districts to seeded 32 × 32 block plans:
+  Skylight Galleries, Freight Annex, Lower Concourse and After Hours. A block has six
+  reachable rooms, a distinct landmark, and aligned return and outward thresholds. Survey
+  doors, name and fit out empty bays, explore the next block, or return straight to the
+  original station. This is a plan you can navigate by doors and blocks, not a new
+  tile-walker: the existing Local view and Passage Gate remain unchanged.
+- Geometry is generated from the active layout seed, gate, coordinates and generator
+  version. Only discoveries and bay edits are stored in the colony database. Returning
+  with the same seed preserves both geometry and changes; another seed or world has
+  separate state. The bounded chain ends after 4,096 blocks per gate per seed.
+- Observatory → Research Lab runs four opt-in, local experiments on synthetic fixtures:
+  FTS5 retrieval across ten questions; an idempotent recovery drill including an interrupted
+  write in a scratch ledger; six simulated commutes with and without a shortcut; and a
+  deterministic reviewer comparison. Inspect the evidence before keeping or discarding it.
+  A kept Memory result offers a three-result paging preset in Memory Archive. Transit
+  enables direct map travel between Botanical and Hypernet, without touching the public
+  rail route. Automation Plant includes a versioned manual template with an explicit
+  review gate; the lab's crew checklist is copyable, not an automatic assignment.
+  Rollback removes the kept result; it does not delete workflows already created from a
+  template or change an existing task. These are synthetic experiments, not real AI
+  performances, credentials, capacity, external actions, or background jobs.
+- R6 regression coverage checks all four gates, path reachability, seed isolation, unload
+  and reload, exact approval of persisted research, and rendered UI controls. The real
+  window acceptance script also covers saving a bay, moving between blocks, applying
+  the shortcut and checking both after an app restart. Check exact-head GitHub Actions
+  for hosted evidence; physical Pi, native Windows interaction on the owner's PC,
+  real-model evaluation, and an external worker deployment are separate from this change.

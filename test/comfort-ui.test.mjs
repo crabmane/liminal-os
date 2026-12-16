@@ -145,17 +145,27 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   press('?');
   await until(() => panel.querySelector('.settings') && focused?.id === 'keyboard-help', '? opened the keyboard list');
   assert.match(panel.querySelector('dl.keys').textContent, /F6.*Escape/s);
+  assert.match(panel.querySelector('dl.keys').textContent, /colony map and the local view.*1 to 4.*show or hide a layer/s, 'the colony map keys are listed');
+  assert.match(panel.querySelector('dl.keys').textContent, /T.*ride picker of the selected district/s, 'and the transit key');
 
   // F6 walks the regions: map, colonists (none here, so skipped), directory, console; Shift+F6 goes back.
+  // On the colony map the directory is the district quick reference; on the local floor it is the station directory.
   focused = null;
   press('F6');
   assert.equal(focused?.id, 'mall-map', 'F6 starts at the map');
   assert.equal(focused.getAttribute('tabindex'), '0', 'the map can take focus');
   press('F6');
-  assert.ok(window.document.getElementById('directory').contains(focused), 'then the directory');
+  assert.ok(window.document.getElementById('district-strip').contains(focused), 'then the district directory');
   press('F6');
   assert.ok(window.document.getElementById('desk').contains(focused), 'then the console');
   press('F6', true);
-  assert.ok(window.document.getElementById('directory').contains(focused), 'Shift+F6 goes back');
+  assert.ok(window.document.getElementById('district-strip').contains(focused), 'Shift+F6 goes back');
+  press('c');
+  assert.equal(window.document.getElementById('mall-map').dataset.mode, 'local', 'C switches to the local floor');
+  focused = null;
+  press('F6'); press('F6');
+  assert.ok(window.document.getElementById('directory').contains(focused), 'where the directory is the station directory');
+  press('c');
+  assert.equal(window.document.getElementById('mall-map').dataset.mode, 'colony', 'and C switches back');
   applyDisplay(display.normalize());
 });

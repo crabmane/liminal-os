@@ -314,6 +314,7 @@ test('the Passage Gate opens onto the same floor: walk into a wing, save a real 
       }
     };
     await import('../src/ui/app.mjs?wing-'+key);
+    document.getElementById('map-toggle').click();   // the app opens on the colony map; the wings are on the local floor
   };
   const click=label=>{
     const btn=[...document.querySelectorAll('button')].find(b=>b.textContent===label);
@@ -438,6 +439,7 @@ test('the wing console furnishes a block of nooks, clears a seed and undoes the 
       }
     };
     await import('../src/ui/app.mjs?bulk-'+key);
+    document.getElementById('map-toggle').click();   // from the colony map to the local floor
     gate();
   };
   const gate=()=>map().querySelector('[data-tile="'+ROOMS.passage.at.join(':')+'"]').dispatchEvent(new window.Event('click'));

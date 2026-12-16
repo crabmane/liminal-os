@@ -1,5 +1,71 @@
 # Build status
 
+## v0.48.0 · Colony expansion and research
+
+The sixth colony-rework milestone adds the four explorable procedural gate plans, saved bay fit-outs and on-demand research evidence. The old Local view, existing tasks and public transit have not been replaced. See [Dream Colony R6](DREAM_COLONY.md#r6--expansion-wings-and-research-v0480) for scope and acceptance. This work targets draft PR #18; it is not a public binary release.
+
+## v0.47.0 · The optional case: The missing Platform 13
+
+Fifth milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R5). Nothing was published.
+
+- **There is one optional story in the colony, and it is labelled fiction everywhere it appears.** "The missing Platform 13" follows the world design: a ticket waits at the booth in 12 Hypernet, it is laid over the directory in 01 The Nexus, and three leads open: Where (07, 09, 11, 04), When (02, 06, 05) and How (03, 10). The leads can be worked in any order and side by side. With all three solved, "Replay closing time" opens in 08 Botanical.
+- **A district shows a case step only when one waits there.** The step is a card in that district's console with one button, or with three choices where the story asks for a pick. A wrong pick says "Not that one. Nothing is lost; look again." and changes nothing.
+- **The last step boards the ordinary 08 to 12 ride and opens the scene in the casebook.** The scene is six lines. It can be read a line at a time, played, paused, skipped to the end and read again. Machines that ask for less motion start it paused. The woman in the last scene has the first agent's name for a voice (June's with the starter crew); a colony with no agents hears the station announcer.
+- **Either ending draws its own mark on the map and leaves the routes alone.** Once the ticket is placed, the blank strip beside the 08 to 12 line turns silver. "Restore the stop as a night market" draws three stalls on the transit layer (key 2). "Keep it a quiet garden" draws a small garden on the hidden rooms layer (key 4). The ending can be changed at any time. The direct train still runs 08 to 12 and Platform 13 is not a thirteenth district (both tested).
+- **The Casebook** is a new page, reached from 12 Hypernet on the colony map and from Station tools in the Local view. It lists the ticket, the three leads with what was found, the three things kept, the scene and the choice, each with a button that goes to the district where the next step waits. The case can be put away (no step and no mark appear anywhere until it is reopened) and started over (asked twice; it erases only the case).
+- **By the booth stands a card miniature of the mall with one more platform than the printed directory.** If June and Kit built theirs at home (Crew Quarters, v0.46.0), the booth names them; otherwise it is "an alternate copy", so a founder with a different crew gets the same clue.
+- **What the case cannot do** is the design's own list, and each line is tested: it reads no files, changes no clocks, shows no fake errors and runs no code. The casebook module loads no other module and has no timer. Progress is one row in the colony save, apart from project history. No task waits for a step: tasks, approvals and events are the same before and after, in the unit test and in the real window.
+- **Two test-only fixes followed v0.46.0** (the product was not wrong in either). Hosted Windows failed one new crew test at ee68b54: the test removed its temp folder before the hook that closes the database in it, which Windows refuses. Fixed in 14e162b with the shared `test/tempdir.js` helper. Hosted Linux x64 then failed one Command Mode check once at 14e162b: two window tests shared a process, and the first app's pending redraw rebuilt the second test's roster. Fixed in fbd2d59 by giving the board test a file of its own. At fbd2d59 windows-x64, linux-x64 and linux-arm64 passed every step.
+- **Not built yet** (last milestone): building at the four gates, research programs, and the design's acceptance checks.
+- Verified on Linux x64 here: `npm test` (337 tests, 336 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 53 of 53 under xvfb at 1280x1024 and at 1024x768. The packaged app was not rebuilt here.
+
+## v0.46.0 · Starter crew June, Kit and Moss, and Crew Quarters
+
+Fourth milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R4). Nothing was published.
+
+- **The starter crew is June the Archivist, Kit the Engineer and Moss the Sentinel, who reviews.** "Create starter crew" in Command Mode makes these three. A colony that already has agents keeps them as they are.
+- **Click any avatar and the card shows the real job record or says the agent is idle.** With a task open it reads, for example, `Job: “File the directories” · waiting for your approval`. With none it reads `Idle: no open task.` Only then does it add one line of story, labelled `Off duty (simulation)`.
+- **Each of the three has its own off-duty routine from the world design.** June hunts old shop directories and files them in the Archive, Kit builds tiny train stations at the Engineering workbench, and Moss tends the night-blooming flowers in the Botanical District. An idle agent is drawn in the district of its routine, by the device clock (morning, afternoon, evening, night). Other agents get a routine by profession.
+- **A routine never holds up work.** A task or workflow starts at once wherever the avatar is drawn. The window test queues a reviewed task at 23:00, while June's routine has her asleep, and the task asks for its approval straight away. Nothing under `src/harness` reads the routine table (tested).
+- **Crew Quarters** is a new page, reached from the Residential district on the colony map and from Station tools in the Local view. It keeps two records apart and says so at the top:
+  - **Pairings are real records.** The page lists each pair of agents with a completed review between them, read from the task and workflow records, naming the work that was reviewed. Such a pair can be saved as a suggestion for future reviews. Command Mode then shows the saved pairs as a hint. A pairing assigns nothing, starts nothing and grants nothing, and it can be removed at any time.
+  - **Friendships are a simulation in the colony save.** Saving a pairing puts a shared scene at home and a new room decoration on offer. June and Kit build a miniature of the mall with one more platform than the printed directory; a pair with Moss shares the night flowers; other pairs get a kitchen supper, the pool courtyard or a lending shelf. The scene can be watched or skipped, the decoration placed or stored, an optional debrief bench in the Botanical District held or skipped, and the whole friendship forgotten. Removing the pairing leaves the friendship alone and the other way round.
+- **Not built yet** (later milestones): the optional Platform 13 case, with the alternate copy of the miniature at the station for founders who chose a different crew; building at the gates; research.
+- Verified on Linux x64 here: `npm test` (328 tests, 327 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 51 of 51 under xvfb at 1280x1024 and at 1024x768. Hosted CI at the commit before this one (cea6ca8) passed on windows-x64, linux-x64 and linux-arm64. The packaged app was not rebuilt here.
+
+## v0.45.0 · Colony map: district plans and a transit ride
+
+Third milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R3). Nothing was published.
+
+- **Each district's console now carries its entry from the world design**: its landmark, what the plan says the founder can do there, and the first bay to fit out, word for word. It is shown as a plan and says so: only the buttons above it work today.
+- **The trains can be ridden.** Under "Transit (L2)" pick any other district and the boarding card shows, before you board, the destination, each leg (which line, from where to where, how many stops) and the next interchange. All eleven other stops are open from the start. The planner takes the fewest stops and changes line at the Nexus, Engineering, the Archive or the Hypernet Hub as needed (the Violet Loop both ways, the Glass Shuttle and the south lift).
+- **Board** puts a car on the line. It runs station to station, its windows take the colour of the district ahead, it changes line by itself, and on arrival the map's selection moves to the destination. **Arrive now** ends the ride at the destination straight away; selecting another district gets you off. T goes to the ride picker.
+- **A ride is scenery and a change of selection.** From boarding to arrival the window asks nothing of the colony's records or agents (tested), so no task waits for a ride and nothing is saved. Tools open and close during one. With reduced motion or low effects the car stands at each stop in turn instead of sliding.
+- **Not built yet** (later milestones): the starter crew, the optional Platform 13 case, building at the gates and research.
+- Verified on Linux x64 here: `npm test` (313 tests, 312 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 49 of 49 under xvfb at 1280x1024 and at 1024x768. Hosted CI at the commit before this one (329c0d8) passed on windows-x64, linux-x64 and linux-arm64. Not yet run on Windows or a Pi at this version, and the packaged app was not rebuilt.
+
+## v0.44.0 · Colony map: world overview, legend and four layers
+
+Second milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R2). Nothing was published.
+
+- **The Overview window now starts with the colony** while the colony map is showing: the world at a glance (districts, walkways, rail lines, crew, agents and approvals waiting, all counted from the colony's own records), four layer switches, a legend for every mark on the map, and the four expansion zones. A gate in that list selects the district it stands beside.
+- **Four system layers, as in the world design**: L1 public concourse (the walkways), L2 transit (the Violet Loop, the Glass Shuttle and the south lift), L3 service deck (pipes and conduits under every walkway) and L4 hidden rooms (a door beside the Dreamscape and one beside the Backrooms). Each has a switch, and keys 1 to 4 do the same. L3 starts off.
+- **A switch only shows or hides part of the drawing.** The service deck is scenery and says so; it limits no real work. A hidden door is drawn only where a room already exists behind it (the Layout Studio, the Passage Gate); its tooltip says which, and a click selects that district. The choice lasts until the app closes.
+- **Keyboard list brought up to date** (Comfort and display, or press ?): it now names the colony map keys, including C and 1 to 4.
+- **Not built yet** (later milestones): the design's district directory details, riding the trains, the starter crew, the optional Platform 13 case, building at the gates and research.
+- Verified on Linux x64 here: `npm test` (308 tests, 307 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 48 of 48 under xvfb at 1280x1024 and at 1024x768. Not yet run on Windows or a Pi at this version, and the packaged app was not rebuilt.
+
+## v0.43.0 · Colony map: twelve districts
+
+The owner's ask (2026-12-15, with a reference picture and a world design): make the map and app more like a colony sim and keep every feature. This is the first milestone of that rework; the plan is in [DREAM_COLONY.md](DREAM_COLONY.md). Nothing was published.
+
+- **The app opens on the colony map**: twelve numbered districts on floating islands around the Nexus, drawn as original pixel art, joined by walkways, the Violet Loop, the Glass Shuttle and the south lift. The routes come from the owner's [world design](dream-colony/WORLD_DESIGN.md).
+- **Every tool and room has a district.** Select a district and the console shows its tool (01 Nexus has Command Mode, 02 Infinite Mall the Plugin Store, 04 Archive the Memory Archive, 12 Hypernet Hub the Relay Tower, and so on), the rooms you can enter, and the routes from there on foot, by rail, by lift and through its gate. Each label shows a live count from the colony's own records.
+- **Nothing was removed.** The floor you knew is the **Local view**: press C or the button to switch, or E on a district to go in at its room. Tools opened from a district close back to the colony map.
+- **Keys and mouse**: arrow keys move between districts, E goes in, C switches views, drag or WASD pans, the wheel or + and − zooms about the pointer, H comes home. The district directory along the bottom reaches everything by keyboard.
+- **Not built yet** (later milestones): side panels and layer switches, riding the trains, the starter crew, the optional Platform 13 case, the four expansion gates (drawn as empty plots) and research.
+- Verified on Linux x64 here: `npm test` (306 tests, 305 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 47 of 47 under xvfb at 1280x1024 and at 1024x768. Not yet run on Windows or a Pi at this version, and the packaged app was not rebuilt.
+
 ## v0.42.0 · Dream Colony: release readiness
 
 The Dream Colony's release milestone (M13 in [DREAM_COLONY.md](DREAM_COLONY.md)). Nothing was published.

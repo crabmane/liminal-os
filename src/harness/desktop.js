@@ -37,10 +37,12 @@ const DEMO_SCRIPT = Object.freeze([
   { say: 'Scripted demo finished. No model was used.' },
 ]);
 
+// The starter crew of docs/dream-colony/WORLD_DESIGN.md: June the archivist, Kit the engineer and
+// Moss the reviewer. A world that already has agents keeps them; nothing is renamed.
 const STARTERS = Object.freeze([
-  { name: 'Vesper', profession: 'Architect' },
-  { name: 'Rivet', profession: 'Engineer' },
-  { name: 'Lumen', profession: 'Oracle' },
+  { name: 'June', profession: 'Archivist' },
+  { name: 'Kit', profession: 'Engineer' },
+  { name: 'Moss', profession: 'Sentinel' },
 ]);
 
 function message(m) {
@@ -133,6 +135,8 @@ class HarnessHub {
         const taken = new Set(harness.agents().map(a => a.name.toLowerCase()));
         return STARTERS.filter(s => !taken.has(s.name.toLowerCase())).map(s => harness.createAgent({ ...s, provider: p }));
       },
+      // Crew pairings: completed reviews read from the records, and the pairs saved as suggestions.
+      harnessCrew: () => { const { harness } = use(); return { reviews: harness.crew.reviews(), pairings: harness.crew.pairings() }; },
       harnessProjectCreate: (input) => use().harness.createProject(input),
       harnessTaskCreate: (input) => {
         if (!input || typeof input !== 'object' || input.parentId != null) throw Error('Sub-tasks are made by agents with the delegate tool.');
