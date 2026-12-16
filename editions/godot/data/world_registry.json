@@ -42,6 +42,12 @@
       "name": "ABYSSAL",
       "description": "A deep-sea evidence archive for claims and pinned local sources.",
       "accent": "#80d9e2"
+    },
+    {
+      "id": "poolnet",
+      "name": "POOLNET",
+      "description": "A quiet poolroom for private focus sessions that survive restart.",
+      "accent": "#9aeccf"
     }
   ],
   "links": [
@@ -68,6 +74,10 @@
     [
       "eternal-transit",
       "abyssal"
+    ],
+    [
+      "eternal-transit",
+      "poolnet"
     ]
   ]
 }

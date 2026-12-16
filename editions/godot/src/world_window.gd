@@ -23,6 +23,8 @@ func _draw() -> void:
 		_crossroads()
 	elif view == "abyssal":
 		_abyssal()
+	elif view == "poolnet":
+		_poolnet()
 	else:
 		_colony()
 	draw_set_transform(Vector2.ZERO)
@@ -150,3 +152,22 @@ func _abyssal() -> void:
 		draw_rect(Rect2(x+19,223,26,3),Color("#4b98a3"))
 	draw_rect(Rect2(113,334,334,39),Color("#142638"))
 	draw_string(get_theme_default_font(),Vector2(137,360),"ABYSSAL  //  EVIDENCE ARCHIVE",HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#9deded"))
+
+func _poolnet() -> void:
+	draw_rect(Rect2(0,0,560,400),Color("#b6dcd0"))
+	draw_rect(Rect2(0,104,560,296),Color("#e3eddf"))
+	for x: int in range(0,560,28):
+		draw_line(Vector2(x,104),Vector2(x,400),Color("#b8cec7"),1)
+	for y: int in range(112,400,20):
+		draw_line(Vector2(0,y),Vector2(560,y),Color("#b8cec7"),1)
+	for x: int in [87,207,327,447]:
+		draw_rect(Rect2(x,47,29,171),Color("#dfece5"))
+		draw_rect(Rect2(x+24,47,5,171),Color("#a9cbc3"))
+	draw_colored_polygon(PackedVector2Array([Vector2(142,193),Vector2(417,193),Vector2(513,328),Vector2(42,328)]),Color("#7bb9b3"))
+	draw_colored_polygon(PackedVector2Array([Vector2(157,209),Vector2(407,209),Vector2(488,315),Vector2(72,315)]),Color("#348f9a"))
+	for i: int in range(37):
+		var y := 217 + posmod(i*33,87)
+		var x := 156 + posmod(i*127,249)
+		draw_rect(Rect2(x,y,11+posmod(i*23,27),2),Color("#73caba"))
+	draw_rect(Rect2(123,341,310,37),Color("#2f656b"))
+	draw_string(get_theme_default_font(),Vector2(149,365),"POOLNET  //  FOCUS SANCTUARY",HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("#d7f9ef"))
