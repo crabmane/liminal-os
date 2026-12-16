@@ -36,6 +36,12 @@
       "name": "CROSSROADS",
       "description": "A frontier depot keeping creative universes, canon and character knowledge apart.",
       "accent": "#f1ab88"
+    },
+    {
+      "id": "abyssal",
+      "name": "ABYSSAL",
+      "description": "A deep-sea evidence archive for claims and pinned local sources.",
+      "accent": "#80d9e2"
     }
   ],
   "links": [
@@ -58,6 +64,10 @@
     [
       "eternal-transit",
       "crossroads"
+    ],
+    [
+      "eternal-transit",
+      "abyssal"
     ]
   ]
 }

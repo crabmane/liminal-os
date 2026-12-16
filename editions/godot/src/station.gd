@@ -15,6 +15,7 @@ const CrewMemory = preload("res://src/crew_memory.gd")
 const Afterhours = preload("res://src/afterhours.gd")
 const DeadSignal = preload("res://src/dead_signal.gd")
 const CrossroadsPanel = preload("res://src/crossroads_panel.gd")
+const AbyssalPanel = preload("res://src/abyssal_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
@@ -25,6 +26,7 @@ var multiverse: RefCounted
 var afterhours: RefCounted
 var dead_signal: RefCounted
 var crossroads_panel: RefCounted
+var abyssal_panel: RefCounted
 var world_window: Control
 var world_button: Button
 var floor_button: Button
@@ -64,6 +66,7 @@ func _ready() -> void:
 	afterhours = Afterhours.new(profile,workbench)
 	dead_signal = DeadSignal.new(profile)
 	crossroads_panel = CrossroadsPanel.new(profile)
+	abyssal_panel = AbyssalPanel.new(profile)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	core.job_settled.connect(_model_done)
@@ -246,6 +249,8 @@ func _world_panel() -> void:
 		_btn("DEAD SIGNAL local review terminal", _dead_signal_terminal)
 	if you.world == "crossroads" and you.ride.is_empty():
 		_btn("CROSSROADS story depot", crossroads_panel.open.bind(self))
+	if you.world == "abyssal" and you.ride.is_empty():
+		_btn("ABYSSAL evidence archive", abyssal_panel.open.bind(self))
 	_btn("Shared Command Mode", _task_board)
 	_btn("Shared Archive", _archive)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
@@ -1256,6 +1261,18 @@ func _smoke() -> void:
 	ok = ok and restored.reconcile(231.0).get("arrived",[]) == ["you"]
 	crossroads_panel.open(self)
 	ok = ok and title.text == "CROSSROADS · Story Depot"
+	ok = ok and world_registry.route("mall","abyssal") == ["mall","eternal-transit","abyssal"]
+	ok = ok and restored.board("you","eternal-transit",232.0).get("ok",false)
+	ok = ok and restored.reconcile(244.0).get("arrived",[]) == ["you"]
+	ok = ok and restored.board("you","abyssal",245.0).get("ok",false)
+	ok = ok and restored.reconcile(257.0).get("arrived",[]) == ["you"]
+	abyssal_panel.open(self)
+	ok = ok and title.text == "ABYSSAL · Evidence Archive"
+	var evidence: Dictionary = abyssal_panel.store.preview("Review sample","Fixture interpretation; unverified.")
+	ok = ok and evidence.get("ok",false)
+	ok = ok and abyssal_panel.store.save_citation(evidence.get("note",""),evidence.get("claim",""),evidence.get("fingerprint","")).get("ok",false)
+	var evidence_reopen := AbyssalPanel.new(Profile.new(profile.path))
+	ok = ok and evidence_reopen.store.citations().size() == 1 and evidence_reopen.store.citations()[0].status == "current"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")
