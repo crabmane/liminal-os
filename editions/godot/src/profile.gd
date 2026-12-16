@@ -5,7 +5,7 @@ const MAX_BYTES := 1048576
 var path: String
 var load_error := ""
 var read_only := false
-var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}, "crew_memory": {}, "afterhours": {}, "dead_signal": {}, "poolnet": {}, "world_packages": {}, "abyssal": {}, "crossroads": {}}
+var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}, "crew_memory": {}, "afterhours": {}, "dead_signal": {}, "poolnet": {}, "world_packages": {}, "abyssal": {}, "crossroads": {},"somnia": {}}
 
 func _init(location: String = "user://colony-v1.json") -> void:
 	path = location

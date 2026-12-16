@@ -1,0 +1,123 @@
+extends RefCounted
+## Procedural SOMNIA outpost planner. Assignments are manually recorded locations,
+## not transit, work completion, permission grants, or job dispatch.
+
+const Multiverse = preload("res://src/multiverse.gd")
+const DEFAULT_SEED := "somnia"
+const SEED_LIMIT := 80
+const ROOM_TYPES := {
+	"housing":"Crew Housing", "commons":"Cloud Commons", "archive":"Dream Archive",
+	"greenhouse":"Glass Greenhouse", "lab":"Lucid Lab", "studio":"Art Studio",
+	"workshop":"Signal Workshop", "lookout":"Fog Lookout",
+}
+const SITE_TITLES := ["Hushfield", "Moon Orchard", "Pale Horizon", "Stillwater", "Tern's Rest", "Lantern Drift"]
+
+var _profile: RefCounted
+
+func _init(profile: RefCounted) -> void:
+	_profile = profile
+
+func layout() -> Dictionary:
+	var data := _snapshot()
+	return {} if data.is_empty() else _generate(data.seed)
+
+func preview(seed: String) -> Dictionary:
+	seed = seed.strip_edges()
+	if not _valid_seed(seed): return _failure("Enter a single-line seed up to 80 UTF-8 bytes.")
+	var data := _snapshot()
+	if data.is_empty(): return _failure("Could not read the saved SOMNIA outpost.")
+	return {"ok":true, "layout":_generate(seed), "clears_assignments":data.seed != seed and not data.assignments.is_empty()}
+
+func regenerate(seed: String, clear_assignments: bool = false) -> Dictionary:
+	var proposed := preview(seed)
+	if not proposed.ok: return proposed
+	var data := _snapshot()
+	seed = proposed.layout.seed
+	if data.seed == seed: return {"ok":true, "layout":proposed.layout}
+	if proposed.clears_assignments and not clear_assignments:
+		return _failure("Changing this seed clears saved room assignments. Confirm that change before proceeding.")
+	return _store({"version":1, "seed":seed, "assignments":{}}, {"ok":true, "layout":proposed.layout})
+
+func assignments() -> Dictionary:
+	return _snapshot().get("assignments", {})
+
+func assign(agent: String, room_id: String) -> Dictionary:
+	if not Multiverse.CREW.has(agent): return _failure("Choose an existing crew identity.")
+	var data := _snapshot()
+	if data.is_empty(): return _failure("Could not read the saved SOMNIA outpost.")
+	if not _room_ids(data.seed).has(room_id): return _failure("Choose a room from the current outpost.")
+	if data.assignments.get(agent) == room_id: return {"ok":true}
+	data.assignments[agent] = room_id
+	return _store(data, {"ok":true})
+
+func unassign(agent: String) -> Dictionary:
+	if not Multiverse.CREW.has(agent): return _failure("Choose an existing crew identity.")
+	var data := _snapshot()
+	if data.is_empty(): return _failure("Could not read the saved SOMNIA outpost.")
+	if not data.assignments.has(agent): return {"ok":true}
+	data.assignments.erase(agent)
+	return _store(data, {"ok":true})
+
+func _valid_seed(seed: String) -> bool:
+	if seed.is_empty() or seed.length() > SEED_LIMIT or seed.to_utf8_buffer().size() > SEED_LIMIT:
+		return false
+	for index in seed.length():
+		var point := seed.unicode_at(index)
+		if point < 32 or (point >= 127 and point <= 159) or point in [8232, 8233]:
+			return false
+	return true
+
+func _generate(seed: String) -> Dictionary:
+	# Select four secondary uses, then independently order them with the two
+	# always-present spaces. Sorting complete hashes plus type gives a stable tie break.
+	var optional: Array[String] = []
+	for kind: String in ROOM_TYPES:
+		if kind not in ["housing", "commons"]:
+			optional.append("%s:%s" % [JSON.stringify(["somnia-v1", "choose", seed, kind]).sha256_text(), kind])
+	optional.sort()
+	var order: Array[String] = []
+	var selected: Array[String] = ["housing", "commons"]
+	for index in 4:
+		selected.append(optional[index].get_slice(":", 1))
+	for kind: String in selected:
+		order.append("%s:%s" % [JSON.stringify(["somnia-v1", "place", seed, kind]).sha256_text(), kind])
+	order.sort()
+	var digest := JSON.stringify(["somnia-v1", "site", seed]).sha256_text()
+	var rooms: Array[Dictionary] = []
+	for index in order.size():
+		var kind := order[index].get_slice(":", 1)
+		rooms.append({"id":"%s-%s" % [digest.left(24), kind], "type":kind, "title":ROOM_TYPES[kind],
+			"x": index % 3, "y": 0 if index < 3 else 1})
+	var site_index := digest.substr(24, 2).hex_to_int() % SITE_TITLES.size()
+	return {"seed":seed, "site":SITE_TITLES[site_index], "rooms":rooms}
+
+func _room_ids(seed: String) -> Array[String]:
+	var ids: Array[String] = []
+	for room: Dictionary in _generate(seed).rooms:
+		ids.append(room.id)
+	return ids
+
+func _snapshot() -> Dictionary:
+	var raw: Variant = _profile.state.get("somnia", {})
+	if not raw is Dictionary: return {}
+	if raw.is_empty(): return {"version":1, "seed":DEFAULT_SEED, "assignments":{}}
+	var seed: Variant = raw.get("seed")
+	var assigned: Variant = raw.get("assignments")
+	if raw.get("version") != 1 or not seed is String or not _valid_seed(seed) or not assigned is Dictionary or assigned.size() > Multiverse.CREW.size():
+		return {}
+	var verified := {}
+	var room_ids := _room_ids(seed)
+	for id: Variant in assigned:
+		var room: Variant = assigned[id]
+		if not id is String or not Multiverse.CREW.has(id) or not room is String or not room_ids.has(room):
+			return {}
+		verified[id] = room
+	return {"version":1, "seed":seed, "assignments":verified}
+
+func _store(data: Dictionary, result: Dictionary) -> Dictionary:
+	if _profile.set_value("somnia", "", data) != OK:
+		return _failure("Could not save the SOMNIA outpost.")
+	return result
+
+func _failure(message: String) -> Dictionary:
+	return {"ok":false, "error":message}

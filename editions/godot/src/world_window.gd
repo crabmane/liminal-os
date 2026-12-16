@@ -3,6 +3,7 @@ extends Control
 var view := "eternal-transit"
 var moving := false
 var second := 0
+var outpost: Dictionary = {}
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(540,400)
@@ -66,6 +67,14 @@ func _colony() -> void:
 		draw_rect(Rect2(at-Vector2(4,14),Vector2(8,9)),Color("#656689"))
 	draw_string(get_theme_default_font(),Vector2(168,303),"SOMNIA  //  FIELD STATION",
 		HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#f5e9fa"))
+
+	if not outpost.is_empty():
+		draw_rect(Rect2(134,315,292,70),Color("#49436a"))
+		for room: Dictionary in outpost.get("rooms",[]):
+			var x := 146 + 91*int(room.x)
+			var y := 321 + 31*int(room.y)
+			draw_rect(Rect2(x,y,82,26),Color("#6e758c"))
+			draw_string(get_theme_default_font(),Vector2(x+4,y+17),str(room.title).substr(0,13),HORIZONTAL_ALIGNMENT_LEFT,74,11,Color("#f1f8e9"))
 
 func _afterhours() -> void:
 	draw_rect(Rect2(54,39,452,230),Color("#282840"))
