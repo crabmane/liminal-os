@@ -1,0 +1,866 @@
+{
+ "districts": [
+  {
+   "id": "nexus",
+   "n": "01",
+   "name": "The Nexus",
+   "short": "THE NEXUS",
+   "at": [
+    0,
+    8
+   ],
+   "r": 6,
+   "color": "#7fe9ff",
+   "ground": "#4b447f",
+   "role": "Colony administration: AI agents, projects, tasks, approvals and settings.",
+   "landmark": "Central glass rotunda with the floating cube",
+   "plan": "Choose a project, assign a crew, inspect dependencies, approve or stop a run",
+   "bay": "Briefing room for project handoffs",
+   "tool": [
+    "Command Mode",
+    "command"
+   ],
+   "more": [
+    [
+     "Comfort and display",
+     "settings"
+    ]
+   ],
+   "enter": [
+    [
+     "Atrium",
+     "atrium"
+    ]
+   ]
+  },
+  {
+   "id": "mall",
+   "n": "02",
+   "name": "Infinite Mall",
+   "short": "INFINITE MALL",
+   "at": [
+    165,
+    162
+   ],
+   "r": 4.5,
+   "color": "#ffb86b",
+   "ground": "#8d84b6",
+   "role": "Plugin stores, themes, sample storefronts and the receipt counter.",
+   "landmark": "Southeast fountain and dolphin billboard",
+   "plan": "Lease fictional storefronts for projects, compare agent templates and inspect tool permissions",
+   "bay": "A pop-up studio for the next project",
+   "tool": [
+    "Plugin Store",
+    "market"
+   ],
+   "more": [
+    [
+     "Ecosystem Wing",
+     "ecosystem"
+    ]
+   ],
+   "enter": [
+    [
+     "Storefront",
+     "shop"
+    ],
+    [
+     "Customer Service",
+     "outbox"
+    ]
+   ]
+  },
+  {
+   "id": "engineering",
+   "n": "03",
+   "name": "Engineering District",
+   "short": "ENGINEERING",
+   "at": [
+    130,
+    -85
+   ],
+   "r": 4.2,
+   "color": "#6fb0ff",
+   "ground": "#39456b",
+   "role": "Developer offices: repositories, checks and the offline test bench.",
+   "landmark": "Blue lab above the east bridge",
+   "plan": "Turn a plan into a change in an isolated workspace, compare revisions and request review",
+   "bay": "Pair-programming bench",
+   "tool": [
+    "Engineering Lab",
+    "lab"
+   ],
+   "more": [],
+   "enter": [
+    [
+     "Arcade QA",
+     "arcade"
+    ]
+   ]
+  },
+  {
+   "id": "archive",
+   "n": "04",
+   "name": "The Archive",
+   "short": "ARCHIVE",
+   "at": [
+    -130,
+    -85
+   ],
+   "r": 4.2,
+   "color": "#c7a6ff",
+   "ground": "#58507f",
+   "role": "Colony memory and documents: search, edit, export.",
+   "landmark": "Northwest stacks behind the luminous book",
+   "plan": "Collect approved sources, inspect citations, save decisions and remove outdated memories",
+   "bay": "Reading room with a project index",
+   "tool": [
+    "Memory Archive",
+    "memory"
+   ],
+   "more": [],
+   "enter": [
+    [
+     "Archive",
+     "archive"
+    ]
+   ]
+  },
+  {
+   "id": "observatory",
+   "n": "05",
+   "name": "The Observatory",
+   "short": "OBSERVATORY",
+   "at": [
+    250,
+    -180
+   ],
+   "r": 4.2,
+   "color": "#bcd0ff",
+   "ground": "#3b4468",
+   "role": "System resources on this device, model usage and costs.",
+   "landmark": "Northeast telescope and midnight sky",
+   "plan": "Compare runs by time, cost and quality using measured data. Mark unavailable readings as unknown",
+   "bay": "Benchmark lab with repeatable test sets",
+   "tool": [
+    "Server Room",
+    "server"
+   ],
+   "more": [
+    [
+     "Research Lab",
+     "research"
+    ]
+   ],
+   "enter": []
+  },
+  {
+   "id": "industrial",
+   "n": "06",
+   "name": "Industrial District",
+   "short": "INDUSTRIAL",
+   "at": [
+    240,
+    52
+   ],
+   "r": 4.5,
+   "color": "#ff9c5a",
+   "ground": "#50443f",
+   "role": "Automation pipelines: agent workflows, schedules and workflow graphs.",
+   "landmark": "East loading docks under copper pipes",
+   "plan": "Connect triggers, queues, checks, retries and approval steps. Set concurrency and cost limits",
+   "bay": "Conveyor desk for reusable workflows",
+   "tool": [
+    "Automation Plant",
+    "automation"
+   ],
+   "more": [
+    [
+     "Workflows",
+     "workflows"
+    ],
+    [
+     "Workflow Graph",
+     "graphs"
+    ]
+   ],
+   "enter": []
+  },
+  {
+   "id": "residential",
+   "n": "07",
+   "name": "Residential District",
+   "short": "RESIDENTIAL",
+   "at": [
+    -240,
+    52
+   ],
+   "r": 4.5,
+   "color": "#ffd27a",
+   "ground": "#4c6a5c",
+   "role": "Crew homes and profiles. Crew with nothing open are drawn here unless an off-duty routine has them elsewhere.",
+   "landmark": "Western pool courtyard and apartments",
+   "plan": "Customize avatars and homes, choose mentors, pair reviewers and record team preferences",
+   "bay": "Shared kitchen for shift-change conversations",
+   "tool": [
+    "Staff Tower",
+    "staff"
+   ],
+   "more": [
+    [
+     "Crew chat",
+     "chat"
+    ],
+    [
+     "Crew Quarters",
+     "crew"
+    ]
+   ],
+   "enter": [
+    [
+     "Residences",
+     "residence"
+    ],
+    [
+     "Crew Neighborhood",
+     "hood"
+    ]
+   ]
+  },
+  {
+   "id": "botanical",
+   "n": "08",
+   "name": "Botanical District",
+   "short": "BOTANICAL",
+   "at": [
+    -165,
+    162
+   ],
+   "r": 4.5,
+   "color": "#8ff0b0",
+   "ground": "#47825c",
+   "role": "Gardens and the colony simulation: stock, moods and factions.",
+   "landmark": "Southwest glasshouses and indoor rain",
+   "plan": "Create quiet rooms, plan the water loop and route scenic walks through a conservatory",
+   "bay": "Rain garden with a station lookout",
+   "tool": [
+    "Colony simulation",
+    "colony"
+   ],
+   "more": [],
+   "enter": [
+    [
+     "Greenhouse",
+     "garden"
+    ]
+   ]
+  },
+  {
+   "id": "midnight",
+   "n": "09",
+   "name": "Midnight District",
+   "short": "MIDNIGHT",
+   "at": [
+    -335,
+    -60
+   ],
+   "r": 4,
+   "color": "#ff6fd8",
+   "ground": "#262240",
+   "role": "After-hours work and diagnostics: Night Shift and verified backups.",
+   "landmark": "West neon cinema and rain-dark arcade",
+   "plan": "Inspect genuine failures and review requested access at the incident desk. Follow fictional leads at the ticket booth",
+   "bay": "Screening room for replaying a run",
+   "tool": [
+    "Maintenance",
+    "maintenance"
+   ],
+   "more": [],
+   "enter": [
+    [
+     "Night Shift desk",
+     "arcade"
+    ]
+   ]
+  },
+  {
+   "id": "dreamscape",
+   "n": "10",
+   "name": "The Dreamscape",
+   "short": "DREAMSCAPE",
+   "at": [
+    0,
+    -195
+   ],
+   "r": 4.5,
+   "color": "#ffa6e8",
+   "ground": "#b88fd0",
+   "role": "Experiments and worldbuilding: furnish and theme the colony.",
+   "landmark": "North stairway above the pink clouds",
+   "plan": "Branch an idea, compare alternative plans and sketch a room before placing it",
+   "bay": "Scale-model gallery for proposed wings",
+   "tool": [
+    "Layout Studio",
+    "layout"
+   ],
+   "more": [],
+   "enter": []
+  },
+  {
+   "id": "backrooms",
+   "n": "11",
+   "name": "Backrooms Sandbox",
+   "short": "BACKROOMS",
+   "at": [
+    -250,
+    -180
+   ],
+   "r": 4.2,
+   "color": "#f2d36b",
+   "ground": "#b39638",
+   "role": "The sandbox: generated wings, nooks and construction past the Passage Gate.",
+   "landmark": "Northwest yellow service maze",
+   "plan": "Test candidate tools on disposable data in an isolated environment. Inspect results before adoption",
+   "bay": "A reversible trial room",
+   "tool": null,
+   "more": [],
+   "enter": [
+    [
+     "Passage Gate",
+     "passage"
+    ]
+   ]
+  },
+  {
+   "id": "hypernet",
+   "n": "12",
+   "name": "Hypernet Transit Hub",
+   "short": "HYPERNET HUB",
+   "at": [
+    0,
+    218
+   ],
+   "r": 4.5,
+   "color": "#8fb8ff",
+   "ground": "#36466a",
+   "role": "Links to other machines and other worlds.",
+   "landmark": "Southern station and violet train hall",
+   "plan": "Change lines, add platforms, inspect authorized workers and route jobs by capacity",
+   "bay": "Dispatch room for local and remote workers",
+   "tool": [
+    "Relay Tower",
+    "relay"
+   ],
+   "more": [
+    [
+     "World Directory",
+     "worlds"
+    ],
+    [
+     "Casebook",
+     "case"
+    ]
+   ],
+   "enter": [
+    [
+     "Transit",
+     "transit"
+    ]
+   ]
+  }
+ ],
+ "bridges": [
+  [
+   "botanical",
+   "hypernet"
+  ],
+  [
+   "residential",
+   "botanical"
+  ],
+  [
+   "residential",
+   "midnight"
+  ],
+  [
+   "archive",
+   "midnight"
+  ],
+  [
+   "archive",
+   "dreamscape"
+  ],
+  [
+   "engineering",
+   "dreamscape"
+  ],
+  [
+   "engineering",
+   "industrial"
+  ],
+  [
+   "mall",
+   "industrial"
+  ],
+  [
+   "mall",
+   "hypernet"
+  ],
+  [
+   "midnight",
+   "backrooms"
+  ],
+  [
+   "archive",
+   "backrooms"
+  ],
+  [
+   "observatory",
+   "industrial"
+  ],
+  [
+   "engineering",
+   "observatory"
+  ],
+  [
+   "nexus",
+   "hypernet"
+  ],
+  [
+   "nexus",
+   "dreamscape"
+  ],
+  [
+   "nexus",
+   "archive"
+  ],
+  [
+   "nexus",
+   "mall"
+  ],
+  [
+   "nexus",
+   "engineering"
+  ],
+  [
+   "nexus",
+   "residential"
+  ],
+  [
+   "nexus",
+   "midnight"
+  ],
+  [
+   "nexus",
+   "industrial"
+  ],
+  [
+   "nexus",
+   "botanical"
+  ]
+ ],
+ "services": [
+  {
+   "id": "violet",
+   "name": "Violet Loop",
+   "color": "#b98cff",
+   "kind": "rail",
+   "loop": true,
+   "stops": [
+    "hypernet",
+    "botanical",
+    "residential",
+    "midnight",
+    "archive",
+    "dreamscape",
+    "engineering",
+    "industrial",
+    "mall"
+   ]
+  },
+  {
+   "id": "glass",
+   "name": "Glass Shuttle",
+   "color": "#d9f6ff",
+   "kind": "rail",
+   "loop": false,
+   "stops": [
+    "backrooms",
+    "archive",
+    "nexus",
+    "engineering",
+    "observatory"
+   ]
+  },
+  {
+   "id": "lift",
+   "name": "South lift",
+   "color": "#ffd27a",
+   "kind": "lift",
+   "loop": false,
+   "stops": [
+    "hypernet",
+    "nexus"
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "side": "N",
+   "panel": "expansion",
+   "from": "dreamscape",
+   "name": "Skylight Galleries",
+   "at": [
+    0,
+    -268
+   ]
+  },
+  {
+   "side": "E",
+   "panel": "expansion",
+   "from": "industrial",
+   "name": "Freight Annex",
+   "at": [
+    348,
+    52
+   ]
+  },
+  {
+   "side": "S",
+   "panel": "expansion",
+   "from": "hypernet",
+   "name": "Lower Concourse",
+   "at": [
+    100,
+    266
+   ]
+  },
+  {
+   "side": "W",
+   "panel": "expansion",
+   "from": "midnight",
+   "name": "After Hours",
+   "at": [
+    -402,
+    -60
+   ]
+  }
+ ],
+ "hidden": [
+  {
+   "id": "dream",
+   "in": "dreamscape",
+   "name": "Dream door",
+   "at": [
+    96,
+    -236
+   ],
+   "color": "#ff9ad5",
+   "note": "Sketch a layout in the Layout Studio before anything is placed."
+  },
+  {
+   "id": "sandbox",
+   "in": "backrooms",
+   "name": "Sandbox door",
+   "at": [
+    -342,
+    -216
+   ],
+   "color": "#ffe27a",
+   "note": "The Passage Gate opens generated wings you can walk out of at any time."
+  }
+ ],
+ "rooms": {
+  "atrium": {
+   "label": "Atrium",
+   "code": "01",
+   "at": [
+    5,
+    8
+   ],
+   "tag": [
+    4,
+    10
+   ],
+   "color": "#ffd69f"
+  },
+  "shop": {
+   "label": "Storefront",
+   "code": "02",
+   "at": [
+    3,
+    4
+   ],
+   "tag": [
+    1,
+    4
+   ],
+   "color": "#fd9cdc"
+  },
+  "arcade": {
+   "label": "Arcade QA",
+   "code": "03",
+   "at": [
+    8,
+    4
+   ],
+   "tag": [
+    9,
+    2
+   ],
+   "color": "#d8b4ff"
+  },
+  "outbox": {
+   "label": "Customer Service",
+   "code": "04",
+   "at": [
+    8,
+    8
+   ],
+   "tag": [
+    10,
+    8
+   ],
+   "color": "#b6deff"
+  },
+  "garden": {
+   "label": "Greenhouse",
+   "code": "05",
+   "at": [
+    1,
+    6
+   ],
+   "tag": [
+    1,
+    7
+   ],
+   "color": "#baf4d1"
+  },
+  "archive": {
+   "label": "Archive",
+   "code": "06",
+   "at": [
+    5,
+    2
+   ],
+   "tag": [
+    5,
+    1
+   ],
+   "color": "#ffc996"
+  },
+  "transit": {
+   "label": "Transit",
+   "code": "07",
+   "at": [
+    11,
+    3
+   ],
+   "tag": [
+    11,
+    4
+   ],
+   "color": "#a9e9f9"
+  },
+  "residence": {
+   "label": "Residences",
+   "code": "08",
+   "at": [
+    8,
+    11
+   ],
+   "tag": [
+    6,
+    11
+   ],
+   "color": "#ffb4be"
+  },
+  "passage": {
+   "label": "Passage Gate",
+   "code": "09",
+   "at": [
+    11,
+    8
+   ],
+   "tag": [
+    11,
+    9
+   ],
+   "offset": [
+    84,
+    16
+   ],
+   "color": "#ffcf8d"
+  }
+ },
+ "tiles": [
+  [
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  [
+   true,
+   false,
+   false,
+   false,
+   false,
+   true,
+   false,
+   false,
+   false,
+   false,
+   false,
+   true
+  ],
+  [
+   true,
+   false,
+   false,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   false
+  ],
+  [
+   true,
+   false,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true
+  ],
+  [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ],
+  [
+   false,
+   true,
+   false,
+   false,
+   false,
+   false,
+   false,
+   true,
+   true,
+   true,
+   true,
+   false
+  ],
+  [
+   false,
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   false,
+   true,
+   false,
+   false,
+   true
+  ],
+  [
+   true,
+   false,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true
+  ],
+  [
+   true,
+   false,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  [
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true
+  ]
+ ]
+}

@@ -26,6 +26,11 @@ On the local floor the map fills the window and you look down on the colony like
 
 The app also runs on 64-bit Linux, x64 or arm64, which includes a Raspberry Pi 5 on Raspberry Pi OS 64-bit. From source: install Node.js 24 and git, then run `./setup-linux.sh` and `./start-liminal.sh`. A portable folder that needs no Node.js comes from `npm run package:linux`, or as the `linux-arm64` and `linux-x64` artifacts of the Linux workflow on GitHub. `LIMINAL_GPU=off` draws without the graphics card. The arm64 build is checked on GitHub's arm64 runner but has not yet run on a real Pi. Setup, troubleshooting (blank window on 16K-page kernels, sandbox permissions) and optional Ollama or Claude Code on the Pi: [docs/RASPBERRY-PI.md](docs/RASPBERRY-PI.md).
 
+## macOS and the Godot preview
+
+- [Electron macOS build](docs/MACOS.md): package the existing feature set for Apple Silicon or Intel.
+- [Godot preview](docs/GODOT-PORT.md): a separate native edition targeting macOS, Windows and Linux. It has its own local profile, and is not yet a replacement for the full desktop app.
+
 ## Install, results and releases
 
 How to install, verify a package, choose a model, back up and remove the app: [docs/INSTALL.md](docs/INSTALL.md). What has been run end to end, where, and what has not: [docs/E2E_RESULTS.md](docs/E2E_RESULTS.md). Before a version is tagged: [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md). Third-party licences: [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md).

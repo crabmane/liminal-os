@@ -27,11 +27,12 @@ if (given.length && !(given.length === 2 && given[0] === '--package' && given[1]
   process.exit(1);
 }
 const APP = path.resolve(__dirname, '..');
-const EXE_NAME = process.platform === 'win32' ? 'electron.exe' : 'electron';
+const MAC = process.platform === 'darwin';
+const EXE_NAME = process.platform === 'win32' ? 'electron.exe' : MAC ? 'Contents/MacOS/Electron' : 'electron';
 const PACKAGE = given.length ? path.resolve(process.env.INIT_CWD || process.cwd(), given[1]) : null;
 const TARGET = PACKAGE
-  ? { exe: path.join(PACKAGE, EXE_NAME), args: [], cwd: PACKAGE, app: path.join(PACKAGE, 'resources', 'app') }
-  : { exe: path.join(APP, 'node_modules/electron/dist', EXE_NAME), args: [APP], cwd: APP, app: APP };
+  ? { exe: path.join(PACKAGE, EXE_NAME), args: [], cwd: PACKAGE, app: MAC ? path.join(PACKAGE, 'Contents', 'Resources', 'app') : path.join(PACKAGE, 'resources', 'app') }
+  : { exe: MAC ? require('electron') : path.join(APP, 'node_modules/electron/dist', EXE_NAME), args: [APP], cwd: APP, app: APP };
 if (PACKAGE && !(fs.existsSync(TARGET.exe) && fs.existsSync(path.join(TARGET.app, 'package.json')))) {
   console.error(`FAIL ${PACKAGE} is not a packaged build: it has no ${EXE_NAME} with an app under resources.`);
   process.exit(1);
@@ -45,7 +46,7 @@ const scratch = { profile: prof, export: out, 'Electron data': chromium, 'worker
 // M10: a real worker process on the same Electron the app runs on, as plain Node. A Linux package is
 // driven through its own liminal-worker launcher; elsewhere Electron is started the way the launchers do.
 const WORKER_CLI = path.join(TARGET.app, 'src', 'harness', 'worker-cli.js');
-const workerCommand = (args) => (PACKAGE && process.platform !== 'win32' ? [path.join(PACKAGE, 'liminal-worker'), args] : [TARGET.exe, [WORKER_CLI, ...args]]);
+const workerCommand = (args) => (PACKAGE && process.platform === 'linux' ? [path.join(PACKAGE, 'liminal-worker'), args] : [TARGET.exe, [WORKER_CLI, ...args]]);
 const workerEnv = () => { const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' }; delete env.ELECTRON_ENABLE_LOGGING; return env; };
 let worker = null, workerLog = '';
 const stopWorker = () => { if (worker && worker.exitCode === null && worker.signalCode === null) worker.kill('SIGTERM'); };

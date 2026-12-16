@@ -1,0 +1,123 @@
+name: Godot preview builds
+
+on:
+  pull_request:
+    paths: ['editions/godot/**', '.github/workflows/godot.yml']
+  push:
+    branches: [main]
+    paths: ['editions/godot/**', '.github/workflows/godot.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GODOT_RELEASE: 4.8-stable
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download and verify official editor and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          editor="Godot_v$GODOT_RELEASE"_linux.x86_64.zip
+          templates="Godot_v$GODOT_RELEASE"_export_templates.tpz
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE"
+          curl --fail --location --retry 3 --max-time 360 -o "$editor" "$base/$editor"
+          curl --fail --location --retry 3 --max-time 360 -o "$templates" "$base/$templates"
+          printf '%s  %s\n' \
+            '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b' "$editor" \
+            '1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307' "$templates" \
+            | sha512sum --check --strict
+          unzip -q "$editor"
+          chmod +x "Godot_v$GODOT_RELEASE"_linux.x86_64
+          mv "Godot_v$GODOT_RELEASE"_linux.x86_64 godot
+          unzip -q "$templates"
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+          "$RUNNER_TEMP/godot" --version
+      - name: Import, exercise the source scene and export preview builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          gd="$RUNNER_TEMP/godot"
+          project="$GITHUB_WORKSPACE/editions/godot"
+          out="$RUNNER_TEMP/liminal-godot"
+          mkdir -p "$out/linux" "$out/linux-arm64" "$out/windows" "$out/macos"
+          "$gd" --headless --path "$project" --editor --import
+          "$gd" --headless --path "$project" -- --smoke
+          "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
+          "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
+          "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"
+          "$gd" --headless --path "$project" --export-release "macOS" "$out/LIMINAL-OS-Godot-macos.zip"
+          (cd "$out/linux" && zip -q -r "$out/LIMINAL-OS-Godot-linux-x64.zip" .)
+          (cd "$out/linux-arm64" && zip -q -r "$out/LIMINAL-OS-Godot-linux-arm64.zip" .)
+          (cd "$out/windows" && zip -q -r "$out/LIMINAL-OS-Godot-windows-x64.zip" .)
+          (cd "$out" && sha256sum LIMINAL-OS-Godot-*.zip > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: liminal-os-godot-preview
+          path: |
+            ${{ runner.temp }}/liminal-godot/LIMINAL-OS-Godot-*.zip
+            ${{ runner.temp }}/liminal-godot/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  packaged-smoke:
+    needs: export
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            package: linux-x64
+          - runner: ubuntu-24.04-arm
+            package: linux-arm64
+          - runner: windows-latest
+            package: windows-x64
+          - runner: macos-15
+            package: macos
+          - runner: macos-15-intel
+            package: macos
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    env:
+      PACKAGE: ${{ matrix.package }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: liminal-os-godot-preview
+          path: previews
+      - name: Launch the exported app in smoke mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="previews/LIMINAL-OS-Godot-$PACKAGE.zip"
+          case "$PACKAGE" in
+            linux-x64)
+              unzip -q "$archive" -d extracted
+              extracted/LiminalOS.x86_64 --headless -- --smoke
+              ;;
+            linux-arm64)
+              unzip -q "$archive" -d extracted
+              extracted/LiminalOS.arm64 --headless -- --smoke
+              ;;
+            windows-x64)
+              unzip -q "$archive" -d extracted
+              python -c "import subprocess; subprocess.run(['extracted/LiminalOS.exe','--headless','--','--smoke'], check=True, timeout=60)"
+              ;;
+            macos)
+              ditto -x -k "$archive" extracted
+              app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
+              test -n "$app"
+              executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+              lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/$executable"
+              "$app/Contents/MacOS/$executable" --headless -- --smoke
+              ;;
+          esac
