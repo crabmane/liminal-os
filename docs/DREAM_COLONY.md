@@ -144,7 +144,7 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
 | R1 | Colony map, routes, districts wired to every tool and room, district directory | verified (v0.43.0) |
 | R2 | Side panels (world overview, legend, district index), system layers L1 to L4 as switches | verified (v0.44.0) |
 | R3 | The design's district directory (landmark, what the founder can do, first bay) and a transit ride between stations | verified (v0.45.0) |
-| R4 | Starter crew June, Kit and Moss | not started |
+| R4 | Starter crew June, Kit and Moss | verified (v0.46.0) |
 | R5 | Optional case "The missing Platform 13" (never reads private files, changes clocks, fakes errors or runs code) | not started |
 | R6 | Four expansion gates (N 10, E 06, S 12, W 09), research programs, and the design's acceptance checks | not started |
 
@@ -190,4 +190,69 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
 - Tests: `test/colony-map.test.mjs` (16, 5 new: every district's three plan fields equal its row of the design's table; three services, four interchanges and a plan for all 132 pairs of districts whose legs join end to end along real rail, with as few stops as a search of the rail graph finds, both transfers and both ends of the lift used; the card's sentences for eight worked rides; the car sits on the rail it rides, at the station it leaves and no further than the next one, its windows the colour of the district ahead, a smaller cabin on the lift; the app from boot: the plan and its note, the picker and card before boarding, T, boarding draws the car and makes no call over the bridge up to arrival, a tool opens and closes mid-ride, Arrive now, getting off, the local view ends a ride, and with less motion asked for the car stands still and the ride still arrives by itself). The existing layer test now expects two groups in the transit layer (the lines and the car), and the console test expects the Board button. `test/comfort-ui.test.mjs`: the keyboard list names T. `npm run check`: 313 tests, 312 pass, 1 skipped; rehearse ok. `xvfb-run -a npm run accept:ui`: 49 of 49 at 1280x1024 and at 1024x768 (1 new, in the real window: the card before boarding, a car on the lift, key 2 hides and shows it with the rail, the change to the Glass Shuttle by itself with different window colours at a different place, arrival by itself at 05 with the directory following, and a second ride ended with Arrive now).
 - Security and accessibility: renderer only; no new IPC, storage or network. The picker is a labelled select; the card is text (destination, legs as a list, next interchange, totals); the ride's status line is text that changes at each stop; boarding, each change of line and arrival go to the notice line, which is a polite live region; the car is decorative and hidden from assistive technology. Reduced motion or low effects: the car does not slide.
 - Known issues: one ride and one car at a time; the car is small at the default zoom, the lift cabin most of all; a ride is not saved, so closing the app during one leaves the selection where it was. The design's check "keep a running task alive when the user rides a train" is covered here only by the ride making no calls; a run with a real task under way is left for R6's acceptance checks. Not run on Windows, a Pi or the packaged app at this version. Self-reviewed.
+- Hosted CI at 04015bc: linux-x64 and linux-arm64 passed; windows-x64 failed one new test in
+  `npm test`. Cause: the hosted Windows checkout gives text files CRLF line ends, and the test
+  that compares each district's plan with the table in the world design read the table row by
+  row with `\n`. Fix cea6ca8: the test reads the design with `\r\n` turned into `\n`. The
+  product was not wrong. At cea6ca8 all three runs passed every step.
 - Next: R4.
+
+### R4 · Starter crew June, Kit and Moss — verified
+
+- Scope: `src/harness/crew.js` (`h.crew`: `reviews()` reads completed reviews between two
+  agents from the task and workflow records; `pairings()`, `savePairing()`, `removePairing()`
+  keep the founder's suggested pairs under the settings key `crew.pairings`, at most 40; event
+  `crew.pairing` saved or removed). `src/harness/automation.js`: an event run records the task
+  that triggered it, which is how a workflow review is tied to the reviewed work.
+  `src/harness/desktop.js`: starter crew June/Archivist, Kit/Engineer, Moss/Sentinel; hub
+  action `harnessCrew`. `src/core/crew-life.js` (`CrewLife`: table `crew_bonds` in
+  `colony.db`, at most 60; the fixed scene, decoration and bench text for a pair; `crewActions`).
+  `src/desktop/main.js`: IPC actions `crewQuarters`, `crewPair`, `crewUnpair`, `crewOffer`,
+  `crewStory`, `crewForget`. `src/ui/crew-routines.mjs` (pure table: slot of the day, routine
+  by name for the three starters, by profession for the rest), `src/ui/crew-panel.mjs` (Crew
+  Quarters), `src/ui/colony-map.mjs` (an idle agent is drawn in its routine's district;
+  Residential carries Crew Quarters), `src/ui/app.mjs` (job record and off-duty line on the
+  inspect card; Crew Quarters in Station tools), `src/ui/command-panel.mjs` (starter text,
+  pairing hint, event text).
+- Decisions: the design says "Keep relationships in the colony save. Store an approved work
+  pairing separately as a suggested assignment." So there are two stores with no reference from
+  the harness to the story: the pairing is a harness setting, the friendship a row in
+  `colony.db`. A pairing can only be saved after a completed review between the two, so "skills
+  are evidenced by reviewed work" holds for it. The pairing is a hint in Command Mode and
+  nothing more: no code path assigns a reviewer from it. Routines run on the device clock in the
+  window only, are shown only for an agent with no open task, and are never read when work
+  starts. Agent states `completed` and `offline` count as idle for the routine, as they do on
+  the map. Scene text is fixed fiction with agent names in it and nothing from a task, file or
+  log. The alternate copy of the miniature at the station belongs to the case (R5).
+- Tests (15 new, 328 in all): `test/harness-crew.test.js` (4: a review through a workflow and
+  through a hand-off is found with author, reviewer and reviewed work; saving needs a completed
+  review; save and remove are recorded as events and survive a reopen; limits and bad input are
+  refused). `test/crew-life.test.js` (5: the three stories; offers, choices and forgetting; the
+  view joins job records, reviews, saved pairings and bonds; a story action changes no task,
+  approval or pairing; limits). `test/crew-routines.test.mjs` (5: the slot for all 24 hours;
+  June, Kit and Moss match the design sentence and differ from each other by day; every routine
+  names a real district; `districtOf` uses a routine only for an idle agent; no file under
+  `src/harness` mentions the routines, and the routine module has no import, clock or timer).
+  `test/crew-ui.test.mjs` (1, the window: pawns by routine at 14:00; the card's idle line and
+  off-duty line; at 23:00 a reviewed task asks for approval at once and the card shows the job
+  record with no off-duty line; Crew Quarters after both approvals; save, scene, decoration,
+  debrief, remove, save again, forget and offer again, with the task list byte for byte the
+  same throughout; the Command Mode hint and both event lines).
+- Window acceptance: 51 of 51 at 1280x1024 and at 1024x768 (2 new). In the real window Moss
+  reviews June's task through the "Review finished work" workflow with both writes approved;
+  June's card shows `Job: “File the directories” · waiting for your approval` while it waits;
+  Crew Quarters saves the pair, plays the scene and places the decoration with the task list
+  unchanged; after a relaunch the saved pairing and the placed decoration are still there,
+  reached this time from the Residential district on the colony map.
+- Security and accessibility: six new IPC actions on the existing allowlisted channel; each
+  takes two agent ids and at most one choice from a fixed list, checked in the main process. No
+  new file access, network or permission. The story is read by no harness code (tested). Every
+  button in Crew Quarters has a label naming the pair it acts on; the story block is labelled
+  "Simulation" and the pairing is described as a suggestion wherever it appears.
+- Known issues: a colony made before this version keeps its agents under their old names, so
+  the named routines and the two named scenes apply only to agents called June, Kit and Moss.
+  Routines follow the device clock at the moment the window draws; nothing animates the walk
+  between districts. A review is recognised by a workflow's review station or by a hand-off
+  task whose title contains "review". The scripted provider was used for every run here: no
+  real-model review has been made in the window.
+- Next: R5.

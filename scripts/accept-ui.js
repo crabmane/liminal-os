@@ -696,11 +696,11 @@ let app;
   await p.selectOption('[aria-label="Starter crew provider"]', 'scripted', { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(600);
   await click(p, 'Create starter crew').catch(() => {});
-  await p.waitForSelector('[aria-label="Open Command Mode for Rivet"]', { timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('[aria-label="Open Command Mode for Kit"]', { timeout: 10000 }).catch(() => {});
   await p.fill('[aria-label="New project name"]', 'Moon garden', { timeout: 5000 }).catch(() => {});
   await click(p, 'Create project').catch(() => {});
   await p.waitForSelector('[aria-label="Task goal"]', { timeout: 10000 }).catch(() => {});
-  await p.selectOption('[aria-label="Task agent"]', { label: 'Rivet · Engineer' }, { timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="Task agent"]', { label: 'Kit · Engineer' }, { timeout: 5000 }).catch(() => {});
   await p.fill('[aria-label="Task title"]', 'Start a log', { timeout: 5000 }).catch(() => {});
   await p.fill('[aria-label="Task goal"]', 'Write the colony log.', { timeout: 5000 }).catch(() => {});
   await click(p, 'Queue task').catch(() => {});
@@ -711,10 +711,10 @@ let app;
     roster: document.getElementById('crew-roster').innerText }));
   const writtenEarly = fs.existsSync(logFile);
   await click(p, 'Approve this write').catch(() => {});
-  await p.waitForFunction(() => /Start a log · Rivet · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
+  await p.waitForFunction(() => /Start a log · Kit · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
   const after = await p.evaluate(() => document.getElementById('panel').innerText);
   check('Command Mode runs a labelled scripted agent through a write approval', asked && before.agents === 3 && before.waiting === 'review' &&
-    /scripted, not AI/.test(before.roster) && !writtenEarly && /Start a log · Rivet · done/.test(after) && /scripted step \(not AI\)/.test(after) &&
+    /scripted, not AI/.test(before.roster) && !writtenEarly && /Start a log · Kit · done/.test(after) && /scripted step \(not AI\)/.test(after) &&
     /scripted demo \(not AI\)/.test(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : ''),
     { asked, ...before, writtenEarly, written: fs.existsSync(logFile) });
   await shot(p, 'accept-2d-command-mode');
@@ -728,17 +728,17 @@ let app;
   check('The colonist bar stops at the console and the page does not scroll sideways', fit.deskLeft !== null && fit.barRight <= fit.deskLeft &&
     fit.sideways <= 0, fit);
 
-  // M5 management: a department, Rivet in it, the task board filtered to it and the usage table.
+  // M5 management: a department, Kit in it, the task board filtered to it and the usage table.
   await p.fill('[aria-label="New department name"]', 'Builders', { timeout: 5000 }).catch(() => {});
   await click(p, 'Create department').catch(() => {});
   await p.waitForSelector('[data-department]', { timeout: 10000 }).catch(() => {});
-  await p.locator('[aria-label="Open Command Mode for Rivet"]').click({ timeout: 5000 }).catch(() => {});
+  await p.locator('[aria-label="Open Command Mode for Kit"]').click({ timeout: 5000 }).catch(() => {});
   // The panel redraws on live events, so the choice is made again until the panel shows it. (These
   // checks once failed on hosted Windows; the cause was its 1024x768 screen, pinned by the fit check.)
   let tries = 0;
   for (; tries < 5; tries++) {
-    await p.selectOption('[aria-label="Rivet department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
-    if (await p.waitForFunction(() => /Builders · Rivet/.test(document.getElementById('panel').innerText), null, { timeout: 4000 }).then(() => true, () => false)) break;
+    await p.selectOption('[aria-label="Kit department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
+    if (await p.waitForFunction(() => /Builders · Kit/.test(document.getElementById('panel').innerText), null, { timeout: 4000 }).then(() => true, () => false)) break;
   }
   for (let i = 0; i < 5; i++) {
     await p.selectOption('[aria-label="Board department"]', { label: 'Builders' }, { timeout: 5000 }).catch(() => {});
@@ -748,11 +748,11 @@ let app;
   const board = await p.evaluate(() => ({
     done: [...document.querySelectorAll('[data-column="done"] [data-task]')].map((li) => li.textContent.split(' · ')[0]),
     other: document.querySelectorAll('.task-board [data-task]').length,
-    rivet: [...document.querySelectorAll('table.usage tr')].map((tr) => [...tr.children].map((c) => c.textContent)).find((r) => r[0] === 'Rivet') ?? null,
+    kit: [...document.querySelectorAll('table.usage tr')].map((tr) => [...tr.children].map((c) => c.textContent)).find((r) => r[0] === 'Kit') ?? null,
     dept: [...document.querySelectorAll('table.usage tr')].map((tr) => tr.children[0]?.textContent).includes('Department Builders'),
     panel: document.getElementById('panel').innerText.slice(0, 400) }));
-  check('Command Mode puts Rivet in a department and the task board and usage follow it', board.done.join() === 'Start a log' && board.other === 1 &&
-    board.rivet?.slice(1, 3).join() === '1,1' && board.dept, { ...board, tries, panel: board.done.length ? undefined : board.panel });
+  check('Command Mode puts Kit in a department and the task board and usage follow it', board.done.join() === 'Start a log' && board.other === 1 &&
+    board.kit?.slice(1, 3).join() === '1,1' && board.dept, { ...board, tries, panel: board.done.length ? undefined : board.panel });
   await shot(p, 'accept-2d-task-board');
 
   // M6 memory: the finished task's report is in the archive; a note is saved and found by search.
@@ -768,7 +768,7 @@ let app;
   await p.waitForFunction(() => document.querySelectorAll('[data-memory]').length === 1, null, { timeout: 10000 }).catch(() => {});
   const found = await p.evaluate(() => [...document.querySelectorAll('[data-memory] strong')].map((s) => s.textContent));
   check('The Memory Archive holds the finished task’s report and finds a saved note by search',
-    /Start a log/.test(filed) && /report of “Start a log” by Rivet \(scripted, not AI\)/.test(filed) && found.join() === 'Quiet hours', { filed, found });
+    /Start a log/.test(filed) && /report of “Start a log” by Kit \(scripted, not AI\)/.test(filed) && found.join() === 'Quiet hours', { filed, found });
   await shot(p, 'accept-2d-memory-archive');
 
   // M7 automation: a Daily digest workflow from the template, run by hand; its agent station is a
@@ -777,7 +777,7 @@ let app;
   await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 }).catch(() => {});
   await p.waitForSelector('.automation-new', { timeout: 10000 }).catch(() => {});
   await p.selectOption('[aria-label="Template"]', 'daily-digest', { timeout: 5000 }).catch(() => {});
-  await p.selectOption('[aria-label="Agent for every station"]', { label: 'Rivet' }, { timeout: 5000 }).catch(() => {});
+  await p.selectOption('[aria-label="Agent for every station"]', { label: 'Kit' }, { timeout: 5000 }).catch(() => {});
   await p.fill('[aria-label="Workflow name"]', 'Morning digest', { timeout: 5000 }).catch(() => {});
   await click(p, 'Create workflow').catch(() => {});
   await p.waitForSelector('[data-open-workflow] .wf-station', { timeout: 10000 }).catch(() => {});
@@ -787,7 +787,7 @@ let app;
   await p.click('#command-open', { timeout: 5000 }).catch(() => {});
   const gated = await p.getByRole('button', { name: 'Approve this write', exact: true }).waitFor({ timeout: 15000 }).then(() => true, () => false);
   await click(p, 'Approve this write').catch(() => {});
-  await p.waitForFunction(() => /Morning digest · Digest · Rivet · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
+  await p.waitForFunction(() => /Morning digest · Digest · Kit · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
   await p.getByRole('button', { name: /^Open the Automation Plant/ }).click({ timeout: 10000 }).catch(() => {});
   await p.waitForSelector('[data-step="archive"][data-status="done"]', { timeout: 15000 }).catch(() => {});
   const ran = await p.evaluate(async () => {
@@ -927,6 +927,79 @@ let app;
     { joined, online, runsOn, relay, relayAsked, relayEarly, worker: workerLog.slice(-600) });
   await shot(p, 'accept-2f-relay-tower');
 
+  // R4 Crew Quarters: Moss reviews June's finished task through a real workflow, with both writes
+  // approved by the user. While June's task is open her card shows the job record and no off-duty
+  // story. After the review the pair can be saved as a suggestion, and the home scene and its
+  // decoration (simulation) are offered. Checked again after the relaunch.
+  await click(p, 'Back to Atrium').catch(() => {});
+  const crewSetup = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId, call = (...a) => window.mall.scopedCall(w, ...a);
+    const s = await call('harnessState'), id = (name) => s.agents.find((a) => a.name === name)?.id;
+    const project = s.projects.find((x) => x.name === 'Moon garden');
+    const flow = await call('harnessWorkflowFromTemplate', { templateId: 'review-on-done', projectId: project.id, agentId: id('Moss') });
+    await call('harnessWorkflowSave', flow.id, { enabled: true });
+    await call('harnessTaskCreate', { agentId: id('June'), projectId: project.id, title: 'File the directories', goal: 'File the old shop directories in the colony log.' });
+    return { june: id('June'), moss: id('Moss'), flow: flow.id, tasks: s.tasks.length };
+  }).catch((e) => ({ error: String(e) }));
+  const approveFor = (agentId) => p.evaluate(async (id) => {
+    const w = (await window.mall.call('summary')).worldId;
+    for (let i = 0; i < 100; i++) {
+      const a = (await window.mall.scopedCall(w, 'harnessState')).approvals.find((x) => x.agentId === id);
+      if (a) { await window.mall.scopedCall(w, 'harnessDecide', a.id, 'approved'); return true; }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return false;
+  }, agentId).catch(() => false);
+  await p.waitForFunction(async (id) => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState')).approvals.some((a) => a.agentId === id),
+    crewSetup.june, { timeout: 20000 }).catch(() => {});
+  await p.locator('#crew-roster [aria-label="Inspect June"]').press('Enter', { timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('#inspect [data-job="open"]', { timeout: 10000 }).catch(() => {});
+  const juneCard = await p.evaluate(() => ({ job: document.querySelector('#inspect [data-job]')?.textContent ?? null, state: document.querySelector('#inspect [data-job]')?.dataset.job ?? null,
+    offDuty: document.querySelector('#inspect [data-off-duty]')?.textContent ?? null }));
+  const juneApproved = await approveFor(crewSetup.june), mossApproved = await approveFor(crewSetup.moss);
+  const crewReview = await p.evaluate(async (flowId) => {
+    const w = (await window.mall.call('summary')).worldId, call = (...a) => window.mall.scopedCall(w, ...a);
+    let v = null, flow = null;
+    for (let i = 0; i < 100; i++) {
+      v = await call('crewQuarters'); flow = (await call('harnessWorkflows')).find((x) => x.id === flowId);
+      if (v.pairs.some((x) => x.review) && flow?.lastRun?.status === 'done') break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    // The review is on record: switch the trigger off again, so later tasks in this run start no reviews.
+    await call('harnessWorkflowSave', flowId, { enabled: false });
+    return { pairs: v.pairs.map((x) => x.review && [x.review.reviewer, x.review.author, x.review.title]), run: flow?.lastRun?.status ?? null };
+  }, crewSetup.flow).catch((e) => ({ error: String(e) }));
+  await click(p, 'Crew Quarters').catch(() => {});
+  await p.waitForSelector('.crew-quarters [data-pair]', { timeout: 10000 }).catch(() => {});
+  const both = await p.evaluate(() => document.querySelector('.crew-quarters [data-pair] strong')?.textContent ?? '');
+  const beforeStory = await p.evaluate(async () => JSON.stringify((await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState')).tasks.map((t) => [t.id, t.status])));
+  await click(p, 'Save the pairing of ' + both + ' for future reviews').catch(() => {});
+  await click(p, 'Watch the scene of ' + both).catch(() => {});
+  await click(p, 'Place the decoration of ' + both + ' at home').catch(() => {});
+  await p.waitForSelector('.crew-quarters [data-decoration="placed"]', { timeout: 10000 }).catch(() => {});
+  const quarters = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId, s = await window.mall.scopedCall(w, 'harnessState'), v = await window.mall.scopedCall(w, 'crewQuarters');
+    const { routineFor } = await import('./crew-routines.mjs'), hour = new Date().getHours(), pair = document.querySelector('.crew-quarters [data-pair]');
+    const byId = Object.fromEntries(v.crew.map((c) => [c.id, c]));
+    return { heading: document.querySelector('#panel h2')?.textContent ?? '', pair: pair?.innerText ?? '', saved: pair?.dataset.saved ?? null,
+      bond: pair?.querySelector('[data-bond]')?.textContent ?? null, scene: pair?.querySelectorAll('[data-scene-line]').length ?? 0,
+      decoration: pair?.querySelector('[data-decoration]')?.textContent ?? null,
+      // Each crew line, with the off-duty story the routine table gives for this hour (or the one before, across the hour's turn).
+      crew: [...document.querySelectorAll('.crew-quarters [data-crew-member]')].map((li) => { const c = byId[li.dataset.crewMember], off = li.querySelector('[data-off-duty]')?.textContent ?? null;
+        return { name: c?.name, text: li.innerText, off, fits: [hour, (hour + 23) % 24].some((h) => off === 'Off duty (simulation): ' + routineFor(c, h).doing + '.') }; }),
+      pairings: s.pairings.map((x) => x.names.join(' and ')), tasks: JSON.stringify(s.tasks.map((t) => [t.id, t.status])) };
+  }).catch((e) => ({ error: String(e) }));
+  check('Crew Quarters shows the real job record, then saves a pairing from a completed review and plays the home scene as a labelled simulation',
+    !crewSetup.error && juneCard.state === 'open' && juneCard.job === 'Job: “File the directories” · waiting for your approval' && juneCard.offDuty === null &&
+    juneApproved && mossApproved && crewReview.run === 'done' && JSON.stringify(crewReview.pairs) === JSON.stringify([['Moss', 'June', 'File the directories']]) &&
+    /^(June and Moss|Moss and June)$/.test(both) && quarters.heading === 'Crew Quarters · pairings and off-duty life' && quarters.saved === 'yes' &&
+    /Completed review: Moss reviewed June’s finished work \(“File the directories”\)/.test(quarters.pair) && /^Simulation · /.test(quarters.bond ?? '') && quarters.scene >= 2 &&
+    /^At home: /.test(quarters.decoration ?? '') && JSON.stringify(quarters.pairings) === JSON.stringify([both]) &&
+    quarters.crew.length === 4 && quarters.crew.every((c) => /Idle: no open task\./.test(c.text) && c.fits) && quarters.tasks === beforeStory,
+    { crewSetup, juneCard, juneApproved, mossApproved, crewReview, both, quarters });
+  await p.evaluate(() => document.querySelector('.crew-quarters [data-pair]')?.scrollIntoView({ block: 'center' })).catch(() => {});
+  await shot(p, 'accept-2g-crew-quarters');
+
   // M11 Comfort and display: choose less motion, low effects, daylight and a bigger size; the page
   // follows at once and the choices are saved beside the worlds. Escape closes the panel and ? opens it
   // again at the keyboard list (checked again after the relaunch).
@@ -935,7 +1008,7 @@ let app;
   await click(p, 'Comfort and display').catch(() => {});
   await p.waitForSelector('.settings', { timeout: 10000 }).catch(() => {});
   for (const id of ['display-motion-reduce', 'display-effects-low', 'display-lighting-day', 'display-scale-125']) {
-    if (id === 'display-scale-125') await shot(p, 'accept-2g-comfort');
+    if (id === 'display-scale-125') await shot(p, 'accept-2h-comfort');
     await p.check('#' + id, { timeout: 5000 }).catch(() => {});
     await p.waitForTimeout(300);
   }
@@ -968,6 +1041,20 @@ let app;
   p = await app.firstWindow();
   p.on('pageerror', (e) => errors.push(e.message));
   await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  // Crew Quarters from the colony map this time: the Residential district carries it. The saved
+  // pairing (harness record) and the placed decoration (colony save) are both still there.
+  await click(p, '07 Residential').catch(() => {});
+  await click(p, 'Crew Quarters').catch(() => {});
+  await p.waitForSelector('.crew-quarters [data-pair]', { timeout: 10000 }).catch(() => {});
+  const quartersBack = await p.evaluate(async () => {
+    const s = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState'), pair = document.querySelector('.crew-quarters [data-pair]');
+    return { saved: pair?.dataset.saved ?? null, name: pair?.querySelector('strong')?.textContent ?? '', decoration: pair?.querySelector('[data-decoration]')?.dataset.decoration ?? null,
+      text: pair?.querySelector('[data-decoration]')?.textContent ?? null, pairings: s.pairings.map((x) => x.names.join(' and ')) };
+  }).catch((e) => ({ error: String(e) }));
+  check('The saved pairing and the placed home decoration survive a relaunch, reached from the Residential district',
+    quartersBack.saved === 'yes' && /^(June and Moss|Moss and June) · saved pairing$/.test(quartersBack.name) && quartersBack.decoration === 'placed' &&
+    /^At home: /.test(quartersBack.text ?? '') && quartersBack.pairings.length === 1 && /^(June and Moss|Moss and June)$/.test(quartersBack.pairings[0]), quartersBack);
+  await click(p, 'Back to colony map').catch(() => {});
   await click(p, 'Local view');
   await p.waitForSelector('#cursor', { timeout: 20000 });
   const comfortBack = await p.evaluate(() => ({ ...document.documentElement.dataset, dpr: window.devicePixelRatio }));
@@ -985,7 +1072,7 @@ let app;
   check('The Server Room is still standing after the relaunch', kept.length === 1 && kept[0].kind === 'server_room' && kept[0].cx + ':' + kept[0].cy === plot, kept);
   const crew = await p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState'));
   const dept = crew.departments.find((d) => d.name === 'Builders');
-  check('The department and its member survive a relaunch', !!dept && crew.agents.find((a) => a.name === 'Rivet')?.departmentId === dept.id,
+  check('The department and its member survive a relaunch', !!dept && crew.agents.find((a) => a.name === 'Kit')?.departmentId === dept.id,
     { departments: crew.departments.map((d) => d.name) });
   const kept6 = await p.evaluate(async () => {
     const w = (await window.mall.call('summary')).worldId;
@@ -993,13 +1080,13 @@ let app;
   });
   check('Colony memory and its search survive a relaunch', kept6.all === memoriesBefore && kept6.all >= 3 && kept6.hit.join() === 'Quiet hours', { ...kept6, memoriesBefore });
   const kept7 = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessWorkflows')).map((w) => [w.name, w.lastRun?.status]));
-  check('The workflow and its finished run survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done']]), kept7);
+  check('The workflows and their finished runs survive a relaunch', JSON.stringify(kept7) === JSON.stringify([['Morning digest', 'done'], ['Review finished work', 'done']]), kept7);
   const kept9 = await p.evaluate(async () => {
     const v = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessPlugins');
     return { on: v.installed.filter((x) => x.enabled).map((x) => x.id).sort(), theme: v.theme?.key ?? null, themed: document.documentElement.classList.contains('plugin-theme') };
   });
   check('Installed plugins and the chosen theme survive a relaunch', kept9.on.join() === 'night-shift-pack,text-tally' && kept9.theme === 'night-shift-pack/deep-teal' && kept9.themed, kept9);
-  check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 4 && /Rivet[^\n]*\n[^\n]*2 done/.test(roster), { roster });
+  check('Command Mode agents and their finished task survive a relaunch', (roster.match(/AI agent/g) || []).length === 4 && /Kit[^\n]*\n[^\n]*2 done/.test(roster), { roster });
   // The worker kept running while the app was closed; the reopened colony opens its link again and
   // the worker's backoff brings it back without a new join code.
   const backAt = Date.now();

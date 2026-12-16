@@ -389,14 +389,15 @@ class Automation {
     this.h.changed();
     return this.run(id);
   }
-  begin(w, input, how) {
+  begin(w, input, how, from = null) {
     if (typeof input !== 'string' || input.length > INPUT_MAX || CTRL.test(input)) throw Error(`The run input is up to ${INPUT_MAX} characters of text.`);
     const def = JSON.parse(w.definition);
     const id = randomUUID(), at = this.h.now();
     this.h.run(`INSERT INTO workflow_runs(id,workflow_id,version,definition,status,trigger,input,started_at) VALUES(?,?,?,?,'running',?,?,?)`,
       id, w.id, w.version, JSON.stringify({ name: w.name, projectId: w.project_id, steps: def.steps }), how, input.trim(), at);
     for (const s of def.steps) this.h.run("INSERT INTO workflow_steps(run_id,step_id,status) VALUES(?,?,'pending')", id, s.id);
-    this.h.events.append('workflow.run', { runId: id, workflow: w.name, status: 'running', trigger: how });
+    // An event run records the task whose finish started it, so a review can be traced to its work.
+    this.h.events.append('workflow.run', { runId: id, workflow: w.name, status: 'running', trigger: how }, from ? { agentId: from.agentId, taskId: from.id } : {});
     this.advance(id);
     return id;
   }
@@ -609,7 +610,7 @@ class Automation {
       if (JSON.parse(w.trigger).on !== 'task.done') continue;
       if (this.activeRun(w.id)) { h.events.append('workflow.skipped', { workflow: w.name, trigger: 'event', reason: 'A run was already in progress.' }); continue; }
       const input = clip(`Finished task “${t.title}”:\n${String(t.result ?? '')}`.replace(CTRL_ALL, ''), INPUT_MAX);
-      this.begin(w, input, 'event');
+      this.begin(w, input, 'event', t);
     }
   }
   // The runner calls this while it is active and not stopped: due schedules and due retries.

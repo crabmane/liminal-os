@@ -39,8 +39,8 @@ export const DISTRICTS=freeze([
     {tool:freeze(['Server Room','server'])}),
   D('industrial','06','Industrial District','INDUSTRIAL',[240,52],4.5,'#ff9c5a','#50443f','Automation pipelines: agent workflows, schedules and workflow graphs.',
     {tool:freeze(['Automation Plant','automation']),more:freeze([freeze(['Workflows','workflows']),freeze(['Workflow Graph','graphs'])])}),
-  D('residential','07','Residential District','RESIDENTIAL',[-240,52],4.5,'#ffd27a','#4c6a5c','Crew homes and profiles. Idle crew are drawn here.',
-    {tool:freeze(['Staff Tower','staff']),more:freeze([freeze(['Crew chat','chat'])]),enter:freeze([freeze(['Residences','residence']),freeze(['Crew Neighborhood','hood'])])}),
+  D('residential','07','Residential District','RESIDENTIAL',[-240,52],4.5,'#ffd27a','#4c6a5c','Crew homes and profiles. Crew with nothing open are drawn here unless an off-duty routine has them elsewhere.',
+    {tool:freeze(['Staff Tower','staff']),more:freeze([freeze(['Crew chat','chat']),freeze(['Crew Quarters','crew'])]),enter:freeze([freeze(['Residences','residence']),freeze(['Crew Neighborhood','hood'])])}),
   D('botanical','08','Botanical District','BOTANICAL',[-165,162],4.5,'#8ff0b0','#47825c','Gardens and the colony simulation: stock, moods and factions.',
     {tool:freeze(['Colony simulation','colony']),enter:freeze([freeze(['Greenhouse','garden'])])}),
   D('midnight','09','Midnight District','MIDNIGHT',[-335,-60],4,'#ff6fd8','#262240','After-hours work and diagnostics: Night Shift and verified backups.',
@@ -225,7 +225,8 @@ export const HIDDEN_DOORS=freeze([
 const WORKPLACE={Coordinator:'nexus',Builder:'engineering',Reviewer:'midnight',Researcher:'archive'};
 const AGENT_PLACE={Architect:'nexus',Engineer:'engineering',Oracle:'observatory',Sentinel:'midnight',Archivist:'archive',Caretaker:'botanical'};
 export function districtOf(member){
-  if(!member||!member.status||member.status==='idle')return 'residential';
+  // Nothing open: at home, or wherever the off-duty routine (a simulation) has them.
+  if(!member||!member.status||member.status==='idle')return DISTRICTS.some((d)=>d.id===member?.offDuty?.district)?member.offDuty.district:'residential';
   if(member.agent)return member.status==='review'?'nexus':AGENT_PLACE[member.profession]??WORKPLACE[member.role]??'nexus';
   return WORKPLACE[member.role]??'nexus';
 }

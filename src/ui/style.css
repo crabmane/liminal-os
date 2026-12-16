@@ -148,6 +148,8 @@ footer{border-top:2px solid #1e2c52;font-family:var(--pixel)}
 .colony-crew,.colony-factions,.colony-events{list-style:none;padding:0;margin:.3rem 0}
 .colony-crew li,.colony-factions li{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid #263559}
 .colony-crew select,.colony-factions select{max-width:12rem}
+/* Crew Quarters: a pair's story reads as separate lines, one per scene line, decoration and debrief. */
+.crew-quarters .readout{display:grid;gap:6px;margin-top:4px}.crew-quarters .readout .row{margin:.2rem 0 .4rem}
 .colony-events li{font-size:12px;padding:2px 0}
 .colony-events .tag{font:700 10px var(--pixel);margin-right:6px;color:#c9b8ff}
 .colony-events .tag.real{color:#9ff0b8}

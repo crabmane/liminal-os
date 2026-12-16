@@ -6,6 +6,8 @@ import { staffPanel, avatar } from './staff-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
 import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
+import { crewPanel, jobLine } from './crew-panel.mjs';
+import { routineFor } from './crew-routines.mjs';
 import { memoryPanel } from './memory-panel.mjs';
 import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
@@ -186,9 +188,15 @@ async function agentsFor(){
     const h=await call('harnessState');
     harnessView=h;
     applyTheme(h.plugins?.theme??null);
-    return h.agents.map((a)=>({id:'h:'+a.id,agentId:a.id,agent:true,label:a.name,role:PROFESSION_ROLE[a.profession]??'Builder',profession:a.profession,
-      status:AGENT_STATUS[a.state]??'idle',state:a.state,scripted:a.scripted,avatar:a.avatar,color:a.avatar.outfit,
-      done:h.tasks.filter((t)=>t.agentId===a.id&&t.status==='done').length}));
+    const hour=new Date().getHours();
+    return h.agents.map((a)=>{
+      const status=AGENT_STATUS[a.state]??'idle', mine=h.tasks.filter((t)=>t.agentId===a.id), job=mine.find((t)=>!['done','failed','cancelled'].includes(t.status));
+      return {id:'h:'+a.id,agentId:a.id,agent:true,label:a.name,role:PROFESSION_ROLE[a.profession]??'Builder',profession:a.profession,
+        status,state:a.state,scripted:a.scripted,avatar:a.avatar,color:a.avatar.outfit,
+        done:mine.filter((t)=>t.status==='done').length,job:job?{title:job.title,status:job.status}:null,
+        // Off duty is a simulation over the device clock. It is drawn only while nothing is open and is never read when work starts.
+        ...(status==='idle'&&!job?{offDuty:routineFor({name:a.name,profession:a.profession},hour)}:{})};
+    });
   }catch{return [];}
 }
 async function crewFor(project){
@@ -331,8 +339,8 @@ function districtStatus(){
   const a=h?.automation, gates=a?.approvals?.length??0;
   set('industrial',!a?'workflows':gates?gates+' waiting for you':n(a.workflows,'workflow')+' · '+a.running+' running',
     a?n(a.workflows,'workflow')+' · '+a.running+' running'+(gates?' · '+gates+' waiting for you':''):'Agent workflows and schedules.',gates>0);
-  const home=crew.filter((m)=>districtOf(m)==='residential').length;
-  set('residential',crew.length+' crew · '+home+' home',n(crew.length,'crew member')+' · '+home+' with nothing open, drawn at home');
+  const home=crew.filter((m)=>districtOf(m)==='residential').length, free=crew.filter((m)=>!m.status||m.status==='idle').length;
+  set('residential',crew.length+' crew · '+home+' home',n(crew.length,'crew member')+' · '+free+' with nothing open · '+home+' drawn at home');
   const c=data.colony;
   set('botanical',c?.tick!=null?'simulation · tick '+c.tick:'simulation',
     c?.resources?'Simulation · tick '+c.tick+' · rations '+c.resources.rations+' · power '+c.resources.power+' · parts '+c.resources.parts:'The colony simulation starts with a sample storefront.');
@@ -600,6 +608,9 @@ function renderInspect(){
     const facts=node('ul',null,{class:'facts'});
     facts.append(node('li',m.agent?'Recorded state: '+m.state+(m.scripted?' (scripted, not AI)':''):'Session: '+(m.status==='idle'?'none open':m.status)),
       node('li',m.done+' '+(m.agent?'task':'session')+(m.done===1?'':'s')+' done'));
+    // The real job record, or an explicit idle state. The off-duty line is story and says so.
+    if(m.agent)facts.append(node('li',m.job?jobLine(m.job):'Idle: no open task.',{'data-job':m.job?'open':'idle'}));
+    if(m.offDuty)facts.append(node('li','Off duty (simulation): '+m.offDuty.doing+'.',{'data-off-duty':m.offDuty.district}));
     if(m.factionName!=null)facts.append(node('li','Simulation: '+m.factionName+' · mood '+m.mood+' · energy '+m.energy+(m.duty?' · '+m.duty:'')));
     const open=m.agent?button('Open Command Mode',()=>{openCommand(m.agentId);openPanel('command');},true):button('Talk',()=>{chatWith(m.id);openPanel('chat');},true);
     open.setAttribute('aria-label',(m.agent?'Open Command Mode for ':'Talk to ')+m.label+' (inspect card)');
@@ -699,7 +710,7 @@ function openPanel(name){
 }
 function mountSection(holder,id){
   const ctx={call,act,say,open:openPanel,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,server:serverPanel,memory:memoryPanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel};
+  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,server:serverPanel,memory:memoryPanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -784,7 +795,7 @@ function render(){
   });
   const content=[];
   if(overlay){
-    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',server:'Server Room · this device',memory:'Memory Archive · colony memory',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display'};
+    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',server:'Server Room · this device',memory:'Memory Archive · colony memory',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display'};
     const holder=node('section');
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const back=button(mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium',closeOverlay);
@@ -803,7 +814,7 @@ function render(){
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
       content.push(node('h3','Latest recorded activity'),list);
     }
-    content.push(node('h3','Station tools'),row(button('Command Mode',()=>openPanel('command')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
+    content.push(node('h3','Station tools'),row(button('Command Mode',()=>openPanel('command')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('Crew Quarters',()=>openPanel('crew')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){
@@ -963,7 +974,7 @@ window.mall?.onHarness?.((message)=>{
       const crew=await crewFor(project);
       if(data!==d||selected!==project||busy)return;
       data.crew=crew;renderShell();renderMap();
-      if((overlay==='command'||overlay==='automation'||overlay==='lab')&&!editingIn(panel))render();
+      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew')&&!editingIn(panel))render();
     }catch{}
   },250);
   harnessPending?.unref?.();

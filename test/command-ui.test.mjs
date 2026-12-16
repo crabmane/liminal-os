@@ -66,35 +66,35 @@ test('Command Mode creates a crew, queues a task, shows the approval and the ava
   await acted(() => choose('Starter crew provider', 'scripted'), 'provider picked');
   assert.equal(panel.querySelector('[aria-label="Starter crew model"]'), null, 'scripted needs no model');
   await acted(() => btn('Create starter crew').click(), 'crew created');
-  await until(() => document.querySelector('[aria-label="Open Command Mode for Rivet"]'), 'crew in the roster');
-  assert.match(document.getElementById('crew-roster').textContent, /Rivet.*Engineer · AI agent · idle · scripted, not AI/);
+  await until(() => document.querySelector('[aria-label="Open Command Mode for Kit"]'), 'crew in the roster');
+  assert.match(document.getElementById('crew-roster').textContent, /Kit.*Engineer · AI agent · idle · scripted, not AI/);
   assert.equal(document.querySelectorAll('[data-crew^="h:"]').length, 3, 'three avatars on the floor');
   assert.equal(document.querySelectorAll('[data-crew^="h:"] [data-sprite="avatar"]').length, 3);
   assert.doesNotMatch(document.body.textContent, /#\d/);
 
-  // Customize Rivet's look from the roster.
-  await acted(() => document.querySelector('[aria-label="Open Command Mode for Rivet"]').click(), 'Rivet selected');
-  await until(() => /Customize Rivet/.test(panel.textContent), 'avatar editor');
-  await acted(() => choose('Rivet hair', 'spiky'), 'hair picked');
+  // Customize Kit's look from the roster.
+  await acted(() => document.querySelector('[aria-label="Open Command Mode for Kit"]').click(), 'Kit selected');
+  await until(() => /Customize Kit/.test(panel.textContent), 'avatar editor');
+  await acted(() => choose('Kit hair', 'spiky'), 'hair picked');
   await acted(() => btn('Save look').click(), 'look saved');
-  assert.equal(actions.harnessState().agents.find((a) => a.name === 'Rivet').avatar.hair, 'spiky');
+  assert.equal(actions.harnessState().agents.find((a) => a.name === 'Kit').avatar.hair, 'spiky');
 
   field('New project name', 'Moon garden');
   await acted(() => btn('Create project').click(), 'project created');
   await until(() => panel.querySelector('[aria-label="Task goal"]'), 'task form');
-  choose('Task agent', actions.harnessState().agents.find((a) => a.name === 'Rivet').id);
+  choose('Task agent', actions.harnessState().agents.find((a) => a.name === 'Kit').id);
   field('Task title', 'Start a log');
   field('Task goal', 'Write the colony log.');
   await acted(() => btn('Queue task').click(), 'task queued');
   await until(() => btn('Approve this write'), 'approval shown live');
-  assert.match(panel.textContent, /Rivet wants to write file/);
+  assert.match(panel.textContent, /Kit wants to write file/);
   assert.match(panel.textContent, /colony-log\.md/);
   const rivet = document.querySelector('[data-crew^="h:"][data-agent-state="approval"]');
   assert.ok(rivet, 'the waiting agent shows the approval state on the floor');
   assert.equal(rivet.getAttribute('data-status'), 'review');
   await acted(() => btn('Approve this write').click(), 'approved');
   await until(() => actions.harnessState().tasks[0].status === 'done', 'task finishes');
-  await until(() => /Start a log · Rivet · done/.test(panel.textContent), 'task shown done');
+  await until(() => /Start a log · Kit · done/.test(panel.textContent), 'task shown done');
   assert.match(panel.textContent, /scripted step \(not AI\)/);
   const project = actions.harnessState().projects[0];
   assert.ok(fs.existsSync(path.join(root, 'harness', 'workspaces', project.folder, 'colony-log.md')));
@@ -141,12 +141,12 @@ test('Command Mode manages departments, task priority, the task board and usage'
   field('New department name', 'Builders');
   await acted(() => btn('Create department').click(), 'department created');
   await until(() => panel.querySelector('[data-department]'), 'department listed');
-  await acted(() => document.querySelector('[aria-label="Open Command Mode for Rivet"]').click(), 'Rivet selected');
-  await until(() => panel.querySelector('[aria-label="Rivet department"]'), 'department picker');
+  await acted(() => document.querySelector('[aria-label="Open Command Mode for Kit"]').click(), 'Kit selected');
+  await until(() => panel.querySelector('[aria-label="Kit department"]'), 'department picker');
   const builders = actions.harnessState().departments[0].id;
-  await acted(() => choose('Rivet department', builders), 'Rivet assigned');
-  assert.equal(actions.harnessState().agents.find((a) => a.name === 'Rivet').departmentId, builders);
-  await until(() => /Builders · Rivet/.test(panel.textContent), 'members shown');
+  await acted(() => choose('Kit department', builders), 'Kit assigned');
+  assert.equal(actions.harnessState().agents.find((a) => a.name === 'Kit').departmentId, builders);
+  await until(() => /Builders · Kit/.test(panel.textContent), 'members shown');
 
   field('New project name', 'Moon garden');
   await acted(() => btn('Create project').click(), 'project created');
@@ -158,9 +158,9 @@ test('Command Mode manages departments, task priority, the task board and usage'
     field('Task goal', 'Write the colony log.');
     await acted(() => btn('Queue task').click(), title + ' queued');
   };
-  await queue('Rivet', 'Fence repair', 'low');
-  await queue('Vesper', 'Storm shelter', 'high');
-  await queue('Lumen', 'Star chart');
+  await queue('Kit', 'Fence repair', 'low');
+  await queue('June', 'Storm shelter', 'high');
+  await queue('Moss', 'Star chart');
   await until(() => panel.querySelector('[data-column="queued"]'), 'board');
   assert.match(panel.textContent, /Dispatch is stopped/);
   assert.deepEqual(queued(), ['Storm shelter', 'Star chart', 'Fence repair'], 'highest priority first');
@@ -174,13 +174,13 @@ test('Command Mode manages departments, task priority, the task board and usage'
   await acted(() => choose('Board department', builders), 'board filtered');
   assert.deepEqual(queued(), ['Fence repair'], 'only the Builders department');
   const rows = [...panel.querySelectorAll('table.usage tr')].map((tr) => [...tr.children].map((c) => c.textContent));
-  assert.deepEqual(rows.find((r) => r[0] === 'Rivet').slice(1, 5), ['1', '0', '0', '1']);
+  assert.deepEqual(rows.find((r) => r[0] === 'Kit').slice(1, 5), ['1', '0', '0', '1']);
   assert.deepEqual(rows.find((r) => r[0] === 'Department Builders').slice(1, 2), ['1']);
   assert.deepEqual(rows.find((r) => r[0] === 'No department').slice(1, 2), ['2']);
 
   await acted(() => btn('Remove', panel.querySelector('[data-department]')).click(), 'department removed');
   assert.equal(actions.harnessState().departments.length, 0);
-  assert.equal(actions.harnessState().agents.find((a) => a.name === 'Rivet').departmentId, null);
+  assert.equal(actions.harnessState().agents.find((a) => a.name === 'Kit').departmentId, null);
   await until(() => queued().length === 3, 'filter dropped with the department');
   // accept-ui reads the first "#<number>" on the page as a receipt id; the board and usage add none.
   assert.doesNotMatch(panel.querySelector('.task-board').textContent + panel.querySelector('table.usage').textContent, /#\d/);

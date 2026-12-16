@@ -1,5 +1,19 @@
 # Build status
 
+## v0.46.0 · Starter crew June, Kit and Moss, and Crew Quarters
+
+Fourth milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R4). Nothing was published.
+
+- **The starter crew is June the Archivist, Kit the Engineer and Moss the Sentinel, who reviews.** "Create starter crew" in Command Mode makes these three. A colony that already has agents keeps them as they are.
+- **Click any avatar and the card shows the real job record or says the agent is idle.** With a task open it reads, for example, `Job: “File the directories” · waiting for your approval`. With none it reads `Idle: no open task.` Only then does it add one line of story, labelled `Off duty (simulation)`.
+- **Each of the three has its own off-duty routine from the world design.** June hunts old shop directories and files them in the Archive, Kit builds tiny train stations at the Engineering workbench, and Moss tends the night-blooming flowers in the Botanical District. An idle agent is drawn in the district of its routine, by the device clock (morning, afternoon, evening, night). Other agents get a routine by profession.
+- **A routine never holds up work.** A task or workflow starts at once wherever the avatar is drawn. The window test queues a reviewed task at 23:00, while June's routine has her asleep, and the task asks for its approval straight away. Nothing under `src/harness` reads the routine table (tested).
+- **Crew Quarters** is a new page, reached from the Residential district on the colony map and from Station tools in the Local view. It keeps two records apart and says so at the top:
+  - **Pairings are real records.** The page lists each pair of agents with a completed review between them, read from the task and workflow records, naming the work that was reviewed. Such a pair can be saved as a suggestion for future reviews. Command Mode then shows the saved pairs as a hint. A pairing assigns nothing, starts nothing and grants nothing, and it can be removed at any time.
+  - **Friendships are a simulation in the colony save.** Saving a pairing puts a shared scene at home and a new room decoration on offer. June and Kit build a miniature of the mall with one more platform than the printed directory; a pair with Moss shares the night flowers; other pairs get a kitchen supper, the pool courtyard or a lending shelf. The scene can be watched or skipped, the decoration placed or stored, an optional debrief bench in the Botanical District held or skipped, and the whole friendship forgotten. Removing the pairing leaves the friendship alone and the other way round.
+- **Not built yet** (later milestones): the optional Platform 13 case, with the alternate copy of the miniature at the station for founders who chose a different crew; building at the gates; research.
+- Verified on Linux x64 here: `npm test` (328 tests, 327 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 51 of 51 under xvfb at 1280x1024 and at 1024x768. Hosted CI at the commit before this one (cea6ca8) passed on windows-x64, linux-x64 and linux-arm64. The packaged app was not rebuilt here.
+
 ## v0.45.0 · Colony map: district plans and a transit ride
 
 Third milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R3). Nothing was published.
