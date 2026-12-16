@@ -14,6 +14,12 @@ The Godot root owns `LiminalCore` as an autoload. It holds the profile, workbenc
 
 The core runs in the same Godot process, needs no graphical scene, and has no inbound listener. It is not a daemon, remote worker, or shared SQLite runtime with Electron. Exiting the whole process can interrupt active work. Persisted interrupted jobs are marked failed on reopen and not retried automatically.
 
+## Local read-only protocol and ownership
+
+The Godot profile has a single writer via atomic directory creation on that device. A second process can inspect a read-only snapshot but cannot save tasks or notes or dispatch model requests. A clean exit releases the owner's lock. After an abrupt exit the lock intentionally remains; remove it only once all local LIMINAL OS processes are closed and the profile has been backed up. This first gate is for the same native profile on one machine, not an OS security boundary, network-share lock, or a multi-device runtime.
+
+The source CLI, `godot --headless --path editions/godot --script res://src/runtime_status.gd -- --runtime-status`, prints a versioned JSON status line without creating a station, claiming the writer lease, or invoking a model. It reports last persisted task counts and whether a lease directory exists, not live telemetry from the other process. The text contains no prompts, secrets, note contents, or project paths.
+
 ## Proposed seams
 
 - **Persistent LIMINAL CORE:** one authoritative agent/project identity, task lifecycle, memory scope, provider choice, permission ledger, receipt and event stream. Adapt the existing headless harness before considering a replacement. Design a versioned typed transport; default to same-device IPC, not a listener. An exact request fingerprint binds a decision to provider, destination, scope and input; no transport allows raw shell or arbitrary IO.

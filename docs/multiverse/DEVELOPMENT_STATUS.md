@@ -19,9 +19,13 @@ Godot now uses a root-level core for approval validation, dispatch, provider res
 
 The travel-only [PR #21 preview checks](https://github.com/crabmane/liminal-os/actions/runs/49909749756) passed before the runtime change. Treat platform jobs for the runtime head as separate evidence.
 
+## Single writer and redacted headless status (Godot)
+
+The isolated two-process test verifies simultaneous ownership contention, no second-writer note changes or dispatch, clean release, stale-lock retention after a simulated abrupt exit, and a redacted version-1 status while a writer is present. This is a foundation for a future separate worker, not a process that keeps running after desktop exit.
+
 ## Next independently testable expansion
 
-Define a versioned local runtime transport and an explicit ownership/locking model before enabling a separate background process. Keep the renderer isolated from credentials and test same-device recovery on disposable data rather than opening the Electron profile.
+Add the first opt-in separate worker using the single-writer profile contract and a typed local-only handoff. Do not expose a listener, weaken approvals, or open an Electron profile. Test worker shutdown, recovery, and rendering reconnection using disposable data.
 
 
 Full shared-runtime parity, Electron save import, live provider tests, multi-agent orchestration, executable extensions, external worlds, and production distribution remain open. Record subsequent verified outcomes here or in the linked implementation evidence, rather than marking untested phases green.

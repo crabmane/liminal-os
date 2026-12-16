@@ -1,6 +1,7 @@
 extends RefCounted
 
 var path: String
+var read_only := false
 var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}}
 
 func _init(location: String = "user://colony-v1.json") -> void:
@@ -17,6 +18,7 @@ func _init(location: String = "user://colony-v1.json") -> void:
 					state.lighting = saved.lighting
 
 func save() -> Error:
+	if read_only: return ERR_UNAUTHORIZED
 	var payload := JSON.stringify(state)
 	if payload.to_utf8_buffer().size() > 1048576:
 		return ERR_OUT_OF_MEMORY

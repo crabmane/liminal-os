@@ -6,21 +6,38 @@ signal job_settled(id: int, result: Dictionary)
 signal dispatch_changed(paused: bool)
 const API_VERSION := 1
 const Profile = preload("res://src/profile.gd")
+const Lease = preload("res://src/profile_lease.gd")
 const Workbench = preload("res://src/workbench.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
 var profile: RefCounted
 var workbench: RefCounted
 var crew_chat: Node
+var lease: RefCounted
+var observer := false
 
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var isolated := "--smoke" in arguments or "--crew-http-smoke" in arguments or "--core-http-smoke" in arguments
-	profile = Profile.new("user://smoke-%d.json" % OS.get_process_id()) if isolated else Profile.new()
-	workbench = Workbench.new(profile)
+	observer = "--runtime-status" in arguments
+	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"
+	lease = Lease.new(path)
+	var writer: bool = not observer and lease.acquire() == OK
+	profile = Profile.new(path)
+	profile.read_only = not writer
+	workbench = Workbench.new(profile,writer)
 	crew_chat = CrewChat.new()
 	crew_chat.profile = profile
 	crew_chat.job_finished.connect(_settle_job)
 	add_child(crew_chat)
+	if observer:
+		_print_status.call_deferred()
+
+func _print_status() -> void:
+	print(JSON.stringify(snapshot()))
+	get_tree().quit()
+
+func _exit_tree() -> void:
+	if lease != null: lease.release()
 
 func snapshot() -> Dictionary:
 	# No prompts, provider credentials, file paths, or note text in the status surface.
@@ -33,6 +50,7 @@ func snapshot() -> Dictionary:
 			"running": running += 1
 			"done": completed += 1
 	return {"version":API_VERSION,"paused":workbench.board.paused,"agent":crew_chat.running,
+		"profile_mode":"read-only" if profile.read_only else "writer","writer_lease_present":lease.occupied(),
 		"queued":queued,"running":running,"done":completed}
 
 func default_model(agent: String) -> Dictionary:
@@ -49,11 +67,13 @@ func save_default_model(agent: String, provider: String, model: String) -> Dicti
 	return {"ok":true} if err == OK else {"error":"Could not save model default: " + error_string(err)}
 
 func send_chat(agent: String, model: String, message: String, consent: bool, fingerprint: String, provider: String) -> Dictionary:
+	if profile.read_only: return {"error":"This instance is read-only. Close the writer to run a job."}
 	if workbench.board.paused: return {"error":"Dispatch is paused."}
 	return crew_chat.send(agent,model,message,consent,fingerprint,provider)
 
 func dispatch_job(id: int, model: String, message: String, consent: bool, provider: String,
 		task_fingerprint: String, request_fingerprint: String) -> Dictionary:
+	if profile.read_only: return {"error":"This instance is read-only. Close the writer to run a job."}
 	if not crew_chat.running.is_empty(): return {"error":"Another model request is running."}
 	var task: Dictionary = workbench.preview(id)
 	if task.has("error"): return task
@@ -70,6 +90,7 @@ func dispatch_job(id: int, model: String, message: String, consent: bool, provid
 	return sent
 
 func pause_dispatch(value: bool) -> Dictionary:
+	if profile.read_only: return {"error":"This instance is read-only."}
 	# Stop active work even if the filesystem cannot persist the paused flag.
 	if value: crew_chat.cancel()
 	var result: Dictionary = workbench.pause(value)

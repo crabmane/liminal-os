@@ -156,7 +156,7 @@ func _layout() -> void:
 	features = VBoxContainer.new()
 	features.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(features)
-	status = _label("Godot preview · Offline · Own local profile", 14)
+	status = _label("Read-only: another instance owns this profile or a writer lock remains." if profile.read_only else "Godot preview · Own local profile", 14)
 	base.add_child(status)
 
 func _tick_world() -> void:
