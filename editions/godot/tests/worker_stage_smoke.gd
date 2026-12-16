@@ -11,7 +11,12 @@ func _run() -> void:
 	var core := root.get_node("LiminalCore")
 	var now := Time.get_unix_time_from_system()
 	var ok: bool = core.profile.set_value("notes","Worker fixture","Synthetic note only.") == OK
-	ok = ok and core.workbench.add("Approved handoff","model","Moss","Worker fixture").get("ok",false)
+	var memory_ref := {}
+	if "--forgotten-fixture" in OS.get_cmdline_user_args():
+		var preview: Dictionary = core.memory.preview("Moss","Worker fixture","Decision")
+		ok = ok and core.memory.remember("Moss","Worker fixture","Decision",preview.get("proof","")).get("ok",false)
+		memory_ref = {"kind":"Decision","proof":preview.get("proof","")}
+	ok = ok and core.workbench.add("Approved handoff","model","Moss","Worker fixture",0,memory_ref).get("ok",false)
 	var note: Dictionary = core.workbench.preview(1)
 	var request := Crew.preview("Moss","fixture-only:local","Claim scope test",true,"ollama",note.get("input",""))
 	var delay := 60 if "--scheduled-fixture" in OS.get_cmdline_user_args() or "--stop-fixture" in OS.get_cmdline_user_args() else 0
@@ -26,6 +31,11 @@ func _run() -> void:
 	elif "--expired-fixture" in OS.get_cmdline_user_args():
 		var expired: Dictionary = core.run_worker_once(now+601)
 		ok = ok and expired.has("error") and not core.snapshot().worker_pending
+		ok = ok and core.workbench.task(1).get("state") == "queued"
+	elif "--forgotten-fixture" in OS.get_cmdline_user_args():
+		ok = ok and core.memory.forget("Moss","Worker fixture","Decision",memory_ref.proof).get("ok",false)
+		var blocked: Dictionary = core.run_worker_once(now+1)
+		ok = ok and "removed or replaced" in blocked.get("error","") and not core.snapshot().worker_pending
 		ok = ok and core.workbench.task(1).get("state") == "queued"
 	elif "--revoked-fixture" in OS.get_cmdline_user_args():
 		ok = ok and core.permissions.set_permission("Moss","ollama",false).get("ok",false)

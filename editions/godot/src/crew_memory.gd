@@ -30,6 +30,16 @@ func preview(agent: String, title: String, kind: String) -> Dictionary:
 		return {"error":"That Archive note is no longer available."}
 	return {"title":title,"kind":kind,"body":body,"proof":JSON.stringify([agent,title,kind,body]).sha256_text()}
 
+func verify_reference(agent: String, title: String, kind: String, reviewed_proof: String) -> Dictionary:
+	var current := preview(agent,title,kind)
+	if current.has("error"): return current
+	if reviewed_proof.is_empty() or current.proof != reviewed_proof:
+		return {"error":"This memory is stale. Review the current note and queue a new task."}
+	for row: Dictionary in entries(agent):
+		if row.title == title and row.kind == kind and row.proof == reviewed_proof and row.state == "current":
+			return {"ok":true}
+	return {"error":"This memory reference was removed or replaced. Queue a new reviewed task."}
+
 func remember(agent: String, title: String, kind: String, proof: String) -> Dictionary:
 	var exact := preview(agent,title,kind)
 	if exact.has("error"): return exact

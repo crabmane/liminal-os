@@ -510,6 +510,11 @@ func _memory_detail(agent: String, row: Dictionary) -> void:
 	elif row.state == "current":
 		var current: Dictionary = core.memory.preview(agent,row.title,row.kind)
 		if current.has("body"): features.add_child(_label(current.body))
+		_btn("Queue model review from this reference", func() -> void:
+			var result: Dictionary = workbench.add(("Review reference: " + str(row.title)).left(80),
+				"model",agent,row.title,0,{"kind":row.kind,"proof":row.proof})
+			status.text = result.get("error","Task queued. It still requires an exact model approval.")
+			if result.get("ok",false): _task_details(int(result.id)))
 	_btn("Remove reference…", func() -> void:
 		_clear_details()
 		features.add_child(_label("Remove this memory reference? The Archive note will remain unchanged."))
@@ -770,6 +775,8 @@ func _task_details(id: int) -> void:
 		return
 	features.add_child(_label(job.title, 18))
 	features.add_child(_label("#%d · %s · %s" % [id, job.crew, job.state]))
+	if not job.get("memory_ref",{}).is_empty():
+		features.add_child(_label("Reviewed Crew Memory: " + str(job.note)))
 	if int(job.after) > 0:
 		features.add_child(_label("Requires task #%d to finish." % int(job.after)))
 	if job.state == "done":
@@ -1042,6 +1049,13 @@ func _smoke() -> void:
 	ok = ok and core.memory.remember("June","Crew memory fixture","Decision",refreshed_memory.get("proof","")).get("ok",false)
 	_memory_roster()
 	ok = ok and features.get_child(0).text == "Crew Memory"
+	var from_memory: Dictionary = workbench.add("Review the selected memory","model","June","Crew memory fixture",0,
+		{"kind":"Decision","proof":refreshed_memory.get("proof","")})
+	ok = ok and from_memory.get("ok",false) and not workbench.preview(int(from_memory.get("id",0))).has("error")
+	var wrong_crew: Dictionary = workbench.add("Try another crew","model","Kit","Crew memory fixture",0,
+		{"kind":"Decision","proof":refreshed_memory.get("proof","")})
+	ok = ok and wrong_crew.has("error")
+
 	var queue_before: Array = workbench.tasks()
 	ok = ok and multiverse.board("you","somnia",100.0).has("error")
 	ok = ok and multiverse.board("you","eternal-transit",100.0).get("ok",false)
@@ -1070,6 +1084,7 @@ func _smoke() -> void:
 	ok = ok and reopened_memory.entries("June").size() == 1 and reopened_memory.entries("June")[0].state == "current"
 	ok = ok and core.memory.forget("June","Crew memory fixture","Decision",refreshed_memory.get("proof","")).get("ok",false)
 	ok = ok and core.memory.entries("June").is_empty() and profile.state.notes.get("Crew memory fixture") == "Version two."
+	ok = ok and workbench.preview(int(from_memory.get("id",0))).has("error")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:

@@ -37,7 +37,7 @@ The app only sends requests to the three fixed endpoints (Ollama loopback and th
 
 **Crew Permissions:** Open the Crew Quarters roster and select **Crew Permissions**. Disable Ollama, Claude, GPT, or Archive attachments independently for June, Kit, and Moss. Changes apply to new requests in every world and to staged worker requests at the moment they are claimed. They do not cancel already-sent requests. Enabled switches only make a provider eligible: exact per-request approval and request limits still apply. Changes are recorded locally without saving prompts, note text, or credentials in the permission audit.
 
-**Crew Memory:** In the Archive or Crew Quarters, open **Crew Memory**. Save a reviewed note reference as a Decision, Preference, or Reference for a selected crew member. References follow the member across worlds and remain local; the feature never attaches them to a model request. If a note changes, the reference is marked changed until it is reviewed again. Removing the reference leaves the source note intact.
+**Crew Memory:** In the Archive or Crew Quarters, open **Crew Memory**. Save a reviewed note reference as a Decision, Preference, or Reference for a selected crew member. References follow the member across worlds and remain local; the feature never attaches them to a model request. If a note changes, the reference is marked changed until it is reviewed again. Removing the reference leaves the source note intact. You can explicitly queue a model review from a current reference. This only creates a draft task; sending still needs provider permission and exact-request approval. Changing or removing the reference invalidates a queued task or worker handoff.
 
 ## Build
 
