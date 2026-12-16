@@ -17,6 +17,8 @@ func _draw() -> void:
 		_station()
 	elif view == "afterhours":
 		_afterhours()
+	elif view == "dead-signal":
+		_network_room()
 	else:
 		_colony()
 	draw_set_transform(Vector2.ZERO)
@@ -84,3 +86,22 @@ func _afterhours() -> void:
 	draw_rect(Rect2(105,331,350,36),Color("#1f2233"))
 	draw_string(get_theme_default_font(),Vector2(127,355),"AFTERHOURS  //  OPERATIONS FLOOR",
 		HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#f4c09c"))
+
+func _network_room() -> void:
+	draw_rect(Rect2(0,0,560,400),Color("#101e27"))
+	draw_rect(Rect2(68,56,423,232),Color("#172d32"))
+	for i: int in range(4):
+		var x := 89 + i*98
+		draw_rect(Rect2(x,66,87,224),Color("#293948"))
+		for shelf: int in range(7):
+			var y := 82 + shelf*26
+			draw_rect(Rect2(x+7,y,73,16),Color("#111f28"))
+			draw_rect(Rect2(x+10+(shelf%3)*6,y+6,4,4),Color("#9ee3b5"))
+			draw_rect(Rect2(x+57,y+6,11,2),Color("#456472"))
+	draw_rect(Rect2(183,210,199,117),Color("#426169"))
+	draw_rect(Rect2(196,220,173,80),Color("#0c2229"))
+	for row: int in range(6):
+		draw_rect(Rect2(213,231+row*9,38+(row*17)%92,2),Color("#78caa3"))
+	draw_rect(Rect2(145,342,272,34),Color("#15252e"))
+	draw_string(get_theme_default_font(),Vector2(163,365),"DEAD SIGNAL  //  LOCAL REVIEW",
+		HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("#a4e3bc"))

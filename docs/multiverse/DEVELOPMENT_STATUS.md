@@ -55,6 +55,10 @@ A current Crew Memory reference can create a separate review task for its owning
 
 The fourth native world is reachable through ETERNAL TRANSIT. Its four local departments save briefs, team assignments, and links to existing Workbench records, showing their actual task status. The first slice does not start work, grant tools, send information, or change the underlying job when a crew member changes departments. The full phase still needs publication-free handoff exports and actual cost reporting; no dollar estimates or fictional throughput are shown.
 
+## DEAD SIGNAL first local review terminal
+
+The fifth native world has a retro review terminal. A founder can approve one selected Archive note revision for a deterministic text count. The receipt persists aggregate counts and UTC time, never a name, excerpt, assignment value, or secret. Tests check travel, rejecting a stale selection, report reopen, and omission of source identifiers. This is not a general repository audit, GitHub integration, autonomous scanner, or security finding.
+
 ## Next independently testable expansion
 
 Add bounded task scheduling and a Stop control for a separate process before introducing a long-lived worker. Preserve per-request approvals, one writer, interrupted-run recovery, cost limits, and separate private/public reports.

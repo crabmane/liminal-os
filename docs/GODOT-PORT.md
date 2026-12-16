@@ -41,6 +41,8 @@ The app only sends requests to the three fixed endpoints (Ollama loopback and th
 
 **AFTERHOURS:** Travel via ETERNAL TRANSIT to the Midnight Corporation and open **Operations Floor**. Organize the existing crew into Operations, Engineering, Research, or Creative, save a local department brief, and link real Workbench tasks. Status is read live from the same task board; moving a member moves their links without changing or starting any task. No external business actions, simulated productivity metrics, or finance integrations are enabled.
 
+**DEAD SIGNAL:** Travel via ETERNAL TRANSIT to the local review terminal. Choose one existing Archive note, preview its scope, then approve that exact revision. The terminal stores only counts of headings, TODOs, FIXMEs, long lines and assignment-like lines, plus UTC time. It neither finds confirmed vulnerabilities nor reads other files, sends network traffic, or edits source material.
+
 ## Build
 
 Install the standard Godot 4.8 stable editor and matching official export templates. Import editions/godot/project.godot and press F5 to run the main scene. From the repo root:
