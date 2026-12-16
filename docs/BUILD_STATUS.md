@@ -1,5 +1,16 @@
 # Build status
 
+## v0.43.0 · Colony map: twelve districts
+
+The owner's ask (2026-12-15, with a reference picture and a world design): make the map and app more like a colony sim and keep every feature. This is the first milestone of that rework; the plan is in [DREAM_COLONY.md](DREAM_COLONY.md). Nothing was published.
+
+- **The app opens on the colony map**: twelve numbered districts on floating islands around the Nexus, drawn as original pixel art, joined by walkways, the Violet Loop, the Glass Shuttle and the south lift. The routes come from the owner's [world design](dream-colony/WORLD_DESIGN.md).
+- **Every tool and room has a district.** Select a district and the console shows its tool (01 Nexus has Command Mode, 02 Infinite Mall the Plugin Store, 04 Archive the Memory Archive, 12 Hypernet Hub the Relay Tower, and so on), the rooms you can enter, and the routes from there on foot, by rail, by lift and through its gate. Each label shows a live count from the colony's own records.
+- **Nothing was removed.** The floor you knew is the **Local view**: press C or the button to switch, or E on a district to go in at its room. Tools opened from a district close back to the colony map.
+- **Keys and mouse**: arrow keys move between districts, E goes in, C switches views, drag or WASD pans, the wheel or + and − zooms about the pointer, H comes home. The district directory along the bottom reaches everything by keyboard.
+- **Not built yet** (later milestones): side panels and layer switches, riding the trains, the starter crew, the optional Platform 13 case, the four expansion gates (drawn as empty plots) and research.
+- Verified on Linux x64 here: `npm test` (306 tests, 305 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 47 of 47 under xvfb at 1280x1024 and at 1024x768. Not yet run on Windows or a Pi at this version, and the packaged app was not rebuilt.
+
 ## v0.42.0 · Dream Colony: release readiness
 
 The Dream Colony's release milestone (M13 in [DREAM_COLONY.md](DREAM_COLONY.md)). Nothing was published.

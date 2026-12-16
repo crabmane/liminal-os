@@ -1,4 +1,5 @@
 import { ROOMS, drawMap, stationWorld, toggleMinimap, viewMap, fitMap, describeTile, crewTile } from './map.mjs';
+import { DISTRICTS, district as findDistrict, districtOf, drawColony, viewColony, neighbour, routesFrom, COLONY_ZOOM } from './colony-map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
@@ -57,6 +58,11 @@ let room='atrium', pos=[...ROOMS.atrium.at], selected=null, receipt=null, moving
 // The overseer camera (a focus tile and a zoom) and the colonist picked for the inspect card.
 // `pos` is the selected tile: the cursor on the map and the tile the inspect card describes.
 let view={focus:[...HOME],zoom:1}, picked=null;
+// Two levels of one map. 'colony' is the whole Dream Colony, twelve districts from above;
+// 'local' is the walkable floor: the atrium, the Crew Neighborhood and the generated wings.
+let mode='colony', chosen='nexus', cview={x:0,y:0,zoom:1}, cfit=null;
+const HOME_DISTRICT={atrium:'nexus',shop:'mall',outbox:'mall',arcade:'engineering',archive:'archive',garden:'botanical',residence:'residential',transit:'hypernet',passage:'backrooms'};
+const HOOD_DOOR=[8,13];
 const near=(a,b,r)=>Math.abs(a[0]-b[0])<=r&&Math.abs(a[1]-b[1])<=r;
 
 function node(tag,text,attrs={}) {
@@ -86,6 +92,13 @@ for(const [id,r] of Object.entries(ROOMS)){
   b.title=GEAR[id]?GEAR[id][0]+': '+GEAR[id][1]:'';
   controls.append(b); dirs[id]=b;
   if(GEAR[id]){const li=node('li');li.append(node('strong',r.label),node('span',' '+GEAR[id][0]+' · '+GEAR[id][1]));$('gear-legend')?.append(li);}
+}
+// The district quick reference: the colony map's directory, one button per district.
+const strip={};
+for(const d of DISTRICTS){
+  const b=button(d.n+' '+d.short.toLowerCase().replace(/\b\w/g,(c)=>c.toUpperCase()),()=>{showDesk();chooseDistrict(d.id,true);focusTitle();});
+  b.dataset.district=d.id;b.style?.setProperty?.('--district',d.color);
+  $('district-strip')?.append(b);strip[d.id]=b;
 }
 const RUN_LABEL={idle:'IDLE',running:'RUN IN PROGRESS',paused:'DISPATCH STOPPED',queued:'NIGHT SHIFT QUEUED'};
 function renderRunState(){
@@ -205,7 +218,7 @@ async function act(fn){
   finally { busy=false; }
 }
 function go(id,arrival=ROOMS[id].at){
-  overlay=null;
+  overlay=null;mode='local';
   moving++; room=id; pos=[...arrival]; picked=null; say('');
   showDesk();
   if(inAtrium(...pos)&&!near(view.focus,HOME,9))view={focus:[...HOME],zoom:view.zoom};
@@ -282,7 +295,7 @@ function select(to,id){
 }
 function pickCrew(id,center=false){
   picked=id;
-  const at=center&&crewTile(picture,id);
+  const at=center&&mode!=='colony'&&crewTile(picture,id);
   if(at)view={focus:[at[0]+.5,at[1]+.5],zoom:view.zoom};
   renderMap();renderShell();
 }
@@ -296,14 +309,132 @@ function zoomBy(f,px=VIEW[0]/2,py=VIEW[1]/2){
   viewMap(picture,view);
 }
 const put=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
+// ---- The colony map ----
+// What each district's sign says. Every figure is recorded state already loaded for the page;
+// a district with no reading says what it is instead of inventing one.
+function districtStatus(){
+  const h=harnessView, crew=data.crew??[], n=(count,word)=>count+' '+word+(count===1?'':'s'), out={};
+  const set=(id,short,long,alert=false)=>{out[id]={short,long,alert};};
+  const busy=h?h.agents.filter((a)=>AGENT_STATUS[a.state]==='active').length:0, waiting=h?.approvals?.length??0;
+  set('nexus',!h?'command desk':waiting?waiting+' waiting for you':n(h.agents.length,'agent')+' · '+busy+' working',
+    h?n(h.agents.length,'agent')+' · '+busy+' working · '+n(waiting,'approval')+' waiting for you':'The agent harness has not reported yet.',waiting>0);
+  const p=h?.plugins;
+  set('mall',p?n(p.installed,'plugin')+' · '+p.enabled+' on':n(data.projects.length,'storefront'),
+    (p?n(p.installed,'plugin')+' installed · '+p.enabled+' on · ':'')+n(data.projects.length,'sample storefront')+' · '+n(data.receipts.length,'receipt'));
+  const l=h?.lab;
+  set('engineering',l?n(l.repos,'repo')+' · '+n(l.checks,'check'):'test bench',
+    l?l.repos+' repositor'+(l.repos===1?'y':'ies')+' · '+n(l.checks,'check')+(l.running?' · '+l.running+' running':''):'The offline test bench is in Arcade QA.');
+  set('archive',h&&h.memories!=null?n(h.memories,'memory').replace('memorys','memories'):'colony memory',h&&h.memories!=null?n(h.memories,'memory').replace('memorys','memories')+' in the archive':'Colony memory: search, edit, export.');
+  set('observatory','this device','Measured readings from this device only. A reading that is not available shows as unknown.');
+  const a=h?.automation, gates=a?.approvals?.length??0;
+  set('industrial',!a?'workflows':gates?gates+' waiting for you':n(a.workflows,'workflow')+' · '+a.running+' running',
+    a?n(a.workflows,'workflow')+' · '+a.running+' running'+(gates?' · '+gates+' waiting for you':''):'Agent workflows and schedules.',gates>0);
+  const home=crew.filter((m)=>districtOf(m)==='residential').length;
+  set('residential',crew.length+' crew · '+home+' home',n(crew.length,'crew member')+' · '+home+' with nothing open, drawn at home');
+  const c=data.colony;
+  set('botanical',c?.tick!=null?'simulation · tick '+c.tick:'simulation',
+    c?.resources?'Simulation · tick '+c.tick+' · rations '+c.resources.rations+' · power '+c.resources.power+' · parts '+c.resources.parts:'The colony simulation starts with a sample storefront.');
+  const queued=(data.jobs??[]).filter((j)=>j.status==='queued').length;
+  set('midnight',queued?n(queued,'shift')+' queued':'no shift queued',n(queued,'Night Shift')+' queued · backups and repair in Maintenance');
+  const seed=data.layout?.seed||'after-hours';
+  set('dreamscape','seed '+seed,'Layout Studio · passage seed '+seed);
+  set('backrooms',n(buildings.size,'building'),'Generated wings past the Passage Gate · '+n(buildings.size,'building')+' placed');
+  const w=h?.relay;
+  set('hypernet',!w?'world gate':w.listening?w.online+' of '+w.enrolled+' online':'link off · '+w.enrolled+' enrolled',
+    (w?(w.listening?w.online+' of '+w.enrolled+' workers online':'Worker link off · '+w.enrolled+' enrolled')+' · ':'')+'world: '+(data.worldLabel||'Closing Shift'));
+  return out;
+}
+// The bottom bar is one row on the local floor and two on the colony map; the hint line and the
+// inspect card sit just above it, whatever its height.
+function measureBar(){
+  const bar=document.querySelector('.tabbar'), h=bar?.getBoundingClientRect?.().height;
+  if(h)bar.parentNode?.style?.setProperty?.('--bar-h',Math.round(h)+'px');
+}
+// The part of the picture the colony is fitted into: clear of the colonist bar and the hint line.
+function colonyArea(){const o=openArea();return o?{x0:o.x0+4,x1:o.x1-4,y0:o.y0+34,y1:o.y1-20}:null;}
+function showColony(){const f=viewColony(picture,cview,colonyArea());if(f){cfit=f;cview={x:f.x,y:f.y,zoom:f.zoom};}}
+function panColony(dx,dy){cview={...cview,x:cview.x+dx,y:cview.y+dy};showColony();}
+// Zoom about a point of the picture (viewBox units), keeping the district under it in place.
+function zoomColony(f,px=null,py=null){
+  const z=cview.zoom, z2=Math.max(COLONY_ZOOM.min,Math.min(COLONY_ZOOM.max,z*f));
+  if(z2===z||!cfit)return;
+  const ax=(px??cfit.cx)-cfit.cx, ay=(py??cfit.cy)-cfit.cy, r=z2/z;
+  cview={x:ax-(ax-cview.x)*r,y:ay-(ay-cview.y)*r,zoom:z2};showColony();
+}
+// Selecting a district never closes a panel that is open; the directory strip and the console do.
+function chooseDistrict(id,show=false){
+  if(!findDistrict(id))return;
+  chosen=id;say('');
+  if(show)overlay=null;
+  if(overlay)renderMap();else render();
+}
+// Stand the cursor on a tile of the local floor that is not a room, such as the Crew Neighborhood.
+function visit(to){
+  if(!world().walkable(...to))return;
+  mode='local';overlay=null;moving++;pos=[...to];picked=null;say('');
+  room=locate(...pos)?'passage':'atrium';
+  view={focus:[to[0]+.5,to[1]+.5],zoom:view.zoom};
+  showDesk();render();focusTitle();
+}
+function enterPlace(to){if(to==='hood')visit(HOOD_DOOR);else go(to);}
+// E on a district goes inside where it has a room, and opens its tool where it does not.
+function enterDistrict(id=chosen){
+  const d=findDistrict(id);if(!d)return;
+  if(d.enter.length)enterPlace(d.enter[0][1]);
+  else if(d.tool)openPanel(d.tool[1]);
+}
+function setMode(next){
+  if(mode===next)return;
+  mode=next;
+  if(next==='colony')chosen=HOME_DISTRICT[room]??chosen;
+  render();
+  say(next==='colony'?'Colony map: the twelve districts.':'Local view: the floor you can walk.');
+}
+function districtConsole(){
+  const d=findDistrict(chosen), s=districtStatus()[d.id]??{}, here=(data.crew??[]).filter((m)=>districtOf(m)===d.id), r=routesFrom(d.id);
+  const name=(id)=>{const x=findDistrict(id);return x.n+' '+x.name;};
+  const acts=[];
+  if(d.tool)acts.push(button(d.tool[0],()=>openPanel(d.tool[1]),true));
+  for(const [label,to] of d.more)acts.push(button(label,()=>openPanel(to)));
+  for(const [label,to] of d.enter)acts.push(button('Enter '+label,()=>enterPlace(to),!d.tool));
+  const routes=node('ul',null,{class:'routes'});
+  routes.append(node('li','On foot: '+r.walk.map(name).join(', ')));
+  for(const line of r.rail)routes.append(node('li',line.line.name+': '+line.stops.map(name).join(' and ')));
+  if(r.lift.length)routes.append(node('li','South lift: '+r.lift.map(name).join(', ')));
+  if(r.gate)routes.append(node('li',r.gate.side+' gate: '+r.gate.name+' (a plot; nothing is built there yet)'));
+  return [title(d.n+' '+d.name),text(d.role),
+    box(text(s.long||''),text(here.length?'Drawn here now: '+here.map((m)=>m.label).join(', ')+'.':'No crew are drawn here right now.',true)),
+    row(...acts),node('h3','Routes from here'),routes,
+    text('Arrow keys move between districts, E goes in, and C switches between this colony map and the local view. Crew are drawn by recorded state: at home when nothing is open, otherwise in the district for their work. The drawing changes nothing.',true)];
+}
 function renderMap(){
   const open=world(), at=locate(...pos);
   drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>select(target,id),data.layout,data.crew,{world:open,nooks,view,selected:picked,stock:data.colony?.resources??null,
     buildings:new Map([...buildings].map(([k,b])=>[k,{...b,...buildingStatus(b)}])),
     onBuilding:(cx,cy)=>{const b=buildings.get(cx+':'+cy);if(b)openBuilding(b);},onCrew:(id)=>pickCrew(id)});
   wings.update(pos);construction.update(pos);
+  if(picture.dataset.mode!==mode){
+    picture.dataset.mode=mode;
+    if(document.body)document.body.dataset.map=mode;
+    measureBar();
+  }
+  const toggle=$('map-toggle');
+  if(toggle){put('map-toggle',mode==='colony'?'Local view':'Colony map');toggle.title=mode==='colony'?'Show the floor you can walk (C)':'Show the twelve districts (C)';}
+  if(mode==='colony'){
+    const d=findDistrict(chosen), status=districtStatus();
+    drawColony(picture,{selected:chosen,status,crew:data.crew??[],picked,onDistrict:(id)=>chooseDistrict(id),onCrew:(id)=>pickCrew(id)});
+    showColony();
+    for(const [id,b] of Object.entries(strip)){
+      if(id===chosen)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');
+      const it=findDistrict(id);b.title=it.n+' '+it.name+': '+it.role+' '+(status[id]?.long??'');
+    }
+    put('floor-context','DREAM COLONY / '+d.n+' '+d.name.toUpperCase());
+    put('map-instructions','Click a district to select it · arrow keys move between districts · E goes in · drag or WASD to pan · wheel or + / − to zoom · H whole colony · C local view');
+    renderInspect();
+    return;
+  }
   put('floor-context','PIXEL EDITION / '+(!at?'ATRIUM':at.hub?'PASSAGE HUB':at.hood?'CREW NEIGHBORHOOD':(open.wing(at.cx,at.cy).theme.name+' '+at.cx+','+at.cy).toUpperCase()));
-  put('map-instructions','Drag or WASD to pan · wheel or + / − to zoom · click a tile or colonist to inspect · arrow keys move the cursor · E enters · H home · M map');
+  put('map-instructions','Drag or WASD to pan · wheel or + / − to zoom · click a tile or colonist to inspect · arrow keys move the cursor · E enters · H home · M map · C colony map');
   renderInspect();
 }
 // The inspect card: the selected colonist's recorded state, or what the selected tile is.
@@ -323,8 +454,23 @@ function renderInspect(){
     if(m.factionName!=null)facts.append(node('li','Simulation: '+m.factionName+' · mood '+m.mood+' · energy '+m.energy+(m.duty?' · '+m.duty:'')));
     const open=m.agent?button('Open Command Mode',()=>{openCommand(m.agentId);openPanel('command');},true):button('Talk',()=>{chatWith(m.id);openPanel('chat');},true);
     open.setAttribute('aria-label',(m.agent?'Open Command Mode for ':'Talk to ')+m.label+' (inspect card)');
-    card.append(facts,row(open,button('Center',()=>{const at=crewTile(picture,m.id);if(at){view={focus:[at[0]+.5,at[1]+.5],zoom:view.zoom};viewMap(picture,view);}}),
+    card.append(facts,row(open,mode==='colony'?button('Show district',()=>chooseDistrict(districtOf(m),true)):button('Center',()=>{const at=crewTile(picture,m.id);if(at){view={focus:[at[0]+.5,at[1]+.5],zoom:view.zoom};viewMap(picture,view);}}),
       button('Close',()=>{picked=null;renderMap();renderShell();})));
+    return;
+  }
+  if(mode==='colony'){
+    // The console carries the district's card; the map only repeats it while the console is folded away.
+    card.dataset.kind='district';
+    if(!$('desk')?.classList.contains('collapsed')){card.replaceChildren();return;}
+    const d=findDistrict(chosen), s=districtStatus()[d.id]??{};
+    head.append(who);
+    who.append(node('strong',d.n+' '+d.name),node('span',s.long||d.role));
+    const acts=[];
+    if(d.tool)acts.push(button('Open '+d.tool[0],()=>openPanel(d.tool[1]),true));
+    for(const [label,to] of d.enter)acts.push(button('Enter '+label,()=>enterPlace(to),!d.tool));
+    acts.push(button('Console',()=>{showDesk();render();}));
+    card.append(node('ul',null,{class:'facts'}),row(...acts));
+    card.querySelector('.facts').append(node('li',d.role));
     return;
   }
   const info=describeTile(picture,...pos);
@@ -394,6 +540,7 @@ function openBuilding(b){
 function showDesk(){$('desk')?.classList.remove('collapsed');$('desk-toggle')?.setAttribute('aria-expanded','true');}
 // Leaving a panel leads back to where the camera's cursor stands (the button and Escape).
 function closeOverlay(){
+  if(mode==='colony'){overlay=null;say('');render();focusTitle();return;}
   if(locate(...pos)){overlay=null;room='passage';say('');render();focusTitle();}
   else go('atrium');
 }
@@ -491,11 +638,12 @@ function render(){
     const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',server:'Server Room · this device',memory:'Memory Archive · colony memory',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display'};
     const holder=node('section');
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
-    const back=button(locate(...pos)?'Back to the wing':'Back to Atrium',closeOverlay);
+    const back=button(mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium',closeOverlay);
     panel.replaceChildren(title(captions[overlay]),row(back),holder);
     mountSection(holder,overlay);
     return;
   }
+  if(mode==='colony'){panel.replaceChildren(...districtConsole());return;}
   if(room==='atrium'){
     content.push(title('Atrium'),text('The night cycle is on and the directory kiosk is lit. Claim a disposable storefront, put the test bench to work on a real documentation check, and collect the receipt at Customer Service.'),
       row(button('Visit storefront',()=>go('shop'),true),button('Walk to Passage Gate',()=>go('passage'))),
@@ -581,6 +729,7 @@ function render(){
   panel.replaceChildren(...content);
 }
 $('colony-open')?.addEventListener('click',()=>openPanel('colony'));
+$('map-toggle')?.addEventListener('click',()=>setMode(mode==='colony'?'local':'colony'));
 $('command-open')?.addEventListener('click',()=>openPanel('command'));
 stop.addEventListener('click',async()=>{
   try{
@@ -682,11 +831,11 @@ const CURSOR={ArrowUp:[0,-1],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowRight:[1,0]};
 const REGIONS=[
   ()=>picture,
   ()=>$('crew-roster')?.querySelector('[tabindex="0"]'),
-  ()=>$('directory')?.querySelector('button'),
+  ()=>$(mode==='colony'?'district-strip':'directory')?.querySelector('button'),
   ()=>{showDesk();return panel.querySelector('h2')||panel.querySelector('button');},
 ];
 function cycleRegion(dir){
-  const a=document.activeElement, at=[picture,$('crew-roster'),$('directory'),$('desk')].findIndex((el)=>el&&a&&(el===a||el.contains(a)));
+  const a=document.activeElement, at=[picture,$('crew-roster'),$(mode==='colony'?'district-strip':'directory'),$('desk')].findIndex((el)=>el&&a&&(el===a||el.contains(a)));
   for(let i=1;i<=REGIONS.length;i++){
     const el=REGIONS[((at<0?(dir>0?-1:0):at)+dir*i+REGIONS.length*4)%REGIONS.length]();
     if(el){el.focus();return;}
@@ -705,11 +854,25 @@ window.addEventListener('keydown',(e)=>{
   if(PAN[k]||CURSOR[k]){
     if(takesKeys(e.target)) return;
     e.preventDefault();
+    if(mode==='colony'){
+      if(PAN[k]){const n=e.shiftKey?3:1;panColony(PAN[k][0]*n,PAN[k][1]*n);}
+      else chooseDistrict(neighbour(chosen,...CURSOR[k]));
+      return;
+    }
     if(PAN[k]){const n=e.shiftKey?3:1;pan(PAN[k][0]*n,PAN[k][1]*n);}
     else step(...CURSOR[k]);
     return;
   }
   if(isControl(e.target))return;
+  if(k==='c'){setMode(mode==='colony'?'local':'colony');return;}
+  if(mode==='colony'){
+    if(k==='e'||(k==='Enter'&&e.target===picture)){e.preventDefault();enterDistrict();}
+    else if(k==='+'||k==='='){e.preventDefault();zoomColony(1.25);}
+    else if(k==='-'||k==='_'){e.preventDefault();zoomColony(1/1.25);}
+    else if(k==='h'||k==='Home'){cview={x:0,y:0,zoom:1};showColony();say('Camera back over the whole colony.');}
+    else if(k==='m')say('The station map belongs to the local view. Press C to switch.');
+    return;
+  }
   if(k==='e'){
     const local=Object.keys(ROOMS).find((id)=>ROOMS[id].at.join(':')===pos.join(':'));
     const at=locate(...pos);
@@ -733,7 +896,7 @@ let drag=null, dragged=false;
 picture.addEventListener('pointerdown',(e)=>{
   dragged=false;
   if(e.button!==0&&e.button!==1)return;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,focus:[...view.focus],scale:svgScale(),moved:false};
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,focus:[...view.focus],colony:mode==='colony'?{...cview}:null,scale:svgScale(),moved:false};
 });
 picture.addEventListener('pointermove',(e)=>{
   if(!drag||e.pointerId!==drag.id)return;
@@ -742,18 +905,19 @@ picture.addEventListener('pointermove',(e)=>{
     if(Math.hypot(dx,dy)<5)return;
     drag.moved=true;picture.setPointerCapture?.(e.pointerId);picture.classList.add('dragging');
   }
+  if(drag.colony){cview={...cview,x:drag.colony.x+dx/drag.scale,y:drag.colony.y+dy/drag.scale};showColony();return;}
   view={focus:panBy(drag.focus,dx/drag.scale,dy/drag.scale,view.zoom),zoom:view.zoom};
   viewMap(picture,view);
 });
 const endDrag=(e)=>{if(!drag||e.pointerId!==drag.id)return;dragged=drag.moved;drag=null;picture.classList.remove('dragging');};
 picture.addEventListener('pointerup',endDrag);picture.addEventListener('pointercancel',endDrag);
 picture.addEventListener('click',(e)=>{if(dragged){dragged=false;e.stopPropagation();e.preventDefault?.();}},true);
-picture.addEventListener('wheel',(e)=>{e.preventDefault?.();zoomBy(e.deltaY<0?1.15:1/1.15,...svgPoint(e));},{passive:false});
+picture.addEventListener('wheel',(e)=>{e.preventDefault?.();(mode==='colony'?zoomColony:zoomBy)(e.deltaY<0?1.15:1/1.15,...svgPoint(e));},{passive:false});
 // The drawing grows with the window, so a bigger window shows more of the colony.
-const fit=()=>{const r=picture.getBoundingClientRect?.();if(r?.width&&r?.height)fitMap(picture,r.width,r.height);};
+const fit=()=>{const r=picture.getBoundingClientRect?.();if(r?.width&&r?.height)fitMap(picture,r.width,r.height);measureBar();if(mode==='colony')showColony();};
 if(globalThis.ResizeObserver)new ResizeObserver(fit).observe(picture);
 // Overview and Console fold away to give the map the window; opening a room or panel unfolds the console.
-const fold=(button,el)=>button?.addEventListener('click',()=>{const shut=!el.classList.contains('collapsed');el.classList[shut?'add':'remove']('collapsed');button.setAttribute('aria-expanded',String(!shut));});
+const fold=(button,el)=>button?.addEventListener('click',()=>{const shut=!el.classList.contains('collapsed');el.classList[shut?'add':'remove']('collapsed');button.setAttribute('aria-expanded',String(!shut));if(mode==='colony'){showColony();renderInspect();}});
 fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
 try { applyDisplay((await call('displayGet')).prefs); } catch {}
 try { await refresh(); render(); fit(); }

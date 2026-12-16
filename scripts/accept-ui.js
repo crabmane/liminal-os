@@ -123,6 +123,92 @@ let app;
   let p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
+  // The colony map (second colony-sim rework): the app opens on the whole Dream Colony, twelve
+  // districts around the Nexus. Every district label has to be in the part of the map nothing
+  // covers and has to be the thing a click there hits; the local floor's cursor is not on screen.
+  await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  await p.waitForTimeout(800);
+  await shot(p, 'accept-0-colony-map');
+  {
+  const colonyAt = () => p.evaluate(() => {
+    const map = document.getElementById('mall-map'), m = map.getBoundingClientRect();
+    const desk = document.getElementById('desk'), bar = document.querySelector('.tabbar').getBoundingClientRect();
+    const right = desk.classList.contains('collapsed') ? m.right : desk.getBoundingClientRect().left;
+    const roster = document.getElementById('crew-roster').getBoundingClientRect();
+    const labels = [...map.querySelectorAll('[data-district-label]')].map((g) => {
+      const r = g.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      return { id: g.getAttribute('data-district-label'), inView: r.left >= m.left && r.right <= right && r.top >= m.top && r.bottom <= bar.top,
+        hit: document.elementFromPoint(x, y)?.closest('[data-district-label]')?.getAttribute('data-district-label') ?? null, at: [Math.round(x), Math.round(y)] };
+    });
+    return { mode: map.dataset.mode, districts: map.querySelectorAll('[data-layer="colony"] [data-district]').length, labels,
+      bridges: map.querySelectorAll('[data-bridge]').length, rail: map.querySelectorAll('[data-rail]').length,
+      strip: [...document.querySelectorAll('#district-strip button')].filter((b) => b.getBoundingClientRect().width > 0).length,
+      directoryShown: document.getElementById('directory').getBoundingClientRect().width > 0,
+      cursorShown: (document.getElementById('cursor')?.getBoundingClientRect().width ?? 0) > 0, rosterBottom: Math.round(roster.bottom),
+      place: document.getElementById('floor-context').textContent, heading: document.querySelector('#panel h2')?.textContent ?? null,
+      selected: map.querySelector('.district.selected')?.getAttribute('data-district') ?? null,
+      current: document.querySelector('#district-strip [aria-current]')?.dataset.district ?? null,
+      stage: map.querySelector('[data-colony="stage"]')?.getAttribute('transform') ?? '' };
+  });
+  const colony = await colonyAt();
+  check('The app opens on the colony map: twelve districts, every label in view and clickable, the district directory below',
+    colony.mode === 'colony' && colony.districts === 12 && colony.bridges === 22 && colony.rail === 13 && colony.labels.length === 12 &&
+    colony.labels.every((l) => l.inView && l.hit === l.id) && colony.strip === 12 && !colony.directoryShown && !colony.cursorShown &&
+    colony.heading === '01 The Nexus' && colony.selected === 'nexus' && colony.place === 'DREAM COLONY / 01 THE NEXUS', colony);
+  // A click selects a district, the arrow keys move the selection, the wheel zooms about the
+  // pointer, a drag pans and H shows the whole colony again.
+  const archiveAt = colony.labels.find((l) => l.id === 'archive').at;
+  await p.mouse.click(...archiveAt);
+  await p.waitForTimeout(200);
+  const clicked = await colonyAt();
+  await p.keyboard.press('ArrowRight');
+  await p.waitForTimeout(150);
+  const stepped = await colonyAt();
+  const stepTo = stepped.labels.find((l) => l.id === stepped.selected)?.at;
+  await p.mouse.move(...archiveAt);
+  await p.mouse.wheel(0, -400);
+  await p.waitForTimeout(200);
+  const zoomed = await colonyAt();
+  const zoomedArchive = zoomed.labels.find((l) => l.id === 'archive').at;
+  await p.mouse.down();
+  await p.mouse.move(archiveAt[0] + 90, archiveAt[1] + 40, { steps: 6 });
+  await p.mouse.up();
+  await p.waitForTimeout(150);
+  const panned = await colonyAt();
+  await p.keyboard.press('h');
+  await p.waitForTimeout(200);
+  const home = await colonyAt();
+  const scaleOf = (c) => Number(c.stage.match(/scale\(([\d.]+)\)/)?.[1] ?? 0);
+  check('On the colony map a click selects a district, arrow keys move the selection, the wheel zooms about the pointer, a drag pans and H goes home',
+    clicked.selected === 'archive' && clicked.heading === '04 The Archive' && clicked.current === 'archive' && clicked.place === 'DREAM COLONY / 04 THE ARCHIVE' &&
+    stepped.selected !== 'archive' && !!stepTo && stepTo[0] > archiveAt[0] && stepped.current === stepped.selected &&
+    scaleOf(zoomed) > scaleOf(colony) * 1.1 && Math.hypot(zoomedArchive[0] - archiveAt[0], zoomedArchive[1] - archiveAt[1]) < 12 &&
+    panned.stage !== zoomed.stage && panned.selected === stepped.selected && home.stage === colony.stage,
+    { clicked: [clicked.selected, clicked.heading, clicked.place], stepped: [stepped.selected, stepped.heading], scale: [scaleOf(colony), scaleOf(zoomed)],
+      archive: [archiveAt, zoomedArchive], panned: panned.stage, home: home.stage, start: colony.stage });
+  // A district opens its existing tool over the colony map and goes back to it; E goes inside
+  // where the district has a room, and C comes back out to that district.
+  await click(p, '10 Dreamscape');
+  await click(p, 'Layout Studio');
+  const tool = await colonyAt();
+  await shot(p, 'accept-0-colony-tool');
+  await click(p, 'Back to colony map');
+  const back = await colonyAt();
+  await click(p, '01 The Nexus');
+  await p.keyboard.press('e');
+  await p.waitForSelector('#cursor', { timeout: 10000 }).catch(() => {});
+  const inside = await colonyAt();
+  await p.keyboard.press('c');
+  await p.waitForTimeout(300);
+  const outside = await colonyAt();
+  check('A district opens its tool over the colony map, E goes inside to its room on the local floor and C comes back out',
+    tool.heading === 'Layout Studio' && tool.mode === 'colony' && back.heading === '10 The Dreamscape' &&
+    inside.mode === 'local' && inside.cursorShown && inside.directoryShown && inside.strip === 0 && inside.place === 'PIXEL EDITION / ATRIUM' &&
+    outside.mode === 'colony' && outside.heading === '01 The Nexus' && !outside.cursorShown,
+    { tool: [tool.heading, tool.mode], back: back.heading, inside: [inside.mode, inside.cursorShown, inside.directoryShown, inside.strip, inside.place, inside.heading], outside: [outside.mode, outside.heading] });
+  }
+  // The rest of this run is on the local floor, as before the colony map existed.
+  await click(p, 'Local view');
   await p.waitForSelector('#cursor', { timeout: 20000 });
   await p.waitForTimeout(800);
   await shot(p, 'accept-1-start');
@@ -729,6 +815,8 @@ let app;
   app = await launch();
   p = await app.firstWindow();
   p.on('pageerror', (e) => errors.push(e.message));
+  await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  await click(p, 'Local view');
   await p.waitForSelector('#cursor', { timeout: 20000 });
   const comfortBack = await p.evaluate(() => ({ ...document.documentElement.dataset, dpr: window.devicePixelRatio }));
   check('Comfort and display choices survive a relaunch', comfortBack.motion === 'reduce' && comfortBack.effects === 'low' &&

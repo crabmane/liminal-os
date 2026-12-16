@@ -47,7 +47,11 @@ test('Relay Tower opens the link, enrolls a real worker, routes an agent to it a
     sel.dispatchEvent(new window.Event('change'));
   };
 
-  await until(() => btn('Relay Tower'), 'station tools');
+  // The app opens on the colony map, where the Relay Tower is the Hypernet Transit Hub's tool.
+  const stop = await until(() => document.querySelector('#district-strip [data-district="hypernet"]'), 'district directory');
+  stop.click();
+  await until(() => btn('Relay Tower'), 'the district console');
+  assert.match(panel.querySelector('h2').textContent, /12 Hypernet Transit Hub/);
   btn('Relay Tower').click();
   await until(() => panel.querySelector('.relay-link'), 'relay opened');
   assert.match(panel.textContent, /^Relay Tower · worker machines/);
