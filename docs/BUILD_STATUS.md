@@ -1,5 +1,16 @@
 # Build status
 
+## v0.45.0 · Colony map: district plans and a transit ride
+
+Third milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R3). Nothing was published.
+
+- **Each district's console now carries its entry from the world design**: its landmark, what the plan says the founder can do there, and the first bay to fit out, word for word. It is shown as a plan and says so: only the buttons above it work today.
+- **The trains can be ridden.** Under "Transit (L2)" pick any other district and the boarding card shows, before you board, the destination, each leg (which line, from where to where, how many stops) and the next interchange. All eleven other stops are open from the start. The planner takes the fewest stops and changes line at the Nexus, Engineering, the Archive or the Hypernet Hub as needed (the Violet Loop both ways, the Glass Shuttle and the south lift).
+- **Board** puts a car on the line. It runs station to station, its windows take the colour of the district ahead, it changes line by itself, and on arrival the map's selection moves to the destination. **Arrive now** ends the ride at the destination straight away; selecting another district gets you off. T goes to the ride picker.
+- **A ride is scenery and a change of selection.** From boarding to arrival the window asks nothing of the colony's records or agents (tested), so no task waits for a ride and nothing is saved. Tools open and close during one. With reduced motion or low effects the car stands at each stop in turn instead of sliding.
+- **Not built yet** (later milestones): the starter crew, the optional Platform 13 case, building at the gates and research.
+- Verified on Linux x64 here: `npm test` (313 tests, 312 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 49 of 49 under xvfb at 1280x1024 and at 1024x768. Hosted CI at the commit before this one (329c0d8) passed on windows-x64, linux-x64 and linux-arm64. Not yet run on Windows or a Pi at this version, and the packaged app was not rebuilt.
+
 ## v0.44.0 · Colony map: world overview, legend and four layers
 
 Second milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R2). Nothing was published.

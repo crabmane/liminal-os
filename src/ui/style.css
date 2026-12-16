@@ -319,6 +319,16 @@ body[data-map="colony"] #directory,body:not([data-map="colony"]) #district-strip
 .inspect{bottom:calc(var(--bar-h,54px) + 22px)}
 #district-strip button[aria-current="location"]{box-shadow:inset 0 0 0 2px var(--district,var(--accent)),0 2px 0 #050915;color:#fff}
 .desk .routes{margin:.2rem 0 .6rem;padding-left:1.1rem;font-size:12px;color:#cfe0ff;display:grid;gap:3px}
+.desk .plan{margin:.2rem 0 .35rem;font-size:12px;color:#cfe0ff}
+.desk .plan dt{font:700 10px var(--pixel);letter-spacing:.08em;color:#9fb6e6;text-transform:uppercase;margin-top:.4rem}
+.desk .plan dt:first-child{margin-top:0}
+.desk .plan dd{margin:2px 0 0;line-height:1.35}
+.row label[for="ride-to"]{align-self:center;font-size:12px;color:#cfe0ff}
+#ride-to{flex:1 1 9rem;min-width:0}
+#ride-card .routes{margin:.3rem 0}
+#ride-card .ride-destination{font-weight:700;color:#fff}
+#ride-card .ride-interchange{color:#ffe7a8}
+#ride-card[data-riding]{border-left:3px solid #b98cff}
 #mall-map:not([data-layers~="concourse"]) [data-system-layer="concourse"],#mall-map:not([data-layers~="transit"]) [data-system-layer="transit"],
 #mall-map:not([data-layers~="service"]) [data-system-layer="service"],#mall-map:not([data-layers~="hidden"]) [data-system-layer="hidden"]{display:none}
 .colony-door{animation:breathe 2.4s ease-in-out infinite}

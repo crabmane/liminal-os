@@ -298,6 +298,67 @@ let app;
     doored.heading === '10 The Dreamscape',
     { start: layers0, railOff: [railOff.on, railOff.pressed], pipesOn: [pipesOn.on, pipesOn.pressed], bare: [bare.on, bare.walk, bare.door, bare.districts], gated: [gated.on, gated.heading, gated.facts[4]], door: [doorAt, doored.heading] });
   }
+  {
+  // A transit ride (L2). The boarding card says where the ride ends and its next interchange
+  // before anyone boards; boarding puts a car on the line with windows the colour of the district
+  // ahead; the ride changes line by itself, arrives by itself and selects the destination. A second
+  // ride is ended early with Arrive now. Machines that ask for less motion stand the car at each
+  // stop instead of sliding it, so this check asks where the car is, not how smoothly it got there.
+  await click(p, '12 Hypernet Hub');
+  await p.waitForSelector('#ride-to', { timeout: 10000 });
+  const rideAt = () => p.evaluate(() => {
+    const map = document.getElementById('mall-map'), car = map.querySelector('[data-colony="train"]'), r = car.getBoundingClientRect();
+    const text = (sel) => document.querySelector(sel)?.textContent ?? null;
+    return { shown: r.width + r.height > 0, at: [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)], service: car.getAttribute('data-service'),
+      leg: car.getAttribute('data-from') + '>' + car.getAttribute('data-to'), windows: [...new Set([...car.querySelectorAll('[data-train-window]')].map((w) => w.getAttribute('fill')))],
+      destination: text('#ride-card .ride-destination'), interchange: text('#ride-card .ride-interchange'), legs: [...document.querySelectorAll('#ride-card li')].map((li) => li.textContent),
+      status: text('#ride-status'), notice: text('#notice'), heading: text('#panel h2'), layers: map.dataset.layers,
+      plan: [...document.querySelectorAll('#district-plan dd')].map((dd) => dd.textContent), stops: document.querySelectorAll('#ride-to option').length,
+      current: document.querySelector('#district-strip [aria-current="location"]')?.textContent ?? null,
+      calm: document.documentElement.dataset.motion === 'reduce' || document.documentElement.dataset.effects === 'low' || (document.documentElement.dataset.motion !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches) };
+  });
+  const ride0 = await rideAt();
+  await shot(p, 'accept-0-colony-plan');
+  await p.selectOption('#ride-to', 'observatory');
+  await p.waitForTimeout(200);
+  const carded = await rideAt();
+  await click(p, 'Board');
+  const boarded = await rideAt();
+  await shot(p, 'accept-0-colony-ride');
+  await p.keyboard.press('2');           // the car is part of the transit layer: off with it, and on again
+  const railOff = await rideAt();
+  await p.keyboard.press('2');
+  const railOn = await rideAt();
+  await p.waitForFunction(() => document.querySelector('[data-colony="train"]').getAttribute('data-service') === 'glass', null, { timeout: 15000 });
+  const changed = await rideAt();
+  await shot(p, 'accept-0-colony-ride-rail');
+  await p.waitForFunction(() => document.querySelector('#panel h2')?.textContent === '05 The Observatory' && !!document.getElementById('ride-to'), null, { timeout: 20000 });
+  const arrived = await rideAt();
+  await p.selectOption('#ride-to', 'hypernet');
+  await click(p, 'Board');
+  const second = await rideAt();
+  await click(p, 'Arrive now');
+  const early = await rideAt();
+  await click(p, '01 The Nexus');
+  check('A transit ride shows its destination and next interchange before boarding, runs a car along the lift and the rail with windows the colour of the district ahead, and arrives',
+    ride0.stops === 11 && ride0.plan.length === 3 && ride0.plan[0] === 'Southern station and violet train hall' && !ride0.shown &&
+    ride0.destination === 'Destination: 01 The Nexus' && /^Next interchange: 01 The Nexus, your stop\./.test(ride0.interchange) &&
+    carded.destination === 'Destination: 05 The Observatory' && carded.interchange === 'Next interchange: 01 The Nexus, where you change to the Glass Shuttle.' &&
+    carded.legs.length === 2 && /^South lift from 12 Hypernet Transit Hub to 01 The Nexus \(1 stop\)$/.test(carded.legs[0]) && !carded.shown &&
+    boarded.shown && boarded.service === 'lift' && boarded.leg === 'hypernet>nexus' && boarded.windows.length === 1 && boarded.heading === '12 Hypernet Transit Hub' &&
+    boarded.notice === 'Boarded the South lift at 12 Hypernet Transit Hub for 05 The Observatory. No task waits for this ride.' &&
+    /^Riding the South lift from 12 Hypernet Transit Hub to 01 The Nexus\. Change there to the Glass Shuttle\.$/.test(boarded.status) &&
+    !railOff.shown && !/transit/.test(railOff.layers) && railOn.shown && /transit/.test(railOn.layers) &&
+    changed.shown && changed.service === 'glass' && /^nexus>engineering$|^engineering>observatory$/.test(changed.leg) && changed.windows.length === 1 &&
+    changed.windows[0] !== boarded.windows[0] && (changed.at[0] !== boarded.at[0] || changed.at[1] !== boarded.at[1]) &&
+    arrived.heading === '05 The Observatory' && arrived.current === '05 Observatory' && !arrived.shown && arrived.notice === 'Arrived at 05 The Observatory after 3 stops.' &&
+    second.shown && second.service === 'glass' && second.leg === 'observatory>engineering' &&
+    early.heading === '12 Hypernet Transit Hub' && !early.shown && early.notice === 'Arrived at 12 Hypernet Transit Hub after 3 stops.',
+    { calm: ride0.calm, before: [ride0.stops, ride0.destination, ride0.interchange], card: [carded.destination, carded.interchange, carded.legs],
+      boarded: [boarded.shown, boarded.service, boarded.leg, boarded.at, boarded.windows, boarded.status, boarded.notice], layer: [railOff.shown, railOff.layers, railOn.shown, railOn.layers],
+      changed: [changed.service, changed.leg, changed.at, changed.windows, changed.notice], arrived: [arrived.heading, arrived.current, arrived.shown, arrived.notice],
+      second: [second.service, second.leg], early: [early.heading, early.shown, early.notice] });
+  }
   // The rest of this run is on the local floor, as before the colony map existed.
   await click(p, 'Local view');
   await p.waitForSelector('#cursor', { timeout: 20000 });

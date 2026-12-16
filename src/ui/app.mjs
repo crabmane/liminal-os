@@ -1,5 +1,5 @@
-import { ROOMS, drawMap, stationWorld, toggleMinimap, viewMap, fitMap, describeTile, crewTile } from './map.mjs';
-import { DISTRICTS, district as findDistrict, districtOf, drawColony, viewColony, neighbour, routesFrom, COLONY_ZOOM, LAYERS, GATES, BRIDGES, ROUTES } from './colony-map.mjs';
+import { ROOMS, drawMap, stationWorld, toggleMinimap, viewMap, fitMap, describeTile, crewTile, still } from './map.mjs';
+import { DISTRICTS, district as findDistrict, districtOf, drawColony, viewColony, neighbour, routesFrom, COLONY_ZOOM, LAYERS, GATES, BRIDGES, ROUTES, planRide, rideCard, moveTrain } from './colony-map.mjs';
 import { workflowPanel } from './workflow-panel.mjs';
 import { graphPanel } from './graph-panel.mjs';
 import { staffPanel, avatar } from './staff-panel.mjs';
@@ -419,9 +419,94 @@ function renderWorld(){
   for(const l of LAYERS)host.querySelector('[data-layer-switch="'+l.id+'"]')?.setAttribute('aria-pressed',String(layers.has(l.id)));
 }
 // Selecting a district never closes a panel that is open; the directory strip and the console do.
+// A transit ride (L2): the map's selection travels from one district to another and a car is drawn on
+// the line. It is view state only. Nothing goes over the bridge, nothing is saved, and no task waits.
+const HOP_MS=1500, DWELL_MS=350, CALM_HOP_MS=700;
+const rideClock=()=>globalThis.performance?.now?.()??Date.now();
+const stopName=(id)=>{const d=findDistrict(id);return d.n+' '+d.name;};
+let ride=null, rideTo=null, rideTimer=null, rideNote=null;
+function rideLine(i){
+  const hop=ride.hops[i], next=ride.hops[i+1];
+  return 'Riding the '+hop.service.name+' from '+stopName(hop.from)+' to '+stopName(hop.to)+'. '+
+    (!next?'That is your stop.':next.service!==hop.service?'Change there to the '+next.service.name+'.':'After that: '+stopName(next.to)+'.');
+}
+function drawTrain(){
+  if(!ride||mode!=='colony'){moveTrain(picture,null);return;}
+  const e=rideClock()-ride.t0, i=Math.min(ride.hops.length-1,Math.max(0,Math.floor(e/ride.span))), hop=ride.hops[i];
+  // With less motion asked for, the car waits at each stop and then stands at the next one.
+  const p=ride.calm?0:Math.min(1,Math.max(0,(e-i*ride.span)/HOP_MS));
+  moveTrain(picture,{service:hop.service,from:hop.from,to:hop.to,p:p*p*(3-2*p),ahead:hop.to});
+}
+function endRide(){
+  if(rideTimer)clearInterval(rideTimer);
+  rideTimer=null;ride=null;rideNote=null;moveTrain(picture,null);
+}
+function tickRide(){
+  if(!ride)return;
+  if(mode!=='colony'){endRide();return;}
+  const i=Math.floor((rideClock()-ride.t0)/ride.span);
+  if(i>=ride.hops.length){arriveRide();return;}
+  if(i!==ride.i){
+    const changed=ride.hops[i].service!==ride.hops[ride.i].service;
+    ride.i=i;
+    if(rideNote)rideNote.textContent=rideLine(i);
+    if(changed)say('Changed to the '+ride.hops[i].service.name+' at '+stopName(ride.hops[i].from)+'.');
+  }
+  drawTrain();
+}
+function boardRide(){
+  const plan=planRide(chosen,rideTo);
+  if(!plan)return;
+  endRide();
+  const hops=plan.legs.flatMap((leg)=>leg.stops.slice(1).map((to,i)=>({service:leg.service,from:leg.stops[i],to})));
+  const calm=still();
+  ride={plan,hops,i:0,t0:rideClock(),calm,span:calm?CALM_HOP_MS:HOP_MS+DWELL_MS};
+  if(!layers.has('transit'))setLayer('transit',true);
+  rideTimer=setInterval(tickRide,40);rideTimer?.unref?.(); // never hold a test process open
+  render();
+  say('Boarded the '+hops[0].service.name+' at '+stopName(plan.from)+' for '+stopName(plan.to)+'. No task waits for this ride.');
+  $('ride-arrive')?.focus?.();
+}
+function arriveRide(){
+  if(!ride)return;
+  const {plan}=ride, active=document.activeElement, inCard=!!active&&!!$('ride-card')?.contains?.(active);
+  endRide();
+  chooseDistrict(plan.to);
+  say('Arrived at '+stopName(plan.to)+' after '+plan.stops+(plan.stops===1?' stop.':' stops.'));
+  if(inCard&&!overlay)focusTitle();
+}
+function transitSection(d){
+  const out=[node('h3','Transit (L2)')];
+  if(ride){
+    rideNote=node('p',rideLine(ride.i),{id:'ride-status'});
+    const card=box(node('p','Destination: '+stopName(ride.plan.to),{class:'ride-destination'}),rideNote,
+      text('The car on the map is this ride. It moves only the map\'s selection: tasks run on and nothing is saved.',true));
+    card.id='ride-card';card.dataset.riding='true';
+    const arrive=button('Arrive now',arriveRide,true);arrive.id='ride-arrive';
+    out.push(card,row(arrive));
+    return out;
+  }
+  if(!rideTo||rideTo===d.id||!findDistrict(rideTo))rideTo=d.id==='nexus'?'hypernet':'nexus';
+  const pick=node('select',null,{id:'ride-to'}), card=box();
+  card.id='ride-card';
+  for(const x of DISTRICTS)if(x.id!==d.id)pick.append(node('option',x.n+' '+x.name,{value:x.id,selected:x.id===rideTo}));
+  const fill=()=>{
+    const c=rideCard(planRide(d.id,rideTo)), legs=node('ol',null,{class:'routes'});
+    for(const leg of c.legs)legs.append(node('li',leg));
+    card.replaceChildren(node('p',c.destination,{class:'ride-destination'}),legs,node('p',c.interchange,{class:'ride-interchange'}),text(c.total,true));
+  };
+  fill();
+  pick.addEventListener('change',()=>{if(findDistrict(pick.value)&&pick.value!==d.id){rideTo=pick.value;fill();}});
+  const board=button('Board',boardRide,true);board.id='ride-board';
+  out.push(text('Every public stop is open. The card shows where a ride ends and its next interchange before you board. A ride moves only this map\'s selection: no task waits for it.',true),
+    row(node('label','Ride to',{for:'ride-to'}),pick,board),card);
+  return out;
+}
 function chooseDistrict(id,show=false){
   if(!findDistrict(id))return;
-  chosen=id;say('');
+  const dropped=ride&&id!==chosen?ride.plan.to:null;
+  if(dropped)endRide();
+  chosen=id;say(dropped?'You got off: the ride to '+stopName(dropped)+' was dropped.':'');
   if(show)overlay=null;
   if(overlay)renderMap();else render();
 }
@@ -443,6 +528,7 @@ function enterDistrict(id=chosen){
 function setMode(next){
   if(mode===next)return;
   mode=next;
+  if(next!=='colony')endRide();
   if(next==='colony')chosen=HOME_DISTRICT[room]??chosen;
   render();
   say(next==='colony'?'Colony map: the twelve districts.':'Local view: the floor you can walk.');
@@ -459,10 +545,14 @@ function districtConsole(){
   for(const line of r.rail)routes.append(node('li',line.line.name+': '+line.stops.map(name).join(' and ')));
   if(r.lift.length)routes.append(node('li','South lift: '+r.lift.map(name).join(', ')));
   if(r.gate)routes.append(node('li',r.gate.side+' gate: '+r.gate.name+' (a plot; nothing is built there yet)'));
+  const plan=node('dl',null,{class:'plan',id:'district-plan'});
+  for(const [k,v] of [['Landmark',d.landmark],['The plan',d.plan],['First bay to fit out',d.bay]])plan.append(node('dt',k),node('dd',v));
   return [title(d.n+' '+d.name),text(d.role),
     box(text(s.long||''),text(here.length?'Drawn here now: '+here.map((m)=>m.label).join(', ')+'.':'No crew are drawn here right now.',true)),
-    row(...acts),node('h3','Routes from here'),routes,
-    text('Arrow keys move between districts, E goes in, and C switches between this colony map and the local view. Crew are drawn by recorded state: at home when nothing is open, otherwise in the district for their work. The drawing changes nothing.',true)];
+    row(...acts),node('h3','District plan'),plan,
+    text('From the world design: what this district is for. Only the buttons above work today, and the rest of the plan is not built yet.',true),
+    node('h3','Routes from here'),routes,...transitSection(d),
+    text('Arrow keys move between districts, E goes in, T goes to the ride picker, and C switches between this colony map and the local view. Crew are drawn by recorded state: at home when nothing is open, otherwise in the district for their work. The drawing changes nothing.',true)];
 }
 function renderMap(){
   const open=world(), at=locate(...pos);
@@ -480,6 +570,7 @@ function renderMap(){
   if(mode==='colony'){
     const d=findDistrict(chosen), status=districtStatus();
     drawColony(picture,{selected:chosen,status,crew:data.crew??[],picked,onDistrict:(id)=>chooseDistrict(id),onCrew:(id)=>pickCrew(id)});
+    drawTrain();
     picture.dataset.layers=LAYERS.filter((l)=>layers.has(l.id)).map((l)=>l.id).join(' ');
     showColony();renderWorld();
     for(const [id,b] of Object.entries(strip)){
@@ -930,6 +1021,7 @@ window.addEventListener('keydown',(e)=>{
     else if(k==='+'||k==='='){e.preventDefault();zoomColony(1.25);}
     else if(k==='-'||k==='_'){e.preventDefault();zoomColony(1/1.25);}
     else if(k==='h'||k==='Home'){cview={x:0,y:0,zoom:1};showColony();say('Camera back over the whole colony.');}
+    else if(k==='t'){e.preventDefault();if(overlay){overlay=null;render();}showDesk();($('ride-to')??$('ride-arrive'))?.focus?.();}
     else if(k==='m')say('The station map belongs to the local view. Press C to switch.');
     return;
   }

@@ -5,8 +5,25 @@
 import { mix } from './map.mjs';
 
 const freeze=Object.freeze;
+// The world design's directory, word for word from docs/dream-colony/WORLD_DESIGN.md ("Directory and
+// building plan"): [landmark and placement, what the founder can do, first bay to fit out]. It is the
+// plan for a district, not a list of working features. What works today is the district's tool and rooms.
+const PLAN=freeze({
+  nexus:['Central glass rotunda with the floating cube','Choose a project, assign a crew, inspect dependencies, approve or stop a run','Briefing room for project handoffs'],
+  mall:['Southeast fountain and dolphin billboard','Lease fictional storefronts for projects, compare agent templates and inspect tool permissions','A pop-up studio for the next project'],
+  engineering:['Blue lab above the east bridge','Turn a plan into a change in an isolated workspace, compare revisions and request review','Pair-programming bench'],
+  archive:['Northwest stacks behind the luminous book','Collect approved sources, inspect citations, save decisions and remove outdated memories','Reading room with a project index'],
+  observatory:['Northeast telescope and midnight sky','Compare runs by time, cost and quality using measured data. Mark unavailable readings as unknown','Benchmark lab with repeatable test sets'],
+  industrial:['East loading docks under copper pipes','Connect triggers, queues, checks, retries and approval steps. Set concurrency and cost limits','Conveyor desk for reusable workflows'],
+  residential:['Western pool courtyard and apartments','Customize avatars and homes, choose mentors, pair reviewers and record team preferences','Shared kitchen for shift-change conversations'],
+  botanical:['Southwest glasshouses and indoor rain','Create quiet rooms, plan the water loop and route scenic walks through a conservatory','Rain garden with a station lookout'],
+  midnight:['West neon cinema and rain-dark arcade','Inspect genuine failures and review requested access at the incident desk. Follow fictional leads at the ticket booth','Screening room for replaying a run'],
+  dreamscape:['North stairway above the pink clouds','Branch an idea, compare alternative plans and sketch a room before placing it','Scale-model gallery for proposed wings'],
+  backrooms:['Northwest yellow service maze','Test candidate tools on disposable data in an isolated environment. Inspect results before adoption','A reversible trial room'],
+  hypernet:['Southern station and violet train hall','Change lines, add platforms, inspect authorized workers and route jobs by capacity','Dispatch room for local and remote workers'],
+});
 const D=(id,n,name,short,at,r,color,ground,role,o={})=>freeze({id,n,name,short,at:freeze(at),r,color,ground,role,
-  tool:null,more:freeze([]),enter:freeze([]),...o});
+  landmark:PLAN[id][0],plan:PLAN[id][1],bay:PLAN[id][2],tool:null,more:freeze([]),enter:freeze([]),...o});
 // tool: [label, panel] opened by the district's main button. more: other panels that live there.
 // enter: [label, room] rooms of the local map; 'hood' is the Crew Neighborhood south of the atrium.
 export const DISTRICTS=freeze([
@@ -46,6 +63,105 @@ export const ROUTES=freeze({
   gates:freeze({N:10,E:6,S:12,W:9}),
 });
 export const RAIL_LINES=freeze([freeze({id:'violet',name:'Violet Loop',color:'#b98cff'}),freeze({id:'glass',name:'Glass Shuttle',color:'#d9f6ff'})]);
+// Everything a founder can board: the two rail lines and the south lift, each with its stops in order.
+// A loop ends where it began, so its last stop is joined to its first.
+const stopsOf=(path)=>{const loop=path.length>2&&path[0]===path[path.length-1];return {loop,stops:freeze((loop?path.slice(0,-1):path).map((n)=>byNumber(n).id))};};
+export const SERVICES=freeze([
+  ...RAIL_LINES.map((line,i)=>freeze({...line,kind:'rail',...stopsOf(ROUTES.rail[i])})),
+  freeze({id:'lift',name:'South lift',color:'#ffd27a',kind:'lift',...stopsOf(ROUTES.lift[0])}),
+]);
+export const servicesAt=(id)=>SERVICES.filter((s)=>s.stops.includes(id));
+// An interchange is a stop where two services meet.
+export const isInterchange=(id)=>servicesAt(id).length>1;
+const nextStops=(s,id)=>{
+  const i=s.stops.indexOf(id), n=s.stops.length, out=[];
+  if(i<0)return out;
+  if(i+1<n)out.push(s.stops[i+1]);else if(s.loop)out.push(s.stops[0]);
+  if(i>0)out.push(s.stops[i-1]);else if(s.loop)out.push(s.stops[n-1]);
+  return out.filter((x,k,a)=>x!==id&&a.indexOf(x)===k);
+};
+// The stops a train would reach after going from a to b on a service, in order, until the line ends
+// or the loop comes back round.
+function onward(s,a,b){
+  const n=s.stops.length, ia=s.stops.indexOf(a), ib=s.stops.indexOf(b), out=[];
+  const step=ib===(ia+1)%n&&(s.loop||ib>ia)?1:-1;
+  for(let i=ib+step,k=0;k<n-2;i+=step,k++){
+    if(!s.loop&&(i<0||i>=n))break;
+    out.push(s.stops[((i%n)+n)%n]);
+  }
+  return out;
+}
+// The ride between two districts with the fewest stops, and among those the fewest changes. Every
+// district is a public stop. Returns null for no ride (the same district, or one that is not a stop).
+// legs: [{service, stops:[boarding stop ... last stop on that service]}]. interchange: the first
+// interchange after boarding: {id, where:'change'|'pass'|'arrive'|'beyond', to, after} or null when the
+// line ends first.
+export function planRide(from,to){
+  if(from===to||!district(from)||!district(to))return null;
+  const key=(id,s)=>id+'|'+s.id, best=new Map(), queue=[];
+  for(const s of servicesAt(from)){best.set(key(from,s),{cost:0,prev:null,id:from,s});queue.push(key(from,s));}
+  while(queue.length){
+    queue.sort((a,b)=>best.get(a).cost-best.get(b).cost);
+    const k=queue.shift(), at=best.get(k), moves=[];
+    for(const next of nextStops(at.s,at.id))moves.push([next,at.s,100]);
+    for(const s of servicesAt(at.id))if(s!==at.s)moves.push([at.id,s,1]);
+    for(const [id,s,cost] of moves){
+      const nk=key(id,s), old=best.get(nk);
+      if(old&&old.cost<=at.cost+cost)continue;
+      best.set(nk,{cost:at.cost+cost,prev:k,id,s});
+      if(!queue.includes(nk))queue.push(nk);
+    }
+  }
+  const ends=servicesAt(to).map((s)=>best.get(key(to,s))).filter(Boolean).sort((a,b)=>a.cost-b.cost);
+  if(!ends.length)return null;
+  const trail=[];
+  for(let at=ends[0];at;at=at.prev?best.get(at.prev):null)trail.unshift(at);
+  const legs=[];
+  for(const step of trail){
+    const leg=legs[legs.length-1];
+    if(leg&&leg.service===step.s){if(leg.stops[leg.stops.length-1]!==step.id)leg.stops.push(step.id);}
+    else legs.push({service:step.s,stops:[step.id]});
+  }
+  const ridden=legs.filter((l)=>l.stops.length>1).map((l)=>freeze({service:l.service,stops:freeze(l.stops)}));
+  const path=[from];
+  for(const l of ridden)path.push(...l.stops.slice(1));
+  let interchange=null;
+  for(let i=1;i<path.length&&!interchange;i++){
+    if(!isInterchange(path[i]))continue;
+    const leg=ridden.find((l)=>l.stops[l.stops.length-1]===path[i]), next=leg?ridden[ridden.indexOf(leg)+1]:null;
+    interchange={id:path[i],where:i===path.length-1?'arrive':next?'change':'pass',to:next?.service??null,after:0};
+  }
+  if(!interchange){
+    const last=ridden[ridden.length-1], n=last.stops.length;
+    onward(last.service,last.stops[n-2],last.stops[n-1]).some((id,i)=>isInterchange(id)&&(interchange={id,where:'beyond',to:null,after:i+1}));
+  }
+  return freeze({from,to,legs:freeze(ridden),path:freeze(path),stops:path.length-1,changes:ridden.length-1,interchange:interchange&&freeze(interchange)});
+}
+const stopName=(id)=>{const d=district(id);return d.n+' '+d.name;};
+const plural=(n,word)=>n+' '+word+(n===1?'':'s');
+// What the boarding card says before anyone boards: where the ride ends, each leg of it, and the
+// next interchange. Plain strings, so the window and the tests read the same words.
+export function rideCard(plan){
+  if(!plan)return null;
+  const legs=plan.legs.map((l)=>{
+    const n=l.stops.length-1, mid=l.stops.slice(1,-1);
+    return l.service.name+' from '+stopName(l.stops[0])+' to '+stopName(l.stops[n])+' ('+plural(n,'stop')+(mid.length?', passing '+mid.map(stopName).join(', '):'')+')';
+  });
+  const x=plan.interchange, first=plan.legs[0].service, lastLeg=plan.legs[plan.legs.length-1];
+  let interchange;
+  if(!x)interchange='No interchange ahead: '+stopName(plan.to)+' is the end of the '+lastLeg.service.name+'.';
+  else{
+    const riding=x.where==='change'?plan.legs.find((l)=>l.stops[l.stops.length-1]===x.id).service:x.where==='pass'?plan.legs.find((l)=>l.stops.slice(1,-1).includes(x.id)).service:lastLeg.service;
+    const others=servicesAt(x.id).filter((s)=>s!==riding).map((s)=>'the '+s.name).join(' and ');
+    interchange='Next interchange: '+stopName(x.id)+(
+      x.where==='change'?', where you change to the '+x.to.name+'.':
+      x.where==='arrive'?', your stop. You can change there for '+others+'.':
+      x.where==='pass'?', which this ride passes. You could change there for '+others+'.':
+      ', '+plural(x.after,'stop')+' after yours on the '+riding.name+'.');
+  }
+  return freeze({destination:'Destination: '+stopName(plan.to),first:'Board the '+first.name+' at '+stopName(plan.from)+'.',legs:freeze(legs),interchange,
+    total:plural(plan.stops,'stop')+', '+(plan.changes?plural(plan.changes,'change'):'no changes')+'.'});
+}
 // The distinct two-way links of a list of paths, as pairs of district ids.
 export function links(paths){
   const seen=new Set(), out=[];
@@ -476,6 +592,43 @@ function transit(){
   }
   return g;
 }
+// The car a ride is drawn as. Its windows take the colour of the district ahead, as the world design asks.
+function trainArt(g,service,ahead){
+  const glass=district(ahead).color;
+  g.replaceChildren();
+  if(service.kind==='lift'){
+    oval(g,0,6,5,2,'#05030f',{opacity:.45});
+    rect(g,-4,-8,8,13,'#0d0a22');rect(g,-3,-7,6,11,'#3a3152');rect(g,-3,-7,6,2,service.color);
+    rect(g,-2,-4,4,5,glass,{class:'colony-glow','data-train-window':ahead});
+  }else{
+    oval(g,0,6,11,2.4,'#05030f',{opacity:.45});
+    rect(g,-11,-6,22,11,'#0d0a22');rect(g,-10,-5,20,9,'#2c2547');rect(g,-10,-5,20,2,service.color);
+    for(const x of [-8,-2,4])rect(g,x,-2,4,3,glass,{class:'colony-glow','data-train-window':ahead});
+    rect(g,-10,3,20,1,dark(service.color,.35));
+  }
+}
+// Show a ride's car between two neighbouring stops of a service: p runs from 0 at `from` to 1 at `to`,
+// and `ahead` is the district whose colour the windows take. Pass null to put the car away. The car is
+// part of the transit layer, and it is a drawing of the map's own selection: it carries no real work.
+export function moveTrain(root,ride){
+  const scene=scenes.get(root);
+  if(!scene)return null;
+  const g=scene.train;
+  if(!ride){
+    g.setAttribute('display','none');scene.trainKey=null;
+    for(const a of ['data-service','data-from','data-to','data-ahead'])g.removeAttribute(a);
+    return g;
+  }
+  const {service,from,to}=ride, ahead=ride.ahead??to, key=service.id+'|'+ahead;
+  if(key!==scene.trainKey){scene.trainKey=key;trainArt(g,service,ahead);}
+  const up=DISTRICTS.indexOf(district(from))<DISTRICTS.indexOf(district(to));
+  const [p,q]=beside(up?edge(from,to):edge(to,from),service.kind==='lift'?-4.6:4.6);
+  const [x,y]=lerp(up?p:q,up?q:p,Math.max(0,Math.min(1,ride.p??0)));
+  g.setAttribute('transform',`translate(${n1(x)},${n1(y)}) scale(1.25)`);
+  g.removeAttribute('display');
+  g.setAttribute('data-service',service.id);g.setAttribute('data-from',from);g.setAttribute('data-to',to);g.setAttribute('data-ahead',ahead);
+  return g;
+}
 function plots(){
   const g=el('g',{'data-colony':'expansion','data-system-layer':'expansion','pointer-events':'none','aria-hidden':'true'});
   for(const gate of GATES){
@@ -535,7 +688,8 @@ function build(root){
   const layer=el('g',{'data-layer':'colony'}), defs=el('defs'), stage=el('g',{'data-colony':'stage'});
   const rocks=el('g',{'data-colony':'rocks','pointer-events':'none','aria-hidden':'true'}), isles=el('g',{'data-colony':'districts'});
   const pawns=el('g',{'data-colony':'pawns'}), labels=el('g',{'data-colony':'labels'});
-  const scene={layer,stage,isles:new Map(),labels:new Map(),gates:new Map(),pawns,crewKey:null,onDistrict:null,onCrew:null,k:1};
+  const train=el('g',{'data-colony':'train','data-system-layer':'transit','pointer-events':'none','aria-hidden':'true',display:'none'});
+  const scene={layer,stage,isles:new Map(),labels:new Map(),gates:new Map(),pawns,train,trainKey:null,crewKey:null,onDistrict:null,onCrew:null,k:1};
   const order=[...DISTRICTS].sort((a,b)=>a.at[1]-b.at[1]);
   order.forEach((d,i)=>rock(rocks,d,i));
   for(const d of order){
@@ -554,7 +708,7 @@ function build(root){
   for(const gate of GATES){const label=gateChip(gate);labels.append(label);scene.gates.set(gate.side,label);}
   const secret=hidden();
   for(const door of secret.querySelectorAll('[data-hidden-door]'))door.addEventListener('click',()=>scene.onDistrict?.(door.getAttribute('data-in')));
-  stage.append(heavens(),sea(),plots(),secret,rocks,service(),concourse(),transit(),isles,pawns,labels);
+  stage.append(heavens(),sea(),plots(),secret,rocks,service(),concourse(),transit(),isles,train,pawns,labels);
   layer.append(defs,sky(defs),stage);
   root.append(layer);
   return scene;

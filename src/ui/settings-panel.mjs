@@ -11,6 +11,7 @@ export const SHORTCUTS = Object.freeze([
   ['H or Home', 'Colony map: show the whole colony. Local view: camera back over the atrium'],
   ['E', 'Colony map: go into the selected district. Local view: enter the room under the cursor'],
   ['1 to 4', 'Colony map: show or hide a layer of the drawing (walkways, transit, service deck, hidden rooms)'],
+  ['T', 'Colony map: go to the ride picker of the selected district (or to Arrive now during a ride)'],
   ['M', 'Local view: show or hide the station map'],
   ['F6', 'Move between the map, the colonists, the directory and the console (Shift+F6 goes back)'],
   ['Escape', 'Close the inspect card, then close the open panel'],

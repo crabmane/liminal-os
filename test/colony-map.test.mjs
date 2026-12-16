@@ -9,7 +9,7 @@ import shift from '../src/core/shift.js';
 
 import { ROOMS } from '../src/ui/map.mjs';
 import { DISTRICTS, ROUTES, RAIL_LINES, BRIDGES, GATES, BOUNDS, LAYERS, HIDDEN_DOORS, links, reach, routesFrom, district, districtOf, neighbour,
-  drawColony, viewColony } from '../src/ui/colony-map.mjs';
+  drawColony, viewColony, SERVICES, servicesAt, isInterchange, planRide, rideCard, moveTrain } from '../src/ui/colony-map.mjs';
 
 const { Mall } = shift;
 const read = (file) => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -189,7 +189,9 @@ test('four system layers; a service line under every walkway; a hidden door only
   // Every switchable part of the drawing belongs to exactly one of the four layers; the gates are not switchable.
   const kinds = new Set([...layer.querySelectorAll('[data-system-layer]')].map((g) => g.getAttribute('data-system-layer')));
   assert.deepEqual([...kinds].sort(), ['concourse', 'expansion', 'hidden', 'service', 'transit']);
-  for (const l of LAYERS) assert.equal(layer.querySelectorAll('[data-system-layer="' + l.id + '"]').length, 1, l.id);
+  // One group per layer, and the transit layer also holds the car that rides its lines.
+  for (const l of LAYERS) assert.deepEqual([...layer.querySelectorAll('[data-system-layer="' + l.id + '"]')].map((g) => g.getAttribute('data-colony')),
+    l.id === 'transit' ? ['transit', 'train'] : [l.id === 'concourse' ? 'bridges' : l.id], l.id);
 });
 
 test('the colony camera fits the whole colony, pans within bounds and zooms within limits', (t) => {
@@ -260,7 +262,8 @@ test('the app opens on the colony map; districts open their tools and rooms; C a
     assert.equal(strip(d.id).getAttribute('aria-current'), 'location');
     assert.equal($('district-strip').querySelectorAll('[aria-current]').length, 1);
     assert.ok(map.querySelector('[data-district="' + d.id + '"]').classList.contains('selected'));
-    assert.deepEqual(buttons(), [...(d.tool ? [d.tool[0]] : []), ...d.more.map((m) => m[0]), ...d.enter.map((e) => 'Enter ' + e[0])]);
+    assert.deepEqual(buttons(), [...(d.tool ? [d.tool[0]] : []), ...d.more.map((m) => m[0]), ...d.enter.map((e) => 'Enter ' + e[0]), 'Board'],
+      'its tools and rooms, then the one transit button');
     assert.match(panel.querySelector('.routes').textContent, /On foot: \d\d /);
   }
   strip('hypernet').click();
@@ -360,5 +363,221 @@ test('the Overview window shows the world, a legend, the gates and four layer sw
   assert.equal(map.dataset.mode, 'local');
   press('3');
   assert.deepEqual(shown(), ['concourse', 'transit', 'service', 'hidden']);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+});
+
+// R3: the world design's directory and a transit ride.
+test('each district carries its entry from the world design directory, word for word', () => {
+  const doc = read('../docs/dream-colony/WORLD_DESIGN.md');
+  const table = doc.slice(doc.indexOf('## Directory and building plan')).split('\n\n')[1];
+  const rows = table.split('\n').slice(2).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  assert.equal(rows.length, 12);
+  rows.forEach(([who, landmark, plan, bay], i) => {
+    const d = DISTRICTS[i];
+    assert.equal(who.slice(0, 2), d.n, 'row ' + (i + 1) + ' is district ' + d.n);
+    assert.deepEqual([d.landmark, d.plan, d.bay], [landmark, plan, bay], d.name);
+  });
+});
+
+test('transit: three services, four interchanges, and a ride between every two districts with the fewest stops', () => {
+  assert.deepEqual(SERVICES.map((s) => s.id + ' ' + s.name + ' ' + s.kind + ' ' + s.stops.length + (s.loop ? ' loop' : '')),
+    ['violet Violet Loop rail 9 loop', 'glass Glass Shuttle rail 5', 'lift South lift lift 2']);
+  assert.deepEqual(SERVICES[0].stops, ROUTES.rail[0].slice(0, -1).map(byNumber), 'the loop lists each stop once');
+  assert.deepEqual(ids.filter(isInterchange), ['nexus', 'engineering', 'archive', 'hypernet']);
+  assert.deepEqual(servicesAt('archive').map((s) => s.id), ['violet', 'glass']);
+  assert.deepEqual(servicesAt('nexus').map((s) => s.id), ['glass', 'lift']);
+  const rail = [...links(ROUTES.rail), ...links(ROUTES.lift)];
+  const joined = (a, b) => rail.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  const changedAt = new Set(), used = new Set();
+  for (const from of ids) for (const to of ids) {
+    if (from === to) { assert.equal(planRide(from, to), null); continue; }
+    const plan = planRide(from, to), card = rideCard(plan), where = from + ' to ' + to;
+    assert.ok(plan, where);
+    assert.equal(plan.path[0], from); assert.equal(plan.path[plan.path.length - 1], to);
+    assert.equal(plan.stops, plan.path.length - 1); assert.equal(plan.changes, plan.legs.length - 1);
+    assert.equal(plan.stops, reach(from, rail).get(to), where + ' takes the fewest stops');
+    assert.deepEqual(plan.legs.flatMap((l, i) => (i ? l.stops.slice(1) : l.stops)), plan.path, where + ': the legs join end to end');
+    for (const leg of plan.legs) {
+      used.add(leg.service.id);
+      for (let i = 0; i + 1 < leg.stops.length; i++) {
+        assert.ok(joined(leg.stops[i], leg.stops[i + 1]), where + ': neighbours on the map');
+        assert.ok(leg.service.stops.includes(leg.stops[i]) && leg.service.stops.includes(leg.stops[i + 1]), where + ': both on ' + leg.service.name);
+      }
+    }
+    plan.legs.slice(0, -1).forEach((l) => changedAt.add(l.stops[l.stops.length - 1]));
+    assert.equal(card.destination, 'Destination: ' + district(to).n + ' ' + district(to).name);
+    assert.match(card.interchange, /^(Next interchange: \d\d [A-Z]|No interchange ahead: \d\d [A-Z])/, where);
+    assert.equal(card.legs.length, plan.legs.length);
+    if (plan.interchange) assert.ok(isInterchange(plan.interchange.id), where);
+  }
+  assert.deepEqual([...used].sort(), ['glass', 'lift', 'violet']);
+  assert.deepEqual([...changedAt].sort(), ['archive', 'engineering', 'hypernet', 'nexus'], 'both transfers and both ends of the lift are used');
+  assert.equal(planRide('nexus', 'nowhere'), null);
+  assert.equal(rideCard(null), null);
+});
+
+test('the boarding card says where a ride ends and its next interchange, before boarding', () => {
+  const card = (a, b) => rideCard(planRide(a, b));
+  const up = planRide('hypernet', 'observatory');
+  assert.deepEqual(up.legs.map((l) => l.service.id + ':' + l.stops.join('>')), ['lift:hypernet>nexus', 'glass:nexus>engineering>observatory']);
+  assert.deepEqual({ ...up.interchange, to: up.interchange.to.id }, { id: 'nexus', where: 'change', to: 'glass', after: 0 });
+  assert.deepEqual({ ...card('hypernet', 'observatory') }, {
+    destination: 'Destination: 05 The Observatory',
+    first: 'Board the South lift at 12 Hypernet Transit Hub.',
+    legs: ['South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)', 'Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)'],
+    interchange: 'Next interchange: 01 The Nexus, where you change to the Glass Shuttle.',
+    total: '3 stops, 1 change.',
+  });
+  // The loop runs both ways: 08 to 04 goes west, three stops, and arrives at an interchange.
+  assert.deepEqual(planRide('botanical', 'archive').path, ['botanical', 'residential', 'midnight', 'archive']);
+  assert.equal(card('botanical', 'archive').interchange, 'Next interchange: 04 The Archive, your stop. You can change there for the Glass Shuttle.');
+  assert.equal(card('botanical', 'archive').total, '3 stops, no changes.');
+  assert.equal(card('nexus', 'backrooms').interchange, 'Next interchange: 04 The Archive, which this ride passes. You could change there for the Violet Loop.');
+  assert.equal(card('hypernet', 'botanical').interchange, 'Next interchange: 04 The Archive, 3 stops after yours on the Violet Loop.');
+  assert.equal(card('hypernet', 'mall').interchange, 'Next interchange: 03 Engineering District, 2 stops after yours on the Violet Loop.');
+  assert.equal(card('engineering', 'observatory').interchange, 'No interchange ahead: 05 The Observatory is the end of the Glass Shuttle.');
+  assert.equal(card('hypernet', 'nexus').interchange, 'Next interchange: 01 The Nexus, your stop. You can change there for the Glass Shuttle.');
+});
+
+test('the car is drawn on its line in the transit layer, with windows the colour of the district ahead', (t) => {
+  const { document } = parseHTML('<html><body><svg id="m" viewBox="0 0 720 460"></svg></body></html>');
+  useDocument(t, document);
+  const root = document.getElementById('m');
+  assert.equal(moveTrain(root, null), null, 'nothing to move before the colony is drawn');
+  drawColony(root, {});
+  const car = root.querySelector('[data-colony="train"]');
+  assert.equal(car.getAttribute('data-system-layer'), 'transit');
+  assert.equal(car.getAttribute('display'), 'none', 'no car until a ride starts');
+  const at = () => car.getAttribute('transform').match(/translate\(([-\d.]+),([-\d.]+)\)/).slice(1).map(Number);
+  const [violet, , lift] = SERVICES;
+  const track = root.querySelector('[data-rail="violet"][data-link="botanical:hypernet"]');
+  const end = (n) => [Number(track.getAttribute('x' + n)), Number(track.getAttribute('y' + n))];
+  moveTrain(root, { service: violet, from: 'hypernet', to: 'botanical', p: 0 });
+  assert.equal(car.getAttribute('display'), null);
+  assert.deepEqual(at(), end(2), 'it starts on the rail at the station it leaves');
+  assert.deepEqual([car.getAttribute('data-service'), car.getAttribute('data-from'), car.getAttribute('data-to'), car.getAttribute('data-ahead')], ['violet', 'hypernet', 'botanical', 'botanical']);
+  const windows = () => [...car.querySelectorAll('[data-train-window]')].map((w) => w.getAttribute('fill'));
+  assert.deepEqual(windows(), Array(3).fill(district('botanical').color));
+  moveTrain(root, { service: violet, from: 'hypernet', to: 'botanical', p: 0.5 });
+  const mid = at();
+  assert.ok(Math.abs(mid[0] - (end(1)[0] + end(2)[0]) / 2) < 0.2 && Math.abs(mid[1] - (end(1)[1] + end(2)[1]) / 2) < 0.2, 'halfway along the same rail');
+  moveTrain(root, { service: violet, from: 'hypernet', to: 'botanical', p: 7 });
+  assert.deepEqual(at(), end(1), 'and stops at the next station, never past it');
+  // The same rail ridden the other way, and the window colour changes with the district ahead.
+  moveTrain(root, { service: violet, from: 'botanical', to: 'hypernet', p: 0 });
+  assert.deepEqual(at(), end(1));
+  assert.deepEqual(windows(), Array(3).fill(district('hypernet').color));
+  // The lift is a smaller cabin on its own line.
+  const shaft = root.querySelector('[data-lift="nexus:hypernet"]');
+  moveTrain(root, { service: lift, from: 'hypernet', to: 'nexus', p: 1 });
+  assert.deepEqual(at(), [Number(shaft.getAttribute('x1')), Number(shaft.getAttribute('y1'))]);
+  assert.deepEqual(windows(), [district('nexus').color]);
+  moveTrain(root, null);
+  assert.equal(car.getAttribute('display'), 'none');
+  assert.equal(car.getAttribute('data-service'), null);
+});
+
+test('a ride in the app: the card comes first, boarding draws the car and asks nothing of the bridge, and the selection arrives', async (t) => {
+  const { window, $, press, map, panel } = await boot(t, 'colony-ride');
+  const strip = (id) => $('district-strip').querySelector('[data-district="' + id + '"]');
+  const click = (label) => { const b = [...panel.querySelectorAll('button')].find((x) => x.textContent === label); assert.ok(b, label); b.click(); };
+  const heading = () => panel.querySelector('h2').textContent;
+  const car = () => map.querySelector('[data-colony="train"]');
+  const pickStop = (id) => {
+    const pick = $('ride-to');
+    for (const o of pick.querySelectorAll('option')) { if (o.getAttribute('value') === id) o.setAttribute('selected', ''); else o.removeAttribute('selected'); }
+    pick.dispatchEvent(new window.Event('change', { bubbles: true }));
+  };
+  let focused = null;
+  window.Element.prototype.focus = function () { focused = this.id || this.tagName; };
+  const calls = [], real = window.mall.call;
+  window.mall.call = (name, ...args) => { calls.push(name); return real(name, ...args); };
+
+  // The district plan is shown as a plan, not as working features.
+  strip('hypernet').click();
+  assert.deepEqual([...panel.querySelectorAll('h3')].map((h) => h.textContent), ['District plan', 'Routes from here', 'Transit (L2)']);
+  assert.deepEqual([...$('district-plan').querySelectorAll('dd')].map((x) => x.textContent),
+    ['Southern station and violet train hall', 'Change lines, add platforms, inspect authorized workers and route jobs by capacity', 'Dispatch room for local and remote workers']);
+  assert.match(panel.textContent, /From the world design: what this district is for\. Only the buttons above work today, and the rest of the plan is not built yet\./);
+
+  // Every other district is a stop, open at once; the card is there before anyone boards.
+  const stops = [...$('ride-to').querySelectorAll('option')];
+  assert.deepEqual(stops.map((o) => o.getAttribute('value')), ids.filter((id) => id !== 'hypernet'));
+  assert.equal(stops.find((o) => o.hasAttribute('selected')).textContent, '01 The Nexus');
+  assert.equal(panel.querySelector('label[for="ride-to"]').textContent, 'Ride to');
+  assert.match($('ride-card').textContent, /Destination: 01 The Nexus.*Next interchange: 01 The Nexus, your stop\./s);
+  pickStop('observatory');
+  assert.equal($('ride-card').querySelector('.ride-destination').textContent, 'Destination: 05 The Observatory');
+  assert.equal($('ride-card').querySelector('.ride-interchange').textContent, 'Next interchange: 01 The Nexus, where you change to the Glass Shuttle.');
+  assert.deepEqual([...$('ride-card').querySelectorAll('li')].map((li) => li.textContent),
+    ['South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)', 'Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)']);
+  assert.match($('ride-card').textContent, /3 stops, 1 change\./);
+  assert.equal(car().getAttribute('display'), 'none');
+  press('t');
+  assert.equal(focused, 'ride-to', 'T goes to the ride picker');
+
+  // Boarding: a car on the lift toward the Nexus, a status line, and not one call over the bridge.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  calls.length = 0;
+  click('Board');
+  assert.equal(car().getAttribute('display'), null);
+  assert.deepEqual([car().getAttribute('data-service'), car().getAttribute('data-from'), car().getAttribute('data-to')], ['lift', 'hypernet', 'nexus']);
+  assert.equal(car().querySelector('[data-train-window]').getAttribute('fill'), district('nexus').color);
+  assert.equal($('notice').textContent, 'Boarded the South lift at 12 Hypernet Transit Hub for 05 The Observatory. No task waits for this ride.');
+  assert.equal($('ride-status').textContent, 'Riding the South lift from 12 Hypernet Transit Hub to 01 The Nexus. Change there to the Glass Shuttle.');
+  assert.equal($('ride-card').dataset.riding, 'true');
+  assert.equal($('ride-to'), null, 'no second ride while one is under way');
+  assert.equal(heading(), '12 Hypernet Transit Hub', 'the selection stays put until the ride arrives');
+  assert.equal(focused, 'ride-arrive');
+  focused = null; press('t');
+  assert.equal(focused, 'ride-arrive', 'during a ride T goes to Arrive now');
+
+  // Work goes on during a ride: a tool opens and closes and the ride is still there.
+  click('Relay Tower');
+  assert.match(heading(), /^Relay Tower/);
+  assert.equal(car().getAttribute('display'), null);
+  click('Back to colony map');
+  assert.match($('ride-status').textContent, /^Riding the /);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  calls.length = 0;
+  click('Arrive now');
+  assert.equal(heading(), '05 The Observatory');
+  assert.equal(strip('observatory').getAttribute('aria-current'), 'location');
+  assert.equal(car().getAttribute('display'), 'none');
+  assert.equal($('notice').textContent, 'Arrived at 05 The Observatory after 3 stops.');
+  assert.deepEqual(calls, [], 'boarding, riding and arriving ask nothing of the bridge');
+  assert.ok($('ride-to'), 'and the next ride can be picked');
+
+  // Selecting another district mid-ride gets off; leaving the colony map ends a ride too.
+  click('Board');
+  assert.equal(car().getAttribute('data-service'), 'glass');
+  strip('mall').click();
+  assert.equal($('notice').textContent, 'You got off: the ride to 01 The Nexus was dropped.');
+  assert.equal(car().getAttribute('display'), 'none');
+  assert.equal(heading(), '02 Infinite Mall');
+  click('Board');
+  assert.equal(car().getAttribute('display'), null);
+  press('c');
+  assert.equal(map.dataset.mode, 'local');
+  press('c');
+  assert.equal(car().getAttribute('display'), 'none');
+  assert.ok($('ride-to'));
+
+  // Left alone, a ride arrives by itself. With less motion asked for, the car stands at each stop instead of sliding.
+  document.documentElement.dataset.motion = 'reduce';
+  strip('mall').click();
+  pickStop('hypernet');
+  assert.match($('ride-card').textContent, /Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub \(1 stop\)/);
+  click('Board');
+  const track = map.querySelector('[data-rail="violet"][data-link="mall:hypernet"]');
+  const stand = car().getAttribute('transform');
+  assert.match(stand, new RegExp('^translate\\(' + track.getAttribute('x1') + ',' + track.getAttribute('y1') + '\\)'), 'standing at the Mall end of the rail');
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  assert.equal(car().getAttribute('transform'), stand, 'it has not slid');
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  assert.equal(heading(), '12 Hypernet Transit Hub');
+  assert.equal($('notice').textContent, 'Arrived at 12 Hypernet Transit Hub after 1 stop.');
+  assert.equal(car().getAttribute('display'), 'none');
+  delete document.documentElement.dataset.motion;
   await new Promise((resolve) => setTimeout(resolve, 0));
 });
