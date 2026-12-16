@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "worlds": [
+    {"id":"mall","name":"LIMINAL OS","description":"The original mall, Archive and project hub.","accent":"#cdb3ee"},
+    {"id":"eternal-transit","name":"ETERNAL TRANSIT","description":"Transfer between the mall and SOMNIA from this midnight station.","accent":"#e5bd8c"},
+    {"id":"somnia","name":"SOMNIA","description":"A pastel dream colony with its own local expedition records.","accent":"#9fe0cd"}
+  ],
+  "links":[["mall","eternal-transit"],["eternal-transit","somnia"]]
+}

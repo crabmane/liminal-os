@@ -4,6 +4,8 @@ Godot is a separate application in editions/godot. Electron and its existing pro
 
 ## What runs now
 
+See the [Multiverse roadmap](multiverse/ROADMAP.md) and [status](multiverse/DEVELOPMENT_STATUS.md) for the cross-world expansion and its verified scope.
+
 The native Godot scene has twelve selectable districts using the original layout and service data, switchable map layers, transit arrivals, an isometric local floor with room hotspots and collision-aware movement, and four expansion gates with simplified block previews and saved bay names. The Archive stores notes in its own local profile. Arcade QA previews and runs a real link check on a bundled fixture and saves a receipt; the fixture is not a live AI run. The clock follows your device and the map supports automatic or fixed lighting.
 
 Command Mode and the Industrial workflows panel now include a native offline task board. Queue a built-in operation, assign one of the three labelled crew roles, and optionally require an earlier task to finish first. The board shows queued, completed and cancelled tasks and records real actions in a local event log. The approval binds the operation to the exact note contents or bundled fixture, rejects changed inputs and cannot be reused after completion. The current recipes are counting words in one selected Archive note and the bundled Arcade QA check. They use no model and are not autonomous.

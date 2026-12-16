@@ -10,8 +10,20 @@ const CrewChat = preload("res://src/crew_chat.gd")
 const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
+const WorldRegistry = preload("res://src/world_registry.gd")
+const Multiverse = preload("res://src/multiverse.gd")
+const WorldWindow = preload("res://src/world_window.gd")
 
 var atlas := Atlas.new()
+var world_registry := WorldRegistry.new()
+var multiverse: RefCounted
+var world_window: Control
+var world_button: Button
+var floor_button: Button
+var world_clock: Label
+var showing_world := false
+var traveler := "you"
+var last_world_second := -1
 var profile: RefCounted
 var workbench: RefCounted
 var crew_chat: Node
@@ -37,6 +49,7 @@ var smoke: bool
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
 	profile = Profile.new() if not smoke and not "--crew-http-smoke" in OS.get_cmdline_user_args() else Profile.new("user://smoke-%d.json" % OS.get_process_id())
+	multiverse = Multiverse.new(profile, world_registry)
 	workbench = Workbench.new(profile)
 	crew_chat = CrewChat.new()
 	crew_chat.profile = profile
@@ -47,9 +60,11 @@ func _ready() -> void:
 	_layout()
 	_select("nexus")
 	_set_time()
+	_tick_world()
 	var timer := Timer.new()
 	timer.wait_time = 1
 	timer.timeout.connect(_set_time)
+	timer.timeout.connect(_tick_world)
 	timer.autostart = true
 	add_child(timer)
 	if smoke:
@@ -78,10 +93,16 @@ func _layout() -> void:
 	bar.add_child(logo)
 	time_label = _label("--:--:--", 18)
 	bar.add_child(time_label)
+	world_button = Button.new()
+	world_button.text = "World Directory"
+	world_button.pressed.connect(_world_panel)
+	bar.add_child(world_button)
 	var local := Button.new()
+	floor_button = local
 	local.text = "Local floor"
 	bar.add_child(local)
 	local.pressed.connect(func() -> void:
+		if world_window.visible: return
 		floor_view.visible = not floor_view.visible
 		map.visible = not floor_view.visible
 		local.text = "Colony map" if floor_view.visible else "Local floor"
@@ -104,6 +125,10 @@ func _layout() -> void:
 	floor_view.room_opened.connect(_open_room)
 	floor_view.hide()
 	left.add_child(floor_view)
+	world_window = WorldWindow.new()
+	world_window.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	world_window.hide()
+	left.add_child(world_window)
 	var layers := HBoxContainer.new()
 	left.add_child(layers)
 	for name: String in map.layers.keys():
@@ -133,6 +158,114 @@ func _layout() -> void:
 	scroll.add_child(features)
 	status = _label("Godot preview · Offline · Own local profile", 14)
 	base.add_child(status)
+
+func _tick_world() -> void:
+	if multiverse == null or world_window == null: return
+	var now := Time.get_unix_time_from_system()
+	var update: Dictionary = multiverse.reconcile(now) if world_registry.valid else {"arrived":[]}
+	var you: Dictionary = multiverse.visitor("you")
+	var riding: bool = not you.ride.is_empty()
+	var outside: bool = you.world != "mall" or riding
+	if outside != world_window.visible:
+		world_window.visible = outside
+		map.visible = not outside
+		floor_view.hide()
+		floor_button.disabled = outside
+		floor_button.text = "Local floor"
+	if outside:
+		var view: String = "eternal-transit" if riding else you.world
+		var second := int(now)
+		if view != world_window.view or riding != world_window.moving or (riding and second != last_world_second):
+			world_window.view = view
+			world_window.moving = riding
+			world_window.second = second
+			world_window.queue_redraw()
+		last_world_second = second
+	if showing_world and not update.get("arrived",[]).is_empty():
+		_world_panel()
+	if showing_world and is_instance_valid(world_clock):
+		world_clock.text = _ticket_line(traveler,now)
+	world_button.tooltip_text = _ticket_line("you",now)
+
+func _ticket_line(id: String, now: float) -> String:
+	if not world_registry.valid: return "World directory unavailable."
+	var actor: Dictionary = multiverse.visitor(id)
+	if actor.is_empty(): return ""
+	var place: String = world_registry.world(actor.world).name
+	if actor.ride.is_empty(): return "At " + place
+	var stop: String = world_registry.world(actor.ride.to).name
+	var seconds := clampi(ceili(float(actor.ride.arrives) - now),0,int(Multiverse.RIDE_SECONDS))
+	return "On train from " + place + " to " + stop + " · %ds" % seconds
+
+func _world_panel() -> void:
+	_clear_details()
+	showing_world = true
+	title.text = "Multiverse World Directory"
+	info.text = "Travel and journals are local. Train travel never starts, stops, or resets real work."
+	if not world_registry.valid:
+		features.add_child(_label("World registry unavailable. Use the original district directory."))
+		return
+	var names := OptionButton.new()
+	features.add_child(names)
+	for id: String in Multiverse.RIDERS:
+		names.add_item("You" if id == "you" else Multiverse.CREW[id])
+	names.select(Multiverse.RIDERS.find(traveler))
+	names.item_selected.connect(func(i: int) -> void:
+		traveler = Multiverse.RIDERS[i]
+		_world_panel())
+	world_clock = _label(_ticket_line(traveler,Time.get_unix_time_from_system()),17)
+	features.add_child(world_clock)
+	var actor: Dictionary = multiverse.visitor(traveler)
+	if actor.ride.is_empty():
+		for stop: String in world_registry.connections(actor.world):
+			var name: String = world_registry.world(stop).name
+			_btn("Board to " + name, func() -> void:
+				var result: Dictionary = multiverse.board(traveler,stop,Time.get_unix_time_from_system())
+				status.text = result.get("error","Journey saved.")
+				_tick_world()
+				_world_panel())
+	for id: String in Multiverse.CREW:
+		features.add_child(_label(Multiverse.CREW[id] + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
+	var you: Dictionary = multiverse.visitor("you")
+	if you.world == "somnia" and you.ride.is_empty():
+		_btn("SOMNIA field journal", _somnia)
+	_btn("Shared Command Mode", _task_board)
+	_btn("Shared Archive", _archive)
+	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
+	_btn("Return to district tools", _select.bind(selected))
+
+func _somnia() -> void:
+	_clear_details()
+	title.text = "SOMNIA · Field Station"
+	info.text = "Keep expedition observations in this local world. Shared project tools still use one crew and task board."
+	var sites := {"east-garden":"East Gardens","quiet-stack":"Quiet Stacks","observatory":"Skylight Lookout"}
+	for id: String in sites:
+		_btn(sites[id], _site_entry.bind(id,sites[id]))
+	_btn("Back to World Directory", _world_panel)
+
+func _site_entry(id: String, display_name: String) -> void:
+	_clear_details()
+	features.add_child(_label(display_name,18))
+	var notes := TextEdit.new()
+	notes.placeholder_text = "Record a local observation (2,000 characters max)"
+	notes.text = multiverse.ledger.sites.get(id,"")
+	notes.custom_minimum_size.y = 150
+	notes.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	features.add_child(notes)
+	_btn("Save SOMNIA observation", func() -> void:
+		status.text = multiverse.record_site(id,notes.text).get("error","Observation saved in SOMNIA."))
+	_btn("Back to Field Station", _somnia)
+
+func _journey_log() -> void:
+	_clear_details()
+	features.add_child(_label("Journey log · UTC",18))
+	var log: Array = multiverse.ledger.log.duplicate()
+	log.reverse()
+	for item: Dictionary in log:
+		var who: String = Multiverse.CREW.get(item.rider,"You")
+		var clock := Time.get_datetime_string_from_unix_time(int(item.at),true)
+		features.add_child(_label("%s · %s %s · %s" % [clock,who,item.name,world_registry.world(item.world).name]))
+	_btn("Back to World Directory", _world_panel)
 
 func _open_room(id: String) -> void:
 	var room: Dictionary = atlas.data.rooms[id]
@@ -179,6 +312,7 @@ func _select(id: String) -> void:
 			_btn("Comfort and display", _settings)
 			_btn("Offline sample check (not AI)", _sample)
 		"archive": _btn("Open local Archive", _archive)
+		"hypernet": _btn("World Directory · Eternal Transit", _world_panel)
 		"residential": _btn("Crew chat · June, Kit, and Moss", _crew_roster)
 		"industrial": _btn("Workflows · task dependencies", _task_board)
 		"engineering": _btn("Open Arcade QA fixture", _sample)
@@ -610,6 +744,8 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
 func _clear_details() -> void:
+	showing_world = false
+	world_clock = null
 	open_chat = ""
 	viewed_task = 0
 	for child: Node in features.get_children():
@@ -724,6 +860,34 @@ func _smoke() -> void:
 	var interrupted := Workbench.new(Profile.new(profile.path))
 	ok = ok and interrupted.task(4).get("state") == "failed"
 
+	ok = ok and world_registry.valid and world_registry.route("mall","somnia") == ["mall","eternal-transit","somnia"]
+	_select("hypernet")
+	_world_panel()
+	ok = ok and title.text == "Multiverse World Directory"
+	var queue_before: Array = workbench.tasks()
+	ok = ok and multiverse.board("you","somnia",100.0).has("error")
+	ok = ok and multiverse.board("you","eternal-transit",100.0).get("ok",false)
+	ok = ok and multiverse.board("you","eternal-transit",101.0).has("error")
+	ok = ok and multiverse.board("june","eternal-transit",101.0).get("ok",false)
+	var travel := Multiverse.new(Profile.new(profile.path),world_registry)
+	ok = ok and travel.reconcile(111.0).get("arrived",[]) == []
+	ok = ok and travel.reconcile(112.0).get("arrived",[]) == ["you"]
+	ok = ok and travel.reconcile(113.0).get("arrived",[]) == ["june"]
+	ok = ok and travel.board("you","somnia",114.0).get("ok",false)
+	ok = ok and travel.board("june","somnia",114.0).get("ok",false)
+	ok = ok and travel.reconcile(126.0).get("arrived",[]) == ["you","june"]
+	ok = ok and travel.reconcile(127.0).get("arrived",[]) == []
+	ok = ok and travel.record_site("quiet-stack","First observation").get("ok",false)
+	var restored := Multiverse.new(Profile.new(profile.path),world_registry)
+	ok = ok and restored.visitor("june").world == "somnia" and restored.ledger.sites.get("quiet-stack") == "First observation"
+	ok = ok and restored.ledger.log.size() == 8 and queue_before == workbench.tasks()
+	ok = ok and restored.board("you","eternal-transit",128.0).get("ok",false)
+	ok = ok and restored.reconcile(140.0).get("arrived",[]) == ["you"]
+	ok = ok and restored.board("you","mall",141.0).get("ok",false)
+	ok = ok and restored.reconcile(153.0).get("arrived",[]) == ["you"]
+	ok = ok and restored.visitor("you").world == "mall" and restored.visitor("june").world == "somnia"
+	ok = ok and restored.record_site("quiet-stack","Wrong world").has("error")
+	ok = ok and restored.ledger.sites.get("quiet-stack") == "First observation" and queue_before == workbench.tasks()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")
