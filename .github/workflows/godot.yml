@@ -82,14 +82,17 @@ jobs:
             package: linux-arm64
           - runner: windows-latest
             package: windows-x64
-          - runner: macos-15
+          - runner: macos-26
             package: macos
+            mac_arch: arm64
           - runner: macos-15-intel
             package: macos
+            mac_arch: x86_64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     env:
       PACKAGE: ${{ matrix.package }}
+      MAC_ARCH: ${{ matrix.mac_arch }}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -114,6 +117,7 @@ jobs:
               python -c "import subprocess; subprocess.run(['extracted/LiminalOS.exe','--headless','--','--smoke'], check=True, timeout=60)"
               ;;
             macos)
+              test "$(uname -m)" = "$MAC_ARCH"
               ditto -x -k "$archive" extracted
               app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
               test -n "$app"
