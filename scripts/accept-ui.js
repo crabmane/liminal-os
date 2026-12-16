@@ -311,15 +311,22 @@ let app;
   await click(p, 'Survey door 2');
   await p.getByRole('textbox', { name: 'Bay 1 name', exact: true }).fill('Freight Test Lab');
   await click(p, 'Save bay 1');
+  const bayHeading = p.locator('[data-expansion-room="1"] h4');
+  await bayHeading.filter({hasText: /^Freight Test Lab$/}).waitFor();
   await click(p, 'Explore outward');
-  const outward = await p.locator('[data-expansion-panel] h3').innerText();
+  const heading = p.locator('[data-expansion-panel] h3');
+  await heading.filter({hasText: / · block 2$/i}).waitFor();
+  const outward = await heading.textContent();
   await click(p, 'Previous block');
-  const reusedPlan = await wingPlan(), savedBay = await p.locator('[data-expansion-room="1"] h4').innerText();
+  await heading.filter({hasText: / · block 1$/i}).waitFor();
+  const reusedPlan = await wingPlan(), savedBay = await bayHeading.textContent();
   await click(p, 'Return to station');
-  const returnAt = await p.locator('#panel h2').innerText();
+  const stationHeading = p.locator('#panel h2');
+  await stationHeading.filter({hasText: /^06 Industrial District$/}).waitFor();
+  const returnAt = await stationHeading.textContent();
   check('Freight Annex block geometry and a saved fit-out survive unload and return by the original station',
-    outward.includes('block 2') && originalPlan === reusedPlan && savedBay === 'Freight Test Lab' && returnAt === '06 Industrial District',
-    {outward,savedBay,returnAt});
+    outward === 'Freight Annex · block 2' && originalPlan === reusedPlan && savedBay === 'Freight Test Lab' && returnAt === '06 Industrial District',
+    {outward,savedBay,returnAt, sameGeometry: originalPlan === reusedPlan});
   await p.locator('#district-strip [data-district="observatory"]').click();
   await click(p,'Research Lab');
   await click(p,'Run Transit layout');
