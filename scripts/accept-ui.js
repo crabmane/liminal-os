@@ -180,36 +180,55 @@ let app;
     colony.labels.every((l) => l.inView && l.hit === l.id) && colony.strip === 12 && !colony.directoryShown && !colony.cursorShown &&
     colony.heading === '01 The Nexus' && colony.selected === 'nexus' && colony.place === 'DREAM COLONY / 01 THE NEXUS', colony);
   // A click selects a district, the arrow keys move the selection, the wheel zooms about the
-  // pointer, a drag pans and H shows the whole colony again.
-  const archiveAt = colony.labels.find((l) => l.id === 'archive').at;
-  await p.mouse.click(...archiveAt);
-  await p.waitForTimeout(200);
-  const clicked = await colonyAt();
-  await p.keyboard.press('ArrowRight');
-  await p.waitForTimeout(150);
-  const stepped = await colonyAt();
-  const stepTo = stepped.labels.find((l) => l.id === stepped.selected)?.at;
-  await p.mouse.move(...archiveAt);
-  await p.mouse.wheel(0, -400);
-  await p.waitForTimeout(200);
-  const zoomed = await colonyAt();
-  const zoomedArchive = zoomed.labels.find((l) => l.id === 'archive').at;
-  await p.mouse.down();
-  await p.mouse.move(archiveAt[0] + 90, archiveAt[1] + 40, { steps: 6 });
-  await p.mouse.up();
-  await p.waitForTimeout(150);
-  const panned = await colonyAt();
-  await p.keyboard.press('h');
-  await p.waitForTimeout(200);
-  const home = await colonyAt();
+  // pointer, a drag pans and H shows the whole colony again. The check compares the camera before
+  // and after, which only means something while the window keeps its size. On Linux the window's
+  // menu bar takes its 27 px a moment after the first paint (over a second later on the hosted
+  // arm64 runner), and the colony is then fitted again, as it should be. So when the window changed
+  // size while this was being measured, it is measured again, and the lines below say so.
+  const frameOf = (l) => JSON.stringify([l.window, l.mast, l.map, l.bar, l.hud]);
+  let cam = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const before = await layoutOf(p);
+    const start = await colonyAt();
+    const archiveAt = start.labels.find((l) => l.id === 'archive').at;
+    await p.mouse.click(...archiveAt);
+    await p.waitForTimeout(200);
+    const clicked = await colonyAt();
+    await p.keyboard.press('ArrowRight');
+    await p.waitForTimeout(150);
+    const stepped = await colonyAt();
+    const stepTo = stepped.labels.find((l) => l.id === stepped.selected)?.at;
+    await p.mouse.move(...archiveAt);
+    await p.mouse.wheel(0, -400);
+    await p.waitForTimeout(200);
+    const zoomed = await colonyAt();
+    const zoomedArchive = zoomed.labels.find((l) => l.id === 'archive').at;
+    await p.mouse.down();
+    await p.mouse.move(archiveAt[0] + 90, archiveAt[1] + 40, { steps: 6 });
+    await p.mouse.up();
+    await p.waitForTimeout(150);
+    const panned = await colonyAt();
+    await p.keyboard.press('h');
+    await p.waitForTimeout(200);
+    const home = await colonyAt();
+    const after = await layoutOf(p);
+    const held = frameOf(before) === frameOf(after);
+    cam = { start, archiveAt, clicked, stepped, stepTo, zoomed, zoomedArchive, panned, home, attempt, held };
+    if (held) break;
+    console.log('INFO the window changed size during the colony camera check (attempt ' + attempt + '), so it is measured again ' + JSON.stringify({ before, after }));
+    await settle(p);
+  }
+  {
+  const { start, archiveAt, clicked, stepped, stepTo, zoomed, zoomedArchive, panned, home } = cam;
   const scaleOf = (c) => Number(c.stage.match(/scale\(([\d.]+)\)/)?.[1] ?? 0);
   check('On the colony map a click selects a district, arrow keys move the selection, the wheel zooms about the pointer, a drag pans and H goes home',
     clicked.selected === 'archive' && clicked.heading === '04 The Archive' && clicked.current === 'archive' && clicked.place === 'DREAM COLONY / 04 THE ARCHIVE' &&
     stepped.selected !== 'archive' && !!stepTo && stepTo[0] > archiveAt[0] && stepped.current === stepped.selected &&
-    scaleOf(zoomed) > scaleOf(colony) * 1.1 && Math.hypot(zoomedArchive[0] - archiveAt[0], zoomedArchive[1] - archiveAt[1]) < 12 &&
-    panned.stage !== zoomed.stage && panned.selected === stepped.selected && home.stage === colony.stage,
-    { clicked: [clicked.selected, clicked.heading, clicked.place], stepped: [stepped.selected, stepped.heading], scale: [scaleOf(colony), scaleOf(zoomed)],
-      archive: [archiveAt, zoomedArchive], panned: panned.stage, home: home.stage, start: colony.stage });
+    scaleOf(zoomed) > scaleOf(start) * 1.1 && Math.hypot(zoomedArchive[0] - archiveAt[0], zoomedArchive[1] - archiveAt[1]) < 12 &&
+    panned.stage !== zoomed.stage && panned.selected === stepped.selected && home.stage === start.stage,
+    { clicked: [clicked.selected, clicked.heading, clicked.place], stepped: [stepped.selected, stepped.heading], scale: [scaleOf(start), scaleOf(zoomed)],
+      archive: [archiveAt, zoomedArchive], panned: panned.stage, home: home.stage, start: start.stage, attempt: cam.attempt, windowHeldStill: cam.held });
+  }
   // A district opens its existing tool over the colony map and goes back to it; E goes inside
   // where the district has a room, and C comes back out to that district.
   await click(p, '10 Dreamscape');

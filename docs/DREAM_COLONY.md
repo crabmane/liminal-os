@@ -166,4 +166,16 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
 - Known issues: with both side windows open at 1024 px the map is small (close the Console for room); the layer choice is not saved between runs. Not run on Windows, a Pi or the packaged app at this version. Self-reviewed.
 - Windows CI at R1 (52e1c7c): `npm test` passed (306 tests, 294 pass, 12 skipped there by design, 0 fail) and the window checks passed 47 of 47; the native Save As script then failed, because it waited for the floor cursor and the app now opens on the colony map. `scripts/accept-native.js` now switches to the local view first. Its opening steps, run here on Linux, reach the receipt with a patch; the dialog itself only runs on Windows, so the proof is the next Windows run.
 - Hosted CI at f350550: windows-x64 passed every step (window checks, native Save As, package, packaged Save As, read-me self-check) and linux-x64 passed. linux-arm64 failed one window check, the colony camera one: its first reading of the map was taken while the page was still about 18 px taller than it ended up (header about 72 px, not 61), so the zoom and the H key were measured against positions that had since moved. The app had refitted the map correctly; what made the page taller for that moment on that runner is not known. `scripts/accept-ui.js` now waits until the header, map, bottom bar and status bar have stayed put for 0.7 s before the colony checks and prints what moved (`INFO layout at rest`), so the next slow run shows it. The colony is also refitted when the bottom bar changes height (it was already refitted when the map's own box does). The assertions are unchanged; 48 of 48 here at both screen sizes.
+- Hosted CI at 6e06743: windows-x64 and linux-x64 passed every step. linux-arm64 failed the same
+  colony camera check, and this time the log shows why: the layout was at rest when the check
+  began (`INFO layout at rest`, no changes in 0.75 s) with the colony fitted to a window 820 px
+  tall, and fitted to 793 px by the time the wheel zoomed. That is the window's own menu bar: on
+  Linux it takes its 27 px after the first paint (about 0.2 s after here, more than a second after
+  on that runner), the map gets shorter and the colony is fitted again, as it should be. The
+  check compared a camera from before that with one from after. It now notes the window, header,
+  map, bottom bar and status bar before and after its sequence, and measures again (at most three
+  times, each printed as `INFO the window changed size during the colony camera check`) when they
+  differ. The conditions it asserts are the same. Proved here by a scratch copy of the script that
+  shrinks the window 27 px during the check: attempt 1 is set aside, attempt 2 passes, 48 of 48.
+  Unchanged script: 48 of 48 at 1280x1024 and at 1024x768, first attempt.
 - Next: R3.
