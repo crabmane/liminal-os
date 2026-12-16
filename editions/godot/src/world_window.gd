@@ -19,6 +19,8 @@ func _draw() -> void:
 		_afterhours()
 	elif view == "dead-signal":
 		_network_room()
+	elif view == "crossroads":
+		_crossroads()
 	else:
 		_colony()
 	draw_set_transform(Vector2.ZERO)
@@ -105,3 +107,27 @@ func _network_room() -> void:
 	draw_rect(Rect2(145,342,272,34),Color("#15252e"))
 	draw_string(get_theme_default_font(),Vector2(163,365),"DEAD SIGNAL  //  LOCAL REVIEW",
 		HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("#a4e3bc"))
+
+func _crossroads() -> void:
+	draw_rect(Rect2(0,0,560,400),Color("#241a38"))
+	draw_circle(Vector2(381,108),38,Color("#f1ad88"))
+	draw_rect(Rect2(0,224,560,176),Color("#493043"))
+	for i: int in range(29):
+		var x := i * 21
+		var h := 11 + posmod(i*43,53)
+		draw_rect(Rect2(x,224-h,25,h),Color("#513454"))
+	for i: int in range(8):
+		draw_line(Vector2(0,249+i*i*3),Vector2(560,249+i*i*3),Color("#543649"),1)
+	draw_colored_polygon(PackedVector2Array([Vector2(78,229),Vector2(115,149),Vector2(259,149),Vector2(288,229)]),Color("#735069"))
+	draw_rect(Rect2(94,221,173,74),Color("#8b5f6e"))
+	draw_rect(Rect2(111,237,37,28),Color("#f5bd88"))
+	draw_rect(Rect2(161,233,37,62),Color("#332442"))
+	draw_rect(Rect2(212,237,36,28),Color("#f5bd88"))
+	draw_rect(Rect2(352,167,98,126),Color("#8e5172"))
+	draw_rect(Rect2(365,180,72,112),Color("#4b325b"))
+	for i: int in range(16):
+		var x := 371 + posmod(i*37,61)
+		var y := 187 + posmod(i*47,100)
+		draw_rect(Rect2(x,y,3,3),Color("#bc84b7"))
+	draw_rect(Rect2(112,330,340,41),Color("#301f34"))
+	draw_string(get_theme_default_font(),Vector2(137,355),"CROSSROADS  //  STORY DEPOT",HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#f5c68e"))

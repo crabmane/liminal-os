@@ -65,3 +65,7 @@ Add bounded task scheduling and a Stop control for a separate process before int
 
 
 Full shared-runtime parity, Electron save import, live provider tests, multi-agent orchestration, executable extensions, external worlds, and production distribution remain open. Record subsequent verified outcomes here or in the linked implementation evidence, rather than marking untested phases green.
+
+## CROSSROADS first story depot
+
+Travel to the frontier from ETERNAL TRANSIT. Separate universes contain fictional characters, private drafts, approved canon and recent revision history. Revising a draft does not alter canon; promoting it requires exact content and audience approval. Character views show only current canon approved for them. Copy current canon as versioned JSON without publishing or altering the real crew. Standalone tests cover scoped knowledge, stale approval, restart, read-only operation, and corrupted-version preservation. Multiplayer, agent writing and world-builder tooling remain outside this slice.
