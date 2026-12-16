@@ -69,7 +69,7 @@ if __name__ == "__main__":
                 assert "GODOT_HANDOFF_STAGED" in stage.stdout, stage.stdout + stage.stderr
                 return env
 
-            for variant in ["--expired-fixture", "--changed-fixture"]:
+            for variant in ["--expired-fixture", "--changed-fixture", "--scheduled-fixture"]:
                 with tempfile.TemporaryDirectory(prefix="liminal-refusal-") as scope:
                     fixture(scope, variant)
                     assert len(posts) == 3, "An invalid approval made an HTTP request"

@@ -27,6 +27,10 @@ The isolated two-process test verifies simultaneous ownership contention, no sec
 
 A desktop preview can stage an exact model task, expire it after ten minutes, or revoke it. The source worker claims the profile with the app closed, consumes the approval first, runs one allowed request, writes the result, and exits. A local loopback test stages in one process, executes in a second, and verifies the saved result and the unchanged source. It also rejects expiry, an edited note, and replay with no requests. The fixture is synthetic; live model inference isn't claimed.
 
+## Bounded start windows
+
+The preview can stage one request for an earliest start of now, 1, 2, or 5 minutes. The original ten-minute expiry remains. Early invocations send nothing and do not consume approval. The manually started worker may optionally wait for the window through a bounded monotonic timer. Tests confirm early refusal, ticket retention, explicit revoke, unchanged expiry/replay behavior, and the existing separate-process completion. This is not a recurring scheduler or background service.
+
 ## Next independently testable expansion
 
 Add bounded task scheduling and a Stop control for a separate process before introducing a long-lived worker. Preserve per-request approvals, one writer, interrupted-run recovery, cost limits, and separate private/public reports.

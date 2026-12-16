@@ -100,12 +100,12 @@ func _approved_request(id: int, model: String, message: String, consent: bool, p
 	return request
 
 func stage_worker(id: int, model: String, message: String, consent: bool, provider: String,
-		task_fingerprint: String, request_fingerprint: String, now: float) -> Dictionary:
+		task_fingerprint: String, request_fingerprint: String, now: float, delay: int = 0) -> Dictionary:
 	if not profile.state.worker_handoff.is_empty():
 		return {"error":"A worker approval is already saved. Revoke it before staging another."}
 	var request := _approved_request(id,model,message,consent,provider,task_fingerprint,request_fingerprint)
 	if request.has("error"): return request
-	var ticket := Handoff.build(id,request,task_fingerprint,now)
+	var ticket := Handoff.build(id,request,task_fingerprint,now,delay)
 	if not Handoff.validate(ticket,now): return {"error":"Could not create a valid worker approval."}
 	var err: Error = profile.set_value("worker_handoff","",ticket)
 	return {"ok":true} if err == OK else {"error":"Could not save worker approval."}
@@ -121,10 +121,14 @@ func run_worker_once(now: float) -> Dictionary:
 	if workbench.board.paused: return {"error":"Dispatch is paused."}
 	var ticket: Dictionary = profile.state.worker_handoff.duplicate(true)
 	if ticket.is_empty(): return {"error":"No approved worker job."}
+	var valid := Handoff.validate(ticket,now)
+	if valid and now < Handoff.not_before(ticket):
+		return {"error":"Worker approval is not due yet. No request was sent.",
+			"retry_after":ceili(Handoff.not_before(ticket)-now)}
 	# Consume first, even on expiry, so a failed or interrupted action cannot be replayed.
 	var removed := revoke_worker()
 	if removed.has("error"): return removed
-	if not Handoff.validate(ticket,now):
+	if not valid:
 		return {"error":"The worker approval expired or was invalid. A fresh approval is needed."}
 	var id := int(ticket.id)
 	var result := dispatch_job(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,ticket.request_proof)

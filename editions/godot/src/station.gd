@@ -555,9 +555,13 @@ Exact attached note (no path sent):
 		status.text = result.get("error","Approved model reply started.")
 		if task_id > 0 and result.get("ok",false): _task_details(task_id))
 	if task_id > 0:
+		var delay := OptionButton.new()
+		for label: String in ["Worker: start any time", "Worker: after 1 minute", "Worker: after 2 minutes", "Worker: after 5 minutes"]:
+			delay.add_item(label)
+		features.add_child(delay)
 		_btn("Save one approval for headless worker", func() -> void:
 			var result: Dictionary = core.stage_worker(task_id,ready.model,ready.prompt,true,ready.provider,
-				task_approval,ready.fingerprint,Time.get_unix_time_from_system())
+				task_approval,ready.fingerprint,Time.get_unix_time_from_system(),[0,60,120,300][delay.selected])
 			status.text = result.get("error","Worker approval saved for 10 minutes. No request has been sent.")
 			if result.get("ok",false): _task_details(task_id))
 	_btn("Cancel preview", _show_chat.bind(agent,ready.model,ready.provider,task_id))
@@ -659,7 +663,11 @@ func _task_details(id: int) -> void:
 	if job.state == "running":
 		_btn("Cancel model request", crew_chat.cancel)
 	if job.state == "queued" and profile.state.worker_handoff.get("id",0) == id:
-		features.add_child(_label("Worker approval saved. Close this app before running the worker. The exact request expires after 10 minutes."))
+		var ticket: Dictionary = profile.state.worker_handoff
+		var earliest: float = float(ticket.get("not_before",ticket.get("at",0)))
+		var local_bias: int = Time.get_time_zone_from_system().bias * 60
+		var soon := Time.get_datetime_string_from_unix_time(int(earliest) + local_bias,true)
+		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved."))
 		_btn("Revoke worker approval", func() -> void:
 			var result: Dictionary = core.revoke_worker()
 			status.text = result.get("error","Worker approval revoked.")

@@ -14,9 +14,16 @@ func _run() -> void:
 	ok = ok and core.workbench.add("Approved handoff","model","Moss","Worker fixture").get("ok",false)
 	var note: Dictionary = core.workbench.preview(1)
 	var request := Crew.preview("Moss","fixture-only:local","Claim scope test",true,"ollama",note.get("input",""))
-	var staged: Dictionary = core.stage_worker(1,"fixture-only:local","Claim scope test",true,"ollama",note.get("fingerprint",""),request.get("fingerprint",""),now)
+	var delay := 60 if "--scheduled-fixture" in OS.get_cmdline_user_args() else 0
+	var staged: Dictionary = core.stage_worker(1,"fixture-only:local","Claim scope test",true,"ollama",note.get("fingerprint",""),request.get("fingerprint",""),now,delay)
 	ok = ok and staged.get("ok",false) and core.snapshot().worker_pending and core.snapshot().running == 0
-	if "--expired-fixture" in OS.get_cmdline_user_args():
+	if "--scheduled-fixture" in OS.get_cmdline_user_args():
+		for delta: float in [0.0, 59.0]:
+			var early: Dictionary = core.run_worker_once(now+delta)
+			ok = ok and early.has("retry_after") and core.snapshot().worker_pending
+			ok = ok and core.workbench.task(1).get("state") == "queued"
+		ok = ok and core.revoke_worker().get("ok",false) and not core.snapshot().worker_pending
+	elif "--expired-fixture" in OS.get_cmdline_user_args():
 		var expired: Dictionary = core.run_worker_once(now+601)
 		ok = ok and expired.has("error") and not core.snapshot().worker_pending
 		ok = ok and core.workbench.task(1).get("state") == "queued"
