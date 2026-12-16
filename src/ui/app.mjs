@@ -7,6 +7,7 @@ import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
 import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
 import { crewPanel, jobLine } from './crew-panel.mjs';
+import { casePanel, startScene } from './case-panel.mjs';
 import { routineFor } from './crew-routines.mjs';
 import { memoryPanel } from './memory-panel.mjs';
 import { automationPanel } from './automation-panel.mjs';
@@ -172,6 +173,11 @@ async function refresh(){
   }
   if(!data.projects.some((p)=>p.id===selected)) selected=data.projects[0]?.id??null;
   data.crew=await crewFor(selected);
+  data.casebook=await caseFor();
+}
+// The optional case is fiction kept in the colony save; if it cannot load, nothing else changes.
+async function caseFor(){
+  try{return await call('caseBook');}catch{return null;}
 }
 // The colony is a simulation; if it cannot load, the real roster still shows unchanged.
 async function colonyFor(project){
@@ -541,6 +547,38 @@ function setMode(next){
   render();
   say(next==='colony'?'Colony map: the twelve districts.':'Local view: the floor you can walk.');
 }
+// The optional case's step at this district, if one waits here. It is fiction: a step changes the
+// casebook and nothing else. Replaying closing time at 08 boards the ordinary ride to 12 and opens
+// the scene in the casebook, where it can be paused, skipped or replayed.
+function caseSection(d){
+  const c=data.casebook;
+  if(!c||c.shelved)return [];
+  const move=c.now.find((m)=>m.at===d.id);
+  if(!move)return [];
+  const step=(pick)=>()=>act(async()=>{
+    const v=await call('caseStep',pick?{do:'act',at:d.id,pick}:{do:'act',at:d.id});
+    if(d.id==='botanical'&&v.final==='seen'){
+      startScene({calm:still()});
+      rideTo='hypernet';boardRide();
+      overlay='case';showDesk();
+    }
+    say(v.said);
+  });
+  const card=box(node('strong',c.title+' · fiction'),node('span',move.prompt));
+  card.id='case-card';
+  if(c.ticket==='booth')card.append(node('span',c.booth,{class:'muted'}));
+  const picks=move.options?move.options.map((o)=>{const b=button(o.label,step(o.id));b.setAttribute('data-case-pick',o.id);return b;}):[];
+  const main=button(move.label,step(),true);main.id='case-act';
+  const book=button('Open the casebook',()=>openPanel('case'));book.id='case-open';
+  return [node('h3','Case · fiction'),card,row(...(picks.length?picks:[main]),book),
+    text('Optional. A step changes only the casebook: no task waits for it, and it can be put away in the casebook.',true)];
+}
+// From a panel to a district on the colony map.
+function goDistrict(id){
+  if(!findDistrict(id))return;
+  if(mode!=='colony')setMode('colony');
+  chooseDistrict(id,true);focusTitle();
+}
 function districtConsole(){
   const d=findDistrict(chosen), s=districtStatus()[d.id]??{}, here=(data.crew??[]).filter((m)=>districtOf(m)===d.id), r=routesFrom(d.id);
   const name=(id)=>{const x=findDistrict(id);return x.n+' '+x.name;};
@@ -557,7 +595,7 @@ function districtConsole(){
   for(const [k,v] of [['Landmark',d.landmark],['The plan',d.plan],['First bay to fit out',d.bay]])plan.append(node('dt',k),node('dd',v));
   return [title(d.n+' '+d.name),text(d.role),
     box(text(s.long||''),text(here.length?'Drawn here now: '+here.map((m)=>m.label).join(', ')+'.':'No crew are drawn here right now.',true)),
-    row(...acts),node('h3','District plan'),plan,
+    row(...acts),...caseSection(d),node('h3','District plan'),plan,
     text('From the world design: what this district is for. Only the buttons above work today, and the rest of the plan is not built yet.',true),
     node('h3','Routes from here'),routes,...transitSection(d),
     text('Arrow keys move between districts, E goes in, T goes to the ride picker, and C switches between this colony map and the local view. Crew are drawn by recorded state: at home when nothing is open, otherwise in the district for their work. The drawing changes nothing.',true)];
@@ -577,7 +615,7 @@ function renderMap(){
   if(toggle){put('map-toggle',mode==='colony'?'Local view':'Colony map');toggle.title=mode==='colony'?'Show the floor you can walk (C)':'Show the twelve districts (C)';}
   if(mode==='colony'){
     const d=findDistrict(chosen), status=districtStatus();
-    drawColony(picture,{selected:chosen,status,crew:data.crew??[],picked,onDistrict:(id)=>chooseDistrict(id),onCrew:(id)=>pickCrew(id)});
+    drawColony(picture,{selected:chosen,status,crew:data.crew??[],picked,caseMark:data.casebook?.mark??null,onDistrict:(id)=>chooseDistrict(id),onCrew:(id)=>pickCrew(id)});
     drawTrain();
     picture.dataset.layers=LAYERS.filter((l)=>layers.has(l.id)).map((l)=>l.id).join(' ');
     showColony();renderWorld();
@@ -709,8 +747,8 @@ function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={call,act,say,open:openPanel,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,server:serverPanel,memory:memoryPanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel};
+  const ctx={call,act,say,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const modules={workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -795,7 +833,7 @@ function render(){
   });
   const content=[];
   if(overlay){
-    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',server:'Server Room · this device',memory:'Memory Archive · colony memory',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display'};
+    const captions={workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display'};
     const holder=node('section');
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const back=button(mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium',closeOverlay);
@@ -814,7 +852,7 @@ function render(){
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
       content.push(node('h3','Latest recorded activity'),list);
     }
-    content.push(node('h3','Station tools'),row(button('Command Mode',()=>openPanel('command')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('Crew Quarters',()=>openPanel('crew')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
+    content.push(node('h3','Station tools'),row(button('Command Mode',()=>openPanel('command')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('Crew Quarters',()=>openPanel('crew')),button('Casebook',()=>openPanel('case')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){

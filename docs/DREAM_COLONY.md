@@ -145,7 +145,7 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
 | R2 | Side panels (world overview, legend, district index), system layers L1 to L4 as switches | verified (v0.44.0) |
 | R3 | The design's district directory (landmark, what the founder can do, first bay) and a transit ride between stations | verified (v0.45.0) |
 | R4 | Starter crew June, Kit and Moss | verified (v0.46.0) |
-| R5 | Optional case "The missing Platform 13" (never reads private files, changes clocks, fakes errors or runs code) | not started |
+| R5 | Optional case "The missing Platform 13" (never reads private files, changes clocks, fakes errors or runs code) | verified (v0.47.0) |
 | R6 | Four expansion gates (N 10, E 06, S 12, W 09), research programs, and the design's acceptance checks | not started |
 
 ### R1 · Colony map — verified
@@ -255,4 +255,69 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
   between districts. A review is recognised by a workflow's review station or by a hand-off
   task whose title contains "review". The scripted provider was used for every run here: no
   real-model review has been made in the window.
+- Hosted CI at ee68b54: linux-x64 and linux-arm64 passed; windows-x64 failed one new test in
+  `npm test` (`test/crew-ui.test.mjs`, EPERM removing its temp folder). Cause: the test
+  registered the hook that removes the folder before the hook that closes the database in it,
+  and Windows refuses to remove a folder with an open file. Fix 14e162b: the crew tests make
+  their folders with `test/tempdir.js`, which removes them when the file ends. The product
+  was not wrong.
+- Hosted CI at 14e162b: windows-x64 and linux-arm64 passed; linux-x64 failed
+  `test/command-ui.test.mjs` once ("Kit selected"). Cause: two window tests ran in one
+  process, and the first app instance still had a redraw pending (250 ms after a harness
+  event) when the second test built its roster. Fix fbd2d59: the board test has a file of its
+  own, `test/command-board-ui.test.mjs`. Rule kept from here on: one window test with a live
+  harness per test file. At fbd2d59 all three runs passed every step.
 - Next: R5.
+
+### R5 · Optional case "The missing Platform 13" — verified
+
+- Scope: `src/core/casebook.js` (`Casebook`: one row in table `casebook` of `colony.db`; the
+  fixed route, prompts, choices, things found, scene and two endings; `view()` and `step()` for
+  act, end, shelve, reopen and reset; `caseActions` reads two names from outside for the view:
+  the first agent's for the voice in the last scene, and a pair's if they built the miniature
+  at home). `src/desktop/main.js`: IPC actions `caseBook` and `caseStep`.
+  `src/ui/case-panel.mjs` (the Casebook page and the scene player), `src/ui/colony-map.mjs`
+  (the mark by the 08 to 12 line: silver strip, night market on the transit layer, garden on
+  the hidden layer; 12 Hypernet carries the Casebook), `src/ui/app.mjs` (the case card in a
+  district's console; the last step boards the ordinary ride and opens the scene; Casebook in
+  Station tools), `src/ui/style.css`.
+- Decisions: the route is the design's, district for district, and a test reads the design to
+  hold it there. The case is a second, separate thing in the colony save: no harness code
+  knows it exists, and a step is a single row update, so "no task waits for it" is true by
+  construction. Leads open together and each keeps its own counter, because the design says
+  they can be worked "in any order". A wrong pick is free: nothing is counted and nothing is
+  lost. The scene's 47 seconds are story time only; nothing in the app waits, and the scene
+  player's one timer moves text and stops when the page leaves. The ride in the last step is
+  the same ride as any other 08 to 12 trip (same plan, same car, same Arrive now), so the
+  ending cannot alter a route. Platform 13 is drawn as a mark between two districts and is not
+  a district: the directory, the routes and the ride picker still count twelve. The garden
+  ending is drawn on the hidden rooms layer because its own text keeps it "off the public
+  map". Starting over asks twice in the page itself, since the app shows no dialogs.
+- Tests (9 new, 337 in all): `test/casebook.test.js` (8: the route against the world design;
+  the ticket first; leads in any order with the last train only after all three; leads worked
+  side by side and a wrong pick changing nothing; progress back after a restart; both endings,
+  put away, reopened and started over; tasks, approvals and events as they were while real
+  work runs on; the module loads nothing, reads no clock and can start nothing).
+  `test/case-ui.test.mjs` (1, the window: no mark and a step only at the booth to begin with;
+  the ticket taken and placed, and the strip silver; the three leads from the map with one
+  wrong pick; the Casebook with three solved leads, three things and the way to 08; the last
+  step boarding the normal ride and opening the scene; next line, skip and read again; June's
+  voice; each ending's mark and layer with the routes and the ride plan unchanged; a second
+  08 to 12 ride from the window; put away, reopened, started over with its two presses; and
+  agents and tasks byte for byte the same at the end).
+- Window acceptance: 53 of 53 at 1280x1024 and at 1024x768 (2 new). The case is played in the
+  real window from the booth to both endings after real tasks exist; the scene is skipped; the
+  garden goes with layer 4 and the market with layer 2; a second 08 to 12 ride runs after the
+  ending; the task list is the same before and after. After a relaunch the ending, its mark on
+  the map and the full casebook are still there.
+- Security and accessibility: two new IPC actions on the existing allowlisted channel.
+  `caseStep` takes one of five verbs with a district id and at most one choice, each checked
+  against fixed lists in the main process; anything else is refused. No new file access,
+  network or permission, and no shell. Every case button names the district it goes to or the
+  thing it does; the scene has Next line, Play or Pause, Skip to the end and Read again, and
+  is announced politely; the endings are toggle buttons that say which is chosen; nothing in
+  the case depends on colour alone or on timing.
+- Known issues: the case has one save per colony and one story. The voice is the first agent
+  by creation, whoever that is. The mark is small at the default zoom. The scene text is fixed
+  English. Only the scripted crew was used here.
+- Next: R6.

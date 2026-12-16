@@ -150,6 +150,13 @@ footer{border-top:2px solid #1e2c52;font-family:var(--pixel)}
 .colony-crew select,.colony-factions select{max-width:12rem}
 /* Crew Quarters: a pair's story reads as separate lines, one per scene line, decoration and debrief. */
 .crew-quarters .readout{display:grid;gap:6px;margin-top:4px}.crew-quarters .readout .row{margin:.2rem 0 .4rem}
+/* The casebook (fiction): each found line, scene line and ending reads on its own line. */
+.casebook .readout,#case-card{display:grid;gap:6px;margin-top:4px}.casebook .readout .row{margin:.2rem 0}
+.casebook [hidden]{display:none}
+.case-lines p{margin:0;padding:3px 0 3px 8px;border-left:2px solid #dfe6f5;color:#f3eeff}
+.case-leads li[data-solved="yes"] strong{color:#9ff0b8}
+.case-endings li[data-chosen="yes"]{box-shadow:inset 3px 0 0 var(--accent);padding-left:8px}
+.case-endings button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 #050915}
 .colony-events li{font-size:12px;padding:2px 0}
 .colony-events .tag{font:700 10px var(--pixel);margin-right:6px;color:#c9b8ff}
 .colony-events .tag.real{color:#9ff0b8}

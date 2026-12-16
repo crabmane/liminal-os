@@ -1,6 +1,6 @@
 # End-to-end results
 
-What has been run end to end, where, and what has not. Updated for v0.46.0 (starter crew and Crew Quarters, R4). Each row names the commit it ran on; a later commit is only covered where it says so.
+What has been run end to end, where, and what has not. Updated for v0.47.0 (the optional Platform 13 case, R5). Each row names the commit it ran on; a later commit is only covered where it says so.
 
 ## Through the real app window (`npm run accept:ui`)
 
@@ -8,7 +8,7 @@ What has been run end to end, where, and what has not. Updated for v0.46.0 (star
 
 | Where | Commit | Result |
 |---|---|---|
-| Linux x64 container, from source, xvfb | v0.46.0 (R4) | 51 of 51 at 1280x1024 and at 1024x768 (49 of 49 at v0.45.0; 48 of 48 at v0.44.0; 47 of 47 at v0.43.0; 44 of 44 at v0.42.0, before the colony map) |
+| Linux x64 container, from source, xvfb | v0.47.0 (R5) | 53 of 53 at 1280x1024 and at 1024x768 (51 of 51 at v0.46.0; 49 of 49 at v0.45.0; 48 of 48 at v0.44.0; 47 of 47 at v0.43.0; 44 of 44 at v0.42.0, before the colony map) |
 | Linux x64 container, packaged folder, xvfb | v0.42.0 (M13) | 44 of 44 (adds: the app under test is the copy inside the package) |
 | GitHub Actions linux-x64 and linux-arm64 (source, packaged, archive) | d619baf | passed |
 | GitHub Actions windows-x64, linux-x64 and linux-arm64, every step | 329c0d8 (v0.44.0, R2 and its check fixes) | passed (window checks 48 of 48 on each; on Windows also the native Save As, the package and the packaged Save As) |
@@ -23,7 +23,7 @@ The checks cover: keyboard and camera, rooms and wings streaming (peak 29 wings,
 
 | What | Where | Commit | Result |
 |---|---|---|---|
-| `npm test` (unit, integration, adversarial, backup, recovery, release) | Linux x64 container | v0.46.0 (R4) | 328 tests, 327 pass, 1 skipped by design |
+| `npm test` (unit, integration, adversarial, backup, recovery, release) | Linux x64 container | v0.47.0 (R5) | 337 tests, 336 pass, 1 skipped by design |
 | `npm run rehearse` | Linux x64 container | v0.43.0 (R1) | ok |
 | Real model: `npm run harness -- smoke --provider claude-code` (tool read, correct answer, token counts) | Owner's PC, Windows 11, Claude Code 2.1.346 | 4ccc6b8 | passed, about 20 to 28 seconds a turn |
 | Recovery drill: SIGKILL at random moments, 3 seeds x 150 tasks | Linux x64 container | 0f1d9c4 tree | passed: no broken database, no write run twice |

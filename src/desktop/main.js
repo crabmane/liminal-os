@@ -9,6 +9,7 @@ const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
 const { Colony } = require('../core/colony');
 const { CrewLife, crewActions } = require('../core/crew-life');
+const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
 const pluginLib = require('../harness/plugins');
@@ -63,7 +64,7 @@ function tools(){
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
     // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
     const colony=new Colony(current.root);
-    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony,life:new CrewLife(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -84,6 +85,7 @@ const hub=new HarnessHub({
   claudeExecutable:()=>tools().staff.find('claude',true),
 });
 const crewDesk=()=>crewActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().life);
+const caseDesk=()=>caseActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().casebook,tools().life);
 const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
@@ -192,6 +194,8 @@ const api = {
   crewOffer:(input)=>crewDesk().crewOffer(input),
   crewStory:(input)=>crewDesk().crewStory(input),
   crewForget:(input)=>crewDesk().crewForget(input),
+  caseBook:()=>caseDesk().caseBook(),
+  caseStep:(input)=>caseDesk().caseStep(input),
   crewChatLog:(id,staffId)=>{const t=tools();return t.colony.chatLog(id,t.staff.summary(id),staffId);},
   // Talking to a crew avatar: one approved message, one real model reply, nothing else. Stop All aborts it.
   crewChat:async(id,staffId,input)=>{

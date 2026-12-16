@@ -1000,6 +1000,104 @@ let app;
   await p.evaluate(() => document.querySelector('.crew-quarters [data-pair]')?.scrollIntoView({ block: 'center' })).catch(() => {});
   await shot(p, 'accept-2g-crew-quarters');
 
+  // R5 The optional case, "The missing Platform 13" (fiction), played in the real window. A district
+  // shows a case step only when one waits there; a wrong pick costs nothing; the last step boards the
+  // ordinary 08 to 12 ride and opens the scene in the casebook, where it can be skipped; either ending
+  // draws its own mark on its own map layer and the direct ride still runs. The real tasks are read
+  // before and after: the case touches none of them. Checked again after the relaunch.
+  const caseWork = () => p.evaluate(async () => JSON.stringify((await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState')).tasks.map((t) => [t.id, t.status]))).catch((e) => String(e));
+  const caseWorkBefore = await caseWork();
+  await p.locator('#inspect').getByRole('button', { name: 'Close', exact: true }).click({ timeout: 3000 }).catch(() => {});   // June's card from the check above stands over 08
+  const caseFromLocal = (await p.locator('#map-toggle').textContent().catch(() => '')) === 'Colony map';
+  if (caseFromLocal) await p.locator('#map-toggle').click({ timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 10000 }).catch(() => {});
+  const caseGo = async (id) => { await p.locator('#district-strip [data-district="' + id + '"]').click({ timeout: 10000 }).catch(() => {}); await p.waitForTimeout(150); };
+  // Press something that redraws the panel, and wait for the redraw: the heading is a new element each time.
+  const caseDo = async (sel) => {
+    await p.evaluate(() => { const h = document.querySelector('#panel h2'); if (h) h.dataset.stale = '1'; });
+    await p.locator(sel).first().click({ timeout: 10000 }).catch(() => {});
+    await p.waitForFunction(() => { const h = document.querySelector('#panel h2'); return !!h && !h.dataset.stale; }, null, { timeout: 10000 }).catch(() => {});
+  };
+  const caseTake = async (id, pick) => { await caseGo(id); await caseDo(pick ? '#panel [data-case-pick="' + pick + '"]' : '#case-act'); };
+  const caseSeen = () => p.evaluate(async () => {
+    const text = (sel) => document.querySelector(sel)?.textContent ?? null, mark = document.querySelector('#mall-map [data-colony="case"]'), r = mark.getBoundingClientRect();
+    const car = document.querySelector('#mall-map [data-colony="train"]'), c = car.getBoundingClientRect();
+    const v = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'caseBook');
+    return { heading: text('#panel h2'), card: text('#case-card'), act: text('#case-act'), picks: [...document.querySelectorAll('#panel [data-case-pick]')].map((b) => b.dataset.casePick),
+      notice: text('#notice'), mark: mark.getAttribute('data-case-mark'), layer: mark.getAttribute('data-system-layer'), shown: r.width + r.height > 0, label: mark.textContent,
+      car: c.width + c.height > 0 ? car.getAttribute('data-from') + '>' + car.getAttribute('data-to') : null,
+      lines: [...document.querySelectorAll('[data-casebook] [data-scene-line]')].map((x) => x.textContent), at: text('[data-casebook] [data-scene-at]'),
+      pressed: [...document.querySelectorAll('[data-casebook] [data-ending] button')].map((b) => b.getAttribute('aria-pressed')).join(),
+      book: { ticket: v.ticket, final: v.final, ending: v.ending, shelved: v.shelved, mark: v.mark, leads: v.leads.map((l) => l.solved), items: v.items.length, waiting: v.now.map((m) => m.at).sort().join() } };
+  }).catch((e) => ({ error: String(e), book: {}, lines: [] }));
+  await caseGo('nexus');
+  const caseNexus = await caseSeen();
+  await caseGo('hypernet');
+  const caseBooth = await caseSeen();
+  await caseTake('hypernet');
+  await caseTake('nexus');
+  const casePlaced = await caseSeen();
+  await shot(p, 'accept-2g2-case-silver');
+  await caseTake('residential');
+  await caseTake('midnight', 'comet');
+  const caseWrong = await caseSeen();
+  await caseTake('midnight', 'train'); await caseTake('backrooms', 'window'); await caseTake('archive');
+  await caseTake('mall'); await caseTake('industrial', 'mirror'); await caseTake('observatory', '0013');
+  await caseTake('engineering'); await caseTake('dreamscape', 'board');
+  const caseSolved = await caseSeen();
+  await caseGo('botanical');
+  const caseLast = await caseSeen();
+  await caseDo('#case-act');
+  await p.waitForSelector('[data-casebook] [data-case-scene]', { timeout: 10000 }).catch(() => {});
+  const caseRiding = await caseSeen();
+  await p.locator('[data-casebook] [data-scene="skip"]').click({ timeout: 10000 }).catch(() => {});
+  const caseScene = await caseSeen();
+  await p.evaluate(() => document.querySelector('[data-casebook] [data-case-scene]')?.scrollIntoView({ block: 'start' })).catch(() => {});
+  await shot(p, 'accept-2g3-casebook');
+  // The ride ends by itself at 12 while the scene is read.
+  await p.waitForFunction(() => { const r = document.querySelector('#mall-map [data-colony="train"]').getBoundingClientRect(); return r.width + r.height === 0; }, null, { timeout: 30000 }).catch(() => {});
+  await caseDo('[data-casebook] [data-ending="garden"] button');
+  await p.waitForSelector('[data-casebook] [data-ending="garden"][data-chosen="yes"]', { timeout: 10000 }).catch(() => {});
+  const caseGarden = await caseSeen();
+  await shot(p, 'accept-2g4-case-garden');
+  await p.keyboard.press('4');           // the garden is off the public map: it goes with the hidden rooms layer
+  const caseGardenOff = await caseSeen();
+  await p.keyboard.press('4');
+  await caseDo('[data-casebook] [data-ending="market"] button');
+  await p.waitForSelector('[data-casebook] [data-ending="market"][data-chosen="yes"]', { timeout: 10000 }).catch(() => {});
+  const caseMarket = await caseSeen();
+  await p.keyboard.press('2');           // the night market is a stop: it goes with the transit layer
+  const caseMarketOff = await caseSeen();
+  await p.keyboard.press('2');
+  await click(p, 'Back to colony map').catch(() => {});
+  await caseGo('botanical');
+  await shot(p, 'accept-2g5-case-market');
+  await p.selectOption('#ride-to', 'hypernet').catch(() => {});
+  await p.waitForTimeout(200);
+  await click(p, 'Board').catch(() => {});
+  const caseRideAgain = await caseSeen();
+  await click(p, 'Arrive now').catch(() => {});
+  const caseArrived = await caseSeen();
+  const caseWorkAfter = await caseWork();
+  check('The optional Platform 13 case plays from the map to either ending, the scene can be skipped, and no task and no route changes',
+    !caseNexus.error && caseNexus.card === null && caseNexus.mark === null && !caseNexus.shown && caseNexus.book.ticket === 'booth' && caseNexus.book.waiting === 'hypernet' &&
+    /^The missing Platform 13 · fiction/.test(caseBooth.card ?? '') && caseBooth.act === 'Take the ticket from the booth' &&
+    casePlaced.mark === 'silver' && casePlaced.shown && casePlaced.layer === null && casePlaced.book.ticket === 'placed' && casePlaced.book.waiting === 'engineering,mall,residential' &&
+    caseWrong.notice === 'Not that one. Nothing is lost; look again.' && caseWrong.picks.join() === 'comet,train,dolphin' &&
+    caseSolved.book.leads.join() === 'true,true,true' && caseSolved.book.items === 3 && caseSolved.book.final === 'ready' && caseSolved.book.waiting === 'botanical' &&
+    caseLast.act === 'Replay closing time' && caseRiding.heading === 'Casebook · the missing Platform 13 (fiction)' && caseRiding.car === 'botanical>hypernet' &&
+    caseRiding.lines.length >= 1 && caseRiding.lines.length <= 6 && /The train toward 12 is boarding/.test(caseRiding.notice ?? '') &&
+    caseScene.lines.length === 6 && caseScene.at === 'End of the scene.' && /She has \S+’s voice\./.test(caseScene.lines[4] ?? '') && caseScene.book.final === 'seen' && caseScene.mark === 'silver' &&
+    caseGarden.mark === 'garden' && caseGarden.layer === 'hidden' && caseGarden.shown && /PLATFORM 13 · GARDEN/.test(caseGarden.label) && caseGarden.pressed === 'false,true' && !caseGardenOff.shown &&
+    caseMarket.mark === 'market' && caseMarket.layer === 'transit' && caseMarket.shown && /13 · NIGHT MARKET/.test(caseMarket.label) && caseMarket.pressed === 'true,false' && !caseMarketOff.shown &&
+    caseRideAgain.car === 'botanical>hypernet' && caseArrived.heading === '12 Hypernet Transit Hub' && caseArrived.car === null && caseArrived.mark === 'market' &&
+    caseWorkBefore === caseWorkAfter && JSON.parse(caseWorkBefore).length > 0,
+    { caseNexus, caseBooth: [caseBooth.card, caseBooth.act], casePlaced, caseWrong: [caseWrong.notice, caseWrong.picks], caseSolved: caseSolved.book, caseLast: caseLast.act, caseRiding, caseScene,
+      caseGarden, caseGardenOff: caseGardenOff.shown, caseMarket, caseMarketOff: caseMarketOff.shown, caseRideAgain: caseRideAgain.car, caseArrived: [caseArrived.heading, caseArrived.car, caseArrived.mark],
+      tasks: [JSON.parse(caseWorkBefore).length, caseWorkBefore === caseWorkAfter] });
+  // Back to the floor the run was on, for the checks that follow.
+  if (caseFromLocal) { await click(p, 'Local view').catch(() => {}); await p.waitForSelector('#cursor', { timeout: 20000 }).catch(() => {}); }
+
   // M11 Comfort and display: choose less motion, low effects, daylight and a bigger size; the page
   // follows at once and the choices are saved beside the worlds. Escape closes the panel and ? opens it
   // again at the keyboard list (checked again after the relaunch).
@@ -1054,6 +1152,20 @@ let app;
   check('The saved pairing and the placed home decoration survive a relaunch, reached from the Residential district',
     quartersBack.saved === 'yes' && /^(June and Moss|Moss and June) · saved pairing$/.test(quartersBack.name) && quartersBack.decoration === 'placed' &&
     /^At home: /.test(quartersBack.text ?? '') && quartersBack.pairings.length === 1 && /^(June and Moss|Moss and June)$/.test(quartersBack.pairings[0]), quartersBack);
+  await click(p, 'Back to colony map').catch(() => {});
+  // The case is in the colony save: the ending, its mark on the map and the casebook are all back.
+  await p.locator('#district-strip [data-district="hypernet"]').click({ timeout: 10000 }).catch(() => {});
+  await click(p, 'Casebook').catch(() => {});
+  await p.waitForSelector('[data-casebook] [data-ending]', { timeout: 10000 }).catch(() => {});
+  const caseBack = await p.evaluate(async () => {
+    const v = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'caseBook'), mark = document.querySelector('#mall-map [data-colony="case"]'), r = mark.getBoundingClientRect();
+    return { mark: mark.getAttribute('data-case-mark'), shown: r.width + r.height > 0, ticket: v.ticket, final: v.final, ending: v.ending, leads: v.leads.map((l) => l.solved).join(), items: v.items.length,
+      heading: document.querySelector('#panel h2')?.textContent ?? '', lines: document.querySelectorAll('[data-casebook] [data-scene-line]').length,
+      chosen: document.querySelector('[data-casebook] [data-ending][data-chosen="yes"]')?.dataset.ending ?? null, solved: document.querySelectorAll('[data-casebook] [data-lead][data-solved="yes"]').length };
+  }).catch((e) => ({ error: String(e) }));
+  check('The case, its ending and its mark on the map survive a relaunch',
+    caseBack.mark === 'market' && caseBack.shown && caseBack.ticket === 'placed' && caseBack.final === 'seen' && caseBack.ending === 'market' && caseBack.leads === 'true,true,true' &&
+    caseBack.items === 3 && caseBack.heading === 'Casebook · the missing Platform 13 (fiction)' && caseBack.lines === 6 && caseBack.chosen === 'market' && caseBack.solved === 3, caseBack);
   await click(p, 'Back to colony map').catch(() => {});
   await click(p, 'Local view');
   await p.waitForSelector('#cursor', { timeout: 20000 });

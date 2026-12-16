@@ -50,7 +50,7 @@ export const DISTRICTS=freeze([
   D('backrooms','11','Backrooms Sandbox','BACKROOMS',[-250,-180],4.2,'#f2d36b','#b39638','The sandbox: generated wings, nooks and construction past the Passage Gate.',
     {enter:freeze([freeze(['Passage Gate','passage'])])}),
   D('hypernet','12','Hypernet Transit Hub','HYPERNET HUB',[0,218],4.5,'#8fb8ff','#36466a','Links to other machines and other worlds.',
-    {tool:freeze(['Relay Tower','relay']),more:freeze([freeze(['World Directory','worlds'])]),enter:freeze([freeze(['Transit','transit'])])}),
+    {tool:freeze(['Relay Tower','relay']),more:freeze([freeze(['World Directory','worlds']),freeze(['Casebook','case'])]),enter:freeze([freeze(['Transit','transit'])])}),
 ]);
 export const district=(id)=>DISTRICTS.find((d)=>d.id===id)??null;
 const byNumber=(n)=>DISTRICTS[n-1];
@@ -593,6 +593,43 @@ function transit(){
   }
   return g;
 }
+// The optional case's one mark on the map, beside the 08-12 link. It is story scenery: it adds no
+// stop, no route and no door, and the direct train runs past it whichever ending was chosen.
+export const CASE_AT=freeze(lerp(...beside(edge('botanical','hypernet'),-13),.5).map(n1));
+function caseArt(g,mark){
+  g.replaceChildren();
+  for(const a of ['data-case-mark','data-system-layer'])g.removeAttribute(a);
+  if(!mark)return;
+  g.setAttribute('data-case-mark',mark);
+  const d={at:CASE_AT,r:1.7}, [x,y]=CASE_AT;
+  if(mark==='silver'){
+    // The blank strip of the directory, turned silver once the ticket is laid over it.
+    const [p,q]=beside(edge('botanical','hypernet'),-11), a=lerp(p,q,.4), b=lerp(p,q,.6);
+    stroke(g,a,b,'#0d0a22',5.5,{opacity:.9});stroke(g,a,b,'#dfe6f5',3.5,{class:'colony-glow'});stroke(g,a,b,'#ffffff',1,{opacity:.85});
+    return;
+  }
+  const slab=corners(d);
+  face(g,slab.map(([px,py])=>[px,py+3]),'#0d0a22',{opacity:.75});
+  if(mark==='market'){
+    // Restored as a night market: on the public transit map.
+    g.setAttribute('data-system-layer','transit');
+    face(g,slab,'#3a3152');face(g,corners(d,1.35),'#544a78');
+    for(const [u,v,color] of [[-1.2,-.6,'#ff6fd8'],[-.2,-1.2,'#ffd27a'],[.4,.1,'#7fe9ff']]){
+      const stall=prism(g,d,u,v,.8,.8,5,'#2c2547',0,color);
+      rect(g,stall.top[0]-1,stall.top[1]+2,2,2,color,{class:'colony-glow'});
+    }
+    lamp(g,pt(d,-.9,1),'#ffd27a',9);
+    g.append(el('text',{x:n1(x-8),y:n1(y-17),class:'colony-plot','text-anchor':'start',fill:'#ffe7a8'},'13 · NIGHT MARKET'));
+  }else{
+    // Kept as a quiet garden: off the public map, so it shows with the hidden rooms.
+    g.setAttribute('data-system-layer','hidden');
+    g.append(el('path',{d:poly(slab),fill:'#3f9a62','fill-opacity':.3,stroke:'#9fe0b4','stroke-width':1,'stroke-dasharray':'3 3',...CRISP}));
+    tree(g,pt(d,-.7,-.1),'#3f9a62',.75);tree(g,pt(d,.6,-.5),'#58b27a',.6);
+    const [bx,by]=pt(d,.2,.9);
+    rect(g,bx-4,by-3,8,2,'#b9a58a');rect(g,bx-4,by-1,1,2,'#7a6a55');rect(g,bx+3,by-1,1,2,'#7a6a55');
+    g.append(el('text',{x:n1(x-8),y:n1(y-17),class:'colony-plot','text-anchor':'start',fill:'#c8f5d6'},'PLATFORM 13 · GARDEN'));
+  }
+}
 // The car a ride is drawn as. Its windows take the colour of the district ahead, as the world design asks.
 function trainArt(g,service,ahead){
   const glass=district(ahead).color;
@@ -689,8 +726,9 @@ function build(root){
   const layer=el('g',{'data-layer':'colony'}), defs=el('defs'), stage=el('g',{'data-colony':'stage'});
   const rocks=el('g',{'data-colony':'rocks','pointer-events':'none','aria-hidden':'true'}), isles=el('g',{'data-colony':'districts'});
   const pawns=el('g',{'data-colony':'pawns'}), labels=el('g',{'data-colony':'labels'});
+  const story=el('g',{'data-colony':'case','pointer-events':'none','aria-hidden':'true'});
   const train=el('g',{'data-colony':'train','data-system-layer':'transit','pointer-events':'none','aria-hidden':'true',display:'none'});
-  const scene={layer,stage,isles:new Map(),labels:new Map(),gates:new Map(),pawns,train,trainKey:null,crewKey:null,onDistrict:null,onCrew:null,k:1};
+  const scene={layer,stage,isles:new Map(),labels:new Map(),gates:new Map(),pawns,train,story,trainKey:null,crewKey:null,caseKey:null,onDistrict:null,onCrew:null,k:1};
   const order=[...DISTRICTS].sort((a,b)=>a.at[1]-b.at[1]);
   order.forEach((d,i)=>rock(rocks,d,i));
   for(const d of order){
@@ -709,7 +747,7 @@ function build(root){
   for(const gate of GATES){const label=gateChip(gate);labels.append(label);scene.gates.set(gate.side,label);}
   const secret=hidden();
   for(const door of secret.querySelectorAll('[data-hidden-door]'))door.addEventListener('click',()=>scene.onDistrict?.(door.getAttribute('data-in')));
-  stage.append(heavens(),sea(),plots(),secret,rocks,service(),concourse(),transit(),isles,train,pawns,labels);
+  stage.append(heavens(),sea(),plots(),secret,rocks,service(),concourse(),transit(),story,isles,train,pawns,labels);
   layer.append(defs,sky(defs),stage);
   root.append(layer);
   return scene;
@@ -720,7 +758,8 @@ function place(scene){
   for(const d of DISTRICTS){const [x,y]=labelSpot(d);scene.labels.get(d.id).setAttribute('transform',`translate(${n1(x)},${n1(y)}) scale(${s})`);}
   for(const gate of GATES)scene.gates.get(gate.side).setAttribute('transform',`translate(${n1(gate.at[0])},${n1(gate.at[1]+21)}) scale(${s})`);
 }
-// state: {selected, status:{[id]:{short,alert}}, crew, picked, onDistrict(id), onCrew(id)}.
+// state: {selected, status:{[id]:{short,alert}}, crew, picked, caseMark, onDistrict(id), onCrew(id)}.
+// caseMark is the optional case's mark beside the 08-12 link: null, 'silver', 'market' or 'garden'.
 export function drawColony(root,state={}){
   let scene=scenes.get(root);
   if(!scene||!scene.layer.parentNode){scene=build(root);scenes.set(root,scene);place(scene);}
@@ -734,6 +773,8 @@ export function drawColony(root,state={}){
     const dot=label.querySelector('.chip-alert');
     if(s.alert)dot.removeAttribute('display');else dot.setAttribute('display','none');
   }
+  const mark=['silver','market','garden'].includes(state.caseMark)?state.caseMark:null;
+  if(mark!==scene.caseKey){scene.caseKey=mark;caseArt(scene.story,mark);}
   const crew=state.crew??[], key=crew.map((m)=>[m.id,districtOf(m),m.status,m.color??'',m.id===state.picked?1:0].join('~')).join('|');
   if(key!==scene.crewKey){
     scene.crewKey=key;

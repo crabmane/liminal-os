@@ -1,5 +1,20 @@
 # Build status
 
+## v0.47.0 · The optional case: The missing Platform 13
+
+Fifth milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R5). Nothing was published.
+
+- **There is one optional story in the colony, and it is labelled fiction everywhere it appears.** "The missing Platform 13" follows the world design: a ticket waits at the booth in 12 Hypernet, it is laid over the directory in 01 The Nexus, and three leads open: Where (07, 09, 11, 04), When (02, 06, 05) and How (03, 10). The leads can be worked in any order and side by side. With all three solved, "Replay closing time" opens in 08 Botanical.
+- **A district shows a case step only when one waits there.** The step is a card in that district's console with one button, or with three choices where the story asks for a pick. A wrong pick says "Not that one. Nothing is lost; look again." and changes nothing.
+- **The last step boards the ordinary 08 to 12 ride and opens the scene in the casebook.** The scene is six lines. It can be read a line at a time, played, paused, skipped to the end and read again. Machines that ask for less motion start it paused. The woman in the last scene has the first agent's name for a voice (June's with the starter crew); a colony with no agents hears the station announcer.
+- **Either ending draws its own mark on the map and leaves the routes alone.** Once the ticket is placed, the blank strip beside the 08 to 12 line turns silver. "Restore the stop as a night market" draws three stalls on the transit layer (key 2). "Keep it a quiet garden" draws a small garden on the hidden rooms layer (key 4). The ending can be changed at any time. The direct train still runs 08 to 12 and Platform 13 is not a thirteenth district (both tested).
+- **The Casebook** is a new page, reached from 12 Hypernet on the colony map and from Station tools in the Local view. It lists the ticket, the three leads with what was found, the three things kept, the scene and the choice, each with a button that goes to the district where the next step waits. The case can be put away (no step and no mark appear anywhere until it is reopened) and started over (asked twice; it erases only the case).
+- **By the booth stands a card miniature of the mall with one more platform than the printed directory.** If June and Kit built theirs at home (Crew Quarters, v0.46.0), the booth names them; otherwise it is "an alternate copy", so a founder with a different crew gets the same clue.
+- **What the case cannot do** is the design's own list, and each line is tested: it reads no files, changes no clocks, shows no fake errors and runs no code. The casebook module loads no other module and has no timer. Progress is one row in the colony save, apart from project history. No task waits for a step: tasks, approvals and events are the same before and after, in the unit test and in the real window.
+- **Two test-only fixes followed v0.46.0** (the product was not wrong in either). Hosted Windows failed one new crew test at ee68b54: the test removed its temp folder before the hook that closes the database in it, which Windows refuses. Fixed in 14e162b with the shared `test/tempdir.js` helper. Hosted Linux x64 then failed one Command Mode check once at 14e162b: two window tests shared a process, and the first app's pending redraw rebuilt the second test's roster. Fixed in fbd2d59 by giving the board test a file of its own. At fbd2d59 windows-x64, linux-x64 and linux-arm64 passed every step.
+- **Not built yet** (last milestone): building at the four gates, research programs, and the design's acceptance checks.
+- Verified on Linux x64 here: `npm test` (337 tests, 336 pass, 1 skipped by design), rehearse ok, `npm run accept:ui` 53 of 53 under xvfb at 1280x1024 and at 1024x768. The packaged app was not rebuilt here.
+
 ## v0.46.0 · Starter crew June, Kit and Moss, and Crew Quarters
 
 Fourth milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R4). Nothing was published.
