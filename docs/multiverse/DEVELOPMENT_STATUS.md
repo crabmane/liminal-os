@@ -77,3 +77,7 @@ Travel to the deep-sea evidence terminal to pin an existing local Archive note r
 ## POOLNET first focus sanctuary
 
 Travel to a quiet poolroom, start a one-to-180-minute focus countdown, and explicitly record an early stop or completed session. A timer remains due after restart without claiming that you were actively working. The panel reads the local clock and does not run a background audio or render loop. Tests cover reopen, duplicate starts, backwards clock, late confirmation, persistence, and write failure. Ambient settings and project workspaces remain open.
+
+## Community Catalog first data-only SDK slice
+
+Schema 1 catalog recognizes local package metadata with namespaced IDs, versions and minimum dependencies. Tests cover unsafe fields, registry conflicts, exact approval, update and dependent removal, rollback and reopen. Metadata is not attached to the runtime world registry and cannot create scenes or run tools. The remaining SDK work includes safe scene/content loading and compatibility for world-based mechanics.

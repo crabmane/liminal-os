@@ -17,6 +17,7 @@ const DeadSignal = preload("res://src/dead_signal.gd")
 const CrossroadsPanel = preload("res://src/crossroads_panel.gd")
 const AbyssalPanel = preload("res://src/abyssal_panel.gd")
 const PoolnetPanel = preload("res://src/poolnet_panel.gd")
+const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
@@ -29,6 +30,7 @@ var dead_signal: RefCounted
 var crossroads_panel: RefCounted
 var abyssal_panel: RefCounted
 var poolnet_panel: RefCounted
+var world_packages_panel: RefCounted
 var world_window: Control
 var world_button: Button
 var floor_button: Button
@@ -70,6 +72,7 @@ func _ready() -> void:
 	crossroads_panel = CrossroadsPanel.new(profile)
 	abyssal_panel = AbyssalPanel.new(profile)
 	poolnet_panel = PoolnetPanel.new(profile)
+	world_packages_panel = WorldPackagesPanel.new(profile)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	core.job_settled.connect(_model_done)
@@ -258,6 +261,7 @@ func _world_panel() -> void:
 	if you.world == "poolnet" and you.ride.is_empty():
 		_btn("POOLNET focus sanctuary", poolnet_panel.open.bind(self))
 	_btn("Shared Command Mode", _task_board)
+	_btn("Community world manifests", world_packages_panel.open.bind(self))
 	_btn("Shared Archive", _archive)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
@@ -1293,6 +1297,14 @@ func _smoke() -> void:
 	var focus_reopen := PoolnetPanel.new(Profile.new(profile.path))
 	ok = ok and focus_reopen.store.current().get("duration_seconds",0) == 60
 	ok = ok and poolnet_panel.store.stop().get("ok",false)
+	world_packages_panel.open(self)
+	ok = ok and title.text == "HYPERNET · Community Catalog"
+	var sample := '{"schema":1,"id":"community-fixture","title":"Fixture","version":1,"description":"Local metadata only.","accent":"#123456","dependencies":{}}'
+	var pkg_review: Dictionary = world_packages_panel.store.preview(sample)
+	ok = ok and pkg_review.get("ok",false) and world_packages_panel.store.apply(sample,pkg_review.get("fingerprint","")).get("ok",false)
+	var pkg_reopen := WorldPackagesPanel.new(Profile.new(profile.path))
+	ok = ok and pkg_reopen.store.installed().size() == 1 and world_registry.world("community-fixture").is_empty()
+	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")
