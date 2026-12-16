@@ -9,13 +9,13 @@ const FILE = 'display.json';
 const CHOICES = Object.freeze({
   motion: ['system', 'reduce', 'full'],
   effects: ['full', 'balanced', 'low'],
-  lighting: ['night', 'dusk', 'day'],
+  lighting: ['local', 'night', 'dusk', 'day'],
   scale: [100, 125, 150],
   gpu: ['on', 'off'],
 });
 const CUES = Object.freeze(['approval', 'done', 'failed']);
 const DEFAULTS = Object.freeze({
-  motion: 'system', effects: 'full', lighting: 'night', scale: 100, gpu: 'on',
+  motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on',
   sound: Object.freeze({ on: false, volume: 50, approval: true, done: true, failed: true }),
 });
 

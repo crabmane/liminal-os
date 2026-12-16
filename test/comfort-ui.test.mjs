@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { parseHTML } from 'linkedom';
 import { keepGlobals } from './dom.mjs';
-import { applyDisplay, playCue, cueFor, CUE_NAMES } from '../src/ui/comfort.mjs';
+import { applyDisplay, playCue, cueFor, CUE_NAMES, lightAt } from '../src/ui/comfort.mjs';
 
 const require = createRequire(import.meta.url);
 const display = require('../src/core/display.js');
@@ -56,10 +56,23 @@ test('sound cues: which events call for one, and nothing plays unless sound is o
   applyDisplay(display.normalize());
 });
 
+test('lighting uses local wall-clock phase boundaries', () => {
+  for (const [hour, minute, expected] of [[0,0,'night'],[5,59,'night'],[6,0,'dawn'],[6,59,'dawn'],
+    [7,0,'day'],[17,59,'day'],[18,0,'dusk'],[19,59,'dusk'],[20,0,'night']]) {
+    assert.equal(lightAt(new Date(2026, 11, 16, hour, minute)), expected);
+  }
+});
+
 // The panel from the window: open it from Station tools, change choices, see the page follow them and
 // each change saved; then the keys: ? opens the keyboard list, Escape closes the panel, F6 moves on.
 test('Comfort and display: choices apply at once and are saved; ? Escape and F6 work', async (t) => {
-  keepGlobals(t, 'window', 'document', 'AudioContext');
+  keepGlobals(t, 'window', 'document', 'AudioContext', 'Date');
+  const RealDate = Date;
+  let now = new RealDate(2026, 11, 16, 5, 59, 59);
+  globalThis.Date = class extends RealDate {
+    constructor(...args) { super(...(args.length ? args : [now.getTime()])); }
+    static now() { return now.getTime(); }
+  };
   const { window } = parseHTML(fs.readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8'));
   Object.assign(globalThis, { window, document: window.document });
   let focused = null;
@@ -81,7 +94,14 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
     onUpdate: () => {},
     onHarness: (fn) => { listener = fn; },
   };
-  await import('../src/ui/app.mjs?comfort');
+  const originalInterval = globalThis.setInterval;
+  let clockTick;
+  globalThis.setInterval = (fn, ms, ...args) => {
+    if (ms === 1000) { clockTick = fn; return { unref() {} }; }
+    return originalInterval(fn, ms, ...args);
+  };
+  try { await import('../src/ui/app.mjs?comfort'); }
+  finally { globalThis.setInterval = originalInterval; }
   const root = window.document.documentElement.dataset;
   const panel = window.document.getElementById('panel');
   const until = async (ok, label) => { for (let i = 0; i < 400; i++) { const v = ok(); if (v) return v; await new Promise((r) => setTimeout(r, 5)); } assert.fail(label); };
@@ -129,6 +149,27 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.match(panel.textContent, /takes effect the next time the app starts/);
   assert.equal(panel.querySelector('.settings'), shown, 'the panel is not redrawn, so focus stays put');
   assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', sound: undefined });
+
+  // The seconds, lighting and resume path share the same live local clock.
+  const face = window.document.getElementById('station-clock-value');
+  const local = () => now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  assert.equal(face.textContent, local());
+  now = new RealDate(2026, 11, 16, 6, 0, 0);
+  clockTick();
+  assert.equal(face.textContent, local());
+  assert.equal(root.lighting, 'day', 'the override keeps the map bright');
+  await pick('display-lighting-local');
+  assert.equal(prefs.lighting, 'local');
+  assert.equal(root.lighting, 'dawn');
+  now = new RealDate(2026, 11, 16, 20, 15, 38);
+  window.dispatchEvent(new window.Event('focus'));
+  assert.equal(face.textContent, local(), 'focus catches up immediately after time jumps');
+  assert.equal(root.lighting, 'night', 'resume also catches up map lighting');
+  now = new RealDate(2026, 11, 17, 12, 8, 9);
+  window.document.dispatchEvent(new window.Event('visibilitychange'));
+  assert.equal(face.textContent, local());
+  assert.equal(root.lighting, 'day');
+  assert.equal(panel.querySelector('.settings'), shown, 'clock ticks do not rebuild the panel');
 
   // Harness events make the cues the user left on.
   played.length = 0;

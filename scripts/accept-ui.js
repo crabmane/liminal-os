@@ -143,6 +143,21 @@ let app;
   let p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
+  const timeOk = await p.waitForFunction(() => {
+    const face = document.getElementById('station-clock-value');
+    const current = new Date();
+    const options = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+    const hour = current.getHours();
+    const light = hour < 6 || hour >= 20 ? 'night' : hour < 7 ? 'dawn' : hour < 18 ? 'day' : 'dusk';
+    return face?.textContent === current.toLocaleTimeString([], options) &&
+      document.documentElement.dataset.lighting === light && face.textContent;
+  }, null, { timeout: 10000 });
+  const beforeClock = await timeOk.jsonValue();
+  const nextClock = await p.waitForFunction((before) => {
+    const time = document.getElementById('station-clock-value')?.textContent;
+    return time && time !== before && time;
+  }, beforeClock, { timeout: 10000 });
+  check('The station clock matches the device time, advances without input, and defaults to local lighting', Boolean(await nextClock.jsonValue()));
   // The colony map (second colony-sim rework): the app opens on the whole Dream Colony, twelve
   // districts around the Nexus. Every district label has to be in the part of the map nothing
   // covers and has to be the thing a click there hits; the local floor's cursor is not on screen.
