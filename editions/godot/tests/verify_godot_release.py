@@ -1,0 +1,92 @@
+"""Verify the exact LIMINAL OS Godot preview archive set against SHA256SUMS.
+
+Checks archive bytes, not authenticity, extraction safety, or reproducibility.
+A trusted checksum source is needed to authenticate downloads.
+"""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+
+EXPECTED = frozenset(
+    f"LIMINAL-OS-Godot-{platform}.zip"
+    for platform in ("linux-arm64", "linux-x64", "macos", "windows-x64")
+)
+MANIFEST = "SHA256SUMS.txt"
+TEXT_LIMIT = 4096
+LINE = re.compile(rb"([0-9a-f]{64})  ([A-Za-z0-9.-]+)")
+
+
+def open_regular(path):
+    expected = path.lstat()
+    if not stat.S_ISREG(expected.st_mode):
+        raise ValueError(f"Not a regular file: {path.name}")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        actual = os.fstat(fd)
+        if not stat.S_ISREG(actual.st_mode) or not os.path.samestat(expected, actual):
+            raise ValueError(f"File changed before verification: {path.name}")
+        return os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def verify(directory):
+    directory = Path(directory)
+    if not stat.S_ISDIR(directory.lstat().st_mode):
+        raise ValueError("Expected a real directory, not a symlink")
+    archives = set()
+    for item in directory.iterdir():
+        if item.is_symlink():
+            raise ValueError(f"Symlink is not allowed: {item.name}")
+        if item.suffix.lower() == ".zip":
+            archives.add(item.name)
+    if archives != EXPECTED:
+        raise ValueError("Export set differs: missing [%s]; extra [%s]" %
+                         (", ".join(sorted(EXPECTED - archives)),
+                          ", ".join(sorted(archives - EXPECTED))))
+    with open_regular(directory / MANIFEST) as stream:
+        raw = stream.read(TEXT_LIMIT + 1)
+    if len(raw) > TEXT_LIMIT:
+        raise ValueError("Checksum file exceeds 4 KiB")
+    entries = {}
+    for line in raw.splitlines():
+        match = LINE.fullmatch(line)
+        if match is None:
+            raise ValueError("Malformed checksum line")
+        digest, name = (field.decode("ascii") for field in match.groups())
+        if name not in EXPECTED or name in entries:
+            raise ValueError("Unexpected or duplicate checksum entry")
+        entries[name] = digest
+    if entries.keys() != EXPECTED:
+        raise ValueError("Checksum file is missing required archive entries")
+    for name in sorted(EXPECTED):
+        digest = hashlib.sha256()
+        with open_regular(directory / name) as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != entries[name]:
+            raise ValueError(f"SHA-256 mismatch: {name}")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("directory", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        verify(args.directory)
+    except (ValueError, OSError) as exc:
+        print(f"Godot archive verification failed: {exc}", file=sys.stderr)
+        return 1
+    print("Verified SHA-256 for all four Godot preview archives")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -30,8 +30,8 @@ func _ready() -> void:
 	lease = Lease.new(path)
 	var writer: bool = not observer and lease.acquire() == OK
 	profile = Profile.new(path)
-	profile.read_only = not writer
-	workbench = Workbench.new(profile,writer)
+	profile.read_only = not writer or not profile.load_error.is_empty()
+	workbench = Workbench.new(profile,not profile.read_only)
 	usage = Usage.new(profile)
 	permissions = AgentPolicy.new(profile)
 	memory = CrewMemory.new(profile)

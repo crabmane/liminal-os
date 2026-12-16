@@ -61,7 +61,7 @@ The fifth native world has a retro review terminal. A founder can approve one se
 
 ## Next independently testable expansion
 
-Add bounded task scheduling and a Stop control for a separate process before introducing a long-lived worker. Preserve per-request approvals, one writer, interrupted-run recovery, cost limits, and separate private/public reports.
+After the initial worlds and catalog, prioritize upgrade and release evidence, then stable user-created crew identities and independent scoped workflows. Keep existing per-request approvals and single-writer recovery. Do not enable live paid requests, public releases, or unrestricted tools without separate authorization.
 
 
 Full shared-runtime parity, Electron save import, live provider tests, multi-agent orchestration, executable extensions, external worlds, and production distribution remain open. Record subsequent verified outcomes here or in the linked implementation evidence, rather than marking untested phases green.
@@ -81,3 +81,36 @@ Travel to a quiet poolroom, start a one-to-180-minute focus countdown, and expli
 ## Community Catalog first data-only SDK slice
 
 Schema 1 catalog recognizes local package metadata with namespaced IDs, versions and minimum dependencies. Tests cover unsafe fields, registry conflicts, exact approval, update and dependent removal, rollback and reopen. Metadata is not attached to the runtime world registry and cannot create scenes or run tools. The remaining SDK work includes safe scene/content loading and compatibility for world-based mechanics.
+
+## Release verification increment
+
+The Godot export workflow checks the four expected archive files against the checksum manifest before upload and tests rejection of missing, altered or unexpected archive files, malformed manifests and symlinks. Local deterministic ZIP fixtures cover the verifier; they are not a reproducible engine build or signature. To verify a downloaded preview locally, run `python3 editions/godot/tests/verify_godot_release.py PATH_TO_UNZIPPED_CI_ARTIFACT` from the source checkout. Independently verify the source and successful Actions run before trusting checksums.
+
+## Remaining before a full Multiverse release
+
+Working slices are not whole phases. The active gates are in ROADMAP.md. In particular: finish Godot/Electron parity and upgrade/rollback; test live providers with explicit consent; extend identity and organization beyond the seeded crew; add real collaborative SOMNIA workflows and measured AFTERHOURS reporting; keep DEAD SIGNAL limited to authorized defensive work; deepen CROSSROADS and ABYSSAL workflows; add POOLNET workspace settings; enable safe data-only world scene loading. Final readiness still requires reproducibility evidence and actual platform install/upgrade/rollback checks, with signing status stated independently.
+
+### Local profile compatibility safeguard
+
+A malformed, oversized, or unsupported profile opens read-only instead of looking like a brand-new writable profile. Compatible version 1 saves initialize missing optional sections and preserve unknown fields. The smoke uses separate profile fixtures and confirms invalid bytes remain untouched. This is not Electron-to-Godot migration or a native, installer-driven rollback test. If this safeguard triggers, preserve the original profile and restore a known-good copy with the app closed; the app does not overwrite it or silently attempt repairs.
+
+### Roadmap evidence ledger
+
+Each row is a working slice where described, not a verified phase exit. Final percentages should be read as scope estimates, not schedules.
+
+| Phase | Evidence in the preview | Main remaining exit condition |
+| --- | --- | --- |
+| 1 | Electron acceptance and five Godot hosted targets verified on earlier heads | Full parity, install and data migration evidence |
+| 2 | Renderer-independent core, approved worker and provider fixtures | Long-running work, broader providers, live tests with consent |
+| 3 | Roster IDs, travel, per-agent policy and revision-bound memory | User-created identities, audited restore and richer organizations |
+| 4 | Versioned built-in registry, selected world rendering | Safe modular content loading |
+| 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
+| 6 | Saved timed journeys, per-rider travel and reopen | Cancellation, monotonic time behavior and persistent train facilities |
+| 7 | SOMNIA locations and field records | Rooms, assignments and end-to-end collaboration |
+| 8 | AFTERHOURS departments, briefs and real shared Workbench links | Measured report and demonstrated department handoff |
+| 9 | DEAD SIGNAL exact-approved Archive text counts | Bounded authorized defensive file review and traceable report |
+| 10 | CROSSROADS draft, canon approval, fictional knowledge and export | Deeper project workflow and desktop accessibility evidence |
+| 11 | ABYSSAL source revision, uncertainty and export | End-to-end document ingestion and evidence verification |
+| 12 | POOLNET focus timer, local history and restart | Quiet workspaces, preferences and resource budget evidence |
+| 13 | Community metadata install, update, dependency checks and removal | Safe world content installation and compatibility |
+| 14 | Archived package checks, checksum verifier, profile fixture safeguards | Reproducible artifacts; actual platform install, upgrade and rollback |
