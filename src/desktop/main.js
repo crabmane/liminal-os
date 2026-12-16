@@ -9,6 +9,8 @@ const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
 const { Colony } = require('../core/colony');
 const { CrewLife, crewActions } = require('../core/crew-life');
+const { ColonyResearch } = require('../core/colony-research');
+const { ColonyExpansion } = require('../core/colony-expansion');
 const { Casebook, caseActions } = require('../core/casebook');
 const { talk } = require('../core/crew-chat');
 const { HarnessHub } = require('../harness/desktop');
@@ -64,7 +66,7 @@ function tools(){
     const eco=new Ecosystem(current.root,{receiptFor:(n)=>current.receipt(n),projectFor:(id)=>current.project(id)});
     // Crew life (friendships, home scenes) is story and lives in the colony save, on the Colony's own connection.
     const colony=new Colony(current.root);
-    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
+    modules.set(id,{layout,build:new ConstructionStore(layout),staff,eco,colony,life:new CrewLife(colony.db),casebook:new Casebook(colony.db),expansion:new ColonyExpansion(colony.db),research:new ColonyResearch(colony.db),workflow:new Workflows(current),graphs:new WorkflowGraphs(current)});
   }
   return modules.get(id);
 }
@@ -194,6 +196,9 @@ const api = {
   crewOffer:(input)=>crewDesk().crewOffer(input),
   crewStory:(input)=>crewDesk().crewStory(input),
   crewForget:(input)=>crewDesk().crewForget(input),
+  researchList:()=>tools().research.overview(),
+  researchChange:(input)=>tools().research.change(input),
+  expansionChange:(input)=>{const t=tools();return t.expansion.change(t.layout.state().seed,input);},
   caseBook:()=>caseDesk().caseBook(),
   caseStep:(input)=>caseDesk().caseStep(input),
   crewChatLog:(id,staffId)=>{const t=tools();return t.colony.chatLog(id,t.staff.summary(id),staffId);},

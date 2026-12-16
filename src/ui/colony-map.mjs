@@ -36,7 +36,7 @@ export const DISTRICTS=freeze([
   D('archive','04','The Archive','ARCHIVE',[-130,-85],4.2,'#c7a6ff','#58507f','Colony memory and documents: search, edit, export.',
     {tool:freeze(['Memory Archive','memory']),enter:freeze([freeze(['Archive','archive'])])}),
   D('observatory','05','The Observatory','OBSERVATORY',[250,-180],4.2,'#bcd0ff','#3b4468','System resources on this device, model usage and costs.',
-    {tool:freeze(['Server Room','server'])}),
+    {tool:freeze(['Server Room','server']),more:freeze([freeze(['Research Lab','research'])])}),
   D('industrial','06','Industrial District','INDUSTRIAL',[240,52],4.5,'#ff9c5a','#50443f','Automation pipelines: agent workflows, schedules and workflow graphs.',
     {tool:freeze(['Automation Plant','automation']),more:freeze([freeze(['Workflows','workflows']),freeze(['Workflow Graph','graphs'])])}),
   D('residential','07','Residential District','RESIDENTIAL',[-240,52],4.5,'#ffd27a','#4c6a5c','Crew homes and profiles. Crew with nothing open are drawn here unless an off-duty routine has them elsewhere.',
@@ -196,12 +196,12 @@ export function routesFrom(id){
   return {walk:next(ROUTES.walk),rail:ROUTES.rail.map((path,i)=>({line:RAIL_LINES[i],stops:next([path])})).filter((r)=>r.stops.length),
     lift:next(ROUTES.lift),gate:GATES.find((g)=>g.from===id)??null};
 }
-// The four doors out of the mall. Nothing is built behind them from this map: they are plots.
+// Four procedural entrances. Gate destinations stay outside the fixed district graph.
 export const GATES=freeze([
-  freeze({side:'N',from:byNumber(ROUTES.gates.N).id,name:'Skylight Galleries',at:freeze([0,-268])}),
-  freeze({side:'E',from:byNumber(ROUTES.gates.E).id,name:'Freight Annex',at:freeze([348,52])}),
-  freeze({side:'S',from:byNumber(ROUTES.gates.S).id,name:'Lower Concourse',at:freeze([100,266])}),
-  freeze({side:'W',from:byNumber(ROUTES.gates.W).id,name:'After Hours',at:freeze([-402,-60])}),
+  freeze({side:'N',panel:'expansion',from:byNumber(ROUTES.gates.N).id,name:'Skylight Galleries',at:freeze([0,-268])}),
+  freeze({side:'E',panel:'expansion',from:byNumber(ROUTES.gates.E).id,name:'Freight Annex',at:freeze([348,52])}),
+  freeze({side:'S',panel:'expansion',from:byNumber(ROUTES.gates.S).id,name:'Lower Concourse',at:freeze([100,266])}),
+  freeze({side:'W',panel:'expansion',from:byNumber(ROUTES.gates.W).id,name:'After Hours',at:freeze([-402,-60])}),
 ]);
 // Wide enough for the west gate's sign, which hangs past the Midnight District.
 export const BOUNDS=freeze({x0:-464,x1:414,y0:-300,y1:300});

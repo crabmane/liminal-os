@@ -357,3 +357,12 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .layer button[aria-pressed="true"]::before{content:"ON  " / "";color:#9ff0b8}
 .layer button[aria-pressed="true"]{box-shadow:inset 3px 0 0 #9ff0b8,0 2px 0 #050915}
 /* colony-map:end */
+
+.expansion-plan {
+  display: block;
+  width: min(100%, 22rem);
+  margin: .55rem 0;
+  border: 1px solid #8384b5;
+  background: #101429;
+}
+[data-expansion-panel] .row input { min-width: 6rem; max-width: 100%; }

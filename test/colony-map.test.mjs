@@ -36,7 +36,7 @@ test('every existing tool panel and every room is reached from a district', () =
   const captions = read('../src/ui/app.mjs').match(/const captions=\{([^}]*)\}/)[1];
   const panels = [...captions.matchAll(/(\w+):'/g)].map((m) => m[1]);
   assert.ok(panels.length >= 17, 'the panel list was read from the app');
-  const opened = new Set(DISTRICTS.flatMap((d) => [...(d.tool ? [d.tool[1]] : []), ...d.more.map((m) => m[1])]));
+  const opened = new Set(DISTRICTS.flatMap((d) => [...(d.tool ? [d.tool[1]] : []), ...d.more.map((m) => m[1]), ...(routesFrom(d.id).gate ? [routesFrom(d.id).gate.panel] : [])]));
   assert.deepEqual(panels.filter((p) => !opened.has(p)), [], 'no panel is left without a district');
   assert.deepEqual([...opened].filter((p) => !panels.includes(p)), [], 'no district opens a panel that does not exist');
   const entered = new Set(DISTRICTS.flatMap((d) => d.enter.map((e) => e[1])));
@@ -263,7 +263,7 @@ test('the app opens on the colony map; districts open their tools and rooms; C a
     assert.equal(strip(d.id).getAttribute('aria-current'), 'location');
     assert.equal($('district-strip').querySelectorAll('[aria-current]').length, 1);
     assert.ok(map.querySelector('[data-district="' + d.id + '"]').classList.contains('selected'));
-    assert.deepEqual(buttons(), [...(d.tool ? [d.tool[0]] : []), ...d.more.map((m) => m[0]), ...d.enter.map((e) => 'Enter ' + e[0]), 'Board'],
+    assert.deepEqual(buttons(), [...(d.tool ? [d.tool[0]] : []), ...d.more.map((m) => m[0]), ...d.enter.map((e) => 'Enter ' + e[0]), ...(routesFrom(d.id).gate ? ['Enter ' + routesFrom(d.id).gate.name] : []), 'Board'],
       'its tools and rooms, then the one transit button');
     assert.match(panel.querySelector('.routes').textContent, /On foot: \d\d /);
   }
@@ -351,14 +351,14 @@ test('the Overview window shows the world, a legend, the gates and four layer sw
   const legend = [...host.querySelectorAll('.world-legend li')];
   assert.equal(legend.length, 9);
   assert.equal(host.querySelectorAll('.world-legend svg[data-swatch]').length, 9);
-  assert.match(host.querySelector('.world-legend').textContent, /Service deck \(L3\): scenery.*Expansion plot: nothing built/s);
+  assert.match(host.querySelector('.world-legend').textContent, /Service deck \(L3\): scenery.*Expansion gate · generated wing/s);
   // The four gates: each selects the district it stands beside.
   assert.deepEqual([...host.querySelectorAll('[data-gate]')].map((b) => b.textContent),
     ['N gate · Skylight Galleries', 'E gate · Freight Annex', 'S gate · Lower Concourse', 'W gate · After Hours']);
   host.querySelector('[data-gate="W"]').click();
   assert.equal(panel.querySelector('h2').textContent, '09 Midnight District');
   assert.equal(facts()[4], 'Selected: 09 Midnight District');
-  assert.match(host.textContent, /Nothing is built there yet\./);
+  assert.match(host.textContent, /Each gate opens a generated wing\./);
   // Number keys belong to the colony map only.
   $('map-toggle').click();
   assert.equal(map.dataset.mode, 'local');

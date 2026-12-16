@@ -321,3 +321,33 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
   by creation, whoever that is. The mark is small at the default zoom. The scene text is fixed
   English. Only the scripted crew was used here.
 - Next: R6.
+
+### R6 · Expansion wings and research (v0.48.0)
+
+- The four expansion gates connect their adjacent districts to seeded 32 × 32 block plans:
+  Skylight Galleries, Freight Annex, Lower Concourse and After Hours. A block has six
+  reachable rooms, a distinct landmark, and aligned return and outward thresholds. Survey
+  doors, name and fit out empty bays, explore the next block, or return straight to the
+  original station. This is a plan you can navigate by doors and blocks, not a new
+  tile-walker: the existing Local view and Passage Gate remain unchanged.
+- Geometry is generated from the active layout seed, gate, coordinates and generator
+  version. Only discoveries and bay edits are stored in the colony database. Returning
+  with the same seed preserves both geometry and changes; another seed or world has
+  separate state. The bounded chain ends after 4,096 blocks per gate per seed.
+- Observatory → Research Lab runs four opt-in, local experiments on synthetic fixtures:
+  FTS5 retrieval across ten questions; an idempotent recovery drill including an interrupted
+  write in a scratch ledger; six simulated commutes with and without a shortcut; and a
+  deterministic reviewer comparison. Inspect the evidence before keeping or discarding it.
+  A kept Memory result offers a three-result paging preset in Memory Archive. Transit
+  enables direct map travel between Botanical and Hypernet, without touching the public
+  rail route. Automation Plant includes a versioned manual template with an explicit
+  review gate; the lab's crew checklist is copyable, not an automatic assignment.
+  Rollback removes the kept result; it does not delete workflows already created from a
+  template or change an existing task. These are synthetic experiments, not real AI
+  performances, credentials, capacity, external actions, or background jobs.
+- R6 regression coverage checks all four gates, path reachability, seed isolation, unload
+  and reload, exact approval of persisted research, and rendered UI controls. The real
+  window acceptance script also covers saving a bay, moving between blocks, applying
+  the shortcut and checking both after an app restart. Check exact-head GitHub Actions
+  for hosted evidence; physical Pi, native Windows interaction on the owner's PC,
+  real-model evaluation, and an external worker deployment are separate from this change.

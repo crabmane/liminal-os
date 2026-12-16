@@ -1,5 +1,9 @@
 # Build status
 
+## v0.48.0 · Colony expansion and research
+
+The sixth colony-rework milestone adds the four explorable procedural gate plans, saved bay fit-outs and on-demand research evidence. The old Local view, existing tasks and public transit have not been replaced. See [Dream Colony R6](DREAM_COLONY.md#r6--expansion-wings-and-research-v0480) for scope and acceptance. This work targets draft PR #18; it is not a public binary release.
+
 ## v0.47.0 · The optional case: The missing Platform 13
 
 Fifth milestone of the colony-sim rework ([DREAM_COLONY.md](DREAM_COLONY.md), R5). Nothing was published.

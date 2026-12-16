@@ -271,7 +271,7 @@ test('a finished task can start a workflow; workflow tasks never set one off', a
 test('templates, export and import keep agents by name and automatic starts off', (t) => {
   const { h, project, agent } = world(t);
   const a = agent('Vesper', 'ok');
-  assert.deepEqual(h.automation.templates().map(x => x.id), ['release-train', 'daily-digest', 'review-on-done', 'build-test-commit']);
+  assert.deepEqual(h.automation.templates().map(x => x.id), ['research-reviewed-intake-v1', 'release-train', 'daily-digest', 'review-on-done', 'build-test-commit']);
   const digest = h.automation.fromTemplate({ templateId: 'daily-digest', projectId: project.id, agentId: a.id });
   assert.deepEqual([digest.enabled, digest.schedule, digest.nextRunAt], [false, { daily: '07:00' }, null]);
   const file = h.automation.export(digest.id);
@@ -321,7 +321,7 @@ test('the loopback API and the command line drive workflows', async (t) => {
     assert.ok(route, `${method} ${p}`);
     return route.run(url.pathname.match(route.path), body, url);
   };
-  assert.equal(call('GET', 'workflow-templates').length, 4);
+  assert.equal(call('GET', 'workflow-templates').length, 5);
   const w = call('POST', 'workflows', { name: 'Gate', projectId: project.id, steps: [{ id: 'ok', kind: 'approval' }, { id: 'go', kind: 'agent', agentId: a.id, after: ['ok'], goal: 'Go' }] });
   assert.equal(call('GET', 'workflows').length, 1);
   const run = call('POST', `workflows/${w.id}/run`, { input: 'now' });

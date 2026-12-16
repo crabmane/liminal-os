@@ -191,6 +191,15 @@ function layers(steps) {
 
 // Reusable starting points. Every agent step gets the agent the user picks; each can be changed.
 const TEMPLATES = Object.freeze([
+  { id: 'research-reviewed-intake-v1', name: 'Research: reviewed intake (v1)',
+    description: 'Manual workflow. Review the input and check for a prior receipt. The agent may inspect and summarize; no external action is part of the recipe.',
+    steps: [
+      { id: 'approve', kind: 'approval', title: 'Confirm intake and check prior receipts',
+        prompt: 'Check for an earlier run for this same request. Approve only if the input is complete and the work has not already been done.' },
+      { id: 'inspect', kind: 'agent', title: 'Inspect and summarize', after: ['approve'],
+        goal: 'Inspect the request below and summarize what needs review. Do not edit files or contact any external service. Stop and report missing inputs or a suspected duplicate.\n{{input}}' },
+      { id: 'receipt', kind: 'archive', title: 'Keep a review receipt', after: ['inspect'] },
+    ] },
   { id: 'release-train', name: 'Release train', description: 'Research, plan and build; test and security review side by side; your approval when tests pass, a fix list when they do not; the run is archived either way. Nothing is deployed.',
     steps: [
       { id: 'research', kind: 'agent', title: 'Research', goal: 'Research what is needed for this request. Read the project workspace and report the key facts.\n{{input}}' },

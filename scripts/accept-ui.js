@@ -299,6 +299,38 @@ let app;
     { start: layers0, railOff: [railOff.on, railOff.pressed], pipesOn: [pipesOn.on, pipesOn.pressed], bare: [bare.on, bare.walk, bare.door, bare.districts], gated: [gated.on, gated.heading, gated.facts[4]], door: [doorAt, doored.heading] });
   }
   {
+  // R6: reach a gate through the same district controls used by the founder.
+  const enterAnnex = async () => {
+    await p.locator('#district-strip [data-district="industrial"]').click();
+    await click(p, 'Enter Freight Annex');
+    await p.locator('[data-expansion-panel] h3').waitFor();
+  };
+  await enterAnnex();
+  const wingPlan = () => p.locator('.expansion-plan').innerHTML();
+  const originalPlan = await wingPlan();
+  await click(p, 'Survey door 2');
+  await p.getByRole('textbox', { name: 'Bay 1 name', exact: true }).fill('Freight Test Lab');
+  await click(p, 'Save bay 1');
+  await click(p, 'Explore outward');
+  const outward = await p.locator('[data-expansion-panel] h3').innerText();
+  await click(p, 'Previous block');
+  const reusedPlan = await wingPlan(), savedBay = await p.locator('[data-expansion-room="1"] h4').innerText();
+  await click(p, 'Return to station');
+  const returnAt = await p.locator('#panel h2').innerText();
+  check('Freight Annex block geometry and a saved fit-out survive unload and return by the original station',
+    outward.includes('block 2') && originalPlan === reusedPlan && savedBay === 'Freight Test Lab' && returnAt === '06 Industrial District',
+    {outward,savedBay,returnAt});
+  await p.locator('#district-strip [data-district="observatory"]').click();
+  await click(p,'Research Lab');
+  await click(p,'Run Transit layout');
+  await click(p,'Keep Botanical ⇄ Hypernet walking shortcut (simulation)');
+  await p.getByRole('button',{name:'Roll back Botanical ⇄ Hypernet walking shortcut (simulation)',exact:true}).waitFor();
+  await p.locator('#district-strip [data-district="botanical"]').click();
+  await click(p,'Take the garden shortcut');
+  check('A kept research result opens a walking shortcut without replacing the rail service',
+    (await p.locator('#panel h2').innerText()) === '12 Hypernet Transit Hub' && await p.locator('#ride-to').count()===1);
+  }
+  {
   // A transit ride (L2). The boarding card says where the ride ends and its next interchange
   // before anyone boards; boarding puts a car on the line with windows the colour of the district
   // ahead; the ride changes line by itself, arrives by itself and selects the destination. A second
@@ -1153,6 +1185,13 @@ let app;
     quartersBack.saved === 'yes' && /^(June and Moss|Moss and June) · saved pairing$/.test(quartersBack.name) && quartersBack.decoration === 'placed' &&
     /^At home: /.test(quartersBack.text ?? '') && quartersBack.pairings.length === 1 && /^(June and Moss|Moss and June)$/.test(quartersBack.pairings[0]), quartersBack);
   await click(p, 'Back to colony map').catch(() => {});
+  await p.locator('#district-strip [data-district="industrial"]').click();
+  await click(p,'Enter Freight Annex');
+  const reopenedBay=await p.locator('[data-expansion-room="1"] h4').innerText();
+  await click(p,'Return to station');
+  await p.locator('#district-strip [data-district="botanical"]').click();
+  const shortcutSaved=await p.getByRole('button',{name:'Take the garden shortcut',exact:true}).count()===1;
+  check('The fitted bay and the kept transit research survive a full relaunch',reopenedBay==='Freight Test Lab'&&shortcutSaved,{reopenedBay,shortcutSaved});
   // The case is in the colony save: the ending, its mark on the map and the casebook are all back.
   await p.locator('#district-strip [data-district="hypernet"]').click({ timeout: 10000 }).catch(() => {});
   await click(p, 'Casebook').catch(() => {});
