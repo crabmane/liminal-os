@@ -46,5 +46,34 @@ func release() -> void:
 	var current := file.get_buffer(49).get_string_from_utf8()
 	file.close()
 	if current != _token: return
+	var marker := lease_path.path_join("worker." + _token)
+	if DirAccess.dir_exists_absolute(marker):
+		# Withdraw the marker atomically before cleanup to avoid racing a stop request.
+		var closing := lease_path.path_join("closing." + _token)
+		if DirAccess.rename_absolute(marker, closing) != OK: return
+		if DirAccess.dir_exists_absolute(closing.path_join("stop")):
+			DirAccess.remove_absolute(closing.path_join("stop"))
+		if DirAccess.remove_absolute(closing) != OK: return
 	if DirAccess.remove_absolute(path) == OK:
 		DirAccess.remove_absolute(lease_path)
+
+func expose_worker_stop() -> Error:
+	if not owned or _token.is_empty(): return ERR_UNAUTHORIZED
+	return DirAccess.make_dir_absolute(lease_path.path_join("worker." + _token))
+
+func worker_stop_requested() -> bool:
+	return owned and DirAccess.dir_exists_absolute(lease_path.path_join("worker." + _token).path_join("stop"))
+
+func request_worker_stop() -> Error:
+	# Only a running worker publishes a marker. Never target the desktop or a later lease.
+	var owner := FileAccess.open(lease_path.path_join("owner"),FileAccess.READ)
+	if owner == null: return ERR_DOES_NOT_EXIST
+	var observed := owner.get_buffer(49).get_string_from_utf8()
+	owner.close()
+	var hex := RegEx.new()
+	hex.compile("^[a-f0-9]{48}$")
+	if hex.search(observed) == null: return ERR_INVALID_DATA
+	var marker := lease_path.path_join("worker." + observed)
+	if not DirAccess.dir_exists_absolute(marker): return ERR_DOES_NOT_EXIST
+	var error := DirAccess.make_dir_absolute(marker.path_join("stop"))
+	return OK if error == ERR_ALREADY_EXISTS else error

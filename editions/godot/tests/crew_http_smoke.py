@@ -89,6 +89,32 @@ if __name__ == "__main__":
                 assert profile["workbench"]["tasks"][0]["result"]["answer"] == "Loopback protocol verified."
                 assert profile["notes"]["Worker fixture"] == "Synthetic note only."
                 print("GODOT_WORKER_ONCE_OK")
+            with tempfile.TemporaryDirectory(prefix="liminal-stop-") as scope:
+                env = fixture(scope, "--stop-fixture")
+                wait_args = [args[0], "--headless", "--path", project, "--script",
+                             "res://src/worker_once.gd", "--", "--worker-once", "--wait-until-due"]
+                stop_args = wait_args[:-2] + ["--worker-stop"]
+                with subprocess.Popen(wait_args, env=env, stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE, text=True) as waiting:
+                    try:
+                        deadline = time.monotonic() + 5
+                        while not list(pathlib.Path(scope).rglob("worker.*")) and time.monotonic() < deadline:
+                            time.sleep(.025)
+                        requested = subprocess.run(stop_args, env=env, capture_output=True, text=True,
+                                                   timeout=10, check=True)
+                        assert json.loads(requested.stdout.splitlines()[-1])["state"] == "stop_requested"
+                        out, err = waiting.communicate(timeout=10)
+                        assert waiting.returncode == 0 and json.loads(out.splitlines()[-1])["state"] == "stopped", err
+                    finally:
+                        if waiting.poll() is None:
+                            waiting.kill()
+                    saved = next(pathlib.Path(scope).rglob("colony-v1.json"))
+                    assert not json.loads(saved.read_text())["worker_handoff"]
+                    assert not saved.with_name("colony-v1.json.writer").exists()
+                    assert len(posts) == 4, "A stopped waiting worker dispatched a request"
+                    no_worker = subprocess.run(stop_args, env=env, capture_output=True, text=True, timeout=10)
+                    assert no_worker.returncode == 1 and "No reachable headless worker" in no_worker.stdout
+                    print("GODOT_WORKER_STOP_OK")
         finally:
             server.shutdown()
             thread.join()

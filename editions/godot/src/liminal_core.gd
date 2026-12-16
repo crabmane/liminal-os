@@ -19,7 +19,7 @@ var observer := false
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var isolated := "--smoke" in arguments or "--crew-http-smoke" in arguments or "--core-http-smoke" in arguments
-	observer = "--runtime-status" in arguments
+	observer = "--runtime-status" in arguments or "--worker-stop" in arguments
 	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"
 	lease = Lease.new(path)
 	var writer: bool = not observer and lease.acquire() == OK
@@ -30,7 +30,7 @@ func _ready() -> void:
 	crew_chat.profile = profile
 	crew_chat.job_finished.connect(_settle_job)
 	add_child(crew_chat)
-	if observer:
+	if "--runtime-status" in arguments:
 		_print_status.call_deferred()
 
 func _print_status() -> void:

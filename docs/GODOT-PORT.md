@@ -25,6 +25,12 @@ June, Kit, and Moss can chat or take a reviewed model task. The provider default
 
 Use the same OS account/profile and the chosen provider's normal environment variables. The preview can set the earliest start to now or after 1, 2, or 5 minutes. An early invocation sends nothing and leaves the approval intact; add `--wait-until-due` after `--worker-once` to let this explicitly started process wait for the selected window. It holds the profile's writer lock while waiting. Nothing launches the worker automatically. The command attempts exactly one approval, consumes it before any request, saves the receipt, and exits. It does not start a listener, retry unobserved actions, or keep processing other tasks. Reopen Command Mode to see the result. To undo a staged approval before running, choose **Revoke worker approval** on the task. The desktop pause control also revokes it.
 
+To request a stop from a second terminal while a headless worker is waiting or active:
+
+    godot --headless --path editions/godot --script res://src/worker_once.gd -- --worker-stop
+
+This targets only the worker associated with the current local profile lease, not the desktop or a future worker. It revokes a waiting approval or cancels LIMINAL OS's in-flight HTTP request. A remote model provider may still finish or bill a request it already received. The stop path has no network listener and does not grant the second process permission to write the profile.
+
 The app only sends requests to the three fixed endpoints (Ollama loopback and the two vendor HTTPS APIs), does not follow redirects, and does not send prior chat or read any additional files for the model. Approval is bound to the reviewed endpoint and exact request body. The provider may retain data or continue billing after client-side cancellation; do not attach keys or sensitive work unless you intend to share it. Native fixture tests check provider schemas and response rejection, selected text import, and an actual loopback HTTP task lifecycle using a fake daemon. They do not establish authenticated Claude/GPT inference or real Ollama inference.
 
 ## Build

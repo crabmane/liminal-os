@@ -31,6 +31,10 @@ A desktop preview can stage an exact model task, expire it after ten minutes, or
 
 The preview can stage one request for an earliest start of now, 1, 2, or 5 minutes. The original ten-minute expiry remains. Early invocations send nothing and do not consume approval. The manually started worker may optionally wait for the window through a bounded monotonic timer. Tests confirm early refusal, ticket retention, explicit revoke, unchanged expiry/replay behavior, and the existing separate-process completion. This is not a recurring scheduler or background service.
 
+## Stop from a separate process
+
+A worker-only stop signal is scoped to the current local writer lease. A second process can request cancellation without acquiring the profile writer lock. The worker revokes a waiting approval, or cancels its local HTTP request if already dispatched. A separate-process fixture verifies cancellation while waiting, no network request, no saved approval, clean lease release, and refusal when no worker exists. It does not prove the provider stops billing or acting once it received a request.
+
 ## Next independently testable expansion
 
 Add bounded task scheduling and a Stop control for a separate process before introducing a long-lived worker. Preserve per-request approvals, one writer, interrupted-run recovery, cost limits, and separate private/public reports.

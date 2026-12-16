@@ -14,7 +14,7 @@ func _run() -> void:
 	ok = ok and core.workbench.add("Approved handoff","model","Moss","Worker fixture").get("ok",false)
 	var note: Dictionary = core.workbench.preview(1)
 	var request := Crew.preview("Moss","fixture-only:local","Claim scope test",true,"ollama",note.get("input",""))
-	var delay := 60 if "--scheduled-fixture" in OS.get_cmdline_user_args() else 0
+	var delay := 60 if "--scheduled-fixture" in OS.get_cmdline_user_args() or "--stop-fixture" in OS.get_cmdline_user_args() else 0
 	var staged: Dictionary = core.stage_worker(1,"fixture-only:local","Claim scope test",true,"ollama",note.get("fingerprint",""),request.get("fingerprint",""),now,delay)
 	ok = ok and staged.get("ok",false) and core.snapshot().worker_pending and core.snapshot().running == 0
 	if "--scheduled-fixture" in OS.get_cmdline_user_args():
