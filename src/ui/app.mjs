@@ -975,7 +975,8 @@ picture.addEventListener('click',(e)=>{if(dragged){dragged=false;e.stopPropagati
 picture.addEventListener('wheel',(e)=>{e.preventDefault?.();(mode==='colony'?zoomColony:zoomBy)(e.deltaY<0?1.15:1/1.15,...svgPoint(e));},{passive:false});
 // The drawing grows with the window, so a bigger window shows more of the colony.
 const fit=()=>{const r=picture.getBoundingClientRect?.();if(r?.width&&r?.height)fitMap(picture,r.width,r.height);measureBar();if(mode==='colony')showColony();};
-if(globalThis.ResizeObserver)new ResizeObserver(fit).observe(picture);
+// The colony is fitted above the bottom bar, so a bar that changes height refits it as well.
+if(globalThis.ResizeObserver){const watch=new ResizeObserver(fit);watch.observe(picture);const bar=document.querySelector('.tabbar');if(bar)watch.observe(bar);}
 // Overview and Console fold away to give the map the window; opening a room or panel unfolds the console.
 const fold=(button,el)=>button?.addEventListener('click',()=>{const shut=!el.classList.contains('collapsed');el.classList[shut?'add':'remove']('collapsed');button.setAttribute('aria-expanded',String(!shut));if(mode==='colony'){showColony();renderInspect();}});
 fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));

@@ -71,6 +71,26 @@ const launch = () => _electron.launch({
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const click = async (p, name) => { await p.getByRole('button', { name, exact: true }).first().click({ timeout: 10000 }); await p.waitForTimeout(400); };
 const cursor = (p) => p.evaluate(() => { const r = document.getElementById('cursor')?.getBoundingClientRect(); return r ? [Math.round(r.x), Math.round(r.y)] : null; });
+// Where the window's fixed parts are. Read until it stays the same for a while: what moved after
+// the map first appeared is kept, so a run on a slow machine shows what it waited for.
+const layoutOf = (p) => p.evaluate(() => {
+  const box = (el) => { const r = el?.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height].map((n) => Math.round(n * 10) / 10) : null; };
+  const map = document.getElementById('mall-map');
+  return { window: [innerWidth, innerHeight], mast: box(document.querySelector('.mast')), map: box(map), bar: box(document.querySelector('.tabbar')),
+    hud: box(document.querySelector('.hud')), viewBox: map?.getAttribute('viewBox') ?? null,
+    stage: map?.querySelector('[data-colony="stage"]')?.getAttribute('transform') ?? null };
+});
+async function settle(p, quietMs = 700, capMs = 15000) {
+  const t0 = Date.now(), seen = [];
+  let last = null, since = t0;
+  while (Date.now() - t0 < capMs) {
+    const now = JSON.stringify(await layoutOf(p));
+    if (now !== last) { seen.push({ ms: Date.now() - t0, layout: JSON.parse(now) }); last = now; since = Date.now(); }
+    else if (Date.now() - since >= quietMs) return { settled: true, ms: Date.now() - t0, seen };
+    await p.waitForTimeout(60);
+  }
+  return { settled: false, ms: Date.now() - t0, seen };
+}
 // Drags the map so an element sits in the middle of the part no window covers, as a person
 // would before clicking something under the console.
 async function reveal(p, selector) {
@@ -127,7 +147,11 @@ let app;
   // districts around the Nexus. Every district label has to be in the part of the map nothing
   // covers and has to be the thing a click there hits; the local floor's cursor is not on screen.
   await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
-  await p.waitForTimeout(800);
+  // The checks below compare where things are before and after a zoom and a pan, so they start
+  // once the window has stopped moving things about: the header and status bar fill in and the
+  // window takes its final size a moment after the map first appears, later on a slow machine.
+  const rest = await settle(p);
+  console.log('INFO layout at rest ' + JSON.stringify(rest.seen.length > 1 || !rest.settled ? rest : { settled: rest.settled, ms: rest.ms, changes: 0 }));
   await shot(p, 'accept-0-colony-map');
   {
   const colonyAt = () => p.evaluate(() => {
