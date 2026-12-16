@@ -14,6 +14,7 @@ const Usage = preload("res://src/usage_ledger.gd")
 const CrewMemory = preload("res://src/crew_memory.gd")
 const Afterhours = preload("res://src/afterhours.gd")
 const DeadSignal = preload("res://src/dead_signal.gd")
+const CrossroadsPanel = preload("res://src/crossroads_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
@@ -23,6 +24,7 @@ var world_registry := WorldRegistry.new()
 var multiverse: RefCounted
 var afterhours: RefCounted
 var dead_signal: RefCounted
+var crossroads_panel: RefCounted
 var world_window: Control
 var world_button: Button
 var floor_button: Button
@@ -61,6 +63,7 @@ func _ready() -> void:
 	workbench = core.workbench
 	afterhours = Afterhours.new(profile,workbench)
 	dead_signal = DeadSignal.new(profile)
+	crossroads_panel = CrossroadsPanel.new(profile)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	core.job_settled.connect(_model_done)
@@ -241,6 +244,8 @@ func _world_panel() -> void:
 		_btn("AFTERHOURS operations floor", _afterhours_floor)
 	if you.world == "dead-signal" and you.ride.is_empty():
 		_btn("DEAD SIGNAL local review terminal", _dead_signal_terminal)
+	if you.world == "crossroads" and you.ride.is_empty():
+		_btn("CROSSROADS story depot", crossroads_panel.open.bind(self))
 	_btn("Shared Command Mode", _task_board)
 	_btn("Shared Archive", _archive)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
@@ -1244,6 +1249,13 @@ func _smoke() -> void:
 	var report: Dictionary = DeadSignal.new(Profile.new(profile.path)).latest()
 	ok = ok and report.get("headings") == 1 and report.get("todos") == 1 and report.get("assignment_lines") == 1
 	ok = ok and "DEMO_FLAG" not in JSON.stringify(report) and "Review sample" not in JSON.stringify(report)
+	ok = ok and world_registry.route("mall","crossroads") == ["mall","eternal-transit","crossroads"]
+	ok = ok and restored.board("you","eternal-transit",206.0).get("ok",false)
+	ok = ok and restored.reconcile(218.0).get("arrived",[]) == ["you"]
+	ok = ok and restored.board("you","crossroads",219.0).get("ok",false)
+	ok = ok and restored.reconcile(231.0).get("arrived",[]) == ["you"]
+	crossroads_panel.open(self)
+	ok = ok and title.text == "CROSSROADS · Story Depot"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")

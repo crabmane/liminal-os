@@ -30,6 +30,12 @@
       "name": "DEAD SIGNAL",
       "description": "The Infinite Network: a local review terminal for a selected Archive note. No network or repository changes.",
       "accent": "#8bdbad"
+    },
+    {
+      "id": "crossroads",
+      "name": "CROSSROADS",
+      "description": "A frontier depot keeping creative universes, canon and character knowledge apart.",
+      "accent": "#f1ab88"
     }
   ],
   "links": [
@@ -48,6 +54,10 @@
     [
       "eternal-transit",
       "dead-signal"
+    ],
+    [
+      "eternal-transit",
+      "crossroads"
     ]
   ]
 }
