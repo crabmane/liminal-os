@@ -3,7 +3,7 @@ extends RefCounted
 
 const CustomCrew = preload("res://src/custom_crew.gd")
 const AGENTS := ["June","Kit","Moss"]
-const CONTROLS := ["ollama","claude","openai","archive_context"]
+const CONTROLS := ["ollama","claude","openai","archive_context","offline_fixture"]
 const LOG_LIMIT := 48
 var profile: RefCounted
 
@@ -27,7 +27,7 @@ func rules(agent: String) -> Dictionary:
 		# If explicitly present, only a Boolean true opens the gate.
 		result[key] = not user.has(key) or (user[key] is bool and user[key]) if user is Dictionary else false
 		if custom:
-			result[key] = key == "ollama" and user is Dictionary and user.get(key) is bool and user[key]
+			result[key] = key in ["ollama","offline_fixture"] and user is Dictionary and user.get(key) is bool and user[key]
 	return result
 
 func check(agent: String, provider: String, uses_archive: bool) -> Dictionary:
@@ -41,7 +41,7 @@ func check(agent: String, provider: String, uses_archive: bool) -> Dictionary:
 	return {"ok":true}
 
 func set_permission(agent: String, key: String, allow: bool) -> Dictionary:
-	if key not in CONTROLS or (agent not in AGENTS and (not is_custom(agent) or key != "ollama")):
+	if key not in CONTROLS or (agent not in AGENTS and (not is_custom(agent) or key not in ["ollama","offline_fixture"])):
 		return {"error":"Unknown agent or permission."}
 	var old: Dictionary = profile.state.agent_policy
 	var next := {"rules":old.rules.duplicate(true) if old.get("rules") is Dictionary else {},
