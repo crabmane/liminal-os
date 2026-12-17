@@ -81,6 +81,31 @@ func collaboration(ui: Control) -> void:
 				next, Transit.CREW[pair.next_crew], pair.next_room, pair.next_state]))
 		ui._btn("Open predecessor #%d" % first, ui._task_details.bind(first))
 		ui._btn("Open follow-up #%d" % next, ui._task_details.bind(next))
+	for source: Dictionary in store.followup_sources(ui.workbench):
+		ui._btn("Prepare Arcade QA after #%d" % source.id, _choose_followup.bind(ui,source))
 	ui._btn("Open Command Mode", ui._task_board)
 	ui._btn("Open outpost planner", open.bind(ui))
 	ui._btn("Back to Field Station", ui._somnia)
+
+
+func _choose_followup(ui: Control, source: Dictionary) -> void:
+	ui._clear_details()
+	ui.title.text = "SOMNIA · Choose a coworker"
+	ui.info.text = "Choose a different assigned crew member for a bundled offline Arcade QA check."
+	for crew: String in Transit.CREW:
+		var display: String = Transit.CREW[crew]
+		var preview: Dictionary = store.preview_followup(ui.workbench,int(source.id),display)
+		if not preview.get("ok",false): continue
+		ui._btn(display, _review_followup.bind(ui,preview))
+	ui._btn("Back to Crew Collaboration", collaboration.bind(ui))
+
+func _review_followup(ui: Control, preview: Dictionary) -> void:
+	ui._clear_details()
+	ui.title.text = "SOMNIA · Review Arcade Follow-up"
+	ui.info.text = "Queue an offline check for %s after completed task #%d by %s. No predecessor output is copied. The check needs separate run approval." % [preview.crew,preview.id,preview.source_crew]
+	ui.features.add_child(ui._label(str(preview.input)))
+	ui._btn("Approve and queue Arcade follow-up",func() -> void:
+		var result: Dictionary = store.queue_followup(ui.workbench,int(preview.id),str(preview.crew),str(preview.proof))
+		ui.status.text = result.get("error","Offline follow-up queued. Nothing ran.")
+		if result.get("ok",false): ui._task_details(int(result.id)))
+	ui._btn("Back without queueing", collaboration.bind(ui))
