@@ -63,6 +63,11 @@ func task(id: int) -> Dictionary:
 
 func add(title: String, recipe: String, crew: String, note: String = "", after: int = 0,
 		memory_ref: Dictionary = {}) -> Dictionary:
+	var prepared := _prepare_add(title,recipe,crew,note,after,memory_ref)
+	return prepared if prepared.has("error") else _store(prepared.next,prepared.id,"queued")
+
+func _prepare_add(title: String, recipe: String, crew: String, note: String, after: int,
+		memory_ref: Dictionary) -> Dictionary:
 	title = title.strip_edges()
 	if title.is_empty() or title.length() > 80 or not RECIPES.has(recipe) or not eligible(crew,recipe) or board.tasks.size() >= 64:
 		return {"error":"Use a title, a listed recipe and a crew member. Limit: 64 tasks."}
@@ -83,7 +88,7 @@ func add(title: String, recipe: String, crew: String, note: String = "", after: 
 	next.next = id + 1
 	next.tasks.append({"id":id,"title":title,"recipe":recipe,"crew":crew,
 		"note":note if recipe in ["note","model"] else "", "after":after,"state":"queued","result":{},"memory_ref":reference})
-	return _store(next, id, "queued")
+	return {"next":next,"id":id}
 
 func preview(id: int) -> Dictionary:
 	var job := task(id)
@@ -174,11 +179,24 @@ func pause(paused: bool) -> Dictionary:
 	next.paused = paused
 	return _store(next, 0, "dispatch paused" if paused else "dispatch resumed")
 
-func _store(next: Dictionary, id: int, action: String) -> Dictionary:
+# Internal transaction for the fixed department workflow. Both ledgers become visible together.
+func queue_department_followup(title: String, crew: String, after: int, department: Dictionary, source_key: String) -> Dictionary:
+	if board.paused: return {"error":"Dispatch is paused."}
+	if str(after) != source_key or not department.get("handoffs") is Dictionary or not department.handoffs.get(source_key) is Dictionary or not department.get("links") is Array:
+		return {"error":"The follow-up must reference an existing department handoff."}
+	var prepared := _prepare_add(title,"fixture",crew,"",after,{})
+	if prepared.has("error"): return prepared
+	var updated := department.duplicate(true)
+	updated.handoffs[source_key].followup = prepared.id
+	updated.links.append(prepared.id)
+	return _store(prepared.next,prepared.id,"queued",updated)
+
+func _store(next: Dictionary, id: int, action: String, department: Dictionary = {}) -> Dictionary:
 	next.events.append({"id":id,"action":action,"time":Time.get_datetime_string_from_system()})
 	if next.events.size() > 160:
 		next.events.pop_front()
-	var error: Error = profile.set_value("workbench", "", next)
+	var error: Error = profile.set_value("workbench", "", next) if department.is_empty() else profile.set_values({
+		"workbench":next,"afterhours":department})
 	if error != OK:
 		return {"error":"Could not save the task board: " + error_string(error)}
 	board = next

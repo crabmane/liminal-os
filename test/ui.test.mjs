@@ -43,12 +43,16 @@ test('a new selection reuses the artwork and moves only the cursor',(t)=>{
   const root=document.getElementById('map');
   drawMap(root,ROOMS.atrium.at,'atrium',{},()=>{});
   const tile=root.querySelector('.tile'), roof=root.querySelector('.architecture');
-  const before=root.querySelector('#cursor path').getAttribute('d'), stage=root.querySelector('[data-layer="station"]');
+  const cursor=root.querySelector('#cursor'), path=cursor.firstChild;
+  const before=cursor.getAttribute('transform'), stage=root.querySelector('[data-layer="station"]');
   drawMap(root,[5,9],'atrium',{},()=>{});
   assert.equal(root.querySelector('.tile'),tile);
   assert.equal(root.querySelector('.architecture'),roof);
   assert.equal(root.querySelectorAll('#cursor').length,1);
-  assert.notEqual(root.querySelector('#cursor path').getAttribute('d'),before);
+  assert.equal(root.querySelector('#cursor'),cursor);
+  assert.equal(cursor.firstChild,path);
+  assert.equal(before,'translate(-84,182)');
+  assert.equal(cursor.getAttribute('transform'),'translate(-112,196)');
   assert.equal(root.querySelector('#cursor').getAttribute('pointer-events'),'none','the cursor never takes a click');
   assert.equal(stage.hasAttribute('transform'),false,'selecting inside the atrium never moves the camera');
 });

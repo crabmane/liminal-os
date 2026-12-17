@@ -15,6 +15,7 @@ const { _electron } = require('playwright-core');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
 const { execFile, spawn } = require('child_process');
+const { once } = require('node:events');
 const net = require('net');
 
 // With --package <folder> the run starts a packaged build's own Electron from that folder, which loads
@@ -69,6 +70,17 @@ const launch = () => _electron.launch({
   cwd: TARGET.cwd,
   env: { ...process.env, LIMINAL_2D_PROFILE: prof },
 });
+// The full-relaunch case starts only after the old main process has released its
+// OS-held SQLite lock and listener. Closing the UI/transport alone is not that proof.
+async function closeForRelaunch(app) {
+  const child = app.process();
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), 10000);
+  const exited = child.exitCode !== null || child.signalCode !== null ?
+    Promise.resolve() : once(child, 'exit', { signal: deadline.signal });
+  try { await Promise.all([app.close(), exited]); }
+  finally { clearTimeout(timer); deadline.abort(); }
+}
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const click = async (p, name) => { await p.getByRole('button', { name, exact: true }).first().click({ timeout: 10000 }); await p.waitForTimeout(400); };
 const cursor = (p) => p.evaluate(() => { const r = document.getElementById('cursor')?.getBoundingClientRect(); return r ? [Math.round(r.x), Math.round(r.y)] : null; });
@@ -1234,7 +1246,7 @@ let app;
     { comfort, dprBefore, comfortFile, closedByEscape, keysFocus });
   await click(p, 'Back to Atrium').catch(() => {});
   const memoriesBefore = await p.evaluate(async () => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessMemories', {})).total);
-  await app.close();
+  await closeForRelaunch(app);
 
   // Full relaunch on the same profile, then reopen the receipt.
   app = await launch();
@@ -1317,8 +1329,17 @@ let app;
     if (rejoined?.online === 1) break;
     await p.waitForTimeout(500);
   }
+  // Log bounded categories rather than serializing worker details or saved configuration.
+  const err = rejoined?.linkError || '';
+  const restoreFailure = !rejoined ? 'status-unavailable' : !rejoined.saved ? 'not-saved' :
+    /already in use/.test(err) ? 'port-in-use' : /no longer an address/.test(err) ? 'address-unavailable' :
+    err ? 'listen-failed' : rejoined.listening ? 'none' : 'not-listening';
+  const runnerActive = rejoined?.online === 1 ? true : await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId;
+    return (await window.mall.scopedCall(w, 'harnessState')).runner?.active ?? null;
+  }).catch(() => null);
   check('The worker link reopens after a relaunch and the worker reconnects on its own', rejoined?.listening && rejoined.port === relayPort && rejoined.online === 1 &&
-    rejoined.workers.length === 1 && rejoined.workers[0].name === 'accept-worker', { listening: rejoined?.listening, port: rejoined?.port, online: rejoined?.online, waitedMs: Date.now() - backAt });
+    rejoined.workers.length === 1 && rejoined.workers[0].name === 'accept-worker', { listening: rejoined?.listening, port: rejoined?.port, online: rejoined?.online, restoreFailure, runnerActive, waitedMs: Date.now() - backAt });
   await app.close();
   stopWorker();
 
