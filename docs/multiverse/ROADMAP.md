@@ -20,3 +20,7 @@ The current app remains usable throughout the migration. Deliver focused PRs and
 | 14 | Release baseline | Reproducible checksums, clean install/upgrade/rollback, threat review and package validation across supported platforms. Record native device and signing/notarization status separately. |
 
 The first slice can touch gates 3–7 without completing any of them. Reuse the existing offline kernel rather than duplicating permissions or introducing a second runtime solely for world traversal.
+
+## Optional desktop integrations
+
+- [Discord Rich Presence](https://github.com/crabmane/liminal-os/issues/32): opt-in app presence, with a separate switch for the current built-in world. No private project, agent, or task details are shared. This is not a dependency for the core release gates.

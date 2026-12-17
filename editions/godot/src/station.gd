@@ -18,6 +18,7 @@ const CrossroadsPanel = preload("res://src/crossroads_panel.gd")
 const AbyssalPanel = preload("res://src/abyssal_panel.gd")
 const PoolnetPanel = preload("res://src/poolnet_panel.gd")
 const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
+const SomniaPanel = preload("res://src/somnia_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
@@ -31,6 +32,7 @@ var crossroads_panel: RefCounted
 var abyssal_panel: RefCounted
 var poolnet_panel: RefCounted
 var world_packages_panel: RefCounted
+var somnia_panel: RefCounted
 var world_window: Control
 var world_button: Button
 var floor_button: Button
@@ -73,6 +75,7 @@ func _ready() -> void:
 	abyssal_panel = AbyssalPanel.new(profile)
 	poolnet_panel = PoolnetPanel.new(profile)
 	world_packages_panel = WorldPackagesPanel.new(profile)
+	somnia_panel = SomniaPanel.new(profile)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	core.job_settled.connect(_model_done)
@@ -200,6 +203,7 @@ func _tick_world() -> void:
 		var second := floori(float(Time.get_ticks_msec()) / 1000.0)
 		if view != world_window.view or riding != world_window.moving or (riding and second != last_world_second):
 			world_window.view = view
+			if view == "somnia": world_window.outpost = somnia_panel.store.layout()
 			world_window.moving = riding
 			world_window.second = second
 			world_window.queue_redraw()
@@ -400,6 +404,7 @@ func _somnia() -> void:
 	var sites := {"east-garden":"East Gardens","quiet-stack":"Quiet Stacks","observatory":"Skylight Lookout"}
 	for id: String in sites:
 		_btn(sites[id], _site_entry.bind(id,sites[id]))
+	_btn("Open outpost planner", somnia_panel.open.bind(self))
 	_btn("Back to World Directory", _world_panel)
 
 func _site_entry(id: String, display_name: String) -> void:
@@ -1322,6 +1327,21 @@ func _smoke() -> void:
 	var pkg_reopen := WorldPackagesPanel.new(Profile.new(profile.path))
 	ok = ok and pkg_reopen.store.installed().size() == 1 and world_registry.world("community-fixture").is_empty()
 	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
+	ok = ok and restored.board("you","eternal-transit",284.0).get("ok",false)
+	ok = ok and restored.reconcile(296.0).get("arrived",[]) == ["you"]
+	ok = ok and restored.board("you","somnia",297.0).get("ok",false)
+	ok = ok and restored.reconcile(309.0).get("arrived",[]) == ["you"]
+	somnia_panel.open(self)
+	ok = ok and title.text == "SOMNIA · Outpost Planner"
+	var outpost_preview: Dictionary = somnia_panel.store.preview("mint skylight")
+	ok = ok and outpost_preview.get("ok",false)
+	ok = ok and somnia_panel.store.regenerate("mint skylight").get("ok",false)
+	var bay: String = somnia_panel.store.layout().rooms[0].id
+	ok = ok and somnia_panel.store.assign("june",bay).get("ok",false)
+	var outpost_reopen := SomniaPanel.new(Profile.new(profile.path))
+	ok = ok and outpost_reopen.store.assignments().get("june","") == bay
+	ok = ok and outpost_reopen.store.layout().seed == "mint skylight"
+	ok = ok and board_before == workbench.tasks()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")

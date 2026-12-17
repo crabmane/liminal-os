@@ -118,3 +118,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 ### ETERNAL TRANSIT cancellation and live clock corrections
 
 When running, trains count elapsed time from the process monotonic clock, independently of wall-clock adjustments. Reopening a saved ticket estimates offline elapsed time once from the device clock: a backward change while the app was closed can extend the ride up to a full ride, but cannot rewind live progress. Riders can explicitly cancel an in-progress ticket without changing ongoing work. Tests confirm stale and due cancellation refusal, write rollback, persisted cancellation and exactly-once arrival. Persistent moving train facilities remain open.
+
+### SOMNIA seeded outpost planner
+
+The native Field Station now previews and saves a deterministic outpost with six numbered room bays. The same existing crew can be assigned to rooms explicitly; this is a local plan and neither changes real task state nor teleports agents. Replacing a seed with existing assignments needs a separate explicit confirmation, and changing the seed preserves earlier field journal entries. The outpost map shows the saved layout. Colony construction economies and a complete collaboration workflow remain open.
