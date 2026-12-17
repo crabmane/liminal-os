@@ -63,3 +63,24 @@ func _preview(ui: Control, reviewed: Dictionary) -> void:
 			ui.world_window.queue_redraw()
 			open(ui))
 	ui._btn("Back without changes",open.bind(ui))
+
+func collaboration(ui: Control) -> void:
+	ui._clear_details()
+	ui.title.text = "SOMNIA · Crew Collaboration"
+	ui.info.text = "This board reads actual Workbench dependencies between two assigned crew members. Rooms are current plans, not where work happened. A dependency controls order; it does not send output to the next task."
+	var pairs: Array = store.collaborations(ui.workbench)
+	if pairs.is_empty():
+		ui.features.add_child(ui._label("Assign rooms to two crew members, then queue a task in Command Mode that depends on the other crew member’s task."))
+	for pair: Dictionary in pairs:
+		var first := int(pair.first_id)
+		var next := int(pair.next_id)
+		ui.features.add_child(ui._label(
+			"%s\n#%d %s · %s · %s\n#%d %s · %s · %s" % [
+				"Both tasks completed" if pair.complete else "Not completed",
+				first, Transit.CREW[pair.first_crew], pair.first_room, pair.first_state,
+				next, Transit.CREW[pair.next_crew], pair.next_room, pair.next_state]))
+		ui._btn("Open predecessor #%d" % first, ui._task_details.bind(first))
+		ui._btn("Open follow-up #%d" % next, ui._task_details.bind(next))
+	ui._btn("Open Command Mode", ui._task_board)
+	ui._btn("Open outpost planner", open.bind(ui))
+	ui._btn("Back to Field Station", ui._somnia)
