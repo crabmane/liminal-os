@@ -1,6 +1,7 @@
 extends SceneTree
 const Profile := preload("res://src/profile.gd")
 const Layout := preload("res://src/community_layout.gd")
+const Bundle := preload("res://src/world_bundle.gd")
 const SDK := preload("res://src/world_packages.gd")
 var failed := false
 
@@ -11,6 +12,10 @@ func check(predicate: bool, label: String) -> void:
 
 func manifest(id: String, v: int, deps := {}) -> String:
 	return JSON.stringify({"schema":1,"id":id,"title":"Quiet Room","description":"A local discovery.","accent":"#AACCEF","version":v,"dependencies":deps})
+
+func bundle(manifest_raw: String, version: int, row := "#S.E#") -> String:
+	var data: Dictionary = JSON.parse_string(manifest_raw)
+	return JSON.stringify({"schema":1,"manifest":data,"layout":{"id":data.id,"version":version,"rows":["#####",row,"#####"]}})
 
 func _initialize() -> void:
 	var path := "user://sdk-test-%s.json" % Time.get_ticks_usec()
@@ -61,6 +66,47 @@ func _initialize() -> void:
 	check(Layout.new(Profile.new(path)).load_room("community-quiet").is_empty(),"manifest update invalidates saved layout")
 	check(sdk.remove("community-shore").ok and sdk.remove("community-quiet").ok,"safe removal")
 	check(SDK.new(Profile.new(path)).installed().is_empty(),"removal durable")
+	profile = Profile.new(path)
+	var installer := Bundle.new(profile)
+	sdk = SDK.new(profile)
+	grids = Layout.new(profile)
+	var first := bundle(manifest("community-quiet",1),1)
+	var dependent := bundle(manifest("community-shore",1,{"community-quiet":1}),1)
+	check(installer.preview(dependent).has("error"),"bundle dependency enforced")
+	check(installer.preview(first.replace("S.E","S#E")).has("error"),"bundle unreachable exit refused")
+	check(installer.preview(bundle(manifest("community-quiet",2),1)).has("error"),"bundle version mismatch refused")
+	check(installer.preview(first.trim_suffix("}") + ",\"tool\":\"shell\"}").has("error"),"bundle unknown field refused")
+	var install_preview := installer.preview(first)
+	check(install_preview.get("action") == "install" and sdk.installed().is_empty(),"bundle preview has no effect")
+	check(not installer.apply(first+" ",install_preview.get("proof","")).get("ok",false),"bundle binds exact pasted bytes")
+	profile.read_only = true
+	check(installer.apply(first,install_preview.get("proof","")).has("error"),"bundle install blocked read-only")
+	check(sdk.installed().is_empty() and grids.load_room("community-quiet").is_empty(),"failed bundle install saves neither section")
+	profile.read_only = false
+	check(installer.apply(first,install_preview.get("proof","")).get("ok",false),"bundle install saves both sections")
+	var peer := installer.preview(dependent)
+	check(installer.apply(dependent,peer.get("proof","")).get("ok",false),"bundle dependent now installs")
+	var second := bundle(manifest("community-quiet",2),2,"#SE.#")
+	var upgrade := installer.preview(second)
+	check(upgrade.get("replaces_layout",false),"bundle update previews replacement")
+	var edit := grid.replace("S.E","SE.")
+	var edit_review := grids.preview("community-quiet",edit)
+	check(grids.save("community-quiet",edit,edit_review.get("proof","")).get("ok",false),"layout changed between previews")
+	check(installer.apply(second,upgrade.get("proof","")).has("error"),"stale replacement rejected")
+	upgrade = installer.preview(second)
+	profile.read_only = true
+	check(installer.apply(second,upgrade.get("proof","")).has("error"),"failed update rejected")
+	check(sdk.installed_manifest("community-quiet").get("version") == 1 and grids.load_room("community-quiet").get("rows",[]) == ["#####","#SE.#","#####"],"failed update preserves old manifest and layout")
+	profile.read_only = false
+	check(installer.apply(second,upgrade.get("proof","")).get("ok",false),"bundle update atomic")
+	profile = Profile.new(path)
+	sdk = SDK.new(profile)
+	grids = Layout.new(profile)
+	var updated := grids.load_room("community-quiet")
+	check(updated.get("manifest",{}).get("version") == 2 and updated.get("rows",[]) == ["#####","#SE.#","#####"],"updated manifest and room survive restart")
+	check(not sdk.remove("community-quiet").ok,"bundle dependency protects removal")
+	check(sdk.remove("community-shore").ok and sdk.remove("community-quiet").ok,"remove bundles safely")
+	check(profile.state.world_layouts.is_empty() and SDK.new(Profile.new(path)).installed().is_empty(),"bundle removal clears both sections")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if not failed: print("WORLD_SDK_SMOKE_OK")
 	quit(int(failed))

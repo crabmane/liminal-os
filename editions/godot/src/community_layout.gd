@@ -11,7 +11,7 @@ func _init(profile: RefCounted) -> void:
 	_profile = profile
 	_catalog = Registry.new(profile)
 
-func _parse(raw: String, manifest: Dictionary) -> Dictionary:
+static func parse_layout(raw: String, manifest: Dictionary) -> Dictionary:
 	if manifest.is_empty() or raw.length() > LIMIT or raw.to_utf8_buffer().size() > LIMIT: return {}
 	var value: Variant = JSON.parse_string(raw)
 	if not value is Dictionary or value.size() != 3 or value.get("id") != manifest.id or value.get("version") != manifest.version:
@@ -58,7 +58,7 @@ static func step(rows: Array, from: Vector2i, delta: Vector2i) -> Vector2i:
 	return next
 
 func preview(id: String, raw: String) -> Dictionary:
-	var layout := _parse(raw,_catalog.installed_manifest(id))
+	var layout := parse_layout(raw,_catalog.installed_manifest(id))
 	if layout.is_empty(): return {"error":"Invalid or unreachable layout for this installed package version."}
 	layout.proof = JSON.stringify(["community-layout-v1",layout.manifest,raw]).sha256_text()
 	return layout
@@ -73,4 +73,4 @@ func save(id: String, raw: String, proof: String) -> Dictionary:
 func load_room(id: String) -> Dictionary:
 	var raw: Variant = _profile.state.world_layouts.get(id)
 	if not raw is String: return {}
-	return _parse(raw,_catalog.installed_manifest(id))
+	return parse_layout(raw,_catalog.installed_manifest(id))

@@ -1,0 +1,49 @@
+extends RefCounted
+## One data-only manifest and layout, previewed and committed as a unit.
+const Registry := preload("res://src/world_packages.gd")
+const Layout := preload("res://src/community_layout.gd")
+const LIMIT := 6144
+
+var _profile: RefCounted
+var _registry: RefCounted
+
+func _init(profile: RefCounted) -> void:
+	_profile = profile
+	_registry = Registry.new(profile)
+
+func preview(raw: String) -> Dictionary:
+	if raw.length() > LIMIT or raw.to_utf8_buffer().size() > LIMIT:
+		return {"error":"Bundle is over 6 KiB."}
+	var json := JSON.new()
+	if json.parse(raw) != OK:
+		return {"error":"Bundle must be a valid JSON object."}
+	var input: Variant = json.data
+	if not input is Dictionary or input.size() != 3 or (not input.get("schema") is int and not input.get("schema") is float) or input.schema != 1 or (
+			not input.get("manifest") is Dictionary or not input.get("layout") is Dictionary):
+		return {"error":"Bundle must contain schema 1, manifest, and layout only."}
+	var manifest_preview: Dictionary = _registry.preview(JSON.stringify(input.manifest))
+	if not manifest_preview.get("ok",false): return {"error":manifest_preview.error}
+	var manifest: Dictionary = manifest_preview.manifest
+	var layout_raw := JSON.stringify(input.layout)
+	var room := Layout.parse_layout(layout_raw,manifest)
+	if room.is_empty():
+		return {"error":"The layout must match the manifest ID and version and have a reachable exit."}
+	var current: Variant = _profile.state.world_layouts.get(manifest.id)
+	return {"manifest":manifest,"rows":room.rows,"layout":layout_raw,"action":manifest_preview.action,
+		"replaces_layout":current != null,
+		"proof":JSON.stringify(["world-bundle-v1",raw,manifest_preview.fingerprint,current]).sha256_text()}
+
+func apply(raw: String, proof: String) -> Dictionary:
+	var approved := preview(raw)
+	if approved.has("error"): return approved
+	if approved.proof != proof:
+		return {"error":"Bundle, dependencies, or existing layout changed. Preview again."}
+	var rows := {}
+	for item: Dictionary in _registry.installed():
+		rows[item.id] = item
+	var layouts: Dictionary = _profile.state.world_layouts.duplicate(true)
+	rows[approved.manifest.id] = approved.manifest
+	layouts[approved.manifest.id] = approved.layout
+	if _profile.set_values({"world_packages":rows,"world_layouts":layouts}) != OK:
+		return {"error":"Could not save the bundle; the prior catalog and layout were kept."}
+	return {"ok":true}
