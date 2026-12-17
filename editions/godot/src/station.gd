@@ -389,7 +389,10 @@ func _assign_departments() -> void:
 func _department(id: String) -> void:
 	_clear_details()
 	title.text = "AFTERHOURS · " + str(afterhours.departments().get(id,"Department"))
-	info.text = "A local brief and links to existing work. Task status comes from Command Mode."
+	info.text = "A local brief, links to real Workbench records, and handoffs you explicitly send or receive."
+	var counts: Dictionary = afterhours.metrics(id)
+	features.add_child(_label("Linked work: %d queued · %d running · %d done · %d failed · %d cancelled\nPending incoming handoffs: %d" % [
+		counts.queued,counts.running,counts.done,counts.failed,counts.cancelled,counts.inbox]))
 	var brief := TextEdit.new()
 	brief.custom_minimum_size.y = 132
 	brief.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -405,6 +408,8 @@ func _department(id: String) -> void:
 		var task_id := int(row.id)
 		already.append(task_id)
 		_btn("#%d %s · %s" % [task_id,row.title,row.state],_task_details.bind(task_id))
+		if row.state == "done":
+			_btn("Prepare handoff for #%d…" % task_id,_prepare_handoff.bind(id,task_id))
 		_btn("Unlink #%d from department" % task_id,func() -> void:
 			var result: Dictionary = afterhours.unlink_task(id,task_id)
 			status.text = result.get("error","Link removed. Original task unchanged.")
@@ -421,7 +426,51 @@ func _department(id: String) -> void:
 			var result: Dictionary = afterhours.link_task(id,candidates[choices.selected])
 			status.text = result.get("error","Existing task linked. Nothing ran.")
 			if result.get("ok",false): _department(id))
+	var handoffs: Array = afterhours.handoffs(id)
+	if not handoffs.is_empty(): features.add_child(_label("Local handoffs",18))
+	for row: Dictionary in handoffs:
+		var task_id := int(row.id)
+		var route := "%s → %s" % [Afterhours.DEPARTMENTS[row.source],Afterhours.DEPARTMENTS[row.destination]]
+		var label := "#%d %s · %s · %s" % [task_id,row.title,route,row.state]
+		if not row.current: label += " · source changed or unlinked"
+		if row.state == "received": label += " · " + str(row.received_utc) + " UTC"
+		features.add_child(_label(label))
+		if row.current:
+			_btn("Review linked result #%d" % task_id,_task_details.bind(task_id))
+		if row.state == "pending" and row.destination == id and row.current:
+			_btn("Acknowledge receipt #%d" % task_id,func() -> void:
+				var result: Dictionary = afterhours.receive_handoff(id,task_id,row.revision)
+				status.text = result.get("error","Receipt saved locally. No task was started or reassigned.")
+				if result.get("ok",false): _department(id))
+		elif row.state == "pending" and row.source == id:
+			_btn("Withdraw pending handoff #%d" % task_id,func() -> void:
+				var result: Dictionary = afterhours.withdraw_handoff(id,task_id)
+				status.text = result.get("error","Pending handoff withdrawn.")
+				if result.get("ok",false): _department(id))
 	_btn("Back to departments",_afterhours_floor)
+
+func _prepare_handoff(source: String, task_id: int) -> void:
+	_clear_details()
+	features.add_child(_label("Choose a receiving department for #%d" % task_id,18))
+	var departments: Dictionary = afterhours.departments()
+	for id: String in departments:
+		if id != source: _btn(departments[id],_review_handoff.bind(source,id,task_id))
+	_btn("Back without sending",_department.bind(source))
+
+func _review_handoff(source: String, destination: String, task_id: int) -> void:
+	var preview: Dictionary = afterhours.preview_handoff(source,destination,task_id)
+	if preview.has("error"):
+		status.text = preview.error
+		return
+	_clear_details()
+	features.add_child(_label("Review this handoff",18))
+	features.add_child(_label("#%d %s\n%s → %s\nOnly a local reference is shared. No task will start, change owner, or send anything outside this profile." % [
+		task_id,preview.title,Afterhours.DEPARTMENTS[source],Afterhours.DEPARTMENTS[destination]]))
+	_btn("Confirm local handoff",func() -> void:
+		var result: Dictionary = afterhours.create_handoff(source,destination,task_id,preview.proof)
+		status.text = result.get("error","Local handoff added to the receiving department.")
+		if result.get("ok",false): _department(source))
+	_btn("Back without sending",_department.bind(source))
 
 func _somnia() -> void:
 	_clear_details()
@@ -1354,9 +1403,33 @@ func _smoke() -> void:
 	var saved_department := Afterhours.new(Profile.new(profile.path),workbench)
 	ok = ok and saved_department.brief("research") == "Keep local notes."
 	ok = ok and saved_department.tasks("research").size() == 1 and saved_department.tasks("research")[0].state == "done"
+	var department_preview: Dictionary = afterhours.preview_handoff("research","engineering",1)
+	ok = ok and afterhours.metrics("research").done == 1 and department_preview.has("proof")
+	ok = ok and afterhours.create_handoff("research","operations",1,department_preview.get("proof","")).has("error")
+	ok = ok and afterhours.create_handoff("research","engineering",1,department_preview.get("proof","")).get("ok",false)
+	ok = ok and afterhours.create_handoff("research","engineering",1,department_preview.get("proof","")).has("error")
+	ok = ok and afterhours.metrics("engineering").inbox == 1
+	ok = ok and afterhours.receive_handoff("operations",1,department_preview.get("revision","")).has("error")
+	ok = ok and afterhours.receive_handoff("engineering",1,"wrong revision").has("error")
+	ok = ok and afterhours.assign("June","creative").get("ok",false)
+	ok = ok and afterhours.receive_handoff("engineering",1,department_preview.get("revision","")).has("error")
+	ok = ok and afterhours.assign("June","research").get("ok",false)
+
+	var reopened_handoffs := Afterhours.new(Profile.new(profile.path),workbench)
+	ok = ok and reopened_handoffs.metrics("engineering").inbox == 1
+	_department("engineering")
+	ok = ok and afterhours.receive_handoff("engineering",1,department_preview.get("revision","")).get("ok",false)
+	ok = ok and afterhours.receive_handoff("engineering",1,department_preview.get("revision","")).has("error")
+	ok = ok and afterhours.withdraw_handoff("research",1).has("error")
+	ok = ok and afterhours.metrics("engineering").inbox == 0
 	ok = ok and afterhours.assign("June","creative").get("ok",false)
 	ok = ok and afterhours.tasks("research").is_empty() and afterhours.tasks("creative").size() == 1
 	ok = ok and afterhours.unlink_task("creative",1).get("ok",false) and afterhours.tasks("creative").is_empty()
+	var later_handoffs: Array = afterhours.handoffs("engineering")
+	ok = ok and later_handoffs.size() == 1
+	if later_handoffs.size() == 1:
+		ok = ok and later_handoffs[0].state == "received" and not later_handoffs[0].current
+
 
 	ok = ok and board_before == workbench.tasks()
 	ok = ok and world_registry.route("mall","dead-signal") == ["mall","eternal-transit","dead-signal"]
