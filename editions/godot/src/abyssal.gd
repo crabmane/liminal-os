@@ -5,6 +5,7 @@ const NOTE_LIMIT := 32768
 const TITLE_LIMIT := 240
 const CLAIM_LIMIT := 2000
 const MAX_CITATIONS := 64
+const CLAIM_TYPES := ["unknown", "inferred", "confirmed_in_source"]
 const MAX_ID := 2147483646
 
 var _profile: RefCounted
@@ -52,19 +53,32 @@ func find_evidence(note_title: String, fragment: String) -> Dictionary:
 		if rows.size() == 10: break
 	return {"ok":true, "matches":rows}
 
-func preview(note_title: String, claim: String) -> Dictionary:
+func preview(note_title: String, claim: String, assessment: String = "unknown", line: int = 0) -> Dictionary:
 	var body: Variant = _body(note_title)
 	if not body is String:
 		return _failure("Choose an existing Archive note within 32 KiB.")
 	var cleaned := claim.strip_edges()
 	if cleaned.is_empty() or cleaned.to_utf8_buffer().size() > CLAIM_LIMIT:
 		return _failure("Enter a claim between 1 and 2,000 bytes.")
-	return {"ok":true, "note":note_title, "claim":cleaned,
-		"fingerprint":JSON.stringify(["abyssal-citation-approval-v1", _digest(note_title, body), cleaned]).sha256_text(),
-		"scope":"Save your claim, the selected Archive note title, a local revision fingerprint, and UTC time. The note stays unchanged. This does not verify your claim."}
+	if assessment not in CLAIM_TYPES or line < 0 or line > NOTE_LIMIT + 1:
+		return _failure("Choose an assessment and a valid source line.")
+	var excerpt := ""
+	if line > 0:
+		var lines: PackedStringArray = body.split("\n")
+		if line > lines.size() or lines[line - 1].strip_edges().is_empty():
+			return _failure("Choose an existing nonempty source line.")
+		excerpt = lines[line - 1]
+	if assessment == "inferred" and line == 0:
+		return _failure("An inference needs a supporting line number.")
+	if assessment == "confirmed_in_source" and (line == 0 or not excerpt.contains(cleaned)):
+		return _failure("Confirmed in source requires the claim to be an exact quote on that line.")
+	return {"ok":true, "note":note_title, "claim":cleaned, "assessment":assessment, "line":line,
+		"excerpt":excerpt, "fingerprint":JSON.stringify(["abyssal-citation-approval-v2",
+			_digest(note_title, body), cleaned, assessment, line]).sha256_text()}
 
-func save_citation(note_title: String, claim: String, fingerprint: String) -> Dictionary:
-	var approval := preview(note_title, claim)
+func save_citation(note_title: String, claim: String, fingerprint: String,
+		assessment: String = "unknown", line: int = 0) -> Dictionary:
+	var approval := preview(note_title, claim, assessment, line)
 	if not approval.ok: return approval
 	if fingerprint != approval.fingerprint:
 		return _failure("The source or claim changed. Review a fresh preview.")
@@ -75,7 +89,7 @@ func save_citation(note_title: String, claim: String, fingerprint: String) -> Di
 	var id: int = state.next_id
 	state.next_id += 1
 	state.rows.append({"id":id, "note":note_title, "claim":approval.claim,
-		"digest":_digest(note_title, _body(note_title)), "utc":Time.get_datetime_string_from_system(true) + "Z"})
+		"assessment":assessment, "line":line, "digest":_digest(note_title, _body(note_title)), "utc":Time.get_datetime_string_from_system(true) + "Z"})
 	if _profile.set_value("abyssal", "", state) != OK:
 		return _failure("Could not save the citation.")
 	return {"ok":true, "id":id}
@@ -90,8 +104,18 @@ func citations() -> Array[Dictionary]:
 		var status := "missing"
 		if note_exists:
 			status = "current" if body is String and _digest(row.note, body) == row.digest else "changed"
-		result.append({"id":int(row.id), "note":row.note, "claim":row.claim, "utc":row.utc, "status":status})
+		var recorded := str(row.get("assessment", "unknown"))
+		result.append({"id":int(row.id), "note":row.note, "claim":row.claim, "utc":row.utc,
+			"status":status, "reviewed_assessment":recorded,
+			"assessment":recorded if status == "current" else "unknown",
+			"source_line":int(row.get("line", 0)), "source_revision_sha256":row.digest})
 	return result
+
+func report() -> Dictionary:
+	var grouped := {"confirmed_in_source":[], "inferred":[], "unknown":[]}
+	for row: Dictionary in citations():
+		grouped[row.assessment].append(row)
+	return {"version":2, "verification":"Confirmed in source means the exact words appeared on the reviewed line, not that the claim is true. Inferred means a user interpretation. Changed and missing sources are reported as unknown.", "claims":grouped}
 
 func remove_citation(id: int) -> Dictionary:
 	var state := _snapshot()
@@ -118,6 +142,11 @@ func _snapshot() -> Dictionary:
 		if id <= last: return {}
 		last = id
 		if not _valid_text(row.get("note"), TITLE_LIMIT) or not _valid_text(row.get("claim"), CLAIM_LIMIT): return {}
+		var assessment: Variant = row.get("assessment", "unknown")
+		var line: Variant = row.get("line", 0)
+		if assessment not in CLAIM_TYPES: return {}
+		if not (line is int or line is float) or line < 0 or line > NOTE_LIMIT + 1 or floor(float(line)) != line: return {}
+		if assessment != "unknown" and line == 0: return {}
 		var digest: Variant = row.get("digest")
 		var utc: Variant = row.get("utc")
 		if not digest is String or digest.length() != 64 or not digest.is_valid_hex_number(): return {}

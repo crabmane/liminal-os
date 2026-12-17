@@ -1553,6 +1553,18 @@ func _smoke() -> void:
 	var evidence: Dictionary = abyssal_panel.store.preview("Review sample","Fixture interpretation; unverified.")
 	ok = ok and evidence.get("ok",false)
 	ok = ok and abyssal_panel.store.save_citation(evidence.get("note",""),evidence.get("claim",""),evidence.get("fingerprint","")).get("ok",false)
+	abyssal_panel.open(self)
+	for control in features.get_children():
+		if control is Button and control.text == "Preview citation report":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "ABYSSAL · Review citation report"
+	var report_seen := false
+	for control in features.get_children():
+		if control is TextEdit:
+			var packet: Variant = JSON.parse_string(control.text)
+			report_seen = packet is Dictionary and packet.get("version") == 2 and packet.claims.unknown.size() == 1
+	ok = ok and report_seen
 	var evidence_reopen := AbyssalPanel.new(Profile.new(profile.path))
 	ok = ok and evidence_reopen.store.citations().size() == 1 and evidence_reopen.store.citations()[0].status == "current"
 	ok = ok and world_registry.route("mall","poolnet") == ["mall","eternal-transit","poolnet"]
