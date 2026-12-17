@@ -1,5 +1,6 @@
 extends SceneTree
 const Profile := preload("res://src/profile.gd")
+const Layout := preload("res://src/community_layout.gd")
 const SDK := preload("res://src/world_packages.gd")
 var failed := false
 
@@ -36,11 +37,28 @@ func _initialize() -> void:
 	check(not sdk.preview(manifest("community-quiet",2,{"community-shore":1})).ok,"reject circular update")
 	check(not sdk.preview(manifest("community-extra",1,{"community-shore":2})).ok,"reject incompatible dependency")
 	check(not sdk.remove("community-quiet").ok,"protect dependent")
+	var grids := Layout.new(profile)
+	var grid := JSON.stringify({"id":"community-quiet","version":1,"rows":["#####","#S.E#","#####"]})
+	var review := grids.preview("community-quiet",grid)
+	check(review.has("proof"),"safe tile layout")
+	check(grids.preview("community-quiet",grid.replace("S.E","S#E")).has("error"),"blocked exit")
+	check(grids.preview("community-quiet",grid.replace("S.E","SXE")).has("error"),"unknown tile cannot load")
+	check(grids.preview("community-quiet",grid.trim_suffix("}") + ",\"script\":\"res://x\"}").has("error"),"unknown executable field refused")
+	check(grids.save("community-quiet",grid+" ",review.get("proof","")).has("error"),"exact layout approval")
+	check(grids.save("community-quiet",grid,review.get("proof","")).get("ok",false),"save approved layout")
+	var room := Layout.new(Profile.new(path)).load_room("community-quiet")
+	check(not room.is_empty(),"room survives reopen")
+	if not room.is_empty():
+		check(Layout.step(room.rows,room.start,Vector2i.UP) == room.start,"wall collision")
+		var middle := Layout.step(room.rows,room.start,Vector2i.RIGHT)
+		check(Layout.step(room.rows,middle,Vector2i.RIGHT) == room.exit,"walk to exit")
+
 	sdk = SDK.new(Profile.new(path))
 	check(sdk.installed().size() == 2,"restore exact packages")
 	a = manifest("community-quiet",2)
 	pre = sdk.preview(a)
 	check(pre.ok and pre.action == "update" and sdk.apply(a,pre.fingerprint).ok,"compatible higher version updates")
+	check(Layout.new(Profile.new(path)).load_room("community-quiet").is_empty(),"manifest update invalidates saved layout")
 	check(sdk.remove("community-shore").ok and sdk.remove("community-quiet").ok,"safe removal")
 	check(SDK.new(Profile.new(path)).installed().is_empty(),"removal durable")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
