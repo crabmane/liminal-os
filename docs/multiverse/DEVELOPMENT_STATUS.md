@@ -239,3 +239,7 @@ The Godot Workbench can stage the exact bundled Arcade sample for one of the thr
 ### Retained scenery during a streamed walk
 
 The Electron map still depth-sorts scenery, furnishings and crew together, but places only SVG groups that are missing or out of order. The map test instruments the real wing-streaming renderer and verifies new scenery is inserted without detaching retained groups or changing their relative order. This removes a recurring redraw cost. The Intel Mac packaged walk still has to pass the existing 50 ms median gate; the DOM test does not measure native frame times.
+
+### Node client for the Godot Arcade worker
+
+From a source checkout with a trusted Godot 4.8 executable named `godot` on PATH, run `npm run arcade:worker` after approving the sample in Godot and closing the desktop. The Node command uses a fixed Godot operation and prints a redacted JSON receipt. Separate-process tests exercise the same authoritative Godot approval and result: no handoff arguments, no replay and no consumption of a model ticket. This is one explicit source-only operation, not a shared agent database, general execution bridge, or packaged Electron UI integration.
