@@ -234,11 +234,12 @@ func _world_panel() -> void:
 		return
 	var names := OptionButton.new()
 	features.add_child(names)
-	for id: String in Multiverse.RIDERS:
-		names.add_item("You" if id == "you" else Multiverse.CREW[id])
-	names.select(Multiverse.RIDERS.find(traveler))
+	var riders: Array = multiverse.rider_ids()
+	if traveler not in riders: traveler = "you"
+	for id: String in riders: names.add_item(multiverse.rider_label(id))
+	names.select(riders.find(traveler))
 	names.item_selected.connect(func(i: int) -> void:
-		traveler = Multiverse.RIDERS[i]
+		traveler = riders[i]
 		_world_panel())
 	world_clock = _label(_ticket_line(traveler,Time.get_unix_time_from_system()),17)
 	features.add_child(world_clock)
@@ -255,8 +256,8 @@ func _world_panel() -> void:
 		var rider_id := traveler
 		var started := float(actor.ride.started)
 		_btn("Review cancellation",_confirm_travel_cancel.bind(rider_id,started))
-	for id: String in Multiverse.CREW:
-		features.add_child(_label(Multiverse.CREW[id] + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
+	for id: String in riders:
+		if id != "you": features.add_child(_label(multiverse.rider_label(id) + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
 	var you: Dictionary = multiverse.visitor("you")
 	if you.world == "somnia" and you.ride.is_empty():
 		_btn("SOMNIA field journal", _somnia)
@@ -271,10 +272,35 @@ func _world_panel() -> void:
 	if you.world == "poolnet" and you.ride.is_empty():
 		_btn("POOLNET focus sanctuary", poolnet_panel.open.bind(self))
 	_btn("Shared Command Mode", _task_board)
+	_btn("Manage local crew identities", _custom_crew_panel)
 	_btn("Community world manifests", world_packages_panel.open.bind(self))
 	_btn("Shared Archive", _archive)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
+
+func _custom_crew_panel() -> void:
+	_clear_details()
+	title.text = "Crew Quarters · Local Identities"
+	info.text = "Create or rename a local traveler. A new identity does not have model, tool, memory, or task permissions."
+	for row: Dictionary in multiverse.roster.members():
+		var crew_id := str(row.id)
+		var field := LineEdit.new()
+		field.text = str(row.name)
+		field.max_length = 64
+		features.add_child(field)
+		_btn("Rename " + str(row.name),func() -> void:
+			var result: Dictionary = multiverse.roster.rename(crew_id,field.text)
+			status.text = result.get("error","Name updated. The identity and journeys are unchanged.")
+			if result.get("ok",false): _custom_crew_panel())
+	var name_field := LineEdit.new()
+	name_field.placeholder_text = "New crew display name"
+	name_field.max_length = 64
+	features.add_child(name_field)
+	_btn("Create local traveler",func() -> void:
+		var result: Dictionary = multiverse.roster.create(name_field.text)
+		status.text = result.get("error","Local traveler created at the mall. No permissions granted.")
+		if result.get("ok",false): _custom_crew_panel())
+	_btn("Back to World Directory",_world_panel)
 
 func _confirm_travel_cancel(rider_id: String, started: float) -> void:
 	_clear_details()
@@ -426,7 +452,7 @@ func _journey_log() -> void:
 	var log: Array = multiverse.ledger.log.duplicate()
 	log.reverse()
 	for item: Dictionary in log:
-		var who: String = Multiverse.CREW.get(item.rider,"You")
+		var who: String = multiverse.rider_label(item.rider)
 		var clock := Time.get_datetime_string_from_unix_time(int(item.at),true)
 		features.add_child(_label("%s · %s %s · %s" % [clock,who,item.name,world_registry.world(item.world).name]))
 	_btn("Back to World Directory", _world_panel)
@@ -1341,6 +1367,24 @@ func _smoke() -> void:
 	var outpost_reopen := SomniaPanel.new(Profile.new(profile.path))
 	ok = ok and outpost_reopen.store.assignments().get("june","") == bay
 	ok = ok and outpost_reopen.store.layout().seed == "mint skylight"
+	ok = ok and board_before == workbench.tasks()
+	_custom_crew_panel()
+	ok = ok and title.text == "Crew Quarters · Local Identities"
+	var local_crew: Dictionary = multiverse.roster.create("Rowan")
+	ok = ok and local_crew.get("ok",false)
+	var crew_id := str(local_crew.get("id",""))
+	var crew_trip := Multiverse.new(profile,world_registry)
+	crew_trip.reconcile(390.0)
+	ok = ok and crew_trip.visitor(crew_id).get("world","") == "mall"
+	ok = ok and crew_trip.board(crew_id,"eternal-transit",400.0).get("ok",false)
+	ok = ok and crew_trip.roster.rename(crew_id,"River").get("ok",false)
+	ok = ok and crew_trip.reconcile(412.0).get("arrived",[]) == [crew_id]
+	var crew_reopen := Multiverse.new(Profile.new(profile.path),world_registry)
+	ok = ok and crew_reopen.rider_label(crew_id) == "River"
+	ok = ok and crew_reopen.visitor(crew_id).get("world","") == "eternal-transit"
+	ok = ok and crew_reopen.ledger.log.back().rider == crew_id
+	ok = ok and not crew_reopen.board("crew-unknown","eternal-transit",425.0).get("ok",false)
+	ok = ok and not core.permissions.check(crew_id,"ollama",false).get("ok",false)
 	ok = ok and board_before == workbench.tasks()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
