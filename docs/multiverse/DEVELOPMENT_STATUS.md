@@ -223,3 +223,7 @@ Use `godot --headless --path editions/godot --script res://src/runtime_status.gd
 ### HYPERNET atomic community bundles
 
 A single approval installs or updates a matching, data-only schema 1 manifest and tile map. The UI shows the manifest, dependencies and exact grid before committing both sections together. The SDK smoke verifies refused dependencies and stale approvals, old state retained on write failure, room available after reopen, and dependency-protected removal. The main-scene smoke uses the actual bundle import and approval controls. No executable extension, third-party integration, or new authorization is added.
+
+### Cross-edition read-only core summary
+
+Electron's existing authenticated loopback API and the Godot status CLI now expose a common versioned task-count shape. The Electron test exercises a real persisted approval and completion through the existing API. Independent Godot processes verify queued counts, no write side effects and unavailable instead of empty when the profile is invalid. Neither edition loads or mutates the other edition's profile. This is one compatible read surface, not a shared scheduler or authority to run tasks.

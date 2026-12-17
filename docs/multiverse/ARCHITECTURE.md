@@ -34,3 +34,12 @@ A model task preview can save one ten-minute handoff for the same-device CLI wor
 - **Time:** system time is the wall-clock source for timestamps; environmental time or weather is a separate projection. Measure short intervals using a monotonic timer when available. Persist only necessary journey data, clamp predictions on resume, and show fictional time as fictional. No dedicated background service is assumed.
 - **Safety:** local default; fixed/selectively approved providers; no implicit egress, public exposure, Git publication, payments, or executable extensions. Keep credentials out of saves, event logs, artifacts and commits. Preserve capability gates on any adapter migration. File import/export, model approval, and installation remain separate decisions.
 - **Verification:** add isolated test fixtures and a restart check. Compare task and credential scope before and after travel, assert zero provider dispatch, and report which tests rely on simulated providers instead of real inference. Keep build acceptance separate from interactive reliability and physical-device verification.
+
+## Shared read-only task-count contract (v1)
+
+Two existing entry points now expose the same `core_summary` response shape:
+
+- Electron: authenticated `GET /v1/core-summary` on the existing opt-in loopback harness API. Do not expose that API on a network or share its token.
+- Godot: `godot --headless --path editions/godot --script res://src/runtime_status.gd -- --core-summary`. This command does not acquire a writer lease.
+
+The response contains `version`, `operation`, `edition`, `available`, `dispatch_paused` and `tasks`. The task keys are `queued`, `running`, `waiting`, `done`, `failed`, `cancelled` and `other`; values are counts of recorded states. Electron maps approval and dependency waits into `waiting`. Godot leaves a task awaiting explicit action as queued and reports `available: false` with null counts and pause state for an unreadable profile or invalid Workbench section. This is deliberately not a job-execution protocol, shared backend, or live model connectivity check. No identity, credentials, plans, paths, approval content, or request bodies cross this boundary.

@@ -25,7 +25,7 @@ var observer := false
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var isolated := "--smoke" in arguments or "--crew-http-smoke" in arguments or "--core-http-smoke" in arguments
-	observer = "--runtime-status" in arguments or "--worker-stop" in arguments or "--worker-preflight" in arguments
+	observer = "--runtime-status" in arguments or "--worker-stop" in arguments or "--worker-preflight" in arguments or "--core-summary" in arguments
 	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"
 	lease = Lease.new(path)
 	var writer: bool = not observer and lease.acquire() == OK
@@ -45,9 +45,27 @@ func _ready() -> void:
 		_print_status.call_deferred()
 	elif arguments == PackedStringArray(["--worker-preflight"]):
 		_print_worker_preflight.call_deferred()
+	elif arguments == PackedStringArray(["--core-summary"]):
+		_print_core_summary.call_deferred()
 
 func _print_status() -> void:
 	print(JSON.stringify(snapshot()))
+	get_tree().quit()
+
+func _print_core_summary() -> void:
+	var report := {"version":1,"operation":"core_summary","edition":"godot",
+		"available":false,"dispatch_paused":null,"tasks":null}
+	# A bad profile or an invalid Workbench section is not an empty queue.
+	var stored: Dictionary = profile.state.workbench
+	if profile.load_error.is_empty() and (stored.is_empty() or stored == workbench.board):
+		var tasks := {"queued":0,"running":0,"waiting":0,"done":0,"failed":0,"cancelled":0,"other":0}
+		for row: Dictionary in workbench.tasks():
+			var state: String = row.get("state","other")
+			tasks[state if tasks.has(state) else "other"] += 1
+		report.available = true
+		report.dispatch_paused = workbench.board.paused
+		report.tasks = tasks
+	print(JSON.stringify(report))
 	get_tree().quit()
 
 func _print_worker_preflight() -> void:
