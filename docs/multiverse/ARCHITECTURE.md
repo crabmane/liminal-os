@@ -20,6 +20,8 @@ The Godot profile has a single writer via atomic directory creation on that devi
 
 The source CLI, `godot --headless --path editions/godot --script res://src/runtime_status.gd -- --runtime-status`, prints a versioned JSON status line without creating a station, claiming the writer lease, or invoking a model. It reports last persisted task counts and whether a lease directory exists, not live telemetry from the other process. The text contains no prompts, secrets, note contents, or project paths.
 
+The same source CLI accepts `-- --worker-preflight` in place of `-- --runtime-status`. Its v1 JSON reports only a readiness category and, when waiting, a retry interval. It checks the saved approval, task, scope and permission against a read-only snapshot. A ready result is advisory: the worker still has to take the lease and revalidate, and the command does not test provider credentials, connectivity or model availability. It cannot consume the ticket or change the profile.
+
 ## One approved headless task
 
 A model task preview can save one ten-minute handoff for the same-device CLI worker. The ticket stores the selected provider/model, instruction text, and exact approval fingerprints locally; it does not duplicate the selected note or store a key. No inference happens at approval time. The desktop must release its writer lease before `worker_once.gd` can acquire it. The worker consumes the ticket before any outbound request, then reconstructs and revalidates the task and approved payload. Stale, expired, revoked, paused, or replayed approvals never dispatch. A crash after consumption requires a new approval; it is not retried. This is a one-shot process without a graphical scene or inbound listener, not a daemon or automatic scheduler.
