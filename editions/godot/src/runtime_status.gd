@@ -1,6 +1,7 @@
 extends SceneTree
-## Source CLI entry point that never loads Main.tscn.
+## Read-only CLI entry point. Never loads Main.tscn or acquires a writer lease.
 func _initialize() -> void:
-	if "--runtime-status" not in OS.get_cmdline_user_args():
-		push_error("Pass -- --runtime-status to request a read-only snapshot.")
+	var args := OS.get_cmdline_user_args()
+	if args != PackedStringArray(["--runtime-status"]) and args != PackedStringArray(["--worker-preflight"]):
+		push_error("Choose exactly one of --runtime-status or --worker-preflight.")
 		quit(2)

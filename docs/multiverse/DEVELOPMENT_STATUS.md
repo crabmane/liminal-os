@@ -211,3 +211,7 @@ Entering the sanctuary focuses the writing-room button; entering the writing roo
 ### DEAD SIGNAL source snapshot receipts
 
 Paste one authorized source excerpt or file (up to 32 KiB) with a relative label such as `src/app.gd`. The app previews the exact pasted text and requires approval of the label and snapshot together. The latest report survives reopening and can be copied after previewing the exact JSON. It contains the label, hash of the pasted UTF-8 text, UTC, and text counts, not source text or a verified file checksum. Labels are user-provided metadata, not a verified Git commit or file selection. Remove credentials before pasting. No file reads, automatic repository scan, Git changes, shell, model or network access. The packaged smoke exercises the actual approval and report panels with synthetic text; this is a bounded review workflow, not an automated security audit.
+
+### Read-only worker approval preflight
+
+Use `godot --headless --path editions/godot --script res://src/runtime_status.gd -- --worker-preflight` before starting a one-shot worker. It reports a versioned status without prompts, credentials, or paths. It checks the saved task approval and current permissions but cannot acquire ownership, modify the profile, dispatch, or reserve the job. Readiness is a point-in-time advisory, not a provider reachability check. The Linux regression uses independent processes and checks that the profile is byte-for-byte unchanged after inspecting valid, waiting, stale, expired and revoked approvals.

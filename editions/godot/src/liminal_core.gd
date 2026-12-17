@@ -25,7 +25,7 @@ var observer := false
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var isolated := "--smoke" in arguments or "--crew-http-smoke" in arguments or "--core-http-smoke" in arguments
-	observer = "--runtime-status" in arguments or "--worker-stop" in arguments
+	observer = "--runtime-status" in arguments or "--worker-stop" in arguments or "--worker-preflight" in arguments
 	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"
 	lease = Lease.new(path)
 	var writer: bool = not observer and lease.acquire() == OK
@@ -41,12 +41,43 @@ func _ready() -> void:
 	crew_chat.permissions = permissions
 	crew_chat.job_finished.connect(_settle_job)
 	add_child(crew_chat)
-	if "--runtime-status" in arguments:
+	if arguments == PackedStringArray(["--runtime-status"]):
 		_print_status.call_deferred()
+	elif arguments == PackedStringArray(["--worker-preflight"]):
+		_print_worker_preflight.call_deferred()
 
 func _print_status() -> void:
 	print(JSON.stringify(snapshot()))
 	get_tree().quit()
+
+func _print_worker_preflight() -> void:
+	print(JSON.stringify(worker_preflight(Time.get_unix_time_from_system())))
+	get_tree().quit()
+
+func worker_preflight(now: float) -> Dictionary:
+	# Read-only advisory; never grant a lease, consume a ticket, or call a model.
+	var report := {"version":1,"operation":"worker_preflight","state":"no_ticket"}
+	if not profile.load_error.is_empty():
+		report.state = "profile_unavailable"
+	elif workbench.board.paused:
+		report.state = "paused"
+	else:
+		var ticket: Dictionary = profile.state.worker_handoff
+		if ticket.is_empty(): return report
+		if not Handoff.validate(ticket,now):
+			report.state = "invalid_or_expired"
+		else:
+			var checked := _worker_request(ticket)
+			if checked.has("error"):
+				report.state = "approval_changed"
+			elif lease.occupied():
+				report.state = "writer_present"
+			elif now < Handoff.not_before(ticket):
+				report.state = "not_due"
+				report.retry_after = ceili(Handoff.not_before(ticket) - now)
+			else:
+				report.state = "ready_for_worker_check"
+	return report
 
 func _exit_tree() -> void:
 	if lease != null: lease.release()
@@ -99,6 +130,10 @@ func _approved_request(id: int, model: String, message: String, consent: bool, p
 		task_fingerprint: String, request_fingerprint: String) -> Dictionary:
 	if profile.read_only: return {"error":"This instance is read-only. Close the writer to run a job."}
 	if not crew_chat.running.is_empty(): return {"error":"Another model request is running."}
+	return _validate_request(id,model,message,consent,provider,task_fingerprint,request_fingerprint)
+
+func _validate_request(id: int, model: String, message: String, consent: bool, provider: String,
+		task_fingerprint: String, request_fingerprint: String) -> Dictionary:
 	var task: Dictionary = workbench.preview(id)
 	if task.has("error"): return task
 	if task.recipe not in Workbench.MODEL_RECIPES or task.get("fingerprint") != task_fingerprint:
@@ -155,6 +190,14 @@ func run_worker_once(now: float) -> Dictionary:
 	if removed.has("error"): return removed
 	if not valid:
 		return {"error":"The worker approval expired or was invalid. A fresh approval is needed."}
+	var checked := _worker_request(ticket)
+	if checked.has("error"): return checked
+	var id := int(ticket.id)
+	var result := dispatch_job(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,checked.fingerprint)
+	if result.get("ok",false): result.id = id
+	return result
+
+func _worker_request(ticket: Dictionary) -> Dictionary:
 	var id := int(ticket.id)
 	var job: Dictionary = workbench.task(id)
 	var exact: String = ticket.request_proof
@@ -166,9 +209,7 @@ func run_worker_once(now: float) -> Dictionary:
 		exact = preview.fingerprint
 	elif job.get("recipe") != "model":
 		return {"error":"This task cannot run in the headless worker."}
-	var result := dispatch_job(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,exact)
-	if result.get("ok",false): result.id = id
-	return result
+	return _validate_request(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,exact)
 
 func pause_dispatch(value: bool) -> Dictionary:
 	if profile.read_only: return {"error":"This instance is read-only."}

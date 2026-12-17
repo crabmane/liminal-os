@@ -57,6 +57,7 @@ jobs:
           "$gd" --headless --path "$project" -- --smoke
           python3 "$project/tests/crew_http_smoke.py" "$gd"
           python3 "$project/tests/profile_lease_smoke.py" "$gd"
+          python3 "$project/tests/worker_preflight_smoke.py" "$gd"
           python3 "$project/tests/profile_rollforward_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/crossroads_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/abyssal_smoke.gd
