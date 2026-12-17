@@ -371,7 +371,7 @@ func _confirm_travel_cancel(rider_id: String, started: float) -> void:
 func _dead_signal_terminal() -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Local Review"
-	info.text = "Inspect exactly one chosen Archive note. No shell, network, automatic scan, source edits, or model request."
+	info.text = "Review one chosen Archive note or a pasted source snapshot. No files are opened, edited, or sent."
 	var latest: Dictionary = dead_signal.latest()
 	if not latest.is_empty():
 		features.add_child(_label("Last report · " + str(latest.get("utc","")) + " UTC",18))
@@ -380,6 +380,9 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 			[latest.get("line_count",0),latest.get("headings",0),latest.get("long_lines",0),
 			latest.get("todos",0),latest.get("fixmes",0),latest.get("assignment_lines",0)]))
 		features.add_child(_label("These are local text counts, not vulnerabilities or verified secrets. The report stores no source text."))
+		if latest.has("source_label"):
+			features.add_child(_label("Source label: %s\nSnapshot SHA-256: %s" % [latest.source_label, latest.source_sha256]))
+			_btn("Preview report for copying",_dead_signal_export.bind(latest))
 	var titles: Array = profile.state.notes.keys()
 	titles.sort()
 	if not titles.is_empty():
@@ -391,8 +394,67 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 			var candidate: Dictionary = dead_signal.preview(chosen)
 			if candidate.get("ok",false): _review_dead_signal(chosen,candidate)
 			else: status.text = candidate.get("error","Could not preview the note."))
+	_btn("Review pasted source snapshot",_dead_signal_source)
 	_btn("Open shared Archive",_archive)
 	_btn("Back to World Directory",_world_panel)
+
+func _dead_signal_source(label: String = "", body: String = "") -> void:
+	_clear_details()
+	title.text = "DEAD SIGNAL · Source Snapshot"
+	info.text = "Paste only code you have permission to review. Remove credentials first. The source is not saved."
+	var source_label := LineEdit.new()
+	source_label.max_length = 160
+	source_label.placeholder_text = "e.g. src/app.gd"
+	source_label.accessibility_name = "Repository-relative source label"
+	source_label.text = label
+	features.add_child(source_label)
+	var source := TextEdit.new()
+	source.custom_minimum_size = Vector2(0,180)
+	source.accessibility_name = "Pasted source snapshot"
+	source.text = body
+	features.add_child(source)
+	_btn("Preview source review",func() -> void:
+		var preview: Dictionary = dead_signal.preview_source(source_label.text,source.text)
+		if not preview.get("ok",false):
+			status.text = preview.error
+			return
+		_dead_signal_confirm(source_label.text,source.text,preview))
+	_btn("Cancel and discard paste",_dead_signal_terminal)
+	source_label.grab_focus()
+
+func _dead_signal_confirm(label: String, body: String, preview: Dictionary) -> void:
+	_clear_details()
+	title.text = "DEAD SIGNAL · Approve Snapshot"
+	info.text = "Review exactly this text. Counting saves only the source label, snapshot hash, UTC time, and counts."
+	features.add_child(_label("Source label: %s\nSnapshot SHA-256: %s" % [label,preview.sha256]))
+	var shown := TextEdit.new()
+	shown.custom_minimum_size = Vector2(0,180)
+	shown.editable = false
+	shown.accessibility_name = "Exact source snapshot to review"
+	shown.text = body
+	features.add_child(shown)
+	_btn("Approve exact source and count",func() -> void:
+		var result: Dictionary = dead_signal.run_source(label,body,preview.fingerprint)
+		status.text = result.get("error","Saved a redacted local source report.")
+		if result.get("ok",false): _dead_signal_terminal())
+	_btn("Return to draft",_dead_signal_source.bind(label,body))
+	_btn("Cancel and discard paste",_dead_signal_terminal)
+
+func _dead_signal_export(report: Dictionary) -> void:
+	_clear_details()
+	title.text = "DEAD SIGNAL · Report Preview"
+	info.text = "The clipboard will contain only the displayed report. Nothing is uploaded."
+	var payload := JSON.stringify(report,"  ")
+	var shown := TextEdit.new()
+	shown.custom_minimum_size = Vector2(0,200)
+	shown.editable = false
+	shown.accessibility_name = "Exact redacted report JSON"
+	shown.text = payload
+	features.add_child(shown)
+	_btn("Copy exact report",func() -> void:
+		DisplayServer.clipboard_set(payload)
+		status.text = "Copied the redacted report to the local clipboard.")
+	_btn("Back to Local Review",_dead_signal_terminal)
 
 func _review_dead_signal(note: String, candidate: Dictionary) -> void:
 	_clear_details()
@@ -1566,6 +1628,36 @@ func _smoke() -> void:
 	var report: Dictionary = DeadSignal.new(Profile.new(profile.path)).latest()
 	ok = ok and report.get("headings") == 1 and report.get("todos") == 1 and report.get("assignment_lines") == 1
 	ok = ok and "DEMO_FLAG" not in JSON.stringify(report) and "Review sample" not in JSON.stringify(report)
+	var sample_source := "# Fixture\n# TODO inspect layout\nDEMO_MODE=synthetic_private_fixture"
+	var source_preview: Dictionary = dead_signal.preview_source("src/sample.gd",sample_source)
+	ok = ok and source_preview.get("ok",false)
+	ok = ok and not dead_signal.preview_source("../sample.gd",sample_source).get("ok",false)
+	ok = ok and not dead_signal.preview_source("src/sample.gd","é".repeat(16385)).get("ok",false)
+	ok = ok and dead_signal.run_source("src/renamed.gd",sample_source,source_preview.get("fingerprint","")).has("error")
+	ok = ok and dead_signal.run_source("src/sample.gd",sample_source + "\n",source_preview.get("fingerprint","")).has("error")
+	ok = ok and report == dead_signal.latest()
+	_dead_signal_terminal()
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Review pasted source snapshot": control.pressed.emit()
+	ok = ok and title.text == "DEAD SIGNAL · Source Snapshot"
+	for control: Node in features.get_children():
+		if control is LineEdit: control.text = "src/sample.gd"
+		if control is TextEdit: control.text = sample_source
+		if control is Button and control.text == "Preview source review": control.pressed.emit()
+	ok = ok and title.text == "DEAD SIGNAL · Approve Snapshot"
+	ok = ok and report == dead_signal.latest()
+	for control: Node in features.get_children():
+		if control is TextEdit: ok = ok and not control.editable and control.text == sample_source
+		if control is Button and control.text == "Approve exact source and count": control.pressed.emit()
+	var reopened_source: Dictionary = DeadSignal.new(Profile.new(profile.path)).latest()
+	ok = ok and reopened_source.get("source_label") == "src/sample.gd" and reopened_source.get("source_sha256") == sample_source.sha256_text()
+	ok = ok and reopened_source.get("todos") == 1 and reopened_source.get("assignment_lines") == 1
+	ok = ok and "synthetic_private_fixture" not in FileAccess.get_file_as_string(profile.path)
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Preview report for copying": control.pressed.emit()
+	ok = ok and title.text == "DEAD SIGNAL · Report Preview"
+	for control: Node in features.get_children():
+		if control is TextEdit: ok = ok and JSON.stringify(reopened_source,"  ") == control.text and not control.editable
 	ok = ok and world_registry.route("mall","crossroads") == ["mall","eternal-transit","crossroads"]
 	ok = ok and restored.board("you","eternal-transit",206.0).get("ok",false)
 	ok = ok and restored.reconcile(218.0).get("arrived",[]) == ["you"]

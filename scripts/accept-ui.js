@@ -883,28 +883,59 @@ let app;
   });
   await p.click('#command-open', { timeout: 5000 }).catch(() => {});
   await p.getByRole('button', { name: /^Open the Engineering Lab/ }).click({ timeout: 10000 }).catch(() => {});
-  await p.waitForSelector('.engineering-lab', { timeout: 10000 }).catch(() => {});
-  await p.selectOption('[aria-label="Lab project"]', { label: 'Moon garden' }, { timeout: 5000 }).catch(() => {});
-  await p.waitForTimeout(400);
-  await click(p, 'Start a repository').catch(() => {});
-  await p.waitForSelector('[data-repo="yes"]', { timeout: 10000 }).catch(() => {});
-  await p.fill('[aria-label="Program"]', 'node', { timeout: 5000 }).catch(() => {});
-  await p.fill('[aria-label="Arguments, one per line"]', '-e\nrequire("fs").writeFileSync("garden.txt","ok");console.log("garden ok")', { timeout: 5000 }).catch(() => {});
-  await click(p, 'Add check…').catch(() => {});
-  await p.waitForSelector('[data-check="test"]', { timeout: 10000 }).catch(() => {});
-  await click(p, 'Run now').catch(() => {});
-  await p.waitForSelector('[data-run-status="passed"]', { timeout: 20000 }).catch(() => {});
-  await p.waitForSelector('[data-change="garden.txt"]', { timeout: 10000 }).catch(() => {});
-  await p.fill('[aria-label="Commit message"]', 'Add the garden note', { timeout: 5000 }).catch(() => {});
-  await click(p, 'Commit changes').catch(() => {});
-  await p.waitForFunction(() => document.querySelectorAll('[data-commit]').length === 2, null, { timeout: 10000 }).catch(() => {});
-  const lab = await p.evaluate(() => ({ repo: document.querySelector('[data-repo]')?.dataset.repo,
-    commits: [...document.querySelectorAll('[data-commit]')].map((li) => li.textContent.split(' · ').pop()),
-    runs: [...document.querySelectorAll('[data-run-status]')].map((li) => li.dataset.runStatus),
-    clean: /No uncommitted changes/.test(document.querySelector('.lab-repo')?.innerText ?? '') }));
+  const labPanel = p.locator('.engineering-lab');
+  const labProject = labPanel.getByLabel('Lab project', { exact: true });
+  if (await labProject.locator('option:checked').textContent() !== 'Moon garden') {
+    // Wait for the newly mounted panel, not just the old select's new value.
+    const previous = await labPanel.elementHandle({ timeout: 10000 });
+    await labProject.selectOption({ label: 'Moon garden' }, { timeout: 10000 });
+    await p.waitForFunction((oldPanel) => !oldPanel.isConnected, previous, { timeout: 15000 });
+    await previous.dispose();
+  }
+  await labProject.locator('option:checked', { hasText: 'Moon garden' }).waitFor({state:'attached',timeout:10000});
+  const labButton = (name) => labPanel.getByRole('button', { name, exact: true });
+  // Harness events can repaint this panel between actions. Use locators that
+  // resolve against the current panel, and require each durable result.
+  const labSnapshot = (panel) => {
+    const active = panel.querySelector('.engineering-lab');
+    return { repo: active?.querySelector('[data-repo]')?.dataset.repo,
+      commits: [...(active?.querySelectorAll('[data-commit]') ?? [])].map((li) => li.textContent.split(' · ').pop()),
+      runs: [...(active?.querySelectorAll('[data-run-status]') ?? [])].map((li) => li.dataset.runStatus),
+      clean: /No uncommitted changes/.test(active?.querySelector('.lab-repo')?.innerText ?? '') };
+  };
+  let lab;
+  try {
+    await labButton('Start a repository').click({ timeout: 10000 });
+    await labPanel.locator('[data-repo="yes"]').waitFor({ timeout: 15000 });
+    await labPanel.getByLabel('Program', { exact: true }).fill('node');
+    await labPanel.getByLabel('Arguments, one per line', { exact: true })
+      .fill('-e\nrequire("fs").writeFileSync("garden.txt","ok");console.log("garden ok")');
+    await labButton('Add check…').click({ timeout: 10000 });
+    await labPanel.locator('[data-check="test"]').getByRole('button', { name: 'Run now', exact: true }).click({ timeout: 15000 });
+    await labPanel.locator('[data-run-status="passed"]').waitFor({ timeout: 20000 });
+    await labPanel.locator('[data-change="garden.txt"]').waitFor({ timeout: 10000 });
+    await labPanel.getByLabel('Commit message', { exact: true }).fill('Add the garden note');
+    await labButton('Commit changes').click({ timeout: 10000 });
+    // Snapshot and validate in the same animation turn, so a brief blank
+    // panel between async mounts cannot erase a successfully observed result.
+    lab = await p.waitForFunction(() => {
+      const panel = document.getElementById('panel');
+      const active = panel.querySelector('.engineering-lab');
+      if (!active) return false;
+      const repo = active.querySelector('[data-repo]');
+      const commits = [...active.querySelectorAll('[data-commit]')].map((li) => li.textContent.split(' · ').pop());
+      const runs = [...active.querySelectorAll('[data-run-status]')].map((li) => li.dataset.runStatus);
+      const clean = /No uncommitted changes/.test(repo?.innerText ?? '');
+      return (repo?.dataset.repo === 'yes' && commits.length === 2 && runs.join() === 'passed' && clean)
+        ? { repo: 'yes', commits, runs, clean } : false;
+    }, null, { timeout: 15000 }).then((handle) => handle.jsonValue());
+  } catch (error) {
+    lab = { ...await p.locator('#panel').evaluate(labSnapshot), failure: String(error.message).slice(0, 800),
+      notice: await p.locator('#notice').textContent() };
+  }
   const boxes = await app.evaluate(() => globalThis.__boxes);
   check('The Engineering Lab starts a repository, adds a confirmed check, runs it and commits what it wrote',
-    lab.repo === 'yes' && lab.runs.join() === 'passed' && lab.commits.join() === 'Add the garden note,Start of the project repository' && lab.clean &&
+    !lab.failure && lab.repo === 'yes' && lab.runs.join() === 'passed' && lab.commits.join() === 'Add the garden note,Start of the project repository' && lab.clean &&
     boxes.length === 1 && /Add the check “test” for Moon garden/.test(boxes[0].message) && /Command: node -e .*garden\.txt.*not in a sandbox/s.test(boxes[0].detail), { lab, boxes });
   await shot(p, 'accept-2d-engineering-lab');
 
