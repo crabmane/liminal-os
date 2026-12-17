@@ -1,15 +1,24 @@
 extends RefCounted
 ## Local deny switches, independent of the world, model defaults, and transient consent.
 
+const CustomCrew = preload("res://src/custom_crew.gd")
 const AGENTS := ["June","Kit","Moss"]
 const CONTROLS := ["ollama","claude","openai","archive_context"]
 const LOG_LIMIT := 48
 var profile: RefCounted
 
-func _init(p: RefCounted) -> void: profile = p
+var roster: RefCounted
+
+func _init(p: RefCounted) -> void:
+	profile = p
+	roster = CustomCrew.new(p)
+
+func is_custom(agent: String) -> bool:
+	return agent not in AGENTS and roster.has(agent)
 
 func rules(agent: String) -> Dictionary:
-	if agent not in AGENTS: return {}
+	var custom := is_custom(agent)
+	if agent not in AGENTS and not custom: return {}
 	var raw: Variant = profile.state.agent_policy.get("rules")
 	var user: Variant = raw.get(agent,{}) if raw is Dictionary else {}
 	var result := {}
@@ -17,10 +26,12 @@ func rules(agent: String) -> Dictionary:
 		# Existing provider eligibility is unchanged; eligibility never grants consent.
 		# If explicitly present, only a Boolean true opens the gate.
 		result[key] = not user.has(key) or (user[key] is bool and user[key]) if user is Dictionary else false
+		if custom:
+			result[key] = key == "ollama" and user is Dictionary and user.get(key) is bool and user[key]
 	return result
 
 func check(agent: String, provider: String, uses_archive: bool) -> Dictionary:
-	if agent not in AGENTS or provider not in ["ollama","claude","openai"]:
+	if (agent not in AGENTS and not is_custom(agent)) or provider not in ["ollama","claude","openai"]:
 		return {"error":"Unknown agent or model provider."}
 	var row := rules(agent)
 	if not row[provider]:
@@ -30,7 +41,7 @@ func check(agent: String, provider: String, uses_archive: bool) -> Dictionary:
 	return {"ok":true}
 
 func set_permission(agent: String, key: String, allow: bool) -> Dictionary:
-	if agent not in AGENTS or key not in CONTROLS:
+	if key not in CONTROLS or (agent not in AGENTS and (not is_custom(agent) or key != "ollama")):
 		return {"error":"Unknown agent or permission."}
 	var old: Dictionary = profile.state.agent_policy
 	var next := {"rules":old.rules.duplicate(true) if old.get("rules") is Dictionary else {},
@@ -51,7 +62,7 @@ func audit() -> Array:
 	var safe := []
 	if old is Array:
 		for event: Variant in old.slice(-LOG_LIMIT):
-			if event is Dictionary and event.get("agent") in AGENTS and event.get("permission") in CONTROLS and (
+			if event is Dictionary and event.get("agent") is String and (event.agent in AGENTS or is_custom(event.agent)) and event.get("permission") in CONTROLS and (
 					event.get("enabled") is bool) and event.get("utc") is String and event.utc.length() <= 32:
 				safe.append(event.duplicate(true))
 	return safe

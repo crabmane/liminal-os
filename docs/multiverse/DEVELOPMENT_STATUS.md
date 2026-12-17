@@ -102,7 +102,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | --- | --- | --- |
 | 1 | Electron acceptance and five Godot hosted targets verified on earlier heads | Full parity, install and data migration evidence |
 | 2 | Renderer-independent core, approved worker and provider fixtures | Long-running work, broader providers, live tests with consent |
-| 3 | Roster IDs, travel, per-agent policy and revision-bound memory | User-created identities, audited restore and richer organizations |
+| 3 | Stable custom IDs, travel, reviewed memory and opt-in local text chat | Scoped Workbench participation, audited restore and richer organizations |
 | 4 | Versioned built-in registry, selected world rendering | Safe modular content loading |
 | 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
 | 6 | Saved timed journeys, per-rider travel and reopen | Cancellation, monotonic time behavior and persistent train facilities |
@@ -130,3 +130,8 @@ World Directory → Manage local crew identities creates local travelers with ra
 ### Reviewed Archive memory for custom crew
 
 The Crew Memory panel can save a reviewed local Archive note reference for a custom traveler. Ownership and approval are keyed to the immutable identity, not a display name. Matching names cannot share approvals, and renames and restarts preserve ownership. No copied note body is stored, and changing the source invalidates the previous review. Custom travelers still cannot queue model reviews or run tasks.
+
+
+### Opt-in local chat for custom crew
+
+Desktop Crew Quarters → Crew Permissions can enable Ollama text chat for each custom traveler. The setting defaults off, follows the immutable ID through a rename or restart, and records local changes. Each message requires a fresh exact preview and approval in the UI. Only the role instructions and message go to the fixed loopback endpoint: no identity ID, Archive text, chat history, cloud provider, or Workbench job. Turning permission off blocks new sends; use Cancel to stop waiting on a request already sent. Ollama cloud features must be disabled on the device. The HTTP test uses a synthetic local fixture, not live inference.

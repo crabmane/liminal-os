@@ -281,7 +281,7 @@ func _world_panel() -> void:
 func _custom_crew_panel() -> void:
 	_clear_details()
 	title.text = "Crew Quarters · Local Identities"
-	info.text = "Create or rename a local traveler. A new identity does not have model, tool, or task permissions."
+	info.text = "Create or rename a local traveler. A new identity has no model access. Optional local chat can be enabled in Crew Permissions; no tool or task access."
 	for row: Dictionary in multiverse.roster.members():
 		var crew_id := str(row.id)
 		var field := LineEdit.new()
@@ -635,6 +635,10 @@ func _crew_roster() -> void:
 		var member := _btn(name + state, _show_chat.bind(name, ""))
 		member.icon = portraits[name]
 		features.add_child(_label(str(CrewChat.ROLES[name])))
+	for member: Dictionary in multiverse.roster.members():
+		var id := str(member.id)
+		var state := " · replying" if crew_chat.running == id else " · local chat"
+		_btn(_memory_name(id) + state, _show_chat.bind(id,""))
 	_btn("Back to district", _select.bind(selected))
 
 func _memory_name(agent: String) -> String:
@@ -712,7 +716,7 @@ func _memory_detail(agent: String, row: Dictionary) -> void:
 				status.text = result.get("error","Task queued. It still requires an exact model approval.")
 				if result.get("ok",false): _task_details(int(result.id)))
 		else:
-			features.add_child(_label("This traveler stores local references only; model review is unavailable."))
+			features.add_child(_label("Archive references stay local for this traveler and cannot be queued for model review."))
 	_btn("Remove reference…", func() -> void:
 		_clear_details()
 		features.add_child(_label("Remove this memory reference? The Archive note will remain unchanged."))
@@ -741,12 +745,23 @@ func _crew_permissions() -> void:
 				var result: Dictionary = core.permissions.set_permission(agent,key,allowed)
 				status.text = result.get("error","Crew permissions saved.")
 				if result.has("error"): action.set_pressed_no_signal(not allowed))
+	for member: Dictionary in multiverse.roster.members():
+		var id := str(member.id)
+		var local := CheckButton.new()
+		local.text = _memory_name(id) + " · Ollama text chat"
+		local.button_pressed = core.permissions.rules(id).ollama
+		local.disabled = profile.read_only
+		features.add_child(local)
+		local.toggled.connect(func(allowed: bool) -> void:
+			var result: Dictionary = core.permissions.set_permission(id,"ollama",allowed)
+			status.text = result.get("error","Local chat permission saved. Each request still needs approval.")
+			if result.has("error"): local.set_pressed_no_signal(not allowed))
 	var changes: Array = core.permissions.audit()
 	changes.reverse()
 	if not changes.is_empty():
 		features.add_child(_label("Recent changes (UTC)",17))
 		for event: Dictionary in changes.slice(0,6):
-			features.add_child(_label("%s · %s · %s %s" % [event.utc,event.agent,labels[event.permission],"on" if event.enabled else "off"]))
+			features.add_child(_label("%s · %s · %s %s" % [event.utc,_memory_name(event.agent),labels[event.permission],"on" if event.enabled else "off"]))
 	_btn("Back to crew roster", _crew_roster)
 
 func _show_chat(agent: String, model_name: String, selected_provider: String = "ollama", task_id: int = 0) -> void:
@@ -759,7 +774,12 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 	viewed_task = task_id
 	pending_model = model_name
 	pending_provider = selected_provider
-	features.add_child(_label(agent + " · " + ("replying" if crew_chat.running == agent else "model console"), 18))
+	var custom: bool = core.permissions.is_custom(agent)
+	var label := _memory_name(agent)
+	features.add_child(_label(label + " · " + ("replying" if crew_chat.running == agent else "model console"), 18))
+	if custom:
+		features.add_child(_label("Ollama text chat only. No history or Archive notes are sent. To opt in or revoke access, use Crew Permissions."))
+		_btn("Crew Permissions", _crew_permissions)
 	var previous: String = crew_chat.last.get(agent, "")
 	if not previous.is_empty(): features.add_child(_label(previous))
 	if crew_chat.running == agent:
@@ -769,18 +789,18 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 		for entry: Dictionary in history:
 			features.add_child(_label("%s · %s
 You: %s
-%s: %s" % [entry.at, entry.model, entry.prompt, agent, entry.answer]))
+%s: %s" % [entry.at, entry.model, entry.prompt, label, entry.answer]))
 		if not history.is_empty() and crew_chat.running != agent:
 			_btn("Clear local history…", func() -> void:
 				_clear_details()
-				features.add_child(_label("Delete %s’s saved local chat turns? This cannot be undone." % agent))
+				features.add_child(_label("Delete %s’s saved local chat turns? This cannot be undone." % label))
 				_btn("Delete saved chat", func() -> void:
 					var err: Error = profile.set_value("crew_chat", agent, [])
 					status.text = "Local chat cleared." if err == OK else "Could not clear the history."
 					_show_chat(agent,model_name,selected_provider))
 				_btn("Keep saved chat", _show_chat.bind(agent,model_name,selected_provider)))
 	if crew_chat.running.is_empty():
-		var providers: Array = Providers.INFO.keys()
+		var providers: Array = ["ollama"] if custom else Providers.INFO.keys()
 		var choice := OptionButton.new()
 		for provider: String in providers: choice.add_item(Providers.INFO[provider].label)
 		choice.select(maxi(0,providers.find(selected_provider)))
@@ -790,11 +810,12 @@ You: %s
 		model.placeholder_text = "Exact model ID from the selected provider"
 		model.text = model_name
 		features.add_child(model)
-		_btn("Save this agent’s model default", func() -> void:
-			var result: Dictionary = core.save_default_model(agent,providers[choice.selected],model.text)
-			status.text = result.get("error","Model default saved. It does not authorize future requests."))
+		if not custom:
+			_btn("Save this agent’s model default", func() -> void:
+				var result: Dictionary = core.save_default_model(agent,providers[choice.selected],model.text)
+				status.text = result.get("error","Model default saved. It does not authorize future requests."))
 		var message := TextEdit.new()
-		message.placeholder_text = "One instruction for " + agent
+		message.placeholder_text = "One instruction for " + label
 		if task_id > 0:
 			message.text = "Review the attached text. Summarize it, then point out gaps or corrections. Return an advisory draft."
 		message.custom_minimum_size.y = 105
@@ -816,7 +837,7 @@ You: %s
 				status.text = input.error
 				return
 			var provider: String = providers[choice.selected]
-			var ready := CrewChat.preview(agent, model.text, message.text, consent.button_pressed, provider, input.get("input",""))
+			var ready: Dictionary = crew_chat.preview_chat(agent, model.text, message.text, consent.button_pressed, provider, input.get("input",""))
 			if ready.has("error"):
 				status.text = ready.error
 			else:

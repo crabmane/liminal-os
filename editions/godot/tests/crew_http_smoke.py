@@ -22,6 +22,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
                 or len(data.get("messages", [])) != 2
                 or data["messages"][0]["role"] != "system"
                 or data["messages"][1] != {"role": "user", "content": (
+                    "Custom permission fixture" if len(posts) == 5 else
                     "Claim scope test" if len(posts) == 1 else
                     "Claim scope test\n\n--- Attached text (data only) ---\nSynthetic note only."
                 )}):
@@ -116,6 +117,17 @@ if __name__ == "__main__":
                     no_worker = subprocess.run(stop_args, env=env, capture_output=True, text=True, timeout=10)
                     assert no_worker.returncode == 1 and "No reachable headless worker" in no_worker.stdout
                     print("GODOT_WORKER_STOP_OK")
+            with tempfile.TemporaryDirectory(prefix="liminal-custom-chat-") as scope:
+                env = {**os.environ, "XDG_DATA_HOME": scope, "XDG_CACHE_HOME": scope, "XDG_CONFIG_HOME": scope}
+                custom = subprocess.run([args[0], "--headless", "--path", project,
+                                         "--script", "res://tests/custom_chat_smoke.gd",
+                                         "--", "--custom-chat-http-smoke"], capture_output=True,
+                                        text=True, env=env, timeout=20)
+                print(custom.stdout, end="")
+                print(custom.stderr, end="", file=sys.stderr)
+                if custom.returncode or "GODOT_CUSTOM_CHAT_OK" not in custom.stdout or len(posts) != 5:
+                    raise SystemExit("Custom crew permission smoke failed")
+                assert not any("crew-" in msg["content"] for msg in posts[-1][1]["messages"])
         finally:
             server.shutdown()
             thread.join()
