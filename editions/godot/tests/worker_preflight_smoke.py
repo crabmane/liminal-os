@@ -38,6 +38,11 @@ def scenario(fixture, edits):
             if state == "not_due":
                 assert reply.pop("retry_after") in range(1, 301)
             assert reply == {"version": 1, "operation": "worker_preflight", "state": state}, reply
+            summary = json.loads(run(env, "res://src/runtime_status.gd", ["--core-summary"]))
+            assert summary == {"version": 1, "operation": "core_summary", "edition": "godot",
+                               "available": True, "dispatch_paused": False,
+                               "tasks": {"queued": 1, "running": 0, "waiting": 0, "done": 0,
+                                         "failed": 0, "cancelled": 0, "other": 0}}, summary
             assert profile.read_bytes() == original and profile.stat().st_mtime_ns == fingerprint
             assert not lock.exists() and not profile.with_suffix(".json.tmp").exists()
 
@@ -56,4 +61,15 @@ if __name__ == "__main__":
     ])
     scenario("--stop-fixture", [("not_due", None)])
     scenario("--custom-worker-revoked-fixture", [("approval_changed", None)])
-    print("GODOT_WORKER_PREFLIGHT_OK")
+    with tempfile.TemporaryDirectory(prefix="liminal-core-summary-") as tmp:
+        root = Path(tmp)
+        env = {**os.environ, **{key: tmp for key in
+                               ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")}}
+        run(env, "res://tests/worker_stage_smoke.gd", ["--worker-stage-fixture"])
+        profile, = root.rglob("colony-v1.json")
+        profile.write_bytes(b'not-json')
+        reply = json.loads(run(env, "res://src/runtime_status.gd", ["--core-summary"]))
+        assert reply == {"version": 1, "operation": "core_summary", "edition": "godot",
+                         "available": False, "dispatch_paused": None, "tasks": None}, reply
+        assert profile.read_bytes() == b'not-json'
+    print("GODOT_WORKER_PREFLIGHT_AND_SUMMARY_OK")
