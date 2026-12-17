@@ -219,6 +219,10 @@ test('a wing nook shows its furnishing only once the app knows it, and a new wor
   const world = stationWorld('after-hours', 'local'), nooks = new Map();
   const draw = (open) => drawMap(root, tileOf(1, 0, 0, 3), 'passage', {}, () => {}, undefined, undefined, open);
   draw({ world, nooks });
+  const miniFloor = () => root.querySelector('[data-layer="minimap"] g');
+  const firstMap = miniFloor();
+  assert.ok([...firstMap.querySelectorAll('path')].some((p)=>p.getAttribute('d').split('M').length>2));
+  assert.equal(firstMap.querySelectorAll('rect').length,0);
   assert.ok(root.querySelector('[data-nook="1:0"]'), 'every furnished wing marks its nook');
   assert.equal(root.querySelector('[data-nook="0:0"]'), null, 'the hub has none');
   assert.equal(root.querySelectorAll('[data-wing-nook]').length, 0);
@@ -234,6 +238,7 @@ test('a wing nook shows its furnishing only once the app knows it, and a new wor
   // Another seed is another station: its wings replace these, and nothing known carries over.
   const before = [...root.querySelectorAll('.wing-tile')].map((t) => t.getAttribute('data-world-tile') + t.getAttribute('class')).join();
   draw({ world: stationWorld('another-seed', 'local'), nooks: new Map() });
+  assert.notEqual(miniFloor(),firstMap,'a new world refreshes the same minimap window');
   const after = [...root.querySelectorAll('.wing-tile')].map((t) => t.getAttribute('data-world-tile') + t.getAttribute('class')).join();
   assert.notEqual(after, before);
   assert.equal(root.querySelectorAll('[data-wing-nook]').length, 0);

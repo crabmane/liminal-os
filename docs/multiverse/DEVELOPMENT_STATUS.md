@@ -248,3 +248,5 @@ From a source checkout with a trusted Godot 4.8 executable named `godot` on PATH
 ### In-place cursor and stable camera window
 
 The renderer moves an existing SVG cursor rather than recreating both painted paths at every key step. Steps that leave the projected camera rectangle unchanged reuse its near/far visibility lists. World changes and refreshed scenery still reconcile against these lists; expanding or moving the camera recomputes them. The DOM regression checks cursor identity, path identity, exact translation, existing depth order and distant wing streaming. The packaged frame thresholds are unchanged.
+
+The minimap also batches adjoining same-colour paint commands without changing their draw order and skips projecting wing themes for clipped-out tiles. It redraws when the world seed changes at the same camera position. Renderer tests verify that paths are shared and explicitly check the cursor transform rather than requiring SVG path recreation. The real-window frame gates and input checks remain unchanged.
