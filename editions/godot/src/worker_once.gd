@@ -62,19 +62,23 @@ func _maybe_stop() -> void:
 
 func _stop_worker() -> void:
 	_stopping = true
-	if _core.job_settled.is_connected(_finished): _core.job_settled.disconnect(_finished)
 	if _id > 0:
+		# Cancellation settles synchronously. Only the persisted result can confirm it.
 		_core.crew_chat.cancel()
-	else:
-		var cancelled: Dictionary = _core.revoke_worker()
-		if cancelled.has("error"):
-			_print_error(cancelled.error,1)
-			return
+		return
+	var cancelled: Dictionary = _core.revoke_worker()
+	if cancelled.has("error"):
+		_print_error(cancelled.error,1)
+		return
 	print(JSON.stringify({"version":1,"ok":true,"state":"stopped"}))
 	quit(0)
 
 func _finished(id: int, result: Dictionary) -> void:
 	if id != _id: return
+	if _stopping and result.get("cancelled",false):
+		print(JSON.stringify({"version":1,"ok":true,"task":id,"state":"stopped"}))
+		quit(0)
+		return
 	if result.has("error"):
 		_print_error(result.error,1)
 		return
