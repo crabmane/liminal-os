@@ -25,7 +25,7 @@ var observer := false
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var isolated := "--smoke" in arguments or "--crew-http-smoke" in arguments or "--core-http-smoke" in arguments
-	observer = "--runtime-status" in arguments or "--worker-stop" in arguments or "--worker-preflight" in arguments or "--core-summary" in arguments
+	observer = "--runtime-status" in arguments or "--worker-stop" in arguments or "--worker-preflight" in arguments or "--core-summary" in arguments or "--task-trace" in arguments
 	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"
 	lease = Lease.new(path)
 	var writer: bool = not observer and lease.acquire() == OK
@@ -47,6 +47,27 @@ func _ready() -> void:
 		_print_worker_preflight.call_deferred()
 	elif arguments == PackedStringArray(["--core-summary"]):
 		_print_core_summary.call_deferred()
+	elif arguments.size() == 2 and arguments[0] == "--task-trace" and arguments[1].length() <= 9 and int(arguments[1]) > 0 and str(int(arguments[1])) == arguments[1]:
+		_print_task_trace.call_deferred(int(arguments[1]))
+
+func _print_task_trace(id: int) -> void:
+	var report := {"version":1,"operation":"task_trace","edition":"godot",
+		"available":false,"state":null,"recent":[]}
+	var stored: Dictionary = profile.state.workbench
+	if profile.load_error.is_empty() and stored == workbench.board:
+		var task: Dictionary = workbench.task(id)
+		if not task.is_empty():
+			report.available = true
+			report.state = task.state
+			var names := {"queued":"queued","model dispatch started":"running",
+				"completed":"done","done":"done","failed":"failed","cancelled":"cancelled"}
+			for event: Dictionary in workbench.board.events:
+				if int(event.id) == id and names.has(event.action):
+					report.recent.append(names[event.action])
+			report.recent = report.recent.slice(maxi(report.recent.size()-16,0))
+	print(JSON.stringify(report))
+	get_tree().quit()
+
 
 func _print_status() -> void:
 	print(JSON.stringify(snapshot()))

@@ -116,12 +116,26 @@ test('the API runs a task from request to approval to result', async t => {
     available: true, dispatch_paused: false,
     tasks: { queued: 0, running: 0, waiting: 1, done: 0, failed: 0, cancelled: 0, other: 0 } });
   assert.equal(h.task(task.id).status, 'approval');
+  const tracePath = '/v1/task-trace/' + task.id;
+  assert.equal((await call(api.port, null, 'GET', tracePath)).status, 401);
+  assert.deepEqual((await go('GET', tracePath)).body,
+    { version: 1, operation: 'task_trace', edition: 'electron', available: true,
+      state: 'waiting', recent: ['queued', 'running', 'waiting'] });
+  assert.deepEqual((await go('GET', '/v1/task-trace/00000000-0000-0000-0000-000000000000')).body,
+    { version: 1, operation: 'task_trace', edition: 'electron', available: false,
+      state: null, recent: [] });
+
 
   assert.equal((await go('POST', `/v1/approvals/${state.approvals[0].id}`, { decision: 'approved' })).body.status, 'approved');
   await r.idle();
   const done = (await go('GET', `/v1/tasks/${task.id}`)).body;
   assert.equal(done.status, 'done');
   assert.equal(done.messages.at(-1).content, 'ok');
+  const trace = (await go('GET', tracePath)).body;
+  assert.deepEqual(trace,
+    { version: 1, operation: 'task_trace', edition: 'electron', available: true,
+      state: 'done', recent: ['queued', 'running', 'waiting', 'queued', 'running', 'done'] });
+
   const events = (await go('GET', '/v1/events?after=0&limit=500')).body;
   assert.ok(events.some(e => e.type === 'approval.decided'));
   assert.equal((await go('GET', '/v1/events?after=-1')).status, 400);

@@ -72,6 +72,15 @@ if __name__ == "__main__":
         assert reply == {"version": 1, "operation": "core_summary", "edition": "godot",
                          "available": False, "dispatch_paused": None, "tasks": None}, reply
         assert profile.read_bytes() == b'not-json'
+        trace = json.loads(run(env, "res://src/runtime_status.gd", ["--task-trace", "1"]))
+        assert trace == {"version": 1, "operation": "task_trace", "edition": "godot",
+                         "available": False, "state": None, "recent": []}
+        bad_args = [GODOT, "--headless", "--path", str(PROJECT), "--script",
+                    "res://src/runtime_status.gd", "--", "--task-trace", "1x"]
+        invalid = subprocess.run(bad_args, env=env, capture_output=True, text=True, timeout=15)
+        assert invalid.returncode == 2 and profile.read_bytes() == b'not-json'
+        assert not profile.with_name(profile.name + ".writer").exists()
+
     for variant in ("run", "edited", "expired", "paused", "revoked"):
         with tempfile.TemporaryDirectory(prefix="liminal-offline-handoff-") as tmp:
             env = {**os.environ, **{key: tmp for key in
@@ -118,6 +127,14 @@ if __name__ == "__main__":
             else:
                 assert result.returncode == 1 and reply["ok"] is False and row["state"] == "queued"
             original = path.read_bytes()
+            trace = json.loads(run(env, "res://src/runtime_status.gd", ["--task-trace", "1"]))
+            assert trace == {"version": 1, "operation": "task_trace", "edition": "godot",
+                             "available": True, "state": row["state"],
+                             "recent": ["queued", "done"] if variant == "run" else ["queued"]}, trace
+            missing = json.loads(run(env, "res://src/runtime_status.gd", ["--task-trace", "999"]))
+            assert missing == {"version": 1, "operation": "task_trace", "edition": "godot",
+                               "available": False, "state": None, "recent": []}
+            assert path.read_bytes() == original and not path.with_name(path.name + ".writer").exists()
             replay = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=15)
             assert replay.returncode == 1
             assert ("Dispatch is paused" if variant == "paused" else "No approved worker job") in replay.stdout

@@ -49,3 +49,18 @@ The response contains `version`, `operation`, `edition`, `available`, `dispatch_
 The Godot Workbench's existing one-use handoff slot also accepts a version 3 ticket for the bundled Arcade QA recipe and a built-in crew member. The desktop shows the existing fixture input, saves its exact Workbench fingerprint on explicit approval, and cannot run that task directly while the ticket is staged. The source worker consumes the ticket, rechecks the same paused state, task, dependency and fingerprint, and stores the result through Workbench before returning `done`. No model, sensitive input, network, or external program is part of this recipe. Old preview versions do not understand v3 tickets; revoke a pending ticket before switching to an older version.
 
 The optional Node source client `npm run arcade:worker` invokes only the bundled Godot `offline_worker.gd` entry point through a trusted `godot` on PATH. The CLI accepts no arguments and passes only ordinary profile/OS environment variables. There is no listener or Electron database access. The Godot worker remains the single writer and checks offline-only eligibility before consuming any approval. Its exit confirms the local receipt, not a copied Electron result. A no-success status can mean no valid approval, an active desktop, or a failed write; check the Workbench on reopen before staging another run.
+
+### Bounded task lifecycle trace (v1)
+
+Read one task's persisted state and up to 16 retained state transitions, oldest
+first. This is not a complete audit trail, an authorization receipt, telemetry,
+or a bridge between profiles. Unknown or unreadable records return
+`available: false`, `state: null` and an empty `recent` array. Responses
+never include the task ID, creation times, title, result, event reasons,
+agent identity, file paths or provider data.
+
+- Electron: authenticated loopback `GET /v1/task-trace/<task-uuid>`; approval
+  waits are shown as `waiting`. Resuming an approved task records a new queue step.
+- Godot: `godot --headless --path editions/godot --script res://src/runtime_status.gd -- --task-trace 1`
+  (choose the local numeric task ID). This does not hold or modify a writer
+  lease. A bundled deterministic job can go directly from queued to done.
