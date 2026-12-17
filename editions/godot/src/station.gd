@@ -579,6 +579,12 @@ func _department(id: String) -> void:
 		features.add_child(_label(label))
 		if row.current:
 			_btn("Review linked result #%d" % task_id,_task_details.bind(task_id))
+		if row.destination == id and row.state == "received":
+			var followup := int(row.get("followup",0))
+			if followup > 0 and not workbench.task(followup).is_empty():
+				_btn("Open follow-up #%d" % followup,_task_details.bind(followup))
+			elif not row.has("followup") and row.current:
+				_btn("Prepare Arcade follow-up for #%d…" % task_id,_choose_handoff_followup.bind(id,task_id))
 		if row.state == "pending" and row.destination == id and row.current:
 			_btn("Acknowledge receipt #%d" % task_id,func() -> void:
 				var result: Dictionary = afterhours.receive_handoff(id,task_id,row.revision)
@@ -590,6 +596,29 @@ func _department(id: String) -> void:
 				status.text = result.get("error","Pending handoff withdrawn.")
 				if result.get("ok",false): _department(id))
 	_btn("Back to departments",_afterhours_floor)
+
+func _choose_handoff_followup(department: String, task_id: int) -> void:
+	_clear_details()
+	features.add_child(_label("Choose a crew member for the offline follow-up",18))
+	for crew: String in Workbench.CREW:
+		if afterhours.assignment(crew) == department:
+			_btn(crew,_review_handoff_followup.bind(department,task_id,crew))
+	_btn("Back to department",_department.bind(department))
+
+func _review_handoff_followup(department: String, task_id: int, crew: String) -> void:
+	var preview: Dictionary = afterhours.preview_followup(department,task_id,crew)
+	if preview.has("error"):
+		status.text = preview.error
+		return
+	_clear_details()
+	features.add_child(_label("Review offline follow-up",18))
+	features.add_child(_label("%s · %s
+Uses the bundled Arcade sample. Adds a queued task after #%d; does not run it, attach source text, or use a model." % [preview.title,crew,task_id]))
+	_btn("Confirm and queue offline follow-up",func() -> void:
+		var result: Dictionary = afterhours.queue_followup(department,task_id,crew,preview.proof)
+		status.text = result.get("error","Follow-up queued. Nothing ran.")
+		if result.get("ok",false): _department(department))
+	_btn("Back without queuing",_department.bind(department))
 
 func _prepare_handoff(source: String, task_id: int) -> void:
 	_clear_details()
@@ -1930,6 +1959,42 @@ func _smoke() -> void:
 			button.pressed.emit()
 			break
 	ok = ok and profile.state.worker_handoff.is_empty() and workbench.task(offline_id).get("state") == "queued"
+
+	ok = ok and afterhours.assign("Moss","operations").get("ok",false) and afterhours.assign("Kit","engineering").get("ok",false)
+	var closed_task: Dictionary = workbench.add("Operations handoff source","fixture","Moss")
+	var closed_id := int(closed_task.get("id",0))
+	ok = ok and workbench.run(closed_id,workbench.preview(closed_id).get("fingerprint","")).get("ok",false)
+	ok = ok and afterhours.link_task("operations",closed_id).get("ok",false)
+	var ready_handoff: Dictionary = afterhours.preview_handoff("operations","engineering",closed_id)
+	ok = ok and afterhours.create_handoff("operations","engineering",closed_id,ready_handoff.get("proof","")).get("ok",false)
+	ok = ok and afterhours.preview_followup("engineering",closed_id,"Kit").has("error")
+	ok = ok and afterhours.receive_handoff("engineering",closed_id,ready_handoff.get("revision","")).get("ok",false)
+	var follow: Dictionary = afterhours.preview_followup("engineering",closed_id,"Kit")
+	ok = ok and follow.has("proof") and afterhours.preview_followup("engineering",closed_id,"Moss").has("error")
+	ok = ok and afterhours.assign("Kit","creative").get("ok",false)
+	ok = ok and afterhours.queue_followup("engineering",closed_id,"Kit",follow.get("proof","")).has("error")
+	ok = ok and afterhours.assign("Kit","engineering").get("ok",false)
+	profile.read_only = true
+	var board_snapshot: Dictionary = workbench.board.duplicate(true)
+	var department_snapshot: Dictionary = profile.state.afterhours.duplicate(true)
+	ok = ok and afterhours.queue_followup("engineering",closed_id,"Kit",follow.get("proof","")).has("error")
+	ok = ok and board_snapshot == workbench.board and department_snapshot == profile.state.afterhours
+	profile.read_only = false
+	_review_handoff_followup("engineering",closed_id,"Kit")
+	for button: Node in features.get_children():
+		if button is Button and button.text == "Confirm and queue offline follow-up":
+			button.pressed.emit()
+			break
+	var follow_id := closed_id + 1
+	ok = ok and afterhours.queue_followup("engineering",closed_id,"Kit",follow.get("proof","")).has("error")
+	var after_reopen := Profile.new(profile.path)
+	var reopened_tasks := Workbench.new(after_reopen)
+	var followup_row: Dictionary = reopened_tasks.task(follow_id)
+	var reopened_department := Afterhours.new(after_reopen,reopened_tasks)
+	ok = ok and followup_row.get("state") == "queued" and followup_row.get("after") == closed_id and followup_row.get("note") == ""
+	ok = ok and followup_row.get("crew") == "Kit" and followup_row.get("recipe") == "fixture" and followup_row.get("result") == {}
+	ok = ok and reopened_department.tasks("engineering").size() == afterhours.tasks("engineering").size()
+	ok = ok and reopened_department.handoffs("engineering")[-1].get("followup") == follow_id
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:

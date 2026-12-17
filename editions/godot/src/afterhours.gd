@@ -137,6 +137,26 @@ func receive_handoff(department: String, id: int, revision: String) -> Dictionar
 	row.received_utc = Time.get_datetime_string_from_system(true)
 	return _store(data)
 
+func preview_followup(department: String, id: int, crew: String) -> Dictionary:
+	var data := _snapshot()
+	var row: Dictionary = data.handoffs.get(str(id),{})
+	if row.get("destination") != department or row.get("state") != "received":
+		return _failure("Acknowledge a handoff in this department first.")
+	if row.has("followup"): return _failure("This handoff already has a follow-up.")
+	if row.revision != _revision(data,row.source,id):
+		return _failure("The source no longer matches this handoff.")
+	if not crew in Workbench.CREW or assignment(crew) != department:
+		return _failure("Choose a built-in crew member in the receiving department.")
+	if data.links.size() >= LINK_LIMIT: return _failure("The department link limit was reached.")
+	var title := "Arcade follow-up for #%d" % id
+	return {"title":title,"proof":JSON.stringify([1,department,id,crew,row.revision,title,"fixture"]).sha256_text()}
+
+func queue_followup(department: String, id: int, crew: String, proof: String) -> Dictionary:
+	var preview := preview_followup(department,id,crew)
+	if preview.has("error"): return preview
+	if preview.proof != proof: return _failure("The reviewed follow-up changed. Preview it again.")
+	return _workbench.queue_department_followup(preview.title,crew,id,_snapshot(),str(id))
+
 func withdraw_handoff(department: String, id: int) -> Dictionary:
 	var data := _snapshot()
 	var row: Dictionary = data.handoffs.get(str(id),{})
@@ -187,6 +207,11 @@ func _snapshot() -> Dictionary:
 			if not row.get("title") is String or row.title.length() > 80 or not row.get("received_utc") is String or row.received_utc.length() > 32:
 				continue
 			if key != str(int(key)) or int(key) < 1 or int(key) > MAX_SAFE_ID: continue
+			if row.has("followup"):
+				var followup: Variant = row.followup
+				if (not (followup is int or followup is float) or not is_finite(float(followup))
+						or followup < 1 or followup > MAX_SAFE_ID or int(followup) != followup):
+					continue
 			data.handoffs[key] = row.duplicate(true)
 	return data
 

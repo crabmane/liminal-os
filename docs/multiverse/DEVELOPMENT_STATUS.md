@@ -235,3 +235,7 @@ The Godot Workbench can stage the exact bundled Arcade sample for one of the thr
 ### Retained scenery during a streamed walk
 
 The Electron map still depth-sorts scenery, furnishings and crew together, but places only SVG groups that are missing or out of order. The map test instruments the real wing-streaming renderer and verifies new scenery is inserted without detaching retained groups or changing their relative order. This removes a recurring redraw cost. The Intel Mac packaged walk still has to pass the existing 50 ms median gate; the DOM test does not measure native frame times.
+
+### AFTERHOURS department follow-up
+
+After acknowledging a current handoff, the receiving department can preview and queue one bundled Arcade QA follow-up for a built-in crew member assigned there. The task depends on the completed source but never copies its result, notes, or model configuration. The Workbench row and department link save together, and a saved follow-up cannot be queued again. Current assignment and handoff revision are checked again on confirmation. Nothing dispatches automatically; running the follow-up still needs its own Workbench approval. The source UI smoke checks the actual confirmation button, stale assignment, failed save rollback, replay refusal and the saved dependency after reopening.
