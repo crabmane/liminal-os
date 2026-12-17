@@ -1547,6 +1547,16 @@ func _smoke() -> void:
 	poolnet_panel.open(self)
 	ok = ok and is_instance_valid(poolnet_panel.clock_label)
 	ok = ok and poolnet_panel.stop_button.disabled == false and poolnet_panel.finish_button.disabled == true
+	poolnet_panel.writing_room(self)
+	ok = ok and title.text == "POOLNET · Quiet Writing Room" and not poolnet_panel.clock_label.text.is_empty()
+	for control: Node in features.get_children():
+		if control is TextEdit: control.text = "Quiet room smoke draft"
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Save draft and preferences":
+			control.pressed.emit()
+			break
+	ok = ok and poolnet_panel.store.desk().draft == "Quiet room smoke draft"
+
 	var focus_reopen := PoolnetPanel.new(Profile.new(profile.path))
 	ok = ok and focus_reopen.store.current().get("duration_seconds",0) == 60
 	ok = ok and poolnet_panel.store.stop().get("ok",false)

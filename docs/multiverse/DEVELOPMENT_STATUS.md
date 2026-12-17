@@ -163,3 +163,7 @@ The Godot catalog now accepts exact-reviewed bounded tile maps for an installed 
 ### ETERNAL TRANSIT carriage desks
 
 The World Directory opens a carriage desk for a traveler at ETERNAL TRANSIT or on a train serving it. Pick a writing, research or quiet layout, save a local notebook and optionally pin one Workbench status link. The quiet layout hides task controls without deleting the pin; research puts task status first. Crew can pin only their own tasks; the owner’s desk can reference any local task they can already open. Notes stay with the stable rider across trips and restarts, and a save already open is allowed to finish after arrival. The app does not send notes to a model, start tasks, or move job ownership. Native tests check separate riders, actual task status, stale saves and persisted notes before and after travel.
+
+### POOLNET quiet writing room
+
+From the Focus Sanctuary, open the quiet writing room to edit an on-device draft while a silent countdown remains visible. Save the draft with a default duration for the next session and an option to hide recent session history. Returning through **Back to Focus Sanctuary** saves unsaved edits there; there is no background autosave or model work. Draft and preferences survive a restart and do not change any active or historical timer record. Tests cover native save, stale edits, UTF-8 size limits, persistence and timer independence. Audio and device resource benchmarks remain open.
