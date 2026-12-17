@@ -135,3 +135,7 @@ The Crew Memory panel can save a reviewed local Archive note reference for a cus
 ### Opt-in local chat for custom crew
 
 Desktop Crew Quarters → Crew Permissions can enable Ollama text chat for each custom traveler. The setting defaults off, follows the immutable ID through a rename or restart, and records local changes. Each message requires a fresh exact preview and approval in the UI. Only the role instructions and message go to the fixed loopback endpoint: no identity ID, Archive text, chat history, cloud provider, or Workbench job. Turning permission off blocks new sends; use Cancel to stop waiting on a request already sent. Ollama cloud features must be disabled on the device. The HTTP test uses a synthetic local fixture, not live inference.
+
+### First custom crew Workbench recipe
+
+Crew Permissions can separately allow a custom traveler to run the bundled Arcade QA sample. The permission is off by default and is checked at queue, preview and execution. Command Mode lists eligible custom crew only for that sample; it never reads a real repository or Archive note, contacts a model, uses tools, or dispatches automatically. The owner and completed receipt persist by stable ID after rename/restart. Revocation leaves the queue and history intact but blocks a new run. Retain a profile backup before rolling back to older previews, which cannot read custom Workbench assignees. Shared custom model work and headless dispatch are still open.

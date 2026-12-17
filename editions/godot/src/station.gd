@@ -281,7 +281,7 @@ func _world_panel() -> void:
 func _custom_crew_panel() -> void:
 	_clear_details()
 	title.text = "Crew Quarters · Local Identities"
-	info.text = "Create or rename a local traveler. A new identity has no model access. Optional local chat can be enabled in Crew Permissions; no tool or task access."
+	info.text = "Create or rename a local traveler. A new identity has no model access. Optional chat and the bundled offline Arcade sample can be enabled separately in Crew Permissions."
 	for row: Dictionary in multiverse.roster.members():
 		var crew_id := str(row.id)
 		var field := LineEdit.new()
@@ -731,11 +731,12 @@ func _crew_permissions() -> void:
 	_clear_details()
 	features.add_child(_label("Crew Permissions",18))
 	features.add_child(_label("These switches gate new requests for this agent in every world and in the worker. Turning a switch on still requires exact approval. Changing a switch does not cancel a request already sent."))
-	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","archive_context":"Attach an Archive note"}
+	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample"}
 	for agent: String in CrewChat.ROLES:
 		features.add_child(_label(agent,17))
 		var rules: Dictionary = core.permissions.rules(agent)
 		for key: String in labels:
+			if key == "offline_fixture": continue
 			var action := CheckButton.new()
 			action.text = labels[key]
 			action.button_pressed = rules[key]
@@ -747,15 +748,16 @@ func _crew_permissions() -> void:
 				if result.has("error"): action.set_pressed_no_signal(not allowed))
 	for member: Dictionary in multiverse.roster.members():
 		var id := str(member.id)
-		var local := CheckButton.new()
-		local.text = _memory_name(id) + " · Ollama text chat"
-		local.button_pressed = core.permissions.rules(id).ollama
-		local.disabled = profile.read_only
-		features.add_child(local)
-		local.toggled.connect(func(allowed: bool) -> void:
-			var result: Dictionary = core.permissions.set_permission(id,"ollama",allowed)
-			status.text = result.get("error","Local chat permission saved. Each request still needs approval.")
-			if result.has("error"): local.set_pressed_no_signal(not allowed))
+		for key: String in ["ollama","offline_fixture"]:
+			var local := CheckButton.new()
+			local.text = _memory_name(id) + " · " + ("Ollama text chat" if key == "ollama" else labels[key])
+			local.button_pressed = core.permissions.rules(id)[key]
+			local.disabled = profile.read_only
+			features.add_child(local)
+			local.toggled.connect(func(allowed: bool) -> void:
+				var result: Dictionary = core.permissions.set_permission(id,key,allowed)
+				status.text = result.get("error","Permission saved. Each run still needs approval.")
+				if result.has("error"): local.set_pressed_no_signal(not allowed))
 	var changes: Array = core.permissions.audit()
 	changes.reverse()
 	if not changes.is_empty():
@@ -967,10 +969,18 @@ func _new_task() -> void:
 	features.add_child(note)
 	note.hide()
 	recipe.item_selected.connect(func(i: int) -> void: note.visible = i > 0)
-	var names: Array = Workbench.CREW.keys()
+	var names: Array = []
 	var crew := OptionButton.new()
-	for n: String in names: crew.add_item(n)
 	features.add_child(crew)
+	var refresh_crew := func(index: int) -> void:
+		names.assign(Workbench.CREW.keys())
+		crew.clear()
+		if index == 0:
+			for member: Dictionary in multiverse.roster.members():
+				if workbench.eligible(member.id,"fixture"): names.append(member.id)
+		for n: String in names: crew.add_item(_memory_name(n))
+	refresh_crew.call(recipe.selected)
+	recipe.item_selected.connect(refresh_crew)
 	var prior := OptionButton.new()
 	prior.add_item("No prerequisite")
 	var prerequisites: Array[int] = [0]
@@ -993,7 +1003,7 @@ func _task_details(id: int) -> void:
 		_task_board()
 		return
 	features.add_child(_label(job.title, 18))
-	features.add_child(_label("#%d · %s · %s" % [id, job.crew, job.state]))
+	features.add_child(_label("#%d · %s · %s" % [id, _memory_name(job.crew), job.state]))
 	if not job.get("memory_ref",{}).is_empty():
 		features.add_child(_label("Reviewed Crew Memory: " + str(job.note)))
 	if int(job.after) > 0:
@@ -1431,6 +1441,29 @@ func _smoke() -> void:
 	ok = ok and workbench.add("No model for new traveler","model",crew_id,"Custom memory fixture").has("error")
 	ok = ok and profile.set_value("notes","Custom memory fixture","Changed after review.") == OK
 	ok = ok and core.memory.entries(crew_id)[0].state == "changed" and board_before == workbench.tasks()
+	ok = ok and not workbench.eligible(crew_id,"fixture")
+	ok = ok and core.permissions.set_permission(crew_id,"offline_fixture",true).get("ok",false)
+	ok = ok and not workbench.eligible(other_id,"fixture") and not workbench.eligible(crew_id,"note")
+	ok = ok and not core.permissions.rules(crew_id).ollama
+	var local_task: Dictionary = workbench.add("Run bundled check","fixture",crew_id)
+	var local_id: int = int(local_task.get("id",0))
+	var reviewed: Dictionary = workbench.preview(local_id)
+	ok = ok and local_id > 0 and reviewed.has("fingerprint")
+	_task_details(local_id)
+	ok = ok and core.permissions.set_permission(crew_id,"offline_fixture",false).get("ok",false)
+	ok = ok and workbench.run(local_id,reviewed.get("fingerprint","")).has("error")
+	var saved_board := Workbench.new(Profile.new(profile.path))
+	ok = ok and saved_board.task(local_id).get("crew","") == crew_id and saved_board.preview(local_id).has("error")
+	ok = ok and core.permissions.set_permission(crew_id,"offline_fixture",true).get("ok",false)
+	ok = ok and multiverse.roster.rename(crew_id,"River Again").get("ok",false)
+	ok = ok and workbench.run(local_id,"wrong approval").has("error")
+	var custom_fixture_review: Dictionary = workbench.preview(local_id)
+	ok = ok and workbench.run(local_id,custom_fixture_review.get("fingerprint","")).get("ok",false)
+	ok = ok and workbench.run(local_id,custom_fixture_review.get("fingerprint","")).has("error")
+	var persisted := Workbench.new(Profile.new(profile.path))
+	var fixture_result: Dictionary = persisted.task(local_id).get("result",{})
+	ok = ok and fixture_result.get("draft_passed",false) and not fixture_result.get("original_passed",true)
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")

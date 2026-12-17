@@ -1,23 +1,26 @@
 extends RefCounted
 
 const Demo = preload("res://src/demo_check.gd")
+const Policy = preload("res://src/agent_policy.gd")
 const Memory = preload("res://src/crew_memory.gd")
 const CREW := {"June":"Archivist", "Kit":"Engineer", "Moss":"Reviewer"}
 const RECIPES := {"note":"Count words in one Archive note", "fixture":"Run Arcade QA sample link check", "model":"Ask a crew member to review an Archive note"}
 
 var profile: RefCounted
 var memory: RefCounted
+var policy: RefCounted
 var board: Dictionary
 
 func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 	profile = p
 	memory = Memory.new(p)
+	policy = Policy.new(p)
 	board = {"next": 1, "paused": false, "tasks": [], "events": []}
 	var saved: Dictionary = p.state.workbench
 	if saved.get("next") is float and saved.get("paused") is bool and saved.get("tasks") is Array and saved.get("events") is Array:
 		var valid := true
 		for entry: Variant in saved.tasks:
-			if not entry is Dictionary or not entry.get("id") is float or not entry.get("title") is String or not entry.get("recipe") in RECIPES or not entry.get("crew") in CREW or not entry.get("note") is String or not entry.get("after") is float or not entry.get("state") in ["queued","running","done","failed","cancelled"] or not entry.get("result") is Dictionary:
+			if not entry is Dictionary or not entry.get("id") is float or not entry.get("title") is String or not entry.get("recipe") in RECIPES or not _saved_owner(entry.get("crew"),entry.get("recipe")) or not entry.get("note") is String or not entry.get("after") is float or not entry.get("state") in ["queued","running","done","failed","cancelled"] or not entry.get("result") is Dictionary:
 				valid = false
 				break
 		for entry: Variant in saved.events:
@@ -33,6 +36,20 @@ func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 				for id: int in interrupted:
 					finish_model(id, {"error":"Interrupted by app close. No automatic retry."})
 
+# Keep historical or orphaned fixture rows visible even if a roster entry
+# cannot be resolved. Only a currently permitted identity may preview or run.
+func _saved_owner(id: Variant, recipe: Variant) -> bool:
+	if id is String and id in CREW: return true
+	if recipe != "fixture" or not id is String or id.length() != 37 or not id.begins_with("crew-"):
+		return false
+	for index in range(5,37):
+		if not "0123456789abcdef".contains(id[index]): return false
+	return true
+
+func eligible(crew: String, recipe: String) -> bool:
+	if crew in CREW: return true
+	return recipe == "fixture" and policy.rules(crew).get("offline_fixture",false)
+
 func tasks() -> Array:
 	return board.tasks.duplicate(true)
 
@@ -44,7 +61,7 @@ func task(id: int) -> Dictionary:
 func add(title: String, recipe: String, crew: String, note: String = "", after: int = 0,
 		memory_ref: Dictionary = {}) -> Dictionary:
 	title = title.strip_edges()
-	if title.is_empty() or title.length() > 80 or not RECIPES.has(recipe) or not CREW.has(crew) or board.tasks.size() >= 64:
+	if title.is_empty() or title.length() > 80 or not RECIPES.has(recipe) or not eligible(crew,recipe) or board.tasks.size() >= 64:
 		return {"error":"Use a title, a listed recipe and a crew member. Limit: 64 tasks."}
 	if recipe in ["note","model"] and (not profile.state.notes.get(note) is String or note.is_empty()):
 		return {"error":"Select an existing Archive note."}
@@ -68,6 +85,8 @@ func preview(id: int) -> Dictionary:
 	var job := task(id)
 	if job.is_empty() or job.state != "queued": return {"error":"Only a queued task can run."}
 	if board.paused: return {"error":"Dispatch is paused."}
+	if not eligible(job.crew,job.recipe):
+		return {"error":"This crew member cannot run this recipe. Check Crew Permissions."}
 	if int(job.after) != 0 and task(int(job.after)).get("state") != "done":
 		return {"error":"Waiting for task #%d to complete." % int(job.after)}
 	var provenance: Variant = job.get("memory_ref",{})
