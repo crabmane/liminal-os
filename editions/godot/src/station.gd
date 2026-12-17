@@ -99,8 +99,8 @@ func _ready() -> void:
 		_crew_http_smoke.call_deferred()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and poolnet_panel != null:
-		poolnet_panel.stop_ambience()
+	if poolnet_panel != null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		poolnet_panel.focus_changed(what == NOTIFICATION_APPLICATION_FOCUS_IN)
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):
 		_set_time()
 
@@ -180,6 +180,7 @@ func _layout() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	side.add_child(scroll)
 	features = VBoxContainer.new()
 	features.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -190,7 +191,6 @@ func _layout() -> void:
 	base.add_child(status)
 
 func _tick_world() -> void:
-	if poolnet_panel != null: poolnet_panel.tick()
 	if multiverse == null or world_window == null: return
 	var now := Time.get_unix_time_from_system()
 	var update: Dictionary = multiverse.reconcile(now,Time.get_ticks_msec()) if world_registry.valid else {"arrived":[]}
@@ -1278,7 +1278,7 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
 func _clear_details() -> void:
-	if poolnet_panel != null: poolnet_panel.stop_ambience()
+	if poolnet_panel != null: poolnet_panel.hide_view()
 	showing_world = false
 	world_clock = null
 	open_chat = ""
@@ -1639,9 +1639,16 @@ func _smoke() -> void:
 	ok = ok and restored.reconcile(283.0).get("arrived",[]) == ["you"]
 	poolnet_panel.open(self)
 	ok = ok and title.text == "POOLNET · Focus Sanctuary"
+	ok = ok and poolnet_panel.clock_timer == null and poolnet_panel.audio == null
+	ok = ok and get_viewport().gui_get_focus_owner().text == "Open quiet writing room"
+	var next_key := InputEventKey.new()
+	next_key.keycode = KEY_TAB
+	next_key.pressed = true
+	get_viewport().push_input(next_key)
+	ok = ok and get_viewport().gui_get_focus_owner() is HSlider
 	ok = ok and poolnet_panel.store.start(1).get("ok",false)
 	poolnet_panel.open(self)
-	ok = ok and is_instance_valid(poolnet_panel.clock_label)
+	ok = ok and is_instance_valid(poolnet_panel.clock_label) and not poolnet_panel.clock_timer.is_stopped()
 	ok = ok and poolnet_panel.stop_button.disabled == false and poolnet_panel.finish_button.disabled == true
 	ok = ok and poolnet_panel.audio == null and poolnet_panel.sound_button.text == "Play pool ventilation"
 	for control in features.get_children():
@@ -1657,7 +1664,9 @@ func _smoke() -> void:
 	ok = ok and poolnet_panel.audio.stream.data.size() == 128000
 	await get_tree().create_timer(0.12).timeout
 	_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
-	ok = ok and poolnet_panel.audio == null
+	ok = ok and poolnet_panel.audio == null and poolnet_panel.clock_timer.is_stopped()
+	_notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	ok = ok and not poolnet_panel.clock_timer.is_stopped()
 	poolnet_panel.sound_button.pressed.emit()
 	ok = ok and is_instance_valid(poolnet_panel.audio) and poolnet_panel.audio.playing
 	await get_tree().create_timer(0.12).timeout
@@ -1667,6 +1676,13 @@ func _smoke() -> void:
 	# smoke quits the process. The runtime never waits here outside smoke mode.
 	await get_tree().create_timer(0.15).timeout
 	ok = ok and title.text == "POOLNET · Quiet Writing Room" and not poolnet_panel.clock_label.text.is_empty()
+	ok = ok and get_viewport().gui_get_focus_owner() is TextEdit
+	var exit_editor := InputEventKey.new()
+	exit_editor.keycode = KEY_ESCAPE
+	exit_editor.pressed = true
+	get_viewport().push_input(exit_editor)
+	var save_focus := get_viewport().gui_get_focus_owner()
+	ok = ok and save_focus is Button and save_focus.text == "Save draft and preferences"
 	for control: Node in features.get_children():
 		if control is TextEdit: control.text = "Quiet room smoke draft"
 	for control: Node in features.get_children():
@@ -1680,6 +1696,7 @@ func _smoke() -> void:
 	ok = ok and poolnet_panel.store.stop().get("ok",false)
 	world_packages_panel.open(self)
 	ok = ok and title.text == "HYPERNET · Community Catalog"
+	ok = ok and poolnet_panel.clock_timer == null and poolnet_panel.audio == null
 	var sample := '{"schema":1,"id":"community-fixture","title":"Fixture","version":1,"description":"Local metadata only.","accent":"#123456","dependencies":{}}'
 	var pkg_review: Dictionary = world_packages_panel.store.preview(sample)
 	ok = ok and pkg_review.get("ok",false) and world_packages_panel.store.apply(sample,pkg_review.get("fingerprint","")).get("ok",false)

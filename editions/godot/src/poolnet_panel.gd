@@ -3,6 +3,7 @@ extends RefCounted
 const Store = preload("res://src/poolnet.gd")
 var store: RefCounted
 var clock_label: Label
+var clock_timer: Timer
 var finish_button: Button
 var stop_button: Button
 var audio: AudioStreamPlayer
@@ -19,7 +20,8 @@ func open(ui: Control) -> void:
 	ui.title.text = "POOLNET · Focus Sanctuary"
 	ui.info.text = "Private focus. The timer follows your device clock, including time spent away. Save an outcome only when you choose."
 	var settings: Dictionary = store.desk()
-	ui._btn("Open quiet writing room",writing_room.bind(ui))
+	var writing_button: Button = ui._btn("Open quiet writing room",writing_room.bind(ui))
+	writing_button.grab_focus()
 	_ambience_controls(ui)
 	var session: Dictionary = store.current()
 	if session.is_empty():
@@ -29,6 +31,7 @@ func open(ui: Control) -> void:
 		minutes.value = settings.get("minutes",25)
 		minutes.suffix = " min"
 		ui.features.add_child(ui._label("Focus duration"))
+		minutes.get_line_edit().accessibility_name = "Focus duration in minutes"
 		ui.features.add_child(minutes)
 		ui._btn("Start quiet focus session",func() -> void:
 			var result: Dictionary = store.start(int(minutes.value))
@@ -45,7 +48,7 @@ func open(ui: Control) -> void:
 		stop_button.text = "End early and record elapsed time"
 		stop_button.pressed.connect(func() -> void: _end(ui,false))
 		ui.features.add_child(stop_button)
-		tick()
+		_sync_clock()
 	var rows: Array = store.history()
 	if settings.get("show_history",true) and not rows.is_empty():
 		ui.features.add_child(ui._label("Recent sessions",18))
@@ -53,8 +56,33 @@ func open(ui: Control) -> void:
 			ui.features.add_child(ui._label("%s UTC · %s · %s" % [Time.get_datetime_string_from_unix_time(int(row.ended_at)).replace("T"," "),row.outcome,_duration(int(row.elapsed_seconds))]))
 	ui._btn("Back to World Directory",ui._world_panel)
 
+func _sync_clock() -> void:
+	if not is_instance_valid(clock_label) or not clock_label.is_inside_tree(): return
+	tick()
+	var current: Dictionary = store.current()
+	if current.is_empty() or current.get("due",false): return
+	if not is_instance_valid(clock_timer):
+		clock_timer = Timer.new()
+		clock_timer.wait_time = 1.0
+		clock_timer.timeout.connect(tick)
+		clock_label.add_child(clock_timer)
+	if clock_timer.is_stopped(): clock_timer.start()
+
+func hide_view() -> void:
+	stop_ambience()
+	if is_instance_valid(clock_timer): clock_timer.stop()
+	clock_timer = null
+	clock_label = null
+
+func focus_changed(focused: bool) -> void:
+	if focused:
+		_sync_clock()
+	else:
+		stop_ambience()
+		if is_instance_valid(clock_timer): clock_timer.stop()
+
 func tick() -> void:
-	if not is_instance_valid(clock_label) or clock_label.is_queued_for_deletion(): return
+	if not is_instance_valid(clock_label) or not clock_label.is_inside_tree(): return
 	var session: Dictionary = store.current()
 	var clock_ok: bool = session.get("clock_available",false)
 	var display := "No focus session running" if session.is_empty() else (
@@ -62,13 +90,15 @@ func tick() -> void:
 	if clock_label.text != display: clock_label.text = display
 	if is_instance_valid(finish_button): finish_button.disabled = not clock_ok or not session.get("due",false)
 	if is_instance_valid(stop_button): stop_button.disabled = not clock_ok or session.get("due",false)
+	if (session.is_empty() or session.get("due",false)) and is_instance_valid(clock_timer):
+		clock_timer.stop()
 
 func writing_room(ui: Control) -> void:
 	ui._clear_details()
 	finish_button = null
 	stop_button = null
 	ui.title.text = "POOLNET · Quiet Writing Room"
-	ui.info.text = "A local draft and a silent timer. This room sends nothing and runs no background job."
+	ui.info.text = "A local draft and a silent timer. Press Escape in the draft to move to Save. Nothing is sent."
 	var settings: Dictionary = store.desk()
 	if settings.has("error"):
 		ui.features.add_child(ui._label(settings.error))
@@ -76,18 +106,21 @@ func writing_room(ui: Control) -> void:
 		return
 	clock_label = ui._label("",18)
 	ui.features.add_child(clock_label)
-	tick()
+	_sync_clock()
 	var editor := TextEdit.new()
 	editor.custom_minimum_size = Vector2(0,220)
 	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	editor.placeholder_text = "Write here. Save to keep up to 8,000 bytes on this device."
 	editor.text = settings.draft
+	editor.accessibility_name = "Local writing draft"
 	ui.features.add_child(editor)
+	editor.grab_focus()
 	var duration := SpinBox.new()
 	duration.min_value = 1
 	duration.max_value = 180
 	duration.value = settings.minutes
 	duration.suffix = " min"
+	duration.get_line_edit().accessibility_name = "Default focus duration in minutes"
 	ui.features.add_child(ui._label("Default for the next focus session"))
 	ui.features.add_child(duration)
 	var history_toggle := CheckButton.new()
@@ -103,7 +136,11 @@ func writing_room(ui: Control) -> void:
 		if not result.get("ok",false): return false
 		baseline.assign(store.desk())
 		return true
-	ui._btn("Save draft and preferences",func() -> void: save.call())
+	var save_button: Button = ui._btn("Save draft and preferences",func() -> void: save.call())
+	editor.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			editor.accept_event()
+			save_button.grab_focus())
 	ui._btn("Back to Focus Sanctuary",func() -> void:
 		if not changed.call() or save.call(): open(ui))
 
@@ -112,6 +149,7 @@ func _ambience_controls(ui: Control) -> void:
 	level.min_value = 0
 	level.max_value = Store.MAX_AMBIENCE_LEVEL
 	level.step = 1
+	level.accessibility_name = "Pool ventilation volume"
 	level.value = store.ambience_level()
 	ui.features.add_child(ui._label("Pool ventilation volume (starts muted)"))
 	ui.features.add_child(level)
