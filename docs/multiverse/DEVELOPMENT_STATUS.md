@@ -143,3 +143,7 @@ Crew Permissions can separately allow a custom traveler to run the bundled Arcad
 ### Explicit local recovery snapshots
 
 A user can create a separate, non-overwriting profile copy from Comfort and display. The copy preserves local records and compatible unknown fields, pauses dispatch, and excludes pending headless approvals so recovery cannot reuse them. Malformed and read-only profiles cannot create snapshots. Local tests reopen independent snapshot files and confirm the live bytes stay unchanged. This is same-format recovery, not automatic rollback or testing of platform installer upgrades.
+
+### Custom crew text-only model tasks
+
+Enable **Ollama Workbench tasks (text only)** for the traveler, then choose its distinct recipe in Command Mode. This is independent of the custom chat and offline Arcade permissions. Queueing does not send anything. The desktop approval shows the traveler, task, endpoint, role and exact message, and is valid only for that task and approved body. No Archive, chat history, files, external provider, tools, or headless worker ticket can be used. Task state and result survive a reopen; interrupted work is not retried automatically. Requests in the test suite go to a local fixture, not a live model.

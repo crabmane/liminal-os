@@ -101,14 +101,15 @@ func _approved_request(id: int, model: String, message: String, consent: bool, p
 	if not crew_chat.running.is_empty(): return {"error":"Another model request is running."}
 	var task: Dictionary = workbench.preview(id)
 	if task.has("error"): return task
-	if task.recipe != "model" or task.get("fingerprint") != task_fingerprint:
+	if task.recipe not in Workbench.MODEL_RECIPES or task.get("fingerprint") != task_fingerprint:
 		return {"error":"The task or selected input changed. Preview again."}
-	var request := CrewChat.preview(task.crew,model,message,consent,provider,task.input)
+	var request: Dictionary = crew_chat.preview_chat(task.crew,model,message,consent,provider,task.input,id)
 	if request.has("error"): return request
 	if request.fingerprint != request_fingerprint:
 		return {"error":"The provider or exact request changed. Preview again."}
-	var gate: Dictionary = permissions.check(task.crew,provider,not request.attachment.is_empty())
-	if gate.has("error"): return gate
+	if task.recipe == "model":
+		var gate: Dictionary = permissions.check(task.crew,provider,not request.attachment.is_empty())
+		if gate.has("error"): return gate
 	request.agent = task.crew
 	return request
 
@@ -118,6 +119,8 @@ func stage_worker(id: int, model: String, message: String, consent: bool, provid
 		return {"error":"A worker approval is already saved. Revoke it before staging another."}
 	var request := _approved_request(id,model,message,consent,provider,task_fingerprint,request_fingerprint)
 	if request.has("error"): return request
+	if workbench.task(id).get("recipe") != "model":
+		return {"error":"Custom model tasks can only run in the desktop."}
 	var ticket := Handoff.build(id,request,task_fingerprint,now,delay)
 	if not Handoff.validate(ticket,now): return {"error":"Could not create a valid worker approval."}
 	var err: Error = profile.set_value("worker_handoff","",ticket)
@@ -144,6 +147,8 @@ func run_worker_once(now: float) -> Dictionary:
 	if not valid:
 		return {"error":"The worker approval expired or was invalid. A fresh approval is needed."}
 	var id := int(ticket.id)
+	if workbench.task(id).get("recipe") != "model":
+		return {"error":"This task cannot run in the headless worker."}
 	var result := dispatch_job(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,ticket.request_proof)
 	if result.get("ok",false): result.id = id
 	return result

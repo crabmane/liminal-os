@@ -4,7 +4,9 @@ const Demo = preload("res://src/demo_check.gd")
 const Policy = preload("res://src/agent_policy.gd")
 const Memory = preload("res://src/crew_memory.gd")
 const CREW := {"June":"Archivist", "Kit":"Engineer", "Moss":"Reviewer"}
-const RECIPES := {"note":"Count words in one Archive note", "fixture":"Run Arcade QA sample link check", "model":"Ask a crew member to review an Archive note"}
+const RECIPES := {"note":"Count words in one Archive note", "fixture":"Run Arcade QA sample link check", "model":"Ask a crew member to review an Archive note", "local_model":"Ask a custom traveler (Ollama, text only)"}
+
+const MODEL_RECIPES := ["model","local_model"]
 
 var profile: RefCounted
 var memory: RefCounted
@@ -39,16 +41,17 @@ func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 # Keep historical or orphaned fixture rows visible even if a roster entry
 # cannot be resolved. Only a currently permitted identity may preview or run.
 func _saved_owner(id: Variant, recipe: Variant) -> bool:
-	if id is String and id in CREW: return true
-	if recipe != "fixture" or not id is String or id.length() != 37 or not id.begins_with("crew-"):
+	if id is String and id in CREW: return recipe != "local_model"
+	if recipe not in ["fixture","local_model"] or not id is String or id.length() != 37 or not id.begins_with("crew-"):
 		return false
 	for index in range(5,37):
 		if not "0123456789abcdef".contains(id[index]): return false
 	return true
 
 func eligible(crew: String, recipe: String) -> bool:
-	if crew in CREW: return true
-	return recipe == "fixture" and policy.rules(crew).get("offline_fixture",false)
+	if crew in CREW: return recipe != "local_model"
+	var rules: Dictionary = policy.rules(crew)
+	return (recipe == "fixture" and rules.get("offline_fixture",false)) or (recipe == "local_model" and rules.get("local_model",false))
 
 func tasks() -> Array:
 	return board.tasks.duplicate(true)
@@ -63,6 +66,7 @@ func add(title: String, recipe: String, crew: String, note: String = "", after: 
 	title = title.strip_edges()
 	if title.is_empty() or title.length() > 80 or not RECIPES.has(recipe) or not eligible(crew,recipe) or board.tasks.size() >= 64:
 		return {"error":"Use a title, a listed recipe and a crew member. Limit: 64 tasks."}
+	if recipe == "local_model" and not note.is_empty(): return {"error":"Local model tasks accept no Archive attachment."}
 	if recipe in ["note","model"] and (not profile.state.notes.get(note) is String or note.is_empty()):
 		return {"error":"Select an existing Archive note."}
 	if after < 0 or (after != 0 and task(after).is_empty()):
@@ -97,7 +101,7 @@ func preview(id: int) -> Dictionary:
 			return {"error":"Invalid memory provenance."}
 		var current: Dictionary = memory.verify_reference(job.crew,job.note,provenance.kind,provenance.proof)
 		if current.has("error"): return current
-	var input: Variant = profile.state.notes.get(job.note) if job.recipe in ["note","model"] else Demo.approval()
+	var input: Variant = profile.state.notes.get(job.note) if job.recipe in ["note","model"] else ("" if job.recipe == "local_model" else Demo.approval())
 	if not input is String:
 		return {"error":"The selected Archive note is no longer available."}
 	var fingerprint_parts := [int(job.id), job.title, job.recipe, job.crew, job.note, int(job.after), input]
@@ -110,7 +114,7 @@ func run(id: int, approved: String) -> Dictionary:
 	if ready.has("error"): return ready
 	if approved.is_empty() or approved != ready.fingerprint:
 		return {"error":"Approval does not match the current inputs. Preview this task again."}
-	if ready.recipe == "model": return {"error":"Use the provider approval screen for a model task."}
+	if ready.recipe in MODEL_RECIPES: return {"error":"Use the provider approval screen for a model task."}
 	var result := {}
 	if ready.recipe == "fixture":
 		result = Demo.run(ready.input)
@@ -130,7 +134,7 @@ func run(id: int, approved: String) -> Dictionary:
 func start_model(id: int, approval: String) -> Dictionary:
 	var ready := preview(id)
 	if ready.has("error"): return ready
-	if ready.recipe != "model" or approval.is_empty() or approval != ready.fingerprint:
+	if ready.recipe not in MODEL_RECIPES or approval.is_empty() or approval != ready.fingerprint:
 		return {"error":"Task or exact input has changed. Preview again."}
 	var next: Dictionary = board.duplicate(true)
 	for item: Dictionary in next.tasks:

@@ -748,12 +748,12 @@ func _crew_permissions() -> void:
 	_clear_details()
 	features.add_child(_label("Crew Permissions",18))
 	features.add_child(_label("These switches gate new requests for this agent in every world and in the worker. Turning a switch on still requires exact approval. Changing a switch does not cancel a request already sent."))
-	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample"}
+	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample","local_model":"Ollama Workbench tasks (text only)"}
 	for agent: String in CrewChat.ROLES:
 		features.add_child(_label(agent,17))
 		var rules: Dictionary = core.permissions.rules(agent)
 		for key: String in labels:
-			if key == "offline_fixture": continue
+			if key in ["offline_fixture","local_model"]: continue
 			var action := CheckButton.new()
 			action.text = labels[key]
 			action.button_pressed = rules[key]
@@ -765,7 +765,7 @@ func _crew_permissions() -> void:
 				if result.has("error"): action.set_pressed_no_signal(not allowed))
 	for member: Dictionary in multiverse.roster.members():
 		var id := str(member.id)
-		for key: String in ["ollama","offline_fixture"]:
+		for key: String in ["ollama","offline_fixture","local_model"]:
 			var local := CheckButton.new()
 			local.text = _memory_name(id) + " · " + ("Ollama text chat" if key == "ollama" else labels[key])
 			local.button_pressed = core.permissions.rules(id)[key]
@@ -835,7 +835,7 @@ You: %s
 				status.text = result.get("error","Model default saved. It does not authorize future requests."))
 		var message := TextEdit.new()
 		message.placeholder_text = "One instruction for " + label
-		if task_id > 0:
+		if task_id > 0 and not custom:
 			message.text = "Review the attached text. Summarize it, then point out gaps or corrections. Return an advisory draft."
 		message.custom_minimum_size.y = 105
 		message.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -856,11 +856,11 @@ You: %s
 				status.text = input.error
 				return
 			var provider: String = providers[choice.selected]
-			var ready: Dictionary = crew_chat.preview_chat(agent, model.text, message.text, consent.button_pressed, provider, input.get("input",""))
+			var ready: Dictionary = crew_chat.preview_chat(agent, model.text, message.text, consent.button_pressed, provider, input.get("input",""),task_id)
 			if ready.has("error"):
 				status.text = ready.error
 			else:
-				var gate: Dictionary = core.permissions.check(agent,provider,not ready.attachment.is_empty())
+				var gate: Dictionary = {"ok":true} if custom and task_id > 0 else core.permissions.check(agent,provider,not ready.attachment.is_empty())
 				if gate.has("error"): status.text = gate.error
 				else: _chat_preview(agent, ready, task_id, input.get("fingerprint","")))
 	if task_id > 0:
@@ -874,7 +874,8 @@ func _chat_preview(agent: String, ready: Dictionary, task_id: int = 0, task_appr
 	viewed_task = task_id
 	pending_model = ready.model
 	pending_provider = ready.provider
-	features.add_child(_label("Approve one model request", 18))
+	features.add_child(_label("Approve one model request · " + _memory_name(agent), 18))
+	if task_id > 0: features.add_child(_label("Workbench task #%d" % task_id))
 	var description := "To: %s
 Model: %s
 
@@ -901,7 +902,7 @@ Exact attached note (no path sent):
 			result = core.send_chat(agent,ready.model,ready.prompt,true,ready.fingerprint,ready.provider)
 		status.text = result.get("error","Approved model reply started.")
 		if task_id > 0 and result.get("ok",false): _task_details(task_id))
-	if task_id > 0:
+	if task_id > 0 and workbench.task(task_id).get("recipe") == "model":
 		var delay := OptionButton.new()
 		for label: String in ["Worker: start any time", "Worker: after 1 minute", "Worker: after 2 minutes", "Worker: after 5 minutes"]:
 			delay.add_item(label)
@@ -969,7 +970,7 @@ func _task_board() -> void:
 
 func _new_task() -> void:
 	_clear_details()
-	features.add_child(_label("Queue an offline task", 18))
+	features.add_child(_label("Queue a Workbench task", 18))
 	var title_input := LineEdit.new()
 	title_input.placeholder_text = "Task title"
 	title_input.max_length = 80
@@ -978,6 +979,8 @@ func _new_task() -> void:
 	recipe.add_item(Workbench.RECIPES.fixture)
 	recipe.add_item(Workbench.RECIPES.note)
 	recipe.add_item(Workbench.RECIPES.model)
+	if multiverse.roster.members().any(func(row: Dictionary) -> bool: return workbench.eligible(row.id,"local_model")):
+		recipe.add_item(Workbench.RECIPES.local_model)
 	features.add_child(recipe)
 	var titles: Array = profile.state.notes.keys()
 	var note := OptionButton.new()
@@ -985,16 +988,16 @@ func _new_task() -> void:
 	for title_text: String in titles: note.add_item(title_text)
 	features.add_child(note)
 	note.hide()
-	recipe.item_selected.connect(func(i: int) -> void: note.visible = i > 0)
+	recipe.item_selected.connect(func(i: int) -> void: note.visible = i in [1,2])
 	var names: Array = []
 	var crew := OptionButton.new()
 	features.add_child(crew)
 	var refresh_crew := func(index: int) -> void:
-		names.assign(Workbench.CREW.keys())
+		names.assign([] if index == 3 else Workbench.CREW.keys())
 		crew.clear()
-		if index == 0:
+		if index in [0,3]:
 			for member: Dictionary in multiverse.roster.members():
-				if workbench.eligible(member.id,"fixture"): names.append(member.id)
+				if workbench.eligible(member.id,"fixture" if index == 0 else "local_model"): names.append(member.id)
 		for n: String in names: crew.add_item(_memory_name(n))
 	refresh_crew.call(recipe.selected)
 	recipe.item_selected.connect(refresh_crew)
@@ -1007,7 +1010,10 @@ func _new_task() -> void:
 			prerequisites.append(int(item.id))
 	features.add_child(prior)
 	_btn("Queue task", func() -> void:
-		var kind: String = ["fixture","note","model"][recipe.selected]
+		if crew.selected < 0:
+			status.text = "No permitted crew member is available."
+			return
+		var kind: String = ["fixture","note","model","local_model"][recipe.selected]
 		var input: String = titles[note.selected - 1] if kind in ["note","model"] and note.selected > 0 else ""
 		_board_result(workbench.add(title_input.text, kind, names[crew.selected], input, prerequisites[prior.selected]), "Task queued; nothing ran."))
 	_btn("Back to board", _task_board)
@@ -1030,7 +1036,7 @@ func _task_details(id: int) -> void:
 		if job.recipe == "note":
 			features.add_child(_label("%s\n%d words · %d characters\nInput SHA-256: %s" % [words.get("note",""), int(words.get("words",0)),
 				int(words.get("characters",0)), words.get("input_sha256","")]))
-		elif job.recipe == "model":
+		elif job.recipe in Workbench.MODEL_RECIPES:
 			features.add_child(_label(str(words.get("answer",""))))
 			_btn("Save answer as a new Archive note", func() -> void:
 				_save_copied_note("Draft from task " + str(id), str(words.get("answer",""))))
@@ -1054,7 +1060,7 @@ func _task_details(id: int) -> void:
 		var preview: Dictionary = workbench.preview(id)
 		if preview.has("error"):
 			features.add_child(_label(preview.error))
-		elif job.recipe == "model":
+		elif job.recipe in Workbench.MODEL_RECIPES:
 			_btn("Review inputs and select model", _show_chat.bind(job.crew,"","ollama",id))
 		else:
 			features.add_child(_label("Approve: " + Workbench.RECIPES[preview.recipe] + "\n" + (
