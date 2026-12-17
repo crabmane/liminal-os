@@ -267,5 +267,8 @@ func pause_dispatch(value: bool) -> Dictionary:
 func _settle_job(id: int, reply: Dictionary) -> void:
 	var persisted: Dictionary = workbench.finish_model(id,reply)
 	var message := {"ok":true} if not reply.has("error") else {"error":reply.error}
-	if persisted.has("error"): message = persisted
+	if persisted.has("error"):
+		message = persisted
+	elif reply.get("cancelled",false):
+		message.cancelled = true
 	job_settled.emit(id,message)
