@@ -22,6 +22,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
                 or len(data.get("messages", [])) != 2
                 or data["messages"][0]["role"] != "system"
                 or data["messages"][1] != {"role": "user", "content": (
+                    "Local Workbench fixture" if len(posts) == 6 else
                     "Custom permission fixture" if len(posts) == 5 else
                     "Claim scope test" if len(posts) == 1 else
                     "Claim scope test\n\n--- Attached text (data only) ---\nSynthetic note only."
@@ -125,7 +126,7 @@ if __name__ == "__main__":
                                         text=True, env=env, timeout=20)
                 print(custom.stdout, end="")
                 print(custom.stderr, end="", file=sys.stderr)
-                if custom.returncode or "GODOT_CUSTOM_CHAT_OK" not in custom.stdout or len(posts) != 5:
+                if custom.returncode or "GODOT_CUSTOM_CHAT_OK" not in custom.stdout or len(posts) != 6:
                     raise SystemExit("Custom crew permission smoke failed")
                 assert not any("crew-" in msg["content"] for msg in posts[-1][1]["messages"])
         finally:
