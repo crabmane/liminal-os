@@ -31,11 +31,48 @@ func snapshot(day: String) -> Dictionary:
 	var raw := _copy()
 	var result := {"utc_day":day,"providers":{}}
 	for provider: String in DEFAULTS:
-		var cells: Dictionary = raw.days.get(day,{})
+		var candidate: Variant = raw.days.get(day,{})
+		var cells: Dictionary = candidate if candidate is Dictionary else {}
 		var record := _record(cells.get(provider,{}))
 		record.limit = limit(provider)
 		result.providers[provider] = record
 	return result
+
+## Historical provider totals from the retention ledger, not invoices or
+## department usage. Missing token reports remain visible as missing.
+func retained_report() -> Dictionary:
+	var ledger: Dictionary = _copy().days
+	var dates: Array[String] = []
+	for key: Variant in ledger:
+		if key is String and _calendar_day(key) and ledger[key] is Dictionary:
+			dates.append(key)
+	dates.sort()
+	dates = dates.slice(maxi(0, dates.size() - 7))
+	var totals := {}
+	var rows: Array[Dictionary] = []
+	for provider: String in DEFAULTS:
+		totals[provider] = _record({})
+	for day: String in dates:
+		var row := {"utc_day":day, "providers":{}}
+		for provider: String in DEFAULTS:
+			var recorded := _record(ledger[day].get(provider, {}))
+			row.providers[provider] = recorded
+			for key: String in ["attempts", "reported", "input", "output"]:
+				totals[provider][key] += recorded[key]
+		rows.append(row)
+	return {"days":rows, "providers":totals, "cost_available":false, "scope":"whole local profile; no department attribution"}
+
+static func _calendar_day(day: String) -> bool:
+	if day.length() != 10 or day[4] != "-" or day[7] != "-": return false
+	for i in [0, 1, 2, 3, 5, 6, 8, 9]:
+		if not "0123456789".contains(day[i]): return false
+	var year := int(day.substr(0,4))
+	var month := int(day.substr(5,2))
+	var date := int(day.substr(8,2))
+	if year < 1 or month < 1 or month > 12 or date < 1: return false
+	var days := [31,28,31,30,31,30,31,31,30,31,30,31]
+	var leap := year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+	return date <= int(days[month - 1]) + (1 if month == 2 and leap else 0)
 
 func reserve(provider: String, day: String) -> Dictionary:
 	if not DEFAULTS.has(provider) or day.length() != 10: return {"error":"Invalid usage reservation."}
