@@ -125,7 +125,8 @@ test('native --version is fixed, explicit, isolated, and bounded; scripts and un
     child.stdout=new EventEmitter();child.stderr=new EventEmitter();
     child.kill=(signal)=>{child.killed=signal;};
     launches.push({file,args,opts,child});
-    setImmediate(()=>{
+    // Emit fixture events after listeners attach, without racing the real timeout.
+    queueMicrotask(()=>{
       if(outcome==='ok'){child.stdout.emit('data',Buffer.from('codex-cli 1.2.3\n'));child.emit('close',0);}
       if(outcome==='oversize')child.stderr.emit('data',Buffer.alloc(2049));
     });
