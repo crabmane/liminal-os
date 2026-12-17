@@ -99,6 +99,8 @@ func _ready() -> void:
 		_crew_http_smoke.call_deferred()
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and poolnet_panel != null:
+		poolnet_panel.stop_ambience()
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):
 		_set_time()
 
@@ -1276,6 +1278,7 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
 func _clear_details() -> void:
+	if poolnet_panel != null: poolnet_panel.stop_ambience()
 	showing_world = false
 	world_clock = null
 	open_chat = ""
@@ -1623,7 +1626,24 @@ func _smoke() -> void:
 	poolnet_panel.open(self)
 	ok = ok and is_instance_valid(poolnet_panel.clock_label)
 	ok = ok and poolnet_panel.stop_button.disabled == false and poolnet_panel.finish_button.disabled == true
+	ok = ok and poolnet_panel.audio == null and poolnet_panel.sound_button.text == "Play pool ventilation"
+	for control in features.get_children():
+		if control is HSlider: control.value = 42
+	for control in features.get_children():
+		if control is Button and control.text == "Save ventilation volume":
+			control.pressed.emit()
+			break
+	var sound_reopened := PoolnetPanel.new(Profile.new(profile.path))
+	ok = ok and sound_reopened.store.ambience_level() == 42 and sound_reopened.audio == null
+	poolnet_panel.sound_button.pressed.emit()
+	ok = ok and is_instance_valid(poolnet_panel.audio) and poolnet_panel.audio.playing
+	ok = ok and poolnet_panel.audio.stream.data.size() == 128000
+	_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	ok = ok and poolnet_panel.audio == null
+	poolnet_panel.sound_button.pressed.emit()
+	ok = ok and is_instance_valid(poolnet_panel.audio) and poolnet_panel.audio.playing
 	poolnet_panel.writing_room(self)
+	ok = ok and poolnet_panel.audio == null
 	ok = ok and title.text == "POOLNET · Quiet Writing Room" and not poolnet_panel.clock_label.text.is_empty()
 	for control: Node in features.get_children():
 		if control is TextEdit: control.text = "Quiet room smoke draft"

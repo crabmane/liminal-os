@@ -187,3 +187,7 @@ Review a claim with its source line and choose Unknown, Inferred, or Confirmed i
 ### AFTERHOURS measured provider usage
 
 The Operations Floor shows daily and combined attempt and reported-token totals from the existing bounded UTC ledger. Unreported attempts stay visible; no missing token data is estimated. The ledger covers the whole local profile, not individual departments, and never represents actual charges or a zero expense. The Godot smoke opens the report after recording two dates, reopens the same local profile, and checks token totals, missing counts and ignored malformed rows without contacting a model.
+
+### POOLNET optional ventilation ambience
+
+The Focus Sanctuary can play an original quiet ventilation loop made from a single 128 KB local PCM buffer. Playback starts only after pressing Play; the saved volume does not enable autoplay. Moving the slider to zero, leaving the panel, or switching away from the app stops and releases playback. The writing room remains silent and the focus timer does not depend on audio. Native smoke verifies volume persistence, playback state and release on focus loss or navigation using the headless audio driver; physical speakers, hands-on keyboard behavior and device profiling are not verified.
