@@ -155,3 +155,7 @@ A custom Ollama text task can be handed to the existing same-device command-line
 ### AFTERHOURS handoff inbox and reports
 
 Departments show counts from real linked Workbench task states. To hand off completed work, select its linked row, choose a receiving department, and confirm the exact local reference. The receiving department can open the original result and explicitly record receipt. No work is dispatched or reassigned; no text or results are copied into the ledger or sent outside the profile. Changes to the source result or department link block acknowledgement, and pending handoffs can be withdrawn by their sender. The native smoke checks the Research-to-Engineering flow, revision refusal, persistence, duplicate refusal, and unchanged task data. These are local owner-operated workflows, not independent department accounts or autonomous reports.
+
+### Community tile-room loader
+
+The Godot catalog now accepts exact-reviewed bounded tile maps for an installed community package version and uses a bundled renderer with accessible directional buttons. Validation rejects unsupported fields, blocked exits and non-tile content; updating or removing a package clears its layout in the same profile write. Tests cover exact approval, reopen, collision, the native Enter/move/exit sequence, and safe invalidation. Rooms do not grant tools or travel connections and contain no code, external assets, or executable content.

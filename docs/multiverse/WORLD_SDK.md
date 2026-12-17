@@ -26,4 +26,14 @@ In World Directory select **Community world manifests**. Paste a JSON manifest, 
 }
 ```
 
-Only these seven keys are accepted. IDs are lowercase `community-` slugs with a 48-character maximum, independent of built-in destinations. Versions are positive integers, with updates requiring an increase. Dependencies map installed community IDs to minimum versions (up to six). The catalog rejects missing dependencies and cycles and blocks removing dependencies still in use. Each manifest is at most 4 KiB and each profile holds at most 20. There are no asset paths, URLs, scripts, native libraries or new capabilities. Install means registering metadata in your profile; it does not make a new destination traversable. A safe scene loader and versioned content support remain future work.
+Only these seven keys are accepted. IDs are lowercase `community-` slugs with a 48-character maximum, independent of built-in destinations. Versions are positive integers, with updates requiring an increase. Dependencies map installed community IDs to minimum versions (up to six). The catalog rejects missing dependencies and cycles and blocks removing dependencies still in use. Each manifest is at most 4 KiB and each profile holds at most 20. There are no asset paths, URLs, scripts, native libraries or new capabilities. Install means registering metadata in your profile; it does not make a new destination traversable. Arbitrary scenes and executable extensions remain unsupported. A separate bounded tile layout, described below, can be loaded for a registered package.
+
+## Local community tile room (v1)
+
+For an installed package, choose **Review tile layout** and paste this separate JSON document:
+
+```json
+{"id":"community-quiet","version":1,"rows":["#####","#S.E#","#####"]}
+```
+
+Only `id`, `version`, and `rows` are accepted. ID and version must match an installed manifest. The grid must be rectangular, between 3 and 12 columns and 3 and 10 rows, under 960 UTF-8 bytes with the JSON wrapper. Use only `#` (wall), `.` (floor), `S` (one start) and `E` (one exit). The exit must be reachable through orthogonal moves. Preview the exact grid and approve, then select **Enter**. The bundled renderer draws the room; walls block movement, and reaching the exit is reported in text. Movement is temporary and separate from world travel, tasks and permissions. Removing or updating the package discards its layout and requires new approval. No assets, scripts, external URLs, or executable content can be loaded.

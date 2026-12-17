@@ -1490,7 +1490,24 @@ func _smoke() -> void:
 	ok = ok and pkg_review.get("ok",false) and world_packages_panel.store.apply(sample,pkg_review.get("fingerprint","")).get("ok",false)
 	var pkg_reopen := WorldPackagesPanel.new(Profile.new(profile.path))
 	ok = ok and pkg_reopen.store.installed().size() == 1 and world_registry.world("community-fixture").is_empty()
+	var grid_payload := '{"id":"community-fixture","version":1,"rows":["#####","#SE.#","#####"]}'
+	var grid_review: Dictionary = world_packages_panel.layouts.preview("community-fixture",grid_payload)
+	ok = ok and world_packages_panel.layouts.save("community-fixture",grid_payload,grid_review.get("proof","")).get("ok",false)
+	var installed_room: Dictionary = world_packages_panel.layouts.load_room("community-fixture")
+	ok = ok and not installed_room.is_empty()
+	if not installed_room.is_empty():
+		world_packages_panel._show_room(self,installed_room,installed_room.start)
+		var moved := false
+		for control: Node in features.get_children():
+			if control is Button and control.text == "Move East":
+				control.pressed.emit()
+				moved = true
+				break
+		ok = ok and moved and Array(features.get_children()).any(func(control: Node) -> bool:
+			return control is Label and "Exit reached" in control.text)
 	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
+	ok = ok and world_packages_panel.layouts.load_room("community-fixture").is_empty()
+
 	ok = ok and restored.board("you","eternal-transit",284.0).get("ok",false)
 	ok = ok and restored.reconcile(296.0).get("arrived",[]) == ["you"]
 	ok = ok and restored.board("you","somnia",297.0).get("ok",false)

@@ -5,7 +5,7 @@ const MAX_BYTES := 1048576
 var path: String
 var load_error := ""
 var read_only := false
-var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}, "crew_memory": {}, "afterhours": {}, "dead_signal": {}, "poolnet": {}, "world_packages": {}, "abyssal": {}, "crossroads": {},"somnia": {}, "custom_crew": {}}
+var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}, "crew_memory": {}, "afterhours": {}, "dead_signal": {}, "poolnet": {}, "world_packages": {}, "world_layouts": {}, "abyssal": {}, "crossroads": {},"somnia": {}, "custom_crew": {}}
 
 func _init(location: String = "user://colony-v1.json") -> void:
 	path = location
@@ -60,6 +60,17 @@ func set_value(section: String, key: String, value: Variant) -> Error:
 	var err := save()
 	if err != OK:
 		state[section] = old
+	return err
+
+# A catalog update and its layout invalidation must be saved together.
+func set_values(sections: Dictionary) -> Error:
+	for key: Variant in sections:
+		if not state.has(key) or not state[key] is Dictionary or not sections[key] is Dictionary:
+			return ERR_INVALID_PARAMETER
+	var old := state.duplicate(true)
+	state.merge(sections,true)
+	var err := save()
+	if err != OK: state = old
 	return err
 
 ## Explicit point-in-time copy, never a live restore. Keep it private like the profile.

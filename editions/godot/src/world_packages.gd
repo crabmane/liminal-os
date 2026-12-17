@@ -97,7 +97,7 @@ func apply(raw: String, fingerprint: String) -> Dictionary:
 	if approved.fingerprint != fingerprint: return _error("Manifest or local dependency registry changed. Preview again.")
 	var rows: Dictionary = _read().rows
 	rows[approved.manifest.id] = approved.manifest
-	if _profile.set_value(KEY,"",rows) != OK: return _error("Could not save the local package registry.")
+	if _save_with_layout_invalidation(rows,approved.manifest.id) != OK: return _error("Could not save the local package registry.")
 	return {"ok":true}
 
 func remove(id: String) -> Dictionary:
@@ -108,5 +108,16 @@ func remove(id: String) -> Dictionary:
 	for item: Dictionary in rows.values():
 		if item.dependencies.has(id): return _error("Remove packages that depend on this package first.")
 	rows.erase(id)
-	if _profile.set_value(KEY,"",rows) != OK: return _error("Could not save the local package registry.")
+	if _save_with_layout_invalidation(rows,id) != OK: return _error("Could not save the local package registry.")
 	return {"ok":true}
+
+
+func _save_with_layout_invalidation(rows: Dictionary, id: String) -> Error:
+	var layouts: Dictionary = _profile.state.world_layouts.duplicate(true)
+	layouts.erase(id)
+	return _profile.set_values({KEY:rows,"world_layouts":layouts})
+
+func installed_manifest(id: String) -> Dictionary:
+	var data := _read()
+	if not data.ok: return {}
+	return data.rows.get(id,{})
