@@ -61,3 +61,39 @@ func set_value(section: String, key: String, value: Variant) -> Error:
 	if err != OK:
 		state[section] = old
 	return err
+
+## Explicit point-in-time copy, never a live restore. Keep it private like the profile.
+func save_recovery_copy() -> Dictionary:
+	if read_only or not load_error.is_empty():
+		return {"error":"Only the writer of a readable profile can make a recovery copy."}
+	var copy := state.duplicate(true)
+	# A saved worker ticket is a one-use authorization, not recoverable user data.
+	copy.worker_handoff = {}
+	if copy.workbench.is_empty():
+		copy.workbench = {"next":1,"paused":true,"tasks":[],"events":[]}
+	else:
+		copy.workbench.paused = true
+	var payload := JSON.stringify(copy)
+	if payload.to_utf8_buffer().size() > MAX_BYTES:
+		return {"error":"The recovery copy would exceed the supported profile size."}
+	var suffix := Crypto.new().generate_random_bytes(12).hex_encode()
+	if suffix.length() != 24: return {"error":"Could not allocate a unique recovery folder."}
+	var folder := ProjectSettings.globalize_path(path.get_base_dir()).path_join("recovery-" + suffix)
+	var result := DirAccess.make_dir_absolute(folder)
+	if result != OK: return {"error":"Could not create the local recovery folder: " + error_string(result)}
+	var pending := folder.path_join("profile.tmp")
+	var target := folder.path_join("profile.json")
+	var file := FileAccess.open(pending,FileAccess.WRITE)
+	if file == null:
+		result = FileAccess.get_open_error()
+	else:
+		file.store_string(payload)
+		file.flush()
+		result = file.get_error()
+		file.close()
+		if result == OK: result = DirAccess.rename_absolute(pending,target)
+	if result != OK:
+		DirAccess.remove_absolute(pending)
+		DirAccess.remove_absolute(folder)
+		return {"error":"Could not save the recovery copy: " + error_string(result)}
+	return {"ok":true,"path":target}
