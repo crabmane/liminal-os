@@ -12,6 +12,46 @@ var _profile: RefCounted
 func _init(profile: RefCounted) -> void:
 	_profile = profile
 
+func preview_import(title: String, body: String) -> Dictionary:
+	var name := title.strip_edges()
+	if not _valid_text(name, TITLE_LIMIT) or name.contains("\n") or name.contains("\r"):
+		return _failure("Enter a single-line source title within 240 bytes.")
+	if not _valid_text(body, NOTE_LIMIT) or body.strip_edges().is_empty():
+		return _failure("Paste nonempty plain text within 32 KiB.")
+	var notes: Variant = _profile.state.get("notes")
+	if not notes is Dictionary or notes.has(name):
+		return _failure("Choose a new Archive title. Existing notes are not overwritten.")
+	return {"ok":true, "note":name, "body":body,
+		"fingerprint":JSON.stringify(["abyssal-import-v1", name, body]).sha256_text()}
+
+func save_import(title: String, body: String, fingerprint: String) -> Dictionary:
+	var scope := preview_import(title, body)
+	if not scope.ok: return scope
+	if scope.fingerprint != fingerprint:
+		return _failure("The source changed. Review the text again.")
+	var updated: Dictionary = _profile.state.notes.duplicate()
+	updated[scope.note] = scope.body
+	if _profile.set_value("notes", "", updated) != OK:
+		return _failure("Could not save the source.")
+	return {"ok":true}
+
+func find_evidence(note_title: String, fragment: String) -> Dictionary:
+	var needle := fragment.strip_edges()
+	if not _valid_text(needle, 240) or needle.contains("\n") or needle.contains("\r"):
+		return _failure("Enter one line of text within 240 bytes to find.")
+	var body: Variant = _body(note_title)
+	if not body is String: return _failure("Choose an existing Archive note within 32 KiB.")
+	var rows: Array[Dictionary] = []
+	var line_number := 0
+	for line: String in body.split("\n"):
+		line_number += 1
+		var offset := line.findn(needle)
+		if offset < 0: continue
+		var start := maxi(0, offset - 60)
+		rows.append({"line":line_number, "excerpt":line.substr(start, offset - start + needle.length() + 60)})
+		if rows.size() == 10: break
+	return {"ok":true, "matches":rows}
+
 func preview(note_title: String, claim: String) -> Dictionary:
 	var body: Variant = _body(note_title)
 	if not body is String:

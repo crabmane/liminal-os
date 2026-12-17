@@ -12,12 +12,29 @@ func open(ui: Control) -> void:
 	ui._clear_details()
 	ui.title.text = "ABYSSAL · Evidence Archive"
 	ui.info.text = "Pin an Archive note revision to a claim you write. A current revision is not proof the claim is true."
+	ui._btn("Review pasted source", _import_source.bind(ui))
 	var notes: Array = profile.state.notes.keys()
 	notes.sort()
 	if not notes.is_empty():
 		var pick := OptionButton.new()
 		for note: String in notes: pick.add_item(note)
 		ui.features.add_child(pick)
+		var fragment := LineEdit.new()
+		fragment.placeholder_text = "Find text in this source"
+		fragment.max_length = 240
+		ui.features.add_child(fragment)
+		var matches: Label = ui._label("")
+		ui._btn("Find source passages", func() -> void:
+			var result: Dictionary = store.find_evidence(str(notes[pick.selected]), fragment.text)
+			if not result.ok:
+				matches.text = result.error
+				return
+			var lines := PackedStringArray()
+			for row: Dictionary in result.matches:
+				lines.append("Line %d: %s" % [row.line, row.excerpt])
+			matches.text = "No matches." if lines.is_empty() else "\n".join(lines))
+		ui.features.add_child(matches)
+		pick.item_selected.connect(func(_index: int) -> void: matches.text = "")
 		var claim := TextEdit.new()
 		claim.custom_minimum_size.y = 104
 		claim.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -63,3 +80,41 @@ func _remove(ui: Control, row: Dictionary) -> void:
 		ui.status.text = result.get("error","Citation removed; Archive note unchanged.")
 		if result.get("ok",false): open(ui))
 	ui._btn("Keep citation",open.bind(ui))
+
+func _import_source(ui: Control) -> void:
+	ui._clear_details()
+	ui.title.text = "ABYSSAL · Import source"
+	ui.info.text = "Paste a plain-text excerpt you have permission to keep. It is stored on this device only if you approve."
+	var name := LineEdit.new()
+	name.placeholder_text = "New Archive title"
+	name.max_length = 240
+	ui.features.add_child(name)
+	var body := TextEdit.new()
+	body.custom_minimum_size.y = 110
+	body.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	body.placeholder_text = "Paste source text here (up to 32 KiB)"
+	ui.features.add_child(body)
+	ui._btn("Preview source import", func() -> void:
+		var scope: Dictionary = store.preview_import(name.text, body.text)
+		if not scope.ok:
+			ui.status.text = scope.error
+			return
+		_confirm_import(ui, scope))
+	ui._btn("Back without saving", open.bind(ui))
+
+func _confirm_import(ui: Control, scope: Dictionary) -> void:
+	ui._clear_details()
+	ui.title.text = "ABYSSAL · Confirm source import"
+	ui.info.text = "Review the exact text to be saved in the shared local Archive."
+	ui.features.add_child(ui._label(scope.note))
+	var source := TextEdit.new()
+	source.editable = false
+	source.custom_minimum_size.y = 140
+	source.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	source.text = scope.body
+	ui.features.add_child(source)
+	ui._btn("Save source locally", func() -> void:
+		var result: Dictionary = store.save_import(scope.note, scope.body, scope.fingerprint)
+		ui.status.text = result.get("error", "Source saved locally. Text matches do not verify claims.")
+		if result.ok: open(ui))
+	ui._btn("Back without saving", open.bind(ui))

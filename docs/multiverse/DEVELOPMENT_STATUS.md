@@ -167,3 +167,7 @@ The World Directory opens a carriage desk for a traveler at ETERNAL TRANSIT or o
 ### POOLNET quiet writing room
 
 From the Focus Sanctuary, open the quiet writing room to edit an on-device draft while a silent countdown remains visible. Save the draft with a default duration for the next session and an option to hide recent session history. Returning through **Back to Focus Sanctuary** saves unsaved edits there; there is no background autosave or model work. Draft and preferences survive a restart and do not change any active or historical timer record. Tests cover native save, stale edits, UTF-8 size limits, persistence and timer independence. Audio and device resource benchmarks remain open.
+
+### ABYSSAL reviewed source intake and passage search
+
+Paste a plain-text excerpt into ABYSSAL, review the full text, then explicitly save it as a new local Archive note. Existing notes are never overwritten. Case-insensitive literal passage search returns up to ten excerpts with original line numbers. Existing citation exports still omit source bodies, and revision status is not truth verification. This does not read files, resolve URLs, send content to models, or infer that a claim is confirmed.
