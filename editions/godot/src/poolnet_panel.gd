@@ -5,6 +5,8 @@ var store: RefCounted
 var clock_label: Label
 var finish_button: Button
 var stop_button: Button
+var audio: AudioStreamPlayer
+var sound_button: Button
 
 func _init(profile: RefCounted) -> void:
 	store = Store.new(profile)
@@ -18,6 +20,7 @@ func open(ui: Control) -> void:
 	ui.info.text = "Private focus. The timer follows your device clock, including time spent away. Save an outcome only when you choose."
 	var settings: Dictionary = store.desk()
 	ui._btn("Open quiet writing room",writing_room.bind(ui))
+	_ambience_controls(ui)
 	var session: Dictionary = store.current()
 	if session.is_empty():
 		var minutes := SpinBox.new()
@@ -103,6 +106,68 @@ func writing_room(ui: Control) -> void:
 	ui._btn("Save draft and preferences",func() -> void: save.call())
 	ui._btn("Back to Focus Sanctuary",func() -> void:
 		if not changed.call() or save.call(): open(ui))
+
+func _ambience_controls(ui: Control) -> void:
+	var level := HSlider.new()
+	level.min_value = 0
+	level.max_value = Store.MAX_AMBIENCE_LEVEL
+	level.step = 1
+	level.value = store.ambience_level()
+	ui.features.add_child(ui._label("Pool ventilation volume (starts muted)"))
+	ui.features.add_child(level)
+	sound_button = ui._btn("Play pool ventilation", func() -> void:
+		if is_instance_valid(audio):
+			stop_ambience()
+		elif level.value > 0:
+			audio = AudioStreamPlayer.new()
+			# This node exits with the button whenever the sanctuary view closes.
+			sound_button.add_child(audio)
+			audio.stream = _ventilation()
+			audio.volume_db = _ambience_db(level.value)
+			audio.play()
+			sound_button.text = "Stop pool ventilation"
+		else:
+			ui.status.text = "Raise the volume above zero before playing.")
+	level.value_changed.connect(func(value: float) -> void:
+		if value == 0:
+			stop_ambience()
+		elif is_instance_valid(audio):
+			audio.volume_db = _ambience_db(value))
+	ui._btn("Save ventilation volume", func() -> void:
+		var result: Dictionary = store.save_ambience_level(int(level.value))
+		ui.status.text = result.get("error", "Volume saved; playback is never automatic."))
+
+func stop_ambience() -> void:
+	if is_instance_valid(audio):
+		audio.stop()
+		if audio.get_parent() != null: audio.get_parent().remove_child(audio)
+		audio.queue_free()
+	audio = null
+	if is_instance_valid(sound_button):
+		sound_button.text = "Play pool ventilation"
+
+func _ambience_db(level: float) -> float:
+	return -18.0 + linear_to_db(clampf(level / 100.0, 0.001, 1.0))
+
+func _ventilation() -> AudioStreamWAV:
+	# One small periodic mono PCM buffer. No frame-by-frame synthesis.
+	const SAMPLE_RATE := 16000
+	const COUNT := SAMPLE_RATE * 4
+	var bytes := PackedByteArray()
+	bytes.resize(COUNT * 2)
+	for i in COUNT:
+		var phase := TAU * float(i) / COUNT
+		var sweep := 0.62 + 0.15 * sin(phase) + 0.06 * sin(3.0 * phase)
+		var sound := sweep * (0.30 * sin(228.0 * phase) + 0.095 * sin(456.0 * phase)
+			+ 0.07 * sin(233.0 * phase) + 0.025 * sin(911.0 * phase))
+		bytes.encode_s16(i * 2, roundi(sound * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.data = bytes
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = COUNT
+	return stream
 
 func _end(ui: Control, complete: bool) -> void:
 	var result: Dictionary = store.complete() if complete else store.stop()

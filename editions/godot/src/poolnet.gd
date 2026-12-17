@@ -142,3 +142,17 @@ func save_desk(draft: String, minutes: int, show_history: bool, revision: String
 	if _profile.set_value("poolnet_desk","",{"draft":draft,"minutes":minutes,"show_history":show_history}) != OK:
 		return _failure("Could not save the quiet room.")
 	return {"ok":true}
+
+const MAX_AMBIENCE_LEVEL := 100
+
+func ambience_level() -> int:
+	var raw: Variant = _profile.state.get("poolnet_audio")
+	if not raw is Dictionary: return 0
+	return maxi(0, _bounded_int(raw.get("level", 30), 0, MAX_AMBIENCE_LEVEL))
+
+func save_ambience_level(level: int) -> Dictionary:
+	if level < 0 or level > MAX_AMBIENCE_LEVEL:
+		return _failure("Choose a sound level between 0 and 100.")
+	if _profile.set_value("poolnet_audio", "", {"level":level}) != OK:
+		return _failure("Could not save the sound level.")
+	return {"ok":true}
