@@ -119,3 +119,26 @@ func _bad_state() -> Dictionary:
 
 func _failure(message: String) -> Dictionary:
 	return {"ok":false, "error":message}
+
+const DRAFT_LIMIT := 8000
+
+func desk() -> Dictionary:
+	var raw: Variant = _profile.state.get("poolnet_desk",{})
+	if not raw is Dictionary: return _failure("The quiet room data could not be read.")
+	var value: Variant = raw.get("draft","")
+	var minutes := _bounded_int(raw.get("minutes",25),MIN_MINUTES,MAX_MINUTES)
+	var history_shown: Variant = raw.get("show_history",true)
+	if not value is String or value.to_utf8_buffer().size() > DRAFT_LIMIT or minutes < 0 or not history_shown is bool:
+		return _failure("The quiet room data is invalid. It was not changed.")
+	return {"draft":value,"minutes":minutes,"show_history":history_shown,
+		"revision":JSON.stringify([value,minutes,history_shown]).sha256_text()}
+
+func save_desk(draft: String, minutes: int, show_history: bool, revision: String) -> Dictionary:
+	var current_desk := desk()
+	if current_desk.has("error"): return current_desk
+	if current_desk.revision != revision: return _failure("The quiet room changed. Reopen it before saving.")
+	if draft.length() > DRAFT_LIMIT or draft.to_utf8_buffer().size() > DRAFT_LIMIT or minutes < MIN_MINUTES or minutes > MAX_MINUTES:
+		return _failure("Use 1–180 minutes and a draft of up to 8,000 UTF-8 bytes.")
+	if _profile.set_value("poolnet_desk","",{"draft":draft,"minutes":minutes,"show_history":show_history}) != OK:
+		return _failure("Could not save the quiet room.")
+	return {"ok":true}

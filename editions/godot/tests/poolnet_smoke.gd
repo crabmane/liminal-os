@@ -27,6 +27,16 @@ func _initialize() -> void:
 	check(not timer.complete().ok, "early complete")
 	timer = Poolnet.new(Profile.new(path), clock)
 	check(timer.current().remaining_seconds == 30, "reload active session")
+	var opened := timer.desk()
+	var before := timer.current()
+	check(timer.save_desk("A local draft.",45,false,opened.revision).ok, "save preferences and draft")
+	check(not timer.save_desk("Stale change",60,true,opened.revision).ok, "reject stale editor")
+	var ready := Poolnet.new(Profile.new(path), clock)
+	var saved := ready.desk()
+	check(saved.draft == "A local draft." and saved.minutes == 45 and not saved.show_history, "desk persists after reopen")
+	check(ready.current() == before and ready.history().is_empty(), "draft does not change the active timer or history")
+	check(not ready.save_desk("é".repeat(4001),45,true,saved.revision).ok, "UTF-8 byte cap")
+
 	stamp = 1300
 	check(timer.current().due and not timer.stop().ok and timer.history().is_empty(), "explicit completion")
 	check(timer.complete().ok and not timer.complete().ok, "complete once")
