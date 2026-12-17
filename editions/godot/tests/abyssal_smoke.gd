@@ -35,6 +35,19 @@ func _initialize() -> void:
 	failed = not check(saved.ok and saved.id == 1, "valid approval saves") or failed
 	p.state = JSON.parse_string(JSON.stringify(p.state))
 	service = Abyssal.new(p)
+	var source := service.preview_import("New note", "First line\nA Signal is here.\nLast line")
+	failed = not check(source.ok and not p.state.notes.has("New note"), "review does not save") or failed
+	failed = not check(not service.save_import("New note", "changed", source.fingerprint).ok, "edited import blocked") or failed
+	failed = not check(not service.preview_import("Source", "new content").ok, "existing note protected") or failed
+	failed = not check(not service.preview_import("Large", "β".repeat(16385)).ok, "UTF-8 import bound") or failed
+	p.blocked = true
+	failed = not check(not service.save_import(source.note, source.body, source.fingerprint).ok and not p.state.notes.has("New note"), "failed import is atomic") or failed
+	p.blocked = false
+	failed = not check(service.save_import(source.note, source.body, source.fingerprint).ok, "approved content saved") or failed
+	failed = not check(not service.save_import(source.note, source.body, source.fingerprint).ok, "replay does not overwrite") or failed
+	var matches := service.find_evidence("New note", "signal")
+	failed = not check(matches.ok and matches.matches == [{"line":2,"excerpt":"A Signal is here."}], "exact local search with line number") or failed
+	failed = not check(service.find_evidence("New note", "no-such-word").matches.is_empty(), "no fictional matches") or failed
 	var rows := service.citations()
 	failed = not check(rows.size() == 1 and rows[0].status == "current", "roundtrip persists and current") or failed
 	failed = not check(not JSON.stringify(p.state.abyssal).contains("Test-only source body"), "no copied source body") or failed

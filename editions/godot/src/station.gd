@@ -1530,6 +1530,24 @@ func _smoke() -> void:
 	ok = ok and restored.board("you","abyssal",245.0).get("ok",false)
 	ok = ok and restored.reconcile(257.0).get("arrived",[]) == ["you"]
 	abyssal_panel.open(self)
+	for control in features.get_children():
+		if control is Button and control.text == "Review pasted source":
+			control.pressed.emit()
+			break
+	for control in features.get_children():
+		if control is LineEdit: control.text = "Abyssal smoke source"
+		if control is TextEdit: control.text = "Synthetic passage."
+	for control in features.get_children():
+		if control is Button and control.text == "Preview source import":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "ABYSSAL · Confirm source import" and not profile.state.notes.has("Abyssal smoke source")
+	for control in features.get_children():
+		if control is Button and control.text == "Save source locally":
+			control.pressed.emit()
+			break
+	ok = ok and Profile.new(profile.path).state.notes.get("Abyssal smoke source") == "Synthetic passage."
+
 	ok = ok and title.text == "ABYSSAL · Evidence Archive"
 	var evidence: Dictionary = abyssal_panel.store.preview("Review sample","Fixture interpretation; unverified.")
 	ok = ok and evidence.get("ok",false)
