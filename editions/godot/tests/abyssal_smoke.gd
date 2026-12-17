@@ -59,5 +59,30 @@ func _initialize() -> void:
 	failed = not check(not service.remove_citation(1).ok and service.citations().size() == 1, "failed removal preserves receipt") or failed
 	p.blocked = false
 	failed = not check(service.remove_citation(1).ok and service.citations().is_empty(), "remove only citation") or failed
+	var original: String = p.state.notes["New note"]
+	failed = not check(not service.preview("New note", "Fabricated", "confirmed_in_source", 2).ok, "fabricated quote refused") or failed
+	failed = not check(not service.preview("New note", "A Signal", "confirmed_in_source", 3).ok, "wrong line refused") or failed
+	failed = not check(not service.preview("New note", "An interpretation", "inferred").ok, "inference requires a line") or failed
+	var quote := service.preview("New note", "A Signal", "confirmed_in_source", 2)
+	failed = not check(quote.ok and quote.excerpt == "A Signal is here.", "review exact source line") or failed
+	failed = not check(not service.save_citation("New note", "A Signal", quote.fingerprint, "inferred", 2).ok, "assessment bound to approval") or failed
+	failed = not check(service.save_citation("New note", "A Signal", quote.fingerprint, "confirmed_in_source", 2).ok, "store reviewed quote") or failed
+	var inference := service.preview("New note", "An interpretation", "inferred", 2)
+	failed = not check(service.save_citation("New note", "An interpretation", inference.fingerprint, "inferred", 2).ok, "store reviewed inference") or failed
+	var unknown := service.preview("New note", "Not yet known")
+	failed = not check(service.save_citation("New note", "Not yet known", unknown.fingerprint).ok, "store an unknown") or failed
+	var legacy: Dictionary = p.state.abyssal.rows[2]
+	legacy.erase("assessment")
+	legacy.erase("line")
+	p.state = JSON.parse_string(JSON.stringify(p.state))
+	service = Abyssal.new(p)
+	var report := service.report()
+	var groups: Dictionary = report.claims
+	failed = not check(groups.confirmed_in_source.size() == 1 and groups.inferred.size() == 1 and groups.unknown.size() == 1, "three separate classes including legacy rows") or failed
+	var quoted: Dictionary = groups.confirmed_in_source[0]
+	failed = not check(quoted.source_line == 2 and quoted.source_revision_sha256.length() == 64 and not JSON.stringify(report).contains("is here."), "traceable report without surrounding excerpt") or failed
+	p.state.notes["New note"] = original + " edited"
+	groups = service.report().claims
+	failed = not check(groups.confirmed_in_source.is_empty() and groups.inferred.is_empty() and groups.unknown.size() == 3 and groups.unknown[0].reviewed_assessment == "confirmed_in_source", "stale rows demoted without losing review history") or failed
 	if not failed: print("ABYSSAL citation checks passed")
 	quit(1 if failed else 0)

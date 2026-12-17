@@ -3,6 +3,7 @@ extends RefCounted
 const Store = preload("res://src/abyssal.gd")
 var store: RefCounted
 var profile: RefCounted
+const ASSESSMENTS := {"unknown":"Unknown", "inferred":"Inferred by you", "confirmed_in_source":"Confirmed in source (exact quote)"}
 
 func _init(source: RefCounted) -> void:
 	profile = source
@@ -40,20 +41,26 @@ func open(ui: Control) -> void:
 		claim.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 		claim.placeholder_text = "Write the claim, including any uncertainty."
 		ui.features.add_child(claim)
+		var assessment := OptionButton.new()
+		for key: String in ASSESSMENTS: assessment.add_item(ASSESSMENTS[key])
+		ui.features.add_child(ui._label("Claim assessment"))
+		ui.features.add_child(assessment)
+		var line := SpinBox.new()
+		line.min_value = 0
+		line.max_value = Store.NOTE_LIMIT + 1
+		ui.features.add_child(ui._label("Source line (0 = none)"))
+		ui.features.add_child(line)
 		ui._btn("Preview citation",func() -> void:
-			var result: Dictionary = store.preview(str(notes[pick.selected]),claim.text)
+			var result: Dictionary = store.preview(str(notes[pick.selected]), claim.text, ASSESSMENTS.keys()[assessment.selected], int(line.value))
 			if result.get("ok",false): _approve(ui,result)
 			else: ui.status.text = result.get("error","Unable to preview citation."))
 	else:
 		ui.features.add_child(ui._label("Create a source note in the shared Archive first."))
 	var rows: Array = store.citations()
 	if not rows.is_empty():
-		ui._btn("Copy citation report as JSON",func() -> void:
-			if DisplayServer.get_name() != "headless":
-				DisplayServer.clipboard_set(JSON.stringify({"version":1,"verification":"Claims are user-authored. Status checks source revision only.","citations":store.citations()},"  "))
-				ui.status.text = "Citation report copied. It includes note titles and claims, not source bodies.")
+		ui._btn("Preview citation report", _report.bind(ui))
 	for row: Dictionary in rows:
-		ui.features.add_child(ui._label("[%s] %s\nSource: %s · %s UTC" % [row.status,row.claim,row.note,row.utc]))
+		ui.features.add_child(ui._label("[%s · %s] %s\nSource: %s · %s UTC" % [row.status, ASSESSMENTS[row.assessment], row.claim, row.note, row.utc]))
 		ui._btn("Review removal of citation #%d" % int(row.id),_remove.bind(ui,row))
 	ui._btn("Open shared Archive",ui._archive)
 	ui._btn("Back to World Directory",ui._world_panel)
@@ -64,9 +71,18 @@ func _approve(ui: Control, preview: Dictionary) -> void:
 	ui.info.text = "Only this source revision and your exact claim are linked. The source body is not copied."
 	ui.features.add_child(ui._label("Claim: " + str(preview.claim)))
 	ui.features.add_child(ui._label("Archive note: " + str(preview.note)))
+	ui.features.add_child(ui._label("Assessment: " + str(ASSESSMENTS[preview.assessment])))
+	if int(preview.line) > 0:
+		var source_line := TextEdit.new()
+		source_line.editable = false
+		source_line.custom_minimum_size.y = 96
+		source_line.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+		source_line.text = str(preview.excerpt)
+		ui.features.add_child(ui._label("Reviewed source line %d" % int(preview.line)))
+		ui.features.add_child(source_line)
 	ui._btn("Save citation locally",func() -> void:
-		var result: Dictionary = store.save_citation(preview.note,preview.claim,preview.fingerprint)
-		ui.status.text = result.get("error","Local citation saved; claim unverified.")
+		var result: Dictionary = store.save_citation(preview.note, preview.claim, preview.fingerprint, preview.assessment, int(preview.line))
+		ui.status.text = result.get("error","Local citation saved. No external verification performed.")
 		if result.get("ok",false): open(ui))
 	ui._btn("Back without saving",open.bind(ui))
 
@@ -118,3 +134,23 @@ func _confirm_import(ui: Control, scope: Dictionary) -> void:
 		ui.status.text = result.get("error", "Source saved locally. Text matches do not verify claims.")
 		if result.ok: open(ui))
 	ui._btn("Back without saving", open.bind(ui))
+
+func _report(ui: Control) -> void:
+	ui._clear_details()
+	ui.title.text = "ABYSSAL · Review citation report"
+	ui.info.text = "This report includes your claims and source titles. A quote you entered is part of your claim; the app does not add the surrounding source text."
+	var payload := JSON.stringify(store.report(), "  ")
+	var preview := TextEdit.new()
+	preview.editable = false
+	preview.custom_minimum_size.y = 192
+	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	preview.text = payload
+	ui.features.add_child(preview)
+	ui._btn("Copy this report as JSON", func() -> void:
+		if DisplayServer.get_name() == "headless": return
+		if JSON.stringify(store.report(), "  ") != payload:
+			ui.status.text = "Citations changed. Review a fresh report."
+			return
+		DisplayServer.clipboard_set(payload)
+		ui.status.text = "Citation report copied.")
+	ui._btn("Back without copying", open.bind(ui))
