@@ -215,3 +215,7 @@ Paste one authorized source excerpt or file (up to 32 KiB) with a relative label
 ### Read-only worker approval preflight
 
 Use `godot --headless --path editions/godot --script res://src/runtime_status.gd -- --worker-preflight` before starting a one-shot worker. It reports a versioned status without prompts, credentials, or paths. It checks the saved task approval and current permissions but cannot acquire ownership, modify the profile, dispatch, or reserve the job. Readiness is a point-in-time advisory, not a provider reachability check. The Linux regression uses independent processes and checks that the profile is byte-for-byte unchanged after inspecting valid, waiting, stale, expired and revoked approvals.
+
+### HYPERNET atomic community bundles
+
+A single approval installs or updates a matching, data-only schema 1 manifest and tile map. The UI shows the manifest, dependencies and exact grid before committing both sections together. The SDK smoke verifies refused dependencies and stale approvals, old state retained on write failure, room available after reopen, and dependency-protected removal. The main-scene smoke uses the actual bundle import and approval controls. No executable extension, third-party integration, or new authorization is added.

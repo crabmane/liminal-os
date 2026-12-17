@@ -2,12 +2,15 @@ extends RefCounted
 
 const Registry = preload("res://src/world_packages.gd")
 const Layout = preload("res://src/community_layout.gd")
+const Bundle = preload("res://src/world_bundle.gd")
+var bundles: RefCounted
 var layouts: RefCounted
 var store: RefCounted
 
 func _init(profile: RefCounted) -> void:
 	store = Registry.new(profile)
 	layouts = Layout.new(profile)
+	bundles = Bundle.new(profile)
 
 func open(ui: Control) -> void:
 	ui._clear_details()
@@ -29,7 +32,42 @@ func open(ui: Control) -> void:
 		var reviewed: Dictionary = store.preview(raw)
 		if reviewed.get("ok",false): _preview(ui,raw,reviewed)
 		else: ui.status.text = reviewed.get("error","Unable to validate this manifest."))
+	ui._btn("Install or update a manifest + tile bundle",_bundle_input.bind(ui))
 	ui._btn("Back to World Directory",ui._world_panel)
+
+func _bundle_input(ui: Control) -> void:
+	ui._clear_details()
+	ui.title.text = "HYPERNET · Bundle Import"
+	ui.info.text = "Paste a data-only bundle with one manifest and one matching tile map. Nothing is installed before approval."
+	var paste := TextEdit.new()
+	paste.custom_minimum_size.y = 160
+	paste.accessibility_name = "Community bundle JSON"
+	paste.placeholder_text = "Paste a schema 1 bundle up to 6 KiB."
+	ui.features.add_child(paste)
+	paste.grab_focus()
+	ui._btn("Validate and preview bundle",func() -> void:
+		var raw := paste.text
+		var checked: Dictionary = bundles.preview(raw)
+		if checked.has("error"):
+			ui.status.text = checked.error
+			return
+		_bundle_review(ui,raw,checked))
+	ui._btn("Back to Community Catalog",open.bind(ui))
+
+func _bundle_review(ui: Control, raw: String, checked: Dictionary) -> void:
+	ui._clear_details()
+	ui.title.text = "HYPERNET · Review Bundle"
+	ui.info.text = "Approval saves the manifest and tile map together. No scripts, files or downloads are enabled."
+	var row: Dictionary = checked.manifest
+	ui.features.add_child(ui._label("%s · %s · v%d\n%s\nColor: %s" % [row.title,row.id,row.version,row.description,row.accent]))
+	ui.features.add_child(ui._label("Minimum dependencies: " + JSON.stringify(row.dependencies)))
+	if checked.replaces_layout: ui.features.add_child(ui._label("This replaces the existing tile layout."))
+	ui.features.add_child(ui._label("\n".join(checked.rows)))
+	ui._btn("Approve bundle " + str(checked.action),func() -> void:
+		var result: Dictionary = bundles.apply(raw,checked.proof)
+		ui.status.text = result.get("error","Bundle saved to the local catalog.")
+		if result.get("ok",false): open(ui))
+	ui._btn("Cancel without saving",open.bind(ui))
 
 func _preview(ui: Control, raw: String, reviewed: Dictionary) -> void:
 	ui._clear_details()

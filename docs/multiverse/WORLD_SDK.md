@@ -37,3 +37,29 @@ For an installed package, choose **Review tile layout** and paste this separate 
 ```
 
 Only `id`, `version`, and `rows` are accepted. ID and version must match an installed manifest. The grid must be rectangular, between 3 and 12 columns and 3 and 10 rows, under 960 UTF-8 bytes with the JSON wrapper. Use only `#` (wall), `.` (floor), `S` (one start) and `E` (one exit). The exit must be reachable through orthogonal moves. Preview the exact grid and approve, then select **Enter**. The bundled renderer draws the room; walls block movement, and reaching the exit is reported in text. Movement is temporary and separate from world travel, tasks and permissions. Removing or updating the package discards its layout and requires new approval. No assets, scripts, external URLs, or executable content can be loaded.
+
+## Install or update a manifest and tile map together (bundle schema 1)
+
+In the Community Catalog choose **Install or update a manifest + tile bundle**. Paste a JSON object with exactly three keys:
+
+```json
+{
+  "schema": 1,
+  "manifest": {
+    "schema": 1,
+    "id": "community-rain-glass",
+    "title": "Rain Glass Pavilion",
+    "version": 1,
+    "description": "A quiet glass walkway beyond a closed food court.",
+    "accent": "#79AAB1",
+    "dependencies": {}
+  },
+  "layout": {
+    "id": "community-rain-glass",
+    "version": 1,
+    "rows": ["########", "#S..#..#", "###.#E.#", "#......#", "########"]
+  }
+}
+```
+
+The bundle is limited to 6 KiB, and the nested manifest and layout still obey their individual rules. A higher-version bundle replaces the prior map only after approval. Both the manifest and map commit in one profile update; a failed write keeps the prior pair. Dependency or prior map changes invalidate the review. A valid bundle enables **Enter** in the catalog, not a transit destination or new permissions. Removing a package still checks its dependents and clears its layout. No archives, filesystem paths, scripts, or external assets are supported.

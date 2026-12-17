@@ -1812,6 +1812,20 @@ func _smoke() -> void:
 	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
 	ok = ok and world_packages_panel.layouts.load_room("community-fixture").is_empty()
 
+	world_packages_panel.open(self)
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Install or update a manifest + tile bundle": control.pressed.emit()
+	ok = ok and title.text == "HYPERNET · Bundle Import"
+	for control: Node in features.get_children():
+		if control is TextEdit:
+			control.text = JSON.stringify({"schema":1,"manifest":JSON.parse_string(sample),"layout":JSON.parse_string(grid_payload)})
+		if control is Button and control.text == "Validate and preview bundle": control.pressed.emit()
+	ok = ok and title.text == "HYPERNET · Review Bundle" and world_packages_panel.store.installed().is_empty()
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Approve bundle install": control.pressed.emit()
+	ok = ok and title.text == "HYPERNET · Community Catalog" and not world_packages_panel.layouts.load_room("community-fixture").is_empty()
+	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
+
 	ok = ok and restored.board("you","eternal-transit",284.0).get("ok",false)
 	ok = ok and restored.reconcile(296.0).get("arrived",[]) == ["you"]
 	ok = ok and restored.board("you","somnia",297.0).get("ok",false)
