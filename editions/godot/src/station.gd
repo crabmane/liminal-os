@@ -418,8 +418,33 @@ func _afterhours_floor() -> void:
 				members.append(agent)
 		var labels := " · " + ", ".join(members) if not members.is_empty() else " · vacant"
 		_btn("%s · %d tracked%s" % [departments[id],linked.size(),labels],_department.bind(id))
+	_btn("View recorded provider usage", _afterhours_usage)
 	_btn("Assign crew to departments",_assign_departments)
 	_btn("Back to World Directory",_world_panel)
+
+func _afterhours_usage() -> void:
+	_clear_details()
+	title.text = "AFTERHOURS · Recorded Provider Usage"
+	info.text = "These are request attempts and tokens reported by providers for this whole local profile. The ledger cannot assign usage to a department or determine actual charges."
+	var report: Dictionary = core.usage.retained_report()
+	if report.days.is_empty():
+		features.add_child(_label("No recorded provider usage. Cost is unavailable, not zero."))
+	else:
+		features.add_child(_label("Totals across %d retained UTC dates · %s to %s" % [
+			report.days.size(), report.days[0].utc_day, report.days.back().utc_day],18))
+		for provider: String in Providers.INFO:
+			features.add_child(_label(_provider_usage_text(provider,report.providers[provider])))
+		for day: Dictionary in report.days:
+			features.add_child(_label(day.utc_day + " UTC",18))
+			for provider: String in Providers.INFO:
+				if day.providers[provider].attempts > 0:
+					features.add_child(_label(_provider_usage_text(provider,day.providers[provider])))
+		features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
+	_btn("Back to Operations Floor", _afterhours_floor)
+
+func _provider_usage_text(provider: String, row: Dictionary) -> String:
+	return "%s: %d attempts · %d input / %d output tokens reported · %d missing token reports" % [
+		Providers.INFO[provider].label, row.attempts, row.input, row.output, row.attempts-row.reported]
 
 func _assign_departments() -> void:
 	_clear_details()
@@ -1383,6 +1408,26 @@ func _smoke() -> void:
 	var restored_usage := Usage.new(Profile.new(profile.path))
 	ok = ok and restored_usage.snapshot(test_day).providers.openai.input == 12
 	ok = ok and restored_usage.snapshot("2026-12-17").providers.openai.attempts == 0
+	ok = ok and core.usage.reserve("openai","2026-12-17").get("ok",false)
+	var fresh_usage := Usage.new(Profile.new(profile.path))
+	var retained: Dictionary = fresh_usage.retained_report()
+	ok = ok and retained.days.size() == 2 and retained.days[0].utc_day == test_day and not retained.cost_available
+	var measured: Dictionary = retained.providers.openai
+	ok = ok and measured.attempts == 2 and measured.reported == 1 and measured.input == 12 and measured.output == 3
+	fresh_usage.profile.state.model_usage.days["2026-02-30"] = {"openai":{"attempts":99}}
+	fresh_usage.profile.state.model_usage.days["2026-12-18"] = "invalid cell"
+	ok = ok and fresh_usage.retained_report() == retained
+	_afterhours_floor()
+	for control in features.get_children():
+		if control is Button and control.text == "View recorded provider usage":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "AFTERHOURS · Recorded Provider Usage"
+	var missing_usage_visible := false
+	for control in features.get_children():
+		if control is Label and control.text.contains("2 attempts") and control.text.contains("1 missing token reports"):
+			missing_usage_visible = true
+	ok = ok and missing_usage_visible
 	ok = ok and core.usage.set_limit("claude",0).get("ok",false)
 	ok = ok and core.usage.reserve("claude",test_day).has("error")
 	ok = ok and core.permissions.set_permission("June","ollama",false).get("ok",false)

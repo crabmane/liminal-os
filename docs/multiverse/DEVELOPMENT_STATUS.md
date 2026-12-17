@@ -183,3 +183,7 @@ The Linux Godot build gate takes a pinned historical source tree (`5c2476960c12f
 ### ABYSSAL traceable claim reports
 
 Review a claim with its source line and choose Unknown, Inferred, or Confirmed in Source. The last status checks exact wording on the reviewed line, not real-world truth. Inferred claims require a supporting line but remain user interpretations. Preview the JSON before copying it; the report groups effective assessments and includes note title, source line, revision fingerprint, and UTC time. Changed or missing sources are grouped as Unknown while preserving the historical assessment. Legacy citations open as Unknown. Reports include user-entered claims (which may contain quotes) but never append unselected surrounding source text. No external publication, source retrieval, or automated fact-checking.
+
+### AFTERHOURS measured provider usage
+
+The Operations Floor shows daily and combined attempt and reported-token totals from the existing bounded UTC ledger. Unreported attempts stay visible; no missing token data is estimated. The ledger covers the whole local profile, not individual departments, and never represents actual charges or a zero expense. The Godot smoke opens the report after recording two dates, reopens the same local profile, and checks token totals, missing counts and ignored malformed rows without contacting a model.
