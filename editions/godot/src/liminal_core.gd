@@ -181,6 +181,17 @@ func stage_worker(id: int, model: String, message: String, consent: bool, provid
 	var err: Error = profile.set_value("worker_handoff","",ticket)
 	return {"ok":true} if err == OK else {"error":"Could not save worker approval."}
 
+func stage_fixture_worker(id: int, task_fingerprint: String, now: float) -> Dictionary:
+	if profile.read_only: return {"error":"This instance is read-only."}
+	if not profile.state.worker_handoff.is_empty():
+		return {"error":"A worker approval is already saved. Revoke it before staging another."}
+	var ticket := Handoff.build_fixture(id,task_fingerprint,now)
+	if not Handoff.validate(ticket,now): return {"error":"Could not create a valid worker approval."}
+	var checked := _worker_request(ticket)
+	if checked.has("error"): return checked
+	var err: Error = profile.set_value("worker_handoff","",ticket)
+	return {"ok":true} if err == OK else {"error":"Could not save worker approval."}
+
 func _local_worker_proof(agent: String, request_fingerprint: String) -> String:
 	var rules: Dictionary = permissions.rules(agent)
 	var epoch: String = permissions.worker_epoch(agent)
@@ -211,6 +222,9 @@ func run_worker_once(now: float) -> Dictionary:
 	var checked := _worker_request(ticket)
 	if checked.has("error"): return checked
 	var id := int(ticket.id)
+	if ticket.version == 3:
+		var finished: Dictionary = workbench.run(id,ticket.task_proof)
+		return finished if finished.has("error") else {"ok":true,"id":id,"done":true}
 	var result := dispatch_job(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,checked.fingerprint)
 	if result.get("ok",false): result.id = id
 	return result
@@ -218,6 +232,12 @@ func run_worker_once(now: float) -> Dictionary:
 func _worker_request(ticket: Dictionary) -> Dictionary:
 	var id := int(ticket.id)
 	var job: Dictionary = workbench.task(id)
+	if ticket.version == 3:
+		var preview: Dictionary = workbench.preview(id)
+		if preview.has("error"): return preview
+		if preview.recipe != "fixture" or preview.crew not in Workbench.CREW or preview.fingerprint != ticket.task_proof:
+			return {"error":"Only the exact reviewed built-in crew Arcade sample can run offline in this worker."}
+		return {"ok":true}
 	var exact: String = ticket.request_proof
 	if job.get("recipe") == "local_model":
 		var preview: Dictionary = crew_chat.preview_chat(job.crew,ticket.model,ticket.prompt,true,ticket.provider,"",id)
