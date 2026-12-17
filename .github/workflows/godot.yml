@@ -61,6 +61,7 @@ jobs:
           "$gd" --headless --path "$project" --script res://tests/profile_compat_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/transit_clock_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
+          "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
           "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
           "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"

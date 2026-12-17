@@ -1,5 +1,6 @@
 extends RefCounted
 
+const CustomCrew = preload("res://src/custom_crew.gd")
 const CREW := {"june":"June", "kit":"Kit", "moss":"Moss"}
 const MALL := "mall"
 const RIDERS := ["you", "june", "kit", "moss"]
@@ -7,18 +8,20 @@ const RIDE_SECONDS := 12.0
 var registry: RefCounted
 var profile: RefCounted
 var ledger: Dictionary
+var roster: RefCounted
 var anchors := {}
 
 func _init(p: RefCounted, world_registry: RefCounted) -> void:
 	profile = p
+	roster = CustomCrew.new(profile)
 	registry = world_registry
 	ledger = {"schema":1,"visitors":{},"log":[],"sites":{}}
-	for id: String in RIDERS:
+	for id: String in rider_ids():
 		ledger.visitors[id] = {"world":MALL,"ride":{}}
 	var old: Dictionary = profile.state.multiverse
 	if old.get("schema") != 1: return
 	if old.get("visitors") is Dictionary:
-		for id: String in RIDERS:
+		for id: String in rider_ids():
 			var row: Variant = old.visitors.get(id)
 			if row is Dictionary and row.get("world") is String and not registry.world(row.world).is_empty():
 				ledger.visitors[id].world = row.world
@@ -32,15 +35,29 @@ func _init(p: RefCounted, world_registry: RefCounted) -> void:
 						ledger.visitors[id].ride = {"to":ride.to,"started":departed,"arrives":arrived_at}
 	if old.get("log") is Array:
 		for row: Variant in old.log.slice(-40):
-			if row is Dictionary and row.get("rider") in RIDERS and row.get("name") in ["departed","arrived","cancelled"] and row.get("world") is String and not registry.world(row.world).is_empty() and (row.get("at") is float or row.get("at") is int):
+			if row is Dictionary and row.get("rider") in rider_ids() and row.get("name") in ["departed","arrived","cancelled"] and row.get("world") is String and not registry.world(row.world).is_empty() and (row.get("at") is float or row.get("at") is int):
 				ledger.log.append(row.duplicate(true))
 	if old.get("sites") is Dictionary:
 		for id: String in ["east-garden","quiet-stack","observatory"]:
 			var value: Variant = old.sites.get(id)
 			if value is String and value.length() <= 2000: ledger.sites[id] = value
 
+func rider_ids() -> Array:
+	var ids := RIDERS.duplicate()
+	for member: Dictionary in roster.members(): ids.append(member.id)
+	return ids
+
+func rider_label(id: String) -> String:
+	if id == "you": return "You"
+	if CREW.has(id): return CREW[id]
+	for member: Dictionary in roster.members():
+		if member.id == id: return member.name
+	return "Unknown traveler"
+
 func visitor(id: String) -> Dictionary:
-	return ledger.visitors.get(id,{}).duplicate(true)
+	if ledger.visitors.has(id): return ledger.visitors[id].duplicate(true)
+	if roster.has(id): return {"world":MALL,"ride":{}}
+	return {}
 
 func board(id: String, destination: String, now: float, ticks: int = -1) -> Dictionary:
 	var rider := visitor(id)
@@ -49,7 +66,7 @@ func board(id: String, destination: String, now: float, ticks: int = -1) -> Dict
 	if not registry.can_travel(rider.world, destination):
 		return {"error":"Travel must use a registered connection."}
 	var next: Dictionary = ledger.duplicate(true)
-	next.visitors[id].ride = {"to":destination,"started":now,"arrives":now + RIDE_SECONDS}
+	next.visitors[id] = {"world":rider.world,"ride":{"to":destination,"started":now,"arrives":now + RIDE_SECONDS}}
 	_event(next,id,"departed",rider.world,now)
 	var saved := _write(next)
 	if saved.get("ok",false):
@@ -88,8 +105,8 @@ func cancel(id: String, expected_started: float, now: float, ticks: int = -1) ->
 func reconcile(now: float, ticks: int = -1) -> Dictionary:
 	if not is_finite(now) or now < 0: return {"error":"Invalid system time."}
 	var arrived: Array[String] = []
-	for id: String in RIDERS:
-		var ride: Dictionary = ledger.visitors[id].ride
+	for id: String in rider_ids():
+		var ride: Dictionary = visitor(id).ride
 		if not ride.is_empty() and remaining(id,now,ticks) <= 0: arrived.append(id)
 	if arrived.is_empty(): return {"arrived":arrived}
 	var next: Dictionary = ledger.duplicate(true)

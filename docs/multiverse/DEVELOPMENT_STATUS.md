@@ -122,3 +122,7 @@ When running, trains count elapsed time from the process monotonic clock, indepe
 ### SOMNIA seeded outpost planner
 
 The native Field Station now previews and saves a deterministic outpost with six numbered room bays. The same existing crew can be assigned to rooms explicitly; this is a local plan and neither changes real task state nor teleports agents. Replacing a seed with existing assignments needs a separate explicit confirmation, and changing the seed preserves earlier field journal entries. The outpost map shows the saved layout. Colony construction economies and a complete collaboration workflow remain open.
+
+### User-created local crew identities
+
+World Directory → Manage local crew identities creates local travelers with randomly generated stable IDs. Renames never change their identity, trip, or destination. The profile validates identities on load and restores supported travel records by ID; it does not assign providers, tools, memory, or tasks to new identities. Tests cover persistence, stale names, isolated travel, unknown-ID refusal, rollback, and denied provider permission. Custom identities joining permission-gated runtime workflows remain open.
