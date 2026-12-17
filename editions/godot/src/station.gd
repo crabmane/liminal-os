@@ -1263,6 +1263,11 @@ func _task_details(id: int) -> void:
 				var result: Dictionary = workbench.run(id, preview.fingerprint)
 				status.text = result.get("error","Task complete. No input was edited.")
 				_task_details(id))
+			if preview.recipe == "fixture" and preview.crew in Workbench.CREW:
+				_btn("Approve sample for one offline worker run", func() -> void:
+					var result: Dictionary = core.stage_fixture_worker(id,preview.fingerprint,Time.get_unix_time_from_system())
+					status.text = result.get("error","Worker approval saved. No task ran yet.")
+					_task_details(id))
 		_btn("Cancel queued task", func() -> void: _board_result(workbench.cancel(id), "Queued task cancelled."))
 	_btn("Back to board", _task_board)
 
@@ -1909,6 +1914,22 @@ func _smoke() -> void:
 	var persisted := Workbench.new(Profile.new(profile.path))
 	var fixture_result: Dictionary = persisted.task(local_id).get("result",{})
 	ok = ok and fixture_result.get("draft_passed",false) and not fixture_result.get("original_passed",true)
+
+	var offline: Dictionary = workbench.add("Stage the bundled check","fixture","Kit")
+	var offline_id := int(offline.get("id",0))
+	var offline_review: Dictionary = workbench.preview(offline_id)
+	_task_details(offline_id)
+	for button: Node in features.get_children():
+		if button is Button and button.text == "Approve sample for one offline worker run":
+			button.pressed.emit()
+			break
+	ok = ok and profile.state.worker_handoff.get("version") == 3 and profile.state.worker_handoff.get("id") == offline_id
+	ok = ok and workbench.run(offline_id,offline_review.get("fingerprint","")).has("error")
+	for button: Node in features.get_children():
+		if button is Button and button.text == "Revoke worker approval":
+			button.pressed.emit()
+			break
+	ok = ok and profile.state.worker_handoff.is_empty() and workbench.task(offline_id).get("state") == "queued"
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:

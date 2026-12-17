@@ -12,6 +12,20 @@ func _run() -> void:
 	var core := root.get_node("LiminalCore")
 	var now := Time.get_unix_time_from_system()
 	var args := OS.get_cmdline_user_args()
+	if "--revoke-only" in args:
+		var revoked: Dictionary = core.revoke_worker()
+		if revoked.get("ok",false): print("GODOT_HANDOFF_REVOKED")
+		quit(0 if revoked.get("ok",false) else 1)
+		return
+	if "--offline-fixture" in args:
+		var ok: bool = core.workbench.add("Approved offline sample","fixture","Moss").get("ok",false)
+		var preview: Dictionary = core.workbench.preview(1)
+		ok = ok and core.stage_fixture_worker(1,"",now).has("error")
+		ok = ok and core.stage_fixture_worker(1,preview.get("fingerprint",""),now).get("ok",false)
+		ok = ok and core.workbench.task(1).get("state") == "queued"
+		if ok: print("GODOT_HANDOFF_STAGED")
+		quit(0 if ok else 1)
+		return
 	if "--custom-worker-fixture" in args or "--custom-worker-revoked-fixture" in args:
 		_custom(core,now,"--custom-worker-revoked-fixture" in args)
 		return

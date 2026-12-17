@@ -52,6 +52,10 @@ func _run() -> void:
 	if result.has("error"):
 		_print_error(result.error,1)
 		return
+	if result.get("done",false):
+		print(JSON.stringify({"version":1,"ok":true,"task":result.id,"state":"done"}))
+		quit(0)
+		return
 	_id = result.id
 	_core.job_settled.connect(_finished)
 	create_timer(130.0).timeout.connect(_timeout,CONNECT_ONE_SHOT)
