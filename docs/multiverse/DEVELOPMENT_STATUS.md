@@ -126,3 +126,7 @@ The native Field Station now previews and saves a deterministic outpost with six
 ### User-created local crew identities
 
 World Directory → Manage local crew identities creates local travelers with randomly generated stable IDs. Renames never change their identity, trip, or destination. The profile validates identities on load and restores supported travel records by ID; it does not assign providers, tools, memory, or tasks to new identities. Tests cover persistence, stale names, isolated travel, unknown-ID refusal, rollback, and denied provider permission. Custom identities joining permission-gated runtime workflows remain open.
+
+### Reviewed Archive memory for custom crew
+
+The Crew Memory panel can save a reviewed local Archive note reference for a custom traveler. Ownership and approval are keyed to the immutable identity, not a display name. Matching names cannot share approvals, and renames and restarts preserve ownership. No copied note body is stored, and changing the source invalidates the previous review. Custom travelers still cannot queue model reviews or run tasks.

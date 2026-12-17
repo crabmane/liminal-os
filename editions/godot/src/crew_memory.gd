@@ -1,15 +1,22 @@
 extends RefCounted
 ## Reference-only, local per-agent memories. Nothing here dispatches providers.
 
+const CustomCrew = preload("res://src/custom_crew.gd")
 const MEMBERS := ["June","Kit","Moss"]
 const KINDS := ["Decision","Preference","Reference"]
 const MAX_ENTRIES := 24
 var profile: RefCounted
+var roster: RefCounted
 
-func _init(p: RefCounted) -> void: profile = p
+func _init(p: RefCounted) -> void:
+	profile = p
+	roster = CustomCrew.new(p)
+
+func _known(agent: String) -> bool:
+	return agent in MEMBERS or roster.has(agent)
 
 func entries(agent: String) -> Array:
-	if agent not in MEMBERS: return []
+	if not _known(agent): return []
 	var stored: Variant = profile.state.crew_memory.get(agent,[])
 	var result: Array = []
 	if stored is not Array: return result
@@ -23,7 +30,7 @@ func entries(agent: String) -> Array:
 	return result
 
 func preview(agent: String, title: String, kind: String) -> Dictionary:
-	if agent not in MEMBERS or kind not in KINDS or title.is_empty() or title.length() > 80:
+	if not _known(agent) or kind not in KINDS or title.is_empty() or title.length() > 80:
 		return {"error":"Choose a crew member, memory type, and Archive note."}
 	var body: Variant = profile.state.notes.get(title)
 	if body is not String:
@@ -56,7 +63,7 @@ func remember(agent: String, title: String, kind: String, proof: String) -> Dict
 	return _persist(agent,values)
 
 func forget(agent: String, title: String, kind: String, expected: String) -> Dictionary:
-	if agent not in MEMBERS: return {"error":"Unknown crew member."}
+	if not _known(agent): return {"error":"Unknown crew member."}
 	var values := _raw(agent)
 	for index: int in range(values.size()):
 		var row: Variant = values[index]
