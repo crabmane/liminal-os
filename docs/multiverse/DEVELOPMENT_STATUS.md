@@ -175,3 +175,7 @@ Paste a plain-text excerpt into ABYSSAL, review the full text, then explicitly s
 ### SOMNIA crew collaboration board
 
 The Field Station shows actual Workbench dependencies between different crew members who have planned outpost rooms. It links directly to each existing task for review or approval and reports completion only when both task records are done. Room names reflect the current plan, not where tasks ran. The tested local workflow runs an approved Archive count followed by an approved bundled Arcade check, with no data transfer or new permissions. This is ordered work, not autonomous delegation, result sharing, or a simulation metric.
+
+### Historical Godot profile upgrade and rollback rehearsal
+
+The Linux Godot build gate takes a pinned historical source tree (`5c2476960c12f51093e421d766f523bf90f7ac65`), creates a synthetic profile, and opens and changes it with the current source. Separate processes verify the Archive note, completed receipt and queued dependency survived. A second isolated directory restores the exact pre-upgrade bytes and reopens them with the historical source; neither the backup nor the upgraded profile is changed. Run locally on Linux with the pinned commit already present: `python3 editions/godot/tests/profile_rollforward_smoke.py "$(command -v godot)"`. This is source-level rehearsal with the current engine, not a live profile migration, native installer downgrade, or signing verification.

@@ -42,6 +42,9 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/export_templates"
           mv templates "$HOME/.local/share/godot/export_templates/4.8.stable"
           "$RUNNER_TEMP/godot" --version
+      - name: Fetch pinned historical profile baseline
+        shell: bash
+        run: git fetch --no-tags --depth=1 origin 5c2476960c12f51093e421d766f523bf90f7ac65
       - name: Import, exercise the source scene and export preview builds
         shell: bash
         run: |
@@ -54,6 +57,7 @@ jobs:
           "$gd" --headless --path "$project" -- --smoke
           python3 "$project/tests/crew_http_smoke.py" "$gd"
           python3 "$project/tests/profile_lease_smoke.py" "$gd"
+          python3 "$project/tests/profile_rollforward_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/crossroads_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/abyssal_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/poolnet_smoke.gd
