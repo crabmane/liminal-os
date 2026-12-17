@@ -165,6 +165,15 @@ test('the station map streams wings in and out around the camera and keeps the a
     assert.equal(tile.hasAttribute('data-tile'), false);
   }
 
+  const mark = root.querySelector('#cursor'), outline = mark.lastChild;
+  const homeMark = mark.getAttribute('transform');
+  draw([6, 8], { view: { focus: HOME, zoom: 1 } });
+  assert.equal(root.querySelector('#cursor'), mark, 'walking retains the cursor node');
+  assert.equal(mark.lastChild, outline, 'walking retains the painted path');
+  assert.equal(mark.getAttribute('transform'), 'translate(-56,196)');
+  draw(ROOMS.atrium.at);
+  assert.equal(mark.getAttribute('transform'), homeMark);
+
   const depth = root.querySelector('[data-layer="depth-props"]');
   const before = [...depth.children];
   const original = new Set(before);

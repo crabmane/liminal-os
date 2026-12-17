@@ -268,11 +268,12 @@ function floorColor(x,y) {
   return light?'#5f7193':'#4b5b7b';
 }
 // The selection: a gold diamond on the chosen tile. The colony is watched from above, not walked.
-function cursor(x,y){
+function cursor(){
   const g=svg('g',{id:'cursor','aria-hidden':'true','pointer-events':'none'});
-  const pt=(a,b)=>iso(a,b).join(',');
-  g.append(svg('path',{d:`M${pt(x,y)}L${pt(x+1,y)}L${pt(x+1,y+1)}L${pt(x,y+1)}Z`,fill:'#ffe7a8',opacity:'.18'}),
-    svg('path',{d:`M${pt(x,y)}L${pt(x+1,y)}L${pt(x+1,y+1)}L${pt(x,y+1)}Z`,fill:'none',stroke:'#ffe7a8','stroke-width':2,class:'cursor-edge'}));
+  const pts=[[0,0],[1,0],[1,1],[0,1]].map(([x,y])=>iso(x,y).join(','));
+  const d='M'+pts.join('L')+'Z';
+  g.append(svg('path',{d,fill:'#ffe7a8',opacity:'.18'}),
+    svg('path',{d,fill:'none',stroke:'#ffe7a8','stroke-width':2,class:'cursor-edge'}));
   return g;
 }
 // Comfort and display choices (data-motion, data-effects on the page) win over the system setting.
@@ -531,9 +532,15 @@ function streamWorld(root,scene,open,world,view){
     scene.wings.clear();scene.world=world;scene.nookKey=null;scene.buildKey=null;changed=true;
   }
   const camera=frameOf(view.focus,view.zoom,scene.pad);
-  const keep=new Set(wingsInView(camera,FAR).map((c)=>key(...c)));
+  const frameKey=[camera.left,camera.top,camera.width,camera.height].join(':');
+  if(frameKey!==scene.wingFrame){
+    scene.wingFrame=frameKey;
+    scene.keepWings=new Set(wingsInView(camera,FAR).map((c)=>key(...c)));
+    scene.nearWings=wingsInView(camera,NEAR);
+  }
+  const keep=scene.keepWings;
   for(const [id,w] of scene.wings)if(!keep.has(id)){dropWing(w);scene.wings.delete(id);changed=true;}
-  for(const [cx,cy] of wingsInView(camera,NEAR)){
+  for(const [cx,cy] of scene.nearWings){
     if(scene.wings.has(key(cx,cy)))continue;
     const w=inHood(cx,cy)?hoodArt(root,scene,cx,cy):wingArt(root,world,cx,cy);
     scene.under.append(w.rim);scene.decks.append(w.deck);scene.names.append(w.sign);
@@ -860,7 +867,12 @@ export function drawMap(root, location, room, markers, onTile, layout, crew, ope
   streamWorld(root,scene,open,world,scene.view);
   updateMini(scene,scene.view.focus,location,crew);
   const positionKey=location.join(':');
-  if(scene.key!==positionKey){scene.sel.replaceChildren(cursor(...location));scene.key=positionKey;}
+  if(scene.key!==positionKey){
+    const [x,y]=iso(...location), [ox,oy]=iso(0,0);
+    const mark=scene.cursor??(scene.cursor=scene.sel.appendChild(cursor()));
+    mark.setAttribute('transform',`translate(${x-ox},${y-oy})`);
+    scene.key=positionKey;
+  }
   const signature=room+JSON.stringify(markers);
   if(signature===scene.current)return;
   scene.current=signature;
