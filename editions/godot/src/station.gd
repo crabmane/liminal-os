@@ -3,6 +3,7 @@ extends Control
 const Atlas = preload("res://src/atlas.gd")
 const Map = preload("res://src/map.gd")
 const Floor = preload("res://src/floor.gd")
+const RailDesk = preload("res://src/rail_desk.gd")
 const Profile = preload("res://src/profile.gd")
 const Demo = preload("res://src/demo_check.gd")
 const Workbench = preload("res://src/workbench.gd")
@@ -40,6 +41,7 @@ var world_clock: Label
 var showing_world := false
 var traveler := "you"
 var last_world_second := -1
+var rail_desk: RefCounted
 var profile: RefCounted
 var workbench: RefCounted
 var crew_chat: Node
@@ -68,6 +70,7 @@ func _ready() -> void:
 	core = get_node("/root/LiminalCore")
 	profile = core.profile
 	multiverse = Multiverse.new(profile,world_registry)
+	rail_desk = RailDesk.new(profile,multiverse,core.workbench)
 	workbench = core.workbench
 	afterhours = Afterhours.new(profile,workbench)
 	dead_signal = DeadSignal.new(profile)
@@ -256,6 +259,8 @@ func _world_panel() -> void:
 		var rider_id := traveler
 		var started := float(actor.ride.started)
 		_btn("Review cancellation",_confirm_travel_cancel.bind(rider_id,started))
+	if rail_desk.accessible(traveler):
+		_btn("Open ETERNAL TRANSIT carriage desk",_rail_workspace.bind(traveler))
 	for id: String in riders:
 		if id != "you": features.add_child(_label(multiverse.rider_label(id) + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
 	var you: Dictionary = multiverse.visitor("you")
@@ -277,6 +282,54 @@ func _world_panel() -> void:
 	_btn("Shared Archive", _archive)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
+
+func _rail_workspace(rider: String) -> void:
+	_clear_details()
+	var current: Dictionary = rail_desk.desk(rider)
+	if current.is_empty():
+		_world_panel()
+		return
+	title.text = "ETERNAL TRANSIT · " + _memory_name(rider) if multiverse.roster.has(rider) else (
+		"ETERNAL TRANSIT · " + multiverse.rider_label(rider))
+	info.text = "A private notebook and a link to current work. You can finish saving after the train arrives. This desk never starts or moves a task."
+	var choice := OptionButton.new()
+	for mode: String in RailDesk.MODES: choice.add_item(mode)
+	choice.select(RailDesk.MODES.find(current.mode))
+	features.add_child(choice)
+	var notebook := TextEdit.new()
+	notebook.custom_minimum_size.y = 132
+	notebook.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	notebook.placeholder_text = "Local notebook (up to 1,200 bytes)"
+	notebook.text = current.notes
+	features.add_child(notebook)
+	var tasks := OptionButton.new()
+	var ids: Array[int] = [0]
+	tasks.add_item("No pinned Workbench task")
+	for job: Dictionary in workbench.tasks():
+		var row: Dictionary = rail_desk.task_for(rider,int(job.id))
+		if row.is_empty(): continue
+		tasks.add_item("#%d · %s · %s" % [int(row.id),row.title,row.state])
+		ids.append(int(row.id))
+	tasks.select(maxi(0,ids.find(current.task)))
+	features.add_child(tasks)
+	var pinned_button: Button
+	if current.task > 0 and ids.has(current.task):
+		pinned_button = _btn("Open pinned task status",_task_details.bind(current.task))
+	var arrange := func(index: int) -> void:
+		tasks.visible = index != 2
+		if pinned_button != null: pinned_button.visible = index != 2
+		if index == 1:
+			features.move_child(tasks,1)
+			if pinned_button != null: features.move_child(pinned_button,2)
+		else:
+			features.move_child(notebook,1)
+	choice.item_selected.connect(arrange)
+	arrange.call(choice.selected)
+	_btn("Save carriage desk",func() -> void:
+		var result: Dictionary = rail_desk.save(rider,RailDesk.MODES[choice.selected],notebook.text,ids[tasks.selected],current.revision)
+		status.text = result.get("error","Carriage desk saved locally.")
+		if result.get("ok",false): _rail_workspace(rider))
+	_btn("Back to World Directory",_world_panel)
 
 func _custom_crew_panel() -> void:
 	_clear_details()
@@ -1431,6 +1484,20 @@ func _smoke() -> void:
 		ok = ok and later_handoffs[0].state == "received" and not later_handoffs[0].current
 
 
+	var traveler_desk := RailDesk.new(profile,restored,workbench)
+	var blank_desk := traveler_desk.desk("june")
+	ok = ok and not traveler_desk.accessible("you")
+	ok = ok and traveler_desk.task_for("kit",1).is_empty() and traveler_desk.task_for("june",1).get("state") == "done"
+	ok = ok and traveler_desk.save("june","Research desk","Keep this note across trips.",1,blank_desk.revision).get("ok",false)
+	ok = ok and traveler_desk.save("june","Quiet cabin","Do not overwrite a newer note.",0,blank_desk.revision).has("error")
+	var reloaded_desk := RailDesk.new(Profile.new(profile.path),restored,workbench)
+	ok = ok and reloaded_desk.desk("june").notes == "Keep this note across trips."
+	ok = ok and int(reloaded_desk.desk("june").task) == 1 and reloaded_desk.desk("kit").notes.is_empty()
+	ok = ok and restored.board("june","eternal-transit",180.0).get("ok",false)
+	ok = ok and traveler_desk.accessible("june") and restored.reconcile(192.0).get("arrived",[]) == ["june"]
+	ok = ok and traveler_desk.accessible("june") and traveler_desk.desk("june").notes == "Keep this note across trips."
+	_rail_workspace("june")
+	ok = ok and title.text == "ETERNAL TRANSIT · June"
 	ok = ok and board_before == workbench.tasks()
 	ok = ok and world_registry.route("mall","dead-signal") == ["mall","eternal-transit","dead-signal"]
 	ok = ok and restored.board("you","eternal-transit",180.0).get("ok",false)

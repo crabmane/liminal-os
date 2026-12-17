@@ -159,3 +159,7 @@ Departments show counts from real linked Workbench task states. To hand off comp
 ### Community tile-room loader
 
 The Godot catalog now accepts exact-reviewed bounded tile maps for an installed community package version and uses a bundled renderer with accessible directional buttons. Validation rejects unsupported fields, blocked exits and non-tile content; updating or removing a package clears its layout in the same profile write. Tests cover exact approval, reopen, collision, the native Enter/move/exit sequence, and safe invalidation. Rooms do not grant tools or travel connections and contain no code, external assets, or executable content.
+
+### ETERNAL TRANSIT carriage desks
+
+The World Directory opens a carriage desk for a traveler at ETERNAL TRANSIT or on a train serving it. Pick a writing, research or quiet layout, save a local notebook and optionally pin one Workbench status link. The quiet layout hides task controls without deleting the pin; research puts task status first. Crew can pin only their own tasks; the owner’s desk can reference any local task they can already open. Notes stay with the stable rider across trips and restarts, and a save already open is allowed to finish after arrival. The app does not send notes to a model, start tasks, or move job ownership. Native tests check separate riders, actual task status, stale saves and persisted notes before and after travel.
