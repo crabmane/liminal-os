@@ -553,7 +553,24 @@ func _settings() -> void:
 		_btn("Follow local time" if mode == "Local" else mode, func() -> void:
 			_write("lighting", "", mode, "Lighting: " + mode)
 			_set_time())
+	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Back to district", _select.bind(selected))
+
+func _profile_recovery() -> void:
+	_clear_details()
+	features.add_child(_label("Local profile recovery copy",18))
+	features.add_child(_label("This private copy includes local notes, chats and activity. It is not uploaded or restored automatically. It excludes any pending worker approval and keeps dispatch paused on reopen."))
+	_btn("Save recovery copy", func() -> void:
+		var result: Dictionary = profile.save_recovery_copy()
+		if result.has("error"):
+			status.text = result.error
+			return
+		_clear_details()
+		features.add_child(_label("Recovery copy saved. Keep the file private and consult the Godot install guide before restoring it."))
+		features.add_child(_label(result.path))
+		_btn("Copy file path", func() -> void: DisplayServer.clipboard_set(result.path))
+		_btn("Back to lighting", _settings))
+	_btn("Back to lighting", _settings)
 
 func _archive() -> void:
 	_clear_details()

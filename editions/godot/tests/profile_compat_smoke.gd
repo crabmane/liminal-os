@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Workbench = preload("res://src/workbench.gd")
 const Profile = preload("res://src/profile.gd")
 var failed := false
 
@@ -21,11 +22,30 @@ func _initialize() -> void:
 	check(old.set_value("notes","Original","Updated fixture.") == OK,"Compatible profile writes.")
 	var reopened := Profile.new(path)
 	check(reopened.state.notes.Original == "Updated fixture." and reopened.state.future_addon.keep == "yes","Known and unknown compatible fields survive reopen.")
+	check(reopened.set_value("worker_handoff","",{"id":999,"fingerprint":"fixture-only"}) == OK,"Worker marker fixture staged.")
+	var board := Workbench.new(reopened)
+	check(board.add("Queued fixture","fixture","June").get("ok",false),"Backup includes a queued task.")
+	var before := FileAccess.get_file_as_string(path)
+	var one := reopened.save_recovery_copy()
+	var two := reopened.save_recovery_copy()
+	check(one.has("path") and two.has("path") and one.get("path") != two.get("path"),"Recovery copies never replace earlier ones.")
+	for result: Dictionary in [one,two]:
+		if not result.has("path"): continue
+		var restored := Profile.new(result.path)
+		var restored_board := Workbench.new(restored)
+		check(restored.load_error.is_empty() and restored.state.notes.get("Original") == "Updated fixture." and restored.state.future_addon.get("keep") == "yes","Recovery copy preserves supported and unknown local data.")
+		check(restored.state.worker_handoff.is_empty() and restored_board.board.paused and restored_board.task(1).get("state") == "queued","Recovery copy preserves queue but removes saved consent and pauses dispatch.")
+		DirAccess.remove_absolute(result.path)
+		DirAccess.remove_absolute(result.path.get_base_dir())
+	check(FileAccess.get_file_as_string(path) == before and not reopened.state.worker_handoff.is_empty() and not board.board.paused,"Snapshot never changes the live profile or consent.")
+	reopened.read_only = true
+	check(reopened.save_recovery_copy().has("error"),"A second, read-only instance cannot save a copy.")
 	for invalid: String in ['{"version":2,"notes":{"Original":"Preserve."}}','{"version":1,"notes":"invalid section"}','{truncated','a'.repeat(Profile.MAX_BYTES+1)]:
 		write_fixture(path,invalid)
 		var rejected := Profile.new(path)
 		check(not rejected.load_error.is_empty(),"Invalid profile surfaces a load error.")
 		check(rejected.set_value("notes","Replacement","Must not write.") == ERR_UNAUTHORIZED,"Invalid profile rejects writes.")
+		check(rejected.save_recovery_copy().has("error"),"Corrupt profiles cannot generate an empty-looking recovery copy.")
 		check(FileAccess.get_file_as_string(path) == invalid,"Invalid original bytes unchanged.")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if not failed: print("PROFILE_COMPAT_SMOKE_OK")

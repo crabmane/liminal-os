@@ -139,3 +139,7 @@ Desktop Crew Quarters → Crew Permissions can enable Ollama text chat for each 
 ### First custom crew Workbench recipe
 
 Crew Permissions can separately allow a custom traveler to run the bundled Arcade QA sample. The permission is off by default and is checked at queue, preview and execution. Command Mode lists eligible custom crew only for that sample; it never reads a real repository or Archive note, contacts a model, uses tools, or dispatches automatically. The owner and completed receipt persist by stable ID after rename/restart. Revocation leaves the queue and history intact but blocks a new run. Retain a profile backup before rolling back to older previews, which cannot read custom Workbench assignees. Shared custom model work and headless dispatch are still open.
+
+### Explicit local recovery snapshots
+
+A user can create a separate, non-overwriting profile copy from Comfort and display. The copy preserves local records and compatible unknown fields, pauses dispatch, and excludes pending headless approvals so recovery cannot reuse them. Malformed and read-only profiles cannot create snapshots. Local tests reopen independent snapshot files and confirm the live bytes stay unchanged. This is same-format recovery, not automatic rollback or testing of platform installer upgrades.
