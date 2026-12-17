@@ -281,7 +281,7 @@ func _world_panel() -> void:
 func _custom_crew_panel() -> void:
 	_clear_details()
 	title.text = "Crew Quarters · Local Identities"
-	info.text = "Create or rename a local traveler. A new identity does not have model, tool, memory, or task permissions."
+	info.text = "Create or rename a local traveler. A new identity does not have model, tool, or task permissions."
 	for row: Dictionary in multiverse.roster.members():
 		var crew_id := str(row.id)
 		var field := LineEdit.new()
@@ -637,17 +637,24 @@ func _crew_roster() -> void:
 		features.add_child(_label(str(CrewChat.ROLES[name])))
 	_btn("Back to district", _select.bind(selected))
 
+func _memory_name(agent: String) -> String:
+	if agent in CrewMemory.MEMBERS: return agent
+	return "%s · %s" % [multiverse.rider_label(agent),agent.right(8)]
+
 func _memory_roster() -> void:
 	_clear_details()
 	features.add_child(_label("Crew Memory",18))
 	features.add_child(_label("Reviewed references to local Archive notes. They stay with the crew member across worlds and are never automatically sent to a model."))
 	for agent: String in CrewMemory.MEMBERS:
 		_btn("%s · %d references" % [agent,core.memory.entries(agent).size()], _agent_memory.bind(agent))
+	for member: Dictionary in multiverse.roster.members():
+		var id := str(member.id)
+		_btn("%s · %d references" % [_memory_name(id),core.memory.entries(id).size()], _agent_memory.bind(id))
 	_btn("Back to district", _select.bind(selected))
 
 func _agent_memory(agent: String) -> void:
 	_clear_details()
-	features.add_child(_label(agent + " · memory references",18))
+	features.add_child(_label(_memory_name(agent) + " · memory references",18))
 	_btn("Add a reviewed Archive reference", _choose_memory.bind(agent))
 	for row: Dictionary in core.memory.entries(agent):
 		_btn("%s: %s (%s)" % [row.kind,row.title,row.state], _memory_detail.bind(agent,row))
@@ -655,7 +662,7 @@ func _agent_memory(agent: String) -> void:
 
 func _choose_memory(agent: String) -> void:
 	_clear_details()
-	features.add_child(_label("Choose one Archive note for " + agent,18))
+	features.add_child(_label("Choose one Archive note for " + _memory_name(agent),18))
 	var titles: Array = profile.state.notes.keys()
 	titles.sort()
 	if titles.is_empty():
@@ -670,7 +677,7 @@ func _choose_memory(agent: String) -> void:
 		features.add_child(kind)
 		_btn("Preview reference", func() -> void:
 			_review_memory(agent,titles[notes.selected],CrewMemory.KINDS[kind.selected]))
-	_btn("Back to " + agent, _agent_memory.bind(agent))
+	_btn("Back to " + _memory_name(agent), _agent_memory.bind(agent))
 
 func _review_memory(agent: String, title_text: String, kind: String) -> void:
 	var reviewed: Dictionary = core.memory.preview(agent,title_text,kind)
@@ -678,7 +685,7 @@ func _review_memory(agent: String, title_text: String, kind: String) -> void:
 		status.text = reviewed.error
 		return
 	_clear_details()
-	features.add_child(_label("Remember as " + kind + " · " + agent,18))
+	features.add_child(_label("Remember as " + kind + " · " + _memory_name(agent),18))
 	features.add_child(_label(title_text + "
 
 " + str(reviewed.body)))
@@ -698,11 +705,14 @@ func _memory_detail(agent: String, row: Dictionary) -> void:
 	elif row.state == "current":
 		var current: Dictionary = core.memory.preview(agent,row.title,row.kind)
 		if current.has("body"): features.add_child(_label(current.body))
-		_btn("Queue model review from this reference", func() -> void:
-			var result: Dictionary = workbench.add(("Review reference: " + str(row.title)).left(80),
-				"model",agent,row.title,0,{"kind":row.kind,"proof":row.proof})
-			status.text = result.get("error","Task queued. It still requires an exact model approval.")
-			if result.get("ok",false): _task_details(int(result.id)))
+		if agent in CrewMemory.MEMBERS:
+			_btn("Queue model review from this reference", func() -> void:
+				var result: Dictionary = workbench.add(("Review reference: " + str(row.title)).left(80),
+					"model",agent,row.title,0,{"kind":row.kind,"proof":row.proof})
+				status.text = result.get("error","Task queued. It still requires an exact model approval.")
+				if result.get("ok",false): _task_details(int(result.id)))
+		else:
+			features.add_child(_label("This traveler stores local references only; model review is unavailable."))
 	_btn("Remove reference…", func() -> void:
 		_clear_details()
 		features.add_child(_label("Remove this memory reference? The Archive note will remain unchanged."))
@@ -711,7 +721,7 @@ func _memory_detail(agent: String, row: Dictionary) -> void:
 			status.text = result.get("error","Reference removed.")
 			if result.get("ok",false): _agent_memory(agent))
 		_btn("Keep reference", _agent_memory.bind(agent)))
-	_btn("Back to " + agent, _agent_memory.bind(agent))
+	_btn("Back to " + _memory_name(agent), _agent_memory.bind(agent))
 
 func _crew_permissions() -> void:
 	_clear_details()
@@ -1386,6 +1396,20 @@ func _smoke() -> void:
 	ok = ok and not crew_reopen.board("crew-unknown","eternal-transit",425.0).get("ok",false)
 	ok = ok and not core.permissions.check(crew_id,"ollama",false).get("ok",false)
 	ok = ok and board_before == workbench.tasks()
+	ok = ok and profile.set_value("notes","Custom memory fixture","Reviewed local text.") == OK
+	var same_name: Dictionary = multiverse.roster.create("River")
+	var other_id := str(same_name.get("id",""))
+	var memo: Dictionary = core.memory.preview(crew_id,"Custom memory fixture","Reference")
+	ok = ok and memo.has("proof")
+	ok = ok and core.memory.remember(crew_id,"Custom memory fixture","Reference",memo.get("proof","")).get("ok",false)
+	ok = ok and core.memory.remember(other_id,"Custom memory fixture","Reference",memo.get("proof","")).has("error")
+	ok = ok and core.memory.entries(other_id).is_empty()
+	ok = ok and multiverse.roster.rename(crew_id,"Willow").get("ok",false)
+	var memory_again := CrewMemory.new(Profile.new(profile.path))
+	ok = ok and memory_again.verify_reference(crew_id,"Custom memory fixture","Reference",memo.get("proof","")).get("ok",false)
+	ok = ok and workbench.add("No model for new traveler","model",crew_id,"Custom memory fixture").has("error")
+	ok = ok and profile.set_value("notes","Custom memory fixture","Changed after review.") == OK
+	ok = ok and core.memory.entries(crew_id)[0].state == "changed" and board_before == workbench.tasks()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok:
 		print("GODOT_SMOKE_OK")
