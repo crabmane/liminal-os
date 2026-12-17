@@ -10,6 +10,8 @@ import threading
 import time
 
 posts = []
+request_received = threading.Event()
+release_cancel_reply = threading.Event()
 
 
 class Fixture(http.server.BaseHTTPRequestHandler):
@@ -32,6 +34,10 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             return
         if len(posts) == 3:
             time.sleep(0.5)  # Ensure the last request outlives removal of its scene.
+        if len(posts) in (8, 9):
+            request_received.set()
+            release_cancel_reply.wait(20)  # Keep the approved request in flight through Stop.
+            return
         payload = json.dumps({
             "done": True, "prompt_eval_count": 7, "eval_count": 3,
             "message": {"role": "assistant", "content": "Loopback protocol verified."}
@@ -148,6 +154,45 @@ if __name__ == "__main__":
                     replay = subprocess.run(worker, capture_output=True, text=True, env=env, timeout=15)
                     assert replay.returncode == 1 and "No approved worker job" in replay.stdout and len(posts) <= 7
             print("GODOT_CUSTOM_WORKER_OK")
+            for fail_save in (False, True):
+                request_received.clear()
+                release_cancel_reply.clear()
+                with tempfile.TemporaryDirectory(prefix="liminal-active-stop-") as scope:
+                    env = fixture(scope)
+                    with subprocess.Popen(worker, env=env, stdout=subprocess.PIPE,
+                                          stderr=subprocess.PIPE, text=True) as active:
+                        try:
+                            assert request_received.wait(10), "No request reached the fixture"
+                            saved = next(pathlib.Path(scope).rglob("colony-v1.json"))
+                            assert json.loads(saved.read_text())["workbench"]["tasks"][0]["state"] == "running"
+                            if fail_save:
+                                # A directory in the disposable temp-file slot makes saving fail.
+                                saved.with_name(saved.name + ".tmp").mkdir()
+                            requested = subprocess.run(stop_args, env=env, capture_output=True, text=True,
+                                                       timeout=10, check=True)
+                            assert json.loads(requested.stdout.splitlines()[-1])["state"] == "stop_requested"
+                            out, err = active.communicate(timeout=10)
+                            reply = json.loads(out.splitlines()[-1])
+                            if fail_save:
+                                assert active.returncode == 1 and reply["ok"] is False, (reply, err)
+                                assert "Could not save the task board" in reply["error"], reply
+                            else:
+                                assert active.returncode == 0, (reply, err)
+                                assert reply == {"version": 1, "ok": True, "task": 1, "state": "stopped"}, reply
+                            assert not saved.with_name(saved.name + ".writer").exists()
+                            scope_data = json.loads(saved.read_text())
+                            assert not scope_data["worker_handoff"] and not scope_data["crew_chat"]
+                            task = scope_data["workbench"]["tasks"][0]
+                            assert task["state"] == ("running" if fail_save else "cancelled"), task
+                            assert "answer" not in task["result"], task
+                            replay = subprocess.run(worker, capture_output=True, text=True, env=env, timeout=15)
+                            assert replay.returncode == 1 and "No approved worker job" in replay.stdout
+                            assert len(posts) == (9 if fail_save else 8)
+                        finally:
+                            if active.poll() is None:
+                                active.kill()
+                            release_cancel_reply.set()
+            print("GODOT_ACTIVE_WORKER_STOP_OK")
         finally:
             server.shutdown()
             thread.join()

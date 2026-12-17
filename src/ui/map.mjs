@@ -279,7 +279,7 @@ function cursor(x,y){
 export const still=()=>{const d=globalThis.document?.documentElement?.dataset??{};if(d.motion==='reduce'||d.effects==='low')return true;if(d.motion==='full')return false;return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;};
 const scenes = new WeakMap();
 function buildScene(root){
-  const floor=svg('g'), props=svg('g'), signs=svg('g'), land=ground(), sel=svg('g',{'data-layer':'selection'});
+  const floor=svg('g'), props=svg('g',{'data-layer':'depth-props'}), signs=svg('g'), land=ground(), sel=svg('g',{'data-layer':'selection'});
   // Everything that scrolls with the camera sits in one group; the vignette stays on the glass.
   const stage=svg('g',{'data-layer':'station'}), under=svg('g',{'pointer-events':'none','aria-hidden':'true'});
   const decks=svg('g'), names=svg('g',{'pointer-events':'none','aria-hidden':'true'});
@@ -735,7 +735,14 @@ function updateHousing(scene, layout) {
 }
 function reorder(scene){
   scene.ordered=[...scene.base,...scene.placed,...scene.crew,...scene.decor].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-  for(const [, ,g] of scene.ordered)scene.props.append(g);
+  // Retained wings already agree on depth order. Avoid detaching their SVG subtrees
+  // just because a wing or furnishing entered view.
+  let next=null;
+  for(let i=scene.ordered.length-1;i>=0;i--){
+    const g=scene.ordered[i][2];
+    if(g.parentNode!==scene.props||g.nextSibling!==next)scene.props.insertBefore(g,next);
+    next=g;
+  }
 }
 // A small top-down map in the corner: the atrium, the Crew Neighborhood and the wings around
 // the walker, with a dot per crew member (lit = a real session is open; click to talk).
