@@ -268,11 +268,12 @@ function floorColor(x,y) {
   return light?'#5f7193':'#4b5b7b';
 }
 // The selection: a gold diamond on the chosen tile. The colony is watched from above, not walked.
-function cursor(x,y){
+function cursor(){
   const g=svg('g',{id:'cursor','aria-hidden':'true','pointer-events':'none'});
-  const pt=(a,b)=>iso(a,b).join(',');
-  g.append(svg('path',{d:`M${pt(x,y)}L${pt(x+1,y)}L${pt(x+1,y+1)}L${pt(x,y+1)}Z`,fill:'#ffe7a8',opacity:'.18'}),
-    svg('path',{d:`M${pt(x,y)}L${pt(x+1,y)}L${pt(x+1,y+1)}L${pt(x,y+1)}Z`,fill:'none',stroke:'#ffe7a8','stroke-width':2,class:'cursor-edge'}));
+  const pts=[[0,0],[1,0],[1,1],[0,1]].map(([x,y])=>iso(x,y).join(','));
+  const d='M'+pts.join('L')+'Z';
+  g.append(svg('path',{d,fill:'#ffe7a8',opacity:'.18'}),
+    svg('path',{d,fill:'none',stroke:'#ffe7a8','stroke-width':2,class:'cursor-edge'}));
   return g;
 }
 // Comfort and display choices (data-motion, data-effects on the page) win over the system setting.
@@ -528,12 +529,18 @@ function streamWorld(root,scene,open,world,view){
   let changed=false;
   if(scene.world!==world){
     for(const w of scene.wings.values())dropWing(w);
-    scene.wings.clear();scene.world=world;scene.nookKey=null;scene.buildKey=null;changed=true;
+    scene.wings.clear();scene.world=world;scene.nookKey=null;scene.buildKey=null;scene.miniKey=null;changed=true;
   }
   const camera=frameOf(view.focus,view.zoom,scene.pad);
-  const keep=new Set(wingsInView(camera,FAR).map((c)=>key(...c)));
+  const frameKey=[camera.left,camera.top,camera.width,camera.height].join(':');
+  if(frameKey!==scene.wingFrame){
+    scene.wingFrame=frameKey;
+    scene.keepWings=new Set(wingsInView(camera,FAR).map((c)=>key(...c)));
+    scene.nearWings=wingsInView(camera,NEAR);
+  }
+  const keep=scene.keepWings;
   for(const [id,w] of scene.wings)if(!keep.has(id)){dropWing(w);scene.wings.delete(id);changed=true;}
-  for(const [cx,cy] of wingsInView(camera,NEAR)){
+  for(const [cx,cy] of scene.nearWings){
     if(scene.wings.has(key(cx,cy)))continue;
     const w=inHood(cx,cy)?hoodArt(root,scene,cx,cy):wingArt(root,world,cx,cy);
     scene.under.append(w.rim);scene.decks.append(w.deck);scene.names.append(w.sign);
@@ -762,6 +769,19 @@ function moveDot(scene,dot,tile){
   dot.setAttribute('x',a-1);dot.setAttribute('y',b-1);
   dot.setAttribute('visibility',miniInside(scene,tile)?'visible':'hidden');
 }
+// One path per paint colour for non-interactive floor plates. Filled rectangles use
+// identical winding; preserve paint order across distinct colour runs.
+function miniPlates(group){
+  let current=null, d='';
+  const flush=()=>{if(d)group.append(svg('path',{d,fill:current}));};
+  return {
+    add({x,y,width,height},fill){
+      if(current!==fill){flush();current=fill;d='';}
+      d+=`M${x},${y}h${width}v${height}h${-width}Z`;
+    },
+    flush,
+  };
+}
 function drawMini(scene,world){
   const g=scene.mini, cols=(MINI.w-8)/MINI.cell, rows=(MINI.h-18)/MINI.cell, [ox,oy]=scene.miniOrigin;
   g.replaceChildren(svg('rect',{x:MINI.x,y:MINI.y,width:MINI.w,height:MINI.h,rx:3,fill:'#0b1124',opacity:'.86',stroke:'#3a4a7a','stroke-width':1}),
@@ -772,11 +792,13 @@ function drawMini(scene,world){
     const r=Math.min(x+w,ox+cols), d=Math.min(y+h,oy+rows), W=(r-Math.max(x,ox))*MINI.cell, H=(d-Math.max(y,oy))*MINI.cell;
     return W>0&&H>0?{x:a,y:b,width:W,height:H}:null;
   };
-  const plate=(x,y,w,h,fill,extra={})=>{const r=clip(x,y,w,h);if(r)plates.append(svg('rect',{...r,fill,...extra}));};
+  const painted=miniPlates(plates);
+  const plate=(x,y,w,h,fill)=>{const r=clip(x,y,w,h);if(r)painted.add(r,fill);};
   for(let cy=Math.floor((oy-5)/SIZE)-1;cy<=Math.ceil((oy+rows-5)/SIZE);cy++)for(let cx=Math.floor((ox-12)/SIZE)-1;cx<=Math.ceil((ox+cols-12)/SIZE);cx++){
     if(inHood(cx,cy)||!(cx>=0||cy>=1))continue;
     const [x,y]=tileOf(cx,cy);
-    plate(x+1,y+1,SIZE-2,SIZE-2,mix(world.wing(cx,cy).theme.a,DUSK,.45));
+    const cell=clip(x+1,y+1,SIZE-2,SIZE-2);
+    if(cell)painted.add(cell,mix(world.wing(cx,cy).theme.a,DUSK,.45));
     plate(x,y+3,SIZE,1,'#3a4466');plate(x+3,y,1,SIZE,'#3a4466');
   }
   plate(0,0,N,N,'#5f7193');
@@ -784,6 +806,7 @@ function drawMini(scene,world){
   for(const y of [HOOD.y+3,HOOD.y+10])plate(HOOD.x,y,HOOD.w,1,'#8d90ac');
   for(const x of [HOOD.x+3,HOOD.x+10])plate(x,HOOD.y,1,HOOD.h,'#8d90ac');
   for(const [at] of HOMES)plate(at[0],at[1],1,1,'#e8d2b0');
+  painted.flush();
   g.append(plates);
   const label=(text,x,y,ink)=>{if(miniInside(scene,[x,y])){const [a,b]=miniPoint(scene,[x,y]);g.append(svg('text',{x:a,y:b,class:'mini-label',fill:ink,'text-anchor':'middle','pointer-events':'none'},text));}};
   label('ATRIUM',6,6,'#ffe7a8');label('HOMES',5,19,'#baf4d1');
@@ -860,7 +883,12 @@ export function drawMap(root, location, room, markers, onTile, layout, crew, ope
   streamWorld(root,scene,open,world,scene.view);
   updateMini(scene,scene.view.focus,location,crew);
   const positionKey=location.join(':');
-  if(scene.key!==positionKey){scene.sel.replaceChildren(cursor(...location));scene.key=positionKey;}
+  if(scene.key!==positionKey){
+    const [x,y]=iso(...location), [ox,oy]=iso(0,0);
+    const mark=scene.cursor??(scene.cursor=scene.sel.appendChild(cursor()));
+    mark.setAttribute('transform',`translate(${x-ox},${y-oy})`);
+    scene.key=positionKey;
+  }
   const signature=room+JSON.stringify(markers);
   if(signature===scene.current)return;
   scene.current=signature;

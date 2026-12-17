@@ -236,6 +236,17 @@ The Godot Workbench can stage the exact bundled Arcade sample for one of the thr
 
 The Electron map still depth-sorts scenery, furnishings and crew together, but places only SVG groups that are missing or out of order. The map test instruments the real wing-streaming renderer and verifies new scenery is inserted without detaching retained groups or changing their relative order. This removes a recurring redraw cost. The Intel Mac packaged walk still has to pass the existing 50 ms median gate; the DOM test does not measure native frame times.
 
+### AFTERHOURS department follow-up
+
+After acknowledging a current handoff, the receiving department can preview and queue one bundled Arcade QA follow-up for a built-in crew member assigned there. The task depends on the completed source but never copies its result, notes, or model configuration. The Workbench row and department link save together, and a saved follow-up cannot be queued again. Current assignment and handoff revision are checked again on confirmation. Nothing dispatches automatically; running the follow-up still needs its own Workbench approval. The source UI smoke checks the actual confirmation button, stale assignment, failed save rollback, replay refusal and the saved dependency after reopening.
+
+
 ### Node client for the Godot Arcade worker
 
 From a source checkout with a trusted Godot 4.8 executable named `godot` on PATH, run `npm run arcade:worker` after approving the sample in Godot and closing the desktop. The Node command uses a fixed Godot operation and prints a redacted JSON receipt. Separate-process tests exercise the same authoritative Godot approval and result: no handoff arguments, no replay and no consumption of a model ticket. This is one explicit source-only operation, not a shared agent database, general execution bridge, or packaged Electron UI integration.
+
+### In-place cursor and stable camera window
+
+The renderer moves an existing SVG cursor rather than recreating both painted paths at every key step. Steps that leave the projected camera rectangle unchanged reuse its near/far visibility lists. World changes and refreshed scenery still reconcile against these lists; expanding or moving the camera recomputes them. The DOM regression checks cursor identity, path identity, exact translation, existing depth order and distant wing streaming. The packaged frame thresholds are unchanged.
+
+The minimap also batches adjoining same-colour paint commands without changing their draw order and skips projecting wing themes for clipped-out tiles. It redraws when the world seed changes at the same camera position. Renderer tests verify that paths are shared and explicitly check the cursor transform rather than requiring SVG path recreation. The real-window frame gates and input checks remain unchanged.
