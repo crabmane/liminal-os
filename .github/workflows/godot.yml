@@ -71,9 +71,10 @@ jobs:
           "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
           "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"
           "$gd" --headless --path "$project" --export-release "macOS" "$out/LIMINAL-OS-Godot-macos.zip"
-          (cd "$out/linux" && zip -q -r "$out/LIMINAL-OS-Godot-linux-x64.zip" .)
-          (cd "$out/linux-arm64" && zip -q -r "$out/LIMINAL-OS-Godot-linux-arm64.zip" .)
-          (cd "$out/windows" && zip -q -r "$out/LIMINAL-OS-Godot-windows-x64.zip" .)
+          python3 -m unittest discover -s "$project/tests" -p test_pack_godot_preview.py
+          python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
+          python3 "$project/tests/pack_godot_preview.py" "$out/linux-arm64" LiminalOS.arm64 "$out/LIMINAL-OS-Godot-linux-arm64.zip"
+          python3 "$project/tests/pack_godot_preview.py" "$out/windows" LiminalOS.exe "$out/LIMINAL-OS-Godot-windows-x64.zip"
           (cd "$out" && sha256sum LIMINAL-OS-Godot-*.zip > SHA256SUMS.txt)
           python3 -m unittest discover -s "$project/tests" -p test_verify_godot_release.py
           python3 "$project/tests/verify_godot_release.py" "$out"
