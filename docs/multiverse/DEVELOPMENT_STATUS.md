@@ -195,3 +195,7 @@ The Focus Sanctuary can play an original quiet ventilation loop made from a sing
 ### CROSSROADS character continuity and scoped exports
 
 The character knowledge view separates current approved canon from retained superseded revisions once shared with that character. The earlier audience, not the newest draft, controls historical visibility. A character export previews only their current canon and excludes other audience names, drafts, and superseded material; owner export remains available and now also previews exact JSON before copying. No changes to real agents or their permissions and no external publication.
+
+### POOLNET keyboard focus and idle countdown
+
+Entering the sanctuary focuses the writing-room button; entering the writing room focuses the named draft editor. Escape moves from the editor to Save without changing the draft. The sidebar scroll follows keyboard focus. The countdown updates once per second only when its panel is visible and a session is active, stops on focus loss or exit, and refreshes from the clock on return. Idle sanctuary has neither an allocated countdown timer nor an audio player. Automated Godot viewport key events verified Tab and Escape navigation, and the native smoke checks timer lifecycle and persistence. This is idle work-count evidence, not a CPU benchmark, screen-reader test, or physical-device acceptance.
