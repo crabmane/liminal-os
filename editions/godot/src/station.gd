@@ -185,7 +185,7 @@ func _tick_world() -> void:
 	if poolnet_panel != null: poolnet_panel.tick()
 	if multiverse == null or world_window == null: return
 	var now := Time.get_unix_time_from_system()
-	var update: Dictionary = multiverse.reconcile(now) if world_registry.valid else {"arrived":[]}
+	var update: Dictionary = multiverse.reconcile(now,Time.get_ticks_msec()) if world_registry.valid else {"arrived":[]}
 	var you: Dictionary = multiverse.visitor("you")
 	var riding: bool = not you.ride.is_empty()
 	var outside: bool = you.world != "mall" or riding
@@ -197,7 +197,7 @@ func _tick_world() -> void:
 		floor_button.text = "Local floor"
 	if outside:
 		var view: String = "eternal-transit" if riding else you.world
-		var second := int(now)
+		var second := floori(float(Time.get_ticks_msec()) / 1000.0)
 		if view != world_window.view or riding != world_window.moving or (riding and second != last_world_second):
 			world_window.view = view
 			world_window.moving = riding
@@ -217,7 +217,7 @@ func _ticket_line(id: String, now: float) -> String:
 	var place: String = world_registry.world(actor.world).name
 	if actor.ride.is_empty(): return "At " + place
 	var stop: String = world_registry.world(actor.ride.to).name
-	var seconds := clampi(ceili(float(actor.ride.arrives) - now),0,int(Multiverse.RIDE_SECONDS))
+	var seconds := ceili(multiverse.remaining(id,now,Time.get_ticks_msec()))
 	return "On train from " + place + " to " + stop + " · %ds" % seconds
 
 func _world_panel() -> void:
@@ -243,10 +243,14 @@ func _world_panel() -> void:
 		for stop: String in world_registry.connections(actor.world):
 			var name: String = world_registry.world(stop).name
 			_btn("Board to " + name, func() -> void:
-				var result: Dictionary = multiverse.board(traveler,stop,Time.get_unix_time_from_system())
+				var result: Dictionary = multiverse.board(traveler,stop,Time.get_unix_time_from_system(),Time.get_ticks_msec())
 				status.text = result.get("error","Journey saved.")
 				_tick_world()
 				_world_panel())
+	else:
+		var rider_id := traveler
+		var started := float(actor.ride.started)
+		_btn("Review cancellation",_confirm_travel_cancel.bind(rider_id,started))
 	for id: String in Multiverse.CREW:
 		features.add_child(_label(Multiverse.CREW[id] + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
 	var you: Dictionary = multiverse.visitor("you")
@@ -267,6 +271,17 @@ func _world_panel() -> void:
 	_btn("Shared Archive", _archive)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
+
+func _confirm_travel_cancel(rider_id: String, started: float) -> void:
+	_clear_details()
+	title.text = "ETERNAL TRANSIT · Cancel journey"
+	info.text = "The traveler stays at the departure stop. Existing tasks and permissions are unchanged."
+	_btn("Confirm journey cancellation",func() -> void:
+		var result: Dictionary = multiverse.cancel(rider_id,started,Time.get_unix_time_from_system(),Time.get_ticks_msec())
+		status.text = result.get("error","Journey cancelled; departure stop retained.")
+		_tick_world()
+		_world_panel())
+	_btn("Keep journey",_world_panel)
 
 func _dead_signal_terminal() -> void:
 	_clear_details()
