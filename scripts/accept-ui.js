@@ -144,20 +144,22 @@ let app;
   let p = await app.firstWindow();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
-  const timeOk = await p.waitForFunction(() => {
-    const face = document.getElementById('station-clock-value');
-    const current = new Date();
+  const visibleLocalClock = (before) => {
+    const shown = document.getElementById('station-clock-value')?.textContent;
+    if (!shown || shown === before) return false;
+    // A 1-second render timer can straddle a wall-clock second on a loaded runner.
+    // Check both the clock and lighting from the same sample; do not accept stale text.
+    const now = Date.now();
     const options = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
-    const hour = current.getHours();
-    const light = hour < 6 || hour >= 20 ? 'night' : hour < 7 ? 'dawn' : hour < 18 ? 'day' : 'dusk';
-    return face?.textContent === current.toLocaleTimeString([], options) &&
-      document.documentElement.dataset.lighting === light && face.textContent;
-  }, null, { timeout: 10000 });
-  const beforeClock = await timeOk.jsonValue();
-  const nextClock = await p.waitForFunction((before) => {
-    const time = document.getElementById('station-clock-value')?.textContent;
-    return time && time !== before && time;
-  }, beforeClock, { timeout: 10000 });
+    return [0, 1000].some((lag) => {
+      const sample = new Date(now - lag);
+      const hour = sample.getHours();
+      const light = hour < 6 || hour >= 20 ? 'night' : hour < 7 ? 'dawn' : hour < 18 ? 'day' : 'dusk';
+      return shown === sample.toLocaleTimeString([], options) && document.documentElement.dataset.lighting === light;
+    }) && shown;
+  };
+  const timeOk = await p.waitForFunction(visibleLocalClock, null, { polling: 50, timeout: 10000 });
+  const nextClock = await p.waitForFunction(visibleLocalClock, await timeOk.jsonValue(), { polling: 50, timeout: 10000 });
   check('The station clock matches the device time, advances without input, and defaults to local lighting', Boolean(await nextClock.jsonValue()));
   // The colony map (second colony-sim rework): the app opens on the whole Dream Colony, twelve
   // districts around the Nexus. Every district label has to be in the part of the map nothing
