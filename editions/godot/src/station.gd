@@ -748,12 +748,12 @@ func _crew_permissions() -> void:
 	_clear_details()
 	features.add_child(_label("Crew Permissions",18))
 	features.add_child(_label("These switches gate new requests for this agent in every world and in the worker. Turning a switch on still requires exact approval. Changing a switch does not cancel a request already sent."))
-	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample","local_model":"Ollama Workbench tasks (text only)"}
+	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample","local_model":"Ollama Workbench tasks (text only)","local_worker":"Allow one-shot local worker handoffs"}
 	for agent: String in CrewChat.ROLES:
 		features.add_child(_label(agent,17))
 		var rules: Dictionary = core.permissions.rules(agent)
 		for key: String in labels:
-			if key in ["offline_fixture","local_model"]: continue
+			if key in ["offline_fixture","local_model","local_worker"]: continue
 			var action := CheckButton.new()
 			action.text = labels[key]
 			action.button_pressed = rules[key]
@@ -765,7 +765,7 @@ func _crew_permissions() -> void:
 				if result.has("error"): action.set_pressed_no_signal(not allowed))
 	for member: Dictionary in multiverse.roster.members():
 		var id := str(member.id)
-		for key: String in ["ollama","offline_fixture","local_model"]:
+		for key: String in ["ollama","offline_fixture","local_model","local_worker"]:
 			var local := CheckButton.new()
 			local.text = _memory_name(id) + " · " + ("Ollama text chat" if key == "ollama" else labels[key])
 			local.button_pressed = core.permissions.rules(id)[key]
@@ -902,7 +902,8 @@ Exact attached note (no path sent):
 			result = core.send_chat(agent,ready.model,ready.prompt,true,ready.fingerprint,ready.provider)
 		status.text = result.get("error","Approved model reply started.")
 		if task_id > 0 and result.get("ok",false): _task_details(task_id))
-	if task_id > 0 and workbench.task(task_id).get("recipe") == "model":
+	if task_id > 0 and (workbench.task(task_id).get("recipe") == "model" or (
+		workbench.task(task_id).get("recipe") == "local_model" and core.permissions.rules(agent).get("local_worker",false))):
 		var delay := OptionButton.new()
 		for label: String in ["Worker: start any time", "Worker: after 1 minute", "Worker: after 2 minutes", "Worker: after 5 minutes"]:
 			delay.add_item(label)

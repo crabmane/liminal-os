@@ -1,4 +1,5 @@
 extends SceneTree
+const Roster = preload("res://src/custom_crew.gd")
 const Crew = preload("res://src/crew_chat.gd")
 
 func _initialize() -> void:
@@ -10,6 +11,10 @@ func _run() -> void:
 		return
 	var core := root.get_node("LiminalCore")
 	var now := Time.get_unix_time_from_system()
+	var args := OS.get_cmdline_user_args()
+	if "--custom-worker-fixture" in args or "--custom-worker-revoked-fixture" in args:
+		_custom(core,now,"--custom-worker-revoked-fixture" in args)
+		return
 	var ok: bool = core.profile.set_value("notes","Worker fixture","Synthetic note only.") == OK
 	var memory_ref := {}
 	if "--forgotten-fixture" in OS.get_cmdline_user_args():
@@ -51,5 +56,29 @@ func _run() -> void:
 		var duplicate: Dictionary = core.dispatch_job(1,"fixture-only:local","Claim scope test",true,"ollama",
 			note.get("fingerprint",""),request.get("fingerprint",""))
 		ok = ok and duplicate.has("error")
+	if ok: print("GODOT_HANDOFF_STAGED")
+	quit(0 if ok else 1)
+
+
+func _custom(core: Node, now: float, revoked: bool) -> void:
+	var roster := Roster.new(core.profile)
+	var id := str(roster.create("Synthetic worker").get("id",""))
+	var ok: bool = not id.is_empty() and core.permissions.set_permission(id,"local_model",true).get("ok",false)
+	ok = ok and core.workbench.add("Sandboxed local reply","local_model",id).get("ok",false)
+	var job: Dictionary = core.workbench.preview(1)
+	var exact: Dictionary = core.crew_chat.preview_chat(id,"fixture-only:local","Local worker fixture",true,"ollama","",1)
+	var task_proof := str(job.get("fingerprint",""))
+	var request_proof := str(exact.get("fingerprint",""))
+	ok = ok and not request_proof.is_empty()
+	ok = ok and core.stage_worker(1,"fixture-only:local","Local worker fixture",true,"ollama",task_proof,request_proof,now).has("error")
+	ok = ok and core.permissions.set_permission(id,"local_worker",true).get("ok",false)
+	ok = ok and core.stage_worker(1,"fixture-only:local","Local worker fixture",true,"ollama",task_proof,request_proof,now).get("ok",false)
+	ok = ok and core.snapshot().worker_pending and core.snapshot().running == 0
+	ok = ok and roster.rename(id,"Worker after rename").get("ok",false)
+	if revoked:
+		ok = ok and core.permissions.set_permission(id,"local_worker",false).get("ok",false)
+		ok = ok and core.permissions.set_permission(id,"local_worker",true).get("ok",false)
+	# An unrelated policy edit must not change a valid ticket generation.
+	ok = ok and core.permissions.set_permission(id,"offline_fixture",true).get("ok",false)
 	if ok: print("GODOT_HANDOFF_STAGED")
 	quit(0 if ok else 1)

@@ -3,7 +3,7 @@ extends RefCounted
 
 const CustomCrew = preload("res://src/custom_crew.gd")
 const AGENTS := ["June","Kit","Moss"]
-const CONTROLS := ["ollama","claude","openai","archive_context","offline_fixture","local_model"]
+const CONTROLS := ["ollama","claude","openai","archive_context","offline_fixture","local_model","local_worker"]
 const LOG_LIMIT := 48
 var profile: RefCounted
 
@@ -27,8 +27,16 @@ func rules(agent: String) -> Dictionary:
 		# If explicitly present, only a Boolean true opens the gate.
 		result[key] = not user.has(key) or (user[key] is bool and user[key]) if user is Dictionary else false
 		if custom:
-			result[key] = key in ["ollama","offline_fixture","local_model"] and user is Dictionary and user.get(key) is bool and user[key]
+			result[key] = key in ["ollama","offline_fixture","local_model","local_worker"] and user is Dictionary and user.get(key) is bool and user[key]
 	return result
+
+func worker_epoch(agent: String) -> String:
+	if not is_custom(agent): return ""
+	var stored: Variant = profile.state.agent_policy.get("rules")
+	var row: Variant = stored.get(agent,{}) if stored is Dictionary else {}
+	var epoch: Variant = row.get("worker_epoch") if row is Dictionary else null
+	if not epoch is String or epoch.length() != 32: return ""
+	return epoch
 
 func check(agent: String, provider: String, uses_archive: bool) -> Dictionary:
 	if (agent not in AGENTS and not is_custom(agent)) or provider not in ["ollama","claude","openai"]:
@@ -41,7 +49,7 @@ func check(agent: String, provider: String, uses_archive: bool) -> Dictionary:
 	return {"ok":true}
 
 func set_permission(agent: String, key: String, allow: bool) -> Dictionary:
-	if key not in CONTROLS or (agent not in AGENTS and (not is_custom(agent) or key not in ["ollama","offline_fixture","local_model"])):
+	if key not in CONTROLS or (agent not in AGENTS and (not is_custom(agent) or key not in ["ollama","offline_fixture","local_model","local_worker"])):
 		return {"error":"Unknown agent or permission."}
 	var old: Dictionary = profile.state.agent_policy
 	var next := {"rules":old.rules.duplicate(true) if old.get("rules") is Dictionary else {},
@@ -49,6 +57,12 @@ func set_permission(agent: String, key: String, allow: bool) -> Dictionary:
 	var user := rules(agent)
 	if user[key] == allow: return {"ok":true}
 	user[key] = allow
+	if is_custom(agent):
+		var epoch := worker_epoch(agent)
+		if key in ["local_model","local_worker"]:
+			epoch = Crypto.new().generate_random_bytes(16).hex_encode()
+			if epoch.length() != 32: return {"error":"Could not update the local worker approval generation."}
+		if not epoch.is_empty(): user.worker_epoch = epoch
 	next.rules[agent] = user
 	next.audit.append({"agent":agent,"permission":key,"enabled":allow,"utc":Time.get_datetime_string_from_system(true)})
 	while next.audit.size() > LOG_LIMIT:
