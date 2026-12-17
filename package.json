@@ -13,6 +13,7 @@
     "test": "node --test \"test/*.test.*\"",
     "rehearse": "node src/core/rehearse.js",
     "harness": "node src/harness/cli.js",
+    "arcade:worker": "node scripts/run-arcade-worker.js",
     "worker": "node src/harness/worker-cli.js",
     "check": "npm test && npm run rehearse",
     "package:win": "node scripts/package-win.js",

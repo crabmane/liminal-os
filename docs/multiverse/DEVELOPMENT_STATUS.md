@@ -227,3 +227,7 @@ Electron's existing authenticated loopback API and the Godot status CLI now expo
 ### Headless offline recipe handoff
 
 The Godot Workbench can stage the exact bundled Arcade sample for one of the three built-in crew members. A separate source worker runs it after the desktop releases the profile, with no model, personal input, network, or shell. The save contains just the task ID, sample/task fingerprint, approval timestamp and expiry. Tests exercise the actual approval and revoke controls and independent-process preflight, completion, persistence, edited-input refusal, expiry, and replay. This verifies a deterministic job independently of rendering; Electron still has a separate runtime.
+
+### Node client for the Godot Arcade worker
+
+From a source checkout with a trusted Godot 4.8 executable named `godot` on PATH, run `npm run arcade:worker` after approving the sample in Godot and closing the desktop. The Node command uses a fixed Godot operation and prints a redacted JSON receipt. Separate-process tests exercise the same authoritative Godot approval and result: no handoff arguments, no replay and no consumption of a model ticket. This is one explicit source-only operation, not a shared agent database, general execution bridge, or packaged Electron UI integration.
