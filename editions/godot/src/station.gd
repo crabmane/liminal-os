@@ -1881,6 +1881,21 @@ func _smoke() -> void:
 			control.pressed.emit()
 			break
 	ok = ok and title.text == "SOMNIA · Crew Collaboration"
+	for control in features.get_children():
+		if control is Button and control.text == "Prepare Arcade QA after #1":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "SOMNIA · Choose a coworker"
+	for control in features.get_children():
+		if control is Button and control.text == "Kit":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "SOMNIA · Review Arcade Follow-up"
+	for control in features.get_children():
+		if control is Button and control.text == "Back without queueing":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "SOMNIA · Crew Collaboration"
 	var pairs: Array = somnia_panel.store.collaborations(workbench)
 	ok = ok and pairs.any(func(pair: Dictionary) -> bool: return pair.first_id == 1 and pair.next_id == 2 and pair.complete)
 	for control in features.get_children():

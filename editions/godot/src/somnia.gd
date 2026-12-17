@@ -3,6 +3,8 @@ extends RefCounted
 ## not transit, work completion, permission grants, or job dispatch.
 
 const Multiverse = preload("res://src/multiverse.gd")
+const Workbench = preload("res://src/workbench.gd")
+const Demo = preload("res://src/demo_check.gd")
 const DEFAULT_SEED := "somnia"
 const SEED_LIMIT := 80
 const ROOM_TYPES := {
@@ -84,6 +86,45 @@ func collaborations(workbench: RefCounted) -> Array[Dictionary]:
 			"complete":predecessor.state == "done" and follow_up.state == "done",
 		})
 	return result
+
+## Queue one offline check after a completed task by another assigned crew member.
+const FOLLOWUP_TITLE := "SOMNIA · Arcade QA follow-up"
+
+func followup_sources(workbench: RefCounted) -> Array[Dictionary]:
+	var assigned := assignments()
+	var jobs: Array = workbench.tasks()
+	var linked := {}
+	for job: Dictionary in jobs:
+		if job.recipe == "fixture" and job.title == FOLLOWUP_TITLE:
+			linked[int(job.after)] = true
+	var rows: Array[Dictionary] = []
+	if assigned.size() < 2: return rows
+	for job: Dictionary in jobs:
+		if job.state == "done" and assigned.has(str(job.crew).to_lower()) and not linked.has(int(job.id)):
+			rows.append({"id":int(job.id),"crew":job.crew})
+	return rows
+
+func preview_followup(workbench: RefCounted, id: int, crew: String) -> Dictionary:
+	var data := _snapshot()
+	if data.is_empty() or workbench.profile != _profile or workbench.board.paused:
+		return _failure("The outpost or dispatch is unavailable.")
+	var assigned: Dictionary = data.assignments
+	var job: Dictionary = workbench.task(id)
+	var owner := str(job.get("crew","")).to_lower()
+	var receiver := crew.to_lower()
+	if job.get("state") != "done" or not Workbench.CREW.has(crew) or owner == receiver or not assigned.has(owner) or not assigned.has(receiver):
+		return _failure("Choose a completed task and a different crew member with a saved room.")
+	if not followup_sources(workbench).any(func(row: Dictionary) -> bool: return row.id == id):
+		return _failure("This predecessor already has a SOMNIA follow-up.")
+	var proof := JSON.stringify(["somnia-followup-v1",data.seed,id,job.crew,assigned[owner],crew,assigned[receiver],Demo.approval()]).sha256_text()
+	return {"ok":true, "id":id, "crew":crew, "source_crew":job.crew, "proof":proof, "input":"Bundled original: %s\nBundled draft: %s" % [Demo.ORIGINAL,Demo.DRAFT]}
+
+func queue_followup(workbench: RefCounted, id: int, crew: String, proof: String) -> Dictionary:
+	var current := preview_followup(workbench,id,crew)
+	if not current.ok: return current
+	if proof.is_empty() or proof != current.proof:
+		return _failure("The reviewed outpost assignments changed. Preview again.")
+	return workbench.add(FOLLOWUP_TITLE,"fixture",crew,"",id)
 
 func _valid_seed(seed: String) -> bool:
 	if seed.is_empty() or seed.length() > SEED_LIMIT or seed.to_utf8_buffer().size() > SEED_LIMIT:
