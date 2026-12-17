@@ -26,9 +26,28 @@ function coreSummary(h, runner) {
     available: true, dispatch_paused: runner.paused === true, tasks };
 }
 
+const localState = (s) => s === 'approval' ? 'waiting' :
+  ['queued', 'running', 'waiting', 'done', 'failed', 'cancelled'].includes(s) ? s : 'other';
+
+function taskTrace(h, id) {
+  const task = h.get('SELECT status FROM tasks WHERE id=?', id);
+  const report = { version: 1, operation: 'task_trace', edition: 'electron',
+    available: !!task, state: null, recent: [] };
+  if (!task) return report;
+  report.state = localState(task.status);
+  // Select only bounded enum data, never the event body, reason or task identifiers.
+  report.recent = h.all(`SELECT type, CASE WHEN json_valid(data) THEN
+    json_extract(data, '$.status') END AS status
+    FROM events WHERE task_id=? AND type IN ('task.created','task.state')
+    ORDER BY id DESC LIMIT 16`, id).reverse()
+    .map(e => e.type === 'task.created' ? 'queued' : localState(e.status));
+  return report;
+}
+
 function routes(h, runner) {
   return [
     { method: 'GET', path: at('core-summary'), run: () => coreSummary(h, runner) },
+    { method: 'GET', path: at('task-trace/:id'), run: (m) => taskTrace(h, m[1]) },
     { method: 'GET', path: at('state'), run: () => ({ ...h.state(), runner: runner.status() }) },
     { method: 'GET', path: at('events'), run: (m, b, url) => h.events.list({ after: int(url.searchParams.get('after'), 0), limit: int(url.searchParams.get('limit'), 200), taskId: url.searchParams.get('task') || null }) },
     { method: 'POST', path: at('agents'), run: (m, b) => h.createAgent(object(b)) },
