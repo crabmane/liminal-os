@@ -1573,6 +1573,23 @@ func _smoke() -> void:
 	ok = ok and restored.reconcile(231.0).get("arrived",[]) == ["you"]
 	crossroads_panel.open(self)
 	ok = ok and title.text == "CROSSROADS · Story Depot"
+	var fiction: RefCounted = crossroads_panel.store
+	var universe: Dictionary = fiction.create_universe("Smoke fiction")
+	ok = ok and universe.ok and fiction.create_character(universe.id,"Mira").ok
+	var draft: Dictionary = fiction.save_draft(universe.id,"Approved scene","On the platform.",[1])
+	ok = ok and draft.ok and fiction.approve_canon(universe.id,draft.id,fiction.preview_canon(universe.id,draft.id).fingerprint).ok
+	crossroads_panel._universe(self,universe.id,1)
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Preview character canon export":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "CROSSROADS · Review Canon Export"
+	var preview_valid := false
+	for control: Node in features.get_children():
+		if control is TextEdit:
+			var packet: Variant = JSON.parse_string(control.text)
+			preview_valid = packet is Dictionary and packet.character.name == "Mira" and packet.canon.size() == 1
+	ok = ok and preview_valid
 	ok = ok and world_registry.route("mall","abyssal") == ["mall","eternal-transit","abyssal"]
 	ok = ok and restored.board("you","eternal-transit",232.0).get("ok",false)
 	ok = ok and restored.reconcile(244.0).get("arrived",[]) == ["you"]
@@ -1638,12 +1655,17 @@ func _smoke() -> void:
 	poolnet_panel.sound_button.pressed.emit()
 	ok = ok and is_instance_valid(poolnet_panel.audio) and poolnet_panel.audio.playing
 	ok = ok and poolnet_panel.audio.stream.data.size() == 128000
+	await get_tree().create_timer(0.12).timeout
 	_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	ok = ok and poolnet_panel.audio == null
 	poolnet_panel.sound_button.pressed.emit()
 	ok = ok and is_instance_valid(poolnet_panel.audio) and poolnet_panel.audio.playing
+	await get_tree().create_timer(0.12).timeout
 	poolnet_panel.writing_room(self)
 	ok = ok and poolnet_panel.audio == null
+	# Let the audio mixer retire its stopped playback references before the
+	# smoke quits the process. The runtime never waits here outside smoke mode.
+	await get_tree().create_timer(0.15).timeout
 	ok = ok and title.text == "POOLNET · Quiet Writing Room" and not poolnet_panel.clock_label.text.is_empty()
 	for control: Node in features.get_children():
 		if control is TextEdit: control.text = "Quiet room smoke draft"

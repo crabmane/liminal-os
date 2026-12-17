@@ -70,6 +70,37 @@ func entries(universe: int, character: int = 0) -> Array[Dictionary]:
 			rows.append(_row(entry.id, entry.draft, "draft"))
 	return rows
 
+## Separate current canon from older revisions the fictional audience once
+## saw. A draft or a revision disclosed to another character never appears.
+func knowledge_history(universe: int, character: int) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var world := _by_id(_snapshot().get("universes", []), universe)
+	if character <= 0 or _by_id(world.get("characters", []), character).is_empty(): return rows
+	for entry: Dictionary in world.entries:
+		for index in maxi(0, entry.canon.size() - 1):
+			var revision: Dictionary = entry.canon[index]
+			if revision.characters.has(character):
+				var row := _row(entry.id, revision, "superseded")
+				row.erase("characters")
+				rows.append(row)
+	return rows
+
+func export_canon(universe: int, character: int = 0) -> Dictionary:
+	var world := _by_id(_snapshot().get("universes", []), universe)
+	if world.is_empty(): return {}
+	var scope := {"version":2, "universe":{"id":world.id, "title":world.title}, "canon":[]}
+	if character != 0:
+		var actor := _by_id(world.characters, character)
+		if actor.is_empty(): return {}
+		scope.character = actor.duplicate(true)
+	else:
+		scope.characters = world.characters.duplicate(true)
+	for row: Dictionary in entries(universe, character):
+		if row.status != "canon": continue
+		if character != 0: row.erase("characters")
+		scope.canon.append(row)
+	return scope
+
 func history(universe: int, entry: int) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	var world := _by_id(_snapshot().get("universes", []), universe)
