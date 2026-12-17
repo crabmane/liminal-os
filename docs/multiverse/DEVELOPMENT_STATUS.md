@@ -191,3 +191,7 @@ The Operations Floor shows daily and combined attempt and reported-token totals 
 ### POOLNET optional ventilation ambience
 
 The Focus Sanctuary can play an original quiet ventilation loop made from a single 128 KB local PCM buffer. Playback starts only after pressing Play; the saved volume does not enable autoplay. Moving the slider to zero, leaving the panel, or switching away from the app stops and releases playback. The writing room remains silent and the focus timer does not depend on audio. Native smoke verifies volume persistence, playback state and release on focus loss or navigation using the headless audio driver; physical speakers, hands-on keyboard behavior and device profiling are not verified.
+
+### CROSSROADS character continuity and scoped exports
+
+The character knowledge view separates current approved canon from retained superseded revisions once shared with that character. The earlier audience, not the newest draft, controls historical visibility. A character export previews only their current canon and excludes other audience names, drafts, and superseded material; owner export remains available and now also previews exact JSON before copying. No changes to real agents or their permissions and no external publication.

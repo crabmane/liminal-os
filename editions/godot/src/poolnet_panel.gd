@@ -140,7 +140,6 @@ func _ambience_controls(ui: Control) -> void:
 func stop_ambience() -> void:
 	if is_instance_valid(audio):
 		audio.stop()
-		if audio.get_parent() != null: audio.get_parent().remove_child(audio)
 		audio.queue_free()
 	audio = null
 	if is_instance_valid(sound_button):

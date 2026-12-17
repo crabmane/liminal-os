@@ -30,7 +30,9 @@ func _universe(ui: Control, universe: int, character: int = 0) -> void:
 	for person: Dictionary in store.characters(universe):
 		ui._btn("Knowledge: " + str(person.name),_universe.bind(ui,universe,int(person.id)))
 	if character != 0:
-		ui.features.add_child(ui._label("Only current approved canon shared with this character is shown."))
+		ui.features.add_child(ui._label("Only current approved canon shared with this character is shown here. Older shared revisions are listed separately."))
+		ui._btn("Preview character canon export",_export.bind(ui,universe,character))
+		ui._btn("Review previously shared revisions",_character_history.bind(ui,universe,character))
 	var entries: Array = store.entries(universe,character)
 	for row: Dictionary in entries:
 		ui._btn("%s · r%d · %s" % [row.status,row.revision,row.title],_entry.bind(ui,universe,row,character))
@@ -44,20 +46,42 @@ func _universe(ui: Control, universe: int, character: int = 0) -> void:
 			ui.status.text = result.get("error","Character saved.")
 			if result.get("ok",false): _universe(ui,universe))
 		ui._btn("Write draft",_edit.bind(ui,universe,{}))
-		if not entries.is_empty(): ui._btn("Copy current canon as JSON",_export.bind(ui,universe,entries))
+		if not entries.is_empty(): ui._btn("Preview current canon export",_export.bind(ui,universe,0))
 	ui._btn("Back to Story Depot",open.bind(ui))
 
-func _export(ui: Control, universe: int, entries: Array) -> void:
-	var canon := []
-	for row: Dictionary in entries:
-		if row.status == "canon": canon.append(row)
-	var worlds: Array = store.universes()
-	for w: Dictionary in worlds:
-		if int(w.id) == universe:
-			if DisplayServer.get_name() != "headless":
-				DisplayServer.clipboard_set(JSON.stringify({"version":1,"universe":w,"characters":store.characters(universe),"canon":canon},"  "))
-				ui.status.text = "Current approved canon copied to your clipboard."
+func _character_history(ui: Control, universe: int, character: int) -> void:
+	ui._clear_details()
+	ui.title.text = "CROSSROADS · Previously Shared Revisions"
+	ui.info.text = "These superseded revisions were shared with this character. They are not current canon. Only the latest retained revisions are available."
+	var rows: Array = store.knowledge_history(universe,character)
+	if rows.is_empty(): ui.features.add_child(ui._label("No previously shared revisions are retained."))
+	for row: Dictionary in rows:
+		ui.features.add_child(ui._label("r%d · %s\n%s" % [row.revision,row.title,row.body]))
+	ui._btn("Back to character knowledge",_universe.bind(ui,universe,character))
+
+func _export(ui: Control, universe: int, character: int) -> void:
+	var scope: Dictionary = store.export_canon(universe,character)
+	if scope.is_empty():
+		ui.status.text = "Could not prepare a canon export."
+		return
+	ui._clear_details()
+	ui.title.text = "CROSSROADS · Review Canon Export"
+	ui.info.text = "This exact JSON includes current approved canon only. It does not include drafts, superseded revisions or real agent data."
+	var payload := JSON.stringify(scope,"  ")
+	var preview := TextEdit.new()
+	preview.editable = false
+	preview.custom_minimum_size.y = 192
+	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	preview.text = payload
+	ui.features.add_child(preview)
+	ui._btn("Copy reviewed canon as JSON",func() -> void:
+		if DisplayServer.get_name() == "headless": return
+		if JSON.stringify(store.export_canon(universe,character),"  ") != payload:
+			ui.status.text = "Canon changed. Preview the export again."
 			return
+		DisplayServer.clipboard_set(payload)
+		ui.status.text = "Reviewed canon copied to your clipboard.")
+	ui._btn("Back without copying",_universe.bind(ui,universe,character))
 
 func _entry(ui: Control, universe: int, row: Dictionary, character: int) -> void:
 	ui._clear_details()
