@@ -147,3 +147,7 @@ A user can create a separate, non-overwriting profile copy from Comfort and disp
 ### Custom crew text-only model tasks
 
 Enable **Ollama Workbench tasks (text only)** for the traveler, then choose its distinct recipe in Command Mode. This is independent of the custom chat and offline Arcade permissions. Queueing does not send anything. The desktop approval shows the traveler, task, endpoint, role and exact message, and is valid only for that task and approved body. No Archive, chat history, files, external provider, tools, or headless worker ticket can be used. Task state and result survive a reopen; interrupted work is not retried automatically. Requests in the test suite go to a local fixture, not a live model.
+
+### One-shot custom crew worker
+
+A custom Ollama text task can be handed to the existing same-device command-line worker only with **Allow one-shot local worker handoffs** and the separate Workbench model permission enabled for that traveler. Review and save one exact request in the desktop, close it to release its writer lease, then invoke the worker manually. The ticket expires after ten minutes and is consumed before dispatch. Changing either permission invalidates saved approval even if it is enabled again; rename does not invalidate an unchanged task. These tasks cannot attach Archive notes, use external providers, or invoke tools. Loopback tests cover a real desktop-to-worker handoff across two processes, permission revocation and re-enable, no replay, and persisted fixture output. This is not a scheduler or remote worker.

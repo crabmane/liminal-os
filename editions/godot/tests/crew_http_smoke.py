@@ -22,6 +22,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
                 or len(data.get("messages", [])) != 2
                 or data["messages"][0]["role"] != "system"
                 or data["messages"][1] != {"role": "user", "content": (
+                    "Local worker fixture" if len(posts) == 7 else
                     "Local Workbench fixture" if len(posts) == 6 else
                     "Custom permission fixture" if len(posts) == 5 else
                     "Claim scope test" if len(posts) == 1 else
@@ -129,6 +130,24 @@ if __name__ == "__main__":
                 if custom.returncode or "GODOT_CUSTOM_CHAT_OK" not in custom.stdout or len(posts) != 6:
                     raise SystemExit("Custom crew permission smoke failed")
                 assert not any("crew-" in msg["content"] for msg in posts[-1][1]["messages"])
+            for variant in ["--custom-worker-revoked-fixture", "--custom-worker-fixture"]:
+                with tempfile.TemporaryDirectory(prefix="liminal-custom-worker-") as scope:
+                    env = fixture(scope, variant)
+                    outcome = subprocess.run(worker, capture_output=True, text=True, env=env, timeout=15)
+                    value = json.loads(outcome.stdout.splitlines()[-1])
+                    saved_profile = json.loads(next(pathlib.Path(scope).rglob("colony-v1.json")).read_text())
+                    assert not saved_profile["worker_handoff"], value
+                    task = saved_profile["workbench"]["tasks"][0]
+                    if variant.endswith("revoked-fixture"):
+                        assert outcome.returncode == 1 and len(posts) == 6 and task["state"] == "queued", value
+                        assert "permission or the exact approval changed" in outcome.stdout, value
+                    else:
+                        assert outcome.returncode == 0 and len(posts) == 7 and task["state"] == "done", value
+                        assert task["result"]["answer"] == "Loopback protocol verified."
+                        assert not any("crew-" in msg["content"] for msg in posts[-1][1]["messages"])
+                    replay = subprocess.run(worker, capture_output=True, text=True, env=env, timeout=15)
+                    assert replay.returncode == 1 and "No approved worker job" in replay.stdout and len(posts) <= 7
+            print("GODOT_CUSTOM_WORKER_OK")
         finally:
             server.shutdown()
             thread.join()

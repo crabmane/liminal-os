@@ -119,12 +119,21 @@ func stage_worker(id: int, model: String, message: String, consent: bool, provid
 		return {"error":"A worker approval is already saved. Revoke it before staging another."}
 	var request := _approved_request(id,model,message,consent,provider,task_fingerprint,request_fingerprint)
 	if request.has("error"): return request
-	if workbench.task(id).get("recipe") != "model":
-		return {"error":"Custom model tasks can only run in the desktop."}
+	if workbench.task(id).get("recipe") == "local_model":
+		var worker_proof := _local_worker_proof(request.agent,request.fingerprint)
+		if worker_proof.is_empty(): return {"error":"Headless permission is disabled for this traveler."}
+		request.fingerprint = worker_proof
 	var ticket := Handoff.build(id,request,task_fingerprint,now,delay)
 	if not Handoff.validate(ticket,now): return {"error":"Could not create a valid worker approval."}
 	var err: Error = profile.set_value("worker_handoff","",ticket)
 	return {"ok":true} if err == OK else {"error":"Could not save worker approval."}
+
+func _local_worker_proof(agent: String, request_fingerprint: String) -> String:
+	var rules: Dictionary = permissions.rules(agent)
+	var epoch: String = permissions.worker_epoch(agent)
+	if epoch.is_empty() or not rules.get("local_worker",false) or not rules.get("local_model",false):
+		return ""
+	return ("local-worker-v1\n" + epoch + "\n" + request_fingerprint).sha256_text()
 
 func revoke_worker() -> Dictionary:
 	if profile.read_only: return {"error":"This instance is read-only."}
@@ -147,9 +156,17 @@ func run_worker_once(now: float) -> Dictionary:
 	if not valid:
 		return {"error":"The worker approval expired or was invalid. A fresh approval is needed."}
 	var id := int(ticket.id)
-	if workbench.task(id).get("recipe") != "model":
+	var job: Dictionary = workbench.task(id)
+	var exact: String = ticket.request_proof
+	if job.get("recipe") == "local_model":
+		var preview: Dictionary = crew_chat.preview_chat(job.crew,ticket.model,ticket.prompt,true,ticket.provider,"",id)
+		var worker_proof := _local_worker_proof(job.crew,preview.get("fingerprint",""))
+		if preview.has("error") or worker_proof.is_empty() or worker_proof != exact:
+			return {"error":"Custom worker permission or the exact approval changed. No request was sent."}
+		exact = preview.fingerprint
+	elif job.get("recipe") != "model":
 		return {"error":"This task cannot run in the headless worker."}
-	var result := dispatch_job(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,ticket.request_proof)
+	var result := dispatch_job(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,exact)
 	if result.get("ok",false): result.id = id
 	return result
 
