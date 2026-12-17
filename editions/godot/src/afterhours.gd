@@ -8,6 +8,7 @@ const DEPARTMENTS := {
 const DEFAULT_ASSIGNMENTS := {"June":"research", "Kit":"engineering", "Moss":"operations"}
 const BRIEF_LIMIT := 1500
 const LINK_LIMIT := 64
+const HANDOFF_LIMIT := 48
 const MAX_SAFE_ID := 9007199254740991
 
 var _profile: RefCounted
@@ -79,13 +80,78 @@ func unlink_task(department: String, id: int) -> Dictionary:
 	data.links.erase(id)
 	return _store(data)
 
+func metrics(department: String) -> Dictionary:
+	var counts := {"queued":0,"running":0,"done":0,"failed":0,"cancelled":0,"inbox":0}
+	for task: Dictionary in tasks(department):
+		if counts.has(task.state): counts[task.state] += 1
+	for row: Dictionary in handoffs(department):
+		if row.destination == department and row.state == "pending": counts.inbox += 1
+	return counts
+
+func _revision(data: Dictionary, source: String, id: int) -> String:
+	var job: Dictionary = _workbench.task(id)
+	if job.get("state") != "done" or not data.links.has(id) or _department_for_job(job,data) != source:
+		return ""
+	return JSON.stringify([id,job.title,job.recipe,job.crew,job.result]).sha256_text()
+
+func preview_handoff(source: String, destination: String, id: int) -> Dictionary:
+	if not source in DEPARTMENTS or not destination in DEPARTMENTS or source == destination:
+		return _failure("Choose two different departments.")
+	var data := _snapshot()
+	if data.handoffs.has(str(id)): return _failure("This completed task already has a handoff.")
+	var revision := _revision(data,source,id)
+	if revision.is_empty(): return _failure("Only a linked, completed task can be handed off.")
+	return {"title":_workbench.task(id).title,"revision":revision,
+		"proof":JSON.stringify([source,destination,id,revision]).sha256_text()}
+
+func create_handoff(source: String, destination: String, id: int, proof: String) -> Dictionary:
+	var reviewed := preview_handoff(source,destination,id)
+	if reviewed.has("error"): return reviewed
+	if reviewed.proof != proof: return _failure("The reviewed handoff changed. Preview it again.")
+	var data := _snapshot()
+	if data.handoffs.size() >= HANDOFF_LIMIT: return _failure("The local handoff ledger is full.")
+	data.handoffs[str(id)] = {"title":reviewed.title,"source":source,"destination":destination,
+		"revision":reviewed.revision,"state":"pending","received_utc":""}
+	return _store(data)
+
+func handoffs(department: String) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	if not department in DEPARTMENTS: return rows
+	var data := _snapshot()
+	for key: String in data.handoffs:
+		var row: Dictionary = data.handoffs[key].duplicate(true)
+		if department != row.source and department != row.destination: continue
+		row.id = int(key)
+		row.current = row.revision == _revision(data,row.source,row.id)
+		rows.append(row)
+	return rows
+
+func receive_handoff(department: String, id: int, revision: String) -> Dictionary:
+	var data := _snapshot()
+	var row: Dictionary = data.handoffs.get(str(id),{})
+	if row.get("destination") != department or row.get("state") != "pending":
+		return _failure("No pending handoff for this department.")
+	if row.revision != revision or row.revision != _revision(data,row.source,id):
+		return _failure("The source no longer matches this handoff.")
+	row.state = "received"
+	row.received_utc = Time.get_datetime_string_from_system(true)
+	return _store(data)
+
+func withdraw_handoff(department: String, id: int) -> Dictionary:
+	var data := _snapshot()
+	var row: Dictionary = data.handoffs.get(str(id),{})
+	if row.get("source") != department or row.get("state") != "pending":
+		return _failure("Only the sending department can withdraw a pending handoff.")
+	data.handoffs.erase(str(id))
+	return _store(data)
+
 func _department_for_job(job: Dictionary, data: Dictionary) -> String:
 	var agent: String = job.get("crew", "")
 	if not Workbench.CREW.has(agent): return ""
 	return data.assignments.get(agent, DEFAULT_ASSIGNMENTS.get(agent, "operations"))
 
 func _snapshot() -> Dictionary:
-	var data := {"assignments": {}, "briefs": {}, "links": []}
+	var data := {"assignments": {}, "briefs": {}, "links": [], "handoffs": {}}
 	var stored: Variant = _profile.state.get("afterhours", {})
 	if not stored is Dictionary: return data
 	var saved_assignments: Variant = stored.get("assignments")
@@ -108,6 +174,20 @@ func _snapshot() -> Dictionary:
 				continue
 			var id := int(value)
 			if not data.links.has(id): data.links.append(id)
+	var saved_handoffs: Variant = stored.get("handoffs")
+	if saved_handoffs is Dictionary and saved_handoffs.size() <= HANDOFF_LIMIT:
+		for key: Variant in saved_handoffs:
+			var row: Variant = saved_handoffs[key]
+			if not row is Dictionary or not key is String or not key.is_valid_int() or key.length() > 16:
+				continue
+			if not row.get("source") in DEPARTMENTS or not row.get("destination") in DEPARTMENTS or row.source == row.destination:
+				continue
+			if not row.get("state") in ["pending","received"] or not row.get("revision") is String or row.revision.length() != 64:
+				continue
+			if not row.get("title") is String or row.title.length() > 80 or not row.get("received_utc") is String or row.received_utc.length() > 32:
+				continue
+			if key != str(int(key)) or int(key) < 1 or int(key) > MAX_SAFE_ID: continue
+			data.handoffs[key] = row.duplicate(true)
 	return data
 
 func _store(data: Dictionary) -> Dictionary:
