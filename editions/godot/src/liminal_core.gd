@@ -31,7 +31,7 @@ func _ready() -> void:
 	var writer: bool = not observer and lease.acquire() == OK
 	profile = Profile.new(path)
 	profile.read_only = not writer or not profile.load_error.is_empty()
-	workbench = Workbench.new(profile,not profile.read_only)
+	workbench = Workbench.new(profile,not profile.read_only and "--arcade-worker" not in arguments)
 	usage = Usage.new(profile)
 	permissions = AgentPolicy.new(profile)
 	memory = CrewMemory.new(profile)
@@ -205,11 +205,13 @@ func revoke_worker() -> Dictionary:
 	var err: Error = profile.set_value("worker_handoff","",{})
 	return {"ok":true} if err == OK else {"error":"Could not remove worker approval."}
 
-func run_worker_once(now: float) -> Dictionary:
+func run_worker_once(now: float, offline_only: bool = false) -> Dictionary:
 	if profile.read_only: return {"error":"Close the desktop/writer before using the headless worker."}
 	if workbench.board.paused: return {"error":"Dispatch is paused."}
 	var ticket: Dictionary = profile.state.worker_handoff.duplicate(true)
 	if ticket.is_empty(): return {"error":"No approved worker job."}
+	if offline_only and ticket.get("version") != 3:
+		return {"error":"The Arcade worker cannot consume a model approval."}
 	var valid := Handoff.validate(ticket,now)
 	if valid and now < Handoff.not_before(ticket):
 		return {"error":"Worker approval is not due yet. No request was sent.",
