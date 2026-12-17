@@ -11,7 +11,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var options := OS.get_cmdline_user_args()
 	var stop := "--worker-stop" in options
-	if stop == ("--worker-once" in options) or "--runtime-status" in options or "--worker-preflight" in options:
+	if stop == ("--worker-once" in options) or "--runtime-status" in options or "--worker-preflight" in options or "--core-summary" in options:
 		_print_error("Choose exactly one of --worker-once or --worker-stop.", 2)
 		return
 	_core = root.get_node_or_null("LiminalCore")

@@ -109,6 +109,14 @@ test('the API runs a task from request to approval to result', async t => {
   const state = (await go('GET', '/v1/state')).body;
   assert.equal(state.runner.active, true);
   assert.equal(state.approvals.length, 1);
+  assert.equal((await call(api.port, null, 'GET', '/v1/core-summary')).status, 401);
+  const summary = await go('GET', '/v1/core-summary');
+  assert.equal(summary.status, 200);
+  assert.deepEqual(summary.body, { version: 1, operation: 'core_summary', edition: 'electron',
+    available: true, dispatch_paused: false,
+    tasks: { queued: 0, running: 0, waiting: 1, done: 0, failed: 0, cancelled: 0, other: 0 } });
+  assert.equal(h.task(task.id).status, 'approval');
+
   assert.equal((await go('POST', `/v1/approvals/${state.approvals[0].id}`, { decision: 'approved' })).body.status, 'approved');
   await r.idle();
   const done = (await go('GET', `/v1/tasks/${task.id}`)).body;
@@ -119,6 +127,10 @@ test('the API runs a task from request to approval to result', async t => {
   assert.equal((await go('GET', '/v1/events?after=-1')).status, 400);
   assert.equal((await go('POST', `/v1/tasks/${task.id}/cancel`, {})).status, 400);
   assert.equal((await go('POST', '/v1/stop', {})).body.paused, true);
+  const stopped = (await go('GET', '/v1/core-summary')).body;
+  assert.equal(stopped.dispatch_paused, true);
+  assert.equal(stopped.tasks.waiting, 0);
+  assert.equal(stopped.tasks.done, 1);
   assert.equal((await go('POST', '/v1/resume', {})).body.paused, false);
 });
 

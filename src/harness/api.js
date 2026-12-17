@@ -15,8 +15,20 @@ function int(raw, fallback) {
   return Number(raw);
 }
 
+// Edition-neutral summary of stored task states, not telemetry or a control API.
+function coreSummary(h, runner) {
+  const tasks = { queued: 0, running: 0, waiting: 0, done: 0, failed: 0, cancelled: 0, other: 0 };
+  for (const { status, count } of h.all('SELECT status, COUNT(*) AS count FROM tasks GROUP BY status')) {
+    const state = status === 'approval' ? 'waiting' : status;
+    tasks[Object.hasOwn(tasks, state) ? state : 'other'] += count;
+  }
+  return { version: 1, operation: 'core_summary', edition: 'electron',
+    available: true, dispatch_paused: runner.paused === true, tasks };
+}
+
 function routes(h, runner) {
   return [
+    { method: 'GET', path: at('core-summary'), run: () => coreSummary(h, runner) },
     { method: 'GET', path: at('state'), run: () => ({ ...h.state(), runner: runner.status() }) },
     { method: 'GET', path: at('events'), run: (m, b, url) => h.events.list({ after: int(url.searchParams.get('after'), 0), limit: int(url.searchParams.get('limit'), 200), taskId: url.searchParams.get('task') || null }) },
     { method: 'POST', path: at('agents'), run: (m, b) => h.createAgent(object(b)) },
