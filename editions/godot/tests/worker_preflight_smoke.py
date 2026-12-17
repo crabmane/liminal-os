@@ -72,4 +72,55 @@ if __name__ == "__main__":
         assert reply == {"version": 1, "operation": "core_summary", "edition": "godot",
                          "available": False, "dispatch_paused": None, "tasks": None}, reply
         assert profile.read_bytes() == b'not-json'
+    for variant in ("run", "edited", "expired", "paused", "revoked"):
+        with tempfile.TemporaryDirectory(prefix="liminal-offline-handoff-") as tmp:
+            env = {**os.environ, **{key: tmp for key in
+                                   ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")}}
+            assert run(env, "res://tests/worker_stage_smoke.gd",
+                       ["--worker-stage-fixture", "--offline-fixture"]) == "GODOT_HANDOFF_STAGED"
+            path, = Path(tmp).rglob("colony-v1.json")
+            before = json.loads(path.read_bytes())
+            ticket = before["worker_handoff"]
+            assert set(ticket) == {"version", "id", "task_proof", "at", "expires"}
+            assert ticket["version"] == 3
+            if variant == "edited":
+                before["workbench"]["tasks"][0]["title"] = "Edited after approval"
+                path.write_text(json.dumps(before))
+            elif variant == "expired":
+                at = time.time() - 601
+                ticket.update(at=at, expires=at + 600)
+                path.write_text(json.dumps(before))
+            elif variant == "paused":
+                before["workbench"]["paused"] = True
+                path.write_text(json.dumps(before))
+            elif variant == "revoked":
+                run(env, "res://tests/worker_stage_smoke.gd",
+                    ["--worker-stage-fixture", "--revoke-only"])
+            expected = {"run": "ready_for_worker_check", "edited": "approval_changed",
+                        "expired": "invalid_or_expired", "paused": "paused", "revoked": "no_ticket"}[variant]
+            assert json.loads(run(env, "res://src/runtime_status.gd", ["--worker-preflight"]))["state"] == expected
+            cmd = [GODOT, "--headless", "--path", str(PROJECT), "--script",
+                   "res://src/worker_once.gd", "--", "--worker-once"]
+            result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=15)
+            assert not result.stderr, result.stderr
+            reply = json.loads(result.stdout.strip().splitlines()[-1])
+            after = json.loads(path.read_bytes())
+            row = after["workbench"]["tasks"][0]
+            assert (after["worker_handoff"] == ticket if variant == "paused"
+                    else not after["worker_handoff"])
+            assert not after["crew_chat"] and not after["notes"]
+            assert not path.with_name(path.name + ".writer").exists()
+            if variant == "run":
+                assert result.returncode == 0 and reply == {"version": 1, "ok": True,
+                                                          "state": "done", "task": 1}
+                assert row["state"] == "done" and row["result"]["draft_passed"] is True
+                assert row["result"]["original_passed"] is False
+            else:
+                assert result.returncode == 1 and reply["ok"] is False and row["state"] == "queued"
+            original = path.read_bytes()
+            replay = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=15)
+            assert replay.returncode == 1
+            assert ("Dispatch is paused" if variant == "paused" else "No approved worker job") in replay.stdout
+            assert path.read_bytes() == original, "Replay changed the profile"
     print("GODOT_WORKER_PREFLIGHT_AND_SUMMARY_OK")
+    print("GODOT_OFFLINE_WORKER_HANDOFF_OK")

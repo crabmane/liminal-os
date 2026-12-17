@@ -165,6 +165,23 @@ test('the station map streams wings in and out around the camera and keeps the a
     assert.equal(tile.hasAttribute('data-tile'), false);
   }
 
+  const depth = root.querySelector('[data-layer="depth-props"]');
+  const before = [...depth.children];
+  const original = new Set(before);
+  let movedRetained = 0, inserted = 0;
+  const beforeInsert = depth.insertBefore.bind(depth), append = depth.append.bind(depth);
+  const track = (node) => { if (original.has(node)) movedRetained++; else inserted++; };
+  depth.insertBefore = (node, target) => { track(node); return beforeInsert(node, target); };
+  depth.append = (...nodes) => { nodes.forEach(track); return append(...nodes); };
+  draw([20, 8]);
+  assert.ok(inserted > 0, 'panning mounts scenery from entering wings');
+  assert.equal(movedRetained, 0, 'panning does not reparent any retained props');
+  const after = [...depth.children];
+  assert.deepEqual(after.filter((node) => original.has(node)), before.filter((node) => node.parentNode === depth),
+    'retained props stay in their original depth order');
+  depth.insertBefore = beforeInsert;
+  depth.append = append;
+
   // Select east along the gate line: the view follows, far wings leave the document, new ones arrive.
   let most = tiles;
   for (let x = 12; x <= 150; x++) {

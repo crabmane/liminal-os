@@ -110,6 +110,8 @@ func preview(id: int) -> Dictionary:
 	return {"title":job.title,"recipe":job.recipe,"crew":job.crew,"note":job.note,"input":input,"fingerprint":fingerprint}
 
 func run(id: int, approved: String) -> Dictionary:
+	if profile.state.worker_handoff.get("id",0) == id:
+		return {"error":"Revoke the saved worker approval before running in the desktop."}
 	var ready := preview(id)
 	if ready.has("error"): return ready
 	if approved.is_empty() or approved != ready.fingerprint:

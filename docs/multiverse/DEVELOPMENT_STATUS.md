@@ -227,3 +227,11 @@ A single approval installs or updates a matching, data-only schema 1 manifest an
 ### Cross-edition read-only core summary
 
 Electron's existing authenticated loopback API and the Godot status CLI now expose a common versioned task-count shape. The Electron test exercises a real persisted approval and completion through the existing API. Independent Godot processes verify queued counts, no write side effects and unavailable instead of empty when the profile is invalid. Neither edition loads or mutates the other edition's profile. This is one compatible read surface, not a shared scheduler or authority to run tasks.
+
+### Headless offline recipe handoff
+
+The Godot Workbench can stage the exact bundled Arcade sample for one of the three built-in crew members. A separate source worker runs it after the desktop releases the profile, with no model, personal input, network, or shell. The save contains just the task ID, sample/task fingerprint, approval timestamp and expiry. Tests exercise the actual approval and revoke controls and independent-process preflight, completion, persistence, edited-input refusal, expiry, and replay. This verifies a deterministic job independently of rendering; Electron still has a separate runtime.
+
+### Retained scenery during a streamed walk
+
+The Electron map still depth-sorts scenery, furnishings and crew together, but places only SVG groups that are missing or out of order. The map test instruments the real wing-streaming renderer and verifies new scenery is inserted without detaching retained groups or changing their relative order. This removes a recurring redraw cost. The Intel Mac packaged walk still has to pass the existing 50 ms median gate; the DOM test does not measure native frame times.
