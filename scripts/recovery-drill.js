@@ -2,7 +2,7 @@
 'use strict';
 // Recovery drill (M12). Runs the harness in a child process with scripted agents (test fixtures,
 // not AI) that read, write and remember, approves every write as a person would, and kills the
-// child with SIGKILL at seeded random moments until all the work is done. After each kill the
+// child with SIGKILL after one real write and at seeded random moments until work is done. After each kill the
 // database must pass PRAGMA integrity_check; at the end every task must have finished and no
 // write may have run twice. Reads may run again after a kill; that is by design.
 //
@@ -15,7 +15,7 @@ const { DatabaseSync } = require('node:sqlite');
 
 const LEDGER = 'executed.log';
 
-function child(dir) {
+function child(dir, checkpoint) {
   const { Harness } = require('../src/harness');
   const { Runner } = require('../src/harness/runner');
   const ledger = fs.openSync(path.join(dir, LEDGER), 'a');
@@ -29,7 +29,18 @@ function child(dir) {
   const execute = Runner.prototype.execute;
   Runner.prototype.execute = function (t, call) { current = call; try { return execute.call(this, t, call); } finally { current = null; } };
   const run = tools.run;
-  tools.run = function (...args) { note(); return run.apply(this, args); };
+  tools.run = function (...args) {
+    note();
+    const output = run.apply(this, args);
+    // Only in the first drill subprocess: the tool returned after writing the file,
+    // but Runner has not committed its result. Hold that genuine crash window open.
+    if (checkpoint && current?.risk === 'write' && current.tool === 'write_file') {
+      fs.writeSync(1, `write-checkpoint ${current.id}\n`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 65000);
+      throw Error('Recovery drill checkpoint was not interrupted by the parent.');
+    }
+    return output;
+  };
   const memoryTool = Memory.prototype.tool;
   Memory.prototype.tool = function (...args) { note(); return memoryTool.apply(this, args); };
   const h = new Harness(path.join(dir, 'harness'));
@@ -87,11 +98,19 @@ function integrity(file) {
   try { return db.prepare('PRAGMA integrity_check').all().map(r => r.integrity_check).join('; '); } finally { db.close(); }
 }
 
-function once(dir, killAfter) {
+function once(dir, killAfter, checkpoint = false) {
   return new Promise((resolve) => {
-    const p = spawn(process.execPath, [__filename, '--child', dir], { stdio: ['ignore', 'pipe', 'pipe'] });
-    let out = '', err = '', killed = false;
-    p.stdout.on('data', d => { out += d; });
+    const p = spawn(process.execPath, [__filename, '--child', dir, ...(checkpoint ? ['--write-checkpoint'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '', err = '', killed = false, checkpointId = null;
+    p.stdout.on('data', d => {
+      out += d;
+      if (!checkpoint || checkpointId) return;
+      const match = out.match(/^write-checkpoint ([a-zA-Z0-9_-]+)$/m);
+      if (match) {
+        checkpointId = match[1];
+        killed = p.kill('SIGKILL');
+      }
+    });
     p.stderr.on('data', d => { err += d; });
     const timer = killAfter == null ? null : setTimeout(() => { killed = true; p.kill('SIGKILL'); }, killAfter);
     // A run that stops making progress is stopped: the child reports new events as they happen, and
@@ -101,7 +120,7 @@ function once(dir, killAfter) {
     let guard = setTimeout(() => { p.kill('SIGKILL'); }, STALL_MS);
     p.stdout.on('data', () => { clearTimeout(guard); guard = setTimeout(() => { p.kill('SIGKILL'); }, STALL_MS); });
     const began = Date.now();
-    p.on('exit', (code, signal) => { clearTimeout(timer); clearTimeout(guard); resolve({ code, signal, killed: killed && signal === 'SIGKILL', finished: /all done/.test(out), err, ms: Date.now() - began, said: out.trim().split('\n').at(-1) || '' }); });
+    p.on('close', (code, signal) => { clearTimeout(timer); clearTimeout(guard); resolve({ code, signal, checkpointId, killed: killed && signal === 'SIGKILL', finished: /all done/.test(out), err, ms: Date.now() - began, said: out.trim().split('\n').at(-1) || '' }); });
   });
 }
 
@@ -114,10 +133,15 @@ async function drill({ seed: seedValue = 1, kills = 40, tasks = 30, dir = null }
     const random = rng(seedValue);
     const db = path.join(dir, 'harness', 'harness.db');
     const result = { seed: seedValue, tasks, kills: 0, killedMidWork: 0, runs: 0, integrity: [], problems: [] };
-    let finished = false;
+    let finished = false, checkpointId = null;
     while (!finished) {
-      const killAfter = result.kills < kills ? Math.floor(30 + random() * 570) : null;
-      const r = await once(dir, killAfter);
+      const checkpoint = result.runs === 0 && kills > 0 && tasks > 0;
+      const killAfter = !checkpoint && result.kills < kills ? Math.floor(30 + random() * 570) : null;
+      const r = await once(dir, killAfter, checkpoint);
+      if (checkpoint) {
+        if (r.killed && r.checkpointId) checkpointId = r.checkpointId;
+        else result.problems.push('The planned after-write crash checkpoint did not run.');
+      }
       result.runs++;
       if (r.killed) result.kills++;
       else if (!r.finished) { result.problems.push(`run ${result.runs} ended without finishing (code ${r.code}) after ${r.ms} ms; last said "${r.said}": ${r.err.slice(-400)}`); break; }
@@ -133,6 +157,11 @@ async function drill({ seed: seedValue = 1, kills = 40, tasks = 30, dir = null }
       result.statuses = Object.fromEntries(h.prepare('SELECT status, COUNT(*) n FROM tasks GROUP BY status').all().map(r => [r.status, r.n]));
       result.recoveries = h.prepare("SELECT COUNT(*) n FROM events WHERE type='harness.recovered'").get().n;
       result.interruptedWrites = h.prepare("SELECT COUNT(*) n FROM tool_calls WHERE output LIKE 'This action was interrupted by a restart%'").get().n;
+      if (checkpointId) {
+        const row = h.prepare('SELECT output FROM tool_calls WHERE id=?').get(checkpointId);
+        result.checkpointRecovered = row?.output?.startsWith('This action was interrupted by a restart') === true;
+        if (!result.checkpointRecovered) result.problems.push('The exact interrupted write was not recovered.');
+      }
       result.unusedApprovals = h.prepare("SELECT COUNT(*) n FROM approvals WHERE status IN ('pending','approved')").get().n;
       if (result.unusedApprovals) result.problems.push(`${result.unusedApprovals} approvals were left pending or unused`);
     } finally { h.close(); }
@@ -153,7 +182,7 @@ async function drill({ seed: seedValue = 1, kills = 40, tasks = 30, dir = null }
 }
 
 if (require.main === module) {
-  if (process.argv[2] === '--child') child(process.argv[3]);
+  if (process.argv[2] === '--child') child(process.argv[3], process.argv[4] === '--write-checkpoint');
   else {
     const opt = (name, def) => { const a = process.argv.find(x => x.startsWith(`--${name}=`)); return a ? Number(a.split('=')[1]) : def; };
     drill({ seed: opt('seed', 1), kills: opt('kills', 40), tasks: opt('tasks', 30) }).then((r) => {

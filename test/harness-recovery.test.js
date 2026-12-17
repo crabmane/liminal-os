@@ -1,6 +1,6 @@
 'use strict';
 // M12: recovery. A damaged harness.db is refused when the world opens and left unchanged, and a
-// short run of the recovery drill (kill -9 at seeded random moments) keeps the database intact
+// short recovery drill (kill -9 after a confirmed write and at seeded random moments) keeps the database intact
 // and never runs a write twice. The drill's agents are scripted test fixtures, not AI.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,6 +41,7 @@ test('recovery drill: kill -9 mid-work keeps the database intact and never repea
   assert.deepEqual(r.problems, []);
   assert.ok(r.kills >= 3, `killed ${r.kills} times`);
   assert.ok(r.killedMidWork >= 1, 'at least one kill landed with work in flight');
+  assert.equal(r.checkpointRecovered, true, 'the exact after-write crash was recovered');
   assert.equal(r.writesRunTwice, 0);
   assert.deepEqual(r.statuses, { done: 90 });
 });
