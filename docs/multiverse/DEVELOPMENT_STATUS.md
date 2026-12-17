@@ -171,3 +171,7 @@ From the Focus Sanctuary, open the quiet writing room to edit an on-device draft
 ### ABYSSAL reviewed source intake and passage search
 
 Paste a plain-text excerpt into ABYSSAL, review the full text, then explicitly save it as a new local Archive note. Existing notes are never overwritten. Case-insensitive literal passage search returns up to ten excerpts with original line numbers. Existing citation exports still omit source bodies, and revision status is not truth verification. This does not read files, resolve URLs, send content to models, or infer that a claim is confirmed.
+
+### SOMNIA crew collaboration board
+
+The Field Station shows actual Workbench dependencies between different crew members who have planned outpost rooms. It links directly to each existing task for review or approval and reports completion only when both task records are done. Room names reflect the current plan, not where tasks ran. The tested local workflow runs an approved Archive count followed by an approved bundled Arcade check, with no data transfer or new permissions. This is ordered work, not autonomous delegation, result sharing, or a simulation metric.

@@ -58,6 +58,33 @@ func unassign(agent: String) -> Dictionary:
 	data.assignments.erase(agent)
 	return _store(data, {"ok":true})
 
+## Read-only projection from the shared task board; planned rooms are not a
+## location at execution time. An independent job never counts as collaboration.
+func collaborations(workbench: RefCounted) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var assigned := assignments()
+	if assigned.size() < 2: return result
+	var rooms := {}
+	for room: Dictionary in layout().get("rooms", []):
+		rooms[room.id] = room.title
+	for follow_up: Dictionary in workbench.tasks():
+		var id := int(follow_up.id)
+		var before := int(follow_up.after)
+		var next_crew := str(follow_up.crew).to_lower()
+		if before <= 0 or before >= id or not assigned.has(next_crew): continue
+		var predecessor: Dictionary = workbench.task(before)
+		if predecessor.is_empty(): continue
+		var first_crew := str(predecessor.crew).to_lower()
+		if first_crew == next_crew or not assigned.has(first_crew): continue
+		result.append({
+			"first_id":before, "next_id":id,
+			"first_crew":first_crew, "next_crew":next_crew,
+			"first_room":rooms[assigned[first_crew]], "next_room":rooms[assigned[next_crew]],
+			"first_state":predecessor.state, "next_state":follow_up.state,
+			"complete":predecessor.state == "done" and follow_up.state == "done",
+		})
+	return result
+
 func _valid_seed(seed: String) -> bool:
 	if seed.is_empty() or seed.length() > SEED_LIMIT or seed.to_utf8_buffer().size() > SEED_LIMIT:
 		return false

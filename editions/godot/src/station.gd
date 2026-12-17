@@ -533,6 +533,7 @@ func _somnia() -> void:
 	for id: String in sites:
 		_btn(sites[id], _site_entry.bind(id,sites[id]))
 	_btn("Open outpost planner", somnia_panel.open.bind(self))
+	_btn("Review crew collaboration", somnia_panel.collaboration.bind(self))
 	_btn("Back to World Directory", _world_panel)
 
 func _site_entry(id: String, display_name: String) -> void:
@@ -1617,6 +1618,20 @@ func _smoke() -> void:
 	var outpost_reopen := SomniaPanel.new(Profile.new(profile.path))
 	ok = ok and outpost_reopen.store.assignments().get("june","") == bay
 	ok = ok and outpost_reopen.store.layout().seed == "mint skylight"
+	ok = ok and somnia_panel.store.assign("kit", somnia_panel.store.layout().rooms[1].id).get("ok",false)
+	_somnia()
+	for control in features.get_children():
+		if control is Button and control.text == "Review crew collaboration":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "SOMNIA · Crew Collaboration"
+	var pairs: Array = somnia_panel.store.collaborations(workbench)
+	ok = ok and pairs.any(func(pair: Dictionary) -> bool: return pair.first_id == 1 and pair.next_id == 2 and pair.complete)
+	for control in features.get_children():
+		if control is Button and control.text == "Open follow-up #2":
+			control.pressed.emit()
+			break
+	ok = ok and viewed_task == 2
 	ok = ok and board_before == workbench.tasks()
 	_custom_crew_panel()
 	ok = ok and title.text == "Crew Quarters · Local Identities"
