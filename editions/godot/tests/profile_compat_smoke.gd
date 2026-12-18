@@ -2,6 +2,7 @@ extends SceneTree
 
 const Workbench = preload("res://src/workbench.gd")
 const Profile = preload("res://src/profile.gd")
+const RecoveryCheck = preload("res://src/recovery_check.gd")
 var failed := false
 
 func check(result: bool, label: String) -> void:
@@ -35,9 +36,20 @@ func _initialize() -> void:
 		var restored_board := Workbench.new(restored)
 		check(restored.load_error.is_empty() and restored.state.notes.get("Original") == "Updated fixture." and restored.state.future_addon.get("keep") == "yes","Recovery copy preserves supported and unknown local data.")
 		check(restored.state.worker_handoff.is_empty() and restored_board.board.paused and restored_board.task(1).get("state") == "queued","Recovery copy preserves queue but removes saved consent and pauses dispatch.")
+		var selected := str(result.path)
+		var private_bytes := FileAccess.get_file_as_bytes(selected)
+		var receipt := RecoveryCheck.inspect_selected(selected)
+		check(receipt == {"version":1,"ok":true,"notes":1,"tasks":1,"queued":1,"interrupted_on_reopen":0},"Checks only isolated paused recovery records.")
+		check(not JSON.stringify(receipt).contains("Updated fixture") and FileAccess.get_file_as_bytes(selected) == private_bytes,"Receipt contains no private data and never writes.")
+		var damaged: Dictionary = JSON.parse_string(private_bytes.get_string_from_utf8())
+		damaged.workbench.tasks[0].state = "made-up"
+		write_fixture(selected,JSON.stringify(damaged))
+		var damaged_bytes := FileAccess.get_file_as_bytes(selected)
+		check(RecoveryCheck.inspect_selected(selected).has("error") and FileAccess.get_file_as_bytes(selected) == damaged_bytes,"Broken Workbench rejected without repair.")
 		DirAccess.remove_absolute(result.path)
 		DirAccess.remove_absolute(result.path.get_base_dir())
 	check(FileAccess.get_file_as_string(path) == before and not reopened.state.worker_handoff.is_empty() and not board.board.paused,"Snapshot never changes the live profile or consent.")
+	check(RecoveryCheck.inspect_selected(ProjectSettings.globalize_path(path)).has("error"),"Live profile with a saved approval is not a safe recovery copy.")
 	reopened.read_only = true
 	check(reopened.save_recovery_copy().has("error"),"A second, read-only instance cannot save a copy.")
 	for invalid: String in ['{"version":2,"notes":{"Original":"Preserve."}}','{"version":1,"notes":"invalid section"}','{truncated','a'.repeat(Profile.MAX_BYTES+1)]:
