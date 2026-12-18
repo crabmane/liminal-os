@@ -528,6 +528,23 @@ func _assign_departments() -> void:
 			if result.get("ok",false): _assign_departments())
 	_btn("Back to departments",_afterhours_floor)
 
+func _department_usage(id: String) -> void:
+	_clear_details()
+	title.text = "AFTERHOURS · Linked task usage"
+	info.text = "These are tokens reported on completed model tasks currently linked to this department. Changing a crew assignment moves its links. This is not historical attribution, total request attempts, or a bill."
+	var report: Dictionary = afterhours.linked_usage(id)
+	features.add_child(_label(str(afterhours.departments().get(id,"Department"))))
+	features.add_child(_label("%d completed model tasks · %d with token counts · %d without counts" % [
+		report.completed,report.with_usage,report.without_usage]))
+	for provider: String in report.providers:
+		var row: Dictionary = report.providers[provider]
+		features.add_child(_label("%s: %d tasks · %d input / %d output tokens reported" % [
+			Providers.INFO[provider].label,row.tasks,row.input,row.output]))
+	_btn("Copy linked usage totals",func() -> void:
+		DisplayServer.clipboard_set(JSON.stringify(report,"  "))
+		status.text = "Copied token totals only. Actual charges are unavailable.")
+	_btn("Back to department",_department.bind(id))
+
 func _department(id: String) -> void:
 	_clear_details()
 	title.text = "AFTERHOURS · " + str(afterhours.departments().get(id,"Department"))
@@ -535,6 +552,7 @@ func _department(id: String) -> void:
 	var counts: Dictionary = afterhours.metrics(id)
 	features.add_child(_label("Linked work: %d queued · %d running · %d done · %d failed · %d cancelled\nPending incoming handoffs: %d" % [
 		counts.queued,counts.running,counts.done,counts.failed,counts.cancelled,counts.inbox]))
+	_btn("View linked model task usage",_department_usage.bind(id))
 	var brief := TextEdit.new()
 	brief.custom_minimum_size.y = 132
 	brief.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -1531,6 +1549,14 @@ func _smoke() -> void:
 		if control is Label and control.text.contains("2 attempts") and control.text.contains("1 missing token reports"):
 			missing_usage_visible = true
 	ok = ok and missing_usage_visible
+	_department("operations")
+	for control in features.get_children():
+		if control is Button and control.text == "View linked model task usage":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "AFTERHOURS · Linked task usage"
+	ok = ok and Array(features.get_children()).any(func(control: Node) -> bool:
+		return control is Label and "0 completed model tasks" in control.text)
 	ok = ok and core.usage.set_limit("claude",0).get("ok",false)
 	ok = ok and core.usage.reserve("claude",test_day).has("error")
 	ok = ok and core.permissions.set_permission("June","ollama",false).get("ok",false)
@@ -2052,6 +2078,26 @@ func _crew_http_smoke() -> void:
 		ok = ok and over_limit.has("error") and "daily request limit" in over_limit.get("error","")
 		var stats: Dictionary = core.usage.snapshot(Usage.utc_day()).providers.ollama
 		ok = ok and stats.attempts == 2 and stats.reported == 2 and stats.input == 14 and stats.output == 6
+		ok = ok and afterhours.link_task("operations",1).get("ok",false)
+		var report: Dictionary = afterhours.linked_usage("operations")
+		ok = ok and report.completed == 1 and report.with_usage == 1 and report.without_usage == 0
+		ok = ok and report.providers.get("ollama") == {"tasks":1,"input":7,"output":3}
+		var persisted := Profile.new(profile.path)
+		var reopened_department := Afterhours.new(persisted,Workbench.new(persisted))
+		ok = ok and reopened_department.linked_usage("operations") == report
+		ok = ok and afterhours.linked_usage("research").completed == 0
+		ok = ok and afterhours.assign("Moss","engineering").get("ok",false)
+		ok = ok and afterhours.linked_usage("operations").completed == 0
+		ok = ok and afterhours.linked_usage("engineering").providers.get("ollama") == {"tasks":1,"input":7,"output":3}
+		ok = ok and workbench.add("No counts fixture","model","Moss","Fixture").get("ok",false)
+		ok = ok and workbench.start_model(2,workbench.preview(2).get("fingerprint","")).get("ok",false)
+		ok = ok and workbench.finish_model(2,{"answer":"Fixture","provider":"ollama","usage":{"input":-1,"output":3}}).get("ok",false)
+		ok = ok and afterhours.link_task("engineering",2).get("ok",false)
+		var incomplete: Dictionary = afterhours.linked_usage("engineering")
+		ok = ok and incomplete.completed == 2 and incomplete.with_usage == 1 and incomplete.without_usage == 1
+		ok = ok and incomplete.providers.get("ollama") == {"tasks":1,"input":7,"output":3}
+		ok = ok and not JSON.stringify(incomplete).contains("Fixture")
+
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))
 	if ok: print("GODOT_CREW_HTTP_OK")
