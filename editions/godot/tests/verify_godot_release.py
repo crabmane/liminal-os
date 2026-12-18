@@ -37,7 +37,7 @@ def open_regular(path):
         raise
 
 
-def verify(directory):
+def verify(directory, manifest_sha256=None):
     directory = Path(directory)
     if not stat.S_ISDIR(directory.lstat().st_mode):
         raise ValueError("Expected a real directory, not a symlink")
@@ -55,6 +55,11 @@ def verify(directory):
         raw = stream.read(TEXT_LIMIT + 1)
     if len(raw) > TEXT_LIMIT:
         raise ValueError("Checksum file exceeds 4 KiB")
+    if manifest_sha256 is not None:
+        if re.fullmatch(r"[0-9a-f]{64}", manifest_sha256) is None:
+            raise ValueError("Expected manifest SHA-256 is missing or malformed")
+        if hashlib.sha256(raw).hexdigest() != manifest_sha256:
+            raise ValueError("Checksum manifest SHA-256 mismatch")
     entries = {}
     for line in raw.splitlines():
         match = LINE.fullmatch(line)
@@ -78,9 +83,10 @@ def verify(directory):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--manifest-sha256", help="Expected manifest digest from a separate trusted source")
     args = parser.parse_args(argv)
     try:
-        verify(args.directory)
+        verify(args.directory, args.manifest_sha256)
     except (ValueError, OSError) as exc:
         print(f"Godot archive verification failed: {exc}", file=sys.stderr)
         return 1

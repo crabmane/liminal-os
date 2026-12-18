@@ -25,6 +25,23 @@ class ReleaseVerificationTests(unittest.TestCase):
         (self.root / "staging").mkdir()
         verify(self.root)
 
+    def test_pinned_manifest_detects_replacement_even_with_matching_archive_digest(self):
+        pinned = hashlib.sha256(self.manifest.read_bytes()).hexdigest()
+        verify(self.root, pinned)
+        target = self.root / min(EXPECTED)
+        with ZipFile(target, "w") as archive:
+            archive.writestr(ZipInfo("fixture.txt"), b"replacement")
+        new_hash = hashlib.sha256(target.read_bytes()).hexdigest()
+        self.manifest.write_text(f"{new_hash}  {target.name}\n" + "".join(self.lines[1:]), encoding="ascii")
+        verify(self.root)  # The replacement is internally consistent.
+        with self.assertRaisesRegex(ValueError, "manifest SHA-256 mismatch"):
+            verify(self.root, pinned)
+
+    def test_pinned_manifest_rejects_missing_or_invalid_job_output(self):
+        for pin in ("", "not-a-digest", "0" * 63):
+            with self.subTest(pin=pin), self.assertRaisesRegex(ValueError, "missing or malformed"):
+                verify(self.root, pin)
+
     def test_missing_archive(self):
         (self.root / min(EXPECTED)).unlink()
         with self.assertRaisesRegex(ValueError, "missing"):
