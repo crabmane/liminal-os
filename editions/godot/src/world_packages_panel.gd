@@ -20,7 +20,9 @@ func open(ui: Control) -> void:
 		ui.features.add_child(ui._label("%s · version %d\n%s" % [row.title,row.version,row.description],17))
 		ui._btn("Review tile layout: " + str(row.id),_edit_room.bind(ui,row))
 		var room: Dictionary = layouts.load_room(str(row.id))
-		if not room.is_empty(): ui._btn("Enter " + str(row.title),_show_room.bind(ui,room,room.start))
+		if not room.is_empty():
+			ui._btn("Enter " + str(row.title),_show_room.bind(ui,room,room.start))
+			ui._btn("Preview bundle export: " + str(row.id),_bundle_export.bind(ui,str(row.id)))
 		ui._btn("Review removal: " + str(row.id),_remove.bind(ui,row))
 	var paste := TextEdit.new()
 	paste.custom_minimum_size.y = 135
@@ -34,6 +36,32 @@ func open(ui: Control) -> void:
 		else: ui.status.text = reviewed.get("error","Unable to validate this manifest."))
 	ui._btn("Install or update a manifest + tile bundle",_bundle_input.bind(ui))
 	ui._btn("Back to World Directory",ui._world_panel)
+
+func _bundle_export(ui: Control, id: String) -> void:
+	var payload: String = bundles.export_room(id)
+	if payload.is_empty():
+		ui.status.text = "No current valid tile layout to export."
+		return
+	ui._clear_details()
+	ui.title.text = "HYPERNET · Review Bundle Export"
+	ui.info.text = "Copy this one manifest and tile grid as JSON. It lists required package versions but does not include those packages, other rooms, profile data or code."
+	var review := TextEdit.new()
+	review.editable = false
+	review.accessibility_name = "Reviewed community room bundle JSON"
+	review.custom_minimum_size.y = 195
+	review.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	review.text = payload
+	ui.features.add_child(review)
+	review.grab_focus()
+	ui._btn("Copy this reviewed bundle",func() -> void:
+		var checked: String = bundles.reviewed_export(id,payload)
+		if checked.is_empty():
+			ui.status.text = "The room or manifest changed. Preview again."
+			return
+		if DisplayServer.get_name() == "headless": return
+		DisplayServer.clipboard_set(checked)
+		ui.status.text = "Reviewed bundle copied. Nothing was published.")
+	ui._btn("Back without copying",open.bind(ui))
 
 func _bundle_input(ui: Control) -> void:
 	ui._clear_details()

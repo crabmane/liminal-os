@@ -33,6 +33,22 @@ func preview(raw: String) -> Dictionary:
 		"replaces_layout":current != null,
 		"proof":JSON.stringify(["world-bundle-v1",raw,manifest_preview.fingerprint,current]).sha256_text()}
 
+## Export a single selected, currently valid room. Other packages and
+## profile data are deliberately not serialized.
+func export_room(id: String) -> String:
+	var manifest: Dictionary = _registry.installed_manifest(id)
+	var raw: Variant = _profile.state.world_layouts.get(id)
+	if not raw is String: return ""
+	var room := Layout.parse_layout(raw,manifest)
+	if room.is_empty(): return ""
+	var packet := JSON.stringify({"schema":1,"manifest":manifest,
+		"layout":{"id":manifest.id,"version":manifest.version,"rows":room.rows}})
+	return packet if packet.to_utf8_buffer().size() <= LIMIT else ""
+
+func reviewed_export(id: String, previewed: String) -> String:
+	var current := export_room(id)
+	return current if not previewed.is_empty() and current == previewed else ""
+
 func apply(raw: String, proof: String) -> Dictionary:
 	var approved := preview(raw)
 	if approved.has("error"): return approved
