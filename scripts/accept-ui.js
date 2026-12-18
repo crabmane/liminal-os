@@ -1012,8 +1012,7 @@ let app;
   await p.locator('details.add-agent > summary').click({ timeout: 5000 }).catch(() => {});
   await p.fill('[aria-label="New agent name"]', 'Relay', { timeout: 5000 }).catch(() => {});
   await p.selectOption('[aria-label="New agent provider"]', 'scripted', { timeout: 10000 }).catch(() => {});
-  // The list is drawn after the provider is chosen. A fixed 400 ms read it empty on a busy runner.
-  await p.waitForFunction(() => document.querySelectorAll('[aria-label="New agent runs on"] option').length >= 3, null, { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(400);
   const runsOn = await p.evaluate(() => [...document.querySelectorAll('[aria-label="New agent runs on"] option')].map((o) => o.textContent));
   await p.selectOption('[aria-label="New agent runs on"]', 'any', { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(400);
