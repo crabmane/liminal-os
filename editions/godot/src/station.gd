@@ -2009,6 +2009,41 @@ func _smoke() -> void:
 	get_viewport().push_input(exit_editor)
 	var save_focus := get_viewport().gui_get_focus_owner()
 	ok = ok and save_focus is Button and save_focus.text == "Save draft and preferences"
+	var saved_before_roaming: Dictionary = poolnet_panel.store.desk()
+	var bytes_before_roaming := FileAccess.get_file_as_bytes(profile.path)
+	for control: Node in features.get_children():
+		if control is TextEdit:
+			control.text = "Keep editing after a detour"
+			control.grab_focus()
+	get_viewport().push_input(directory_key)
+	ok = ok and title.text == "Multiverse World Directory"
+	ok = ok and poolnet_panel.clock_timer == null and poolnet_panel.audio == null
+	ok = ok and FileAccess.get_file_as_bytes(profile.path) == bytes_before_roaming
+	poolnet_panel.writing_room(self)
+	var restored_editor := get_viewport().gui_get_focus_owner() as TextEdit
+	ok = ok and restored_editor != null and restored_editor.text == "Keep editing after a detour"
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Review discarding unsaved edits":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "POOLNET · Discard unsaved edits?"
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Keep unsaved edits":
+			control.pressed.emit()
+			break
+	restored_editor = get_viewport().gui_get_focus_owner() as TextEdit
+	ok = ok and restored_editor != null and restored_editor.text == "Keep editing after a detour"
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Review discarding unsaved edits":
+			control.pressed.emit()
+			break
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Discard unsaved edits":
+			control.pressed.emit()
+			break
+	restored_editor = get_viewport().gui_get_focus_owner() as TextEdit
+	ok = ok and restored_editor != null and restored_editor.text == saved_before_roaming.draft
+	ok = ok and poolnet_panel.store.desk() == saved_before_roaming
 	for control: Node in features.get_children():
 		if control is TextEdit: control.text = "Quiet room smoke draft"
 	for control: Node in features.get_children():

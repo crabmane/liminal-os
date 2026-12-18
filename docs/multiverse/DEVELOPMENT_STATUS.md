@@ -278,3 +278,7 @@ Preview a new named timeline with the current approved text, fictional cast and 
 ### ETERNAL TRANSIT saved destinations
 
 The World Directory can preview and save one destination for the selected traveler. It shows routes through the built-in station graph, recomputing after arrival; every leg still requires manual boarding. A route is a plan, not a booking or ETA. An in-flight plan starts from the next stop, and boarding or changing the saved destination invalidates an earlier preview. The destination persists independently of carriage notes across restart, rename and recovery copy and is not shared with same-name travelers.
+
+### POOLNET draft continuity while navigating
+
+Opening the World Directory or another panel preserves unsaved writing-room text and preferences in memory until the app closes. Returning resumes editing without a disk write or restarting ambience. Explicit Save and Back retain their existing checked-save behavior. Discard requires separate confirmation and leaves the last saved draft and preferences unchanged. The native viewport smoke exercises F6 from an edited draft, unchanged profile bytes, timer/audio cleanup, restored focus and the keep/discard flow. This is not crash recovery for unsaved text.

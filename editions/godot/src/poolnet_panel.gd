@@ -8,6 +8,8 @@ var finish_button: Button
 var stop_button: Button
 var audio: AudioStreamPlayer
 var sound_button: Button
+var _capture_unsaved := Callable()
+var _unsaved: Dictionary = {}
 
 func _init(profile: RefCounted) -> void:
 	store = Store.new(profile)
@@ -69,6 +71,9 @@ func _sync_clock() -> void:
 	if clock_timer.is_stopped(): clock_timer.start()
 
 func hide_view() -> void:
+	if _capture_unsaved.is_valid():
+		_unsaved = _capture_unsaved.call()
+		_capture_unsaved = Callable()
 	stop_ambience()
 	if is_instance_valid(clock_timer): clock_timer.stop()
 	clock_timer = null
@@ -98,12 +103,15 @@ func writing_room(ui: Control) -> void:
 	finish_button = null
 	stop_button = null
 	ui.title.text = "POOLNET · Quiet Writing Room"
-	ui.info.text = "A local draft and a silent timer. Press Escape in the draft to move to Save. Nothing is sent."
+	ui.info.text = "A local draft and a silent timer. Escape moves to Save. Unsaved edits survive navigation only while the app stays open. Nothing is sent."
 	var settings: Dictionary = store.desk()
 	if settings.has("error"):
 		ui.features.add_child(ui._label(settings.error))
 		ui._btn("Back to Focus Sanctuary",open.bind(ui))
 		return
+	var resumed: bool = not _unsaved.is_empty()
+	var view: Dictionary = _unsaved if resumed else settings
+	if resumed: ui.features.add_child(ui._label("Restored unsaved edits from this app session. Save to keep them after closing."))
 	clock_label = ui._label("",18)
 	ui.features.add_child(clock_label)
 	_sync_clock()
@@ -111,30 +119,35 @@ func writing_room(ui: Control) -> void:
 	editor.custom_minimum_size = Vector2(0,220)
 	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	editor.placeholder_text = "Write here. Save to keep up to 8,000 bytes on this device."
-	editor.text = settings.draft
+	editor.text = view.draft
 	editor.accessibility_name = "Local writing draft"
 	ui.features.add_child(editor)
 	editor.grab_focus()
 	var duration := SpinBox.new()
 	duration.min_value = 1
 	duration.max_value = 180
-	duration.value = settings.minutes
+	duration.value = view.minutes
 	duration.suffix = " min"
 	duration.get_line_edit().accessibility_name = "Default focus duration in minutes"
 	ui.features.add_child(ui._label("Default for the next focus session"))
 	ui.features.add_child(duration)
 	var history_toggle := CheckButton.new()
 	history_toggle.text = "Show recent sessions in the sanctuary"
-	history_toggle.button_pressed = settings.show_history
+	history_toggle.button_pressed = view.show_history
 	ui.features.add_child(history_toggle)
-	var baseline := settings.duplicate()
+	var baseline: Dictionary = (_unsaved.baseline if resumed else settings).duplicate()
 	var changed := func() -> bool:
 		return editor.text != baseline.draft or int(duration.value) != baseline.minutes or history_toggle.button_pressed != baseline.show_history
+	_capture_unsaved = func() -> Dictionary:
+		if not changed.call(): return {}
+		return {"draft":editor.text,"minutes":int(duration.value),
+			"show_history":history_toggle.button_pressed,"baseline":baseline.duplicate()}
 	var save := func() -> bool:
 		var result: Dictionary = store.save_desk(editor.text,int(duration.value),history_toggle.button_pressed,baseline.revision)
 		ui.status.text = result.get("error","Draft and preferences saved locally.")
 		if not result.get("ok",false): return false
 		baseline.assign(store.desk())
+		_unsaved = {}
 		return true
 	var save_button: Button = ui._btn("Save draft and preferences",func() -> void: save.call())
 	editor.gui_input.connect(func(event: InputEvent) -> void:
@@ -143,6 +156,18 @@ func writing_room(ui: Control) -> void:
 			save_button.grab_focus())
 	ui._btn("Back to Focus Sanctuary",func() -> void:
 		if not changed.call() or save.call(): open(ui))
+	ui._btn("Review discarding unsaved edits",func() -> void:
+		if not changed.call(): return
+		_confirm_discard(ui))
+
+func _confirm_discard(ui: Control) -> void:
+	ui._clear_details()
+	ui.title.text = "POOLNET · Discard unsaved edits?"
+	ui.info.text = "Only edits from this app session will be removed. The last saved draft and focus preferences will stay."
+	ui._btn("Keep unsaved edits",writing_room.bind(ui)).grab_focus()
+	ui._btn("Discard unsaved edits",func() -> void:
+		_unsaved = {}
+		writing_room(ui))
 
 func _ambience_controls(ui: Control) -> void:
 	var level := HSlider.new()
