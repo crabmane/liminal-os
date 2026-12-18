@@ -47,7 +47,53 @@ func _universe(ui: Control, universe: int, character: int = 0) -> void:
 			if result.get("ok",false): _universe(ui,universe))
 		ui._btn("Write draft",_edit.bind(ui,universe,{}))
 		if not entries.is_empty(): ui._btn("Preview current canon export",_export.bind(ui,universe,0))
+		if entries.any(func(row: Dictionary) -> bool: return row.status == "canon"):
+			ui._btn("Branch current canon…",_branch_name.bind(ui,universe))
 	ui._btn("Back to Story Depot",open.bind(ui))
+
+func _branch_name(ui: Control, source: int) -> void:
+	ui._clear_details()
+	ui.title.text = "CROSSROADS · Branch current canon"
+	ui.info.text = "Start a separate universe. Only the current approved canon and its fictional audiences are copied."
+	var name := LineEdit.new()
+	name.max_length = Store.MAX_NAME
+	name.placeholder_text = "Name the alternate timeline"
+	ui.features.add_child(name)
+	name.grab_focus()
+	ui._btn("Preview canon branch",func() -> void:
+		var plan: Dictionary = store.preview_branch(source,name.text)
+		if not plan.ok: ui.status.text = plan.error
+		else: _branch_review(ui,source,plan))
+	ui._btn("Back without branching",_universe.bind(ui,source,0))
+
+func _branch_review(ui: Control, source: int, plan: Dictionary) -> void:
+	ui._clear_details()
+	ui.title.text = "CROSSROADS · Review canon branch"
+	ui.info.text = "The original universe will not change. No pending drafts, older revisions, real agent data or permissions will be copied."
+	var world: Dictionary = plan.world
+	var names := {}
+	var cast := PackedStringArray()
+	for person: Dictionary in world.characters:
+		names[person.id] = person.name
+		cast.append(person.name)
+	var rows := PackedStringArray(["New universe: " + str(world.title),"Fictional cast: " + ", ".join(cast)])
+	for entry: Dictionary in world.entries:
+		var revision: Dictionary = entry.canon[0]
+		var known_to := PackedStringArray()
+		for id: int in revision.characters: known_to.append(names[id])
+		rows.append("r%d · %s\nFictional audience: %s\n%s" % [revision.revision,revision.title,
+			"None" if known_to.is_empty() else ", ".join(known_to),revision.body])
+	var content := TextEdit.new()
+	content.editable = false
+	content.custom_minimum_size.y = 210
+	content.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	content.text = "\n\n".join(rows)
+	ui.features.add_child(content)
+	ui._btn("Create this private branch",func() -> void:
+		var result: Dictionary = store.create_branch(source,world.title,plan.fingerprint)
+		ui.status.text = result.get("error","Private canon branch created.")
+		if result.ok: _universe(ui,int(result.id)))
+	ui._btn("Back without branching",_universe.bind(ui,source,0))
 
 func _character_history(ui: Control, universe: int, character: int) -> void:
 	ui._clear_details()

@@ -1798,6 +1798,25 @@ func _smoke() -> void:
 			var packet: Variant = JSON.parse_string(control.text)
 			preview_valid = packet is Dictionary and packet.character.name == "Mira" and packet.canon.size() == 1
 	ok = ok and preview_valid
+	crossroads_panel._universe(self,universe.id)
+	for control in features.get_children():
+		if control is Button and control.text == "Branch current canon…":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "CROSSROADS · Branch current canon"
+	for control in features.get_children():
+		if control is LineEdit: control.text = "Alternate platform"
+	for control in features.get_children():
+		if control is Button and control.text == "Preview canon branch":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "CROSSROADS · Review canon branch" and fiction.universes().size() == 1
+	for control in features.get_children():
+		if control is Button and control.text == "Create this private branch":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "CROSSROADS · Universe" and fiction.universes().size() == 2
+	ok = ok and fiction.entries(2,1)[0].body == "On the platform."
 	ok = ok and world_registry.route("mall","abyssal") == ["mall","eternal-transit","abyssal"]
 	ok = ok and restored.board("you","eternal-transit",232.0).get("ok",false)
 	ok = ok and restored.reconcile(244.0).get("arrived",[]) == ["you"]
