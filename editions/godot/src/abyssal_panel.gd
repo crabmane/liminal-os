@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Store = preload("res://src/abyssal.gd")
+const ScopedText = preload("res://src/scoped_text.gd")
 var store: RefCounted
 var profile: RefCounted
 const ASSESSMENTS := {"unknown":"Unknown", "inferred":"Inferred by you", "confirmed_in_source":"Confirmed in source (exact quote)"}
@@ -13,7 +14,8 @@ func open(ui: Control) -> void:
 	ui._clear_details()
 	ui.title.text = "ABYSSAL · Evidence Archive"
 	ui.info.text = "Pin an Archive note revision to a claim you write. A current revision is not proof the claim is true."
-	ui._btn("Review pasted source", _import_source.bind(ui))
+	ui._btn("Review pasted source", _import_source.bind(ui,{}))
+	ui._btn("Choose a local text source", _pick_source.bind(ui))
 	var notes: Array = profile.state.notes.keys()
 	notes.sort()
 	if not notes.is_empty():
@@ -97,18 +99,46 @@ func _remove(ui: Control, row: Dictionary) -> void:
 		if result.get("ok",false): open(ui))
 	ui._btn("Keep citation",open.bind(ui))
 
-func _import_source(ui: Control) -> void:
+func _pick_source(ui: Control) -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.md, *.txt, *.json, *.csv ; Small UTF-8 text files"])
+	chooser.use_native_dialog = true
+	ui.add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_review_selected(ui,path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+func _review_selected(ui: Control, path: String) -> void:
+	ui._clear_details()
+	ui.title.text = "ABYSSAL · Review selected file"
+	ui.info.text = "No file has been read. Continue to read only this selected UTF-8 text file, up to 8 KiB. Nothing is sent to a model or saved yet."
+	ui.features.add_child(ui._label(path))
+	ui._btn("Read selected source into preview",func() -> void:
+		var source := ScopedText.read_selected(path)
+		if source.has("error"): ui.status.text = source.error
+		else: _import_source(ui,source))
+	ui._btn("Back without reading",open.bind(ui))
+
+func _import_source(ui: Control, file: Dictionary) -> void:
 	ui._clear_details()
 	ui.title.text = "ABYSSAL · Import source"
-	ui.info.text = "Paste a plain-text excerpt you have permission to keep. It is stored on this device only if you approve."
+	ui.info.text = "Review this captured text. Saving creates a new local Archive note; the original file will not be read again." if not file.is_empty() else "Paste a plain-text excerpt you have permission to keep. It is stored on this device only if you approve."
 	var name := LineEdit.new()
 	name.placeholder_text = "New Archive title"
 	name.max_length = 240
+	if not file.is_empty(): name.text = "Imported " + str(file.name).left(36)
 	ui.features.add_child(name)
 	var body := TextEdit.new()
 	body.custom_minimum_size.y = 110
 	body.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	body.placeholder_text = "Paste source text here (up to 32 KiB)"
+	if not file.is_empty():
+		body.text = str(file.text)
+		body.editable = false
 	ui.features.add_child(body)
 	ui._btn("Preview source import", func() -> void:
 		var scope: Dictionary = store.preview_import(name.text, body.text)

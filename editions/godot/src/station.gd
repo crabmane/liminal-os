@@ -1771,6 +1771,43 @@ func _smoke() -> void:
 	ok = ok and Profile.new(profile.path).state.notes.get("Abyssal smoke source") == "Synthetic passage."
 
 	ok = ok and title.text == "ABYSSAL · Evidence Archive"
+	# Drive the selected-file handler and the three real approval buttons.
+	# The OS picker itself cannot be verified in headless mode.
+	var evidence_path := ProjectSettings.globalize_path("user://abyssal-fixture-%d.txt" % OS.get_process_id())
+	var evidence_file := FileAccess.open(evidence_path,FileAccess.WRITE)
+	if evidence_file != null:
+		evidence_file.store_string("Heading\nLocal tide log verified.\nSurrounding context is private.")
+		evidence_file.close()
+	abyssal_panel._review_selected(self,evidence_path)
+	ok = ok and title.text == "ABYSSAL · Review selected file"
+	for control in features.get_children():
+		if control is Button and control.text == "Read selected source into preview":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "ABYSSAL · Import source"
+	var reread := FileAccess.open(evidence_path,FileAccess.WRITE)
+	if reread != null:
+		reread.store_string("Replacement after preview")
+		reread.close()
+	for control in features.get_children():
+		if control is LineEdit: control.text = "Tide report fixture"
+	for control in features.get_children():
+		if control is Button and control.text == "Preview source import":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "ABYSSAL · Confirm source import" and not profile.state.notes.has("Tide report fixture")
+	for control in features.get_children():
+		if control is Button and control.text == "Save source locally":
+			control.pressed.emit()
+			break
+	ok = ok and FileAccess.get_file_as_string(evidence_path) == "Replacement after preview"
+	DirAccess.remove_absolute(evidence_path)
+	var passage: Dictionary = abyssal_panel.store.find_evidence("Tide report fixture","tide log")
+	ok = ok and passage.get("matches",[]) == [{"line":2,"excerpt":"Local tide log verified."}]
+	var quoted: Dictionary = abyssal_panel.store.preview("Tide report fixture","tide log verified","confirmed_in_source",2)
+	ok = ok and abyssal_panel.store.save_citation("Tide report fixture","tide log verified",quoted.get("fingerprint",""),"confirmed_in_source",2).get("ok",false)
+	var inferred: Dictionary = abyssal_panel.store.preview("Tide report fixture","The station was staffed","inferred",2)
+	ok = ok and abyssal_panel.store.save_citation("Tide report fixture","The station was staffed",inferred.get("fingerprint",""),"inferred",2).get("ok",false)
 	var evidence: Dictionary = abyssal_panel.store.preview("Review sample","Fixture interpretation; unverified.")
 	ok = ok and evidence.get("ok",false)
 	ok = ok and abyssal_panel.store.save_citation(evidence.get("note",""),evidence.get("claim",""),evidence.get("fingerprint","")).get("ok",false)
@@ -1784,10 +1821,10 @@ func _smoke() -> void:
 	for control in features.get_children():
 		if control is TextEdit:
 			var packet: Variant = JSON.parse_string(control.text)
-			report_seen = packet is Dictionary and packet.get("version") == 2 and packet.claims.unknown.size() == 1
+			report_seen = packet is Dictionary and packet.get("version") == 2 and packet.claims.unknown.size() == 1 and packet.claims.confirmed_in_source.size() == 1 and packet.claims.inferred.size() == 1 and not control.text.contains(evidence_path) and not control.text.contains("Surrounding context")
 	ok = ok and report_seen
 	var evidence_reopen := AbyssalPanel.new(Profile.new(profile.path))
-	ok = ok and evidence_reopen.store.citations().size() == 1 and evidence_reopen.store.citations()[0].status == "current"
+	ok = ok and evidence_reopen.store.citations().size() == 3 and evidence_reopen.store.citations()[0].status == "current"
 	ok = ok and world_registry.route("mall","poolnet") == ["mall","eternal-transit","poolnet"]
 	ok = ok and restored.board("you","eternal-transit",258.0).get("ok",false)
 	ok = ok and restored.reconcile(270.0).get("arrived",[]) == ["you"]
