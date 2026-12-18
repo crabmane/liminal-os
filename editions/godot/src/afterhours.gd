@@ -2,6 +2,7 @@ extends RefCounted
 ## Local AFTERHOURS ledger. Links reference the existing Workbench without dispatching jobs.
 
 const Workbench = preload("res://src/workbench.gd")
+const Providers = preload("res://src/providers.gd")
 const DEPARTMENTS := {
 	"operations":"Operations", "engineering":"Engineering", "research":"Research", "creative":"Creative",
 }
@@ -87,6 +88,40 @@ func metrics(department: String) -> Dictionary:
 	for row: Dictionary in handoffs(department):
 		if row.destination == department and row.state == "pending": counts.inbox += 1
 	return counts
+
+## Project current task links onto measured, completed Workbench results.
+## Moving a crew member moves their links; this is not historical attribution.
+func linked_usage(department: String) -> Dictionary:
+	var report := {"version":1,"scope":"current_linked_completed_model_tasks","department":department,
+		"completed":0,"with_usage":0,"without_usage":0,"providers":{}}
+	if not DEPARTMENTS.has(department): return {}
+	for linked: Dictionary in tasks(department):
+		var job: Dictionary = _workbench.task(int(linked.id))
+		if job.get("state") != "done" or job.get("recipe") not in Workbench.MODEL_RECIPES: continue
+		report.completed += 1
+		var result: Dictionary = job.result
+		var provider: Variant = result.get("provider")
+		var usage: Variant = result.get("usage")
+		if not provider is String or not Providers.INFO.has(provider) or not usage is Dictionary:
+			report.without_usage += 1
+			continue
+		var input := _usage_count(usage.get("input"), 3000000)
+		var output := _usage_count(usage.get("output"), 1000000)
+		if input < 0 or output < 0:
+			report.without_usage += 1
+			continue
+		report.with_usage += 1
+		var subtotal: Dictionary = report.providers.get(provider,{"tasks":0,"input":0,"output":0})
+		subtotal.tasks += 1
+		subtotal.input += input
+		subtotal.output += output
+		report.providers[provider] = subtotal
+	return report
+
+func _usage_count(value: Variant, maximum: int) -> int:
+	if not (value is int or value is float) or not is_finite(float(value)) or value < 0 or value > maximum or floor(float(value)) != value:
+		return -1
+	return int(value)
 
 func _revision(data: Dictionary, source: String, id: int) -> String:
 	var job: Dictionary = _workbench.task(id)

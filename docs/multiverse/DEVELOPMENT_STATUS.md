@@ -262,3 +262,7 @@ From Field Station → Review crew collaboration, choose a completed task owned 
 ### Optional LM Studio provider (Godot desktop chat)
 
 Fixed loopback Chat Completions for built-in crew, with a separate off-by-default permission, exact per-send review, per-provider attempt limits and observed tokens. Standalone synthetic HTTP tests verify one approved authenticated text request, local persistence, refusal without consent/permission or after the cap, and non-persistence of credentials. This is not a remote endpoint, workbench or worker provider, or live inference verification.
+
+### AFTERHOURS linked task token totals
+
+A department can view or copy a redacted report for its currently linked completed model tasks. It sums only valid provider-reported input/output tokens recorded with the task, and separately counts completed tasks missing usage. It excludes unlinked work, chats, samples and failed jobs. Links follow current crew assignments, so these totals are not historical department attribution, request attempts or actual expenses. The synthetic loopback test checks the real saved result, exclusion of unrelated chat, reopen, reassignment, and invalid counts. The main-scene smoke opens the report through the department UI. No billing service is contacted.
