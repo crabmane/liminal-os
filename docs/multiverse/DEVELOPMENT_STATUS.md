@@ -270,3 +270,7 @@ A department can view or copy a redacted report for its currently linked complet
 ### ABYSSAL selected local document intake
 
 ABYSSAL now accepts one explicitly selected UTF-8 text file, up to 8 KiB, through the existing bounded reader. Selection alone reads nothing; reading creates an in-memory preview, and saving requires a separate exact review under a new, non-overwriting title. Only the captured text is saved; the original file is never changed or reread on save. The scene smoke exercises the selected-path handler and confirmation buttons, changes the file between review and save, then searches and cites the captured line. The JSON preview keeps confirmed-in-source, inferred and unknown claims separate, without the file path or surrounding excerpt. The actual OS file picker still needs hands-on verification; nothing is fetched or sent to models.
+
+### CROSSROADS private canon branches
+
+Preview a new named timeline with the current approved text, fictional cast and each entry's audience. Separate approval creates an independent local universe without copying pending drafts, old revisions, real crew identities or permissions. The exact preview is checked again before saving; duplicate titles, changed canon and failed writes leave the source intact. The branch can approve a different ending without affecting the original. No content is installed, published or sent to a model.

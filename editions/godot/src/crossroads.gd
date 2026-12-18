@@ -35,6 +35,38 @@ func create_universe(title: String) -> Dictionary:
 	data.universes.append({"id":id, "title":title, "characters":[], "entries":[]})
 	return _store(data, {"ok":true, "id":id})
 
+## Branch only the visible current canon, never private drafts or superseded knowledge.
+func preview_branch(source: int, title: String) -> Dictionary:
+	return _branch_plan(_snapshot(),source,title)
+
+func create_branch(source: int, title: String, fingerprint: String) -> Dictionary:
+	var data := _snapshot()
+	var plan := _branch_plan(data,source,title)
+	if not plan.ok: return plan
+	if fingerprint.is_empty() or fingerprint != plan.fingerprint:
+		return _failure("The reviewed canon, cast or destination changed. Preview again.")
+	data.universes.append(plan.world)
+	return _store(data, {"ok":true,"id":plan.world.id})
+
+func _branch_plan(data: Dictionary, source: int, title: String) -> Dictionary:
+	title = title.strip_edges()
+	if not _bounded(title,MAX_NAME): return _failure("Enter a branch title up to 80 UTF-8 bytes.")
+	if data.is_empty(): return _failure("Could not read the CROSSROADS notebook; no changes made.")
+	if data.universes.size() >= MAX_UNIVERSES: return _failure("The universe limit was reached.")
+	for existing: Dictionary in data.universes:
+		if existing.title.nocasecmp_to(title) == 0: return _failure("That universe title already exists.")
+	var original := _by_id(data.universes,source)
+	if original.is_empty(): return _failure("Choose an existing universe.")
+	var world := {"id":data.universes.size()+1,"title":title,
+		"characters":original.characters.duplicate(true),"entries":[]}
+	for record: Dictionary in original.entries:
+		if record.canon.is_empty(): continue
+		world.entries.append({"id":world.entries.size()+1,"draft":{},
+			"canon":[record.canon.back().duplicate(true)]})
+	if world.entries.is_empty(): return _failure("Approve at least one canon entry before branching.")
+	return {"ok":true,"world":world,
+		"fingerprint":JSON.stringify(["crossroads-branch-v1",source,world]).sha256_text()}
+
 func characters(universe: int) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	var world := _by_id(_snapshot().get("universes", []), universe)
