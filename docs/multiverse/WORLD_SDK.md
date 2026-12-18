@@ -63,3 +63,7 @@ In the Community Catalog choose **Install or update a manifest + tile bundle**. 
 ```
 
 The bundle is limited to 6 KiB, and the nested manifest and layout still obey their individual rules. A higher-version bundle replaces the prior map only after approval. Both the manifest and map commit in one profile update; a failed write keeps the prior pair. Dependency or prior map changes invalidate the review. A valid bundle enables **Enter** in the catalog, not a transit destination or new permissions. Removing a package still checks its dependents and clears its layout. No archives, filesystem paths, scripts, or external assets are supported.
+
+### Export a reviewed room
+
+In the Community Catalog, select **Preview bundle export** next to an installed room. Review the manifest and tile grid, then copy the exact JSON. If the selected room changes while the preview is open, open a fresh preview before copying. The bundle includes only that one room and its dependency identifiers and minimum versions. It does not include dependency content, local accounts, other rooms, scripts, or assets. To move it to another profile, install its required dependencies there, then explicitly preview and approve the bundle import. Copying does not publish anything.

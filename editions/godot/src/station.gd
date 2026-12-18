@@ -2093,6 +2093,16 @@ func _smoke() -> void:
 	for control: Node in features.get_children():
 		if control is Button and control.text == "Approve bundle install": control.pressed.emit()
 	ok = ok and title.text == "HYPERNET · Community Catalog" and not world_packages_panel.layouts.load_room("community-fixture").is_empty()
+	for control in features.get_children():
+		if control is Button and control.text == "Preview bundle export: community-fixture":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "HYPERNET · Review Bundle Export"
+	for control in features.get_children():
+		if control is TextEdit:
+			var room_export: Variant = JSON.parse_string(control.text)
+			ok = ok and not control.editable and room_export is Dictionary and room_export.get("schema") == 1 and room_export.manifest.id == "community-fixture"
+
 	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
 
 	ok = ok and restored.board("you","eternal-transit",284.0).get("ok",false)
