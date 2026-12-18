@@ -70,9 +70,27 @@ func set_permission(agent: String, key: String, allow: bool) -> Dictionary:
 	next.audit.append({"agent":agent,"permission":key,"enabled":allow,"utc":Time.get_datetime_string_from_system(true)})
 	while next.audit.size() > LOG_LIMIT:
 		next.audit.pop_front()
-	var err: Error = profile.set_value("agent_policy","",next)
+	var err: Error
+	if _invalidates_built_in_ticket(agent,key):
+		# Save the permission change and approval removal together. This
+		# also invalidates old staged tickets when re-enabling a permission.
+		err = profile.set_values({"agent_policy":next,"worker_handoff":{}})
+	else:
+		err = profile.set_value("agent_policy","",next)
 	if err != OK: return {"error":"Could not save agent permissions: " + error_string(err)}
 	return {"ok":true}
+
+func _invalidates_built_in_ticket(agent: String, key: String) -> bool:
+	if agent not in AGENTS: return false
+	var ticket: Dictionary = profile.state.worker_handoff
+	if ticket.get("version") not in [1,2]: return false
+	if key != "archive_context" and key != ticket.get("provider"): return false
+	var tasks: Variant = profile.state.workbench.get("tasks")
+	if not tasks is Array: return false
+	for row: Variant in tasks:
+		if row is Dictionary and row.get("id") == ticket.get("id"):
+			return row.get("crew") == agent and row.get("recipe") == "model"
+	return false
 
 func audit() -> Array:
 	var old: Variant = profile.state.agent_policy.get("audit",[])

@@ -56,11 +56,31 @@ func _run() -> void:
 		var blocked: Dictionary = core.run_worker_once(now+1)
 		ok = ok and "removed or replaced" in blocked.get("error","") and not core.snapshot().worker_pending
 		ok = ok and core.workbench.task(1).get("state") == "queued"
-	elif "--revoked-fixture" in OS.get_cmdline_user_args():
-		ok = ok and core.permissions.set_permission("Moss","ollama",false).get("ok",false)
+	elif "--revoked-fixture" in args or "--archive-revoked-fixture" in args:
+		var key := "archive_context" if "--archive-revoked-fixture" in args else "ollama"
+		var original: Dictionary = core.profile.state.worker_handoff.duplicate(true)
+		ok = ok and core.permissions.set_permission("June",key,false).get("ok",false)
+		ok = ok and core.permissions.set_permission("Moss","claude",false).get("ok",false)
+		ok = ok and core.profile.state.worker_handoff == original
+		core.profile.read_only = true
+		ok = ok and core.permissions.set_permission("Moss",key,false).has("error")
+		ok = ok and core.profile.state.worker_handoff == original and core.permissions.rules("Moss")[key]
+		core.profile.read_only = false
+		ok = ok and core.permissions.set_permission("Moss",key,false).get("ok",false)
+		ok = ok and not core.snapshot().worker_pending and not core.permissions.rules("Moss")[key]
+		ok = ok and core.permissions.set_permission("Moss",key,true).get("ok",false)
 		var blocked: Dictionary = core.run_worker_once(now+1)
-		ok = ok and "disabled for this agent" in blocked.get("error","") and not core.snapshot().worker_pending
+		ok = ok and blocked.has("error") and not core.snapshot().worker_pending
 		ok = ok and core.workbench.task(1).get("state") == "queued"
+	elif "--legacy-disabled-fixture" in args:
+		# Recreate a profile written by a version that saved the deny switch
+		# without removing the matching staged model approval.
+		var old: Dictionary = core.profile.state.agent_policy.duplicate(true)
+		old["rules"] = {"Moss":{"ollama":false}}
+		ok = ok and core.profile.set_value("agent_policy","",old) == OK
+		ok = ok and core.snapshot().worker_pending and not core.permissions.rules("Moss").ollama
+		ok = ok and core.permissions.set_permission("Moss","ollama",true).get("ok",false)
+		ok = ok and not core.snapshot().worker_pending
 	elif "--changed-fixture" in OS.get_cmdline_user_args():
 		ok = ok and core.profile.set_value("notes","Worker fixture","Changed after approval.") == OK
 		var changed: Dictionary = core.run_worker_once(now+1)
