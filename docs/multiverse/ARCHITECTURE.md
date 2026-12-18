@@ -48,7 +48,7 @@ The response contains `version`, `operation`, `edition`, `available`, `dispatch_
 
 The Godot Workbench's existing one-use handoff slot also accepts a version 3 ticket for the bundled Arcade QA recipe and a built-in crew member. The desktop shows the existing fixture input, saves its exact Workbench fingerprint on explicit approval, and cannot run that task directly while the ticket is staged. The source worker consumes the ticket, rechecks the same paused state, task, dependency and fingerprint, and stores the result through Workbench before returning `done`. No model, sensitive input, network, or external program is part of this recipe. Old preview versions do not understand v3 tickets; revoke a pending ticket before switching to an older version.
 
-The optional Node source client `npm run arcade:worker` invokes only the bundled Godot `offline_worker.gd` entry point through a trusted `godot` on PATH. The CLI accepts no arguments and passes only ordinary profile/OS environment variables. There is no listener or Electron database access. The Godot worker remains the single writer and checks offline-only eligibility before consuming any approval. Its exit confirms the local receipt, not a copied Electron result. A no-success status can mean no valid approval, an active desktop, or a failed write; check the Workbench on reopen before staging another run.
+The optional Node source client `npm run arcade:worker` uses the bundled Godot `offline_worker.gd` entry point for execution through a trusted `godot` on PATH. Execution takes no input arguments. The optional read-only preflight below has a separate entry point. Both pass only ordinary profile/OS environment variables. There is no listener or Electron database access. The Godot worker remains the single writer and checks offline-only eligibility before consuming any approval. Its exit confirms the local receipt, not a copied Electron result. A no-success status can mean no valid approval, an active desktop, or a failed write; check the Workbench on reopen before staging another run.
 
 ### Bounded task lifecycle trace (v1)
 
@@ -64,3 +64,7 @@ agent identity, file paths or provider data.
 - Godot: `godot --headless --path editions/godot --script res://src/runtime_status.gd -- --task-trace 1`
   (choose the local numeric task ID). This does not hold or modify a writer
   lease. A bundled deterministic job can go directly from queued to done.
+
+### Offline-only worker readiness
+
+In a source checkout with trusted Godot on PATH, `npm run arcade:worker -- --preflight` asks the authoritative Godot profile whether the offline Arcade handoff is eligible. It emits a versioned `arcade_preflight` state only. A model ticket is reported as `not_arcade_ticket`, not ready. A held lease, changed task, invalid profile and missing ticket are distinct results. `ok: true` means the inspection returned a valid answer, not that the task is ready. A ready result is advisory: the actual worker still takes the writer lease and rechecks the exact approval. The observer takes no lease, leaves the ticket intact and cannot run a recipe.
