@@ -4,6 +4,8 @@ Godot is a separate application in editions/godot. Electron and its existing pro
 
 ## What runs now
 
+**Keyboard travel and shared tools:** Press **F6** from the mall floor or another panel to focus the World Directory's traveler picker. **Tab** reaches the available train route, then shared Command Mode, Crew Quarters and Archive. Use **Enter** to select the focused button. The shared tools don't require a train ride, and opening them doesn't activate a task. Press F6 to return to the directory.
+
 See the [Multiverse roadmap](multiverse/ROADMAP.md) and [status](multiverse/DEVELOPMENT_STATUS.md) for the cross-world expansion and its verified scope.
 
 The native Godot scene has twelve selectable districts using the original layout and service data, switchable map layers, transit arrivals, an isometric local floor with room hotspots and collision-aware movement, and four expansion gates with simplified block previews and saved bay names. The Archive stores notes in its own local profile. Arcade QA previews and runs a real link check on a bundled fixture and saves a receipt; the fixture is not a live AI run. The clock follows your device and the map supports automatic or fixed lighting.
