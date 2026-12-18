@@ -123,6 +123,11 @@ func _layout() -> void:
 	bar.add_child(time_label)
 	world_button = Button.new()
 	world_button.text = "World Directory"
+	var directory_key := InputEventKey.new()
+	directory_key.keycode = KEY_F6
+	var shortcut := Shortcut.new()
+	shortcut.events = [directory_key]
+	world_button.shortcut = shortcut
 	world_button.pressed.connect(_world_panel)
 	bar.add_child(world_button)
 	var local := Button.new()
@@ -217,7 +222,7 @@ func _tick_world() -> void:
 		_world_panel()
 	if showing_world and is_instance_valid(world_clock):
 		world_clock.text = _ticket_line(traveler,now)
-	world_button.tooltip_text = _ticket_line("you",now)
+	world_button.tooltip_text = "F6 · World Directory\n" + _ticket_line("you",now)
 
 func _ticket_line(id: String, now: float) -> String:
 	if not world_registry.valid: return "World directory unavailable."
@@ -278,12 +283,23 @@ func _world_panel() -> void:
 		_btn("ABYSSAL evidence archive", abyssal_panel.open.bind(self))
 	if you.world == "poolnet" and you.ride.is_empty():
 		_btn("POOLNET focus sanctuary", poolnet_panel.open.bind(self))
-	_btn("Shared Command Mode", _task_board)
+	_btn("Shared Command Mode", _open_shared_tool.bind(_task_board))
+	_btn("Shared Crew Quarters", _open_shared_tool.bind(_crew_roster))
 	_btn("Manage local crew identities", _custom_crew_panel)
 	_btn("Community world manifests", world_packages_panel.open.bind(self))
-	_btn("Shared Archive", _archive)
+	_btn("Shared Archive", _open_shared_tool.bind(_archive))
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
+	names.grab_focus()
+
+func _open_shared_tool(open_panel: Callable) -> void:
+	open_panel.call()
+	# Land on the first operable control in the chosen shared panel. This
+	# does not activate the control or change a task or travel record.
+	for control: Control in features.get_children():
+		if control.visible and control.focus_mode == Control.FOCUS_ALL and (not control is BaseButton or not control.disabled):
+			control.grab_focus()
+			return
 
 func _rail_workspace(rider: String) -> void:
 	_clear_details()
@@ -1515,8 +1531,44 @@ func _smoke() -> void:
 
 	ok = ok and world_registry.valid and world_registry.route("mall","somnia") == ["mall","eternal-transit","somnia"]
 	_select("hypernet")
-	_world_panel()
+	floor_button.pressed.emit()
+	ok = ok and floor_view.visible and floor_view.has_focus()
+	var before_navigation: Dictionary = multiverse.ledger.duplicate(true)
+	var tasks_before_navigation: Array = workbench.tasks()
+	var directory_key := InputEventKey.new()
+	directory_key.keycode = KEY_F6
+	directory_key.pressed = true
+	get_viewport().push_input(directory_key)
 	ok = ok and title.text == "Multiverse World Directory"
+	ok = ok and get_viewport().gui_get_focus_owner() is OptionButton
+	var tab_key := InputEventKey.new()
+	tab_key.keycode = KEY_TAB
+	tab_key.pressed = true
+	get_viewport().push_input(tab_key)
+	var next_control := get_viewport().gui_get_focus_owner() as Button
+	ok = ok and next_control != null and next_control.text.begins_with("Board to ")
+	var enter_key := InputEventKey.new()
+	enter_key.keycode = KEY_ENTER
+	enter_key.pressed = true
+	for action: String in ["Shared Command Mode","Shared Crew Quarters","Shared Archive"]:
+		for step in range(20):
+			var focused := get_viewport().gui_get_focus_owner() as Button
+			if focused != null and focused.text == action: break
+			get_viewport().push_input(tab_key)
+		var target := get_viewport().gui_get_focus_owner() as Button
+		ok = ok and target != null and target.text == action
+		get_viewport().push_input(enter_key)
+		var release := enter_key.duplicate() as InputEventKey
+		release.pressed = false
+		get_viewport().push_input(release)
+		var expected: String = {"Shared Command Mode":"Crew chat · optional local model",
+			"Shared Crew Quarters":"Crew Permissions","Shared Archive":"Crew Memory"}[action]
+		var landing := get_viewport().gui_get_focus_owner() as Button
+		ok = ok and landing != null and landing.text == expected
+		get_viewport().push_input(directory_key)
+		ok = ok and get_viewport().gui_get_focus_owner() is OptionButton
+	ok = ok and multiverse.ledger == before_navigation and workbench.tasks() == tasks_before_navigation
+	floor_button.pressed.emit()
 	var test_day := "2026-12-16"
 	ok = ok and core.usage.set_limit("openai",1).get("ok",false)
 	ok = ok and core.usage.reserve("openai",test_day).get("ok",false)
