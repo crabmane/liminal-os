@@ -60,6 +60,9 @@ if __name__ == "__main__":
         ("invalid_or_expired", lambda d: alter_times(d, -601)),
     ])
     scenario("--stop-fixture", [("not_due", None)])
+    scenario("--revoked-fixture", [("no_ticket", None)])
+    scenario("--archive-revoked-fixture", [("no_ticket", None)])
+    scenario("--legacy-disabled-fixture", [("no_ticket", None)])
     scenario("--custom-worker-revoked-fixture", [("approval_changed", None)])
     with tempfile.TemporaryDirectory(prefix="liminal-core-summary-") as tmp:
         root = Path(tmp)
