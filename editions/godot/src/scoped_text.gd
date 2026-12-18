@@ -3,8 +3,14 @@ extends RefCounted
 # This function is only reached from an explicit file selection and an additional read confirmation.
 # It never follows paths from note content or provider output, and never enumerates a workspace.
 static func read_selected(path: String) -> Dictionary:
-	if not path.is_absolute_path() or path.get_extension().to_lower() not in ["md","txt","json","csv"]:
-		return {"error":"Choose one .md, .txt, .json, or .csv file."}
+	return _read(path,["md","txt","json","csv"])
+
+static func read_selected_source(path: String) -> Dictionary:
+	return _read(path,["gd","js","ts","py","md","txt"])
+
+static func _read(path: String, extensions: Array) -> Dictionary:
+	if not path.is_absolute_path() or path.get_extension().to_lower() not in extensions or path.get_file().begins_with("."):
+		return {"error":"Choose one non-hidden file with a supported text extension."}
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null: return {"error":"This file could not be opened."}
 	if file.get_length() > 8192: return {"error":"This file is larger than the 8 KiB review limit."}

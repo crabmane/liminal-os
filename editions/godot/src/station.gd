@@ -431,7 +431,7 @@ func _confirm_travel_cancel(rider_id: String, started: float) -> void:
 func _dead_signal_terminal() -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Local Review"
-	info.text = "Review one chosen Archive note or a pasted source snapshot. No files are opened, edited, or sent."
+	info.text = "Review one Archive note, pasted snapshot, or explicitly selected local source file. Nothing is edited or sent."
 	var latest: Dictionary = dead_signal.latest()
 	if not latest.is_empty():
 		features.add_child(_label("Last report · " + str(latest.get("utc","")) + " UTC",18))
@@ -455,13 +455,38 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 			if candidate.get("ok",false): _review_dead_signal(chosen,candidate)
 			else: status.text = candidate.get("error","Could not preview the note."))
 	_btn("Review pasted source snapshot",_dead_signal_source)
+	_btn("Choose one local source file",_dead_signal_pick_source)
 	_btn("Open shared Archive",_archive)
 	_btn("Back to World Directory",_world_panel)
 
-func _dead_signal_source(label: String = "", body: String = "") -> void:
+func _dead_signal_pick_source() -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.gd, *.js, *.ts, *.py, *.md, *.txt ; Small UTF-8 source files"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_dead_signal_review_file(path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+func _dead_signal_review_file(path: String) -> void:
+	_clear_details()
+	title.text = "DEAD SIGNAL · Review selected source file"
+	info.text = "No file has been read. Read only the selected file (up to 8 KiB) into this local preview. Use a pasted, sanitized snapshot instead if it contains sensitive text."
+	features.add_child(_label(path))
+	_btn("Read selected file for local review",func() -> void:
+		var result := ScopedText.read_selected_source(path)
+		if result.has("error"): status.text = result.error
+		else: _dead_signal_source(result.name,result.text,true))
+	_btn("Back without reading",_dead_signal_terminal)
+
+func _dead_signal_source(label: String = "", body: String = "", captured: bool = false) -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Source Snapshot"
-	info.text = "Paste only code you have permission to review. Remove credentials first. The source is not saved."
+	info.text = "Review the captured snapshot and confirm a relative report label. The selected path and body will not be saved." if captured else "Paste only code you have permission to review. Remove credentials first. The source is not saved."
 	var source_label := LineEdit.new()
 	source_label.max_length = 160
 	source_label.placeholder_text = "e.g. src/app.gd"
@@ -470,19 +495,21 @@ func _dead_signal_source(label: String = "", body: String = "") -> void:
 	features.add_child(source_label)
 	var source := TextEdit.new()
 	source.custom_minimum_size = Vector2(0,180)
-	source.accessibility_name = "Pasted source snapshot"
+	source.accessibility_name = "Captured source snapshot" if captured else "Pasted source snapshot"
+	source.editable = not captured
 	source.text = body
 	features.add_child(source)
 	_btn("Preview source review",func() -> void:
-		var preview: Dictionary = dead_signal.preview_source(source_label.text,source.text)
+		var exact_text := body if captured else source.text
+		var preview: Dictionary = dead_signal.preview_source(source_label.text,exact_text)
 		if not preview.get("ok",false):
 			status.text = preview.error
 			return
-		_dead_signal_confirm(source_label.text,source.text,preview))
+		_dead_signal_confirm(source_label.text,exact_text,preview,captured))
 	_btn("Cancel and discard paste",_dead_signal_terminal)
 	source_label.grab_focus()
 
-func _dead_signal_confirm(label: String, body: String, preview: Dictionary) -> void:
+func _dead_signal_confirm(label: String, body: String, preview: Dictionary, captured: bool) -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Approve Snapshot"
 	info.text = "Review exactly this text. Counting saves only the source label, snapshot hash, UTC time, and counts."
@@ -497,7 +524,7 @@ func _dead_signal_confirm(label: String, body: String, preview: Dictionary) -> v
 		var result: Dictionary = dead_signal.run_source(label,body,preview.fingerprint)
 		status.text = result.get("error","Saved a redacted local source report.")
 		if result.get("ok",false): _dead_signal_terminal())
-	_btn("Return to draft",_dead_signal_source.bind(label,body))
+	_btn("Return to draft",_dead_signal_source.bind(label,body,captured))
 	_btn("Cancel and discard paste",_dead_signal_terminal)
 
 func _dead_signal_export(report: Dictionary) -> void:
@@ -1870,6 +1897,36 @@ func _smoke() -> void:
 	ok = ok and title.text == "DEAD SIGNAL · Report Preview"
 	for control: Node in features.get_children():
 		if control is TextEdit: ok = ok and JSON.stringify(reopened_source,"  ") == control.text and not control.editable
+	var selected_source := ProjectSettings.globalize_path("user://review-%d.gd" % OS.get_process_id())
+	var selected_file := FileAccess.open(selected_source,FileAccess.WRITE)
+	var original_source := "# TODO: clean up\nvar synthetic_review_only = 3"
+	if selected_file != null:
+		selected_file.store_string(original_source)
+		selected_file.close()
+	_dead_signal_review_file(selected_source)
+	ok = ok and title.text == "DEAD SIGNAL · Review selected source file" and dead_signal.latest() == reopened_source
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Read selected file for local review":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "DEAD SIGNAL · Source Snapshot" and dead_signal.latest() == reopened_source
+	var edited_file := FileAccess.open(selected_source,FileAccess.WRITE)
+	if edited_file != null:
+		edited_file.store_string("# replacement")
+		edited_file.close()
+	for control: Node in features.get_children():
+		if control is LineEdit: control.text = "src/selected.gd"
+		if control is TextEdit: ok = ok and not control.editable and control.text == original_source
+		if control is Button and control.text == "Preview source review": control.pressed.emit()
+	ok = ok and title.text == "DEAD SIGNAL · Approve Snapshot" and dead_signal.latest() == reopened_source
+	for control: Node in features.get_children():
+		if control is Button and control.text == "Approve exact source and count": control.pressed.emit()
+	var selected_receipt: Dictionary = DeadSignal.new(Profile.new(profile.path)).latest()
+	ok = ok and selected_receipt.get("source_label") == "src/selected.gd" and selected_receipt.get("source_sha256") == original_source.sha256_text()
+	ok = ok and selected_receipt.get("todos") == 1 and FileAccess.get_file_as_string(selected_source) == "# replacement"
+	var raw_profile := FileAccess.get_file_as_string(profile.path)
+	ok = ok and not raw_profile.contains(selected_source) and not raw_profile.contains("synthetic_review_only")
+	DirAccess.remove_absolute(selected_source)
 	ok = ok and world_registry.route("mall","crossroads") == ["mall","eternal-transit","crossroads"]
 	ok = ok and restored.board("you","eternal-transit",206.0).get("ok",false)
 	ok = ok and restored.reconcile(218.0).get("arrived",[]) == ["you"]
