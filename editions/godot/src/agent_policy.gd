@@ -3,7 +3,7 @@ extends RefCounted
 
 const CustomCrew = preload("res://src/custom_crew.gd")
 const AGENTS := ["June","Kit","Moss"]
-const CONTROLS := ["ollama","claude","openai","archive_context","offline_fixture","local_model","local_worker"]
+const CONTROLS := ["ollama","claude","openai","lmstudio","archive_context","offline_fixture","local_model","local_worker"]
 const LOG_LIMIT := 48
 var profile: RefCounted
 
@@ -26,6 +26,7 @@ func rules(agent: String) -> Dictionary:
 		# Existing provider eligibility is unchanged; eligibility never grants consent.
 		# If explicitly present, only a Boolean true opens the gate.
 		result[key] = not user.has(key) or (user[key] is bool and user[key]) if user is Dictionary else false
+		if key == "lmstudio": result[key] = user is Dictionary and user.get(key) is bool and user[key]
 		if custom:
 			result[key] = key in ["ollama","offline_fixture","local_model","local_worker"] and user is Dictionary and user.get(key) is bool and user[key]
 	return result
@@ -39,11 +40,13 @@ func worker_epoch(agent: String) -> String:
 	return epoch
 
 func check(agent: String, provider: String, uses_archive: bool) -> Dictionary:
-	if (agent not in AGENTS and not is_custom(agent)) or provider not in ["ollama","claude","openai"]:
+	if (agent not in AGENTS and not is_custom(agent)) or provider not in ["ollama","claude","openai","lmstudio"]:
 		return {"error":"Unknown agent or model provider."}
 	var row := rules(agent)
 	if not row[provider]:
 		return {"error":"Provider disabled for this agent in Crew Permissions."}
+	if provider == "lmstudio" and uses_archive:
+		return {"error":"LM Studio accepts desktop chat text only; Archive attachments are not sent."}
 	if uses_archive and not row.archive_context:
 		return {"error":"Archive attachments disabled for this agent in Crew Permissions."}
 	return {"ok":true}

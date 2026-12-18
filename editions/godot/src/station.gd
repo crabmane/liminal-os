@@ -969,7 +969,7 @@ func _crew_permissions() -> void:
 	_clear_details()
 	features.add_child(_label("Crew Permissions",18))
 	features.add_child(_label("These switches gate new requests for this agent in every world and in the worker. Turning a switch on still requires exact approval. Changing a switch does not cancel a request already sent."))
-	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample","local_model":"Ollama Workbench tasks (text only)","local_worker":"Allow one-shot local worker handoffs"}
+	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","lmstudio":"LM Studio local chat","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample","local_model":"Ollama Workbench tasks (text only)","local_worker":"Allow one-shot local worker handoffs"}
 	for agent: String in CrewChat.ROLES:
 		features.add_child(_label(agent,17))
 		var rules: Dictionary = core.permissions.rules(agent)
@@ -1041,6 +1041,7 @@ You: %s
 				_btn("Keep saved chat", _show_chat.bind(agent,model_name,selected_provider)))
 	if crew_chat.running.is_empty():
 		var providers: Array = ["ollama"] if custom else Providers.INFO.keys()
+		if task_id > 0: providers.erase("lmstudio")
 		var choice := OptionButton.new()
 		for provider: String in providers: choice.add_item(Providers.INFO[provider].label)
 		choice.select(maxi(0,providers.find(selected_provider)))
@@ -1065,7 +1066,10 @@ You: %s
 		features.add_child(consent)
 		var consent_text := func(index: int) -> void:
 			consent.button_pressed = false
-			consent.text = "I disabled Ollama cloud features" if providers[index] == "ollama" else "I understand this goes to an external API and may cost money"
+			match providers[index]:
+				"ollama": consent.text = "I disabled Ollama cloud features"
+				"lmstudio": consent.text = "I trust this local LM Studio server and selected a local model"
+				_: consent.text = "I understand this goes to an external API and may cost money"
 		choice.item_selected.connect(consent_text)
 		consent_text.call(choice.selected)
 		_btn("Preview exact request", func() -> void:

@@ -4,6 +4,7 @@ const INFO := {
 	"ollama":{"label":"Ollama · local", "url":"http://127.0.0.1:11434/api/chat","key":""},
 	"claude":{"label":"Claude · Anthropic API", "url":"https://api.anthropic.com/v1/messages","key":"ANTHROPIC_API_KEY"},
 	"openai":{"label":"GPT · OpenAI API", "url":"https://api.openai.com/v1/chat/completions","key":"OPENAI_API_KEY"},
+	"lmstudio":{"label":"LM Studio · local","url":"http://127.0.0.1:1234/v1/chat/completions","key":"LM_API_TOKEN"},
 }
 
 static func body(provider: String, model: String, system: String, user: String) -> Dictionary:
@@ -14,13 +15,15 @@ static func body(provider: String, model: String, system: String, user: String) 
 				"options":{"num_ctx":8192,"num_predict":512}}
 		"claude":
 			return {"model":model,"messages":[messages[1]],"system":system,"max_tokens":512,"stream":false}
+		"lmstudio":
+			return {"model":model,"messages":messages,"max_tokens":512,"stream":false}
 		"openai":
 			return {"model":model,"messages":messages,"max_completion_tokens":512,"stream":false,"store":false}
 	return {}
 
 static func headers(provider: String, key: String) -> PackedStringArray:
 	var base := PackedStringArray(["Content-Type: application/json", "Accept: application/json"])
-	if provider == "ollama":
+	if provider == "ollama" or (provider == "lmstudio" and key.is_empty()):
 		return base
 	if key.is_empty() or key.length() > 2048:
 		return []
@@ -30,7 +33,7 @@ static func headers(provider: String, key: String) -> PackedStringArray:
 	if provider == "claude":
 		base.append("x-api-key: " + key)
 		base.append("anthropic-version: 2023-06-01")
-	elif provider == "openai":
+	elif provider in ["openai","lmstudio"]:
 		base.append("Authorization: Bearer " + key)
 	else:
 		return []
@@ -50,7 +53,7 @@ static func text(provider: String, value: Variant) -> String:
 				if part.get("type") == "text" and part.get("text") is String: output.append(part.text)
 				elif part.get("type") != "thinking" and part.get("type") != "redacted_thinking": return ""
 			return "\n".join(output)
-		"openai":
+		"openai", "lmstudio":
 			if not value.get("choices") is Array or value.choices.size() != 1 or not value.choices[0] is Dictionary: return ""
 			var choice: Dictionary = value.choices[0]
 			if choice.get("finish_reason") not in ["stop","length"]: return ""
@@ -68,8 +71,8 @@ static func usage(provider: String, payload: Variant) -> Dictionary:
 	if not payload is Dictionary: return {}
 	var usage_row: Variant = payload if provider == "ollama" else payload.get("usage")
 	if not usage_row is Dictionary: return {}
-	var input_key: String = {"ollama":"prompt_eval_count","claude":"input_tokens","openai":"prompt_tokens"}.get(provider,"")
-	var output_key: String = {"ollama":"eval_count","claude":"output_tokens","openai":"completion_tokens"}.get(provider,"")
+	var input_key: String = {"ollama":"prompt_eval_count","claude":"input_tokens","openai":"prompt_tokens","lmstudio":"prompt_tokens"}.get(provider,"")
+	var output_key: String = {"ollama":"eval_count","claude":"output_tokens","openai":"completion_tokens","lmstudio":"completion_tokens"}.get(provider,"")
 	if input_key.is_empty(): return {}
 	var input := _reported_count(usage_row.get(input_key))
 	var output := _reported_count(usage_row.get(output_key))

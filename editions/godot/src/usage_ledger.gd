@@ -1,6 +1,6 @@
 extends RefCounted
 
-const DEFAULTS := {"ollama":50,"claude":10,"openai":10}
+const DEFAULTS := {"ollama":50,"claude":10,"openai":10,"lmstudio":10}
 const MAX_LIMIT := 100
 var profile: RefCounted
 

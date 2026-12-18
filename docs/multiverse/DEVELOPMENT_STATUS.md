@@ -258,3 +258,7 @@ The minimap also batches adjoining same-colour paint commands without changing t
 ### SOMNIA founder-approved Arcade follow-up
 
 From Field Station → Review crew collaboration, choose a completed task owned by one assigned crew member and prepare a bundled Arcade QA check with another assigned crew member. The preview shows the two fixture links. Approval queues one real task linked to the completed predecessor; it does not run the check or copy the predecessor's output. Changing either reviewed room or the seed invalidates the preview. Command Mode still needs separate exact run approval. The collaboration board reads actual task states; room plans do not claim where work took place. This is a local, deterministic two-crew sequence, not autonomous collaboration or live inference.
+
+### Optional LM Studio provider (Godot desktop chat)
+
+Fixed loopback Chat Completions for built-in crew, with a separate off-by-default permission, exact per-send review, per-provider attempt limits and observed tokens. Standalone synthetic HTTP tests verify one approved authenticated text request, local persistence, refusal without consent/permission or after the cap, and non-persistence of credentials. This is not a remote endpoint, workbench or worker provider, or live inference verification.
