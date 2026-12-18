@@ -274,3 +274,7 @@ ABYSSAL now accepts one explicitly selected UTF-8 text file, up to 8 KiB, throug
 ### CROSSROADS private canon branches
 
 Preview a new named timeline with the current approved text, fictional cast and each entry's audience. Separate approval creates an independent local universe without copying pending drafts, old revisions, real crew identities or permissions. The exact preview is checked again before saving; duplicate titles, changed canon and failed writes leave the source intact. The branch can approve a different ending without affecting the original. No content is installed, published or sent to a model.
+
+### ETERNAL TRANSIT saved destinations
+
+The World Directory can preview and save one destination for the selected traveler. It shows routes through the built-in station graph, recomputing after arrival; every leg still requires manual boarding. A route is a plan, not a booking or ETA. An in-flight plan starts from the next stop, and boarding or changing the saved destination invalidates an earlier preview. The destination persists independently of carriage notes across restart, rename and recovery copy and is not shared with same-name travelers.

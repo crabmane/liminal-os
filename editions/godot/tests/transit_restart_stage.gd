@@ -31,7 +31,11 @@ func _stage(stage: String) -> bool:
 		if not board.add("Completed inspection","fixture",id).get("ok",false): return false
 		if not board.run(1,board.preview(1).get("fingerprint","")).get("ok",false): return false
 		if not board.add("Next inspection","fixture",id,"",1).get("ok",false): return false
+		var plan := desk.preview_plan(id,"somnia")
+		if plan.get("route") != ["mall","eternal-transit","somnia"] or not desk.save_plan(id,"somnia",plan.get("proof","")).get("ok",false): return false
+		var stale := desk.preview_plan(id,"abyssal")
 		if not train.board(id,"eternal-transit",1200.0,100).get("ok",false): return false
+		if not desk.save_plan(id,"abyssal",stale.get("proof","")).has("error"): return false
 		var unrelated: Dictionary = train.roster.create("Night conductor")
 		if not unrelated.get("ok",false): return false
 		if profile.set_value("notes","Transit decision","Reviewed synthetic travel decision.") != OK: return false
@@ -57,6 +61,9 @@ func _stage(stage: String) -> bool:
 		if other.id != crew and other.name == "Night conductor": namesake = other.id
 	if namesake.is_empty() or not memory.entries(namesake).is_empty(): return false
 	if not memory.verify_reference(namesake,"Transit decision","Decision",proof).has("error"): return false
+	if desk.destination(crew) != "somnia" or not desk.destination(namesake).is_empty(): return false
+	var route := desk.preview_plan(crew,"somnia")
+	if route.get("route") != ["eternal-transit","somnia"] or route.get("riding") != (stage == "arrive"): return false
 	var cabin := desk.desk(crew)
 	if cabin.notes != "Last train manifest" or cabin.mode != "Research desk" or cabin.task != 2: return false
 	if desk.task_for(crew,2).get("state") != "queued" or not desk.task_for("kit",2).is_empty(): return false
@@ -68,6 +75,7 @@ func _stage(stage: String) -> bool:
 	elif stage not in ["reopen","checkpoint","restored"]:
 		return false
 	if train.visitor(crew).world != "eternal-transit" or not train.visitor(crew).ride.is_empty(): return false
+	if desk.preview_plan(crew,"somnia").get("riding") != false: return false
 	if train.reconcile(1250.0,25050).get("arrived",[crew]) != []: return false
 	var arrivals: Array = train.ledger.log.filter(func(row: Dictionary) -> bool: return row.rider == crew and row.name == "arrived")
 	if arrivals.size() != 1 or not desk.accessible(crew) or before != JSON.stringify([profile.state.workbench,profile.state.agent_policy]): return false

@@ -266,6 +266,11 @@ func _world_panel() -> void:
 		var rider_id := traveler
 		var started := float(actor.ride.started)
 		_btn("Review cancellation",_confirm_travel_cancel.bind(rider_id,started))
+	var goal: String = rail_desk.destination(traveler)
+	if not goal.is_empty():
+		var plan: Dictionary = rail_desk.preview_plan(traveler,goal)
+		if plan.get("ok",false): features.add_child(_label(_journey_plan_text(plan)))
+	_btn("Plan a destination",_journey_plan.bind(traveler))
 	if rail_desk.accessible(traveler):
 		_btn("Open ETERNAL TRANSIT carriage desk",_rail_workspace.bind(traveler))
 	for id: String in riders:
@@ -300,6 +305,44 @@ func _open_shared_tool(open_panel: Callable) -> void:
 		if control.visible and control.focus_mode == Control.FOCUS_ALL and (not control is BaseButton or not control.disabled):
 			control.grab_focus()
 			return
+
+func _journey_plan_text(plan: Dictionary) -> String:
+	if str(plan.destination).is_empty(): return "Remove the saved destination. This does not cancel any train."
+	var stops := PackedStringArray()
+	for id: String in plan.route:
+		stops.append(str(world_registry.world(id).name))
+	if stops.size() == 1: return ("Your current train goes to " if plan.riding else "Already at ") + stops[0] + "."
+	var heading := "After the current train: " if plan.riding else "Planned route: "
+	return heading + " → ".join(stops) + "\nNext boarding is manual."
+
+func _journey_plan(rider: String) -> void:
+	_clear_details()
+	title.text = "ETERNAL TRANSIT · Plan a destination"
+	info.text = "Save an itinerary for " + multiverse.rider_label(rider) + ". This never books or cancels a train."
+	var pick := OptionButton.new()
+	var ids := [""]
+	pick.add_item("No saved destination")
+	for world: Dictionary in world_registry.worlds():
+		ids.append(world.id)
+		pick.add_item(str(world.name))
+	pick.select(maxi(0,ids.find(rail_desk.destination(rider))))
+	features.add_child(pick)
+	pick.grab_focus()
+	_btn("Preview route",func() -> void:
+		var plan: Dictionary = rail_desk.preview_plan(rider,ids[pick.selected])
+		if plan.has("error"): status.text = plan.error
+		else: _review_journey_plan(rider,plan))
+	_btn("Back to World Directory",_world_panel)
+
+func _review_journey_plan(rider: String, plan: Dictionary) -> void:
+	_clear_details()
+	title.text = "ETERNAL TRANSIT · Review destination"
+	info.text = multiverse.rider_label(rider) + " · " + _journey_plan_text(plan)
+	_btn("Save this destination",func() -> void:
+		var result: Dictionary = rail_desk.save_plan(rider,plan.destination,plan.proof)
+		status.text = result.get("error","Destination saved; no train boarded.")
+		if result.get("ok",false): _world_panel())
+	_btn("Back without saving",_journey_plan.bind(rider))
 
 func _rail_workspace(rider: String) -> void:
 	_clear_details()
@@ -1567,6 +1610,25 @@ func _smoke() -> void:
 		ok = ok and landing != null and landing.text == expected
 		get_viewport().push_input(directory_key)
 		ok = ok and get_viewport().gui_get_focus_owner() is OptionButton
+	for control in features.get_children():
+		if control is Button and control.text == "Plan a destination":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "ETERNAL TRANSIT · Plan a destination"
+	for control in features.get_children():
+		if control is OptionButton:
+			for option in control.item_count:
+				if "ABYSSAL" in control.get_item_text(option).to_upper(): control.select(option)
+	for control in features.get_children():
+		if control is Button and control.text == "Preview route":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "ETERNAL TRANSIT · Review destination" and rail_desk.destination("you").is_empty()
+	for control in features.get_children():
+		if control is Button and control.text == "Save this destination":
+			control.pressed.emit()
+			break
+	ok = ok and title.text == "Multiverse World Directory" and rail_desk.destination("you") == "abyssal"
 	ok = ok and multiverse.ledger == before_navigation and workbench.tasks() == tasks_before_navigation
 	floor_button.pressed.emit()
 	var test_day := "2026-12-16"

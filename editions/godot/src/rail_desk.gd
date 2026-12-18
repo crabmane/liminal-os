@@ -28,6 +28,34 @@ func desk(rider: String) -> Dictionary:
 	base.revision = JSON.stringify([rider,base.mode,base.notes,base.task]).sha256_text()
 	return base
 
+## One optional waypoint per traveler. Saving a plan never boards a train.
+func destination(rider: String) -> String:
+	if rider not in _travel.rider_ids(): return ""
+	var raw: Variant = _profile.state.rail_desks.get(rider)
+	var goal: Variant = raw.get("destination") if raw is Dictionary else null
+	return goal if goal is String and not _travel.registry.world(goal).is_empty() else ""
+
+func preview_plan(rider: String, goal: String) -> Dictionary:
+	var actor: Dictionary = _travel.visitor(rider)
+	if actor.is_empty(): return {"error":"Choose an existing traveler."}
+	var end_of_leg: String = actor.ride.get("to",actor.world)
+	var route: Array = [] if goal.is_empty() else _travel.registry.route(end_of_leg,goal)
+	if not goal.is_empty() and route.is_empty(): return {"error":"This destination is not reachable on a registered route."}
+	var proof := JSON.stringify(["rail-plan-v1",rider,actor.world,end_of_leg,
+		actor.ride.get("started",0),destination(rider),goal,route]).sha256_text()
+	return {"ok":true,"destination":goal,"route":route,"riding":not actor.ride.is_empty(),"proof":proof}
+
+func save_plan(rider: String, goal: String, proof: String) -> Dictionary:
+	var current := preview_plan(rider,goal)
+	if current.has("error"): return current
+	if proof.is_empty() or current.proof != proof: return {"error":"The route or saved destination changed. Review it again."}
+	var raw: Variant = _profile.state.rail_desks.get(rider)
+	var row: Dictionary = raw.duplicate(true) if raw is Dictionary else {}
+	if goal.is_empty(): row.erase("destination")
+	else: row.destination = goal
+	if _profile.set_value("rail_desks",rider,row) != OK: return {"error":"Could not save the local destination."}
+	return {"ok":true}
+
 func task_for(rider: String, id: int) -> Dictionary:
 	if id <= 0 or rider not in _travel.rider_ids(): return {}
 	var task: Dictionary = _workbench.task(id)
@@ -42,6 +70,9 @@ func save(rider: String, mode: String, notes: String, id: int, revision: String)
 		return {"error":"Choose a listed cabin and enter at most 1,200 bytes of notes."}
 	if id != 0 and task_for(rider,id).is_empty():
 		return {"error":"Choose one available Workbench task for this traveler."}
-	if _profile.set_value("rail_desks",rider,{"mode":mode,"notes":notes,"task":id}) != OK:
+	var row := {"mode":mode,"notes":notes,"task":id}
+	var goal := destination(rider)
+	if not goal.is_empty(): row.destination = goal
+	if _profile.set_value("rail_desks",rider,row) != OK:
 		return {"error":"Could not save the local carriage desk."}
 	return {"ok":true}
