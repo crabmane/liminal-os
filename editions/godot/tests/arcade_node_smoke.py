@@ -43,12 +43,26 @@ with tempfile.TemporaryDirectory(prefix="liminal-arcade-bridge-") as tmp:
                              "state": expected}, reply
             assert profile.read_bytes() == before and profile.stat().st_mtime_ns == stamp
 
+        def trace(task_id, state, history, before):
+            stamp = profile.stat().st_mtime_ns
+            reply = json.loads(call(client + ["--trace-task", task_id], env, 0))
+            assert reply == {"version": 1, "ok": True, "operation": "task_trace",
+                             "edition": "godot", "available": state is not None,
+                             "state": state, "recent": history}, reply
+            assert profile.read_bytes() == before and profile.stat().st_mtime_ns == stamp
+
+        for invalid in [["--trace-task"], ["--trace-task", "01"], ["--trace-task", "1", "--preflight"]]:
+            assert json.loads(call(client + invalid, env, 1))["state"] == "invalid_options"
+        trace("1", "queued", ["queued"], original)
+        trace("999", None, [], original)
         preflight("ready_for_worker_check" if offline else "not_arcade_ticket", original)
         lock = profile.with_name(profile.name + ".writer")
         assert not lock.exists()
         if offline:
             lock.mkdir()
             preflight("writer_present", original)
+            trace("1", "queued", ["queued"], original)
+            assert lock.is_dir()
             lock.rmdir()
             # Change a field in the disposable profile's task, not the approval.
             stale = json.loads(original)
@@ -66,6 +80,7 @@ with tempfile.TemporaryDirectory(prefix="liminal-arcade-bridge-") as tmp:
             assert task["state"] == "done" and task["result"]["draft_passed"] is True
             original = profile.read_bytes()
             preflight("no_ticket", original)
+            trace("1", "done", ["queued", "done"], original)
         else:
             assert result == {"version": 1, "ok": False, "state": "refused_or_unsaved"}
         assert json.loads(call(client, env, 1))["state"] == "refused_or_unsaved"
@@ -73,5 +88,6 @@ with tempfile.TemporaryDirectory(prefix="liminal-arcade-bridge-") as tmp:
         assert not profile.with_name(profile.name + ".writer").exists()
         profile.write_bytes(b"not a profile")
         preflight("profile_unavailable", b"not a profile")
+        trace("1", None, [], b"not a profile")
         assert not lock.exists()
 print("GODOT_NODE_ARCADE_WORKER_OK")

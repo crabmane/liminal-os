@@ -68,3 +68,7 @@ agent identity, file paths or provider data.
 ### Offline-only worker readiness
 
 In a source checkout with trusted Godot on PATH, `npm run arcade:worker -- --preflight` asks the authoritative Godot profile whether the offline Arcade handoff is eligible. It emits a versioned `arcade_preflight` state only. A model ticket is reported as `not_arcade_ticket`, not ready. A held lease, changed task, invalid profile and missing ticket are distinct results. `ok: true` means the inspection returned a valid answer, not that the task is ready. A ready result is advisory: the actual worker still takes the writer lease and rechecks the exact approval. The observer takes no lease, leaves the ticket intact and cannot run a recipe.
+
+### Inspecting the persisted Arcade result from Node
+
+After the existing offline worker returns its task number, run `npm run arcade:worker -- --trace-task 1` (replace 1 with that number). This invokes the existing read-only Godot observer, not the execution path. The Node client validates and returns just the redacted version-1 task state and bounded state history. It leaves task inputs and results, identity, time, filesystem paths, permissions and worker tickets out of the response. A successful inspection of a missing or unavailable task returns `available: false`; it does not indicate a successful task run.
