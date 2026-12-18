@@ -36,6 +36,27 @@ with tempfile.TemporaryDirectory(prefix="liminal-arcade-bridge-") as tmp:
         client = ["node", str(NODE_CLIENT)]
         assert json.loads(call(client + ["--worker-once"], env, 1))["state"] == "invalid_options"
         assert profile.read_bytes() == original
+        def preflight(expected, before):
+            stamp = profile.stat().st_mtime_ns
+            reply = json.loads(call(client + ["--preflight"], env, 0))
+            assert reply == {"version": 1, "ok": True, "operation": "arcade_preflight",
+                             "state": expected}, reply
+            assert profile.read_bytes() == before and profile.stat().st_mtime_ns == stamp
+
+        preflight("ready_for_worker_check" if offline else "not_arcade_ticket", original)
+        lock = profile.with_name(profile.name + ".writer")
+        assert not lock.exists()
+        if offline:
+            lock.mkdir()
+            preflight("writer_present", original)
+            lock.rmdir()
+            # Change a field in the disposable profile's task, not the approval.
+            stale = json.loads(original)
+            stale["workbench"]["tasks"][0]["title"] += " changed"
+            profile.write_text(json.dumps(stale))
+            preflight("approval_changed", profile.read_bytes())
+            profile.write_bytes(original)
+        assert not lock.exists()
         result = json.loads(call(client, env, 0 if offline else 1))
         if offline:
             assert result == {"version": 1, "ok": True, "task": 1, "state": "done"}
@@ -44,9 +65,13 @@ with tempfile.TemporaryDirectory(prefix="liminal-arcade-bridge-") as tmp:
             task = stored["workbench"]["tasks"][0]
             assert task["state"] == "done" and task["result"]["draft_passed"] is True
             original = profile.read_bytes()
+            preflight("no_ticket", original)
         else:
             assert result == {"version": 1, "ok": False, "state": "refused_or_unsaved"}
         assert json.loads(call(client, env, 1))["state"] == "refused_or_unsaved"
         assert profile.read_bytes() == original
         assert not profile.with_name(profile.name + ".writer").exists()
+        profile.write_bytes(b"not a profile")
+        preflight("profile_unavailable", b"not a profile")
+        assert not lock.exists()
 print("GODOT_NODE_ARCADE_WORKER_OK")

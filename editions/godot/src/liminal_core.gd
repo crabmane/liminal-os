@@ -25,7 +25,7 @@ var observer := false
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var isolated := "--smoke" in arguments or "--crew-http-smoke" in arguments or "--core-http-smoke" in arguments
-	observer = "--runtime-status" in arguments or "--worker-stop" in arguments or "--worker-preflight" in arguments or "--core-summary" in arguments or "--task-trace" in arguments
+	observer = "--runtime-status" in arguments or "--worker-stop" in arguments or "--worker-preflight" in arguments or "--arcade-preflight" in arguments or "--core-summary" in arguments or "--task-trace" in arguments
 	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"
 	lease = Lease.new(path)
 	var writer: bool = not observer and lease.acquire() == OK
@@ -45,6 +45,8 @@ func _ready() -> void:
 		_print_status.call_deferred()
 	elif arguments == PackedStringArray(["--worker-preflight"]):
 		_print_worker_preflight.call_deferred()
+	elif arguments == PackedStringArray(["--arcade-preflight"]):
+		_print_worker_preflight.call_deferred(true)
 	elif arguments == PackedStringArray(["--core-summary"]):
 		_print_core_summary.call_deferred()
 	elif arguments.size() == 2 and arguments[0] == "--task-trace" and arguments[1].length() <= 9 and int(arguments[1]) > 0 and str(int(arguments[1])) == arguments[1]:
@@ -89,14 +91,15 @@ func _print_core_summary() -> void:
 	print(JSON.stringify(report))
 	get_tree().quit()
 
-func _print_worker_preflight() -> void:
-	print(JSON.stringify(worker_preflight(Time.get_unix_time_from_system())))
+func _print_worker_preflight(offline_only: bool = false) -> void:
+	print(JSON.stringify(worker_preflight(Time.get_unix_time_from_system(),offline_only)))
 	get_tree().quit()
 
-func worker_preflight(now: float) -> Dictionary:
+func worker_preflight(now: float, offline_only: bool = false) -> Dictionary:
 	# Read-only advisory; never grant a lease, consume a ticket, or call a model.
-	var report := {"version":1,"operation":"worker_preflight","state":"no_ticket"}
-	if not profile.load_error.is_empty():
+	var report := {"version":1,"operation":"arcade_preflight" if offline_only else "worker_preflight","state":"no_ticket"}
+	var saved: Dictionary = profile.state.workbench
+	if not profile.load_error.is_empty() or (offline_only and not saved.is_empty() and saved != workbench.board):
 		report.state = "profile_unavailable"
 	elif workbench.board.paused:
 		report.state = "paused"
@@ -105,6 +108,8 @@ func worker_preflight(now: float) -> Dictionary:
 		if ticket.is_empty(): return report
 		if not Handoff.validate(ticket,now):
 			report.state = "invalid_or_expired"
+		elif offline_only and ticket.version != 3:
+			report.state = "not_arcade_ticket"
 		else:
 			var checked := _worker_request(ticket)
 			if checked.has("error"):
