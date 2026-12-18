@@ -282,3 +282,7 @@ The World Directory can preview and save one destination for the selected travel
 ### POOLNET draft continuity while navigating
 
 Opening the World Directory or another panel preserves unsaved writing-room text and preferences in memory until the app closes. Returning resumes editing without a disk write or restarting ambience. Explicit Save and Back retain their existing checked-save behavior. Discard requires separate confirmation and leaves the last saved draft and preferences unchanged. The native viewport smoke exercises F6 from an edited draft, unchanged profile bytes, timer/audio cleanup, restored focus and the keep/discard flow. This is not crash recovery for unsaved text.
+
+### DEAD SIGNAL selected source-file review
+
+Pick one UTF-8 text or source file (.gd, .js, .ts, .py, .md, .txt) of at most 8 KiB. Reading requires separate consent. Exact approval counts only the captured snapshot, even if its file later changes. The receipt keeps a user-reviewed relative label, hash, UTC time and counts, not the filesystem path or source body. The fixture drives the selected-file handler and consent controls, replaces the standalone source after capture, and reopens the receipt. No directory traversal, Git actions, model requests, execution or vulnerability scanning. The OS file picker itself is not tested headlessly.
