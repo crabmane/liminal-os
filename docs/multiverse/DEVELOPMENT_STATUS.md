@@ -266,3 +266,7 @@ Fixed loopback Chat Completions for built-in crew, with a separate off-by-defaul
 ### AFTERHOURS linked task token totals
 
 A department can view or copy a redacted report for its currently linked completed model tasks. It sums only valid provider-reported input/output tokens recorded with the task, and separately counts completed tasks missing usage. It excludes unlinked work, chats, samples and failed jobs. Links follow current crew assignments, so these totals are not historical department attribution, request attempts or actual expenses. The synthetic loopback test checks the real saved result, exclusion of unrelated chat, reopen, reassignment, and invalid counts. The main-scene smoke opens the report through the department UI. No billing service is contacted.
+
+### ABYSSAL selected local document intake
+
+ABYSSAL now accepts one explicitly selected UTF-8 text file, up to 8 KiB, through the existing bounded reader. Selection alone reads nothing; reading creates an in-memory preview, and saving requires a separate exact review under a new, non-overwriting title. Only the captured text is saved; the original file is never changed or reread on save. The scene smoke exercises the selected-path handler and confirmation buttons, changes the file between review and save, then searches and cites the captured line. The JSON preview keeps confirmed-in-source, inferred and unknown claims separate, without the file path or surrounding excerpt. The actual OS file picker still needs hands-on verification; nothing is fetched or sent to models.
