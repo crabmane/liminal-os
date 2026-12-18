@@ -10,6 +10,7 @@ const Workbench = preload("res://src/workbench.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
 const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
+const RecoveryCheck = preload("res://src/recovery_check.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
 const CrewMemory = preload("res://src/crew_memory.gd")
@@ -852,7 +853,40 @@ func _settings() -> void:
 			_write("lighting", "", mode, "Lighting: " + mode)
 			_set_time())
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
+	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+func _pick_recovery_copy() -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Local profile recovery copy"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_review_recovery_copy(path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+func _review_recovery_copy(path: String) -> void:
+	_clear_details()
+	features.add_child(_label("Check a local recovery copy",18))
+	features.add_child(_label("Read only this selected file? This checks the saved profile format and paused Workbench. It never replaces your current profile."))
+	features.add_child(_label(path))
+	_btn("Read and check this copy",func() -> void:
+		var report := RecoveryCheck.inspect_selected(path)
+		_clear_details()
+		features.add_child(_label("Recovery copy check",18))
+		if report.has("error"):
+			features.add_child(_label(report.error))
+		else:
+			features.add_child(_label("Readable paused Workbench; no saved worker approval."))
+			features.add_child(_label("%d notes · %d tasks · %d queued · %d would be marked interrupted on reopen" % [
+				report.notes,report.tasks,report.queued,report.interrupted_on_reopen]))
+			features.add_child(_label("Nothing was restored. This check does not guarantee an older build can open the copy."))
+		_btn("Back to lighting",_settings))
+	_btn("Back without reading",_settings)
 
 func _profile_recovery() -> void:
 	_clear_details()
