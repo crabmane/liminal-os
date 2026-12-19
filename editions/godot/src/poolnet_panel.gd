@@ -21,6 +21,7 @@ func open(ui: Control) -> void:
 	stop_button = null
 	ui.title.text = "POOLNET · Focus Sanctuary"
 	ui.info.text = "Private focus. The timer follows your device clock, including time spent away. Save an outcome only when you choose."
+	if store.unreadable(): ui.features.add_child(ui._label(Store.UNREADABLE))
 	var settings: Dictionary = store.desk()
 	var writing_button: Button = ui._btn("Open quiet writing room",writing_room.bind(ui))
 	writing_button.grab_focus()
@@ -176,6 +177,7 @@ func _ambience_controls(ui: Control) -> void:
 	level.step = 1
 	level.accessibility_name = "Pool ventilation volume"
 	level.value = store.ambience_level()
+	if store.ambience_unreadable(): ui.features.add_child(ui._label(Store.VOLUME_UNREADABLE))
 	ui.features.add_child(ui._label("Pool ventilation volume (starts muted)"))
 	ui.features.add_child(level)
 	sound_button = ui._btn("Play pool ventilation", func() -> void:

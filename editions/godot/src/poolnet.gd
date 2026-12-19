@@ -5,6 +5,8 @@ const MIN_MINUTES := 1
 const MAX_MINUTES := 180
 const HISTORY_LIMIT := 30
 const MAX_TIMESTAMP := 253402300799 # End of year 9999; fits exactly in JSON numbers.
+const UNREADABLE := "The saved POOLNET sessions use a format this build cannot read. None of them is shown, and nothing will be saved over them."
+const VOLUME_UNREADABLE := "The saved ventilation volume uses a format this build cannot read. It is shown as muted, and nothing will be saved over it."
 
 var _profile: RefCounted
 var _clock: Callable
@@ -22,6 +24,10 @@ func current() -> Dictionary:
 	return {"started_at":active.started_at, "duration_seconds":active.duration_seconds,
 		"elapsed_seconds":elapsed, "remaining_seconds":active.duration_seconds - elapsed,
 		"due":elapsed == active.duration_seconds, "clock_available":now >= 0}
+
+## True for saved sessions this build cannot read whole. No sessions yet is readable.
+func unreadable() -> bool:
+	return not _read().ok
 
 func history() -> Array:
 	var stored := _read()
@@ -70,15 +76,18 @@ func _read() -> Dictionary:
 	if not raw is Dictionary: return _bad_state()
 	if raw.is_empty(): return {"ok":true, "active":{}, "history":[]}
 	if _bounded_int(raw.get("version"), 1, 1) != 1: return _bad_state()
+	# A field this build does not keep would be dropped by the next save.
+	for key: Variant in raw:
+		if key not in ["version", "active", "history"]: return _bad_state()
 	var active: Variant = raw.get("active")
 	var rows: Variant = raw.get("history")
 	if not active is Dictionary or not rows is Array or rows.size() > HISTORY_LIMIT:
 		return _bad_state()
 	var checked_active := _base_row(active) if not active.is_empty() else {}
-	if not active.is_empty() and checked_active.is_empty(): return _bad_state()
+	if not active.is_empty() and (checked_active.is_empty() or active.size() != 2): return _bad_state()
 	var checked_rows: Array = []
 	for entry: Variant in rows:
-		if not entry is Dictionary: return _bad_state()
+		if not entry is Dictionary or entry.size() != 5: return _bad_state()
 		var checked := _base_row(entry)
 		if checked.is_empty(): return _bad_state()
 		var ended := _bounded_int(entry.get("ended_at"), checked.started_at,
@@ -125,6 +134,8 @@ const DRAFT_LIMIT := 8000
 func desk() -> Dictionary:
 	var raw: Variant = _profile.state.get("poolnet_desk",{})
 	if not raw is Dictionary: return _failure("The quiet room data could not be read.")
+	for key: Variant in raw:
+		if key not in ["draft", "minutes", "show_history"]: return _failure("The quiet room data is invalid. It was not changed.")
 	var value: Variant = raw.get("draft","")
 	var minutes := _bounded_int(raw.get("minutes",25),MIN_MINUTES,MAX_MINUTES)
 	var history_shown: Variant = raw.get("show_history",true)
@@ -145,12 +156,19 @@ func save_desk(draft: String, minutes: int, show_history: bool, revision: String
 
 const MAX_AMBIENCE_LEVEL := 100
 
+## True for a saved volume this build cannot read whole. No saved volume is readable.
+func ambience_unreadable() -> bool:
+	var raw: Variant = _profile.state.get("poolnet_audio")
+	if not raw is Dictionary or raw.is_empty(): return false
+	return raw.keys() != ["level"] or _bounded_int(raw.level, 0, MAX_AMBIENCE_LEVEL) < 0
+
 func ambience_level() -> int:
 	var raw: Variant = _profile.state.get("poolnet_audio")
-	if not raw is Dictionary: return 0
+	if not raw is Dictionary or ambience_unreadable(): return 0
 	return maxi(0, _bounded_int(raw.get("level", 30), 0, MAX_AMBIENCE_LEVEL))
 
 func save_ambience_level(level: int) -> Dictionary:
+	if ambience_unreadable(): return _failure(VOLUME_UNREADABLE)
 	if level < 0 or level > MAX_AMBIENCE_LEVEL:
 		return _failure("Choose a sound level between 0 and 100.")
 	if _profile.set_value("poolnet_audio", "", {"level":level}) != OK:
