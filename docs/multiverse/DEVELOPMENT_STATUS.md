@@ -113,7 +113,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | 3 | Stable custom IDs, travel, reviewed memory, opt-in local text chat and scoped Workbench recipes; a recovery copy saved, checked, restored by hand and reopened through the desktop with ID, history, switches and change log intact | Cross-edition identity, richer organizations, restore on a real install |
 | 4 | Versioned built-in registry, selected world rendering | Safe modular content loading |
 | 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
-| 6 | Saved timed journeys, per-rider travel, cancellation, clock corrections, carriage desks and saved destinations; boarding, a missed arrival and cancellation driven through the desktop across restarts | Clock changes exercised on a real device; a ride reopened in a packaged app |
+| 6 | Saved timed journeys, per-rider travel, cancellation, clock corrections, carriage desks and saved destinations; boarding, a missed arrival and cancellation driven through the desktop across restarts; a saved travel record in another format is left as saved | Clock changes exercised on a real device; a ride reopened in a packaged app |
 | 7 | SOMNIA locations and field records, a seeded outpost with planned rooms and a board of real task dependencies; one observation, one applied seed, two room plans and one offline follow-up queued and run, driven through the desktop across restarts | Collaboration on model work or with a custom traveler; fictional routines and resources kept apart from project work; the same flow in a packaged app |
 | 8 | AFTERHOURS departments, briefs and real shared Workbench links; one finished task linked, handed off, blocked while its source moved, withdrawn, sent again, acknowledged and followed up through the desktop across restarts | Measured report; a handoff of model work or by a custom traveler; the same handoff in a packaged app |
 | 9 | DEAD SIGNAL exact-approved Archive text counts | Bounded authorized defensive file review and traceable report |
@@ -351,4 +351,14 @@ Each step changes one section of the profile: the travel record for the observat
 
 This is source-level evidence on a hosted Linux x64 runner for offline samples and the built-in crew. It does not cover collaboration on model work, a custom traveler, the outpost drawn in the world window, a paused board or a packaged app. No runtime code changed.
 
-Next actionable step: registry rejection evidence for Phase 4, starting with how the desktop opens a profile whose saved travel record or world registry is malformed.
+### A travel record this build cannot read is left as saved
+
+The profile refuses to write when the whole file is an unsupported version. The travel record inside it carries its own format number, and that was not protected: a non-empty record with any other number was treated as a new record. The World Directory showed every traveler at the mall, and the first boarding saved over the record, discarding its positions, journey log and SOMNIA observations.
+
+A rehearsal reproduced this on a hosted runner before the fix. It makes a real record through the desktop with one twelve-second ride, then, with the app closed, changes only the format number, as a build with a different travel format would have saved it. Against the previous code the run failed with the profile bytes changed after one press of **Board to ETERNAL TRANSIT**.
+
+The travel ledger now remembers that the saved record is unreadable and refuses every write. The World Directory says that the record cannot be read, that travelers are shown at the mall and that nothing will be saved over it; a boarding is refused with a message and the profile's bytes and modification time stay the same. The rehearsal covers a record with another format number plus an unknown field, and a record with no format number. With the number put back, the same record is read as saved and a boarding is saved. An empty record is still a new profile.
+
+This is the first runtime change in this series: two source files, ten lines. It is source-level evidence on a hosted Linux x64 runner. The guard does not migrate another format, and it has not been exercised against a real older or newer build. Cancelling, arriving and saving an observation use the same write path but are not pressed in the rehearsal, because none of them is offered while travelers are shown at the mall.
+
+Next actionable step: the saved task board has the same shape of risk. A board this build cannot validate is shown as empty, and read-only observers already report it as unavailable. Reproduce whether queueing a task from the desktop saves over it, and guard it if so.

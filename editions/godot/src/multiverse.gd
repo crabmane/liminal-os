@@ -5,11 +5,14 @@ const CREW := {"june":"June", "kit":"Kit", "moss":"Moss"}
 const MALL := "mall"
 const RIDERS := ["you", "june", "kit", "moss"]
 const RIDE_SECONDS := 12.0
+const UNREADABLE := "The saved travel record uses a format this build cannot read. Nothing was changed."
 var registry: RefCounted
 var profile: RefCounted
 var ledger: Dictionary
 var roster: RefCounted
 var anchors := {}
+## True when the profile holds a travel record in another format. It is never saved over.
+var unreadable := false
 
 func _init(p: RefCounted, world_registry: RefCounted) -> void:
 	profile = p
@@ -19,7 +22,10 @@ func _init(p: RefCounted, world_registry: RefCounted) -> void:
 	for id: String in rider_ids():
 		ledger.visitors[id] = {"world":MALL,"ride":{}}
 	var old: Dictionary = profile.state.multiverse
-	if old.get("schema") != 1: return
+	if old.get("schema") != 1:
+		# An empty record is a new profile. Anything else was saved by a build with another travel format.
+		unreadable = not old.is_empty()
+		return
 	if old.get("visitors") is Dictionary:
 		for id: String in rider_ids():
 			var row: Variant = old.visitors.get(id)
@@ -134,6 +140,7 @@ func _event(data: Dictionary, id: String, action: String, world_id: String, at: 
 	if data.log.size() > 40: data.log.pop_front()
 
 func _write(data: Dictionary) -> Dictionary:
+	if unreadable: return {"error":UNREADABLE}
 	var result: Error = profile.set_value("multiverse","",data)
 	if result != OK: return {"error":"Could not save the travel ledger: " + error_string(result)}
 	ledger = data

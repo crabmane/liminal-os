@@ -254,6 +254,8 @@ func _world_panel() -> void:
 		_world_panel())
 	world_clock = _label(_ticket_line(traveler,Time.get_unix_time_from_system()),17)
 	features.add_child(world_clock)
+	if multiverse.unreadable:
+		features.add_child(_label("The saved travel record uses a format this build cannot read. Travelers are shown at the mall and nothing will be saved over that record."))
 	var actor: Dictionary = multiverse.visitor(traveler)
 	if actor.ride.is_empty():
 		for stop: String in world_registry.connections(actor.world):
