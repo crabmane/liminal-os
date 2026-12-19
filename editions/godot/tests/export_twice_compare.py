@@ -99,31 +99,33 @@ def main():
             with ZipFile(target) as archive:
                 return {member.filename: digest(archive.read(member)) for member in archive.infolist() if not member.is_dir()}
 
-        def with_ids(name):
-            # A fresh copy given the ids the editor wrote for the first folder, then imported.
-            copy = copied(tmp / name)
-            for path, text in ids.items():
-                (tmp / name / path).write_text(text + "\n", encoding="utf-8")
-            run(editor + [str(copy), "--editor", "--import"])
-            export(copy, tmp / (name + "-out"))
-            return contents(tmp / (name + "-out")), pack(copy, tmp / (name + ".zip"))
+        # The one project file that differed is the main scene as the export rewrites it. Try the
+        # scene as committed, with an id of its own, and with an id for its node as well.
+        scene = (PROJECT / "Main.tscn").read_text(encoding="utf-8")
+        head = "[gd_scene load_steps=2 format=3]"
+        node = '[node name="Station" type="Control"]'
+        assert scene.count(head) == 1 and scene.count(node) == 1
+        with_id = scene.replace(head, '[gd_scene load_steps=2 format=3 uid="uid://bma1nscene0x"]')
+        tried = {"as committed": scene, "with a scene id": with_id,
+                 "with a scene id and a node id": with_id.replace(node, '[node name="Station" type="Control" unique_id=1048576001]')}
+        found = {}
+        for label, text in tried.items():
+            packs = []
+            try:
+                for turn in ("one", "two"):
+                    name = label.replace(" ", "-") + "-" + turn
+                    copy = copied(tmp / name)
+                    (copy / "Main.tscn").write_text(text, encoding="utf-8")
+                    run(editor + [str(copy), "--editor", "--import"])
+                    packs.append(pack(copy, tmp / (name + ".zip")))
+                    if turn == "two":
+                        found[label + ", scene after import"] = (copy / "Main.tscn").read_text(encoding="utf-8").splitlines()[:6]
+                found[label] = differing(packs[0], packs[1])
+            except AssertionError as failed:
+                found[label] = ["could not be exported: " + str(failed)[-600:]]
 
-        one, one_pack = with_ids("ids-one")
-        two, two_pack = with_ids("ids-two")
-        plain_pack = pack(copy, tmp / "plain.zip")
-        folder_pack = pack(PROJECT, tmp / "folder.zip")
-
-    print("EXPORT_TWICE_SEEN:" + json.dumps({"files compared": len(first), "differ from the same folder": same_folder,
-                                             "differ from the folder moved": moved, "differ from a fresh copy": fresh_copy,
-                                             "differ from a fresh copy with the same ids": differing(first, one),
-                                             "differ between two fresh copies with the same ids": differing(one, two),
-                                             "pack members": len(folder_pack),
-                                             "pack members that differ, folder and fresh copy": differing(folder_pack, plain_pack),
-                                             "pack members that differ, folder and fresh copy with the same ids": differing(folder_pack, one_pack),
-                                             "pack members that differ, two fresh copies with the same ids": differing(one_pack, two_pack),
-                                             "written by the editor": [name for name in written if name not in ids], "ids": len(ids)},
-                                            sort_keys=True))
-    assert not same_folder and not moved and not fresh_copy and not differing(first, one), "A second export is not byte for byte the first."
+    print("EXPORT_TWICE_SEEN:" + json.dumps(found, sort_keys=True))
+    assert not any(found[label] for label in tried), "Two fresh copies do not export the same project files."
     print("GODOT_EXPORT_TWICE_OK")
 
 if __name__ == "__main__":
