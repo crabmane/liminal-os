@@ -809,6 +809,7 @@ func _open_room(id: String) -> void:
 		"arcade", "shop": _sample()
 		"outbox": _receipt()
 		"atrium": _settings()
+		"transit": _world_panel()
 		_:
 			_clear_details()
 			features.add_child(_label("This room is accessible on the native floor. Its full tool is still in the Electron edition."))

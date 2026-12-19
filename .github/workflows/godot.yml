@@ -88,6 +88,7 @@ jobs:
           python3 "$project/tests/crossroads_desktop_smoke.py" "$gd"
           python3 "$project/tests/abyssal_desktop_smoke.py" "$gd"
           python3 "$project/tests/poolnet_desktop_smoke.py" "$gd"
+          python3 "$project/tests/mall_hub_desktop_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
