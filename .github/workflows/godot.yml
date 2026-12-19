@@ -102,6 +102,7 @@ jobs:
           (cd "$out" && sha256sum LIMINAL-OS-Godot-*.zip > SHA256SUMS.txt)
           python3 -m unittest discover -s "$project/tests" -p test_verify_godot_release.py
           python3 "$project/tests/verify_godot_release.py" "$out"
+          python3 "$project/tests/export_twice_compare.py" "$gd" "$out"
       - name: Pin the validated checksum manifest for native runners
         id: manifest
         shell: bash
