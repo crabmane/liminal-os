@@ -1109,6 +1109,8 @@ func _crew_permissions() -> void:
 	_clear_details()
 	features.add_child(_label("Crew Permissions",18))
 	features.add_child(_label("These switches gate new requests for this agent in every world and in the worker. Turning a switch on still requires exact approval. Changing a switch does not cancel a request already sent."))
+	if core.permissions.unreadable():
+		features.add_child(_label("The saved crew permissions use a format this build cannot read. Every switch is shown off, model requests are blocked and nothing will be saved over that record."))
 	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","lmstudio":"LM Studio local chat","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample","local_model":"Ollama Workbench tasks (text only)","local_worker":"Allow one-shot local worker handoffs"}
 	for agent: String in CrewChat.ROLES:
 		features.add_child(_label(agent,17))

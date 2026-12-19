@@ -5,6 +5,7 @@ const CustomCrew = preload("res://src/custom_crew.gd")
 const AGENTS := ["June","Kit","Moss"]
 const CONTROLS := ["ollama","claude","openai","lmstudio","archive_context","offline_fixture","local_model","local_worker"]
 const LOG_LIMIT := 48
+const UNREADABLE := "The saved crew permissions use a format this build cannot read. Nothing was changed."
 var profile: RefCounted
 
 var roster: RefCounted
@@ -16,9 +17,16 @@ func _init(p: RefCounted) -> void:
 func is_custom(agent: String) -> bool:
 	return agent not in AGENTS and roster.has(agent)
 
+## True when the profile holds permissions in another layout. An empty section is a new profile.
+## Such a record is never saved over, and every switch reads as off until it can be read.
+func unreadable() -> bool:
+	var saved: Dictionary = profile.state.agent_policy
+	return not saved.is_empty() and (not saved.get("rules") is Dictionary or (saved.has("audit") and not saved.audit is Array))
+
 func rules(agent: String) -> Dictionary:
 	var custom := is_custom(agent)
 	if agent not in AGENTS and not custom: return {}
+	var closed := unreadable()
 	var raw: Variant = profile.state.agent_policy.get("rules")
 	var user: Variant = raw.get(agent,{}) if raw is Dictionary else {}
 	var result := {}
@@ -29,6 +37,8 @@ func rules(agent: String) -> Dictionary:
 		if key == "lmstudio": result[key] = user is Dictionary and user.get(key) is bool and user[key]
 		if custom:
 			result[key] = key in ["ollama","offline_fixture","local_model","local_worker"] and user is Dictionary and user.get(key) is bool and user[key]
+		# Deny switches that cannot be read must not read as allowed.
+		if closed: result[key] = false
 	return result
 
 func worker_epoch(agent: String) -> String:
@@ -54,6 +64,7 @@ func check(agent: String, provider: String, uses_archive: bool) -> Dictionary:
 func set_permission(agent: String, key: String, allow: bool) -> Dictionary:
 	if key not in CONTROLS or (agent not in AGENTS and (not is_custom(agent) or key not in ["ollama","offline_fixture","local_model","local_worker"])):
 		return {"error":"Unknown agent or permission."}
+	if unreadable(): return {"error":UNREADABLE}
 	var old: Dictionary = profile.state.agent_policy
 	var next := {"rules":old.rules.duplicate(true) if old.get("rules") is Dictionary else {},
 		"audit":old.audit.duplicate(true) if old.get("audit") is Array else []}
