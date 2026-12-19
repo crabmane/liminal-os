@@ -109,7 +109,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | Phase | Evidence in the preview | Main remaining exit condition |
 | --- | --- | --- |
 | 1 | Electron acceptance and five Godot hosted targets verified on earlier heads | Full parity, install and data migration evidence |
-| 2 | Renderer-independent core, approved worker and provider fixtures; one offline sample saved identically by desktop, worker and Node client; one fixture review task sent and saved identically by desktop and worker; killed-owner rehearsals for an offline handoff and an in-flight model request | Long-running work, broader providers, live tests with consent |
+| 2 | Renderer-independent core, approved worker and provider fixtures; one offline sample saved identically by desktop, worker and Node client; one fixture review task sent and saved identically by desktop and worker; killed-owner rehearsals for an offline handoff and an in-flight model request; a saved task board this build cannot validate is left as saved | Long-running work, broader providers, live tests with consent |
 | 3 | Stable custom IDs, travel, reviewed memory, opt-in local text chat and scoped Workbench recipes; a recovery copy saved, checked, restored by hand and reopened through the desktop with ID, history, switches and change log intact | Cross-edition identity, richer organizations, restore on a real install |
 | 4 | Versioned built-in registry, selected world rendering | Safe modular content loading |
 | 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
@@ -361,4 +361,14 @@ The travel ledger now remembers that the saved record is unreadable and refuses 
 
 This is the first runtime change in this series: ten added lines and one changed line in two source files. It is source-level evidence on a hosted Linux x64 runner. The guard does not migrate another format, and it has not been exercised against a real older or newer build. Cancelling, arriving and saving an observation use the same write path but are not pressed in the rehearsal, because none of them is offered while travelers are shown at the mall.
 
-Next actionable step: the saved task board has the same shape of risk. A board this build cannot validate is shown as empty, and read-only observers already report it as unavailable. Reproduce whether queueing a task from the desktop saves over it, and guard it if so.
+### A task board this build cannot read is left as saved
+
+The desktop keeps a saved task board only if every row passes its checks. When one row failed, for example a recipe this build does not list, the whole board was shown as empty. Read-only observers already reported such a board as unavailable, but the desktop could still write: queueing one task saved a new board over the old one, and every saved task and result was gone.
+
+A rehearsal reproduced this on a hosted runner before the fix. It makes a real board through the desktop, one finished sample and one queued, then, with the app closed, changes the saved board the way another build could have written it. Against the previous code the run failed with the profile bytes changed after one task was queued.
+
+The Workbench now remembers that the saved board is unreadable and refuses every write, since all of them share one save path. Command Mode says that the board cannot be read, that it is shown empty and that nothing will be saved over it. The rehearsal covers a row with an unlisted recipe, where queueing a task is refused, and rows kept in another layout, where pausing dispatch is refused; in both the profile's bytes and modification time stay the same, the read-only summary reports the board as unavailable, and a worker run changes nothing. With the original board put back, it is read as saved and a new task is saved after the two old ones. An empty section is still a new profile.
+
+This is a runtime change of nine added lines in two source files. It is source-level evidence on a hosted Linux x64 runner. The guard does not migrate another format, and it has not been exercised against a real older or newer build. Approving, running and cancelling a task use the same save path but are not pressed in the rehearsal, because an unreadable board lists no task to press.
+
+Next actionable step: other saved sections may have the same shape, where a record this build cannot read is treated as empty and replaced by the next save. Check crew permissions, the usage ledger, crew memory, the department ledger and the smaller world records one by one, reproduce each on a hosted runner, and guard only what reproduces.

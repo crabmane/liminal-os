@@ -1313,6 +1313,8 @@ func _usage_panel() -> void:
 func _task_board() -> void:
 	_clear_details()
 	features.add_child(_label("Command Mode · local recipes (not AI)", 18))
+	if workbench.unreadable:
+		features.add_child(_label("The saved task board uses a format this build cannot read. It is shown empty and nothing will be saved over it."))
 	_btn("Crew chat · optional local model", _crew_roster)
 	_btn("Usage and request limits", _usage_panel)
 	features.add_child(_label("Queue bounded offline work, choose a crew label and optional prerequisite, then approve each exact input. Nothing runs automatically."))

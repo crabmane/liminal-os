@@ -7,11 +7,14 @@ const CREW := {"June":"Archivist", "Kit":"Engineer", "Moss":"Reviewer"}
 const RECIPES := {"note":"Count words in one Archive note", "fixture":"Run Arcade QA sample link check", "model":"Ask a crew member to review an Archive note", "local_model":"Ask a custom traveler (Ollama, text only)"}
 
 const MODEL_RECIPES := ["model","local_model"]
+const UNREADABLE := "The saved task board uses a format this build cannot read. Nothing was changed."
 
 var profile: RefCounted
 var memory: RefCounted
 var policy: RefCounted
 var board: Dictionary
+## True when the profile holds a task board this build could not validate. It is never saved over.
+var unreadable := false
 
 func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 	profile = p
@@ -19,6 +22,8 @@ func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 	policy = Policy.new(p)
 	board = {"next": 1, "paused": false, "tasks": [], "events": []}
 	var saved: Dictionary = p.state.workbench
+	# An empty section is a new profile. Anything else must pass every check below to be kept.
+	unreadable = not saved.is_empty()
 	if saved.get("next") is float and saved.get("paused") is bool and saved.get("tasks") is Array and saved.get("events") is Array:
 		var valid := true
 		for entry: Variant in saved.tasks:
@@ -31,6 +36,7 @@ func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 				break
 		if valid and saved.tasks.size() <= 64 and saved.events.size() <= 160:
 			board = saved.duplicate(true)
+			unreadable = false
 			var interrupted := []
 			for entry: Dictionary in board.tasks:
 				if entry.state == "running": interrupted.append(int(entry.id))
@@ -192,6 +198,7 @@ func queue_department_followup(title: String, crew: String, after: int, departme
 	return _store(prepared.next,prepared.id,"queued",updated)
 
 func _store(next: Dictionary, id: int, action: String, department: Dictionary = {}) -> Dictionary:
+	if unreadable: return {"error":UNREADABLE}
 	next.events.append({"id":id,"action":action,"time":Time.get_datetime_string_from_system()})
 	if next.events.size() > 160:
 		next.events.pop_front()
