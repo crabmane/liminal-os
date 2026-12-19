@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -61,29 +62,52 @@ def main():
     def differing(first, other):
         return sorted(name for name in first.keys() | other.keys() if first.get(name) != other.get(name))
 
-    first = contents(Path(sys.argv[2]))
-    assert len(first) > 8, sorted(first)
-    with tempfile.TemporaryDirectory(prefix="liminal-export-twice-") as tmp:
-        again = Path(tmp) / "again"
-        export(PROJECT, again)
-        same_folder = differing(first, contents(again))
-
-        # A fresh copy holds only the committed files: no import cache and nothing an earlier run left.
+    def copied(target):
         packed = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", "HEAD", "editions/godot"],
                                 capture_output=True, timeout=120, check=True).stdout
         with tarfile.open(fileobj=io.BytesIO(packed)) as archive:
-            archive.extractall(Path(tmp) / "copy", filter="data")
-        copy = Path(tmp) / "copy" / "editions" / "godot"
+            archive.extractall(target, filter="data")
+        return target / "editions" / "godot"
+
+    # What the editor wrote beside the committed files when it imported this folder.
+    listed = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--untracked-files=all", "--", "editions/godot"],
+                            capture_output=True, encoding="utf-8", timeout=120, check=True).stdout.splitlines()
+    written = sorted(line[3:] for line in listed if line.startswith("?? "))
+    ids = {name: (REPO / name).read_text(encoding="utf-8").strip() for name in written if name.endswith(".uid")}
+
+    first = contents(Path(sys.argv[2]))
+    assert len(first) > 8, sorted(first)
+    with tempfile.TemporaryDirectory(prefix="liminal-export-twice-") as tmp:
+        tmp = Path(tmp)
+        export(PROJECT, tmp / "again")
+        same_folder = differing(first, contents(tmp / "again"))
+
+        # The same folder as it stands, at another place.
+        shutil.copytree(PROJECT, tmp / "moved" / "godot")
+        export(tmp / "moved" / "godot", tmp / "moved-out")
+        moved = differing(first, contents(tmp / "moved-out"))
+
+        # A fresh copy holds only the committed files: no import cache and nothing an earlier run left.
+        copy = copied(tmp / "copy")
         run(editor + [str(copy), "--editor", "--import"])
-        fresh = Path(tmp) / "fresh"
-        export(copy, fresh)
-        fresh_copy = differing(first, contents(fresh))
+        export(copy, tmp / "fresh")
+        fresh_copy = differing(first, contents(tmp / "fresh"))
+
+        # A fresh copy given the ids the editor wrote for the first folder, then imported.
+        copy = copied(tmp / "copy-with-ids")
+        for name, text in ids.items():
+            (tmp / "copy-with-ids" / name).write_text(text + "\n", encoding="utf-8")
+        run(editor + [str(copy), "--editor", "--import"])
+        export(copy, tmp / "fresh-with-ids")
+        with_ids = differing(first, contents(tmp / "fresh-with-ids"))
 
     print("EXPORT_TWICE_SEEN:" + json.dumps({"files compared": len(first), "differ from the same folder": same_folder,
-                                             "differ from a fresh copy": fresh_copy}, sort_keys=True))
-    assert not same_folder and not fresh_copy, "A second export is not byte for byte the first."
+                                             "differ from the folder moved": moved, "differ from a fresh copy": fresh_copy,
+                                             "differ from a fresh copy with the same ids": with_ids,
+                                             "written by the editor": [name for name in written if name not in ids], "ids": ids},
+                                            sort_keys=True))
+    assert not same_folder and not moved and not fresh_copy and not with_ids, "A second export is not byte for byte the first."
     print("GODOT_EXPORT_TWICE_OK")
-
 
 if __name__ == "__main__":
     main()
