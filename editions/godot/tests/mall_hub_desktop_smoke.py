@@ -6,10 +6,14 @@ Enter in the Atrium opens the comfort settings, where a fixed light is chosen. A
 the walker is stopped by a wall, opens nothing away from a room, and walks to each of the nine
 rooms and opens it; walking to Transit is expected to open the World Directory, the way to the
 station. After a restart, still never having travelled, F6 opens the World Directory, which
-offers no world's own room at the mall, and Tab and Enter open the shared Command Mode, Crew
-Quarters and Archive, where a note is saved. After a restart the train is boarded by keyboard,
-and aboard it and then at the station the same three tools open with the note still listed.
-Between steps the saved profile is compared: walking and opening screens save nothing.
+offers every world's own room at the mall, and Tab and Enter open the shared Command Mode, Crew
+Quarters and Archive, where a note is saved. After a restart each world's own room is opened
+from the directory at the mall by keyboard, and each leads back to it. After a restart one
+observation is saved in the SOMNIA field journal at the mall, and after another it is shown as
+saved. After a restart the train is boarded by keyboard, and aboard it and then at the station
+the same rooms are offered and the same three tools open with the note still listed.
+Between steps the saved profile is compared: walking and opening screens save nothing, and
+none of this moves the traveler or adds to the journey log.
 The pointer is not used. No model, no network, no shell and no user file.
 """
 import json
@@ -24,6 +28,7 @@ import time
 PROJECT = Path(__file__).resolve().parents[1]
 NOTE = "Hub note"
 BODY = "Left at the mall: HUB_MARKER_17."
+SEEN = "Seen from the mall: ROOM_MARKER_29."
 DIRECTORY = "Multiverse World Directory"
 ARCADE = "Arcade QA · offline fixture (not AI)"
 PLACEHOLDER = "This room is accessible on the native floor. Its full tool is still in the Electron edition."
@@ -89,11 +94,26 @@ def main():
         assert noted["notes"] == {NOTE: BODY}, noted["notes"]
         assert without(noted, "notes") == without(prepared, "notes")
 
+        # After a restart: every world's own room opened from the directory at the mall. Nothing is saved by it.
+        unchanged("rooms")
+
+        # After a restart: one observation saved in the SOMNIA field journal at the mall, and nothing else.
+        run(env, "journal")
+        observed = read()
+        travel = observed["multiverse"]
+        assert travel["sites"] == {"east-garden": SEEN}, travel["sites"]
+        assert travel["visitors"]["you"] == {"world": "mall", "ride": {}} and travel["log"] == [], travel
+        assert without(observed, "multiverse") == without(noted, "multiverse")
+
+        # After a restart: the observation is shown as saved. Nothing is saved by looking.
+        unchanged("kept")
+
         # After a restart: aboard the train, the same tools and the same note. Only the journey is saved.
         run(env, "aboard")
         aboard = read()
         you = aboard["multiverse"]["visitors"]["you"]
         assert you["world"] == "mall" and you["ride"]["to"] == "eternal-transit", you
+        assert aboard["multiverse"]["sites"] == travel["sites"]
         assert without(aboard, "multiverse") == without(noted, "multiverse")
         time.sleep(max(0.0, you["ride"]["arrives"] + 0.75 - time.time()))
 
@@ -101,9 +121,10 @@ def main():
         run(env, "station")
         arrived = read()
         assert arrived["multiverse"]["visitors"]["you"] == {"world": "eternal-transit", "ride": {}}
+        assert arrived["multiverse"]["sites"] == travel["sites"]
         assert without(arrived, "multiverse") == without(noted, "multiverse")
         unchanged("station")
-        assert profile.read_text().count("HUB_MARKER_17") == 1
+        assert profile.read_text().count("HUB_MARKER_17") == 1 and profile.read_text().count("ROOM_MARKER_29") == 1
 
         problems = []
         if not seen["wall"]:

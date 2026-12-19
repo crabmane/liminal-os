@@ -70,20 +70,20 @@ func _prepare(station: Node) -> bool:
 	if not _press(station,"#1  %s · queued" % TITLE) or not _press(station,RUN): return false
 	var job: Dictionary = station.workbench.task(1)
 	if job.get("state") != "done" or job.get("crew") != "June" or not _shows(station,RESULT): return false
-	# The operations floor is not offered at the mall.
+	# The operations floor is offered at the mall too.
 	station._world_panel()
-	if _button(station,FLOOR) or not _press(station,"Board to " + _name(station,"eternal-transit")): return false
+	if not _button(station,FLOOR) or not _press(station,"Board to " + _name(station,"eternal-transit")): return false
 	return station.status.text == "Journey saved." and station.multiverse.visitor("you").ride.get("to") == "eternal-transit"
 
-# Reopened at the station after the first ride: still no operations floor; board the second train.
+# Reopened at the station after the first ride: the operations floor is offered here too; board the second train.
 func _transfer(station: Node) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")
 	if you.world != "eternal-transit" or not you.ride.is_empty(): return false
 	station._world_panel()
-	if _button(station,FLOOR) or not _press(station,"Board to " + _name(station,"afterhours")): return false
+	if not _button(station,FLOOR) or not _press(station,"Board to " + _name(station,"afterhours")): return false
 	return station.status.text == "Journey saved." and station.multiverse.visitor("you").ride.get("to") == "afterhours"
 
-# Reopened in AFTERHOURS: the floor is offered now. Link the finished sample to June's department.
+# Reopened in AFTERHOURS: the floor is offered here as it was at the mall. Link the finished sample to June's department.
 func _link(station: Node) -> bool:
 	if not _floor(station): return false
 	for caption: String in ["Operations · 0 tracked · Moss","Engineering · 0 tracked · Kit",
