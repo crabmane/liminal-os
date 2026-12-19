@@ -5,7 +5,7 @@ Shift+Tab, Enter and the arrow keys. A new profile reaches the floor from the to
 Enter in the Atrium opens the comfort settings, where a fixed light is chosen. After a restart
 the walker is stopped by a wall, opens nothing away from a room, and walks to each of the nine
 rooms and opens it; walking to Transit is expected to open the World Directory, the way to the
-station. After a restart, still never having travelled, F6 opens the World Directory, which
+station, and walking to Residences is expected to open Crew Quarters, where the crew are kept. After a restart, still never having travelled, F6 opens the World Directory, which
 offers every world's own room at the mall, and Tab and Enter open the shared Command Mode, Crew
 Quarters and Archive, where a note is saved. After a restart each world's own room is opened
 from the directory at the mall by keyboard, and each leads back to it. After a restart one
@@ -34,9 +34,10 @@ SEEN = "Seen from the mall: ROOM_MARKER_29."
 KEPT = "Kept at the mall: DESK_MARKER_41."
 DIRECTORY = "Multiverse World Directory"
 ARCADE = "Arcade QA · offline fixture (not AI)"
+CREW = "Crew Quarters · optional model chat"
 PLACEHOLDER = "This room is accessible on the native floor. Its full tool is still in the Electron edition."
 ROOMS = {"atrium": ("Atrium", "Lighting"), "outbox": ("Customer Service", "Latest saved receipt"),
-         "residence": ("Residences", PLACEHOLDER), "passage": ("Passage Gate", PLACEHOLDER),
+         "residence": ("Residences", CREW), "passage": ("Passage Gate", PLACEHOLDER),
          "arcade": ("Arcade QA", ARCADE), "archive": ("Archive", "Archive · stored in this Godot profile"),
          "shop": ("Storefront", ARCADE), "garden": ("Greenhouse", PLACEHOLDER), "transit": ("Transit", DIRECTORY)}
 TOOLS = ["Shared Command Mode", "Shared Crew Quarters", "Shared Archive"]

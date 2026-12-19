@@ -804,6 +804,8 @@ func _open_room(id: String) -> void:
 		"outbox": _receipt()
 		"atrium": _settings()
 		"transit": _world_panel()
+		# Residences is where the crew live, so it opens the crew roster the directory opens.
+		"residence": _crew_roster()
 		_:
 			_clear_details()
 			features.add_child(_label("This room is accessible on the native floor. Its full tool is still in the Electron edition."))
