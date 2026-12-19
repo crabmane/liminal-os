@@ -7,6 +7,8 @@ const Providers = preload("res://src/providers.gd")
 const SAVED := "Daily request limit saved."
 const NOTICE := "The saved usage record uses a format this build cannot read. Every limit is shown as zero, model requests are blocked and nothing will be saved over that record."
 const REFUSED := "The saved usage record uses a format this build cannot read. Nothing was changed and no new request will start."
+const HISTORY := "The saved usage record uses a format this build cannot read, so recorded usage cannot be shown here."
+const NONE_RECORDED := "No recorded provider usage. Cost is unavailable, not zero."
 const REACHED := "This provider’s daily request limit has been reached (UTC)."
 
 func _initialize() -> void:
@@ -54,10 +56,13 @@ func _guarded(station: Node, day: String) -> bool:
 	seen["openai_request"] = station.core.usage.reserve("openai",day).get("error","started")
 	seen["saved"] = _save(station,"ollama",5)
 	seen["status"] = station.status.text
+	# The recorded usage screen must not say that nothing was recorded.
+	station._afterhours_usage()
+	seen["history_notice"] = _shows(station,HISTORY) and not _shows(station,NONE_RECORDED)
 	print("USAGE_RECORD_SEEN:" + JSON.stringify(seen))
 	return (seen.notice and seen.claude_box == 0 and seen.openai_box == 0 and seen.claude_limit == 0
 		and seen.claude_request == REFUSED and seen.openai_request == REFUSED
-		and seen.saved and seen.status == REFUSED)
+		and seen.saved and seen.status == REFUSED and seen.history_notice)
 
 # The same record in the supported format is read as saved and a new limit is saved with it.
 func _readable(station: Node, day: String) -> bool:
