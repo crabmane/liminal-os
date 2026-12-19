@@ -14,6 +14,7 @@ func open(ui: Control) -> void:
 	ui._clear_details()
 	ui.title.text = "ABYSSAL · Evidence Archive"
 	ui.info.text = "Pin an Archive note revision to a claim you write. A current revision is not proof the claim is true."
+	if store.unreadable(): ui.features.add_child(ui._label(Store.UNREADABLE))
 	ui._btn("Review pasted source", _import_source.bind(ui,{}))
 	ui._btn("Choose a local text source", _pick_source.bind(ui))
 	var notes: Array = profile.state.notes.keys()

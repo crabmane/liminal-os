@@ -7,11 +7,16 @@ const CLAIM_LIMIT := 2000
 const MAX_CITATIONS := 64
 const CLAIM_TYPES := ["unknown", "inferred", "confirmed_in_source"]
 const MAX_ID := 2147483646
+const UNREADABLE := "The saved ABYSSAL citations use a format this build cannot read. None of them is listed, and nothing will be saved over them."
 
 var _profile: RefCounted
 
 func _init(profile: RefCounted) -> void:
 	_profile = profile
+
+## True for saved citations this build cannot read whole. No citations yet is readable.
+func unreadable() -> bool:
+	return _snapshot().is_empty()
 
 func preview_import(title: String, body: String) -> Dictionary:
 	var name := title.strip_edges()
@@ -132,6 +137,8 @@ func _snapshot() -> Dictionary:
 	var stored: Variant = _profile.state.get("abyssal")
 	if not stored is Dictionary: return {}
 	if stored.is_empty(): return {"rows":[], "next_id":1}
+	for key: Variant in stored:
+		if key not in ["next_id", "rows"]: return {}
 	var next_id: Variant = stored.get("next_id")
 	var rows: Variant = stored.get("rows")
 	if not _valid_id(next_id, MAX_ID + 1) or not rows is Array or rows.size() > MAX_CITATIONS: return {}
