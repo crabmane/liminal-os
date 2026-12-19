@@ -561,3 +561,10 @@ Both Mac jobs, Apple Silicon and Intel, then check the published archive after e
 This is evidence from one hosted Linux runner writing the archive and two hosted Mac runners extracting it. The same Python and compression library write every copy, so another machine or another library version may compress differently and give another checksum. The app has no links today; keeping links is covered by the script's own tests on a made-up archive, not by the real app. The seal is ad hoc: this is not Developer ID signing or notarization, and Gatekeeper is not exercised.
 
 Next actionable step: what is left of the release baseline (14) is the owner's: hands-on installs on each system, signing and notarization, and the threat review, which should cover the test scripts shipped in the package and the override file. Separately, decide whether a plugin's time limit should start once its host process is ready.
+
+
+### Reopen an overdue ride in a packaged Godot app
+
+The existing five-target packaged-start rehearsal also seeds an isolated profile with an overdue Mall → ETERNAL TRANSIT journey, a paused queued offline task and synthetic notes. The read-only summary must leave the file bytes and timestamp unchanged. A normal start must save one arrival for the correct traveler and keep the task, pause, notes and compatible fields intact; the second start must not rewrite the profile. This exercises the shipped startup path without adding a test flag or a script entry point. It does not click Board, change a device clock, touch a user profile or run an installer.
+
+Local evidence: the updated rehearsal passed against a fresh Linux x64 release export, packed and then extracted, using the workflow's SHA-512-pinned Godot 4.8 export template. The offline Electron core rehearsal passed; the full local Electron suite hit the runner's network-interface restriction. The five hosted package jobs and the full Electron matrix remain separate gates.
