@@ -113,7 +113,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | 3 | Stable custom IDs, travel, reviewed memory, opt-in local text chat and scoped Workbench recipes; a recovery copy saved, checked, restored by hand and reopened through the desktop with ID, history, switches and change log intact | Cross-edition identity, richer organizations, restore on a real install |
 | 4 | Versioned built-in registry, selected world rendering | Safe modular content loading |
 | 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
-| 6 | Saved timed journeys, per-rider travel and reopen | Cancellation, monotonic time behavior and persistent train facilities |
+| 6 | Saved timed journeys, per-rider travel, cancellation, clock corrections, carriage desks and saved destinations; boarding, a missed arrival and cancellation driven through the desktop across restarts | Clock changes exercised on a real device; a ride reopened in a packaged app |
 | 7 | SOMNIA locations and field records | Rooms, assignments and end-to-end collaboration |
 | 8 | AFTERHOURS departments, briefs and real shared Workbench links | Measured report and demonstrated department handoff |
 | 9 | DEAD SIGNAL exact-approved Archive text counts | Bounded authorized defensive file review and traceable report |
@@ -323,4 +323,12 @@ The copy equals the live profile except for the two documented rules: dispatch i
 
 The native file chooser cannot be driven headless, so the test opens the check's confirmation screen for a given path. This is same-version source evidence on a hosted Linux x64 runner. It is not a restore on an installed app, a restore into an older or newer build, cross-edition identity sync, or a check of travel, memory or world records, which the earlier rehearsal covers through direct calls. No runtime code changed.
 
-Next actionable step: the same desktop-driven, separate-process evidence for ETERNAL TRANSIT (board, cancel, close, reopen after the ride time). Its current tests call the travel classes directly with injected clock values.
+### ETERNAL TRANSIT through the desktop across restarts
+
+The earlier transit tests call the travel classes directly with injected clock values. This rehearsal uses the desktop scene and real time: every step is a separate desktop process that opens the World Directory and presses its own buttons, and a ride takes its real twelve seconds.
+
+In one disposable profile the desktop queues a task, pauses dispatch and presses **Board to ETERNAL TRANSIT**, then closes. Reopened during the ride, the World Directory shows the ticket with **Review cancellation**, its countdown moves down while the window is open, and nothing is saved. With the app closed, a worker run and a read-only summary leave the train where it is, before and after the arrival time. Reopened after the missed arrival time, the desktop settles the arrival once: only the travel record changes, the queued task and the pause are untouched, and a further reopen writes nothing. In a second profile the desktop boards, is reopened, opens the cancellation screen, keeps the journey, then cancels it. The traveler stays at the mall, only the travel record changes, and nothing arrives after the old arrival time. Run it on Linux: `python3 editions/godot/tests/transit_desktop_smoke.py "$(command -v godot)"` (about forty seconds).
+
+A stage that has to run during the ride reports when a slow runner reached it too late, and that case starts over on a fresh profile, at most twice. Nothing else is retried. This is source-level evidence on a hosted Linux x64 runner for the built-in traveler on the first leg only. Wall-clock corrections during a ride stay covered by the direct-call clock test; no test changes the system clock of a real device. No runtime code changed.
+
+Next actionable step: desktop-driven, separate-process evidence for one AFTERHOURS department handoff (confirm, close, reopen, acknowledge), which today is exercised by direct calls in the built-in smoke.
