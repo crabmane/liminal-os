@@ -115,7 +115,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
 | 6 | Saved timed journeys, per-rider travel, cancellation, clock corrections, carriage desks and saved destinations; boarding, a missed arrival and cancellation driven through the desktop across restarts | Clock changes exercised on a real device; a ride reopened in a packaged app |
 | 7 | SOMNIA locations and field records | Rooms, assignments and end-to-end collaboration |
-| 8 | AFTERHOURS departments, briefs and real shared Workbench links | Measured report and demonstrated department handoff |
+| 8 | AFTERHOURS departments, briefs and real shared Workbench links; one finished task linked, handed off, blocked while its source moved, withdrawn, sent again, acknowledged and followed up through the desktop across restarts | Measured report; a handoff of model work or by a custom traveler; the same handoff in a packaged app |
 | 9 | DEAD SIGNAL exact-approved Archive text counts | Bounded authorized defensive file review and traceable report |
 | 10 | CROSSROADS draft, canon approval, fictional knowledge and export | Deeper project workflow and desktop accessibility evidence |
 | 11 | ABYSSAL source revision, uncertainty and export | End-to-end document ingestion and evidence verification |
@@ -331,4 +331,14 @@ In one disposable profile the desktop queues a task, pauses dispatch and presses
 
 A stage that has to run during the ride reports when a slow runner reached it too late, and that case starts over on a fresh profile, at most twice. Nothing else is retried. This is source-level evidence on a hosted Linux x64 runner for the built-in traveler on the first leg only. Wall-clock corrections during a ride stay covered by the direct-call clock test; no test changes the system clock of a real device. No runtime code changed.
 
-Next actionable step: desktop-driven, separate-process evidence for one AFTERHOURS department handoff (confirm, close, reopen, acknowledge), which today is exercised by direct calls in the built-in smoke.
+### AFTERHOURS handoff through the desktop across restarts
+
+The built-in smoke exercises department handoffs through direct calls in one process. This rehearsal uses the desktop scene: every step is a separate desktop process that presses its own buttons, and the profile on disk is compared between steps.
+
+In one disposable profile the desktop runs an offline Arcade sample for June, then rides the two real twelve-second trains to AFTERHOURS. **AFTERHOURS operations floor** is not offered in the World Directory at the mall or at the station, and is offered on arrival. On the floor the desktop links the finished sample to Research; Engineering is not offered that task. After a restart it reviews a handoff to Engineering, backs out once, then presses **Confirm local handoff**; a second handoff of the same task is refused. With June moved to Creative on the assignment screen and the app reopened, Engineering still lists the handoff, marked as changed at its source, with no button to acknowledge it. With June moved back, Research withdraws the handoff and sends it again; the saved record is identical to the first one. Engineering reads the linked result and presses **Acknowledge receipt**. After another restart it reviews an offline follow-up for Kit, backs out once and queues it. A last reopen shows the follow-up linked and still queued, and writes nothing.
+
+Each department step changes the department ledger and nothing else. The follow-up adds exactly one queued task and its link. After every step, with the app closed, a read-only summary reports the same task counts and a worker run finds no approved job, so no handoff, receipt or follow-up starts work.
+
+This is source-level evidence on a hosted Linux x64 runner for one offline sample and the built-in crew. It does not cover a handoff of model work, a custom traveler, the linked usage report, a paused board or a packaged app. No runtime code changed.
+
+Next actionable step: desktop-driven, separate-process evidence for one SOMNIA field record and outpost follow-up, which today is exercised by direct calls in the built-in smoke.
