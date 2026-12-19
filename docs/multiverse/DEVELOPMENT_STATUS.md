@@ -121,7 +121,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | 11 | ABYSSAL source revision, uncertainty and export; one selected document ingested, searched, cited as a quote, an inference and an open question, and reported through the desktop across restarts | A document fixture not written for the test, clipboard copy and packaged-app evidence |
 | 12 | POOLNET focus timer, local history and restart; a ventilation volume, two focus sessions and a writing room draft with its preferences kept through the desktop across restarts, with no timer or sound running unless on screen or asked for | Measured processor and memory use, sound that is actually heard, and packaged-app evidence |
 | 13 | Community metadata install, update, dependency checks and removal, driven through the desktop across restarts in a disposable profile | Safe world content installation and compatibility |
-| 14 | Archived package checks, checksum verifier, profile fixture safeguards; the packaged apps started, stopped and restarted in their own data folder on the five native runners; two fresh copies of a commit export the same files, and the Linux and Windows archives repack to the published checksums | A repeatable macOS archive; the same result on another machine; actual platform install, upgrade and rollback; signing and notarization; threat review |
+| 14 | Archived package checks, checksum verifier, profile fixture safeguards; the packaged apps started, stopped and restarted in their own data folder on the five native runners; two fresh copies of a commit export the same files, and all four archives, the macOS one included, repack to the published checksums; on both Mac runners the extracted app holds what the archive holds and its ad hoc seal verifies | The same result on another machine; actual platform install, upgrade and rollback; signing and notarization; threat review |
 
 ### ETERNAL TRANSIT cancellation and live clock corrections
 
@@ -506,7 +506,7 @@ One gap was found and fixed. Before the fix, the Linux x64, Linux ARM64 and Wind
 What holds now, in one job on one runner:
 
 - Linux x64, Linux ARM64 and Windows x64: the exported files repeat, and the archives packed from a fresh copy have the published checksums.
-- macOS: every file inside the archive repeats. The archive itself does not, because the editor writes it with the time of the export, so its checksum is not repeatable.
+- macOS: every file inside the archive repeats. The archive itself did not, because the editor writes it with the time of the export. A later section, on the macOS archive, changes that.
 
 Not shown: another machine, another day, another version of the compression library the packer uses, signing or notarization. A scene or resource added later without ids of its own fails this check, and the message names the project files that differ.
 
@@ -550,4 +550,14 @@ The rehearsal was then made stricter and failed on a hosted runner before the fi
 
 This is source-level evidence on a hosted Linux x64 runner with no display, at the project's own window size of 1184 by 760; other window sizes are not rehearsed. Nothing is drawn, so what the page looks like is not checked, only where it is laid out. Text is not typed. Dragging, right clicks, double clicks and hover hints are not used. Nothing here checks what a screen reader announces or colour contrast. The packaged apps are not driven by pointer.
 
-Next actionable step: what is left of the release baseline (14) is the owner's: hands-on installs on each system, signing and notarization, and the threat review, which should cover the test scripts shipped in the package and the override file. A repeatable macOS archive needs the app archived again with fixed times, which has to keep the bundle's links and permissions and be checked on a Mac. Separately, decide whether a plugin's time limit should start once its host process is ready.
+### The macOS archive is the same file from two exports
+
+The editor writes the macOS archive itself and stamps every member with the time of the export, so two exports of one commit gave two archives with two checksums. `tests/pack_godot_macos.py` now writes that archive again before it is published. The members keep their order, names, permissions, compression and bytes; their times become one fixed time, the same one the Linux and Windows archives use; extra data and comments, which can carry times, are left out. It writes the result twice and compares, then reads it back against the editor's archive. It refuses a name or a link that would land outside the one app, and an archive that holds anything beside one app. The archive the editor wrote is kept beside the others on the runner and is not published.
+
+`tests/export_twice_compare.py` was changed first so that it no longer excuses the macOS archive, and failed on a hosted runner on that point only: the archive and its members' times differed between two fresh copies and with the job's own export, and nothing else did. Its listing showed what the archive holds: seven files in one app, one of them marked as a program, no directory entries, no links and no extra data. With the change, each fresh copy's archive is written again the same way and has to match the published one byte for byte, so its checksum repeats.
+
+Both Mac jobs, Apple Silicon and Intel, then check the published archive after extracting it with `ditto`. `tests/verify_macos_extract.py` compares the extracted app with the archive: every member is there with the same bytes, a file can be run exactly when the archive marks it so, and nothing else is there. `codesign --verify --deep --strict` then checks the app's ad hoc seal, and the existing checks start the app.
+
+This is evidence from one hosted Linux runner writing the archive and two hosted Mac runners extracting it. The same Python and compression library write every copy, so another machine or another library version may compress differently and give another checksum. The app has no links today; keeping links is covered by the script's own tests on a made-up archive, not by the real app. The seal is ad hoc: this is not Developer ID signing or notarization, and Gatekeeper is not exercised.
+
+Next actionable step: what is left of the release baseline (14) is the owner's: hands-on installs on each system, signing and notarization, and the threat review, which should cover the test scripts shipped in the package and the override file. Separately, decide whether a plugin's time limit should start once its host process is ready.

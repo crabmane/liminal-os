@@ -6,8 +6,9 @@ checkout would be, and exported for every preset. Every exported file is compare
 byte, between the two copies and with the job's own export. The Linux and Windows exports
 of one copy are then packed, and the archives must have the checksums this job publishes.
 
-The macOS archive is written by the editor with the time of the export, so the archive
-itself is not expected to repeat; every file inside it is compared instead.
+The macOS archive is compared the same way. Each copy's archive from the editor is written
+again with fixed times, as this job's was, and then every file inside it, the order, names,
+times and permissions of its members, and the archive itself have to match.
 
 This runs in one job on one runner with one editor and one set of templates. It says nothing
 about another machine, another day, signing or notarization.
@@ -16,6 +17,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tarfile
@@ -28,7 +30,6 @@ FLAT = [("Linux x64", "linux", "LiminalOS.x86_64", "LIMINAL-OS-Godot-linux-x64.z
         ("Linux ARM64", "linux-arm64", "LiminalOS.arm64", "LIMINAL-OS-Godot-linux-arm64.zip"),
         ("Windows x64", "windows", "LiminalOS.exe", "LIMINAL-OS-Godot-windows-x64.zip")]
 MAC = "LIMINAL-OS-Godot-macos.zip"
-STAMPED = {MAC, MAC + " member details"}
 
 
 def main():
@@ -58,6 +59,13 @@ def main():
                     found[MAC + ":" + member.filename] = digest(archive.read(member))
         return found
 
+    def listing(out):
+        # Name, time, system, permissions, link or not, compression and extra data of each member.
+        with ZipFile(out / MAC) as archive:
+            return "\n".join(f"  {m.filename!r} {m.date_time} system {m.create_system} mode {m.external_attr >> 16:o} low {m.external_attr & 0xffff:x} "
+                             f"{'link ' if stat.S_ISLNK(m.external_attr >> 16) else ''}compression {m.compress_type} size {m.file_size} "
+                             f"extra {m.extra.hex()} flags {m.flag_bits:x} comment {len(m.comment)}" for m in archive.infolist()) + f"\n  archive comment {len(archive.comment)}"
+
     def differing(first, other):
         return sorted(name for name in first.keys() | other.keys() if first.get(name) != other.get(name))
 
@@ -76,7 +84,9 @@ def main():
             for preset, folder, launcher, _ in FLAT:
                 (out / folder).mkdir(parents=True)
                 run(editor + [str(project), "--export-release", preset, str(out / folder / launcher)])
-            run(editor + [str(project), "--export-release", "macOS", str(out / MAC)])
+            (out / "macos").mkdir()
+            run(editor + [str(project), "--export-release", "macOS", str(out / "macos" / MAC)])
+            run([sys.executable, str(PROJECT / "tests" / "pack_godot_macos.py"), str(out / "macos" / MAC), str(out / MAC)])
             return project, out
 
         def members(project, target):
@@ -92,19 +102,20 @@ def main():
         one, two = contents(one_out), contents(two_out)
         between = differing(one, two)
         with_built = differing(first, one)
-        if not set(between) <= STAMPED or not set(with_built) <= STAMPED:
+        if between or with_built:
             # Name the project files behind it. A scene saved without ids of its own is given new ones on every import.
             named = differing(members(one_project, tmp / "one.zip"), members(two_project, tmp / "two.zip"))
             raise AssertionError(f"Two fresh copies of this commit do not export the same files.\nBetween the copies: {between}\n"
-                                 f"With this job's export: {with_built}\nProject files that differ between the copies: {named}")
+                                 f"With this job's export: {with_built}\nProject files that differ between the copies: {named}\n"
+                                 f"The macOS archive of this job and of the first copy, member by member:\n{listing(built)}\n{listing(one_out)}")
 
         # The Linux and Windows archives packed from a fresh copy have the checksums this job publishes.
         for _, folder, launcher, archive in FLAT:
             run([sys.executable, str(PROJECT / "tests" / "pack_godot_preview.py"), str(one_out / folder), launcher, str(tmp / archive)])
             assert digest((tmp / archive).read_bytes()) == digest((built / archive).read_bytes()), f"{archive} packed from a fresh copy has another checksum."
 
-    print("EXPORT_TWICE_SEEN:" + json.dumps({"files compared": len(first), "archives repacked to the published checksum": [row[3] for row in FLAT],
-                                             "the macOS archive itself repeated": MAC not in between}, sort_keys=True))
+    print("EXPORT_TWICE_SEEN:" + json.dumps({"files compared": len(first), "archives repacked to the published checksum": [row[3] for row in FLAT] + [MAC],
+                                             "the macOS archive itself repeated": True}, sort_keys=True))
     print("GODOT_EXPORT_TWICE_OK")
 
 
