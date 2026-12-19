@@ -14,6 +14,8 @@ const SEND := "Approve and send once"
 const STAGE := "Save one approval for headless worker"
 const CANCEL := "Cancel model request"
 const INTERRUPTED := "Interrupted by app close. No automatic retry."
+const ANSWER := "Loopback protocol verified."
+const KEEP := "Save answer as a new Archive note"
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -33,6 +35,10 @@ func _run() -> void:
 		"queue": ok = _queue(station,core)
 		"send": ok = _send(station)
 		"stage": ok = _stage(station)
+		"complete":
+			ok = _send(station)
+			if ok: ok = await _settled(station)
+		"done": ok = _done(station)
 		"locked": ok = _locked(station)
 		"failed": ok = _failed(station)
 	if ok:
@@ -98,6 +104,23 @@ func _stage(station: Node) -> bool:
 	# A saved approval sends nothing.
 	return (job.get("state") == "queued" and job.get("result") == {} and int(ticket.get("id",0)) == 1
 		and ticket.get("model") == MODEL and station.crew_chat.running.is_empty())
+
+# The desktop that sent the request stays open until the reply is saved, then shows it.
+func _settled(station: Node) -> bool:
+	for tick: int in range(400):
+		if station.workbench.task(1).get("state") != "running": break
+		await create_timer(.025).timeout
+	return _done(station,false)
+
+# A finished review shows the saved answer and offers nothing to send again.
+func _done(station: Node, reopen: bool = true) -> bool:
+	if reopen and not _open(station,"done"): return false
+	if not _shows(station,ANSWER) or not _button(station,KEEP): return false
+	for caption: String in [REVIEW,PREVIEW,SEND,STAGE,CANCEL,"Cancel queued task","Approve exact input and run"]:
+		if _button(station,caption): return false
+	var job: Dictionary = station.workbench.task(1)
+	return (job.get("state") == "done" and job.get("result",{}).get("answer") == ANSWER
+		and station.crew_chat.running.is_empty() and station.profile.state.worker_handoff.is_empty())
 
 # A desktop opened beside another writer's lease shows the task as running but cannot settle it.
 func _locked(station: Node) -> bool:
