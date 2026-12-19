@@ -185,3 +185,19 @@ jobs:
               "$app/Contents/MacOS/$executable" --headless -- --smoke
               ;;
           esac
+      - name: Start, stop and restart the packaged app in its own data folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == Windows ]]; then python_cmd=python; else python_cmd=python3; fi
+          case "$PACKAGE" in
+            linux-x64) launcher=extracted/LiminalOS.x86_64 ;;
+            linux-arm64) launcher=extracted/LiminalOS.arm64 ;;
+            windows-x64) launcher=extracted/LiminalOS.exe ;;
+            macos)
+              app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
+              executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+              launcher="$app/Contents/MacOS/$executable"
+              ;;
+          esac
+          "$python_cmd" editions/godot/tests/packaged_start_smoke.py "$launcher"

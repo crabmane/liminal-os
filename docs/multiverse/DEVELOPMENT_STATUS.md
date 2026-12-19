@@ -121,7 +121,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | 11 | ABYSSAL source revision, uncertainty and export; one selected document ingested, searched, cited as a quote, an inference and an open question, and reported through the desktop across restarts | A document fixture not written for the test, clipboard copy and packaged-app evidence |
 | 12 | POOLNET focus timer, local history and restart; a ventilation volume, two focus sessions and a writing room draft with its preferences kept through the desktop across restarts, with no timer or sound running unless on screen or asked for | Measured processor and memory use, sound that is actually heard, and packaged-app evidence |
 | 13 | Community metadata install, update, dependency checks and removal, driven through the desktop across restarts in a disposable profile | Safe world content installation and compatibility |
-| 14 | Archived package checks, checksum verifier, profile fixture safeguards | Reproducible artifacts; actual platform install, upgrade and rollback |
+| 14 | Archived package checks, checksum verifier, profile fixture safeguards; the packaged apps started, stopped and restarted in their own data folder on the five native runners | Reproducible artifacts; actual platform install, upgrade and rollback; signing and notarization; threat review |
 
 ### ETERNAL TRANSIT cancellation and live clock corrections
 
@@ -477,4 +477,24 @@ One gap was found and fixed. Walking to Transit opened the same line as the thre
 
 This is source-level evidence on a hosted Linux x64 runner. The pointer is not used. The note's text is set on the Archive's own fields, not typed key by key. Nothing here checks what a screen reader announces, colour contrast or whether the focus can be seen. Three rooms have no tool in this edition. Each world's own room is offered only inside that world, two train rides from the mall; whether those rooms should also open from the mall is the owner's decision.
 
-Next actionable step: the release baseline (14), in the part a hosted runner can show: take the packaged apps on the five native runners through a clean first start, a saved change and a restart, each in its own data folder. Hands-on installs, signing, notarization and the threat review stay with the owner. Separately, decide whether a plugin's time limit should start once its host process is ready, and whether each world's own room should also open from the mall.
+### The packaged apps started, stopped and restarted in their own data folder
+
+`tests/packaged_start_smoke.py` runs in each of the five `packaged-smoke` jobs, after the checksum check and the existing smoke, against the archive that job extracted: Windows x64, Linux x64, Linux ARM64, macOS on Apple Silicon and macOS on Intel. The data folder is made for the run: the app is pointed at it through the XDG variables on Linux, `APPDATA` on Windows and the home folder on macOS, and the check stops before any writing start if the app is not using it. Every step is the packaged app started as shipped, in its own process.
+
+- With no profile, `--runtime-status` and `--core-summary` report an empty state and write no profile and no writer lease.
+- The app started as itself for 300 frames quits with status 0 and leaves no profile and no writer lease.
+- A started app that is killed leaves its lease, as designed. A report shows the lease, and a later start neither takes it over nor removes it.
+- With a profile in the folder, the reports, a start and the built-in `--smoke` leave it byte for byte as it was, including a field this build does not know. The built-in smoke saves only to a profile of its own and removes it.
+- With a profile that cannot be read, the summary says it is not available and a start does not write it.
+
+Each job prints `GODOT_PACKAGED_START_OK`, and a `PACKAGED_START_SEEN` line with the data folder it used and whether the reports were read from the app's output or from its log file.
+
+The first version of this check gave the packaged app the mall rehearsal's stage script with `--script`. On all five runners the app did not finish in 120 seconds. The Godot manual lists `--script`, `--path`, `--scene` and `--main-loop` as working only in editor builds and in export templates built with `disable_path_overrides=false`, and says an argument a build does not know is ignored without a warning. Three things follow for this project.
+
+- The test scripts are inside the package, because the export takes all resources, but the packaged app does not run them from the command line.
+- The headless worker and the Node client start scripts under `res://src` with `--script`. They need the Godot editor and the source tree. The packaged app alone offers the reports and `--smoke`, not the worker.
+- By the Godot manual, an exported app still reads an `override.cfg` placed beside it unless the project sets `application/config/disable_project_settings_override`, and this project does not set it. That file can change project settings. This was read, not tried here. Whether to turn it off belongs to the threat review.
+
+This is hosted evidence. No installer ran, and there was no signature, notarization, Gatekeeper or SmartScreen check, no screen and no person. The packaged app is not shown saving a change to the person's own profile: nothing drives its screens from outside without adding a test entry to the app, and its built-in smoke saves to its own profile. No older package was upgraded and no profile was taken back to an older package. Whether two exports of one commit are byte for byte the same is not checked.
+
+Next actionable step: what is left of the release baseline (14) is the owner's: hands-on installs on each system, signing and notarization, and the threat review, which should cover the test scripts shipped in the package and the override file. One hosted step remains: export one commit twice and compare the archives. Separately, decide whether a plugin's time limit should start once its host process is ready, and whether each world's own room should also open from the mall.
