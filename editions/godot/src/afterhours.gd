@@ -11,6 +11,7 @@ const BRIEF_LIMIT := 1500
 const LINK_LIMIT := 64
 const HANDOFF_LIMIT := 48
 const MAX_SAFE_ID := 9007199254740991
+const UNREADABLE := "The saved department ledger uses a format this build cannot read. Nothing was changed."
 
 var _profile: RefCounted
 var _workbench: RefCounted
@@ -18,6 +19,18 @@ var _workbench: RefCounted
 func _init(profile: RefCounted, workbench: RefCounted) -> void:
 	_profile = profile
 	_workbench = workbench
+
+## A saved ledger holding something this build would leave out of its next save: another field,
+## a field in another shape or over its limit, or a row it cannot validate. An empty one is new.
+func unreadable() -> bool:
+	var stored: Variant = _profile.state.get("afterhours", {})
+	if not stored is Dictionary or stored.is_empty(): return false
+	var data := _snapshot()
+	for key: Variant in stored:
+		if not data.has(key): return true
+		var value: Variant = stored[key]
+		if typeof(value) != typeof(data[key]) or value.size() != data[key].size(): return true
+	return false
 
 func departments() -> Dictionary:
 	return DEPARTMENTS.duplicate()
@@ -190,6 +203,7 @@ func queue_followup(department: String, id: int, crew: String, proof: String) ->
 	var preview := preview_followup(department,id,crew)
 	if preview.has("error"): return preview
 	if preview.proof != proof: return _failure("The reviewed follow-up changed. Preview it again.")
+	if unreadable(): return _failure(UNREADABLE)
 	return _workbench.queue_department_followup(preview.title,crew,id,_snapshot(),str(id))
 
 func withdraw_handoff(department: String, id: int) -> Dictionary:
@@ -251,6 +265,7 @@ func _snapshot() -> Dictionary:
 	return data
 
 func _store(data: Dictionary) -> Dictionary:
+	if unreadable(): return _failure(UNREADABLE)
 	if _profile.set_value("afterhours", "", data) != OK:
 		return _failure("Could not save the department ledger.")
 	return {"ok":true}
