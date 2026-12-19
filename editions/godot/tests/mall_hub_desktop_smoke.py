@@ -10,8 +10,10 @@ offers every world's own room at the mall, and Tab and Enter open the shared Com
 Quarters and Archive, where a note is saved. After a restart each world's own room is opened
 from the directory at the mall by keyboard, and each leads back to it. After a restart one
 observation is saved in the SOMNIA field journal at the mall, and after another it is shown as
-saved. After a restart the train is boarded by keyboard, and aboard it and then at the station
-the same rooms are offered and the same three tools open with the note still listed.
+saved. After a restart the traveler's carriage desk is opened from the directory at the mall by
+keyboard and one notebook line is saved in it, and after another the line is shown as saved.
+After a restart the train is boarded by keyboard, and aboard it and then at the station the
+same rooms and the desk are offered and the same three tools open with the note still listed.
 Between steps the saved profile is compared: walking and opening screens save nothing, and
 none of this moves the traveler or adds to the journey log.
 The pointer is not used. No model, no network, no shell and no user file.
@@ -29,6 +31,7 @@ PROJECT = Path(__file__).resolve().parents[1]
 NOTE = "Hub note"
 BODY = "Left at the mall: HUB_MARKER_17."
 SEEN = "Seen from the mall: ROOM_MARKER_29."
+KEPT = "Kept at the mall: DESK_MARKER_41."
 DIRECTORY = "Multiverse World Directory"
 ARCADE = "Arcade QA · offline fixture (not AI)"
 PLACEHOLDER = "This room is accessible on the native floor. Its full tool is still in the Electron edition."
@@ -108,13 +111,23 @@ def main():
         # After a restart: the observation is shown as saved. Nothing is saved by looking.
         unchanged("kept")
 
+        # After a restart: one notebook line saved in the carriage desk at the mall, and nothing else.
+        run(env, "desk")
+        desked = read()
+        assert desked["rail_desks"] == {"you": {"mode": "Writing desk", "notes": KEPT, "task": 0}}, desked["rail_desks"]
+        assert desked["multiverse"] == travel
+        assert without(desked, "rail_desks") == without(observed, "rail_desks")
+
+        # After a restart: the line is shown as saved. Nothing is saved by looking.
+        unchanged("desk_kept")
+
         # After a restart: aboard the train, the same tools and the same note. Only the journey is saved.
         run(env, "aboard")
         aboard = read()
         you = aboard["multiverse"]["visitors"]["you"]
         assert you["world"] == "mall" and you["ride"]["to"] == "eternal-transit", you
         assert aboard["multiverse"]["sites"] == travel["sites"]
-        assert without(aboard, "multiverse") == without(noted, "multiverse")
+        assert without(aboard, "multiverse") == without(desked, "multiverse")
         time.sleep(max(0.0, you["ride"]["arrives"] + 0.75 - time.time()))
 
         # At the station: the same tools and the same note. Only the arrival is saved, once.
@@ -122,9 +135,10 @@ def main():
         arrived = read()
         assert arrived["multiverse"]["visitors"]["you"] == {"world": "eternal-transit", "ride": {}}
         assert arrived["multiverse"]["sites"] == travel["sites"]
-        assert without(arrived, "multiverse") == without(noted, "multiverse")
+        assert without(arrived, "multiverse") == without(desked, "multiverse")
         unchanged("station")
-        assert profile.read_text().count("HUB_MARKER_17") == 1 and profile.read_text().count("ROOM_MARKER_29") == 1
+        saved = profile.read_text()
+        assert all(saved.count(marker) == 1 for marker in ("HUB_MARKER_17", "ROOM_MARKER_29", "DESK_MARKER_41"))
 
         problems = []
         if not seen["wall"]:

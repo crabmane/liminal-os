@@ -13,6 +13,8 @@ func _init(profile: RefCounted, travel: RefCounted, workbench: RefCounted) -> vo
 	_travel = travel
 	_workbench = workbench
 
+## Whether the rider is at ETERNAL TRANSIT or on a train serving it. The desk itself is offered
+## in the World Directory wherever the traveler is.
 func accessible(rider: String) -> bool:
 	var traveler: Dictionary = _travel.visitor(rider)
 	return not traveler.is_empty() and (traveler.world == "eternal-transit" or traveler.ride.get("to") == "eternal-transit")
