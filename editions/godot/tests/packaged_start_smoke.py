@@ -12,8 +12,9 @@ remove it. With a profile already there, and with one that cannot be read, the r
 a start leave it byte for byte as it was, and so does the built-in smoke, which saves only
 to a profile of its own.
 
-It is not an installer, a signature check, or a person using the app, and it does not show
-the packaged app saving a change to the person's own profile.
+A separate fixture contains an overdue saved journey and a paused Workbench task.
+A regular start settles the journey once, without dispatching or changing the task.
+No real user profile, screen input, installer or signature is exercised.
 """
 import json
 import os
@@ -130,6 +131,47 @@ def main():
         untouched("A start")
         finish(["--", "--smoke"])
         untouched("The built-in smoke")
+
+        # Treat this as a saved trip from a previous session, not as proof that
+        # this rehearsal drove the boarding buttons. Only the real app settles it.
+        start = int(time.time()) - 60
+        departed = {"rider": "you", "name": "departed", "world": "mall", "at": start}
+        visitors = {rider: {"world": "mall", "ride": {}} for rider in ("you", "june", "kit", "moss")}
+        visitors["you"]["ride"] = {"to": "eternal-transit", "started": start, "arrives": start + 12}
+        queue = {"next": 2, "paused": True, "tasks": [{
+            "id": 1, "title": "Keep this offline task queued", "recipe": "fixture",
+            "crew": "June", "note": "", "after": 0, "state": "queued",
+            "result": {}, "memory_ref": {},
+        }], "events": []}
+        ticket_profile = {**SAVED, "workbench": queue,
+                          "multiverse": {"schema": 1, "visitors": visitors, "log": [departed],
+                                         "sites": {"quiet-stack": "Keep this field note."}}}
+        profile.write_text(json.dumps(ticket_profile), encoding="utf-8")
+        before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
+        preflight = report("--core-summary")
+        assert preflight["available"] is True and preflight["dispatch_paused"] is True
+        assert preflight["tasks"] == {"queued": 1, "running": 0, "waiting": 0, "done": 0,
+                                      "failed": 0, "cancelled": 0, "other": 0}, preflight
+        untouched("Read-only report with an overdue trip")
+        finish(FRAMES)
+        settled = json.loads(profile.read_bytes())
+        travel = settled["multiverse"]
+        assert travel["visitors"]["you"] == {"world": "eternal-transit", "ride": {}}, travel
+        for crew in ("june", "kit", "moss"):
+            assert travel["visitors"][crew] == visitors[crew], travel
+        assert travel["sites"] == ticket_profile["multiverse"]["sites"], travel
+        assert len(travel["log"]) == 2 and travel["log"][0] == departed, travel["log"]
+        arrival = travel["log"][1]
+        assert (arrival["rider"], arrival["name"], arrival["world"]) == ("you", "arrived", "eternal-transit"), arrival
+        assert arrival["at"] >= start + 12, arrival
+        for key, expected in {**SAVED, "workbench": queue}.items():
+            assert settled[key] == expected, f"Settling a ride changed {key}"
+        before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
+        untouched("Arrival")
+        assert report("--core-summary") == preflight, "Arrival changed the task summary"
+        finish(FRAMES)
+        untouched("Second start after arrival")
+        seen["settled_saved_ride_once"] = True
 
         # A profile that cannot be read: the summary says so, and a start does not write it.
         profile.write_text("{", encoding="utf-8")
