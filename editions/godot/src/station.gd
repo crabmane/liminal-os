@@ -121,6 +121,9 @@ func _layout() -> void:
 	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(logo)
 	time_label = _label("--:--:--", 18)
+	# The clock stays on one line. A wrapping label in a row is given no width, so it wrapped
+	# after every character and made the top bar taller than half the window.
+	time_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	bar.add_child(time_label)
 	world_button = Button.new()
 	world_button.text = "World Directory"

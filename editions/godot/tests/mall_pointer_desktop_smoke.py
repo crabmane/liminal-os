@@ -1,0 +1,131 @@
+"""Use the mall floor, the colony map and the World Directory with the pointer only.
+
+Every step is a separate desktop process that sends mouse events to the window: motion, the
+left button and the wheel, at the middle of the button, sign or tile aimed at. The engine finds
+the control under the pointer itself, and every click is made only where the window shows the
+control and reports it under the pointer. Each step also checks that the top bar, the side panel
+and the status line fit the window. A new profile opens the floor from the top bar, clicks
+the Atrium's sign and chooses a fixed light. After a restart a click beside the tiles moves
+nothing, a click on a tile walks there, a click on each of the nine rooms' signs walks to the
+room and opens it, and the floor button leads back to the colony map, where a click selects a
+district. After a restart the top bar's World Directory button opens the directory, and each
+shared tool and one world's own room are brought into view with the wheel where needed and
+clicked; the room's own button leads back. After a restart a click boards the train; aboard,
+a click on the floor button opens nothing.
+Between steps the saved profile is compared: clicking around and opening screens saves
+nothing, the chosen light changes only that setting and boarding changes only the travel record.
+The keyboard is not used. No model, no network, no shell and no user file.
+"""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+PROJECT = Path(__file__).resolve().parents[1]
+DIRECTORY = "Multiverse World Directory"
+ARCADE = "Arcade QA · offline fixture (not AI)"
+CREW = "Crew Quarters · optional model chat"
+PLACEHOLDER = "This room is accessible on the native floor. Its full tool is still in the Electron edition."
+ROOMS = {"atrium": ("Atrium", "Lighting"), "outbox": ("Customer Service", "Latest saved receipt"),
+         "residence": ("Residences", CREW), "passage": ("Passage Gate", PLACEHOLDER),
+         "arcade": ("Arcade QA", ARCADE), "archive": ("Archive", "Archive · stored in this Godot profile"),
+         "shop": ("Storefront", ARCADE), "garden": ("Greenhouse", PLACEHOLDER), "transit": ("Transit", DIRECTORY)}
+TOOLS = ["Shared Command Mode", "Shared Crew Quarters", "Shared Archive"]
+
+
+def main():
+    if sys.platform != "linux":
+        raise SystemExit("This source rehearsal requires Linux XDG isolation.")
+    found = shutil.which(sys.argv[1] if len(sys.argv) == 2 else "godot")
+    if not found:
+        raise SystemExit("Godot executable not found.")
+    godot = str(Path(found).resolve())
+    stage_script = [godot, "--headless", "--path", str(PROJECT), "--script",
+                    "res://tests/mall_pointer_desktop_stage.gd", "--", "--mall-pointer-desktop-stage"]
+
+    aim = {"clicks": 0, "hovered": 0, "asked_twice": 0}
+
+    def run(env, stage):
+        result = subprocess.run(stage_script + [stage], env=env, capture_output=True, text=True, timeout=120)
+        logs = result.stdout.splitlines() + result.stderr.splitlines()
+        passed = result.returncode == 0 and f"MALL_POINTER_DESKTOP_OK:{stage}" in logs
+        assert passed and not any(line.startswith("SCRIPT ERROR") for line in logs), result.stdout + result.stderr
+        counted, = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith("MALL_POINTER_DESKTOP_AIM:")]
+        for key in aim:
+            aim[key] += counted[key]
+        return logs
+
+    def without(stored, *sections):
+        return {key: value for key, value in stored.items() if key not in sections}
+
+    def seen(logs):
+        found = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith("MALL_POINTER_DESKTOP_SEEN:")]
+        assert len(found) == 1, found
+        return found[0]
+
+    with tempfile.TemporaryDirectory(prefix="liminal-mall-pointer-desktop-") as tmp:
+        home = Path(tmp) / "home"
+        home.mkdir()
+        env = dict(os.environ)
+        env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        run(env, "prepare")
+        profile, = home.rglob("colony-v1.json")
+        lock = profile.with_name(profile.name + ".writer")
+
+        def read():
+            assert not lock.exists() and not profile.with_suffix(".json.tmp").exists()
+            return json.loads(profile.read_bytes())
+
+        def unchanged(stage):
+            before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
+            logs = run(env, stage)
+            assert profile.read_bytes() == before and profile.stat().st_mtime_ns == stamp, f"{stage} changed the profile"
+            assert not lock.exists() and not profile.with_suffix(".json.tmp").exists()
+            return logs
+
+        # A new profile: the floor opened, the Atrium's sign and one light clicked.
+        prepared = read()
+        assert prepared["lighting"] == "Dusk", prepared["lighting"]
+
+        # After a restart: the floor, every room's sign and the colony map. Nothing is saved by it.
+        walk = seen(unchanged("walk"))
+
+        # After a restart: the directory, the shared tools and one world's room. Nothing is saved by it.
+        tools = seen(unchanged("tools"))
+
+        # After a restart: the train boarded with a click. Only the journey is saved.
+        run(env, "board")
+        aboard = read()
+        you = aboard["multiverse"]["visitors"]["you"]
+        assert you["world"] == "mall" and you["ride"]["to"] == "eternal-transit", you
+        assert without(aboard, "multiverse") == without(prepared, "multiverse")
+
+        problems = []
+        if not walk["stopped"]:
+            problems.append("A click beside the tiles moved the walker")
+        if not walk["walked"]:
+            problems.append("A click on a tile did not walk the walker there")
+        for room, (label, wanted) in ROOMS.items():
+            if walk["rooms"].get(room) != wanted:
+                problems.append(f"A click on the sign of {label} opened {walk['rooms'].get(room)!r}, not {wanted!r}")
+        if not walk["mapped"]:
+            problems.append("A click on the floor button did not lead back to the colony map")
+        if not walk["chosen"]:
+            problems.append("A click on a district of the colony map did not select it")
+        if tools["reached"] != TOOLS:
+            problems.append(f"Clicks in the World Directory reached {tools['reached']}, not {TOOLS}")
+        if not tools["door"]:
+            problems.append("A click on a world's own room in the World Directory did not open it")
+        if not tools["back"]:
+            problems.append("A click on the room's own button did not lead back to the World Directory")
+        assert not problems, "; ".join(problems)
+    # The window reported the control meant under the pointer at every click.
+    assert aim["clicks"] > 0 and aim["clicks"] == aim["hovered"], aim
+    print("GODOT_MALL_POINTER_DESKTOP_OK " + json.dumps({"wheel_turns": tools["turns"], **aim}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
