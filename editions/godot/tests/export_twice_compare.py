@@ -93,20 +93,37 @@ def main():
         export(copy, tmp / "fresh")
         fresh_copy = differing(first, contents(tmp / "fresh"))
 
-        # A fresh copy given the ids the editor wrote for the first folder, then imported.
-        copy = copied(tmp / "copy-with-ids")
-        for name, text in ids.items():
-            (tmp / "copy-with-ids" / name).write_text(text + "\n", encoding="utf-8")
-        run(editor + [str(copy), "--editor", "--import"])
-        export(copy, tmp / "fresh-with-ids")
-        with_ids = differing(first, contents(tmp / "fresh-with-ids"))
+        def pack(project, target):
+            # The project's files alone, as an archive that can be read member by member.
+            run(editor + [str(project), "--export-pack", "Linux x64", str(target)])
+            with ZipFile(target) as archive:
+                return {member.filename: digest(archive.read(member)) for member in archive.infolist() if not member.is_dir()}
+
+        def with_ids(name):
+            # A fresh copy given the ids the editor wrote for the first folder, then imported.
+            copy = copied(tmp / name)
+            for path, text in ids.items():
+                (tmp / name / path).write_text(text + "\n", encoding="utf-8")
+            run(editor + [str(copy), "--editor", "--import"])
+            export(copy, tmp / (name + "-out"))
+            return contents(tmp / (name + "-out")), pack(copy, tmp / (name + ".zip"))
+
+        one, one_pack = with_ids("ids-one")
+        two, two_pack = with_ids("ids-two")
+        plain_pack = pack(copy, tmp / "plain.zip")
+        folder_pack = pack(PROJECT, tmp / "folder.zip")
 
     print("EXPORT_TWICE_SEEN:" + json.dumps({"files compared": len(first), "differ from the same folder": same_folder,
                                              "differ from the folder moved": moved, "differ from a fresh copy": fresh_copy,
-                                             "differ from a fresh copy with the same ids": with_ids,
-                                             "written by the editor": [name for name in written if name not in ids], "ids": ids},
+                                             "differ from a fresh copy with the same ids": differing(first, one),
+                                             "differ between two fresh copies with the same ids": differing(one, two),
+                                             "pack members": len(folder_pack),
+                                             "pack members that differ, folder and fresh copy": differing(folder_pack, plain_pack),
+                                             "pack members that differ, folder and fresh copy with the same ids": differing(folder_pack, one_pack),
+                                             "pack members that differ, two fresh copies with the same ids": differing(one_pack, two_pack),
+                                             "written by the editor": [name for name in written if name not in ids], "ids": len(ids)},
                                             sort_keys=True))
-    assert not same_folder and not moved and not fresh_copy and not with_ids, "A second export is not byte for byte the first."
+    assert not same_folder and not moved and not fresh_copy and not differing(first, one), "A second export is not byte for byte the first."
     print("GODOT_EXPORT_TWICE_OK")
 
 if __name__ == "__main__":
