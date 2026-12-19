@@ -185,7 +185,7 @@ jobs:
               "$app/Contents/MacOS/$executable" --headless -- --smoke
               ;;
           esac
-      - name: Take the packaged app through a first start, a saved change and restarts
+      - name: Start, stop and restart the packaged app in its own data folder
         shell: bash
         run: |
           set -euo pipefail
@@ -200,4 +200,4 @@ jobs:
               launcher="$app/Contents/MacOS/$executable"
               ;;
           esac
-          "$python_cmd" editions/godot/tests/mall_hub_desktop_smoke.py "$launcher" --packaged
+          "$python_cmd" editions/godot/tests/packaged_start_smoke.py "$launcher"
