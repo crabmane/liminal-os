@@ -109,7 +109,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | Phase | Evidence in the preview | Main remaining exit condition |
 | --- | --- | --- |
 | 1 | Electron acceptance and five Godot hosted targets verified on earlier heads | Full parity, install and data migration evidence |
-| 2 | Renderer-independent core, approved worker and provider fixtures | Long-running work, broader providers, live tests with consent |
+| 2 | Renderer-independent core, approved worker and provider fixtures; one offline sample saved identically by desktop, worker and Node client | Long-running work, broader providers, live tests with consent |
 | 3 | Stable custom IDs, travel, reviewed memory and opt-in local text chat | Scoped Workbench participation, audited restore and richer organizations |
 | 4 | Versioned built-in registry, selected world rendering | Safe modular content loading |
 | 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
@@ -286,3 +286,11 @@ Opening the World Directory or another panel preserves unsaved writing-room text
 ### DEAD SIGNAL selected source-file review
 
 Pick one UTF-8 text or source file (.gd, .js, .ts, .py, .md, .txt) of at most 8 KiB. Reading requires separate consent. Exact approval counts only the captured snapshot, even if its file later changes. The receipt keeps a user-reviewed relative label, hash, UTC time and counts, not the filesystem path or source body. The fixture drives the selected-file handler and consent controls, replaces the standalone source after capture, and reopens the receipt. No directory traversal, Git actions, model requests, execution or vulnerability scanning. The OS file picker itself is not tested headlessly.
+
+### Arcade sample parity across entry points
+
+Three disposable profiles queue the same bundled Arcade QA sample through the desktop scene's own Queue form. One is approved and run with the desktop button, one is handed to the Godot one-shot worker (`worker_once.gd`), and one to the Node client (`npm run arcade:worker`). Every step is a separate Linux process. The rehearsal compares the saved task row, the Workbench event actions, the read-only task trace and the core summary across all three; only the completion time may differ, and both saved handoffs carry the same task proof. Before any approval, neither worker entry point starts the queued task. After completion, each worker entry point refuses to run it again without changing the profile, and the desktop reopens the finished task with no approve, handoff, revoke or cancel control and without rewriting the profile. Run it on Linux with Node on PATH: `python3 editions/godot/tests/arcade_parity_smoke.py "$(command -v godot)"`.
+
+This covers one deterministic recipe inside the Godot profile, at source level on a hosted Linux x64 runner. It is not a shared database with Electron, a model or provider test, a packaged-app test of the worker commands, or a hands-on install. The comparison found no difference between the entry points, so no runtime code changed.
+
+Next actionable Phase 2 step: the same saved-record comparison for one approved model task against the loopback fixture (desktop dispatch and one-shot worker), then a restart rehearsal for an offline handoff whose worker was interrupted. Electron's harness remains a separate runtime behind the read-only summary and trace contracts.
