@@ -12,6 +12,10 @@ const DOORS := ["SOMNIA field journal","AFTERHOURS operations floor","DEAD SIGNA
 const TOOLS := {"Shared Command Mode":["Crew chat · optional local model","Command Mode · local recipes (not AI)"],
 	"Shared Crew Quarters":["Crew Permissions","Crew Quarters · optional model chat"],
 	"Shared Archive":["Crew Memory","Archive · stored in this Godot profile"]}
+const PLACEHOLDER := "This room is accessible on the native floor. Its full tool is still in the Electron edition."
+const ARCADE := "Arcade QA · offline fixture (not AI)"
+const ROOMS := {"atrium":"Lighting","outbox":"Latest saved receipt","residence":PLACEHOLDER,"passage":PLACEHOLDER,
+	"arcade":ARCADE,"archive":"Archive · stored in this Godot profile","shop":ARCADE,"garden":PLACEHOLDER,"transit":DIRECTORY}
 const NOTE := "Hub note"
 const BODY := "Left at the mall: HUB_MARKER_17."
 const ARROWS := {Vector2i.UP:KEY_UP, Vector2i.DOWN:KEY_DOWN, Vector2i.LEFT:KEY_LEFT, Vector2i.RIGHT:KEY_RIGHT}
@@ -50,8 +54,9 @@ func _prepare(station: Node) -> bool:
 	return station.status.text == "Lighting: Dusk"
 
 # After a restart: a wall stops the walker, Enter away from a room opens nothing, and every
-# room on the floor is walked to with the arrow keys and opened with Enter. What each room
-# opened is reported for the caller; Transit is walked to last because it may take the focus.
+# room on the floor is walked to with the arrow keys and opened with Enter. Transit is walked
+# to last because the World Directory takes the focus; the shared tools are opened from there.
+# What was seen is printed for a reader of the log; the stage passes only if all of it holds.
 func _walk_rooms(station: Node) -> bool:
 	if not _never_travelled(station) or not _floor(station): return false
 	var ground: Control = station.floor_view
@@ -59,7 +64,8 @@ func _walk_rooms(station: Node) -> bool:
 	_key(station,KEY_UP)
 	var wall: bool = not ground.open(start + Vector2i.UP) and ground.focus == start and ground.tile == start
 	var rooms := {}
-	for id: String in ["atrium","outbox","residence","passage","arcade","archive","shop","garden"]:
+	for id: String in ROOMS:
+		if id == "transit": continue
 		if not await _walk(station,_at(station,id)): return false
 		_enter(station)
 		rooms[id] = _opened(station)
@@ -78,7 +84,7 @@ func _walk_rooms(station: Node) -> bool:
 			if _tool(station,shared): reached.append(shared)
 			_key(station,KEY_F6)
 	print("MALL_HUB_DESKTOP_SEEN:" + JSON.stringify({"wall":wall,"nothing":nothing,"rooms":rooms,"picker":picker,"reached":reached}))
-	return true
+	return wall and nothing and rooms == ROOMS and picker and reached == TOOLS.keys()
 
 # After a restart, still never travelled: F6 opens the World Directory on the traveler picker.
 # No world's own room is offered at the mall. Tab and Enter open the three shared tools, and
