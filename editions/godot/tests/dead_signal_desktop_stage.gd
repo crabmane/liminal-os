@@ -1,0 +1,195 @@
+extends SceneTree
+## One stage per engine process, all against the same disposable profile.
+## Every stage loads the real desktop scene and presses its own buttons. The native file chooser
+## cannot be driven headless, so the file stage opens the read confirmation for a path given on
+## the command line; the read itself is still confirmed with the screen's own button.
+
+const Station = preload("res://Main.tscn")
+const TERMINAL := "DEAD SIGNAL local review terminal"
+const REVIEW := "DEAD SIGNAL · Local Review"
+const NOTE := "Review target"
+const SNAPSHOT := "DEAD SIGNAL · Source Snapshot"
+const LABEL_HELP := "Enter a relative source label such as src/app.gd. No hidden folders, spaces or absolute paths."
+const NO_COUNTS_NOTE := "These are local text counts, not vulnerabilities or verified secrets. The report stores no source text."
+const SNIPPET := "# PASTE_MARKER_91 config\ntoken = \"PASTE_MARKER_91\"\n# TODO rotate"
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var core := root.get_node_or_null("LiminalCore")
+	if core == null or args.size() < 2 or args.size() > 3 or args[0] != "--dead-signal-desktop-stage" or core.profile.read_only:
+		printerr("Dead signal desktop stage needs one stage name, an optional path, and must own the profile.")
+		quit(2)
+		return
+	var station: Node = Station.instantiate()
+	root.add_child(station)
+	var path := args[2] if args.size() == 3 else ""
+	var ok := false
+	match args[1]:
+		"prepare": ok = _prepare(station)
+		"transfer": ok = _transfer(station)
+		"note": ok = _note(station)
+		"refused": ok = _refused(station)
+		"source": ok = _source(station)
+		"file": ok = _file(station,path)
+		"reopened": ok = _reopened(station)
+	if ok: print("DEAD_SIGNAL_DESKTOP_OK:" + args[1])
+	else: printerr("Dead signal desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
+	quit(0 if ok else 1)
+
+# At the mall: write one Archive note to review, see that the terminal is not offered, board.
+func _prepare(station: Node) -> bool:
+	station._archive()
+	var heading := _line(station)
+	var body := _text(station)
+	if heading == null or body == null: return false
+	heading.text = NOTE
+	body.text = "\n".join(["# Plan","## Steps","TODO: wire the door","FIXME later, and one more TODO here",
+		"name = \"lantern\"","export LIMIT = 3","x".repeat(101),"plain line"])
+	if not _press(station,"Save note") or station.status.text != "Saved note: " + NOTE: return false
+	station._world_panel()
+	if _button(station,TERMINAL) or not _press(station,"Board to " + _name(station,"eternal-transit")): return false
+	return station.status.text == "Journey saved." and station.multiverse.visitor("you").ride.get("to") == "eternal-transit"
+
+# Reopened at the station after the first ride: still no terminal; board the second train.
+func _transfer(station: Node) -> bool:
+	var you: Dictionary = station.multiverse.visitor("you")
+	if you.world != "eternal-transit" or not you.ride.is_empty(): return false
+	station._world_panel()
+	if _button(station,TERMINAL) or not _press(station,"Board to " + _name(station,"dead-signal")): return false
+	return station.status.text == "Journey saved." and station.multiverse.visitor("you").ride.get("to") == "dead-signal"
+
+# Reopened in DEAD SIGNAL: the terminal is offered now and has no report. Review the one note.
+func _note(station: Node) -> bool:
+	if not _terminal(station) or _last(station) or _button(station,"Preview report for copying"): return false
+	if not _press(station,"Preview one-note review") or not _shows(station,"Approve an offline text count"): return false
+	if not _mentions(station,"Selected note: " + NOTE) or not _mentions(station,"No text or credentials are copied into the report."): return false
+	if not _press(station,"Approve exact revision and count") or station.status.text != "Saved a redacted local report.": return false
+	return station.title.text == REVIEW and _last(station) and _shows(station,_counts(8,2,1,2,1,2)) and _shows(station,NO_COUNTS_NOTE)
+
+# After a restart the note report is still shown. Labels that are not plain relative names, an
+# empty paste and a cancelled paste save nothing.
+func _refused(station: Node) -> bool:
+	if not _terminal(station) or not _shows(station,_counts(8,2,1,2,1,2)): return false
+	for label: String in ["../notes.txt","/etc/passwd","src/.env","my file.gd","src//app.gd",""]:
+		if not _paste(station,label,SNIPPET) or station.title.text != SNAPSHOT or station.status.text != LABEL_HELP: return false
+		if not _press(station,"Cancel and discard paste") or station.title.text != REVIEW: return false
+	if not _paste(station,"src/app.gd","") or station.status.text != "Paste one nonempty text snapshot up to 32 KiB.": return false
+	if not _press(station,"Cancel and discard paste"): return false
+	# A valid paste, previewed and then cancelled on the approval screen.
+	if not _paste(station,"src/app.gd",SNIPPET) or station.title.text != "DEAD SIGNAL · Approve Snapshot": return false
+	if not _press(station,"Cancel and discard paste") or station.title.text != REVIEW: return false
+	return _shows(station,_counts(8,2,1,2,1,2)) and not _button(station,"Preview report for copying")
+
+# Review one pasted snapshot under a relative label. The report names the label and the hash only.
+func _source(station: Node) -> bool:
+	if not _terminal(station) or not _paste(station,"src/app.gd",SNIPPET): return false
+	var named := "Source label: src/app.gd\nSnapshot SHA-256: " + SNIPPET.sha256_text()
+	if station.title.text != "DEAD SIGNAL · Approve Snapshot" or not _shows(station,named): return false
+	var exact := _text(station)
+	if exact == null or exact.editable or exact.text != SNIPPET: return false
+	if not _press(station,"Approve exact source and count") or station.status.text != "Saved a redacted local source report.": return false
+	if station.title.text != REVIEW or not _shows(station,_counts(3,2,0,1,0,1)) or not _shows(station,named): return false
+	# The report offered for copying is the saved report and holds none of the reviewed text.
+	if not _press(station,"Preview report for copying") or station.title.text != "DEAD SIGNAL · Report Preview": return false
+	var shown := _text(station)
+	if shown == null or shown.editable or "PASTE_MARKER_91" in shown.text: return false
+	var report: Variant = JSON.parse_string(shown.text)
+	if not report is Dictionary or report.get("source_label") != "src/app.gd" or report.get("source_sha256") != SNIPPET.sha256_text(): return false
+	if report.size() != 9 or int(report.get("line_count",0)) != 3: return false
+	return _press(station,"Back to Local Review") and station.title.text == REVIEW
+
+# Review one explicitly selected file: files that are too large, hidden or of another kind are
+# refused before anything is read into the review; the selected file is read only on confirmation.
+func _file(station: Node, path: String) -> bool:
+	if path.is_empty() or not _terminal(station): return false
+	var folder := path.get_base_dir()
+	var refusals := {"big.gd":"This file is larger than the 8 KiB review limit.",
+		".hidden.txt":"Choose one non-hidden file with a supported text extension.",
+		"tool.sh":"Choose one non-hidden file with a supported text extension.",
+		"missing.gd":"This file could not be opened."}
+	for other: String in refusals:
+		station._dead_signal_review_file(folder.path_join(other))
+		station.status.text = ""
+		if not _press(station,"Read selected file for local review") or station.status.text != refusals[other]: return false
+		if station.title.text != "DEAD SIGNAL · Review selected source file" or not _press(station,"Back without reading"): return false
+	station._dead_signal_review_file(path)
+	if not _shows(station,path) or not _press(station,"Read selected file for local review") or station.title.text != SNAPSHOT: return false
+	var label := _line(station)
+	var captured := _text(station)
+	if label == null or captured == null or label.text != path.get_file() or captured.editable: return false
+	var digest := captured.text.sha256_text()
+	if not _press(station,"Preview source review") or not _shows(station,"Source label: %s\nSnapshot SHA-256: %s" % [path.get_file(),digest]): return false
+	if not _press(station,"Approve exact source and count") or station.status.text != "Saved a redacted local source report.": return false
+	return station.title.text == REVIEW and _shows(station,_counts(4,1,0,0,1,1))
+
+# After a last restart the file report is still the one shown, and the Archive note is as written.
+func _reopened(station: Node) -> bool:
+	if not _terminal(station) or not _shows(station,_counts(4,1,0,0,1,1)) or not _mentions(station,"Source label: door.gd"): return false
+	station._archive()
+	if not _press(station,NOTE): return false
+	var body := _text(station)
+	return body != null and body.text.begins_with("# Plan\n## Steps\nTODO: wire the door") and body.text.ends_with("plain line")
+
+func _terminal(station: Node) -> bool:
+	var you: Dictionary = station.multiverse.visitor("you")
+	if you.world != "dead-signal" or not you.ride.is_empty(): return false
+	station._world_panel()
+	return _press(station,TERMINAL) and station.title.text == REVIEW
+
+# Open the paste screen, fill its two fields and ask for the preview.
+func _paste(station: Node, label: String, body: String) -> bool:
+	station.status.text = ""
+	if not _press(station,"Review pasted source snapshot") or station.title.text != SNAPSHOT: return false
+	var name_field := _line(station)
+	var source := _text(station)
+	if name_field == null or source == null or not source.editable: return false
+	name_field.text = label
+	source.text = body
+	return _press(station,"Preview source review")
+
+func _counts(lines: int, headings: int, long: int, todos: int, fixmes: int, assignments: int) -> String:
+	return "Lines: %d · headings: %d · long lines: %d\nTODO: %d · FIXME: %d · assignment-like lines: %d" % [
+		lines,headings,long,todos,fixmes,assignments]
+
+func _last(station: Node) -> bool:
+	for control: Node in station.features.get_children():
+		if control is Label and control.text.begins_with("Last report · "): return true
+	return false
+
+func _mentions(station: Node, copy: String) -> bool:
+	for control: Node in station.features.get_children():
+		if control is Label and copy in control.text: return true
+	return false
+
+func _name(station: Node, world: String) -> String:
+	return str(station.world_registry.world(world).get("name",""))
+
+func _line(station: Node) -> LineEdit:
+	for control: Node in station.features.get_children():
+		if control is LineEdit: return control
+	return null
+
+func _text(station: Node) -> TextEdit:
+	for control: Node in station.features.get_children():
+		if control is TextEdit: return control
+	return null
+
+func _press(station: Node, caption: String) -> bool:
+	for control: Node in station.features.get_children():
+		if control is Button and not (control is OptionButton) and not control.disabled and control.text == caption:
+			control.pressed.emit()
+			return true
+	return false
+
+func _button(station: Node, caption: String) -> bool:
+	for control: Node in station.features.get_children():
+		if control is Button and not (control is OptionButton) and control.text == caption: return true
+	return false
+
+func _shows(station: Node, copy: String) -> bool:
+	for control: Node in station.features.get_children():
+		if control is Label and control.text == copy: return true
+	return false
