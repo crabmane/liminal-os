@@ -72,7 +72,7 @@ def main():
 
         def status(lease):
             found = report("--runtime-status")
-            assert found == {"version": 1, "paused": False, "agent": False, "profile_mode": "read-only",
+            assert found == {"version": 1, "paused": False, "agent": "", "profile_mode": "read-only",
                              "writer_lease_present": lease, "queued": 0, "running": 0, "done": 0, "worker_pending": False}, found
 
         def summary(available):
