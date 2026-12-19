@@ -274,8 +274,8 @@ func _world_panel() -> void:
 		var plan: Dictionary = rail_desk.preview_plan(traveler,goal)
 		if plan.get("ok",false): features.add_child(_label(_journey_plan_text(plan)))
 	_btn("Plan a destination",_journey_plan.bind(traveler))
-	if rail_desk.accessible(traveler):
-		_btn("Open ETERNAL TRANSIT carriage desk",_rail_workspace.bind(traveler))
+	# The traveler's desk opens from here wherever they are. Riding the train is optional.
+	_btn("Open ETERNAL TRANSIT carriage desk",_rail_workspace.bind(traveler))
 	for id: String in riders:
 		if id != "you": features.add_child(_label(multiverse.rider_label(id) + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
 	# Each world's own room opens from here wherever the traveler is. Riding there is optional.
