@@ -6,8 +6,9 @@ checkout would be, and exported for every preset. Every exported file is compare
 byte, between the two copies and with the job's own export. The Linux and Windows exports
 of one copy are then packed, and the archives must have the checksums this job publishes.
 
-The macOS archive is compared the same way: every file inside it, the order, names, times and
-permissions of its members, and the archive itself.
+The macOS archive is compared the same way. Each copy's archive from the editor is written
+again with fixed times, as this job's was, and then every file inside it, the order, names,
+times and permissions of its members, and the archive itself have to match.
 
 This runs in one job on one runner with one editor and one set of templates. It says nothing
 about another machine, another day, signing or notarization.
@@ -83,7 +84,9 @@ def main():
             for preset, folder, launcher, _ in FLAT:
                 (out / folder).mkdir(parents=True)
                 run(editor + [str(project), "--export-release", preset, str(out / folder / launcher)])
-            run(editor + [str(project), "--export-release", "macOS", str(out / MAC)])
+            (out / "macos").mkdir()
+            run(editor + [str(project), "--export-release", "macOS", str(out / "macos" / MAC)])
+            run([sys.executable, str(PROJECT / "tests" / "pack_godot_macos.py"), str(out / "macos" / MAC), str(out / MAC)])
             return project, out
 
         def members(project, target):
@@ -111,7 +114,7 @@ def main():
             run([sys.executable, str(PROJECT / "tests" / "pack_godot_preview.py"), str(one_out / folder), launcher, str(tmp / archive)])
             assert digest((tmp / archive).read_bytes()) == digest((built / archive).read_bytes()), f"{archive} packed from a fresh copy has another checksum."
 
-    print("EXPORT_TWICE_SEEN:" + json.dumps({"files compared": len(first), "archives repacked to the published checksum": [row[3] for row in FLAT],
+    print("EXPORT_TWICE_SEEN:" + json.dumps({"files compared": len(first), "archives repacked to the published checksum": [row[3] for row in FLAT] + [MAC],
                                              "the macOS archive itself repeated": True}, sort_keys=True))
     print("GODOT_EXPORT_TWICE_OK")
 

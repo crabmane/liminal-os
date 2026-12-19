@@ -1,6 +1,7 @@
 """Normalize ZIP metadata for trusted Linux/Windows Godot export directories.
 
-This does not normalize the exported binaries or the macOS engine-generated ZIP.
+This does not normalize the exported binaries. The macOS archive, which the editor writes
+itself, is written again with fixed times by pack_godot_macos.py.
 """
 import argparse
 import hashlib
