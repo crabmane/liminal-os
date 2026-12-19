@@ -2,6 +2,7 @@ extends RefCounted
 
 const DEFAULTS := {"ollama":50,"claude":10,"openai":10,"lmstudio":10}
 const MAX_LIMIT := 100
+const UNREADABLE := "The saved usage record uses a format this build cannot read. Nothing was changed and no new request will start."
 var profile: RefCounted
 
 func _init(p: RefCounted) -> void: profile = p
@@ -13,8 +14,14 @@ static func _count(value: Variant, upper: int = 1000000000) -> int:
 	if not is_finite(float(value)) or value < 0 or value > upper or float(int(value)) != float(value): return 0
 	return int(value)
 
+## A saved record this build did not write the way it reads it: limits or attempts are missing or
+## in another shape. Every record this app saves holds both, so an empty one is still a new profile.
+func unreadable() -> bool:
+	var saved: Dictionary = profile.state.model_usage
+	return not saved.is_empty() and (not saved.get("caps") is Dictionary or not saved.get("days") is Dictionary)
+
 func limit(provider: String) -> int:
-	if not DEFAULTS.has(provider): return 0
+	if not DEFAULTS.has(provider) or unreadable(): return 0
 	var caps: Variant = profile.state.model_usage.get("caps")
 	if caps is Dictionary and caps.has(provider):
 		return _count(caps[provider],MAX_LIMIT)
@@ -23,6 +30,7 @@ func limit(provider: String) -> int:
 func set_limit(provider: String, capacity: int) -> Dictionary:
 	if not DEFAULTS.has(provider) or capacity < 0 or capacity > MAX_LIMIT:
 		return {"error":"Choose a supported provider and a limit from 0 to 100."}
+	if unreadable(): return {"error":UNREADABLE}
 	var output := _copy()
 	output.caps[provider] = capacity
 	return _save(output)
@@ -76,6 +84,7 @@ static func _calendar_day(day: String) -> bool:
 
 func reserve(provider: String, day: String) -> Dictionary:
 	if not DEFAULTS.has(provider) or day.length() != 10: return {"error":"Invalid usage reservation."}
+	if unreadable(): return {"error":UNREADABLE}
 	var output := _copy()
 	var cells: Dictionary = output.days.get(day,{})
 	var record := _record(cells.get(provider,{}))
@@ -96,6 +105,7 @@ func report(provider: String, day: String, counts: Dictionary) -> Dictionary:
 	if counts.is_empty(): return {"ok":true}
 	if not DEFAULTS.has(provider) or not counts.has("input") or not counts.has("output"):
 		return {"error":"Invalid usage response."}
+	if unreadable(): return {"error":UNREADABLE}
 	var next := _copy()
 	var cells: Dictionary = next.days.get(day,{})
 	var record := _record(cells.get(provider,{}))

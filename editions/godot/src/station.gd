@@ -580,7 +580,9 @@ func _afterhours_usage() -> void:
 	title.text = "AFTERHOURS · Recorded Provider Usage"
 	info.text = "These are request attempts and tokens reported by providers for this whole local profile. The ledger cannot assign usage to a department or determine actual charges."
 	var report: Dictionary = core.usage.retained_report()
-	if report.days.is_empty():
+	if core.usage.unreadable():
+		features.add_child(_label("The saved usage record uses a format this build cannot read, so recorded usage cannot be shown here."))
+	elif report.days.is_empty():
 		features.add_child(_label("No recorded provider usage. Cost is unavailable, not zero."))
 	else:
 		features.add_child(_label("Totals across %d retained UTC dates · %s to %s" % [
@@ -1297,6 +1299,8 @@ func _usage_panel() -> void:
 	features.add_child(_label("Usage and request limits",18))
 	var stats: Dictionary = core.usage.snapshot(Usage.utc_day())
 	features.add_child(_label("UTC day: %s. Limits are local counts of request attempts, not a dollar cap. Cost is unavailable here. Missing provider usage is shown separately." % stats.utc_day))
+	if core.usage.unreadable():
+		features.add_child(_label("The saved usage record uses a format this build cannot read. Every limit is shown as zero, model requests are blocked and nothing will be saved over that record."))
 	for provider: String in Providers.INFO:
 		var row: Dictionary = stats.providers[provider]
 		features.add_child(_label("%s: %d/%d attempts · %d input + %d output tokens reported · %d attempts without token data" %
