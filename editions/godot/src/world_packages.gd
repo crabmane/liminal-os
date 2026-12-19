@@ -64,6 +64,11 @@ func _depends(id: String, rows: Dictionary, path: Dictionary, done: Dictionary) 
 	done[id] = true
 	return true
 
+## Why the saved catalog cannot be used, or an empty string when it can.
+func problem() -> String:
+	var stored := _read()
+	return "" if stored.ok else str(stored.error)
+
 func installed() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var stored := _read()

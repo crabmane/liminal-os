@@ -1,0 +1,129 @@
+"""One community package is installed, checked, updated and removed through the desktop across restarts.
+
+The Community Catalog takes data-only manifests and tile layouts. This rehearsal opens it from
+the World Directory in a fresh engine process for every stage. It installs one manifest and one
+approved layout, restarts, and has the catalog refuse manifests, a bundle and layouts that are
+not plain supported data: an extra script field, a web address, a built-in world's ID, another
+schema, the same version again, a missing or too-old dependency, and text that is not a manifest.
+A second package that requires the first then installs and blocks the first one's removal. A
+higher version updates the first package and drops the layout approved for the old version.
+Only the package with an approved layout has a room, and walking it saves nothing. A saved
+catalog this build cannot validate is not listed, not loaded and not replaced, and the screen
+says so. Last, both packages and the room are removed.
+No model, no network, no shell and no user file.
+"""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+PROJECT = Path(__file__).resolve().parents[1]
+LANTERN, ANNEX = "community-lantern", "community-lantern-annex"
+
+
+def main():
+    if sys.platform != "linux":
+        raise SystemExit("This source rehearsal requires Linux XDG isolation.")
+    found = shutil.which(sys.argv[1] if len(sys.argv) == 2 else "godot")
+    if not found:
+        raise SystemExit("Godot executable not found.")
+    godot = str(Path(found).resolve())
+    stage_script = [godot, "--headless", "--path", str(PROJECT), "--script",
+                    "res://tests/community_catalog_stage.gd", "--", "--community-catalog-stage"]
+
+    with tempfile.TemporaryDirectory(prefix="liminal-community-catalog-") as tmp:
+        home = Path(tmp)
+        env = dict(os.environ)
+        env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        located = []
+
+        def run(stage):
+            result = subprocess.run(stage_script + [stage], env=env, capture_output=True, text=True, timeout=30)
+            logs = result.stdout.splitlines() + result.stderr.splitlines()
+            assert not any(line.startswith("SCRIPT ERROR") for line in logs), result.stderr
+            if not located:
+                located.extend(home.rglob("colony-v1.json"))
+            profile, = located
+            assert not profile.with_name(profile.name + ".writer").exists() and not profile.with_suffix(".json.tmp").exists()
+            return result.returncode == 0 and f"COMMUNITY_CATALOG_OK:{stage}" in logs, logs, result.stdout + result.stderr
+
+        def desktop(stage):
+            passed, _, output = run(stage)
+            assert passed, output
+            return json.loads(located[0].read_bytes())
+
+        def unchanged(stage):
+            profile, = located
+            before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
+            desktop(stage)
+            assert profile.read_bytes() == before and profile.stat().st_mtime_ns == stamp, f"{stage} changed the profile"
+
+        def without(data):
+            return {key: value for key, value in data.items() if key not in ("world_packages", "world_layouts")}
+
+        first = desktop("install")
+        lantern = {"schema": 1, "id": LANTERN, "title": "Lantern Arcade", "version": 1,
+                   "description": "A quiet row of cabinets.", "accent": "#88ccee", "dependencies": {}}
+        assert first["world_packages"] == {LANTERN: lantern}, first["world_packages"]
+        assert json.loads(first["world_layouts"][LANTERN]) == {"id": LANTERN, "version": 1, "rows": ["#####", "#S.E#", "#####"]}
+        assert list(first["world_layouts"]) == [LANTERN]
+
+        unchanged("rejected")
+
+        second = desktop("depend")
+        annex = {"schema": 1, "id": ANNEX, "title": "Lantern Annex", "version": 1,
+                 "description": "A back room behind the cabinets.", "accent": "#cc88ee", "dependencies": {LANTERN: 1}}
+        assert second["world_packages"] == {LANTERN: lantern, ANNEX: annex}, second["world_packages"]
+        assert second["world_layouts"] == first["world_layouts"] and without(second) == without(first)
+
+        third = desktop("update")
+        newer = {**lantern, "version": 2, "description": "A quiet row of cabinets, with a new back wall."}
+        assert third["world_packages"] == {LANTERN: newer, ANNEX: annex}, third["world_packages"]
+        assert list(third["world_layouts"]) == [LANTERN]
+        assert json.loads(third["world_layouts"][LANTERN]) == {"id": LANTERN, "version": 2, "rows": ["######", "#S..E#", "######"]}
+        assert without(third) == without(first)
+
+        unchanged("enter")
+
+        # A saved catalog this build cannot validate, the way another build or a hand edit could leave it.
+        profile, = located
+        problems = []
+
+        def malformed(packages, what):
+            profile.write_text(json.dumps({**third, "world_packages": packages}))
+            before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
+            passed, logs, output = run("malformed")
+            seen, = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith("COMMUNITY_CATALOG_SEEN:")]
+            found = []
+            if seen["listed"] or seen["room"]:
+                found.append("was listed or loaded")
+            if not seen["notice"]:
+                found.append("was shown as an empty catalog without saying that it could not be read")
+            if profile.read_bytes() != before or profile.stat().st_mtime_ns != stamp:
+                found.append("was replaced")
+            if found:
+                problems.append(f"{what} {' and '.join(found)} {seen}")
+            elif not passed:
+                problems.append(f"{what}: the desktop stage failed. {output}")
+
+        malformed({LANTERN: {**newer, "script": "res://addons/run.gd"}, ANNEX: annex},
+                  "A saved catalog whose entry carries a script field")
+        malformed({LANTERN: newer, ANNEX: annex, "community-lantern-copy": newer},
+                  "A saved catalog holding the same ID twice")
+        crowd = {f"community-stall-{index}": {**lantern, "id": f"community-stall-{index}"} for index in range(1, 20)}
+        malformed({LANTERN: newer, ANNEX: annex, **crowd},
+                  "A saved catalog with more entries than this build allows")
+        assert not problems, "; ".join(problems)
+
+        profile.write_text(json.dumps(third))
+        last = desktop("remove")
+        assert last["world_packages"] == {} and last["world_layouts"] == {}, (last["world_packages"], last["world_layouts"])
+        assert without(last) == without(first)
+    print("GODOT_COMMUNITY_CATALOG_OK")
+
+
+if __name__ == "__main__":
+    main()
