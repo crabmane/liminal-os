@@ -109,7 +109,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | Phase | Evidence in the preview | Main remaining exit condition |
 | --- | --- | --- |
 | 1 | Electron acceptance and five Godot hosted targets verified on earlier heads | Full parity, install and data migration evidence |
-| 2 | Renderer-independent core, approved worker and provider fixtures; one offline sample saved identically by desktop, worker and Node client; killed-owner rehearsals for an offline handoff and an in-flight model request | Long-running work, broader providers, live tests with consent |
+| 2 | Renderer-independent core, approved worker and provider fixtures; one offline sample saved identically by desktop, worker and Node client; one fixture review task sent and saved identically by desktop and worker; killed-owner rehearsals for an offline handoff and an in-flight model request | Long-running work, broader providers, live tests with consent |
 | 3 | Stable custom IDs, travel, reviewed memory and opt-in local text chat | Scoped Workbench participation, audited restore and richer organizations |
 | 4 | Versioned built-in registry, selected world rendering | Safe modular content loading |
 | 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
@@ -307,4 +307,10 @@ While the lease exists, and again after the test removes it by hand, nothing sen
 
 This is source-level evidence on a hosted Linux x64 runner with a synthetic local endpoint: no model, no inference and no provider account. It does not show what a real provider does with a request whose client vanished; a remote provider may still finish or bill it. It does not cover Claude or OpenAI endpoints, power loss during a file write, or a packaged app. No runtime code changed.
 
-Next actionable Phase 2 step: a saved-record comparison for one completed model task (desktop send and one-shot worker) against an answering loopback fixture, including the usage counts each path records. Electron's harness remains a separate runtime behind the read-only summary and trace contracts.
+### Review task parity between desktop and worker
+
+A loopback fixture on the fixed Ollama address answers with a fixed reply and fixed token counts. In one disposable profile the desktop queues a review task through its own form, previews the exact request, sends it with its approve button and stays open until the reply is saved. In another the desktop saves one approval and the one-shot worker sends it. The test compares the two requests byte for byte, then the saved task record, the usage counts (one attempt, one reported reply, the fixture's input and output tokens), the reviewed note and the crew permissions. A task reply is not added to chat history. Saving the approval sends and counts nothing, and the offline Arcade client refuses a model approval without consuming it. After the task is done, the worker, the Node client and a reopened desktop send nothing and write nothing. Run it on Linux with Node on PATH and nothing listening on 127.0.0.1:11434: `python3 editions/godot/tests/model_parity_smoke.py "$(command -v godot)"`.
+
+This is source-level evidence on a hosted Linux x64 runner with a synthetic local endpoint and one built-in crew member: no model, no inference and no provider account. It does not cover Claude or OpenAI request shapes, a custom traveler's local task, a delayed approval, or a packaged app. The comparison found no difference, so no runtime code changed.
+
+Next actionable step: Phase 2's fixture evidence now covers approve, start, stop, resume after a kill, exact request binding, usage counting and cancellation for Ollama-shaped requests. What remains there needs the owner: live provider tests with consent. The next unblocked work is in the later gates' remaining column above, starting with Phase 3's audited restore of an isolated profile.
