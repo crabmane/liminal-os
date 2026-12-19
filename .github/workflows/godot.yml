@@ -83,6 +83,7 @@ jobs:
           python3 "$project/tests/permission_record_guard_smoke.py" "$gd"
           python3 "$project/tests/usage_record_guard_smoke.py" "$gd"
           python3 "$project/tests/saved_rows_guard_smoke.py" "$gd"
+          python3 "$project/tests/community_catalog_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
