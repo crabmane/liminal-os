@@ -121,7 +121,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | 11 | ABYSSAL source revision, uncertainty and export; one selected document ingested, searched, cited as a quote, an inference and an open question, and reported through the desktop across restarts | A document fixture not written for the test, clipboard copy and packaged-app evidence |
 | 12 | POOLNET focus timer, local history and restart; a ventilation volume, two focus sessions and a writing room draft with its preferences kept through the desktop across restarts, with no timer or sound running unless on screen or asked for | Measured processor and memory use, sound that is actually heard, and packaged-app evidence |
 | 13 | Community metadata install, update, dependency checks and removal, driven through the desktop across restarts in a disposable profile | Safe world content installation and compatibility |
-| 14 | Archived package checks, checksum verifier, profile fixture safeguards; the packaged apps started, stopped and restarted in their own data folder on the five native runners | Reproducible artifacts; actual platform install, upgrade and rollback; signing and notarization; threat review |
+| 14 | Archived package checks, checksum verifier, profile fixture safeguards; the packaged apps started, stopped and restarted in their own data folder on the five native runners; two fresh copies of a commit export the same files, and the Linux and Windows archives repack to the published checksums | A repeatable macOS archive; the same result on another machine; actual platform install, upgrade and rollback; signing and notarization; threat review |
 
 ### ETERNAL TRANSIT cancellation and live clock corrections
 
@@ -497,4 +497,17 @@ The first version of this check gave the packaged app the mall rehearsal's stage
 
 This is hosted evidence. No installer ran, and there was no signature, notarization, Gatekeeper or SmartScreen check, no screen and no person. The packaged app is not shown saving a change to the person's own profile: nothing drives its screens from outside without adding a test entry to the app, and its built-in smoke saves to its own profile. No older package was upgraded and no profile was taken back to an older package. Whether two exports of one commit are byte for byte the same is not checked.
 
-Next actionable step: what is left of the release baseline (14) is the owner's: hands-on installs on each system, signing and notarization, and the threat review, which should cover the test scripts shipped in the package and the override file. One hosted step remains: export one commit twice and compare the archives. Separately, decide whether a plugin's time limit should start once its host process is ready, and whether each world's own room should also open from the mall.
+### Two fresh copies of one commit export the same files
+
+`tests/export_twice_compare.py` runs at the end of the export job. Twice, it copies the committed project files to an empty place, imports them from nothing as a second checkout would, and exports every preset. Every exported file is compared byte for byte, between the two copies and with the job's own export. It then packs the Linux and Windows exports of one copy and requires the checksums the job publishes. The job prints `GODOT_EXPORT_TWICE_OK`.
+
+One gap was found and fixed. Before the fix, the Linux x64, Linux ARM64 and Windows x64 executables and three files inside the macOS app differed between any two fresh copies. A second export from the same folder matched only because the export reuses what it wrote the first time. Four hosted runs narrowed it down. Moving the folder changed nothing. Giving a fresh copy the ids the editor writes beside the scripts changed nothing. Of the project's 151 exported files exactly one differed: the main scene as the export rewrites it. `Main.tscn` was written by hand, without the ids the editor gives a scene and its nodes when it saves one, and each import gave the node a new one. With a scene id alone the difference stayed. With a scene id and a node id, two fresh copies export the same files. `Main.tscn` now carries both. The two values were chosen here, not written by the editor, and whether the node id alone would be enough was not tried. This is a change of two attributes in one runtime file.
+
+What holds now, in one job on one runner:
+
+- Linux x64, Linux ARM64 and Windows x64: the exported files repeat, and the archives packed from a fresh copy have the published checksums.
+- macOS: every file inside the archive repeats. The archive itself does not, because the editor writes it with the time of the export, so its checksum is not repeatable.
+
+Not shown: another machine, another day, another version of the compression library the packer uses, signing or notarization. A scene or resource added later without ids of its own fails this check, and the message names the project files that differ.
+
+Next actionable step: what is left of the release baseline (14) is the owner's: hands-on installs on each system, signing and notarization, and the threat review, which should cover the test scripts shipped in the package and the override file. A repeatable macOS archive needs the app archived again with fixed times, which has to keep the bundle's links and permissions and be checked on a Mac. Separately, decide whether a plugin's time limit should start once its host process is ready, and whether each world's own room should also open from the mall.
