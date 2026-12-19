@@ -1,6 +1,6 @@
 extends SceneTree
 ## One stage per engine process, all against the same disposable profile.
-## Every stage loads the real desktop scene and presses its own Workbench buttons.
+## Every stage but "consume" loads the real desktop scene and presses its own Workbench buttons.
 
 const Station = preload("res://Main.tscn")
 const Workbench = preload("res://src/workbench.gd")
@@ -16,22 +16,32 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var core := root.get_node_or_null("LiminalCore")
-	if core == null or args.size() != 2 or args[0] != "--arcade-parity-stage" or core.profile.read_only:
-		printerr("Arcade parity stage needs one stage name and a writable disposable profile.")
+	# Only the "locked" stage expects another writer's lease; every other stage must own the profile.
+	if core == null or args.size() != 2 or args[0] != "--arcade-parity-stage" or core.profile.read_only != (args[1] == "locked"):
+		printerr("Arcade parity stage needs one stage name and the matching profile ownership.")
 		quit(2)
 		return
-	var station := Station.instantiate()
-	root.add_child(station)
 	var ok := false
+	var station: Node = null
+	if args[1] != "consume":
+		station = Station.instantiate()
+		root.add_child(station)
 	match args[1]:
 		"queue": ok = _queue(station)
 		"run": ok = _approve(station,RUN)
-		"handoff": ok = _approve(station,HANDOFF)
+		"handoff", "hold": ok = _approve(station,HANDOFF)
 		"reopen": ok = _reopen(station)
+		"fresh": ok = _fresh(station)
+		"locked": ok = _locked(station)
+		"consume": ok = _consume(core)
 	if ok:
 		print("ARCADE_PARITY_OK:" + args[1])
+		if args[1] in ["hold","consume"]:
+			# The restart rehearsal kills this process here, while it still owns the profile.
+			await create_timer(60.0).timeout
+			ok = false
 	else:
-		printerr("Arcade parity stage failed: ", args[1], " | ", station.status.text)
+		printerr("Arcade parity stage failed: ", args[1], " | ", station.status.text if station != null else "")
 	quit(0 if ok else 1)
 
 func _queue(station: Node) -> bool:
@@ -91,3 +101,25 @@ func _shows(station: Node, copy: String) -> bool:
 	for control: Node in station.features.get_children():
 		if control is Label and control.text == copy: return true
 	return false
+
+# A queued task with no saved approval offers both approvals again and nothing to revoke.
+func _fresh(station: Node) -> bool:
+	return (_open(station,"queued") and _button(station,RUN) and _button(station,HANDOFF)
+		and not _button(station,REVOKE) and station.profile.state.worker_handoff.is_empty()
+		and station.workbench.task(1).get("result") == {})
+
+# A desktop opened beside another writer's lease can show the task but cannot change it.
+func _locked(station: Node) -> bool:
+	if not _open(station,"queued"): return false
+	var ticket: Dictionary = station.profile.state.worker_handoff.duplicate(true)
+	if not _press(station,RUN if ticket.is_empty() else REVOKE): return false
+	var job: Dictionary = station.workbench.task(1)
+	return (job.get("state") == "queued" and job.get("result") == {}
+		and station.profile.state.worker_handoff == ticket)
+
+# Stands in for a worker that stops right after its first step. The real worker removes the
+# saved approval with this same call before it runs anything.
+func _consume(core: Node) -> bool:
+	if core.profile.state.worker_handoff.get("version") != 3: return false
+	return (core.revoke_worker().get("ok",false) and core.profile.state.worker_handoff.is_empty()
+		and core.workbench.task(1).get("state") == "queued")
