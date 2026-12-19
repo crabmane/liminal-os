@@ -10,6 +10,7 @@ func open(ui: Control) -> void:
 	ui._clear_details()
 	ui.title.text = "CROSSROADS · Story Depot"
 	ui.info.text = "Creative worlds are private and separate from real agent permissions and memory."
+	if store.unreadable(): ui.features.add_child(ui._label(Store.UNREADABLE))
 	for row: Dictionary in store.universes():
 		ui._btn(str(row.title),_universe.bind(ui,int(row.id)))
 	var title := LineEdit.new()

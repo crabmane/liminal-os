@@ -10,11 +10,16 @@ const MAX_REVISIONS := 1000000
 const MAX_NAME := 80
 const MAX_BODY := 3000
 const MAX_STORE_BYTES := 262144
+const UNREADABLE := "The saved CROSSROADS notebook uses a format this build cannot read. Nothing from it is listed, and nothing will be saved over it."
 
 var _profile: RefCounted
 
 func _init(profile: RefCounted) -> void:
 	_profile = profile
+
+## True for a saved notebook this build cannot restore whole. An empty notebook is readable.
+func unreadable() -> bool:
+	return _snapshot().is_empty()
 
 func universes() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
