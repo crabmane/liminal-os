@@ -51,6 +51,9 @@ def main():
         logs = result.stdout.splitlines() + result.stderr.splitlines()
         passed = result.returncode == 0 and f"MALL_POINTER_DESKTOP_OK:{stage}" in logs
         assert passed and not any(line.startswith("SCRIPT ERROR") for line in logs), result.stdout + result.stderr
+        for line in logs:
+            if line.startswith("MALL_POINTER_DESKTOP_TOLD:"):
+                print(line)
         counted, = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith("MALL_POINTER_DESKTOP_AIM:")]
         for key in aim:
             aim[key] += counted[key]

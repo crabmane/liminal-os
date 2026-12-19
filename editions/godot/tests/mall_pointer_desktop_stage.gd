@@ -20,6 +20,7 @@ var clicks := 0
 var hovered := 0
 var asked_twice := 0
 var told := []
+var where := []
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -40,6 +41,7 @@ func _run() -> void:
 		"walk": ok = await _walk(station)
 		"tools": ok = await _tools(station)
 		"board": ok = await _board(station)
+	for line: String in where: print("MALL_POINTER_DESKTOP_TOLD:" + line)
 	print("MALL_POINTER_DESKTOP_AIM:" + JSON.stringify({"clicks":clicks,"hovered":hovered,"asked_twice":asked_twice,"told":told}))
 	if ok: print("MALL_POINTER_DESKTOP_OK:" + args[1])
 	else: printerr("Mall pointer desktop stage failed: ", args[1], " | ", why, " | ", station.title.text, " | ", station.status.text)
@@ -219,6 +221,7 @@ func _click(station: Node, target: Control, at: Vector2) -> bool:
 	elif target is BaseButton:
 		target.notification(Control.NOTIFICATION_MOUSE_ENTER)
 		told.append(str(target.get("text")))
+		where.append("%s at %s, button %s, window shows %s, scene %s" % [target.get("text"),at,target.get_global_rect(),station.get_viewport().get_visible_rect(),station.get_global_rect()])
 	else:
 		return _fail("The window reported nothing under the pointer at %s, aimed at %s" % [at,_describe(target)])
 	_button(station,at,MOUSE_BUTTON_LEFT,true)
