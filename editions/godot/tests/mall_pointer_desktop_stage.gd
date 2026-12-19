@@ -16,8 +16,10 @@ const BACK := "Back to World Directory"
 
 var why := ""
 var turns := 0
+var clicks := 0
 var hovered := 0
-var told := 0
+var asked_twice := 0
+var told := []
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -38,6 +40,7 @@ func _run() -> void:
 		"walk": ok = await _walk(station)
 		"tools": ok = await _tools(station)
 		"board": ok = await _board(station)
+	print("MALL_POINTER_DESKTOP_AIM:" + JSON.stringify({"clicks":clicks,"hovered":hovered,"asked_twice":asked_twice,"told":told}))
 	if ok: print("MALL_POINTER_DESKTOP_OK:" + args[1])
 	else: printerr("Mall pointer desktop stage failed: ", args[1], " | ", why, " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
@@ -80,7 +83,7 @@ func _walk(station: Node) -> bool:
 			if not await _click(station,station.map,station.map.global_position + station.map.point(district.at)): return false
 			chosen = station.selected == district.id and station.title.text == str(district.n) + "  " + str(district.name)
 			break
-	print("MALL_POINTER_DESKTOP_SEEN:" + JSON.stringify({"stopped":stopped,"walked":walked,"rooms":rooms,"mapped":mapped,"chosen":chosen,"hovered":hovered,"told":told}))
+	print("MALL_POINTER_DESKTOP_SEEN:" + JSON.stringify({"stopped":stopped,"walked":walked,"rooms":rooms,"mapped":mapped,"chosen":chosen}))
 	return true
 
 # After a restart: the top bar's World Directory button, then each shared tool and one world's
@@ -95,7 +98,7 @@ func _tools(station: Node) -> bool:
 	if not await _directory(station) or not await _press(station,DOOR): return false
 	var door: bool = station.title.text == DOOR_TITLE
 	if not await _press(station,BACK): return false
-	print("MALL_POINTER_DESKTOP_SEEN:" + JSON.stringify({"reached":reached,"door":door,"back":_in_directory(station),"turns":turns,"hovered":hovered,"told":told}))
+	print("MALL_POINTER_DESKTOP_SEEN:" + JSON.stringify({"reached":reached,"door":door,"back":_in_directory(station),"turns":turns}))
 	return _never_travelled(station) or _fail("Opening the tools moved the traveler")
 
 # After a restart: a click on the train in the World Directory boards it. Aboard, the floor
@@ -200,14 +203,24 @@ func _find(container: Node, caption: String) -> Button:
 func _click(station: Node, target: Control, at: Vector2) -> bool:
 	if not target.is_visible_in_tree() or not target.get_global_rect().has_point(at):
 		return _fail("%s is not shown at %s" % [_describe(target),at])
+	clicks += 1
 	_point(station,at)
 	var under: Control = station.get_viewport().gui_get_hovered_control()
+	if under == null:
+		# Nothing reported: wait a frame, move the pointer off the spot and back, and ask again.
+		await process_frame
+		_point(station,at + Vector2(1,1))
+		_point(station,at)
+		under = station.get_viewport().gui_get_hovered_control()
+		if under == target: asked_twice += 1
 	if under == target: hovered += 1
 	elif under != null:
 		return _fail("The pointer at %s was over %s, not %s, in a window of %s" % [at,_describe(under),_describe(target),station.get_viewport().get_visible_rect().size])
 	elif target is BaseButton:
 		target.notification(Control.NOTIFICATION_MOUSE_ENTER)
-		told += 1
+		told.append(str(target.get("text")))
+	else:
+		return _fail("The window reported nothing under the pointer at %s, aimed at %s" % [at,_describe(target)])
 	_button(station,at,MOUSE_BUTTON_LEFT,true)
 	_button(station,at,MOUSE_BUTTON_LEFT,false)
 	if under == null and is_instance_valid(target) and target is BaseButton: target.notification(Control.NOTIFICATION_MOUSE_EXIT)

@@ -44,11 +44,16 @@ def main():
     stage_script = [godot, "--headless", "--path", str(PROJECT), "--script",
                     "res://tests/mall_pointer_desktop_stage.gd", "--", "--mall-pointer-desktop-stage"]
 
+    aim = {"clicks": 0, "hovered": 0, "asked_twice": 0, "told": []}
+
     def run(env, stage):
         result = subprocess.run(stage_script + [stage], env=env, capture_output=True, text=True, timeout=120)
         logs = result.stdout.splitlines() + result.stderr.splitlines()
         passed = result.returncode == 0 and f"MALL_POINTER_DESKTOP_OK:{stage}" in logs
         assert passed and not any(line.startswith("SCRIPT ERROR") for line in logs), result.stdout + result.stderr
+        counted, = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith("MALL_POINTER_DESKTOP_AIM:")]
+        for key in aim:
+            aim[key] += counted[key]
         return logs
 
     def without(stored, *sections):
@@ -115,8 +120,9 @@ def main():
         if not tools["back"]:
             problems.append("A click on the room's own button did not lead back to the World Directory")
         assert not problems, "; ".join(problems)
-    print("GODOT_MALL_POINTER_DESKTOP_OK " + json.dumps({"wheel_turns": tools["turns"],
-          "hover_reported": walk["hovered"] + tools["hovered"], "buttons_told": walk["told"] + tools["told"]}))
+    # Every click was either confirmed by the window or made on a button that was told.
+    assert aim["clicks"] == aim["hovered"] + len(aim["told"]), aim
+    print("GODOT_MALL_POINTER_DESKTOP_OK " + json.dumps({"wheel_turns": tools["turns"], **aim}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
