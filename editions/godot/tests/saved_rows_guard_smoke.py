@@ -89,6 +89,8 @@ def main():
                 "A carriage desk under other field names")
         guarded("desk", "rail_desks", {"you": [row["mode"], row["notes"], 0]},
                 "A carriage desk kept as a list")
+        guarded("desk-plan", "rail_desks", {"you": [row["mode"], row["notes"], 0]},
+                "A carriage desk kept as a list, when a destination is saved for the same traveler,")
 
         # Memory references: kept under their titles, and more of them than this build lists.
         guarded("memory", "crew_memory", {"June": {reference["title"]: reference}},

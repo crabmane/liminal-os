@@ -34,6 +34,7 @@ func _run() -> void:
 		"fill": ok = _fill(station)
 		"ledger": ok = _ledger(station)
 		"desk": ok = _desk(station)
+		"desk-plan": ok = _desk_plan(station)
 		"memory": ok = _memory(station)
 		"readable": ok = _readable(station)
 	if ok: print("SAVED_ROWS_GUARD_OK:" + args[1])
@@ -80,6 +81,26 @@ func _desk(station: Node) -> bool:
 	var seen := {"notice": _shows(station,DESK_NOTICE), "notes": "" if notebook == null else notebook.text.left(40)}
 	if notebook != null: notebook.text = "A new line."
 	seen["saved"] = _press(station,"Save carriage desk")
+	seen["status"] = station.status.text
+	print("SAVED_ROWS_SEEN:" + JSON.stringify(seen))
+	return seen.notice and seen.saved and seen.status == DESK_REFUSED
+
+# Opened on a carriage desk row that is not a set of fields. Save a destination for the same
+# traveler, which is kept in the same row.
+func _desk_plan(station: Node) -> bool:
+	station._rail_workspace("you")
+	var seen := {"notice": _shows(station,DESK_NOTICE)}
+	station._journey_plan("you")
+	var picker: OptionButton = null
+	for control: Node in station.features.get_children():
+		if control is OptionButton: picker = control as OptionButton
+	var wanted := str(station.world_registry.world("eternal-transit").name)
+	seen["saved"] = false
+	if picker != null:
+		for index: int in picker.item_count:
+			if picker.get_item_text(index) == wanted:
+				picker.select(index)
+				seen["saved"] = _press(station,"Preview route") and _press(station,"Save this destination")
 	seen["status"] = station.status.text
 	print("SAVED_ROWS_SEEN:" + JSON.stringify(seen))
 	return seen.notice and seen.saved and seen.status == DESK_REFUSED
