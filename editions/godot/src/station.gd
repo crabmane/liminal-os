@@ -389,6 +389,8 @@ func _rail_workspace(rider: String) -> void:
 			features.move_child(notebook,1)
 	choice.item_selected.connect(arrange)
 	arrange.call(choice.selected)
+	if rail_desk.unreadable(rider):
+		features.add_child(_label("This saved carriage desk uses a format this build cannot read. What could be read is shown and nothing will be saved over it."))
 	_btn("Save carriage desk",func() -> void:
 		var result: Dictionary = rail_desk.save(rider,RailDesk.MODES[choice.selected],notebook.text,ids[tasks.selected],current.revision)
 		status.text = result.get("error","Carriage desk saved locally.")
@@ -562,6 +564,7 @@ func _afterhours_floor() -> void:
 	title.text = "AFTERHOURS · Operations Floor"
 	info.text = "Organize the same crew and workbench into departments. Assignments and task links do not start jobs or change permissions."
 	features.add_child(_label("Departments",18))
+	_ledger_notice()
 	var departments: Dictionary = afterhours.departments()
 	for id: String in departments:
 		var linked: Array = afterhours.tasks(id)
@@ -601,9 +604,14 @@ func _provider_usage_text(provider: String, row: Dictionary) -> String:
 	return "%s: %d attempts · %d input / %d output tokens reported · %d missing token reports" % [
 		Providers.INFO[provider].label, row.attempts, row.input, row.output, row.attempts-row.reported]
 
+func _ledger_notice() -> void:
+	if afterhours.unreadable():
+		features.add_child(_label("The saved department ledger uses a format this build cannot read. What could be read is shown and nothing will be saved over it."))
+
 func _assign_departments() -> void:
 	_clear_details()
 	features.add_child(_label("Assign crew · AFTERHOURS",18))
+	_ledger_notice()
 	var departments: Dictionary = afterhours.departments()
 	var ids: Array = departments.keys()
 	for agent: String in CrewMemory.MEMBERS:
@@ -643,6 +651,7 @@ func _department(id: String) -> void:
 	var counts: Dictionary = afterhours.metrics(id)
 	features.add_child(_label("Linked work: %d queued · %d running · %d done · %d failed · %d cancelled\nPending incoming handoffs: %d" % [
 		counts.queued,counts.running,counts.done,counts.failed,counts.cancelled,counts.inbox]))
+	_ledger_notice()
 	_btn("View linked model task usage",_department_usage.bind(id))
 	var brief := TextEdit.new()
 	brief.custom_minimum_size.y = 132
@@ -1039,6 +1048,8 @@ func _memory_roster() -> void:
 func _agent_memory(agent: String) -> void:
 	_clear_details()
 	features.add_child(_label(_memory_name(agent) + " · memory references",18))
+	if core.memory.unreadable(agent):
+		features.add_child(_label("These saved memory references use a format this build cannot read. What could be read is shown and nothing will be saved over them."))
 	_btn("Add a reviewed Archive reference", _choose_memory.bind(agent))
 	for row: Dictionary in core.memory.entries(agent):
 		_btn("%s: %s (%s)" % [row.kind,row.title,row.state], _memory_detail.bind(agent,row))

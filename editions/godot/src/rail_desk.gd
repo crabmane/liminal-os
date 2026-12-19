@@ -3,6 +3,7 @@ extends RefCounted
 
 const MODES := ["Writing desk","Research desk","Quiet cabin"]
 const LIMIT := 1200
+const UNREADABLE := "This saved carriage desk uses a format this build cannot read. Nothing was changed."
 var _profile: RefCounted
 var _travel: RefCounted
 var _workbench: RefCounted
@@ -15,6 +16,20 @@ func _init(profile: RefCounted, travel: RefCounted, workbench: RefCounted) -> vo
 func accessible(rider: String) -> bool:
 	var traveler: Dictionary = _travel.visitor(rider)
 	return not traveler.is_empty() and (traveler.world == "eternal-transit" or traveler.ride.get("to") == "eternal-transit")
+
+## A saved row holding something this build would leave out of its next save: another shape,
+## another field, an unknown cabin, notes over the limit or a task it cannot read.
+func unreadable(rider: String) -> bool:
+	var raw: Variant = _profile.state.rail_desks.get(rider)
+	if raw == null: return false
+	if raw is not Dictionary: return true
+	for key: Variant in raw:
+		if key not in ["mode","notes","task","destination"]: return true
+	if raw.has("mode") and raw.mode not in MODES: return true
+	if raw.has("notes") and (raw.notes is not String or raw.notes.to_utf8_buffer().size() > LIMIT): return true
+	if raw.has("task") and (not (raw.task is int or raw.task is float) or raw.task < 0 or raw.task > 9007199254740991 or raw.task != floor(raw.task)):
+		return true
+	return raw.has("destination") and raw.destination is not String
 
 func desk(rider: String) -> Dictionary:
 	if not rider in _travel.rider_ids(): return {}
@@ -50,6 +65,7 @@ func save_plan(rider: String, goal: String, proof: String) -> Dictionary:
 	if current.has("error"): return current
 	if proof.is_empty() or current.proof != proof: return {"error":"The route or saved destination changed. Review it again."}
 	var raw: Variant = _profile.state.rail_desks.get(rider)
+	if raw != null and raw is not Dictionary: return {"error":UNREADABLE}
 	var row: Dictionary = raw.duplicate(true) if raw is Dictionary else {}
 	if goal.is_empty(): row.erase("destination")
 	else: row.destination = goal
@@ -66,6 +82,7 @@ func task_for(rider: String, id: int) -> Dictionary:
 func save(rider: String, mode: String, notes: String, id: int, revision: String) -> Dictionary:
 	var current := desk(rider)
 	if current.is_empty() or revision != current.revision: return {"error":"This desk changed. Reopen it before saving."}
+	if unreadable(rider): return {"error":UNREADABLE}
 	if mode not in MODES or notes.length() > LIMIT or notes.to_utf8_buffer().size() > LIMIT:
 		return {"error":"Choose a listed cabin and enter at most 1,200 bytes of notes."}
 	if id != 0 and task_for(rider,id).is_empty():

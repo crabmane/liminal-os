@@ -5,6 +5,7 @@ const CustomCrew = preload("res://src/custom_crew.gd")
 const MEMBERS := ["June","Kit","Moss"]
 const KINDS := ["Decision","Preference","Reference"]
 const MAX_ENTRIES := 24
+const UNREADABLE := "These saved memory references use a format this build cannot read. Nothing was changed."
 var profile: RefCounted
 var roster: RefCounted
 
@@ -14,6 +15,11 @@ func _init(p: RefCounted) -> void:
 
 func _known(agent: String) -> bool:
 	return agent in MEMBERS or roster.has(agent)
+
+## Saved references this build would leave out of its next save: another shape, or more than it lists.
+func unreadable(agent: String) -> bool:
+	var value: Variant = profile.state.crew_memory.get(agent)
+	return value != null and (value is not Array or value.size() > MAX_ENTRIES)
 
 func entries(agent: String) -> Array:
 	if not _known(agent): return []
@@ -52,6 +58,7 @@ func remember(agent: String, title: String, kind: String, proof: String) -> Dict
 	if exact.has("error"): return exact
 	if exact.proof != proof:
 		return {"error":"The note changed since this preview. Review it again before saving."}
+	if unreadable(agent): return {"error":UNREADABLE}
 	var values := _raw(agent)
 	for index: int in range(values.size()):
 		var row: Variant = values[index]
@@ -64,6 +71,7 @@ func remember(agent: String, title: String, kind: String, proof: String) -> Dict
 
 func forget(agent: String, title: String, kind: String, expected: String) -> Dictionary:
 	if not _known(agent): return {"error":"Unknown crew member."}
+	if unreadable(agent): return {"error":UNREADABLE}
 	var values := _raw(agent)
 	for index: int in range(values.size()):
 		var row: Variant = values[index]
