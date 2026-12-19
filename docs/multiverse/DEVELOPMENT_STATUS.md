@@ -110,7 +110,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | --- | --- | --- |
 | 1 | Electron acceptance and five Godot hosted targets verified on earlier heads | Full parity, install and data migration evidence |
 | 2 | Renderer-independent core, approved worker and provider fixtures; one offline sample saved identically by desktop, worker and Node client; one fixture review task sent and saved identically by desktop and worker; killed-owner rehearsals for an offline handoff and an in-flight model request | Long-running work, broader providers, live tests with consent |
-| 3 | Stable custom IDs, travel, reviewed memory and opt-in local text chat | Scoped Workbench participation, audited restore and richer organizations |
+| 3 | Stable custom IDs, travel, reviewed memory, opt-in local text chat and scoped Workbench recipes; a recovery copy saved, checked, restored by hand and reopened through the desktop with ID, history, switches and change log intact | Cross-edition identity, richer organizations, restore on a real install |
 | 4 | Versioned built-in registry, selected world rendering | Safe modular content loading |
 | 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
 | 6 | Saved timed journeys, per-rider travel and reopen | Cancellation, monotonic time behavior and persistent train facilities |
@@ -313,4 +313,14 @@ A loopback fixture on the fixed Ollama address answers with a fixed reply and fi
 
 This is source-level evidence on a hosted Linux x64 runner with a synthetic local endpoint and one built-in crew member: no model, no inference and no provider account. It does not cover Claude or OpenAI request shapes, a custom traveler's local task, a delayed approval, or a packaged app. The comparison found no difference, so no runtime code changed.
 
-Next actionable step: Phase 2's fixture evidence now covers approve, start, stop, resume after a kill, exact request binding, usage counting and cancellation for Ollama-shaped requests. What remains there needs the owner: live provider tests with consent. The next unblocked work is in the later gates' remaining column above, starting with Phase 3's audited restore of an isolated profile.
+Next actionable step: Phase 2's fixture evidence now covers approve, start, stop, resume after a kill, exact request binding, usage counting and cancellation for Ollama-shaped requests. What remains there needs the owner: live provider tests with consent. The next unblocked work is in the later gates.
+
+### Recovery copy restored through the desktop
+
+The earlier recovery rehearsal called the profile classes directly. This one uses the desktop scene throughout. In a disposable source profile the desktop creates a local traveler, turns on its offline Arcade switch, turns its Ollama chat switch on and off again, turns Moss's Claude switch off, runs one Arcade sample as the traveler, renames the traveler, queues a second sample for June and saves a worker approval for it. **Make a local recovery copy** then **Save recovery copy** writes the copy while the live file's bytes stay the same.
+
+The copy equals the live profile except for the two documented rules: dispatch is paused and the saved worker approval is left out. The desktop's check screen accepts the copy and refuses the live profile; neither file is written. The copy is then placed by hand at the profile location of an empty second profile directory, as the install guide describes. Before anything is pressed there, the worker and the Node client refuse, the preflight reports paused and the traces match the source. The reopened desktop shows the finished task under the traveler's new name and the same fixed ID, the queued task with "Dispatch is paused." and no approve button, and every switch as saved, without writing the file. After **Resume dispatch** the queued task takes a fresh approval and finishes. Every saved section except the task board is still identical to the copy, including the traveler roster, the permission rules and the permission change log. The source profile is never rewritten, and its own approval still runs there exactly once. Run it on Linux with Node on PATH: `python3 editions/godot/tests/recovery_restore_smoke.py "$(command -v godot)"`.
+
+The native file chooser cannot be driven headless, so the test opens the check's confirmation screen for a given path. This is same-version source evidence on a hosted Linux x64 runner. It is not a restore on an installed app, a restore into an older or newer build, cross-edition identity sync, or a check of travel, memory or world records, which the earlier rehearsal covers through direct calls. No runtime code changed.
+
+Next actionable step: the same desktop-driven, separate-process evidence for ETERNAL TRANSIT (board, cancel, close, reopen after the ride time). Its current tests call the travel classes directly with injected clock values.
