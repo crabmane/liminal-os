@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://bma1nscene0x"]
 
 [ext_resource type="Script" path="res://src/station.gd" id="1"]
 
-[node name="Station" type="Control"]
+[node name="Station" type="Control" unique_id=1048576001]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
