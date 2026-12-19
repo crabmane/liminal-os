@@ -114,7 +114,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | 4 | Versioned built-in registry, selected world rendering | Safe modular content loading |
 | 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
 | 6 | Saved timed journeys, per-rider travel, cancellation, clock corrections, carriage desks and saved destinations; boarding, a missed arrival and cancellation driven through the desktop across restarts | Clock changes exercised on a real device; a ride reopened in a packaged app |
-| 7 | SOMNIA locations and field records | Rooms, assignments and end-to-end collaboration |
+| 7 | SOMNIA locations and field records, a seeded outpost with planned rooms and a board of real task dependencies; one observation, one applied seed, two room plans and one offline follow-up queued and run, driven through the desktop across restarts | Collaboration on model work or with a custom traveler; fictional routines and resources kept apart from project work; the same flow in a packaged app |
 | 8 | AFTERHOURS departments, briefs and real shared Workbench links; one finished task linked, handed off, blocked while its source moved, withdrawn, sent again, acknowledged and followed up through the desktop across restarts | Measured report; a handoff of model work or by a custom traveler; the same handoff in a packaged app |
 | 9 | DEAD SIGNAL exact-approved Archive text counts | Bounded authorized defensive file review and traceable report |
 | 10 | CROSSROADS draft, canon approval, fictional knowledge and export | Deeper project workflow and desktop accessibility evidence |
@@ -341,4 +341,14 @@ Each department step changes the department ledger and nothing else. The follow-
 
 This is source-level evidence on a hosted Linux x64 runner for one offline sample and the built-in crew. It does not cover a handoff of model work, a custom traveler, the linked usage report, a paused board or a packaged app. No runtime code changed.
 
-Next actionable step: desktop-driven, separate-process evidence for one SOMNIA field record and outpost follow-up, which today is exercised by direct calls in the built-in smoke.
+### SOMNIA journal, outpost and collaboration through the desktop across restarts
+
+The built-in smoke exercises the SOMNIA outpost through direct calls in one process. This rehearsal uses the desktop scene: every step is a separate desktop process that presses its own buttons, and the profile on disk is compared between steps.
+
+In one disposable profile the desktop runs an offline Arcade sample for June, then rides the two real twelve-second trains to SOMNIA. **SOMNIA field journal** is not offered in the World Directory at the mall or at the station, and is offered on arrival. The desktop saves one observation for East Gardens. After a restart the observation is shown as saved; an empty seed is refused, a new seed is reviewed, backed out of once and applied. After another restart the planner shows that outpost, and rooms are saved for June and Kit. The collaboration board then lists no pair, because rooms alone are not a dependency, and offers June's finished task as a source. After a restart the desktop reviews an offline follow-up, is offered only Kit, backs out once and queues it. Reopened, the board lists the real dependency as not completed; the follow-up is approved and run from there and the board reports both tasks completed. Finally a second seed is reviewed with its warning and applied, which clears the rooms. A last reopen writes nothing.
+
+Each step changes one section of the profile: the travel record for the observation, the outpost record for a seed or a room, the task board for the follow-up and its run. The outpost reported for a seed is identical in every process that reads it, and the default outpost and the applied one share no room. With the app closed after each step, a read-only summary reports the expected task counts and a worker run finds no approved job, so no observation, seed, room or queued follow-up starts work.
+
+This is source-level evidence on a hosted Linux x64 runner for offline samples and the built-in crew. It does not cover collaboration on model work, a custom traveler, the outpost drawn in the world window, a paused board or a packaged app. No runtime code changed.
+
+Next actionable step: registry rejection evidence for Phase 4, starting with how the desktop opens a profile whose saved travel record or world registry is malformed.
