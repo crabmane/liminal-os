@@ -109,7 +109,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | Phase | Evidence in the preview | Main remaining exit condition |
 | --- | --- | --- |
 | 1 | Electron acceptance and five Godot hosted targets verified on earlier heads | Full parity, install and data migration evidence |
-| 2 | Renderer-independent core, approved worker and provider fixtures; one offline sample saved identically by desktop, worker and Node client | Long-running work, broader providers, live tests with consent |
+| 2 | Renderer-independent core, approved worker and provider fixtures; one offline sample saved identically by desktop, worker and Node client; killed-owner rehearsals for an offline handoff and an in-flight model request | Long-running work, broader providers, live tests with consent |
 | 3 | Stable custom IDs, travel, reviewed memory and opt-in local text chat | Scoped Workbench participation, audited restore and richer organizations |
 | 4 | Versioned built-in registry, selected world rendering | Safe modular content loading |
 | 5 | World Directory and central station in the mall | Complete in-world traversal and navigation accessibility checks |
@@ -299,4 +299,12 @@ Two disposable profiles lose the process that owns them, by a real SIGKILL, at d
 
 This is source-level evidence on a hosted Linux x64 runner for the deterministic sample. It does not kill the real worker between its two saves, cover a model task interrupted mid-request (already marked failed on reopen and not retried), or test power loss during a file write. No runtime code changed.
 
-Next actionable Phase 2 step: the same saved-record comparison for one approved model task against the loopback fixture (desktop dispatch and one-shot worker). Electron's harness remains a separate runtime behind the read-only summary and trace contracts.
+### Model request interrupted mid-flight
+
+A loopback fixture on the fixed Ollama address accepts one approved request and never answers. In one disposable profile the desktop queues a review task through its own form, previews the exact request and sends it with its approve button; in another it saves one approval and the one-shot worker sends it. Each sender is killed by a real SIGKILL while the request is in flight. Both leave the task saved as running, the approval already removed, one counted Ollama attempt and a stale writer lease.
+
+While the lease exists, and again after the test removes it by hand, nothing sends a second request. The worker and the Node client refuse, a second desktop's cancel button saves nothing, and the read-only trace keeps reporting the task as running. Observers and the offline Arcade client never settle a model task. The next desktop or worker that owns the profile settles it once as failed with the fixed reason "Interrupted by app close. No automatic retry." Each case recovers through the other entry point, and both save the same record. The cut-off attempt stays counted against the daily request limit, with no tokens reported, and the task then offers no send, retry or cancel button. Run it on Linux with Node on PATH and nothing listening on 127.0.0.1:11434: `python3 editions/godot/tests/model_interrupt_smoke.py "$(command -v godot)"`.
+
+This is source-level evidence on a hosted Linux x64 runner with a synthetic local endpoint: no model, no inference and no provider account. It does not show what a real provider does with a request whose client vanished; a remote provider may still finish or bill it. It does not cover Claude or OpenAI endpoints, power loss during a file write, or a packaged app. No runtime code changed.
+
+Next actionable Phase 2 step: a saved-record comparison for one completed model task (desktop send and one-shot worker) against an answering loopback fixture, including the usage counts each path records. Electron's harness remains a separate runtime behind the read-only summary and trace contracts.

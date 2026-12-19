@@ -64,6 +64,7 @@ jobs:
           python3 "$project/tests/arcade_node_smoke.py" "$gd"
           python3 "$project/tests/arcade_parity_smoke.py" "$gd"
           python3 "$project/tests/arcade_restart_smoke.py" "$gd"
+          python3 "$project/tests/model_interrupt_smoke.py" "$gd"
           python3 "$project/tests/profile_rollforward_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/crossroads_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/abyssal_smoke.gd
