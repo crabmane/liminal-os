@@ -2,7 +2,9 @@
 
 Every step is a separate desktop process that sends mouse events to the window: motion, the
 left button and the wheel, at the middle of the button, sign or tile aimed at. The engine finds
-the control under the pointer itself. A new profile opens the floor from the top bar, clicks
+the control under the pointer itself, and every click is made only where the window shows the
+control and reports it under the pointer. Each step also checks that the top bar, the side panel
+and the status line fit the window. A new profile opens the floor from the top bar, clicks
 the Atrium's sign and chooses a fixed light. After a restart a click beside the tiles moves
 nothing, a click on a tile walks there, a click on each of the nine rooms' signs walks to the
 room and opens it, and the floor button leads back to the colony map, where a click selects a
@@ -44,16 +46,13 @@ def main():
     stage_script = [godot, "--headless", "--path", str(PROJECT), "--script",
                     "res://tests/mall_pointer_desktop_stage.gd", "--", "--mall-pointer-desktop-stage"]
 
-    aim = {"clicks": 0, "hovered": 0, "asked_twice": 0, "told": []}
+    aim = {"clicks": 0, "hovered": 0, "asked_twice": 0}
 
     def run(env, stage):
         result = subprocess.run(stage_script + [stage], env=env, capture_output=True, text=True, timeout=120)
         logs = result.stdout.splitlines() + result.stderr.splitlines()
         passed = result.returncode == 0 and f"MALL_POINTER_DESKTOP_OK:{stage}" in logs
         assert passed and not any(line.startswith("SCRIPT ERROR") for line in logs), result.stdout + result.stderr
-        for line in logs:
-            if line.startswith(("MALL_POINTER_DESKTOP_TOLD:", "MALL_POINTER_DESKTOP_LAYOUT:")):
-                print(line)
         counted, = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith("MALL_POINTER_DESKTOP_AIM:")]
         for key in aim:
             aim[key] += counted[key]
@@ -123,8 +122,8 @@ def main():
         if not tools["back"]:
             problems.append("A click on the room's own button did not lead back to the World Directory")
         assert not problems, "; ".join(problems)
-    # Every click was either confirmed by the window or made on a button that was told.
-    assert aim["clicks"] == aim["hovered"] + len(aim["told"]), aim
+    # The window reported the control meant under the pointer at every click.
+    assert aim["clicks"] > 0 and aim["clicks"] == aim["hovered"], aim
     print("GODOT_MALL_POINTER_DESKTOP_OK " + json.dumps({"wheel_turns": tools["turns"], **aim}, ensure_ascii=False))
 
 

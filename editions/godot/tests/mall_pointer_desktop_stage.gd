@@ -3,7 +3,9 @@ extends SceneTree
 ## further than the train. Every stage loads the real desktop scene and uses the pointer only:
 ## mouse motion, the left button and the wheel, sent as mouse events to the window at the middle
 ## of the button, sign or tile that a person would aim at. The engine finds the control under
-## the pointer itself, so a control that is covered or off the panel is not reached.
+## the pointer itself, so a control that is covered or off the panel is not reached. A click is
+## made only where the window shows the control and reports it under the pointer, and each stage
+## checks first and last that the top bar, the side panel and the status line fit the window.
 
 const Station = preload("res://Main.tscn")
 const DIRECTORY := "Multiverse World Directory"
@@ -19,8 +21,6 @@ var turns := 0
 var clicks := 0
 var hovered := 0
 var asked_twice := 0
-var told := []
-var where := []
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -35,14 +35,15 @@ func _run() -> void:
 	var station: Node = Station.instantiate()
 	root.add_child(station)
 	await _settle()
-	var ok := false
-	match args[1]:
+	var ok := _fits(station)
+	match args[1] if ok else "":
 		"prepare": ok = await _prepare(station)
 		"walk": ok = await _walk(station)
 		"tools": ok = await _tools(station)
 		"board": ok = await _board(station)
-	for line: String in where: print("MALL_POINTER_DESKTOP_TOLD:" + line)
-	print("MALL_POINTER_DESKTOP_AIM:" + JSON.stringify({"clicks":clicks,"hovered":hovered,"asked_twice":asked_twice,"told":told}))
+		_: ok = false
+	ok = ok and _fits(station)
+	print("MALL_POINTER_DESKTOP_AIM:" + JSON.stringify({"clicks":clicks,"hovered":hovered,"asked_twice":asked_twice}))
 	if ok: print("MALL_POINTER_DESKTOP_OK:" + args[1])
 	else: printerr("Mall pointer desktop stage failed: ", args[1], " | ", why, " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
@@ -98,7 +99,6 @@ func _tools(station: Node) -> bool:
 		if not await _directory(station) or not await _press(station,shared): return false
 		if _opened(station) == TOOLS[shared]: reached.append(shared)
 	if not await _directory(station): return false
-	_dump(station,0)
 	if not await _press(station,DOOR): return false
 	var door: bool = station.title.text == DOOR_TITLE
 	if not await _press(station,BACK): return false
@@ -200,13 +200,14 @@ func _find(container: Node, caption: String) -> Button:
 		if control is Button and not (control is OptionButton) and not (control is CheckButton) and control.visible and control.text == caption: return control
 	return null
 
-# Move the pointer to a spot in the window and press and release the left button there. The
-# engine finds the control at that spot itself. Where the window reports what lies under the
-# pointer, it has to be the control meant. A window with no display reports nothing: there a
-# button is told that the pointer is over it, because a button takes a press only when it is.
+# Move the pointer to a spot the window shows and press and release the left button there. The
+# engine finds the control at that spot itself, and the window has to report the control meant
+# under the pointer before the button goes down.
 func _click(station: Node, target: Control, at: Vector2) -> bool:
 	if not target.is_visible_in_tree() or not target.get_global_rect().has_point(at):
 		return _fail("%s is not shown at %s" % [_describe(target),at])
+	var shown: Rect2 = station.get_viewport().get_visible_rect()
+	if not shown.has_point(at): return _fail("%s is laid out outside the window, which shows %s" % [_describe(target),shown])
 	clicks += 1
 	_point(station,at)
 	var under: Control = station.get_viewport().gui_get_hovered_control()
@@ -217,19 +218,26 @@ func _click(station: Node, target: Control, at: Vector2) -> bool:
 		_point(station,at)
 		under = station.get_viewport().gui_get_hovered_control()
 		if under == target: asked_twice += 1
-	if under == target: hovered += 1
-	elif under != null:
-		return _fail("The pointer at %s was over %s, not %s, in a window of %s" % [at,_describe(under),_describe(target),station.get_viewport().get_visible_rect().size])
-	elif target is BaseButton:
-		target.notification(Control.NOTIFICATION_MOUSE_ENTER)
-		told.append(str(target.get("text")))
-		where.append("%s at %s, button %s, window shows %s, scene %s" % [target.get("text"),at,target.get_global_rect(),station.get_viewport().get_visible_rect(),station.get_global_rect()])
-	else:
-		return _fail("The window reported nothing under the pointer at %s, aimed at %s" % [at,_describe(target)])
+	if under != target:
+		return _fail("The pointer at %s was over %s, not %s, in a window of %s" % [at,_describe(under),_describe(target),shown.size])
+	hovered += 1
 	_button(station,at,MOUSE_BUTTON_LEFT,true)
 	_button(station,at,MOUSE_BUTTON_LEFT,false)
-	if under == null and is_instance_valid(target) and target is BaseButton: target.notification(Control.NOTIFICATION_MOUSE_EXIT)
 	await _settle()
+	return true
+
+# The top bar, the side panel and the status line are each laid out inside what the window
+# shows, and the clock in the top bar is drawn along one line, not down a column.
+func _fits(station: Node) -> bool:
+	var shown: Rect2 = station.get_viewport().get_visible_rect()
+	var clock: Control = station.time_label
+	var bar := clock.get_parent() as Control
+	var parts := {"top bar":bar,"side panel":station.features.get_parent(),"status line":station.status}
+	for part: String in parts:
+		var box: Rect2 = parts[part].get_global_rect()
+		if not shown.encloses(box):
+			return _fail("The %s is laid out at %s, outside the window, which shows %s; the top bar is %d tall and its clock is at %s" % [part,box,shown,int(bar.size.y),clock.get_global_rect()])
+	if clock.size.x <= clock.size.y: return _fail("The clock in the top bar is drawn down a column: %s" % clock.get_global_rect())
 	return true
 
 func _point(station: Node, at: Vector2) -> void:
@@ -250,14 +258,6 @@ func _describe(control: Control) -> String:
 	if control == null: return "nothing"
 	var words: Variant = control.get("text")
 	return "%s '%s' at %s" % [control.get_class(),"" if words == null else str(words),control.get_global_rect()]
-
-# Print where each part of the window is laid out and the least room it asks for.
-func _dump(node: Node, depth: int) -> void:
-	if node is Control and node.visible:
-		var words: Variant = node.get("text")
-		print("MALL_POINTER_DESKTOP_LAYOUT:%s%s '%s' %s min %s" % ["  ".repeat(depth),node.get_class(),"" if words == null else str(words).left(28),node.get_global_rect(),node.get_combined_minimum_size()])
-	if depth < 4 or node.get_parent() is ScrollContainer:
-		for child: Node in node.get_children(): _dump(child,depth + 1)
 
 func _settle() -> void:
 	await process_frame
