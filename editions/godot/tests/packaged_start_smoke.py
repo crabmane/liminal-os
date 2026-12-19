@@ -40,8 +40,9 @@ def main():
         home = Path(tmp) / "home"
         home.mkdir()
         env = dict(os.environ)
-        # The data folder comes from the XDG variables, and on Windows from APPDATA.
-        env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "APPDATA", "LOCALAPPDATA")})
+        # The data folder follows the XDG variables on Linux, APPDATA on Windows and the home folder on macOS.
+        env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "APPDATA", "LOCALAPPDATA",
+                                               "HOME", "CFFIXED_USER_HOME")})
 
         def listing():
             return sorted(str(path.relative_to(home)) for path in home.rglob("*"))
@@ -83,6 +84,8 @@ def main():
 
         # A first start with no profile. The reports write no profile and take no lease.
         status(False)
+        # Nothing below may run against the person's own folder: the app must be using the one made here.
+        assert any(home.rglob("app_userdata")), f"The app does not keep its data in the folder made for this run: {listing()}"
         summary(True)
         assert traces() == [], traces()
 

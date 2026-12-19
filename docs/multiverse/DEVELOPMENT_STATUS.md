@@ -479,7 +479,7 @@ This is source-level evidence on a hosted Linux x64 runner. The pointer is not u
 
 ### The packaged apps started, stopped and restarted in their own data folder
 
-`tests/packaged_start_smoke.py` runs in each of the five `packaged-smoke` jobs, after the checksum check and the existing smoke, against the archive that job extracted: Windows x64, Linux x64, Linux ARM64, macOS on Apple Silicon and macOS on Intel. The data folder is made for the run. Every step is the packaged app started as shipped, in its own process.
+`tests/packaged_start_smoke.py` runs in each of the five `packaged-smoke` jobs, after the checksum check and the existing smoke, against the archive that job extracted: Windows x64, Linux x64, Linux ARM64, macOS on Apple Silicon and macOS on Intel. The data folder is made for the run: the app is pointed at it through the XDG variables on Linux, `APPDATA` on Windows and the home folder on macOS, and the check stops before any writing start if the app is not using it. Every step is the packaged app started as shipped, in its own process.
 
 - With no profile, `--runtime-status` and `--core-summary` report an empty state and write no profile and no writer lease.
 - The app started as itself for 300 frames quits with status 0 and leaves no profile and no writer lease.
