@@ -97,7 +97,9 @@ func _tools(station: Node) -> bool:
 	for shared: String in TOOLS:
 		if not await _directory(station) or not await _press(station,shared): return false
 		if _opened(station) == TOOLS[shared]: reached.append(shared)
-	if not await _directory(station) or not await _press(station,DOOR): return false
+	if not await _directory(station): return false
+	_dump(station,0)
+	if not await _press(station,DOOR): return false
 	var door: bool = station.title.text == DOOR_TITLE
 	if not await _press(station,BACK): return false
 	print("MALL_POINTER_DESKTOP_SEEN:" + JSON.stringify({"reached":reached,"door":door,"back":_in_directory(station),"turns":turns}))
@@ -248,6 +250,14 @@ func _describe(control: Control) -> String:
 	if control == null: return "nothing"
 	var words: Variant = control.get("text")
 	return "%s '%s' at %s" % [control.get_class(),"" if words == null else str(words),control.get_global_rect()]
+
+# Print where each part of the window is laid out and the least room it asks for.
+func _dump(node: Node, depth: int) -> void:
+	if node is Control and node.visible:
+		var words: Variant = node.get("text")
+		print("MALL_POINTER_DESKTOP_LAYOUT:%s%s '%s' %s min %s" % ["  ".repeat(depth),node.get_class(),"" if words == null else str(words).left(28),node.get_global_rect(),node.get_combined_minimum_size()])
+	if depth < 4 or node.get_parent() is ScrollContainer:
+		for child: Node in node.get_children(): _dump(child,depth + 1)
 
 func _settle() -> void:
 	await process_frame
