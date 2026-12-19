@@ -278,19 +278,13 @@ func _world_panel() -> void:
 		_btn("Open ETERNAL TRANSIT carriage desk",_rail_workspace.bind(traveler))
 	for id: String in riders:
 		if id != "you": features.add_child(_label(multiverse.rider_label(id) + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
-	var you: Dictionary = multiverse.visitor("you")
-	if you.world == "somnia" and you.ride.is_empty():
-		_btn("SOMNIA field journal", _somnia)
-	if you.world == "afterhours" and you.ride.is_empty():
-		_btn("AFTERHOURS operations floor", _afterhours_floor)
-	if you.world == "dead-signal" and you.ride.is_empty():
-		_btn("DEAD SIGNAL local review terminal", _dead_signal_terminal)
-	if you.world == "crossroads" and you.ride.is_empty():
-		_btn("CROSSROADS story depot", crossroads_panel.open.bind(self))
-	if you.world == "abyssal" and you.ride.is_empty():
-		_btn("ABYSSAL evidence archive", abyssal_panel.open.bind(self))
-	if you.world == "poolnet" and you.ride.is_empty():
-		_btn("POOLNET focus sanctuary", poolnet_panel.open.bind(self))
+	# Each world's own room opens from here wherever the traveler is. Riding there is optional.
+	_btn("SOMNIA field journal", _somnia)
+	_btn("AFTERHOURS operations floor", _afterhours_floor)
+	_btn("DEAD SIGNAL local review terminal", _dead_signal_terminal)
+	_btn("CROSSROADS story depot", crossroads_panel.open.bind(self))
+	_btn("ABYSSAL evidence archive", abyssal_panel.open.bind(self))
+	_btn("POOLNET focus sanctuary", poolnet_panel.open.bind(self))
 	_btn("Shared Command Mode", _open_shared_tool.bind(_task_board))
 	_btn("Shared Crew Quarters", _open_shared_tool.bind(_crew_roster))
 	_btn("Manage local crew identities", _custom_crew_panel)
@@ -1805,8 +1799,11 @@ func _smoke() -> void:
 	ok = ok and restored.board("you","mall",141.0).get("ok",false)
 	ok = ok and restored.reconcile(153.0).get("arrived",[]) == ["you"]
 	ok = ok and restored.visitor("you").world == "mall" and restored.visitor("june").world == "somnia"
-	ok = ok and restored.record_site("quiet-stack","Wrong world").has("error")
+	ok = ok and restored.record_site("no-such-site","Unlisted site").has("error")
 	ok = ok and restored.ledger.sites.get("quiet-stack") == "First observation" and queue_before == workbench.tasks()
+	ok = ok and restored.record_site("quiet-stack","Seen from the mall").get("ok",false)
+	ok = ok and Multiverse.new(Profile.new(profile.path),world_registry).ledger.sites.get("quiet-stack") == "Seen from the mall"
+	ok = ok and restored.visitor("you").world == "mall" and restored.ledger.log.size() == 12 and queue_before == workbench.tasks()
 	var reopened_memory := CrewMemory.new(Profile.new(profile.path))
 	ok = ok and reopened_memory.entries("June").size() == 1 and reopened_memory.entries("June")[0].state == "current"
 	ok = ok and core.memory.forget("June","Crew memory fixture","Decision",refreshed_memory.get("proof","")).get("ok",false)

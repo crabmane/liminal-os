@@ -7,8 +7,12 @@ extends SceneTree
 const Station = preload("res://Main.tscn")
 const DIRECTORY := "Multiverse World Directory"
 const FLOOR := "Local floor"
-const DOORS := ["SOMNIA field journal","AFTERHOURS operations floor","DEAD SIGNAL local review terminal",
-	"CROSSROADS story depot","ABYSSAL evidence archive","POOLNET focus sanctuary"]
+const DOORS := {"SOMNIA field journal":"SOMNIA · Field Station","AFTERHOURS operations floor":"AFTERHOURS · Operations Floor",
+	"DEAD SIGNAL local review terminal":"DEAD SIGNAL · Local Review","CROSSROADS story depot":"CROSSROADS · Story Depot",
+	"ABYSSAL evidence archive":"ABYSSAL · Evidence Archive","POOLNET focus sanctuary":"POOLNET · Focus Sanctuary"}
+const BACK := "Back to World Directory"
+const SITE := "East Gardens"
+const SEEN := "Seen from the mall: ROOM_MARKER_29."
 const TOOLS := {"Shared Command Mode":["Crew chat · optional local model","Command Mode · local recipes (not AI)"],
 	"Shared Crew Quarters":["Crew Permissions","Crew Quarters · optional model chat"],
 	"Shared Archive":["Crew Memory","Archive · stored in this Godot profile"]}
@@ -33,6 +37,9 @@ func _run() -> void:
 		"prepare": ok = _prepare(station)
 		"walk": ok = await _walk_rooms(station)
 		"tools": ok = _tools(station)
+		"rooms": ok = _rooms(station)
+		"journal": ok = _journal(station)
+		"kept": ok = _kept(station)
 		"aboard": ok = _aboard(station)
 		"station": ok = _at_station(station)
 	if ok: print("MALL_HUB_DESKTOP_OK:" + args[1])
@@ -81,7 +88,7 @@ func _walk_rooms(station: Node) -> bool:
 	return true
 
 # After a restart, still never travelled: F6 opens the World Directory on the traveler picker.
-# No world's own room is offered at the mall. Tab and Enter open the three shared tools, and
+# Every world's own room is offered at the mall. Tab and Enter open the three shared tools, and
 # a note is saved in the shared Archive.
 func _tools(station: Node) -> bool:
 	if not _never_travelled(station) or not _directory(station): return false
@@ -92,6 +99,36 @@ func _tools(station: Node) -> bool:
 	_text(station).text = BODY
 	if not _press(station,"Save note") or station.status.text != "Saved note: " + NOTE: return false
 	return _button(station,NOTE)
+
+# After a restart, still never travelled: Tab and Enter open each world's own room from the
+# World Directory at the mall, and each room's own button leads back to the directory.
+func _rooms(station: Node) -> bool:
+	if not _never_travelled(station) or not _directory(station): return false
+	for door: String in DOORS:
+		if not _tab_to(station,door,false): return false
+		_enter(station)
+		if station.title.text != DOORS[door] or not _press(station,BACK) or not _in_directory(station): return false
+	return _never_travelled(station)
+
+# After a restart, still never travelled: the SOMNIA field journal is opened at the mall and
+# one observation is saved in it.
+func _journal(station: Node) -> bool:
+	if not _never_travelled(station) or not _site(station): return false
+	var notes := _text(station)
+	if notes == null or notes.text != "": return false
+	notes.text = SEEN
+	if not _press(station,"Save SOMNIA observation") or station.status.text != "Observation saved in SOMNIA.": return false
+	return _never_travelled(station)
+
+# After a restart, still never travelled: the observation is shown as saved.
+func _kept(station: Node) -> bool:
+	if not _never_travelled(station) or not _site(station): return false
+	return _text(station) != null and _text(station).text == SEEN
+
+# From the World Directory, open the SOMNIA field journal and its first research site.
+func _site(station: Node) -> bool:
+	if not _directory(station) or not _press(station,DOORS.keys()[0]) or station.title.text != DOORS.values()[0]: return false
+	return _press(station,SITE)
 
 # After a restart: Tab from the traveler picker reaches the train, and Enter boards it. Aboard,
 # the floor is closed, and the same three shared tools open with the note still in the Archive.
@@ -112,8 +149,8 @@ func _at_station(station: Node) -> bool:
 	if you.world != "eternal-transit" or not you.ride.is_empty(): return false
 	return _away(station,"Board to " + _name(station,"mall"))
 
-# Away from the mall the floor cannot be opened, the directory offers the given button and no
-# world's own room, and the shared tools open by keyboard with the saved note listed.
+# Away from the mall the floor cannot be opened, the directory offers the given button and
+# every world's own room, and the shared tools open by keyboard with the saved note listed.
 func _away(station: Node, offered: String) -> bool:
 	if not station.floor_button.disabled or station.floor_view.visible: return false
 	if not _directory(station) or not _button(station,offered): return false
@@ -127,13 +164,13 @@ func _never_travelled(station: Node) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")
 	return you.world == "mall" and you.ride.is_empty() and station.multiverse.ledger.log.is_empty()
 
-# F6 opens the World Directory with the focus on its traveler picker and no world's own room.
+# F6 opens the World Directory with the focus on its traveler picker and every world's own room.
 func _directory(station: Node) -> bool:
 	_key(station,KEY_F6)
 	var landed := station.get_viewport().gui_get_focus_owner()
 	if not _in_directory(station) or not landed is OptionButton or landed.get_parent() != station.features: return false
 	for door: String in DOORS:
-		if _button(station,door): return false
+		if not _button(station,door): return false
 	return true
 
 # From the World Directory, Shift+Tab back to the top bar's floor button and press Enter.

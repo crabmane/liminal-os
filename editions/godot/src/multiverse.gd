@@ -128,8 +128,9 @@ func reconcile(now: float, ticks: int = -1) -> Dictionary:
 	return {"arrived":arrived}
 
 func record_site(site: String, notes: String) -> Dictionary:
-	if site not in ["east-garden","quiet-stack","observatory"] or visitor("you").world != "somnia" or not visitor("you").ride.is_empty():
-		return {"error":"Only a visited SOMNIA research site can be edited."}
+	# The journal is kept wherever the traveler is: it opens from the World Directory at the mall too.
+	if site not in ["east-garden","quiet-stack","observatory"]:
+		return {"error":"Only a listed SOMNIA research site can be edited."}
 	if notes.length() > 2000: return {"error":"The journal limit is 2,000 characters."}
 	var next: Dictionary = ledger.duplicate(true)
 	next.sites[site] = notes

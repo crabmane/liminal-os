@@ -69,20 +69,20 @@ func _prepare(station: Node) -> bool:
 	station._task_board()
 	if not _press(station,"#1  %s · queued" % TITLE) or not _press(station,RUN): return false
 	if station.workbench.task(1).get("state") != "done": return false
-	# The field journal is not offered at the mall.
+	# The field journal is offered at the mall too.
 	station._world_panel()
-	if _button(station,JOURNAL) or not _press(station,"Board to " + _name(station,"eternal-transit")): return false
+	if not _button(station,JOURNAL) or not _press(station,"Board to " + _name(station,"eternal-transit")): return false
 	return station.status.text == "Journey saved." and station.multiverse.visitor("you").ride.get("to") == "eternal-transit"
 
-# Reopened at the station after the first ride: still no field journal; board the second train.
+# Reopened at the station after the first ride: the field journal is offered here too; board the second train.
 func _transfer(station: Node) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")
 	if you.world != "eternal-transit" or not you.ride.is_empty(): return false
 	station._world_panel()
-	if _button(station,JOURNAL) or not _press(station,"Board to " + _name(station,"somnia")): return false
+	if not _button(station,JOURNAL) or not _press(station,"Board to " + _name(station,"somnia")): return false
 	return station.status.text == "Journey saved." and station.multiverse.visitor("you").ride.get("to") == "somnia"
 
-# Reopened in SOMNIA: the journal is offered now. Save one observation.
+# Reopened in SOMNIA: the journal is offered here as it was at the mall. Save one observation.
 func _record(station: Node) -> bool:
 	if not _field(station): return false
 	for caption: String in ["East Gardens","Quiet Stacks","Skylight Lookout",PLANNER,BOARD]:

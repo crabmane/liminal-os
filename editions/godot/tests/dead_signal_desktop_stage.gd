@@ -39,7 +39,7 @@ func _run() -> void:
 	else: printerr("Dead signal desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
 
-# At the mall: write one Archive note to review, see that the terminal is not offered, board.
+# At the mall: write one Archive note to review, see that the terminal is offered here too, board.
 func _prepare(station: Node) -> bool:
 	station._archive()
 	var heading := _line(station)
@@ -50,18 +50,18 @@ func _prepare(station: Node) -> bool:
 		"name = \"lantern\"","export LIMIT = 3","x".repeat(101),"plain line"])
 	if not _press(station,"Save note") or station.status.text != "Saved note: " + NOTE: return false
 	station._world_panel()
-	if _button(station,TERMINAL) or not _press(station,"Board to " + _name(station,"eternal-transit")): return false
+	if not _button(station,TERMINAL) or not _press(station,"Board to " + _name(station,"eternal-transit")): return false
 	return station.status.text == "Journey saved." and station.multiverse.visitor("you").ride.get("to") == "eternal-transit"
 
-# Reopened at the station after the first ride: still no terminal; board the second train.
+# Reopened at the station after the first ride: the terminal is offered here too; board the second train.
 func _transfer(station: Node) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")
 	if you.world != "eternal-transit" or not you.ride.is_empty(): return false
 	station._world_panel()
-	if _button(station,TERMINAL) or not _press(station,"Board to " + _name(station,"dead-signal")): return false
+	if not _button(station,TERMINAL) or not _press(station,"Board to " + _name(station,"dead-signal")): return false
 	return station.status.text == "Journey saved." and station.multiverse.visitor("you").ride.get("to") == "dead-signal"
 
-# Reopened in DEAD SIGNAL: the terminal is offered now and has no report. Review the one note.
+# Reopened in DEAD SIGNAL: the terminal is offered here as it was at the mall and has no report. Review the one note.
 func _note(station: Node) -> bool:
 	if not _terminal(station) or _last(station) or _button(station,"Preview report for copying"): return false
 	if not _press(station,"Preview one-note review") or not _shows(station,"Approve an offline text count"): return false

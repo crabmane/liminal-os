@@ -49,12 +49,12 @@ func _run() -> void:
 	else: printerr("Crossroads desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
 
-# Away from CROSSROADS the Story Depot is not offered. Board the next train.
+# Away from CROSSROADS the Story Depot is offered too. Board the next train.
 func _board(station: Node, here: String, next: String) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")
 	if you.world != here or not you.ride.is_empty(): return false
 	station._world_panel()
-	if _button(station,DEPOT_DOOR) or not _press(station,"Board to " + _name(station,next)): return false
+	if not _button(station,DEPOT_DOOR) or not _press(station,"Board to " + _name(station,next)): return false
 	return station.status.text == "Journey saved." and station.multiverse.visitor("you").ride.get("to") == next
 
 # Reopened in CROSSROADS: an empty depot. Start a universe, add two fictional characters (one
