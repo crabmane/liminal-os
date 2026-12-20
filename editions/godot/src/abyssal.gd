@@ -116,6 +116,36 @@ func citations() -> Array[Dictionary]:
 			"source_line":int(row.get("line", 0)), "source_revision_sha256":row.digest})
 	return result
 
+## Save only the report the user just reviewed, beside this local profile. Each
+## export gets a new directory; no path supplied by the user or report is used.
+func save_report(reviewed: String) -> Dictionary:
+	if _profile.read_only or not _profile.load_error.is_empty():
+		return _failure("Only the writer of a readable profile can save a report.")
+	var current := report()
+	if unreadable() or JSON.stringify(current,"  ") != reviewed:
+		return _failure("Citations changed. Review a fresh report.")
+	var suffix := Crypto.new().generate_random_bytes(12).hex_encode()
+	if suffix.length() != 24: return _failure("Could not allocate a report folder.")
+	var parent := ProjectSettings.globalize_path(_profile.path.get_base_dir())
+	var directory := parent.path_join("abyssal-report-" + suffix)
+	if DirAccess.make_dir_absolute(directory) != OK:
+		return _failure("Could not create a new local report folder.")
+	var pending := directory.path_join("report.tmp")
+	var path := directory.path_join("citation-report.json")
+	var file := FileAccess.open(pending,FileAccess.WRITE)
+	var result := FileAccess.get_open_error()
+	if file != null:
+		file.store_string(reviewed)
+		file.flush()
+		result = file.get_error()
+		file.close()
+		if result == OK: result = DirAccess.rename_absolute(pending,path)
+	if result != OK:
+		DirAccess.remove_absolute(pending)
+		DirAccess.remove_absolute(directory)
+		return _failure("Could not save the local citation report.")
+	return {"ok":true,"path":path}
+
 func report() -> Dictionary:
 	var grouped := {"confirmed_in_source":[], "inferred":[], "unknown":[]}
 	for row: Dictionary in citations():

@@ -5,6 +5,10 @@ extends SceneTree
 ## on the command line; the read itself is still confirmed with the screen's own button.
 
 const Station = preload("res://Main.tscn")
+const PUBLIC_NOTE := "NOAA National Ocean Service"
+const PUBLIC_QUOTE := "A tsunami is a series of waves"
+const PUBLIC_INFER := "A warning may need to account for more than one wave."
+const PUBLIC_UNKNOWN := "How long might the first wave take to arrive?"
 const DOOR := "ABYSSAL evidence archive"
 const ARCHIVE := "ABYSSAL · Evidence Archive"
 const IMPORT := "ABYSSAL · Import source"
@@ -47,6 +51,8 @@ func _run() -> void:
 		"reopened": ok = _reopened(station)
 		"missing": ok = _missing(station)
 		"guarded": ok = _guarded(station)
+		"public-cite": ok = _public_cite(station,path)
+		"public-export": ok = _public_export(station)
 	if ok: print("ABYSSAL_DESKTOP_OK:" + args[1])
 	else: printerr("Abyssal desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
@@ -194,6 +200,35 @@ func _guarded(station: Node) -> bool:
 	print("ABYSSAL_DESKTOP_SEEN:" + JSON.stringify({"listed":listed,"notice":notice,"refused":refused}))
 	return true
 
+# Use an excerpt from an independently authored NOAA document, offered from the mall.
+func _public_archive(station: Node) -> bool:
+	if station.multiverse.visitor("you").world != "mall": return false
+	station._world_panel()
+	return _press(station,DOOR) and station.title.text == ARCHIVE
+
+func _public_cite(station: Node, path: String) -> bool:
+	if path.is_empty() or not _public_archive(station): return false
+	station.abyssal_panel._review_selected(station,path)
+	if not _press(station,"Read selected source into preview") or station.title.text != IMPORT: return false
+	_line(station).text = PUBLIC_NOTE
+	if not _press(station,"Preview source import") or not _press(station,"Save source locally"): return false
+	if not _find(station,"series of waves") or not _shows(station,"Line 2: " + FileAccess.get_file_as_string(path).split("\n")[1]): return false
+	for row: Array in [[PUBLIC_QUOTE,2,2],[PUBLIC_INFER,1,2],[PUBLIC_UNKNOWN,0,0]]:
+		if not _cite(station,row[0],row[1],row[2],PUBLIC_NOTE) or not _shows(station,"Assessment: " + str(KINDS[row[1]])) or not _save(station): return false
+	return station.multiverse.ledger.log.is_empty()
+
+func _public_export(station: Node) -> bool:
+	if not _public_archive(station): return false
+	var report := _report(station)
+	if report.is_empty() or not _grouped(report,[PUBLIC_QUOTE],[PUBLIC_INFER],[PUBLIC_UNKNOWN],"current"): return false
+	var payload := _text(station).text
+	var stale: Dictionary = station.abyssal_panel.store.save_report("{}")
+	if not stale.has("error"): return false
+	for copy in range(2):
+		if not _press(station,"Save this report locally as JSON") or station.status.text != "Citation report saved locally.": return false
+	print("ABYSSAL_PUBLIC_EXPORT:" + JSON.stringify(payload))
+	return _press(station,"Back without copying") and station.multiverse.ledger.log.is_empty()
+
 func _archive(station: Node) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")
 	if you.world != "abyssal" or not you.ride.is_empty(): return false
@@ -218,12 +253,12 @@ func _find(station: Node, fragment: String) -> bool:
 	return _press(station,"Find source passages")
 
 # Fill the claim, its assessment and its source line on the archive screen and ask for the preview.
-func _cite(station: Node, claim: String, kind: int, line: int) -> bool:
+func _cite(station: Node, claim: String, kind: int, line: int, note: String = NOTE) -> bool:
 	var page := _text(station)
 	var picks := _picks(station)
 	var number := _spin(station)
 	if station.title.text != ARCHIVE or page == null or picks.size() != 2 or number == null: return false
-	if picks[0].item_count != 1 or picks[0].get_item_text(0) != NOTE or picks[1].item_count != 3: return false
+	if picks[0].item_count != 1 or picks[0].get_item_text(0) != note or picks[1].item_count != 3: return false
 	page.text = claim
 	picks[1].select(kind)
 	number.value = line
