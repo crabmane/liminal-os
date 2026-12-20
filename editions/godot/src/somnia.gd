@@ -96,44 +96,58 @@ func collaborations(workbench: RefCounted) -> Array[Dictionary]:
 		})
 	return result
 
-## Queue one offline check after a completed task by another assigned crew member.
+## Queue at most one follow-up of each kind after a completed predecessor.
+## Both are dependencies only; neither adds the predecessor's data to the task.
 const FOLLOWUP_TITLE := "SOMNIA · Arcade QA follow-up"
+const MODEL_FOLLOWUP_TITLE := "SOMNIA · Local model follow-up"
 
-func followup_sources(workbench: RefCounted) -> Array[Dictionary]:
+func _followup_title(recipe: String) -> String:
+	match recipe:
+		"fixture": return FOLLOWUP_TITLE
+		"local_model": return MODEL_FOLLOWUP_TITLE
+	return ""
+
+func followup_sources(workbench: RefCounted, recipe: String = "fixture") -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var title := _followup_title(recipe)
 	var assigned := assignments()
+	if title.is_empty() or assigned.size() < 2 or workbench.profile != _profile: return rows
 	var jobs: Array = workbench.tasks()
 	var linked := {}
 	for job: Dictionary in jobs:
-		if job.recipe == "fixture" and job.title == FOLLOWUP_TITLE:
+		if job.recipe == recipe and job.title == title:
 			linked[int(job.after)] = true
-	var rows: Array[Dictionary] = []
-	if assigned.size() < 2: return rows
 	for job: Dictionary in jobs:
 		if job.state == "done" and assigned.has(str(job.crew).to_lower()) and not linked.has(int(job.id)):
 			rows.append({"id":int(job.id),"crew":job.crew})
 	return rows
 
-func preview_followup(workbench: RefCounted, id: int, crew: String) -> Dictionary:
+func preview_followup(workbench: RefCounted, id: int, crew: String, recipe: String = "fixture") -> Dictionary:
 	var data := _snapshot()
 	if data.is_empty() or workbench.profile != _profile or workbench.board.paused:
 		return _failure("The outpost or dispatch is unavailable.")
+	if _followup_title(recipe).is_empty():
+		return _failure("Choose a listed follow-up recipe.")
 	var assigned: Dictionary = data.assignments
 	var job: Dictionary = workbench.task(id)
 	var owner := str(job.get("crew","")).to_lower()
 	var receiver := crew.to_lower()
-	if job.get("state") != "done" or not workbench.eligible(crew,"fixture") or owner == receiver or not assigned.has(owner) or not assigned.has(receiver):
-		return _failure("Choose a completed task and a different crew member with a saved room and offline Arcade permission.")
-	if not followup_sources(workbench).any(func(row: Dictionary) -> bool: return row.id == id):
-		return _failure("This predecessor already has a SOMNIA follow-up.")
-	var proof := JSON.stringify(["somnia-followup-v1",data.seed,id,job.crew,assigned[owner],crew,assigned[receiver],Demo.approval()]).sha256_text()
-	return {"ok":true, "id":id, "crew":crew, "source_crew":job.crew, "proof":proof, "input":"Bundled original: %s\nBundled draft: %s" % [Demo.ORIGINAL,Demo.DRAFT]}
+	if job.get("state") != "done" or not workbench.eligible(crew,recipe) or owner == receiver or not assigned.has(owner) or not assigned.has(receiver):
+		return _failure("Choose a completed task and a different crew member with a saved room and permission for this recipe.")
+	if not followup_sources(workbench,recipe).any(func(row: Dictionary) -> bool: return row.id == id):
+		return _failure("This predecessor already has a SOMNIA follow-up of that kind.")
+	var input := Demo.approval() if recipe == "fixture" else ""
+	var proof := JSON.stringify(["somnia-followup-v2",recipe,data.seed,id,job.crew,assigned[owner],crew,assigned[receiver],input]).sha256_text()
+	var review := "Bundled original: %s\nBundled draft: %s" % [Demo.ORIGINAL,Demo.DRAFT] if recipe == "fixture" else (
+		"No prompt, Archive note, or task output is attached. Open the queued task to enter an instruction, select a local Ollama model, and approve its exact request.")
+	return {"ok":true, "id":id, "crew":crew, "source_crew":job.crew, "recipe":recipe, "proof":proof, "input":review}
 
-func queue_followup(workbench: RefCounted, id: int, crew: String, proof: String) -> Dictionary:
-	var current := preview_followup(workbench,id,crew)
+func queue_followup(workbench: RefCounted, id: int, crew: String, proof: String, recipe: String = "fixture") -> Dictionary:
+	var current := preview_followup(workbench,id,crew,recipe)
 	if not current.ok: return current
 	if proof.is_empty() or proof != current.proof:
-		return _failure("The reviewed outpost assignments changed. Preview again.")
-	return workbench.add(FOLLOWUP_TITLE,"fixture",crew,"",id)
+		return _failure("The reviewed outpost assignments or recipe changed. Preview again.")
+	return workbench.add(_followup_title(recipe),recipe,crew,"",id)
 
 func _valid_seed(seed: String) -> bool:
 	if seed.is_empty() or seed.length() > SEED_LIMIT or seed.to_utf8_buffer().size() > SEED_LIMIT:
