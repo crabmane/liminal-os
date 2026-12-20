@@ -21,6 +21,12 @@ The current app remains usable throughout the migration. Deliver focused PRs and
 
 The first slice can touch gates 3–7 without completing any of them. Reuse the existing offline kernel rather than duplicating permissions or introducing a second runtime solely for world traversal.
 
+## Next work after the comfort controls
+
+- **World functionality:** Prioritize AFTERHOURS usage/handoff evidence with a custom traveler, then ABYSSAL's independent document and export rehearsal. Keep Greenhouse and Passage Gate unchanged until their destinations are decided.
+- **Edition parity:** After read-only text sizing, test effects and interactive package behavior. Compare installed editions against the same fixture, not against a live profile or the other edition's data directory.
+- **Release evidence:** Run an exact-candidate package rehearsal, then record hands-on upgrade, rollback, accessibility and platform trust separately. A test fixture is not live model validation, and an ad hoc seal is not notarization.
+
 ## Optional desktop integrations
 
 - [Discord Rich Presence](https://github.com/crabmane/liminal-os/issues/32): opt-in app presence, with a separate switch for the current built-in world. No private project, agent, or task details are shared. This is not a dependency for the core release gates.

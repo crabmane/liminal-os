@@ -43,6 +43,8 @@ func _run() -> void:
 		"board": ok = await _board(station)
 		"reduce": ok = await _reduce(station)
 		"quiet-board": ok = await _quiet_board(station)
+		"reading": ok = await _reading(station)
+		"reading-kept": ok = await _reading_kept(station)
 		_: ok = false
 	ok = ok and _fits(station)
 	print("MALL_POINTER_DESKTOP_AIM:" + JSON.stringify({"clicks":clicks,"hovered":hovered,"asked_twice":asked_twice}))
@@ -159,6 +161,29 @@ func _quiet_board(station: Node) -> bool:
 			if station.world_window.second != 0: return _fail("Reduced-motion train scenery still advanced")
 			if clock.text != initial: return true
 	return _fail("The train countdown did not tick")
+
+# Apply all three presets in the visible Atrium. Confirm that changing the size twice uses
+# the original font size, that the clock remains unchanged and that the setting is reversible.
+func _reading(station: Node) -> bool:
+	if not _never_travelled(station) or not await _floor(station) or not await _sign(station,"atrium"): return false
+	for pair: Array in [["150",33,23],["125",28,19],["100",22,15],["150",33,23]]:
+		if not await _press(station,"Set reading size to " + pair[0] + "%"): return false
+		if station.title.get_theme_font_size("font_size") != pair[1] or station.info.get_theme_font_size("font_size") != pair[2]:
+			return _fail("The tool heading and body did not scale to " + pair[0])
+		var caption := "Current reading size: " + str(pair[0]) + "%"
+		var visible_size := false
+		for child: Node in station.features.get_children():
+			if child is Label and child.text == caption and child.get_theme_font_size("font_size") == pair[2]: visible_size = true
+		if not visible_size: return _fail("The size label did not update in place")
+		if station.time_label.get_theme_font_size("font_size") != 18 or not _fits(station): return false
+	return true
+
+func _reading_kept(station: Node) -> bool:
+	if station.title.get_theme_font_size("font_size") != 33: return _fail("The saved size was not applied on startup")
+	if not await _directory(station) or not await _press(station,DOOR): return false
+	if station.title.text != DOOR_TITLE or station.info.get_theme_font_size("font_size") != 23: return _fail("The large-text panel did not open SOMNIA")
+	if not await _press(station,BACK) or not _in_directory(station): return false
+	return _never_travelled(station) or _fail("Reading settings or opening a room changed travel")
 
 func _never_travelled(station: Node) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")
