@@ -2,6 +2,7 @@ extends RefCounted
 ## Local AFTERHOURS ledger. Links reference the existing Workbench without dispatching jobs.
 
 const Workbench = preload("res://src/workbench.gd")
+const CustomCrew = preload("res://src/custom_crew.gd")
 const Providers = preload("res://src/providers.gd")
 const DEPARTMENTS := {
 	"operations":"Operations", "engineering":"Engineering", "research":"Research", "creative":"Creative",
@@ -15,10 +16,12 @@ const UNREADABLE := "The saved department ledger uses a format this build cannot
 
 var _profile: RefCounted
 var _workbench: RefCounted
+var _roster: RefCounted
 
 func _init(profile: RefCounted, workbench: RefCounted) -> void:
 	_profile = profile
 	_workbench = workbench
+	_roster = CustomCrew.new(profile)
 
 ## A saved ledger holding something this build would leave out of its next save: another field,
 ## a field in another shape or over its limit, or a row it cannot validate. An empty one is new.
@@ -35,12 +38,17 @@ func unreadable() -> bool:
 func departments() -> Dictionary:
 	return DEPARTMENTS.duplicate()
 
+func crew_ids() -> Array[String]:
+	var ids: Array[String] = []
+	ids.assign(Workbench.CREW.keys())
+	for row: Dictionary in _roster.members(): ids.append(row.id)
+	return ids
+
 func assignment(agent: String) -> String:
-	if not Workbench.CREW.has(agent): return ""
-	return _snapshot().assignments.get(agent, DEFAULT_ASSIGNMENTS.get(agent, "operations"))
+	return _snapshot().assignments.get(agent, DEFAULT_ASSIGNMENTS.get(agent, ""))
 
 func assign(agent: String, department: String) -> Dictionary:
-	if not Workbench.CREW.has(agent): return _failure("Choose an existing crew member.")
+	if not agent in crew_ids(): return _failure("Choose an existing crew member.")
 	if not DEPARTMENTS.has(department): return _failure("Choose a listed department.")
 	var data := _snapshot()
 	data.assignments[agent] = department
@@ -140,7 +148,11 @@ func _revision(data: Dictionary, source: String, id: int) -> String:
 	var job: Dictionary = _workbench.task(id)
 	if job.get("state") != "done" or not data.links.has(id) or _department_for_job(job,data) != source:
 		return ""
-	return JSON.stringify([id,job.title,job.recipe,job.crew,job.result]).sha256_text()
+	# Model results can contain integer usage counts; Godot reloads JSON counts as floats.
+	# Bind to the persisted representation so reopening does not invalidate a handoff.
+	var result: Variant = job.result
+	if job.recipe in Workbench.MODEL_RECIPES: result = JSON.parse_string(JSON.stringify(result))
+	return JSON.stringify([id,job.title,job.recipe,job.crew,result]).sha256_text()
 
 func preview_handoff(source: String, destination: String, id: int) -> Dictionary:
 	if not source in DEPARTMENTS or not destination in DEPARTMENTS or source == destination:
@@ -193,8 +205,10 @@ func preview_followup(department: String, id: int, crew: String) -> Dictionary:
 	if row.has("followup"): return _failure("This handoff already has a follow-up.")
 	if row.revision != _revision(data,row.source,id):
 		return _failure("The source no longer matches this handoff.")
-	if not crew in Workbench.CREW or assignment(crew) != department:
-		return _failure("Choose a built-in crew member in the receiving department.")
+	if assignment(crew) != department:
+		return _failure("Choose a crew member in the receiving department.")
+	if not _workbench.eligible(crew,"fixture"):
+		return _failure("This crew member needs the offline Arcade permission.")
 	if data.links.size() >= LINK_LIMIT: return _failure("The department link limit was reached.")
 	var title := "Arcade follow-up for #%d" % id
 	return {"title":title,"proof":JSON.stringify([1,department,id,crew,row.revision,title,"fixture"]).sha256_text()}
@@ -216,8 +230,7 @@ func withdraw_handoff(department: String, id: int) -> Dictionary:
 
 func _department_for_job(job: Dictionary, data: Dictionary) -> String:
 	var agent: String = job.get("crew", "")
-	if not Workbench.CREW.has(agent): return ""
-	return data.assignments.get(agent, DEFAULT_ASSIGNMENTS.get(agent, "operations"))
+	return data.assignments.get(agent, DEFAULT_ASSIGNMENTS.get(agent, ""))
 
 func _snapshot() -> Dictionary:
 	var data := {"assignments": {}, "briefs": {}, "links": [], "handoffs": {}}
@@ -225,7 +238,7 @@ func _snapshot() -> Dictionary:
 	if not stored is Dictionary: return data
 	var saved_assignments: Variant = stored.get("assignments")
 	if saved_assignments is Dictionary:
-		for agent: String in Workbench.CREW:
+		for agent: String in crew_ids():
 			var department: Variant = saved_assignments.get(agent)
 			if department is String and DEPARTMENTS.has(department):
 				data.assignments[agent] = department
