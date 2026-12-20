@@ -641,3 +641,9 @@ The source rehearsal creates a disposable world with the real Electron CLI, incl
 Comfort and display offers Standard (the previous default) and Strong keyboard focus. Strong adds a white outline with a dark edge to focused buttons, selectors and text fields while retaining their normal colors. The preference is stored only in the Godot profile and does not change tab order, map navigation, or lighting.
 
 The mall keyboard rehearsal switches both ways from the Atrium, verifies the configured outline on a focused button, and checks after restart that F6 focuses the outlined traveler picker and Tab/Enter can still open the Archive. Reopening and visiting the Archive do not rewrite the profile. This tests focus routing and style resolution in a source scene, not pixels on a display, contrast ratios across the application, or a screen reader.
+
+### Export one Godot Archive note for Electron
+
+In Godot Archive, select a saved note and choose **Export selected saved note for Electron…**. Review the displayed JSON and explicitly save a private local copy. The export includes only the saved title and body, the colony scope and a new export identity; Godot does not open or change any Electron database. Import explicitly in Electron with `memory import --file FILE`. Electron can normalize or redact the imported text. Replaying the same file skips its existing ID, but an independently exported file has a new ID and is not deduplicated by title.
+
+The existing Godot source rehearsal now drives selection, preview, cancel and save, then imports the output via the real Electron CLI in a disposable world. It checks the exported shape, untouched Godot profile, exact neutral fixture text after import, and skipped replay. No native file chooser, packaged interaction or full migration was tested.
