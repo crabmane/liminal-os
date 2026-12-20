@@ -45,11 +45,36 @@ func _run() -> void:
 		"guarded-sessions": ok = _guarded_sessions(station)
 		"guarded-room": ok = _guarded_room(station)
 		"guarded-volume": ok = _guarded_volume(station)
+		"idle-mall", "idle-writing", "idle-away": ok = await _idle_sample(station,args[1])
 	# Let a stopped sound be released before the process ends.
 	await create_timer(0.3).timeout
 	if ok: print("POOLNET_DESKTOP_OK:" + args[1])
 	else: printerr("Poolnet desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
+
+# Keep the ordinary scene open while a separate Linux process samples resource usage.
+# None of these scenarios starts sound.
+func _idle_sample(station: Node, stage: String) -> bool:
+	var panel: RefCounted = station.poolnet_panel
+	var retired_clock: WeakRef
+	if stage != "idle-mall":
+		station._world_panel()
+		if not _press(station,DOOR) or station.title.text != SANCTUARY: return false
+		if stage == "idle-writing":
+			if not _press(station,"Open quiet writing room") or station.title.text != ROOM: return false
+		else:
+			if not _press(station,START) or not is_instance_valid(panel.clock_timer): return false
+			if panel.clock_timer.is_stopped() or panel.store.current().is_empty(): return false
+			retired_clock = weakref(panel.clock_timer)
+			_key(station,KEY_F6)
+			if station.title.text != DIRECTORY: return false
+	await create_timer(0.45).timeout
+	if is_instance_valid(panel.audio) or is_instance_valid(panel.clock_timer): return false
+	if retired_clock != null and retired_clock.get_ref() != null: return false
+	print("POOLNET_IDLE_READY:" + stage)
+	await create_timer(7.0).timeout
+	if stage == "idle-away" and panel.store.current().is_empty(): return false
+	return not is_instance_valid(panel.audio) and not is_instance_valid(panel.clock_timer)
 
 # Away from POOLNET the sanctuary is offered too. Board the next train.
 func _board(station: Node, here: String, next: String) -> bool:
