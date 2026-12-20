@@ -5,6 +5,7 @@ signal district_selected(id: String)
 var atlas: RefCounted
 var selected := "nexus"
 var train := ""
+var low_effects := false
 var phase := "Night"
 var layers := {"Walkways": true, "Transit": true, "Service deck": false, "Hidden rooms": true}
 var offset: Vector2
@@ -25,7 +26,7 @@ func _draw() -> void:
 	offset = size / 2.0 + Vector2(18, 0)
 	var sky := {"Night":"#14152c", "Dawn":"#493050", "Day":"#415a79", "Dusk":"#392347"}
 	draw_rect(Rect2(Vector2.ZERO, size), Color(sky[phase]))
-	for i: int in range(112):
+	for i: int in range(0 if low_effects else 112):
 		var x := float(posmod(i * 131 + 45, 891)) / 891.0
 		var y := float(posmod(i * i * 47 + 13, 607)) / 607.0
 		var color := Color("#adb7da") if phase == "Night" or phase == "Dusk" else Color("#8c7fa4")
