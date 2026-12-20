@@ -164,6 +164,7 @@ func _layout() -> void:
 	floor_view.hide()
 	left.add_child(floor_view)
 	world_window = WorldWindow.new()
+	_apply_effects()
 	world_window.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	world_window.hide()
 	left.add_child(world_window)
@@ -915,6 +916,16 @@ func _settings() -> void:
 		motion.text = _motion_caption()
 		floor_view.reduce_motion = profile.state.reduce_motion
 		_tick_world())
+	features.add_child(_label("Effects",19))
+	var effects := Button.new()
+	effects.text = _effects_caption()
+	effects.tooltip_text = "Low hides decorative sky specks and SOMNIA cloud bands. Navigation and motion settings are unchanged."
+	features.add_child(effects)
+	effects.disabled = profile.read_only or not profile.load_error.is_empty()
+	effects.pressed.connect(func() -> void:
+		_write("low_effects","",not profile.state.low_effects,"Effects preference saved.")
+		_apply_effects()
+		effects.text = _effects_caption())
 	features.add_child(_label("Reading size",19))
 	var current_size := _label(_reading_size_caption())
 	features.add_child(current_size)
@@ -929,6 +940,15 @@ func _settings() -> void:
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+func _effects_caption() -> String:
+	return "Effects: Low" if profile.state.low_effects else "Effects: Full"
+
+func _apply_effects() -> void:
+	map.low_effects = profile.state.low_effects
+	world_window.low_effects = profile.state.low_effects
+	map.queue_redraw()
+	world_window.queue_redraw()
 
 func _reading_size_caption() -> String:
 	return "Current reading size: %d%%" % int(profile.state.reading_size)

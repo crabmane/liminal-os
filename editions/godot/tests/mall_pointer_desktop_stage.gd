@@ -43,6 +43,8 @@ func _run() -> void:
 		"board": ok = await _board(station)
 		"reduce": ok = await _reduce(station)
 		"quiet-board": ok = await _quiet_board(station)
+		"effects": ok = await _effects(station)
+		"effects-kept": ok = _effects_kept(station)
 		"reading": ok = await _reading(station)
 		"reading-kept": ok = await _reading_kept(station)
 		_: ok = false
@@ -164,6 +166,17 @@ func _quiet_board(station: Node) -> bool:
 
 # Apply all three presets in the visible Atrium. Confirm that changing the size twice uses
 # the original font size, that the clock remains unchanged and that the setting is reversible.
+func _effects(station: Node) -> bool:
+	if not await _floor(station) or not await _sign(station,"atrium"): return false
+	for enabled: bool in [true,false,true]:
+		if not await _press(station,"Effects: Full" if enabled else "Effects: Low"): return false
+		if station.map.low_effects != enabled or station.world_window.low_effects != enabled:
+			return _fail("Effects setting did not reach both views")
+	return _never_travelled(station) and not station.floor_view.reduce_motion
+
+func _effects_kept(station: Node) -> bool:
+	return station.map.low_effects and station.world_window.low_effects and not station.floor_view.reduce_motion and _never_travelled(station)
+
 func _reading(station: Node) -> bool:
 	if not _never_travelled(station) or not await _floor(station) or not await _sign(station,"atrium"): return false
 	for pair: Array in [["150",33,23],["125",28,19],["100",22,15],["150",33,23]]:

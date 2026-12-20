@@ -129,6 +129,17 @@ def main():
         run(env, "reading-kept")
         assert sized.read_bytes() == original and sized.stat().st_mtime_ns == stamp
 
+        effects_home = Path(tmp) / "effects"
+        env.update({key: str(effects_home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        run(env, "effects")
+        effects, = effects_home.rglob("colony-v1.json")
+        original = effects.read_bytes()
+        saved = json.loads(original)
+        assert saved["low_effects"] is True and saved["reduce_motion"] is False
+        stamp = effects.stat().st_mtime_ns
+        run(env, "effects-kept")
+        assert effects.read_bytes() == original and effects.stat().st_mtime_ns == stamp
+
         problems = []
         if not walk["stopped"]:
             problems.append("A click beside the tiles moved the walker")

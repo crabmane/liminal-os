@@ -2,6 +2,7 @@ extends Control
 
 var view := "eternal-transit"
 var moving := false
+var low_effects := false
 var second := 0
 var outpost: Dictionary = {}
 
@@ -53,7 +54,7 @@ func _station() -> void:
 		draw_rect(Rect2(92+posmod(second*19,343),249,24,9),Color("#fdd191"))
 
 func _colony() -> void:
-	for i: int in range(38):
+	for i: int in range(0 if low_effects else 38):
 		var x := float(posmod(i*61,557))
 		var y := float(42+posmod(i*29,312))
 		draw_rect(Rect2(x,y,43,5),Color("#bda5cc"))
