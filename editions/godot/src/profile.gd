@@ -6,7 +6,7 @@ const READING_SIZES := [100, 125, 150]
 var path: String
 var load_error := ""
 var read_only := false
-var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "reduce_motion": false, "low_effects": false, "reading_size": 100, "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}, "crew_memory": {}, "afterhours": {}, "dead_signal": {}, "poolnet": {}, "poolnet_desk": {}, "poolnet_audio": {}, "world_packages": {}, "world_layouts": {}, "rail_desks": {}, "abyssal": {}, "crossroads": {},"somnia": {}, "custom_crew": {}}
+var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "reduce_motion": false, "low_effects": false, "strong_focus": false, "reading_size": 100, "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}, "crew_memory": {}, "afterhours": {}, "dead_signal": {}, "poolnet": {}, "poolnet_desk": {}, "poolnet_audio": {}, "world_packages": {}, "world_layouts": {}, "rail_desks": {}, "abyssal": {}, "crossroads": {},"somnia": {}, "custom_crew": {}}
 
 func _init(location: String = "user://colony-v1.json") -> void:
 	path = location
@@ -38,6 +38,9 @@ func _init(location: String = "user://colony-v1.json") -> void:
 		return
 	if saved.has("low_effects") and not saved.low_effects is bool:
 		load_error = "Local profile contains an invalid effects setting. The app will not write it."
+		return
+	if saved.has("strong_focus") and not saved.strong_focus is bool:
+		load_error = "Local profile contains an invalid keyboard focus setting. The app will not write it."
 		return
 	if saved.has("reading_size"):
 		# Godot JSON parses numbers as floats. Validate the exact preset before converting.

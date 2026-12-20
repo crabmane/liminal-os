@@ -635,3 +635,9 @@ Atrium → Comfort and display → Effects toggles Full (default) and Low. Low h
 Godot can explicitly read a small `liminal-memory/1` JSON export and show its colony entries. The selected current title and text become a separate local note only after review and save. A duplicate title is refused. Scoped records, source references and historical versions are not copied, and no Electron database, model, permission or job is involved.
 
 The source rehearsal creates a disposable world with the real Electron CLI, including a revised colony entry and a project-scoped entry, then generates its export and drives the Godot read, choice, preview, cancel, save and repeat buttons. It checks non-note fields, unchanged source bytes, malformed/oversize/unsupported export rejection, copying the reviewed snapshot even if the selected file changes, and duplicate refusal after an isolated profile reopen. It does not operate the OS file chooser, exercise a native installer, or establish full profile migration.
+
+### Strong keyboard focus in the Godot tools
+
+Comfort and display offers Standard (the previous default) and Strong keyboard focus. Strong adds a white outline with a dark edge to focused buttons, selectors and text fields while retaining their normal colors. The preference is stored only in the Godot profile and does not change tab order, map navigation, or lighting.
+
+The mall keyboard rehearsal switches both ways from the Atrium, verifies the configured outline on a focused button, and checks after restart that F6 focuses the outlined traveler picker and Tab/Enter can still open the Archive. Reopening and visiting the Archive do not rewrite the profile. This tests focus routing and style resolution in a source scene, not pixels on a display, contrast ratios across the application, or a screen reader.

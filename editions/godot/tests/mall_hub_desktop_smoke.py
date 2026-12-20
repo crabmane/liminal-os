@@ -70,6 +70,10 @@ def main():
         env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
         run(env, "prepare")
         profile, = home.rglob("colony-v1.json")
+        saved_focus = profile.read_bytes()
+        assert json.loads(saved_focus)["strong_focus"] is True
+        run(env, "focus-kept")
+        assert profile.read_bytes() == saved_focus
         lock = profile.with_name(profile.name + ".writer")
 
         def read():
