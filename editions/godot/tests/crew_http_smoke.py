@@ -135,7 +135,10 @@ if __name__ == "__main__":
                 print(custom.stderr, end="", file=sys.stderr)
                 if custom.returncode or "GODOT_CUSTOM_CHAT_OK" not in custom.stdout or len(posts) != 6:
                     raise SystemExit("Custom crew permission smoke failed")
-                assert not any("crew-" in msg["content"] for msg in posts[-1][1]["messages"])
+                messages = posts[-1][1]["messages"]
+                assert messages[-1] == {"role": "user", "content": "Local Workbench fixture"}
+                assert not any("crew-" in msg["content"] or "Never include this predecessor marker" in msg["content"]
+                               for msg in messages)
             for variant in ["--custom-worker-revoked-fixture", "--custom-worker-fixture"]:
                 with tempfile.TemporaryDirectory(prefix="liminal-custom-worker-") as scope:
                     env = fixture(scope, variant)

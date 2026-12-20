@@ -85,31 +85,46 @@ func collaboration(ui: Control) -> void:
 		ui._btn("Open predecessor #%d" % first, ui._task_details.bind(first))
 		ui._btn("Open follow-up #%d" % next, ui._task_details.bind(next))
 	for source: Dictionary in store.followup_sources(ui.workbench):
-		ui._btn("Prepare Arcade QA after #%d" % source.id, _choose_followup.bind(ui,source))
+		ui._btn("Prepare Arcade QA after #%d" % source.id, _choose_followup.bind(ui,source,"fixture"))
+	var allowed := PackedStringArray()
+	if not ui.workbench.board.paused:
+		for id: String in store.assignments():
+			if ui.workbench.eligible(id,"local_model"): allowed.append(id)
+	for source: Dictionary in store.followup_sources(ui.workbench,"local_model"):
+		# Only show a lane with a separately permitted and assigned recipient.
+		if allowed.size() > 1 or (allowed.size() == 1 and allowed[0] != source.crew):
+			ui._btn("Prepare local model after #%d" % source.id, _choose_followup.bind(ui,source,"local_model"))
 	ui._btn("Open Command Mode", ui._task_board)
 	ui._btn("Open outpost planner", open.bind(ui))
 	ui._btn("Back to Field Station", ui._somnia)
 
 
-func _choose_followup(ui: Control, source: Dictionary) -> void:
-	ui._clear_details()
-	ui.title.text = "SOMNIA · Choose a coworker"
-	ui.info.text = "Choose a different assigned crew member for a bundled offline Arcade QA check."
+func _candidates(ui: Control, source_id: int, recipe: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
 	for crew: String in store.crew_ids():
 		var agent: String = Transit.CREW.get(crew,crew)
-		var display := _crew_label(ui,crew)
-		var preview: Dictionary = store.preview_followup(ui.workbench,int(source.id),agent)
-		if not preview.get("ok",false): continue
-		ui._btn(display, _review_followup.bind(ui,preview))
+		var preview: Dictionary = store.preview_followup(ui.workbench,source_id,agent,recipe)
+		if preview.get("ok",false): result.append(preview)
+	return result
+
+func _choose_followup(ui: Control, source: Dictionary, recipe: String) -> void:
+	ui._clear_details()
+	ui.title.text = "SOMNIA · Choose a coworker"
+	ui.info.text = "Choose a different assigned crew member for a bundled offline Arcade QA check." if recipe == "fixture" else (
+		"Choose a different assigned custom crew member with local model permission. Queueing sends nothing.")
+	for preview: Dictionary in _candidates(ui,int(source.id),recipe):
+		ui._btn(_crew_label(ui,str(preview.crew).to_lower()), _review_followup.bind(ui,preview))
 	ui._btn("Back to Crew Collaboration", collaboration.bind(ui))
 
 func _review_followup(ui: Control, preview: Dictionary) -> void:
 	ui._clear_details()
-	ui.title.text = "SOMNIA · Review Arcade Follow-up"
-	ui.info.text = "Queue an offline check for %s after completed task #%d by %s. No predecessor output is copied. The check needs separate run approval." % [_crew_label(ui,str(preview.crew).to_lower()),preview.id,_crew_label(ui,str(preview.source_crew).to_lower())]
+	var offline: bool = preview.recipe == "fixture"
+	ui.title.text = "SOMNIA · Review Arcade Follow-up" if offline else "SOMNIA · Review Local Model Follow-up"
+	var kind := "an offline check" if offline else "a local Ollama task"
+	ui.info.text = "Queue %s for %s after completed task #%d by %s. No predecessor output is copied. Running the task requires separate approval." % [kind,_crew_label(ui,str(preview.crew).to_lower()),preview.id,_crew_label(ui,str(preview.source_crew).to_lower())]
 	ui.features.add_child(ui._label(str(preview.input)))
-	ui._btn("Approve and queue Arcade follow-up",func() -> void:
-		var result: Dictionary = store.queue_followup(ui.workbench,int(preview.id),str(preview.crew),str(preview.proof))
-		ui.status.text = result.get("error","Offline follow-up queued. Nothing ran.")
+	ui._btn("Approve and queue Arcade follow-up" if offline else "Approve and queue local model follow-up",func() -> void:
+		var result: Dictionary = store.queue_followup(ui.workbench,int(preview.id),str(preview.crew),str(preview.proof),str(preview.recipe))
+		ui.status.text = result.get("error","Offline follow-up queued. Nothing ran." if offline else "Local model task queued. Nothing was sent.")
 		if result.get("ok",false): ui._task_details(int(result.id)))
 	ui._btn("Back without queueing", collaboration.bind(ui))
