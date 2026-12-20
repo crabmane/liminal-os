@@ -21,6 +21,20 @@ The current app remains usable throughout the migration. Deliver focused PRs and
 
 The first slice can touch gates 3–7 without completing any of them. Reuse the existing offline kernel rather than duplicating permissions or introducing a second runtime solely for world traversal.
 
+## Edition tracks
+
+These tracks share the roadmap gates above. Evidence from one renderer does not qualify another for release.
+
+| Track | Status and next milestone | Exit evidence |
+| --- | --- | --- |
+| Electron desktop | Keep the existing desktop edition working as the feature baseline. | Existing acceptance and package checks stay green; existing profiles are untouched. |
+| Godot 2D isometric (`editions/godot`) | Continue the current pixel-art mall and Multiverse preview. Prioritize Electron parity, packaged interactions, and a low-resource mode before adding visual scope. | Verify the same offline fixture from source and in packages on Windows, macOS and Linux. Track accessibility and measure idle CPU, memory and frame pacing on real devices. Raspberry Pi is a 2D target only; claim support only after testing physical hardware. |
+| Godot 3D (planned, separate preview) | Build one playable room in the mall first: a subdued, low-poly atrium with a working Archive terminal. Make that same tool available without navigating the room. Expand only after the slice is verified. | Keyboard and pointer can reach and exit the tool; one explicit Archive operation persists through restart in a disposable 3D profile. Verify source behavior and package build/start/restart on Windows, macOS and Linux independently of 2D. Measure frame time and memory on named hardware; no 3D Raspberry Pi promise. |
+
+Reuse stable district IDs, schemas, and scoped runtime interfaces as they become available; rendering does not own task execution or permissions. Do not duplicate an agent runtime for the 3D shell, open another edition's live profile, or silently migrate data. Start with isolated profiles and fixture-backed contract tests. Optional portability requires a reviewed, versioned import/export path. No change to Greenhouse or Passage Gate routing is implied by the new tracks.
+
+The first 3D code PR can be independent: add an isolated Godot project and one bundled room, with the smallest tested Archive seam. Do not change 2D's entry point or export presets. A room mockup alone does not close the milestone.
+
 ## Next work after the comfort controls
 
 - **World functionality:** Prioritize AFTERHOURS usage/handoff evidence with a custom traveler, then ABYSSAL's independent document and export rehearsal. Keep Greenhouse and Passage Gate unchanged until their destinations are decided.

@@ -23,6 +23,8 @@ Tick each line for the exact commit being released. A line run on an earlier com
 
 ### Godot preview
 
+The current export and five packaged smoke jobs cover the **Godot 2D isometric preview** (`editions/godot`) only. They do not package or validate the planned 3D edition. Before any public 3D readiness claim, verify its own exact-candidate packages on each claimed target: checksum, launch, restart and an actual interaction in an isolated 3D profile. Keep existing Electron and Godot 2D data out of the test. See the [edition tracks](multiverse/ROADMAP.md#edition-tracks).
+
 - [ ] Godot export passed on the exact commit, including the repeat-export checksum comparison.
 - [ ] The exact commit's five packaged smoke jobs passed: Windows x64, Linux x64 and ARM64, macOS Intel and Apple Silicon. These verify archive integrity before extraction and start the actual builds. They are not a test of interactive installation.
 - [ ] A separate runner reproduced the archives for the same commit using the pinned editor, templates and repository packaging scripts. Check the GitHub Actions artifact metadata for the exact head, verify the downloaded artifact digest before extraction, then compare the rebuilt ZIPs with the corresponding SHA-256 entries in the CI manifest. Record mismatches as failures even if the app launches. See the historical evidence below; do not substitute it for a new commit's result.
