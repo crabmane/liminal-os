@@ -7,7 +7,8 @@ saves rooms for June and Kit, queues one offline follow-up for Kit from the coll
 board, runs it, and finally replaces the outpost, which clears the rooms. Between steps the
 saved profile is compared: each step changes one section only, the outpost for a seed is the
 same in every process, and no room, seed or follow-up starts work. No model, no network, no
-shell and no user file.
+shell and no user file. The newer outpost then checks a separately permitted custom
+traveler, whose room and finished task stay with the same ID across a rename.
 """
 import json
 import os
@@ -160,6 +161,30 @@ def main():
         # Reopened once more: everything is shown as saved and looking writes nothing.
         assert unchanged(lambda: desktop(env, "cleared")) == replaced
         assert read()["multiverse"]["sites"] == {"east-garden": NOTE}
+        created, _ = step("custom-create", read(), "custom_crew")
+        traveler, = created["custom_crew"]["members"]
+        assert traveler["name"] == "Kit"
+        custom_id = traveler["id"]
+        rooms, _ = step("custom-assign", created, "somnia")
+        assert rooms["somnia"] == {"version": 2, "seed": RESEED, "assignments": {
+            "kit": replaced["rooms"][0]["id"], custom_id: replaced["rooms"][1]["id"]}}
+        permitted, _ = step("custom-permit", rooms, "agent_policy")
+        rules = permitted["agent_policy"]["rules"][custom_id]
+        assert {key for key, value in rules.items() if value is True} == {"offline_fixture"}
+        custom_queued, _ = step("custom-queue", permitted, "workbench")
+        third = custom_queued["workbench"]["tasks"][2]
+        assert (third["id"], third["crew"], third["after"], third["state"], third["result"]) == (
+            3, custom_id, 2, "queued", {})
+        idle(1, 2)
+        custom_done, _ = step("custom-run", custom_queued, "workbench")
+        finished = custom_done["workbench"]["tasks"][2]
+        assert custom_done["workbench"]["tasks"][:2] == paired["workbench"]["tasks"]
+        assert {**finished, "state": "queued", "result": {}} == third
+        assert finished["state"] == "done" and finished["result"]["draft_passed"] is True
+        renamed, _ = step("custom-rename", custom_done, "custom_crew")
+        assert renamed["custom_crew"]["members"] == [{"id": custom_id, "name": "Aster"}]
+        assert unchanged(lambda: desktop(env, "custom-reopen")) == replaced
+        idle(0, 3)
     print("GODOT_SOMNIA_DESKTOP_REHEARSAL_OK")
 
 

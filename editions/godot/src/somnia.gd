@@ -3,7 +3,7 @@ extends RefCounted
 ## not transit, work completion, permission grants, or job dispatch.
 
 const Multiverse = preload("res://src/multiverse.gd")
-const Workbench = preload("res://src/workbench.gd")
+const CustomCrew = preload("res://src/custom_crew.gd")
 const Demo = preload("res://src/demo_check.gd")
 const DEFAULT_SEED := "somnia"
 const SEED_LIMIT := 80
@@ -15,9 +15,11 @@ const ROOM_TYPES := {
 const SITE_TITLES := ["Hushfield", "Moon Orchard", "Pale Horizon", "Stillwater", "Tern's Rest", "Lantern Drift"]
 
 var _profile: RefCounted
+var _roster: RefCounted
 
 func _init(profile: RefCounted) -> void:
 	_profile = profile
+	_roster = CustomCrew.new(profile)
 
 func layout() -> Dictionary:
 	var data := _snapshot()
@@ -43,17 +45,24 @@ func regenerate(seed: String, clear_assignments: bool = false) -> Dictionary:
 func assignments() -> Dictionary:
 	return _snapshot().get("assignments", {})
 
+func crew_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for id: String in Multiverse.CREW: ids.append(id)
+	for member: Dictionary in _roster.members(): ids.append(member.id)
+	return ids
+
 func assign(agent: String, room_id: String) -> Dictionary:
-	if not Multiverse.CREW.has(agent): return _failure("Choose an existing crew identity.")
+	if not Multiverse.CREW.has(agent) and not _roster.has(agent): return _failure("Choose an existing crew identity.")
 	var data := _snapshot()
 	if data.is_empty(): return _failure("Could not read the saved SOMNIA outpost.")
 	if not _room_ids(data.seed).has(room_id): return _failure("Choose a room from the current outpost.")
 	if data.assignments.get(agent) == room_id: return {"ok":true}
+	if not Multiverse.CREW.has(agent): data.version = 2
 	data.assignments[agent] = room_id
 	return _store(data, {"ok":true})
 
 func unassign(agent: String) -> Dictionary:
-	if not Multiverse.CREW.has(agent): return _failure("Choose an existing crew identity.")
+	if not Multiverse.CREW.has(agent) and not _roster.has(agent): return _failure("Choose an existing crew identity.")
 	var data := _snapshot()
 	if data.is_empty(): return _failure("Could not read the saved SOMNIA outpost.")
 	if not data.assignments.has(agent): return {"ok":true}
@@ -112,8 +121,8 @@ func preview_followup(workbench: RefCounted, id: int, crew: String) -> Dictionar
 	var job: Dictionary = workbench.task(id)
 	var owner := str(job.get("crew","")).to_lower()
 	var receiver := crew.to_lower()
-	if job.get("state") != "done" or not Workbench.CREW.has(crew) or owner == receiver or not assigned.has(owner) or not assigned.has(receiver):
-		return _failure("Choose a completed task and a different crew member with a saved room.")
+	if job.get("state") != "done" or not workbench.eligible(crew,"fixture") or owner == receiver or not assigned.has(owner) or not assigned.has(receiver):
+		return _failure("Choose a completed task and a different crew member with a saved room and offline Arcade permission.")
 	if not followup_sources(workbench).any(func(row: Dictionary) -> bool: return row.id == id):
 		return _failure("This predecessor already has a SOMNIA follow-up.")
 	var proof := JSON.stringify(["somnia-followup-v1",data.seed,id,job.crew,assigned[owner],crew,assigned[receiver],Demo.approval()]).sha256_text()
@@ -171,16 +180,20 @@ func _snapshot() -> Dictionary:
 	if raw.is_empty(): return {"version":1, "seed":DEFAULT_SEED, "assignments":{}}
 	var seed: Variant = raw.get("seed")
 	var assigned: Variant = raw.get("assignments")
-	if raw.get("version") != 1 or not seed is String or not _valid_seed(seed) or not assigned is Dictionary or assigned.size() > Multiverse.CREW.size():
+	var version: Variant = raw.get("version")
+	if (version != 1 and version != 2) or not seed is String or not _valid_seed(seed) or not assigned is Dictionary:
+		return {}
+	var known: Array = crew_ids() if version == 2 else Multiverse.CREW.keys()
+	if assigned.size() > known.size():
 		return {}
 	var verified := {}
 	var room_ids := _room_ids(seed)
 	for id: Variant in assigned:
 		var room: Variant = assigned[id]
-		if not id is String or not Multiverse.CREW.has(id) or not room is String or not room_ids.has(room):
+		if not id is String or id not in known or not room is String or not room_ids.has(room):
 			return {}
 		verified[id] = room
-	return {"version":1, "seed":seed, "assignments":verified}
+	return {"version":int(version), "seed":seed, "assignments":verified}
 
 func _store(data: Dictionary, result: Dictionary) -> Dictionary:
 	if _profile.set_value("somnia", "", data) != OK:

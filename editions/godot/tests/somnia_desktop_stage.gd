@@ -43,6 +43,13 @@ func _run() -> void:
 		"pair": ok = _pair(station)
 		"reseed": ok = _reseed(station)
 		"cleared": ok = _cleared(station)
+		"custom-create": ok = station.multiverse.roster.create("Kit").ok
+		"custom-assign": ok = _custom_assign(station)
+		"custom-permit": ok = station.workbench.policy.set_permission(_custom_id(station),"offline_fixture",true).ok
+		"custom-queue": ok = _custom_queue(station)
+		"custom-run": ok = _custom_run(station)
+		"custom-rename": ok = station.multiverse.roster.rename(_custom_id(station),"Aster").ok
+		"custom-reopen": ok = _custom_reopen(station)
 	if ok:
 		# The orchestrator compares the outpost across processes.
 		print("SOMNIA_LAYOUT:" + JSON.stringify(station.somnia_panel.store.layout()))
@@ -165,6 +172,41 @@ func _cleared(station: Node) -> bool:
 	if not _press(station,"Back to Field Station") or not _press(station,BOARD) or not _shows(station,HINT): return false
 	if not _press(station,"Back to Field Station") or not _press(station,"East Gardens"): return false
 	return _notes(station) != null and _notes(station).text == NOTE and station.workbench.tasks().size() == 2
+
+func _custom_id(station: Node) -> String:
+	var members: Array = station.multiverse.roster.members()
+	return str(members[0].id) if members.size() == 1 else ""
+
+func _custom_assign(station: Node) -> bool:
+	var id := _custom_id(station)
+	var label: String = station._memory_name(id)
+	if id.is_empty() or not _field(station) or not _planner(station,RESEED): return false
+	if not _room(station,"Kit",1) or not _room(station,label,2): return false
+	if not _press(station,"Back to Field Station") or not _press(station,BOARD): return false
+	return (_press(station,"Prepare Arcade QA after #2") and not _button(station,label)
+		and not station.workbench.eligible(id,"fixture"))
+
+func _custom_queue(station: Node) -> bool:
+	var id := _custom_id(station)
+	if id.is_empty() or not _field(station) or not _press(station,BOARD): return false
+	if not _press(station,"Prepare Arcade QA after #2") or not _press(station,station._memory_name(id)): return false
+	if id in station.info.text or not _press(station,"Approve and queue Arcade follow-up"): return false
+	var job: Dictionary = station.workbench.task(3)
+	return job.get("crew") == id and job.get("state") == "queued" and _button(station,RUN)
+
+func _custom_run(station: Node) -> bool:
+	if not _field(station) or not _press(station,BOARD) or not _press(station,"Open follow-up #3"): return false
+	return _press(station,RUN) and station.workbench.task(3).get("state") == "done"
+
+func _custom_reopen(station: Node) -> bool:
+	var id := _custom_id(station)
+	var label: String = station._memory_name(id)
+	if not label.begins_with("Aster · ") or not _field(station) or not _press(station,BOARD): return false
+	var store: RefCounted = station.somnia_panel.store
+	var rooms: Array = store.layout().rooms
+	return (_shows(station,"Both tasks completed\n#2 Kit · %s · done\n#3 %s · %s · done" % [rooms[0].title,label,rooms[1].title])
+		and _button(station,"Open predecessor #2") and _button(station,"Open follow-up #3")
+		and not _button(station,"Prepare Arcade QA after #2"))
 
 # From the World Directory in SOMNIA, press the journal button.
 func _field(station: Node) -> bool:
