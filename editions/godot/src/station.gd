@@ -1056,9 +1056,37 @@ func _archive() -> void:
 			return
 		_write("notes", key, body.text, "Saved note: " + key)
 		_archive())
+	var export_button := _btn("Export selected saved note for Electron…",func() -> void:
+		if not notes.has(name.text) or notes[name.text] != body.text:
+			status.text = "Select a saved note without unsaved edits."
+			return
+		_export_electron_memory(name.text,body.text))
+	export_button.disabled = profile.read_only or not profile.load_error.is_empty()
 	for key: String in notes.keys():
 		_btn(key, func() -> void: name.text = key; body.text = str(notes[key]))
 	_btn("Back to district", _select.bind(selected))
+
+func _export_electron_memory(title: String, body: String) -> void:
+	var review := ElectronMemory.preview_export(title,body)
+	if review.has("error"):
+		status.text = review.error
+		return
+	_clear_details()
+	features.add_child(_label("Review one Electron memory export",18))
+	features.add_child(_label("Only this saved note is included. This local file contains private text. Electron may normalize or redact it when importing."))
+	features.add_child(_label(review.json))
+	_btn("Save Electron memory export",func() -> void:
+		var result := ElectronMemory.save_export(profile,title,body,review.json)
+		if result.has("error"):
+			status.text = result.error
+			return
+		_clear_details()
+		features.add_child(_label("Memory exported locally. Keep this file private."))
+		features.add_child(_label(result.path))
+		_btn("Copy file path",func() -> void: DisplayServer.clipboard_set(result.path))
+		_btn("Back to Archive",_archive))
+	_btn("Back without saving",_archive)
+
 
 func _pick_text(electron_memory: bool = false) -> void:
 	var chooser := FileDialog.new()

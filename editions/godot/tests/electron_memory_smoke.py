@@ -47,9 +47,23 @@ with tempfile.TemporaryDirectory(prefix="liminal-memory-") as tmp:
     replacement = json.loads(original)
     replacement["memories"][0]["body"] = "This must not overwrite the original."
     (root / "replacement.json").write_text(json.dumps(replacement))
-    for stage in ("import", "reopen"):
+    for stage in ("import", "reopen", "export"):
         subprocess.run([godot, "--headless", "--path", str(project), "--script",
                         "res://tests/electron_memory_stage.gd", "--", stage, str(first)],
                        env=env, check=True, timeout=30)
     assert first.read_bytes() == original
     print("Electron CLI export → Godot Archive: selection, scope, restart and safeguards passed.")
+    exported, = root.rglob("colony-memory.json")
+    doc = json.loads(exported.read_bytes())
+    assert doc["format"] == "liminal-memory/1" and len(doc["memories"]) == 1
+    entry, = doc["memories"]
+    assert set(entry) == {"id", "scope", "title", "body"}
+    assert entry["title"] == "Shared field note" and entry["body"] == "The current copy stays local."
+    assert entry["scope"] == "colony"
+    assert "imported 1" in run_cli("memory", "import", "--file", str(exported)).lower()
+    assert "skipped 1" in run_cli("memory", "import", "--file", str(exported)).lower()
+    roundtrip = root / "roundtrip.json"
+    run_cli("memory", "export", "--out", str(roundtrip))
+    imported, = [row for row in json.loads(roundtrip.read_bytes())["memories"] if row["id"] == entry["id"]]
+    assert all(imported[key] == entry[key] for key in ("title", "body", "scope"))
+    print("Godot Archive → Electron CLI: exact selected fixture, untouched Godot profile, and file replay skipped.")
