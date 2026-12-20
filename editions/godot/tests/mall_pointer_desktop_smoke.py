@@ -14,7 +14,9 @@ clicked; the room's own button leads back. After a restart a click boards the tr
 a click on the floor button opens nothing.
 Between steps the saved profile is compared: clicking around and opening screens saves
 nothing, the chosen light changes only that setting and boarding changes only the travel record.
-The keyboard is not used. No model, no network, no shell and no user file.
+A separate disposable profile tests turning reduced motion on and off at the Atrium, reopening,
+walking without stepping through intermediate tiles, and a ticking train countdown without
+scenery motion. The keyboard is not used. No model, no network, no shell and no user file.
 """
 import json
 import os
@@ -102,6 +104,18 @@ def main():
         you = aboard["multiverse"]["visitors"]["you"]
         assert you["world"] == "mall" and you["ride"]["to"] == "eternal-transit", you
         assert without(aboard, "multiverse") == without(prepared, "multiverse")
+
+        quiet_home = Path(tmp) / "quiet"
+        quiet_home.mkdir()
+        env.update({key: str(quiet_home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        run(env, "reduce")
+        quiet, = quiet_home.rglob("colony-v1.json")
+        reduced = json.loads(quiet.read_bytes())
+        assert reduced["reduce_motion"] is True and reduced["lighting"] == "Local"
+        run(env, "quiet-board")
+        quiet_aboard = json.loads(quiet.read_bytes())
+        assert quiet_aboard["multiverse"]["visitors"]["you"]["ride"]["to"] == "eternal-transit"
+        assert without(quiet_aboard, "multiverse") == without(reduced, "multiverse")
 
         problems = []
         if not walk["stopped"]:

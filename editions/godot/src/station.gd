@@ -158,6 +158,7 @@ func _layout() -> void:
 	left.add_child(map)
 	floor_view = Floor.new()
 	floor_view.atlas = atlas
+	floor_view.reduce_motion = profile.state.reduce_motion
 	floor_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	floor_view.room_opened.connect(_open_room)
 	floor_view.hide()
@@ -214,7 +215,7 @@ func _tick_world() -> void:
 		floor_button.text = "Local floor"
 	if outside:
 		var view: String = "eternal-transit" if riding else you.world
-		var second := floori(float(Time.get_ticks_msec()) / 1000.0)
+		var second := 0 if profile.state.reduce_motion else floori(float(Time.get_ticks_msec()) / 1000.0)
 		if view != world_window.view or riding != world_window.moving or (riding and second != last_world_second):
 			world_window.view = view
 			if view == "somnia": world_window.outpost = somnia_panel.store.layout()
@@ -892,9 +893,23 @@ func _settings() -> void:
 		_btn("Follow local time" if mode == "Local" else mode, func() -> void:
 			_write("lighting", "", mode, "Lighting: " + mode)
 			_set_time())
+	features.add_child(_label("Motion",19))
+	features.add_child(_label("Reduce motion skips the mall walking animation and keeps the ETERNAL TRANSIT scenery still. Journey times and arrivals are unchanged."))
+	var motion := Button.new()
+	motion.text = _motion_caption()
+	features.add_child(motion)
+	motion.disabled = profile.read_only or not profile.load_error.is_empty()
+	motion.pressed.connect(func() -> void:
+		_write("reduce_motion","",not profile.state.reduce_motion,"Motion preference saved.")
+		motion.text = _motion_caption()
+		floor_view.reduce_motion = profile.state.reduce_motion
+		_tick_world())
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+func _motion_caption() -> String:
+	return "Reduce motion: On" if profile.state.reduce_motion else "Reduce motion: Off"
 
 func _pick_recovery_copy() -> void:
 	var chooser := FileDialog.new()

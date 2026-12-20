@@ -6,6 +6,8 @@ Godot is a separate application in editions/godot. Electron and its existing pro
 
 **Keyboard travel and shared tools:** Press **F6** from the mall floor or another panel to focus the World Directory's traveler picker. **Tab** reaches the available train route, then shared Command Mode, Crew Quarters and Archive. Use **Enter** to select the focused button. The shared tools don't require a train ride, and opening them doesn't activate a task. Press F6 to return to the directory.
 
+**Reduce motion:** Open **Comfort and display**, or choose **Atrium** on the local floor, then toggle **Reduce motion**. The Godot preference is stored locally and defaults to Off for old profiles. On skips intermediate steps along an otherwise valid mall path and keeps the scenery still aboard ETERNAL TRANSIT. Controls, journey timing, arrivals, and task dispatch are unchanged. It is an explicit Godot setting, not an import of Electron's preference or the OS accessibility setting.
+
 See the [Multiverse roadmap](multiverse/ROADMAP.md) and [status](multiverse/DEVELOPMENT_STATUS.md) for the cross-world expansion and its verified scope.
 
 The native Godot scene has twelve selectable districts using the original layout and service data, switchable map layers, transit arrivals, an isometric local floor with room hotspots and collision-aware movement, and four expansion gates with simplified block previews and saved bay names. The Archive stores notes in its own local profile. Arcade QA previews and runs a real link check on a bundled fixture and saves a receipt; the fixture is not a live AI run. The clock follows your device and the map supports automatic or fixed lighting.
@@ -71,7 +73,7 @@ This is a migration checklist, not a list of features already ported.
 
 | Area | Required acceptance |
 | --- | --- |
-| World and display | Twelve districts, layered overview, rail, walkable local floor, expansion gates, saved bays and layout; live clock, fixed/automatic light, motion/effects, scale and sound; keyboard and mouse. |
+| World and display | Twelve districts, layered overview, rail, walkable local floor, expansion gates, saved bays and layout; live clock, fixed/automatic light, motion/effects, scale and sound; keyboard and mouse. Godot now covers explicit motion reduction on the local floor and ETERNAL TRANSIT. System-motion following, broader effects/scale, and cross-edition profile compatibility remain open. |
 | Fiction and simulation | Needs, jobs, factions, optional Platform 13 case/outcomes, crew routines, research adoption and rollback; none can start or alter a real task. |
 | Sample and team workflows | Approval-gated checks, stale and ambiguous choice, receipt and patch export, bounded scheduling, dependencies, recovery, Staff, Academy, and a scratch Git handoff that leaves originals unchanged. |
 | Agent workbench | Projects, jobs, event log, dependencies, task board, providers, approvals, memory history, workflow builder, engineering checks and genuine avatar activity. Scripted mode remains labeled non-AI. |
