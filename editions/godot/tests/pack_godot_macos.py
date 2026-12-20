@@ -1,7 +1,7 @@
-"""Write the editor's macOS archive again with fixed member times.
+"""Write the editor's macOS archive with sorted names and fixed member times.
 
-The members keep their order, names, permissions, links, compression and bytes. Their times
-are replaced by one fixed time, and extra data and comments, which can carry times, are left
+Members keep their names, permissions, links, compression and bytes. The entries are sorted
+by name, timestamps are fixed, and extra data and comments, which can carry times, are left
 out. Nothing is signed, notarized or changed inside the app.
 """
 import argparse
@@ -82,7 +82,7 @@ def package(source, target):
     source, target = Path(source), Path(target)
     if source.resolve() == target.resolve():
         raise ValueError("Write the result to a separate file.")
-    members = _read(source)
+    members = sorted(_read(source), key=lambda row: row[0].filename)
     with tempfile.TemporaryDirectory(prefix=".godot-macos-zip-", dir=target.parent) as root:
         first, second = Path(root) / "first.zip", Path(root) / "second.zip"
         _write(members, first)
@@ -90,10 +90,10 @@ def package(source, target):
         digest = _digest(first)
         if digest != _digest(second):
             raise ValueError("Repeated writes of the macOS archive differ.")
-        # Read the result back: same members in the same order, with nothing but the fixed time added.
+        # Compare sorted members without changing their content or file type.
         _, before = _described(source)
         comment, after = _described(first)
-        if comment or [row[:5] for row in after] != [row[:5] for row in before] or any(row[5:] != (STAMP, b"", b"") for row in after):
+        if comment or [row[:5] for row in after] != sorted(row[:5] for row in before) or any(row[5:] != (STAMP, b"", b"") for row in after):
             raise ValueError("The rewritten macOS archive does not hold what the editor's archive holds.")
         os.replace(first, target)
     kinds = [_kind(info) for info, _ in members]
@@ -108,4 +108,4 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     result, counted = package(args.source, args.output)
-    print(f"Fixed member times and repeated archive digest: {result}  {args.output.name}  {json.dumps(counted, sort_keys=True)}")
+    print(f"Sorted members, fixed times and repeated archive digest: {result}  {args.output.name}  {json.dumps(counted, sort_keys=True)}")

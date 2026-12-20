@@ -7,7 +7,7 @@ byte, between the two copies and with the job's own export. The Linux and Window
 of one copy are then packed, and the archives must have the checksums this job publishes.
 
 The macOS archive is compared the same way. Each copy's archive from the editor is written
-again with fixed times, as this job's was, and then every file inside it, the order, names,
+again with sorted names and fixed times, as this job's was, and then every file inside it, the order, names,
 times and permissions of its members, and the archive itself have to match.
 
 This runs in one job on one runner with one editor and one set of templates. It says nothing

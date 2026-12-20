@@ -2,10 +2,10 @@ name: Godot preview builds
 
 on:
   pull_request:
-    paths: ['editions/godot/**', '.github/workflows/godot.yml']
+    paths: ['editions/godot/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
   push:
     branches: [main]
-    paths: ['editions/godot/**', '.github/workflows/godot.yml']
+    paths: ['editions/godot/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
   workflow_dispatch:
 
 permissions:

@@ -51,9 +51,19 @@ class PackMacTest(unittest.TestCase):
         self.assertEqual(first, self.output.read_bytes())
         self.assertEqual(counted, {"members": 4, "directories": 1, "links": 1, "executable files": 1, "members that had extra data": 0})
 
-    def test_members_keep_order_permissions_links_and_bytes(self):
+    def test_shuffled_exports_normalize_to_one_archive(self):
         rows = self.rows()
-        package(self.archive("source.zip", rows), self.output)
+        left = self.archive("left.zip", rows)
+        right = self.archive("right.zip", list(reversed(rows)))
+        self.assertNotEqual(left.read_bytes(), right.read_bytes())
+        digest, _ = package(left, self.output)
+        normalized = self.output.read_bytes()
+        self.assertEqual(digest, package(right, self.output)[0])
+        self.assertEqual(normalized, self.output.read_bytes())
+
+    def test_members_keep_permissions_links_and_bytes(self):
+        rows = sorted(self.rows(), key=lambda row: row[0].filename)
+        package(self.archive("source.zip", list(reversed(rows))), self.output)
         with ZipFile(self.output) as archive:
             self.assertEqual(archive.comment, b"")
             self.assertEqual([info.filename for info in archive.infolist()], [info.filename for info, _ in rows])
