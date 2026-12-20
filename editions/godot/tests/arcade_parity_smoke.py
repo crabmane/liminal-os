@@ -3,7 +3,8 @@
 Three disposable profiles queue the same sample through the desktop scene's own form.
 One is approved and run in the desktop, one is handed to the Godot one-shot worker and
 one to the repository's Node client. Each is a separate process. The bundled sample
-uses no model, network, shell or user file.
+uses no model, network, shell or user file. A separate profile checks that a
+Node-completed task unblocks a second task without granting it permission to run.
 """
 import json
 import os
@@ -144,6 +145,52 @@ def main():
             assert json.loads(unchanged(lambda: last_line(client + ["--preflight"], env), finished)) == {
                 "version": 1, "ok": True, "operation": "arcade_preflight", "state": "no_ticket"}
             unchanged(lambda: desktop(env, "reopen"), finished)
+
+        # A separate two-task profile exercises the transition from a blocked
+        # desktop task to one enabled by a predecessor completed through Node.
+        entry = "dependent"
+        home = root / entry
+        home.mkdir()
+        env = dict(os.environ, PATH=str(bindir) + os.pathsep + os.environ["PATH"])
+        env.update({key: str(home) for key in
+                    ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        desktop(env, "queue")
+        desktop(env, "queue-followup")
+        profile, = home.rglob("colony-v1.json")
+        lock = profile.with_name(profile.name + ".writer")
+        initial = profile.read_bytes()
+        followup_before = json.loads(initial)["workbench"]["tasks"][1]
+        assert (followup_before["id"], followup_before["after"], followup_before["crew"],
+                followup_before["state"], followup_before["result"]) == (2, 1, "Kit", "queued", {})
+        unchanged(lambda: desktop(env, "followup-blocked"), initial)
+        desktop(env, "handoff")
+        staged = profile.read_bytes()
+        assert json.loads(staged)["worker_handoff"]["id"] == 1
+        unchanged(lambda: desktop(env, "followup-blocked"), staged)
+        assert json.loads(last_line(client, env)) == {"version": 1, "ok": True, "task": 1, "state": "done"}
+        waiting = profile.read_bytes()
+        after_parent = json.loads(waiting)
+        assert not after_parent["worker_handoff"]
+        assert after_parent["workbench"]["tasks"][1] == followup_before
+        assert unchanged(lambda: observe(env, "--core-summary"), waiting) == summary(1, 1)
+        unchanged(lambda: desktop(env, "reopen"), waiting)
+        assert json.loads(unchanged(lambda: last_line(client, env, 1), waiting)) == {
+            "version": 1, "ok": False, "state": "refused_or_unsaved"}
+
+        desktop(env, "run-followup")
+        finished = profile.read_bytes()
+        final = json.loads(finished)
+        parent, followup = final["workbench"]["tasks"]
+        assert parent == after_parent["workbench"]["tasks"][0] and parent["state"] == "done"
+        assert {**followup, "state": "queued", "result": {}} == followup_before
+        assert followup["state"] == "done" and followup["result"]["draft_passed"] is True
+        assert [(event["id"], event["action"]) for event in final["workbench"]["events"]] == [
+            (1, "queued"), (2, "queued"), (1, "completed"), (2, "completed")]
+        assert not final["worker_handoff"] and not final["notes"] and not final["crew_chat"]
+        unchanged(lambda: desktop(env, "reopen-followup"), finished)
+        assert unchanged(lambda: observe(env, "--core-summary"), finished) == summary(0, 2)
+        assert json.loads(unchanged(lambda: last_line(client + ["--trace-task", "2"], env), finished)) == {
+            **trace("done", ["queued", "done"]), "ok": True}
 
     reference = saved["desktop"]
     assert reference["task"]["result"] == {

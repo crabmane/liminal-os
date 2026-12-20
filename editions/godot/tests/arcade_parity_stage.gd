@@ -5,6 +5,7 @@ extends SceneTree
 const Station = preload("res://Main.tscn")
 const Workbench = preload("res://src/workbench.gd")
 const TITLE := "Entry point parity sample"
+const FOLLOWUP := "Follow-up Arcade sample"
 const RUN := "Approve exact input and run"
 const HANDOFF := "Approve sample for one offline worker run"
 const REVOKE := "Revoke worker approval"
@@ -28,6 +29,10 @@ func _run() -> void:
 		root.add_child(station)
 	match args[1]:
 		"queue": ok = _queue(station)
+		"queue-followup": ok = _queue(station,true)
+		"followup-blocked": ok = _followup_blocked(station)
+		"run-followup": ok = _approve(station,RUN,2,FOLLOWUP)
+		"reopen-followup": ok = _reopen(station,2,FOLLOWUP)
 		"run": ok = _approve(station,RUN)
 		"handoff", "hold": ok = _approve(station,HANDOFF)
 		"reopen": ok = _reopen(station)
@@ -44,46 +49,53 @@ func _run() -> void:
 		printerr("Arcade parity stage failed: ", args[1], " | ", station.status.text if station != null else "")
 	quit(0 if ok else 1)
 
-func _queue(station: Node) -> bool:
-	if not station.workbench.tasks().is_empty(): return false
+func _queue(station: Node, followup: bool = false) -> bool:
+	var before := 1 if followup else 0
+	var title := FOLLOWUP if followup else TITLE
+	if station.workbench.tasks().size() != before: return false
 	station._task_board()
 	if not _press(station,"Queue a new task"): return false
 	var options: Array = []
 	for control: Node in station.features.get_children():
-		if control is LineEdit: control.text = TITLE
+		if control is LineEdit: control.text = title
 		elif control is OptionButton: options.append(control)
 	# The form lists recipe, Archive note, crew and prerequisite, in that order.
-	if options.size() != 4 or options[0].item_count < 1 or options[2].item_count < 3: return false
+	if options.size() != 4 or options[0].item_count < 1 or options[2].item_count < 3 or options[3].item_count != before + 1: return false
 	options[0].select(0)
-	options[2].select(0)
-	options[3].select(0)
-	if options[0].get_item_text(0) != Workbench.RECIPES.fixture or options[2].get_item_text(0) != "June": return false
+	options[2].select(before)
+	options[3].select(before)
+	var crew := "Kit" if followup else "June"
+	if options[0].get_item_text(0) != Workbench.RECIPES.fixture or options[2].get_item_text(before) != crew: return false
 	if not _press(station,"Queue task"): return false
-	var job: Dictionary = station.workbench.task(1)
-	return (station.workbench.tasks().size() == 1 and job.get("title") == TITLE and job.get("recipe") == "fixture"
-		and job.get("crew") == "June" and job.get("state") == "queued" and int(job.get("after",-1)) == 0
+	var job: Dictionary = station.workbench.task(before + 1)
+	return (station.workbench.tasks().size() == before + 1 and job.get("title") == title and job.get("recipe") == "fixture"
+		and job.get("crew") == crew and job.get("state") == "queued" and int(job.get("after",-1)) == before
 		and job.get("result") == {} and station.profile.state.worker_handoff.is_empty())
 
-func _approve(station: Node, caption: String) -> bool:
-	if not _open(station,"queued") or not _press(station,caption): return false
-	var job: Dictionary = station.workbench.task(1)
+func _followup_blocked(station: Node) -> bool:
+	return (_open(station,"queued",2,FOLLOWUP) and _shows(station,"Waiting for task #1 to complete.")
+		and not _button(station,RUN) and not _button(station,HANDOFF))
+
+func _approve(station: Node, caption: String, id: int = 1, title: String = TITLE) -> bool:
+	if not _open(station,"queued",id,title) or not _press(station,caption): return false
+	var job: Dictionary = station.workbench.task(id)
 	var ticket: Dictionary = station.profile.state.worker_handoff
 	if caption == RUN:
 		return job.get("state") == "done" and ticket.is_empty() and _shows(station,RESULT) and not _button(station,RUN)
 	# A saved handoff runs nothing and takes the desktop's own run button away.
 	return (job.get("state") == "queued" and job.get("result") == {} and ticket.get("version") == 3
-		and int(ticket.get("id",0)) == 1 and _button(station,REVOKE) and not _button(station,RUN)
+		and int(ticket.get("id",0)) == id and _button(station,REVOKE) and not _button(station,RUN)
 		and not _button(station,HANDOFF))
 
-func _reopen(station: Node) -> bool:
-	if not _open(station,"done") or not _shows(station,RESULT): return false
+func _reopen(station: Node, id: int = 1, title: String = TITLE) -> bool:
+	if not _open(station,"done",id,title) or not _shows(station,RESULT): return false
 	for caption: String in [RUN,HANDOFF,REVOKE,"Cancel queued task"]:
 		if _button(station,caption): return false
 	return station.profile.state.worker_handoff.is_empty()
 
-func _open(station: Node, state: String) -> bool:
+func _open(station: Node, state: String, id: int = 1, title: String = TITLE) -> bool:
 	station._task_board()
-	return _press(station,"#%d  %s · %s" % [1,TITLE,state])
+	return _press(station,"#%d  %s · %s" % [id,title,state])
 
 func _press(station: Node, caption: String) -> bool:
 	for control: Node in station.features.get_children():
