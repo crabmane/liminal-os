@@ -25,8 +25,8 @@ func open(ui: Control) -> void:
 	var assigned: Dictionary = store.assignments()
 	var rooms: Array = world.get("rooms",[])
 	if not rooms.is_empty():
-		for agent: String in Transit.CREW:
-			var label: String = Transit.CREW[agent]
+		for agent: String in store.crew_ids():
+			var label := _crew_label(ui,agent)
 			var choices := OptionButton.new()
 			choices.add_item("No room")
 			for room: Dictionary in rooms:
@@ -39,6 +39,9 @@ func open(ui: Control) -> void:
 				ui.status.text = result.get("error","Room assignment saved; real work is unchanged.")
 				if result.get("ok",false): open(ui))
 	ui._btn("Back to Field Station",ui._somnia)
+
+func _crew_label(ui: Control, id: String) -> String:
+	return Transit.CREW[id] if Transit.CREW.has(id) else ui._memory_name(id)
 
 func _bay(room: Dictionary) -> String:
 	return "Bay %d-%d" % [int(room.x)+1,int(room.y)+1]
@@ -77,8 +80,8 @@ func collaboration(ui: Control) -> void:
 		ui.features.add_child(ui._label(
 			"%s\n#%d %s · %s · %s\n#%d %s · %s · %s" % [
 				"Both tasks completed" if pair.complete else "Not completed",
-				first, Transit.CREW[pair.first_crew], pair.first_room, pair.first_state,
-				next, Transit.CREW[pair.next_crew], pair.next_room, pair.next_state]))
+				first, _crew_label(ui,pair.first_crew), pair.first_room, pair.first_state,
+				next, _crew_label(ui,pair.next_crew), pair.next_room, pair.next_state]))
 		ui._btn("Open predecessor #%d" % first, ui._task_details.bind(first))
 		ui._btn("Open follow-up #%d" % next, ui._task_details.bind(next))
 	for source: Dictionary in store.followup_sources(ui.workbench):
@@ -92,9 +95,10 @@ func _choose_followup(ui: Control, source: Dictionary) -> void:
 	ui._clear_details()
 	ui.title.text = "SOMNIA · Choose a coworker"
 	ui.info.text = "Choose a different assigned crew member for a bundled offline Arcade QA check."
-	for crew: String in Transit.CREW:
-		var display: String = Transit.CREW[crew]
-		var preview: Dictionary = store.preview_followup(ui.workbench,int(source.id),display)
+	for crew: String in store.crew_ids():
+		var agent: String = Transit.CREW.get(crew,crew)
+		var display := _crew_label(ui,crew)
+		var preview: Dictionary = store.preview_followup(ui.workbench,int(source.id),agent)
 		if not preview.get("ok",false): continue
 		ui._btn(display, _review_followup.bind(ui,preview))
 	ui._btn("Back to Crew Collaboration", collaboration.bind(ui))
@@ -102,7 +106,7 @@ func _choose_followup(ui: Control, source: Dictionary) -> void:
 func _review_followup(ui: Control, preview: Dictionary) -> void:
 	ui._clear_details()
 	ui.title.text = "SOMNIA · Review Arcade Follow-up"
-	ui.info.text = "Queue an offline check for %s after completed task #%d by %s. No predecessor output is copied. The check needs separate run approval." % [preview.crew,preview.id,preview.source_crew]
+	ui.info.text = "Queue an offline check for %s after completed task #%d by %s. No predecessor output is copied. The check needs separate run approval." % [_crew_label(ui,str(preview.crew).to_lower()),preview.id,_crew_label(ui,str(preview.source_crew).to_lower())]
 	ui.features.add_child(ui._label(str(preview.input)))
 	ui._btn("Approve and queue Arcade follow-up",func() -> void:
 		var result: Dictionary = store.queue_followup(ui.workbench,int(preview.id),str(preview.crew),str(preview.proof))
