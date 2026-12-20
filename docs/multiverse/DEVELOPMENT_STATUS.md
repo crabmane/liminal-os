@@ -651,3 +651,5 @@ The existing Godot source rehearsal now drives selection, preview, cancel and sa
 ### Standalone Godot 3D Archive source preview
 
 Archive 01 is a small original walkable room in `editions/godot-3d`. Open its notebook by keyboard without walking to the desk. Explicit saves use only a separate 3D profile; no 2D/Electron profile, agent runtime, network, or shared permissions are opened. The Linux smoke uses disposable storage to save, replace, reject oversize text and reopen through the source scene. It builds a separate Linux x64 binary with the pinned 4.8 export template and starts it twice headlessly without publishing it. This does not cover graphical rendering, packaged notebook interaction, macOS, Windows, or Raspberry Pi.
+
+The notebook review regression drives Enter to open, then verifies that invoking Open Archive on the active editor preserves the unsaved draft. Tab moves focus from the editor to Save, and Enter writes the draft. The isolated source test also reopens the saved note; this is not graphical or packaged input evidence.

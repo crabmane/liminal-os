@@ -90,6 +90,7 @@ func _build_ui() -> void:
 	status.text = "Local notebook · isolated 3D profile"
 	panel.add_child(status)
 	note = TextEdit.new()
+	note.tab_input_mode = false
 	note.custom_minimum_size = Vector2(400,140)
 	panel.add_child(note)
 	var save := Button.new()
@@ -105,6 +106,7 @@ func _build_ui() -> void:
 	archive_button.grab_focus()
 
 func _open() -> void:
+	if panel.visible: return
 	note.text = ""
 	if FileAccess.file_exists(NOTE):
 		var file := FileAccess.open(NOTE, FileAccess.READ)
