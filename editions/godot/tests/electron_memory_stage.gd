@@ -28,6 +28,13 @@ func _run() -> void:
 		ok = ok and _press(station, "Read selected file") and _press(station, "1. " + TITLE)
 		ok = ok and _press(station, "Save colony memory as new note") and station.status.text.contains("already exists")
 		ok = ok and FileAccess.get_file_as_string(station.profile.path) == previous
+	elif args[0] == "export":
+		var before := FileAccess.get_file_as_string(station.profile.path)
+		ok = not before.is_empty() and _press(station,TITLE) and _press(station,"Export selected saved note for Electron…")
+		ok = ok and _press(station,"Back without saving") and _press(station,TITLE)
+		ok = ok and _press(station,"Export selected saved note for Electron…") and _press(station,"Save Electron memory export")
+		ok = ok and FileAccess.get_file_as_string(station.profile.path) == before
+		ok = ok and EXPORT.preview_export("Long","😀".repeat(4001)).has("error")
 	elif not station.profile.read_only:
 		var before: Dictionary = station.profile.state.duplicate(true)
 		station._confirm_read_archive_file(args[1], true)
