@@ -5,7 +5,7 @@ const MAX_BYTES := 1048576
 var path: String
 var load_error := ""
 var read_only := false
-var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}, "crew_memory": {}, "afterhours": {}, "dead_signal": {}, "poolnet": {}, "poolnet_desk": {}, "poolnet_audio": {}, "world_packages": {}, "world_layouts": {}, "rail_desks": {}, "abyssal": {}, "crossroads": {},"somnia": {}, "custom_crew": {}}
+var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "reduce_motion": false, "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}, "crew_memory": {}, "afterhours": {}, "dead_signal": {}, "poolnet": {}, "poolnet_desk": {}, "poolnet_audio": {}, "world_packages": {}, "world_layouts": {}, "rail_desks": {}, "abyssal": {}, "crossroads": {},"somnia": {}, "custom_crew": {}}
 
 func _init(location: String = "user://colony-v1.json") -> void:
 	path = location
@@ -31,6 +31,9 @@ func _init(location: String = "user://colony-v1.json") -> void:
 			return
 	if saved.has("lighting") and saved.lighting not in ["Local", "Night", "Dawn", "Day", "Dusk"]:
 		load_error = "Local profile contains an invalid lighting setting. The app will not write it."
+		return
+	if saved.has("reduce_motion") and not saved.reduce_motion is bool:
+		load_error = "Local profile contains an invalid motion setting. The app will not write it."
 		return
 	# Preserve unknown same-version fields so newer optional data survives an older edit.
 	state.merge(saved,true)

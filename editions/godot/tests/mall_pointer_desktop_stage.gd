@@ -41,6 +41,8 @@ func _run() -> void:
 		"walk": ok = await _walk(station)
 		"tools": ok = await _tools(station)
 		"board": ok = await _board(station)
+		"reduce": ok = await _reduce(station)
+		"quiet-board": ok = await _quiet_board(station)
 		_: ok = false
 	ok = ok and _fits(station)
 	print("MALL_POINTER_DESKTOP_AIM:" + JSON.stringify({"clicks":clicks,"hovered":hovered,"asked_twice":asked_twice}))
@@ -117,10 +119,46 @@ func _board(station: Node) -> bool:
 		if button.disabled: break
 		await create_timer(0.1).timeout
 	if not button.disabled: return _fail("Aboard, the floor button stayed switched on")
+	var window: Control = station.world_window
+	var frame: int = window.second
+	for wait in 30:
+		if window.second != frame: break
+		await create_timer(0.1).timeout
+	if window.second == frame: return _fail("With full motion, the train scenery did not move")
 	if not await _click(station,button,button.get_global_rect().get_center()): return false
 	if station.floor_view.visible: return _fail("Aboard, a click on the floor button opened the floor")
 	if not await _directory(station): return false
 	return _find(station.features,"Review cancellation") != null or _fail("Aboard, the directory did not offer to review the cancellation")
+
+# From the Atrium, the same visible control can enable, undo and save the preference again.
+func _reduce(station: Node) -> bool:
+	if not _never_travelled(station) or not await _floor(station) or not await _sign(station,"atrium"): return false
+	if not await _press(station,"Reduce motion: Off"): return false
+	if not await _press(station,"Reduce motion: On"): return false
+	if not await _press(station,"Reduce motion: Off"): return false
+	return _find(station.features,"Reduce motion: On") != null or _fail("The motion setting did not stay on")
+
+# Reopen, walk to a reachable tile without stepping, then board a real timed trip. The
+# countdown still ticks and the station scenery stays still while the ticket is active.
+func _quiet_board(station: Node) -> bool:
+	if not _never_travelled(station) or not await _floor(station): return false
+	var ground: Control = station.floor_view
+	var spot := _spot(ground,true)
+	if spot.is_empty(): return _fail("No reachable tile under the pointer")
+	var goal: Vector2i = spot[0]
+	if not await _click(station,ground,ground.global_position + ground.point(Vector2(goal))): return false
+	if ground.tile != goal: return _fail("A reduced-motion walk was still stepping through intermediate tiles")
+	if not await _directory(station) or not await _press(station,"Board to " + _name(station,"eternal-transit")): return false
+	var clock: Label = station.world_clock
+	var initial := clock.text
+	if not initial.begins_with("On train"): return _fail("Reduced motion did not start a timed journey")
+	for wait in 30:
+		await create_timer(0.1).timeout
+		if not is_instance_valid(clock): return _fail("The journey ended before the countdown was seen")
+		if station.world_window.visible and station.world_window.moving:
+			if station.world_window.second != 0: return _fail("Reduced-motion train scenery still advanced")
+			if clock.text != initial: return true
+	return _fail("The train countdown did not tick")
 
 func _never_travelled(station: Node) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")

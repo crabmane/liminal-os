@@ -5,6 +5,7 @@ var atlas: RefCounted
 var tile := Vector2i(5, 8)
 var focus := Vector2i(5, 8)
 var walk := 0
+var reduce_motion := false
 var labels := {}
 var sx := 25.0
 var sy := 13.0
@@ -107,4 +108,5 @@ func move(goal: Vector2i) -> void:
 		if route != walk: return
 		tile = step
 		queue_redraw()
-		await get_tree().create_timer(.075).timeout
+		if not reduce_motion:
+			await get_tree().create_timer(.075).timeout

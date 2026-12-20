@@ -20,12 +20,14 @@ func _initialize() -> void:
 	write_fixture(path,'{"version":1,"notes":{"Original":"Private fixture."},"future_addon":{"keep":"yes"}}')
 	var old := Profile.new(path)
 	check(old.load_error.is_empty() and old.state.crossroads.is_empty() and old.state.world_packages.is_empty(),"Older profile initializes missing sections.")
+	check(old.state.reduce_motion == false,"Older profiles keep full motion until explicitly changed.")
 	check(old.set_value("notes","Original","Updated fixture.") == OK,"Compatible profile writes.")
 	var reopened := Profile.new(path)
 	check(reopened.state.notes.Original == "Updated fixture." and reopened.state.future_addon.keep == "yes","Known and unknown compatible fields survive reopen.")
 	check(reopened.set_value("worker_handoff","",{"id":999,"fingerprint":"fixture-only"}) == OK,"Worker marker fixture staged.")
 	var board := Workbench.new(reopened)
 	check(board.add("Queued fixture","fixture","June").get("ok",false),"Backup includes a queued task.")
+	check(reopened.set_value("reduce_motion","",true) == OK,"Motion preference saved.")
 	var before := FileAccess.get_file_as_string(path)
 	var one := reopened.save_recovery_copy()
 	var two := reopened.save_recovery_copy()
@@ -35,6 +37,7 @@ func _initialize() -> void:
 		var restored := Profile.new(result.path)
 		var restored_board := Workbench.new(restored)
 		check(restored.load_error.is_empty() and restored.state.notes.get("Original") == "Updated fixture." and restored.state.future_addon.get("keep") == "yes","Recovery copy preserves supported and unknown local data.")
+		check(restored.state.reduce_motion == true,"Recovery copy preserves the explicit motion preference.")
 		check(restored.state.worker_handoff.is_empty() and restored_board.board.paused and restored_board.task(1).get("state") == "queued","Recovery copy preserves queue but removes saved consent and pauses dispatch.")
 		var selected := str(result.path)
 		var private_bytes := FileAccess.get_file_as_bytes(selected)
@@ -52,7 +55,7 @@ func _initialize() -> void:
 	check(RecoveryCheck.inspect_selected(ProjectSettings.globalize_path(path)).has("error"),"Live profile with a saved approval is not a safe recovery copy.")
 	reopened.read_only = true
 	check(reopened.save_recovery_copy().has("error"),"A second, read-only instance cannot save a copy.")
-	for invalid: String in ['{"version":2,"notes":{"Original":"Preserve."}}','{"version":1,"notes":"invalid section"}','{truncated','a'.repeat(Profile.MAX_BYTES+1)]:
+	for invalid: String in ['{"version":2,"notes":{"Original":"Preserve."}}','{"version":1,"notes":"invalid section"}','{"version":1,"reduce_motion":"invalid setting"}','{truncated','a'.repeat(Profile.MAX_BYTES+1)]:
 		write_fixture(path,invalid)
 		var rejected := Profile.new(path)
 		check(not rejected.load_error.is_empty(),"Invalid profile surfaces a load error.")
