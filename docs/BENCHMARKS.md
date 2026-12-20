@@ -33,3 +33,14 @@ What this says: the harness is not the slow part of a task. A plugin call costs 
 ## Recovery drill
 
 `npm run drill` (or `node scripts/recovery-drill.js --seed N --kills K --tasks T`) runs a colony in a child process, kills it with SIGKILL at seeded random moments while tasks write files, and restarts it each time. After every run it checks the database with `PRAGMA integrity_check`; at the end it checks that every task finished, no approval was left open, and no write ran twice (a write cut off mid-call is marked interrupted and never repeated by itself). Results on the same container: seeds 1, 2 and 3 with 150 tasks each passed, with 12, 13 and 17 kills, 11, 13 and 15 of them with work in flight, and 2, 4 and 2 interrupted writes not repeated. `test/harness-recovery.test.js` runs a smaller drill (seed 7, 90 tasks) on every `npm test`.
+
+
+## Godot POOLNET idle sample
+
+From the repository root on Linux with Godot 4.8 on PATH, run:
+
+```sh
+python3 editions/godot/tests/poolnet_idle_sample.py godot
+```
+
+The three disposable profiles represent the mall, the Quiet Writing Room with no focus session, and the World Directory after leaving a running session. Sampling is headless at 60 FPS. CPU is user plus system CPU time divided by elapsed time (100% is one core). RSS includes shared resident pages; the reported peak is the largest 200 ms sample, not a continuous maximum. This is not a graphics, acoustic, battery or physical Raspberry Pi benchmark. Compare only like environments and rerun before drawing conclusions. See the [multiverse status](multiverse/DEVELOPMENT_STATUS.md#poolnet-headless-idle-resource-baseline) for baseline values.
