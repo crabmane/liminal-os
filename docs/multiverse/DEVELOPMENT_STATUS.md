@@ -629,3 +629,9 @@ One Debian 13 x64 run (Godot 4.8 headless): the mall averaged 4.2% of one core a
 ### Godot low-effects preset
 
 Atrium → Comfort and display → Effects toggles Full (default) and Low. Low hides decorative sky specks on the colony map and cloud bands in SOMNIA; it does not change signs, paths, motion, time or task execution. The source pointer rehearsal toggles both ways, verifies both renderers receive the setting, then reopens a disposable profile without rewriting it. Local headless Linux passed (53 verified clicks). It does not measure the visual or performance improvement on hardware, and Electron's Balanced preset and broader effects coverage remain open.
+
+### Copy one Electron colony memory into Godot Archive
+
+Godot can explicitly read a small `liminal-memory/1` JSON export and show its colony entries. The selected current title and text become a separate local note only after review and save. A duplicate title is refused. Scoped records, source references and historical versions are not copied, and no Electron database, model, permission or job is involved.
+
+The source rehearsal creates a disposable world with the real Electron CLI, including a revised colony entry and a project-scoped entry, then generates its export and drives the Godot read, choice, preview, cancel, save and repeat buttons. It checks non-note fields, unchanged source bytes, malformed/oversize/unsupported export rejection, copying the reviewed snapshot even if the selected file changes, and duplicate refusal after an isolated profile reopen. It does not operate the OS file chooser, exercise a native installer, or establish full profile migration.

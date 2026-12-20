@@ -71,6 +71,12 @@ CI pins SHA-512 hashes for editor and templates, runs the source scene smoke, th
 
 macOS preview signing is ad hoc, not Developer ID signing or notarization. Gatekeeper may block downloaded previews; running the source in a trusted Godot editor is the preferred preview path. Do not disable Gatekeeper. Windows previews are unsigned. See [Godot's macOS export guide](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_macos.html).
 
+## Copy one Electron colony memory
+
+Export from Electron's Memory Archive, or use the Electron harness command `memory export --out FILE` in a world you own. In Godot, open **Archive → Copy one Electron colony memory**, select the local `.json` export, and confirm the read. Pick one colony entry and check its current title and text before saving it as a separate local Archive note. Choose Back to cancel. Existing same-title notes are never replaced.
+
+This preview accepts version 1 memory exports up to 8 KiB with at most 64 entries, and titles up to 60 characters. It does not open Electron's database, migrate personal/project/department memories or revision history, or turn copied text into Crew Memory or a model attachment. The app does not upload the file. Keep memory exports private.
+
 ## Electron baseline and Godot parity gates
 
 This is a migration checklist, not a list of features already ported.

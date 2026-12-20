@@ -11,6 +11,7 @@ const CrewChat = preload("res://src/crew_chat.gd")
 const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
 const RecoveryCheck = preload("res://src/recovery_check.gd")
+const ElectronMemory = preload("res://src/electron_memory.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
 const CrewMemory = preload("res://src/crew_memory.gd")
@@ -1009,6 +1010,7 @@ func _archive() -> void:
 	features.add_child(_label("Archive · stored in this Godot profile", 18))
 	_btn("Crew Memory", _memory_roster)
 	_btn("Import one project text file…", _pick_text)
+	_btn("Copy one Electron colony memory…", _pick_text.bind(true))
 	var notes: Dictionary = profile.state.notes
 	var name := LineEdit.new()
 	name.placeholder_text = "Note title (1–60 characters)"
@@ -1030,27 +1032,61 @@ func _archive() -> void:
 		_btn(key, func() -> void: name.text = key; body.text = str(notes[key]))
 	_btn("Back to district", _select.bind(selected))
 
-func _pick_text() -> void:
+func _pick_text(electron_memory: bool = false) -> void:
 	var chooser := FileDialog.new()
 	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	chooser.access = FileDialog.ACCESS_FILESYSTEM
 	chooser.filters = PackedStringArray(["*.md, *.txt, *.json, *.csv ; Small UTF-8 text files"])
+	if electron_memory:
+		chooser.filters = PackedStringArray(["*.json ; Electron colony memory export"])
 	chooser.use_native_dialog = true
 	add_child(chooser)
 	chooser.file_selected.connect(func(path: String) -> void:
 		chooser.queue_free()
-		_clear_details()
-		features.add_child(_label("Read this selected file into a local preview?
-" + path))
-		_btn("Read selected file", func() -> void:
-			var file := ScopedText.read_selected(path)
-			if file.has("error"):
-				status.text = file.error
-			else:
-				_preview_import(file))
-		_btn("Cancel import", _archive))
+		_confirm_read_archive_file(path, electron_memory))
 	chooser.canceled.connect(chooser.queue_free)
 	chooser.popup_centered_ratio(.68)
+
+func _confirm_read_archive_file(path: String, electron_memory: bool) -> void:
+	_clear_details()
+	features.add_child(_label("Read this selected file into a local preview?
+" + path))
+	_btn("Read selected file", func() -> void:
+		if electron_memory:
+			_open_electron_memory(path)
+			return
+		var file := ScopedText.read_selected(path)
+		if file.has("error"):
+			status.text = file.error
+		else:
+			_preview_import(file))
+	_btn("Cancel import", _archive)
+
+func _open_electron_memory(path: String) -> void:
+	var result := ElectronMemory.read_selected(path)
+	if result.has("error"):
+		status.text = result.error
+		return
+	_clear_details()
+	features.add_child(_label("Select one colony memory to copy", 18))
+	features.add_child(_label("Only the current title and text are copied. Agent, project and department memories, source references and earlier versions are not copied."))
+	var index := 0
+	for entry: Dictionary in result.entries:
+		index += 1
+		_btn("%d. %s" % [index, entry.title], _preview_electron_memory.bind(entry))
+	_btn("Back without saving", _archive)
+
+func _preview_electron_memory(entry: Dictionary) -> void:
+	_clear_details()
+	features.add_child(_label("Copy to local Archive: " + str(entry.title), 18))
+	features.add_child(_label(str(entry.body)))
+	_btn("Save colony memory as new note", func() -> void:
+		if profile.state.notes.has(entry.title):
+			status.text = "A note with this title already exists. Nothing was overwritten."
+			return
+		_write("notes", entry.title, entry.body, "Saved local note: " + str(entry.title))
+		_archive())
+	_btn("Back without saving", _archive)
 
 func _preview_import(file: Dictionary) -> void:
 	_clear_details()
