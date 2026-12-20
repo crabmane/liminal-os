@@ -218,6 +218,31 @@ def main():
         profile.write_bytes(good)
         unchanged("reopened")
         assert (folder / "ledger.md").read_bytes() == files["ledger.md"] and (folder / "ledger.md").stat().st_mtime_ns == stamps["ledger.md"]
+        source = PROJECT / "tests" / "fixtures" / "noaa-tsunami-excerpt.md"
+        public = home.parent / "public-profile"
+        public.mkdir()
+        env.update({key: str(public) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        original_source = source.read_bytes()
+        source_stamp = source.stat().st_mtime_ns
+        desktop(env, "public-cite", str(source))
+        public_profile, = public.rglob("colony-v1.json")
+        original = public_profile.read_bytes()
+        profile_stamp = public_profile.stat().st_mtime_ns
+        assert original_source.decode() == json.loads(original)["notes"]["NOAA National Ocean Service"]
+        assert not list(public.rglob("abyssal-report-*")), "citation approval created an export"
+        passed, logs, output = run(env, "public-export")
+        assert passed, output
+        payload, = [json.loads(line.partition(":")[2]) for line in logs if line.startswith("ABYSSAL_PUBLIC_EXPORT:")]
+        reports = sorted(public.rglob("citation-report.json"))
+        assert len(reports) == 2 and reports[0].parent != reports[1].parent
+        assert all(report.read_bytes() == payload.encode() for report in reports)
+        assert all(report.parent.parent == public_profile.parent for report in reports)
+        assert not list(public.rglob("report.tmp"))
+        assert source.read_bytes() == original_source and source.stat().st_mtime_ns == source_stamp
+        assert public_profile.read_bytes() == original and public_profile.stat().st_mtime_ns == profile_stamp
+        assert "undersea volcanic eruptions" not in payload and str(source) not in payload
+        claims = json.loads(payload)["claims"]
+        assert [claims[k][0]["source_line"] for k in ("confirmed_in_source", "inferred", "unknown")] == [2, 2, 0]
     print("GODOT_ABYSSAL_DESKTOP_OK")
 
 

@@ -184,4 +184,9 @@ func _report(ui: Control) -> void:
 			return
 		DisplayServer.clipboard_set(payload)
 		ui.status.text = "Citation report copied.")
+	var save: Button = ui._btn("Save this report locally as JSON", func() -> void:
+		var result: Dictionary = store.save_report(payload)
+		ui.status.text = result.get("error", "Citation report saved locally.")
+		if result.ok: ui.info.text = "Keep this file private if it contains sensitive claims or source titles. Saved to: " + str(result.path))
+	save.disabled = profile.read_only or not profile.load_error.is_empty()
 	ui._btn("Back without copying", open.bind(ui))

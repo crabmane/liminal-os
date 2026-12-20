@@ -51,6 +51,8 @@ The app only sends requests to the fixed endpoints (Ollama and LM Studio loopbac
 
 **DEAD SIGNAL:** Travel via ETERNAL TRANSIT to the local review terminal. Choose one existing Archive note, preview its scope, then approve that exact revision. The terminal stores only counts of headings, TODOs, FIXMEs, long lines and assignment-like lines, plus UTC time. It neither finds confirmed vulnerabilities nor reads other files, sends network traffic, or edits source material.
 
+**ABYSSAL report files:** From **Evidence Archive → Preview citation report**, choose **Save this report locally as JSON**. The app saves the reviewed report as `citation-report.json` in a new folder next to the local Godot profile and shows its path. It neither overwrites earlier exports nor uploads anything. The file contains the claims you entered and source titles and references, so keep it private when appropriate. A changed report requires a fresh preview.
+
 ## Build
 
 Install the standard Godot 4.8 stable editor and matching official export templates. Import editions/godot/project.godot and press F5 to run the main scene. From the repo root:
