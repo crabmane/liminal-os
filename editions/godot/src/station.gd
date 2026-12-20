@@ -107,6 +107,7 @@ func _notification(what: int) -> void:
 		_set_time()
 
 func _layout() -> void:
+	_apply_keyboard_focus()
 	var frame := MarginContainer.new()
 	add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -927,6 +928,15 @@ func _settings() -> void:
 		_write("low_effects","",not profile.state.low_effects,"Effects preference saved.")
 		_apply_effects()
 		effects.text = _effects_caption())
+	var focus_preset := Button.new()
+	focus_preset.text = _keyboard_focus_caption()
+	focus_preset.tooltip_text = "Add a bold outline to focused buttons, menus and text fields."
+	features.add_child(focus_preset)
+	focus_preset.disabled = profile.read_only or not profile.load_error.is_empty()
+	focus_preset.pressed.connect(func() -> void:
+		_write("strong_focus","",not profile.state.strong_focus,"Keyboard focus preference saved.")
+		_apply_keyboard_focus()
+		focus_preset.text = _keyboard_focus_caption())
 	features.add_child(_label("Reading size",19))
 	var current_size := _label(_reading_size_caption())
 	features.add_child(current_size)
@@ -941,6 +951,24 @@ func _settings() -> void:
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+func _keyboard_focus_caption() -> String:
+	return "Keyboard focus: Strong" if profile.state.strong_focus else "Keyboard focus: Standard"
+
+func _apply_keyboard_focus() -> void:
+	if not profile.state.strong_focus:
+		theme = null
+		return
+	var outline := StyleBoxFlat.new()
+	outline.draw_center = false
+	outline.border_color = Color.WHITE
+	outline.set_border_width_all(3)
+	outline.shadow_color = Color.BLACK
+	outline.shadow_size = 2
+	var focus_theme := Theme.new()
+	for kind: String in ["Button", "OptionButton", "CheckButton", "CheckBox", "LineEdit", "TextEdit"]:
+		focus_theme.set_stylebox("focus", kind, outline)
+	theme = focus_theme
 
 func _effects_caption() -> String:
 	return "Effects: Low" if profile.state.low_effects else "Effects: Full"

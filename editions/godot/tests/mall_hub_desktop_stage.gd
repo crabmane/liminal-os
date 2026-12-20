@@ -38,6 +38,7 @@ func _run() -> void:
 	var ok := false
 	match args[1]:
 		"prepare": ok = _prepare(station)
+		"focus-kept": ok = _focus_kept(station)
 		"walk": ok = await _walk_rooms(station)
 		"tools": ok = _tools(station)
 		"rooms": ok = _rooms(station)
@@ -59,7 +60,22 @@ func _prepare(station: Node) -> bool:
 	if ground.tile != _at(station,"atrium") or ground.focus != ground.tile: return false
 	_enter(station)
 	if _opened(station) != "Lighting" or not _press(station,"Dusk"): return false
-	return station.status.text == "Lighting: Dusk"
+	if station.status.text != "Lighting: Dusk": return false
+	for label: String in ["Keyboard focus: Standard", "Keyboard focus: Strong", "Keyboard focus: Standard"]:
+		if not _tab_to(station,label,false): return false
+		_enter(station)
+	return station.profile.state.strong_focus and _strong_outline(station.get_viewport().gui_get_focus_owner())
+
+func _strong_outline(control: Control) -> bool:
+	if control == null: return false
+	var style := control.get_theme_stylebox("focus")
+	return style is StyleBoxFlat and not style.draw_center and style.border_width_left == 3 and style.border_color == Color.WHITE and style.shadow_size == 2 and style.shadow_color == Color.BLACK
+
+func _focus_kept(station: Node) -> bool:
+	if not station.profile.state.strong_focus or not _directory(station): return false
+	var picker: Control = station.get_viewport().gui_get_focus_owner()
+	if not picker is OptionButton or not _strong_outline(picker): return false
+	return _tool(station,"Shared Archive") and _opened(station) == TOOLS["Shared Archive"][1]
 
 # After a restart: a wall stops the walker, Enter away from a room opens nothing, and every
 # room on the floor is walked to with the arrow keys and opened with Enter. What each room
