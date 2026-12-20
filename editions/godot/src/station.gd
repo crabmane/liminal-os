@@ -567,11 +567,13 @@ func _afterhours_floor() -> void:
 	for id: String in departments:
 		var linked: Array = afterhours.tasks(id)
 		var members := PackedStringArray()
-		for agent: String in CrewMemory.MEMBERS:
+		for agent: String in afterhours.crew_ids():
 			if afterhours.assignment(agent) == id:
-				members.append(agent)
+				members.append(_memory_name(agent))
 		var labels := " · " + ", ".join(members) if not members.is_empty() else " · vacant"
-		_btn("%s · %d tracked%s" % [departments[id],linked.size(),labels],_department.bind(id))
+		var button := _btn("%s · %d tracked%s" % [departments[id],linked.size(),labels],_department.bind(id))
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		button.tooltip_text = button.text
 	_btn("View recorded provider usage", _afterhours_usage)
 	_btn("Assign crew to departments",_assign_departments)
 	_btn("Back to World Directory",_world_panel)
@@ -612,17 +614,24 @@ func _assign_departments() -> void:
 	_ledger_notice()
 	var departments: Dictionary = afterhours.departments()
 	var ids: Array = departments.keys()
-	for agent: String in CrewMemory.MEMBERS:
+	for agent: String in afterhours.crew_ids():
 		var label_options := OptionButton.new()
 		for id: String in ids:
 			label_options.add_item(str(departments[id]))
-		label_options.select(maxi(0,ids.find(afterhours.assignment(agent))))
-		features.add_child(_label(agent))
+		var index: int = ids.find(afterhours.assignment(agent))
+		label_options.select(index)
+		label_options.accessibility_name = "Department for " + _memory_name(agent)
+		features.add_child(_label(_memory_name(agent)))
 		features.add_child(label_options)
-		_btn("Save " + agent + "’s department",func() -> void:
+		var save_assignment := _btn("Save " + _memory_name(agent) + "’s department",func() -> void:
+			if label_options.selected < 0:
+				status.text = "Choose a listed department."
+				return
 			var result: Dictionary = afterhours.assign(agent,ids[label_options.selected])
 			status.text = result.get("error","Crew assignment saved. Existing permissions are unchanged.")
 			if result.get("ok",false): _assign_departments())
+		save_assignment.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		save_assignment.tooltip_text = save_assignment.text
 	_btn("Back to departments",_afterhours_floor)
 
 func _department_usage(id: String) -> void:
@@ -716,9 +725,11 @@ func _department(id: String) -> void:
 func _choose_handoff_followup(department: String, task_id: int) -> void:
 	_clear_details()
 	features.add_child(_label("Choose a crew member for the offline follow-up",18))
-	for crew: String in Workbench.CREW:
-		if afterhours.assignment(crew) == department:
-			_btn(crew,_review_handoff_followup.bind(department,task_id,crew))
+	for crew: String in afterhours.crew_ids():
+		if afterhours.assignment(crew) == department and workbench.eligible(crew,"fixture"):
+			var choice := _btn(_memory_name(crew),_review_handoff_followup.bind(department,task_id,crew))
+			choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			choice.tooltip_text = choice.text
 	_btn("Back to department",_department.bind(department))
 
 func _review_handoff_followup(department: String, task_id: int, crew: String) -> void:
@@ -729,7 +740,7 @@ func _review_handoff_followup(department: String, task_id: int, crew: String) ->
 	_clear_details()
 	features.add_child(_label("Review offline follow-up",18))
 	features.add_child(_label("%s · %s
-Uses the bundled Arcade sample. Adds a queued task after #%d; does not run it, attach source text, or use a model." % [preview.title,crew,task_id]))
+Uses the bundled Arcade sample. Adds a queued task after #%d; does not run it, attach source text, or use a model." % [preview.title,_memory_name(crew),task_id]))
 	_btn("Confirm and queue offline follow-up",func() -> void:
 		var result: Dictionary = afterhours.queue_followup(department,task_id,crew,preview.proof)
 		status.text = result.get("error","Follow-up queued. Nothing ran.")

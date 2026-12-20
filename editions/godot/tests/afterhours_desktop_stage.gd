@@ -5,6 +5,7 @@ extends SceneTree
 
 const Station = preload("res://Main.tscn")
 const Workbench = preload("res://src/workbench.gd")
+const CUSTOM_TITLE := "Custom traveler provider fixture"
 const TITLE := "Sample to hand across departments"
 const FOLLOWUP := "Arcade follow-up for #1"
 const RUN := "Approve exact input and run"
@@ -46,6 +47,10 @@ func _run() -> void:
 		"receive": ok = _receive(station)
 		"followup": ok = _followup(station)
 		"settled": ok = _settled(station)
+		"custom-send": ok = _custom_send(station)
+		"custom-receive": ok = _custom_receive(station)
+		"custom-rename": ok = _custom_rename(station)
+		"custom-followup": ok = _custom_followup(station)
 	if ok: print("AFTERHOURS_DESKTOP_OK:" + args[1])
 	else: printerr("AFTERHOURS desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
@@ -186,6 +191,68 @@ func _settled(station: Node) -> bool:
 	return (_shows(station,FOLLOWUP) and _shows(station,"#2 · Kit · queued") and _shows(station,"Requires task #1 to finish.")
 		and job.get("state") == "queued" and job.get("result") == {} and station.workbench.tasks().size() == 2)
 
+# Open the same operations floor from the mall. A protocol result fixture enters through
+# the real Workbench start/finish boundary; it does not contact a provider.
+func _custom_send(station: Node) -> bool:
+	var created: Dictionary = station.multiverse.roster.create("June")
+	if not created.get("ok",false): return false
+	var id: String = created.id
+	var label: String = station._memory_name(id)
+	if not station.afterhours.assignment(id).is_empty() or station.workbench.eligible(id,"local_model"): return false
+	if not _mall_floor(station) or not _assign(station,"creative",label): return false
+	if station.afterhours.assignment(id) != "creative" or station.afterhours.assignment("June") != "research": return false
+	if station.workbench.eligible(id,"local_model") or station.workbench.eligible(id,"fixture"): return false
+	if not station.workbench.policy.set_permission(id,"local_model",true).get("ok",false): return false
+	if not station.workbench.add(CUSTOM_TITLE,"local_model",id).get("ok",false): return false
+	if not station.workbench.start_model(1,station.workbench.preview(1).get("fingerprint","")).get("ok",false): return false
+	if not station.workbench.finish_model(1,{"answer":"SYNTHETIC_PROTOCOL_RESULT","provider":"ollama","usage":{"input":19,"output":6}}).get("ok",false): return false
+	if not _mall_floor(station) or not _press(station,"Creative · 0 tracked · " + label) or not _press(station,"Link existing task"): return false
+	if not _press(station,"View linked model task usage"): return false
+	if not _shows(station,"1 completed model tasks · 1 with token counts · 0 without counts"): return false
+	if not _shows(station,"Ollama · local: 1 tasks · 19 input / 6 output tokens reported"): return false
+	if not _press(station,"Back to department") or not _press(station,PREPARE) or not _press(station,"Engineering") or not _press(station,CONFIRM): return false
+	return station.afterhours.handoffs("engineering").size() == 1 and station.workbench.tasks().size() == 1
+
+func _custom_rename(station: Node) -> bool:
+	var id: String = station.multiverse.roster.members()[0].id
+	return station.multiverse.roster.rename(id,"Aster").get("ok",false)
+
+func _custom_receive(station: Node) -> bool:
+	var id: String = station.multiverse.roster.members()[0].id
+	if station.multiverse.rider_label(id) != "Aster" or station.afterhours.assignment(id) != "creative": return false
+	if not _mall_floor(station): return false
+	if not _button(station,"Creative · 1 tracked · " + station._memory_name(id)): return false
+	if not _press(station,"Engineering · 0 tracked · Kit") or not _press(station,ACK): return false
+	var report: Dictionary = station.afterhours.linked_usage("creative")
+	if report.completed != 1 or report.with_usage != 1 or report.without_usage != 0: return false
+	if report.providers.get("ollama") != {"tasks":1,"input":19,"output":6}: return false
+	if JSON.stringify(report).contains("SYNTHETIC_PROTOCOL_RESULT") or JSON.stringify(report).contains(id): return false
+	if station.afterhours.linked_usage("engineering").completed != 0: return false
+	return station.workbench.task(1).crew == id and station.afterhours.handoffs("engineering")[0].state == "received"
+
+func _custom_followup(station: Node) -> bool:
+	var next: Dictionary = station.multiverse.roster.create("Kit")
+	if not next.get("ok",false): return false
+	var id: String = next.id
+	var label: String = station._memory_name(id)
+	if not _mall_floor(station) or not _assign(station,"engineering",label): return false
+	var open_receiving := func() -> bool:
+		return _mall_floor(station) and _press(station,"Engineering · 0 tracked · Kit, " + label) and _press(station,FOLLOW)
+	if not open_receiving.call() or _button(station,label): return false
+	if not station.workbench.policy.set_permission(id,"offline_fixture",true).get("ok",false): return false
+	if not open_receiving.call() or not _press(station,label): return false
+	if not station.workbench.policy.set_permission(id,"offline_fixture",false).get("ok",false): return false
+	if not _press(station,"Confirm and queue offline follow-up") or station.workbench.tasks().size() != 1: return false
+	if not station.workbench.policy.set_permission(id,"offline_fixture",true).get("ok",false): return false
+	if not open_receiving.call() or not _press(station,label) or not _press(station,"Confirm and queue offline follow-up"): return false
+	var row: Dictionary = station.workbench.task(2)
+	return row.get("crew") == id and row.get("after") == 1 and row.get("state") == "queued" and row.get("result") == {}
+
+func _mall_floor(station: Node) -> bool:
+	if station.multiverse.visitor("you").world != "mall": return false
+	station._world_panel()
+	return _press(station,FLOOR) and station.title.text == "AFTERHOURS · Operations Floor"
+
 # From the World Directory in AFTERHOURS, press the floor button.
 func _floor(station: Node) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")
@@ -194,17 +261,17 @@ func _floor(station: Node) -> bool:
 	return _press(station,FLOOR) and station.title.text == "AFTERHOURS · Operations Floor"
 
 # On the floor, open the assignment screen and save a department for June.
-func _assign(station: Node, department: String) -> bool:
+func _assign(station: Node, department: String, label: String = "June") -> bool:
 	if not _press(station,"Assign crew to departments"): return false
 	var index: int = station.afterhours.departments().keys().find(department)
 	var june := false
 	for control: Node in station.features.get_children():
-		if control is Label: june = control.text == "June"
+		if control is Label: june = control.text == label
 		elif control is OptionButton and june:
 			if index < 0 or index >= control.item_count: return false
 			control.select(index)
 			break
-	if not june or not _press(station,"Save June’s department"): return false
+	if not june or not _press(station,"Save " + label + "’s department"): return false
 	return station.status.text == "Crew assignment saved. Existing permissions are unchanged."
 
 func _counts(queued: int, done: int, inbox: int) -> String:

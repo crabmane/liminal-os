@@ -161,6 +161,29 @@ def main():
         # Reopened once more: everything is shown as saved and looking writes nothing.
         unchanged(lambda: desktop(env, "settled"))
         idle(1, 1)
+        custom_home = home / "separate-custom-profile"
+        custom_home.mkdir()
+        env.update({key: str(custom_home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        desktop(env, "custom-send")
+        custom_profile, = custom_home.rglob("colony-v1.json")
+        sent = json.loads(custom_profile.read_bytes())
+        agent, = sent["custom_crew"]["members"]
+        assert sent["afterhours"]["assignments"] == {agent["id"]: "creative"}
+        assert sent["afterhours"]["handoffs"]["1"]["state"] == "pending"
+        assert sent["model_usage"] == {} and sent["worker_handoff"] == {}
+        desktop(env, "custom-rename")
+        renamed = json.loads(custom_profile.read_bytes())
+        assert without(renamed, "custom_crew") == without(sent, "custom_crew")
+        desktop(env, "custom-receive")
+        received = json.loads(custom_profile.read_bytes())
+        assert without(received, "afterhours") == without(renamed, "afterhours")
+        assert received["afterhours"]["handoffs"]["1"]["state"] == "received"
+        desktop(env, "custom-followup")
+        followed = json.loads(custom_profile.read_bytes())
+        assert followed["workbench"]["tasks"][0] == received["workbench"]["tasks"][0]
+        followup = followed["workbench"]["tasks"][1]
+        assert followup["crew"] != "Kit" and followup["state"] == "queued" and followup["result"] == {}
+        assert followed["afterhours"]["handoffs"]["1"]["followup"] == 2 and followed["worker_handoff"] == {}
     print("GODOT_AFTERHOURS_DESKTOP_REHEARSAL_OK")
 
 
