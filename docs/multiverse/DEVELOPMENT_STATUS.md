@@ -597,3 +597,10 @@ A separate Debian runner rebuilt the Linux x64, Linux ARM64 and Windows x64 prev
 The Godot Atrium and Comfort and display offer an explicit, persistent Reduce motion toggle. Older profiles start with it off. On removes the intermediate walk animation after the same collision/path check and holds the carriage scenery still while the real countdown continues. It changes neither routes nor jobs. Electron is unchanged; Godot does not inherit its preference or auto-detect the system setting.
 
 The extended desktop pointer rehearsal sets, undoes and re-enables the toggle, reopens an isolated profile, moves to a reachable tile without intermediate steps, and boards a timed train. It checks that the countdown advances while the scenery stays still. The existing default-motion scene still advances its scenery. Profile coverage includes missing and malformed settings and recovery-copy preservation. This is a source-scene test, not a real display, screen reader, or hands-on package check. Next display parity targets are system-motion following where supported, broader visual effects levels, and text scale.
+
+
+### Reading size for Godot world tools
+
+Comfort and display offers 100%, 125% and 150% reading-size presets. Headings and read-only text scale, including newly opened world tools and results; the profile and recovery copy keep the choice. Older profiles stay at 100%. The map, controls, editable text and one-line top-bar clock retain normal scale. No Electron profile is modified or imported.
+
+The pointer source rehearsal changes the size through the visible Atrium controls, reverts to 100% and returns to 150% without cumulative scaling, verifies the frame fits and opens SOMNIA through the World Directory after reopening. That navigation does not write the profile or travel. The compatibility rehearsal checks the default, rejects a malformed preset without rewriting and verifies backup preservation. This does not prove screen-reader behavior, real-device graphics, small-window usability or full Electron zoom parity.

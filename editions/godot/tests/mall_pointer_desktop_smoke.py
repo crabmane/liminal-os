@@ -16,7 +16,8 @@ Between steps the saved profile is compared: clicking around and opening screens
 nothing, the chosen light changes only that setting and boarding changes only the travel record.
 A separate disposable profile tests turning reduced motion on and off at the Atrium, reopening,
 walking without stepping through intermediate tiles, and a ticking train countdown without
-scenery motion. The keyboard is not used. No model, no network, no shell and no user file.
+scenery motion. A third profile tests all reading-size presets and opens a world tool after
+reopening at 150%. The keyboard is not used. No model, no network, no shell and no user file.
 """
 import json
 import os
@@ -116,6 +117,17 @@ def main():
         quiet_aboard = json.loads(quiet.read_bytes())
         assert quiet_aboard["multiverse"]["visitors"]["you"]["ride"]["to"] == "eternal-transit"
         assert without(quiet_aboard, "multiverse") == without(reduced, "multiverse")
+
+        sized_home = Path(tmp) / "reading"
+        sized_home.mkdir()
+        env.update({key: str(sized_home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        run(env, "reading")
+        sized, = sized_home.rglob("colony-v1.json")
+        original = sized.read_bytes()
+        assert json.loads(original)["reading_size"] == 150
+        stamp = sized.stat().st_mtime_ns
+        run(env, "reading-kept")
+        assert sized.read_bytes() == original and sized.stat().st_mtime_ns == stamp
 
         problems = []
         if not walk["stopped"]:

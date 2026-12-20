@@ -8,6 +8,8 @@ Godot is a separate application in editions/godot. Electron and its existing pro
 
 **Reduce motion:** Open **Comfort and display**, or choose **Atrium** on the local floor, then toggle **Reduce motion**. The Godot preference is stored locally and defaults to Off for old profiles. On skips intermediate steps along an otherwise valid mall path and keeps the scenery still aboard ETERNAL TRANSIT. Controls, journey timing, arrivals, and task dispatch are unchanged. It is an explicit Godot setting, not an import of Electron's preference or the OS accessibility setting.
 
+**Reading size:** In the same **Comfort and display** panel, pick **100%, 125%, or 150%**. This enlarges headings, explanations, read-only content and status text in Godot. It persists in the Godot profile and recovery copy. Button captions, editable fields, the top-bar clock and map art stay at their standard sizes. This is not Electron's whole-window zoom or an accessibility certification.
+
 See the [Multiverse roadmap](multiverse/ROADMAP.md) and [status](multiverse/DEVELOPMENT_STATUS.md) for the cross-world expansion and its verified scope.
 
 The native Godot scene has twelve selectable districts using the original layout and service data, switchable map layers, transit arrivals, an isometric local floor with room hotspots and collision-aware movement, and four expansion gates with simplified block previews and saved bay names. The Archive stores notes in its own local profile. Arcade QA previews and runs a real link check on a bundled fixture and saves a receipt; the fixture is not a live AI run. The clock follows your device and the map supports automatic or fixed lighting.

@@ -116,11 +116,11 @@ func _layout() -> void:
 	base.add_theme_constant_override("separation", 10)
 	var bar := HBoxContainer.new()
 	base.add_child(bar)
-	var logo := _label("◈  LIMINAL OS  /  THE DREAM COLONY", 24)
+	var logo := _label("◈  LIMINAL OS  /  THE DREAM COLONY", 24, false)
 	logo.modulate = Color("#eac7ff")
 	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(logo)
-	time_label = _label("--:--:--", 18)
+	time_label = _label("--:--:--", 18, false)
 	# The clock stays on one line. A wrapping label in a row is given no width, so it wrapped
 	# after every character and made the top bar taller than half the window.
 	time_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -904,9 +904,23 @@ func _settings() -> void:
 		motion.text = _motion_caption()
 		floor_view.reduce_motion = profile.state.reduce_motion
 		_tick_world())
+	features.add_child(_label("Reading size",19))
+	var current_size := _label(_reading_size_caption())
+	features.add_child(current_size)
+	features.add_child(_label("Enlarge headings and read-only text in the tool panel without zooming the map. Buttons and editable fields keep their standard text size."))
+	for percent: int in Profile.READING_SIZES:
+		_btn("Set reading size to %d%%" % percent, func() -> void:
+			if int(profile.state.reading_size) == percent: return
+			_write("reading_size","",percent,"Reading size saved.")
+			current_size.text = _reading_size_caption()
+			for label: Label in [title,info,status]: _resize_label(label)
+			_resize_panel_text(features)).disabled = profile.read_only or not profile.load_error.is_empty()
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+func _reading_size_caption() -> String:
+	return "Current reading size: %d%%" % int(profile.state.reading_size)
 
 func _motion_caption() -> String:
 	return "Reduce motion: On" if profile.state.reduce_motion else "Reduce motion: Off"
@@ -1569,11 +1583,24 @@ func _btn(caption: String, action: Callable) -> Button:
 	features.add_child(control)
 	return control
 
-func _label(copy: String, font_size: int = 15) -> Label:
+func _resize_label(label: Label) -> void:
+	var base := int(label.get_meta("reading_base"))
+	label.add_theme_font_size_override("font_size", roundi(base * float(profile.state.reading_size) / 100.0))
+
+func _resize_panel_text(parent: Node) -> void:
+	for child: Node in parent.get_children():
+		if child is Label and child.has_meta("reading_base"): _resize_label(child)
+		_resize_panel_text(child)
+
+func _label(copy: String, font_size: int = 15, scalable: bool = true) -> Label:
 	var label := Label.new()
 	label.text = copy
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", font_size)
+	if scalable:
+		label.set_meta("reading_base",font_size)
+		_resize_label(label)
+	else:
+		label.add_theme_font_size_override("font_size", font_size)
 	return label
 
 func _smoke() -> void:
