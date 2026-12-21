@@ -65,6 +65,13 @@ test('buildings stand on the map, hide their plot scenery and open on click or E
   built.set('1:0', { kind: 'approval_desk', label: 'Approval Desk', status: '2 waiting', alert: true });
   draw();
   assert.match(root.querySelector('[data-building]').getAttribute('aria-label'), /Approval Desk · 2 waiting/);
+  built.set('1:0', { kind: 'hr_department', label: 'HR Department', status: '2 sub-agents on staff' });
+  draw();
+  const hr = root.querySelector('[data-building="hr_department"]');
+  assert.match(hr.getAttribute('aria-label'), /HR Department · 2 sub-agents on staff/);
+  assert.match(hr.textContent, /HR DEPARTMENT/);
+  hr.dispatchEvent(new window.Event('click'));
+  assert.deepEqual(opened, [[1, 0], [1, 0], [1, 0]]);
   built.clear();
   draw();
   assert.equal(root.querySelectorAll('[data-building]').length, 0);

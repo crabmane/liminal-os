@@ -38,10 +38,11 @@ func unreadable() -> bool:
 func departments() -> Dictionary:
 	return DEPARTMENTS.duplicate()
 
-func crew_ids() -> Array[String]:
+func crew_ids(include_former: bool = false) -> Array[String]:
 	var ids: Array[String] = []
 	ids.assign(Workbench.CREW.keys())
-	for row: Dictionary in _roster.members(): ids.append(row.id)
+	for row: Dictionary in _roster.members():
+		if include_former or row.get("active",true): ids.append(row.id)
 	return ids
 
 func assignment(agent: String) -> String:
@@ -238,7 +239,7 @@ func _snapshot() -> Dictionary:
 	if not stored is Dictionary: return data
 	var saved_assignments: Variant = stored.get("assignments")
 	if saved_assignments is Dictionary:
-		for agent: String in crew_ids():
+		for agent: String in crew_ids(true):
 			var department: Variant = saved_assignments.get(agent)
 			if department is String and DEPARTMENTS.has(department):
 				data.assignments[agent] = department

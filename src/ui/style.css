@@ -367,3 +367,18 @@ body:not([data-map="colony"]) #colony-overview{display:none}
   background: #101429;
 }
 [data-expansion-panel] .row input { min-width: 6rem; max-width: 100%; }
+
+/* Human Resources, Residential District */
+.hr-department .hr-counter{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:1rem;color:#ffe0a6;border:1px solid #b7925d;padding:.7rem .8rem;font-family:monospace;background:linear-gradient(110deg,#162d35,#204947);box-shadow:inset 0 -4px #503629,inset 0 -7px #b7925d}
+.hr-department .hr-counter canvas{width:42px;height:54px;image-rendering:pixelated}
+.hr-department .hr-counter strong{letter-spacing:.12em;display:block;margin-bottom:.32rem}
+.hr-department .hr-counter span{color:#e0f2e8}
+.hr-department .hr-application summary{cursor:pointer;font:600 14px var(--pixel);color:var(--accent);padding:.6rem;border:1px solid #475b80;background:#1a2944}
+.hr-department .readout p{margin:.15rem 0}
+.hr-department .readout>*{min-width:0}
+.hr-department .readout{display:grid;gap:.5rem;margin:.55rem 0;padding:.7rem;overflow-wrap:anywhere}
+.hr-department label{display:grid;gap:.3rem;min-width:0}
+.hr-department :is(input,select){width:100%;min-width:0;max-width:100%}
+.hr-department .row{margin:.2rem 0;align-items:center;overflow-wrap:anywhere}
+.hr-department .row button{white-space:normal}
+.hr-department .hr-dismiss{background:#702e34;color:#fff0e5;border-color:#f1988b}

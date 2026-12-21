@@ -1,6 +1,7 @@
 extends RefCounted
 ## Persistent identity records only. Creating a member grants no model or tool access.
 
+const LEADS := ["June","Kit","Moss"]
 const LIMIT := 16
 const NAME_LIMIT := 64
 var _profile: RefCounted
@@ -17,7 +18,21 @@ func members() -> Array[Dictionary]:
 func has(id: String) -> bool:
 	return not _find(members(), id).is_empty()
 
+func on_staff(id: String) -> bool:
+	var row := _find(members(),id)
+	return not row.is_empty() and row.get("active",true)
+
+func staff() -> Array[Dictionary]:
+	return members().filter(func(row: Dictionary) -> bool: return row.get("active",true))
+
 func create(name: String) -> Dictionary:
+	return _add(name,"")
+
+func hire(name: String, lead: String) -> Dictionary:
+	if not lead in LEADS: return _error("Choose a lead from the original crew.")
+	return _add(name,lead)
+
+func _add(name: String, lead: String) -> Dictionary:
 	name = name.strip_edges()
 	if not _valid_name(name): return _error("Enter a single-line name up to 64 UTF-8 bytes.")
 	var data := _snapshot()
@@ -26,7 +41,10 @@ func create(name: String) -> Dictionary:
 	for attempt in 4:
 		var id := _new_id()
 		if not _valid_id(id) or not _find(data.members, id).is_empty(): continue
-		data.members.append({"id":id, "name":name})
+		var row := {"id":id,"name":name}
+		if not lead.is_empty():
+			row.merge({"lead":lead,"active":true,"revision":id})
+		data.members.append(row)
 		return _store(data, {"ok":true, "id":id})
 	return _error("Could not generate a unique crew identity.")
 
@@ -40,6 +58,16 @@ func rename(id: String, name: String) -> Dictionary:
 	if row.name == name: return {"ok":true}
 	row.name = name
 	return _store(data, {"ok":true})
+
+# Return a copy for the core to save together with the queue and policy.
+func employment_change(id: String, revision: String) -> Dictionary:
+	var data := _snapshot()
+	var row := _find(data.get("members",[]),id)
+	if not row.has("lead") or row.revision != revision: return {}
+	row.active = not row.active
+	row.revision = _new_id()
+	if not _valid_id(row.revision) or row.revision == revision: return {}
+	return data
 
 func _new_id() -> String:
 	return "crew-" + _crypto.generate_random_bytes(16).hex_encode()
@@ -72,9 +100,12 @@ func _snapshot() -> Dictionary:
 	if raw.size() != 2 or raw.get("version") != 1 or not entries is Array or entries.size() > LIMIT: return {}
 	var seen := {}
 	for row: Variant in entries:
-		if not row is Dictionary or row.size() != 2 or not _valid_id(row.get("id")) or not _valid_name(row.get("name")) or seen.has(row.id): return {}
+		if not row is Dictionary or not _valid_id(row.get("id")) or not _valid_name(row.get("name")) or seen.has(row.id): return {}
+		# Travelers created outside HR retain their original two-field schema.
+		if row.size() != 2:
+			if row.size() != 5 or not row.get("lead") in LEADS or not row.get("active") is bool or not _valid_id(row.get("revision")): return {}
 		seen[row.id] = true
-		data.members.append({"id":row.id, "name":row.name})
+		data.members.append(row.duplicate(true))
 	return data
 
 func _store(data: Dictionary, result: Dictionary) -> Dictionary:

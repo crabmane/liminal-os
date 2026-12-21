@@ -24,7 +24,7 @@ var observer := false
 
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
-	var isolated := "--smoke" in arguments or "--crew-http-smoke" in arguments or "--core-http-smoke" in arguments
+	var isolated := "--smoke" in arguments or "--hr-smoke" in arguments or "--crew-http-smoke" in arguments or "--core-http-smoke" in arguments
 	observer = "--runtime-status" in arguments or "--worker-stop" in arguments or "--worker-preflight" in arguments or "--arcade-preflight" in arguments or "--core-summary" in arguments or "--task-trace" in arguments
 	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"
 	lease = Lease.new(path)
@@ -51,6 +51,43 @@ func _ready() -> void:
 		_print_core_summary.call_deferred()
 	elif arguments.size() == 2 and arguments[0] == "--task-trace" and arguments[1].length() <= 9 and int(arguments[1]) > 0 and str(int(arguments[1])) == arguments[1]:
 		_print_task_trace.call_deferred(int(arguments[1]))
+
+func review_staff(id: String) -> Dictionary:
+	if workbench.unreadable or permissions.unreadable():
+		return {"error":"The saved board or permissions cannot be read. The roster is unchanged."}
+	for row: Dictionary in permissions.roster.members():
+		if row.id != id or not row.has("lead"): continue
+		if crew_chat.running == id: return {"error":"Finish or cancel this reply before firing."}
+		var queued := []
+		var approval := false
+		for job: Dictionary in workbench.tasks():
+			if job.crew != id: continue
+			if job.state == "running": return {"error":"Finish or cancel the running task before firing."}
+			if job.state == "queued":
+				queued.append({"id":int(job.id),"title":job.title})
+				if profile.state.worker_handoff.get("id") == job.id: approval = true
+		return {"member":row,"queued":queued,"approval":approval}
+	return {"error":"Only sub-agents hired in HR can be fired or rehired."}
+
+func change_staff(review: Dictionary) -> Dictionary:
+	if profile.read_only: return {"error":"This instance is read-only."}
+	if not review.get("member") is Dictionary or not review.member.get("id") is String:
+		return {"error":"Choose a staff file first."}
+	var id: String = review.member.id
+	var current := review_staff(id)
+	if current.has("error"): return current
+	if current != review: return {"error":"Assignments or staffing changed. Review the file again."}
+	var roster: Dictionary = permissions.roster.employment_change(id,current.member.revision)
+	if roster.is_empty(): return {"error":"Unable to update this staff file."}
+	# Never restore a former permission or one-use approval on rehire.
+	var policy: Dictionary = profile.state.agent_policy.duplicate(true)
+	if policy.get("rules") is Dictionary: policy.rules.erase(id)
+	var update := {"custom_crew":roster,"agent_policy":policy}
+	if not current.queued.is_empty(): update.workbench = workbench.without_queued_work(id)
+	if current.approval: update.worker_handoff = {}
+	if profile.set_values(update) != OK: return {"error":"Could not save staffing. Nothing changed."}
+	if update.has("workbench"): workbench.board = update.workbench
+	return {"ok":true}
 
 func _print_task_trace(id: int) -> void:
 	var report := {"version":1,"operation":"task_trace","edition":"godot",

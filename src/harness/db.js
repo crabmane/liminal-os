@@ -143,6 +143,13 @@ const MIGRATIONS = Object.freeze([
       error TEXT, created_at INTEGER NOT NULL, leased_at INTEGER, finished_at INTEGER, ms INTEGER);
     CREATE INDEX worker_jobs_recent ON worker_jobs(created_at);
   `),
+  // 9: HR appointments are independent of the execution state. Keep the original
+  // agent row so task history, usage, approvals and memories retain their owner.
+  (db) => db.exec(`
+    ALTER TABLE agents ADD COLUMN lead_id TEXT REFERENCES agents(id);
+    ALTER TABLE agents ADD COLUMN fired_at INTEGER;
+    ALTER TABLE agents ADD COLUMN employment_version INTEGER NOT NULL DEFAULT 0;
+  `),
 ]);
 
 function refuseNewer(db, known) {

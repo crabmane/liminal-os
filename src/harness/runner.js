@@ -270,7 +270,7 @@ class Runner {
 
   delegate(t, call) {
     const h = this.h;
-    const target = h.get('SELECT id FROM agents WHERE lower(name)=lower(?)', call.args.agent.trim());
+    const target = h.get('SELECT id FROM agents WHERE lower(name)=lower(?) AND fired_at IS NULL', call.args.agent.trim());
     let child;
     try {
       if (!target) throw Error(`There is no agent named "${call.args.agent.slice(0, 40)}".`);

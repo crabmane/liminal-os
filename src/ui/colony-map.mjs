@@ -40,7 +40,7 @@ export const DISTRICTS=freeze([
   D('industrial','06','Industrial District','INDUSTRIAL',[240,52],4.5,'#ff9c5a','#50443f','Automation pipelines: agent workflows, schedules and workflow graphs.',
     {tool:freeze(['Automation Plant','automation']),more:freeze([freeze(['Workflows','workflows']),freeze(['Workflow Graph','graphs'])])}),
   D('residential','07','Residential District','RESIDENTIAL',[-240,52],4.5,'#ffd27a','#4c6a5c','Crew homes and profiles. Crew with nothing open are drawn here unless an off-duty routine has them elsewhere.',
-    {tool:freeze(['Staff Tower','staff']),more:freeze([freeze(['Crew chat','chat']),freeze(['Crew Quarters','crew'])]),enter:freeze([freeze(['Residences','residence']),freeze(['Crew Neighborhood','hood'])])}),
+    {tool:freeze(['Staff Tower','staff']),more:freeze([freeze(['HR Department','hr']),freeze(['Crew chat','chat']),freeze(['Crew Quarters','crew'])]),enter:freeze([freeze(['Residences','residence']),freeze(['Crew Neighborhood','hood'])])}),
   D('botanical','08','Botanical District','BOTANICAL',[-165,162],4.5,'#8ff0b0','#47825c','Gardens and the colony simulation: stock, moods and factions.',
     {tool:freeze(['Colony simulation','colony']),enter:freeze([freeze(['Greenhouse','garden'])])}),
   D('midnight','09','Midnight District','MIDNIGHT',[-335,-60],4,'#ff6fd8','#262240','After-hours work and diagnostics: Night Shift and verified backups.',

@@ -88,7 +88,15 @@ function parseJoin(code) {
 // Link-local IPv6 addresses are left out (they need a scope id that a join code cannot carry).
 function addresses() {
   const out = [{ address: '127.0.0.1', label: 'This computer only', lan: false }];
-  for (const [name, list] of Object.entries(os.networkInterfaces())) {
+  // A restricted desktop can run local workers even when it cannot enumerate
+  // adapters. Never offer a LAN address we could not verify.
+  let interfaces;
+  try { interfaces = os.networkInterfaces(); }
+  catch (e) {
+    if (e.syscall === 'uv_interface_addresses' || e.code === 'EACCES' || e.code === 'EPERM') return out;
+    throw e;
+  }
+  for (const [name, list] of Object.entries(interfaces)) {
     for (const a of list || []) {
       if (a.internal || (a.family === 'IPv6' && /^fe80:/i.test(a.address))) continue;
       out.push({ address: a.address, label: `${name} (${a.address})`, lan: true });

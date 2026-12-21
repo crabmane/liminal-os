@@ -1346,6 +1346,30 @@ let app;
   }).catch(() => null);
   check('The worker link reopens after a relaunch and the worker reconnects on its own', rejoined?.listening && rejoined.port === relayPort && rejoined.online === 1 &&
     rejoined.workers.length === 1 && rejoined.workers[0].name === 'accept-worker', { listening: rejoined?.listening, port: rejoined?.port, online: rejoined?.online, restoreFailure, runnerActive, waitedMs: Date.now() - backAt });
+  // HR uses the same roster as the task form and map. No work is started on hire.
+  await p.locator('#map-toggle').click({ timeout: 10000 });
+  await p.locator('#district-strip [data-district="residential"]').click({ timeout: 10000 });
+  await click(p, 'HR Department');
+  await p.fill('[aria-label="Sub-agent name"]', 'Ren', { timeout: 10000 });
+  await p.selectOption('[aria-label="Sub-agent profession"]', 'Oracle');
+  await click(p, 'Hire sub-agent');
+  await click(p, 'Assign task');
+  const chosenHire = await p.inputValue('[aria-label="Task agent"]');
+  const hrState = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState'));
+  const hired = (await hrState()).agents.find(a => a.id === chosenHire);
+  await click(p, 'HR Department');
+  await click(p, 'Fire Ren');
+  await click(p, 'Keep Ren');
+  const keptHire = (await hrState()).agents.some(a => a.id === chosenHire);
+  await click(p, 'Fire Ren');
+  await click(p, 'Confirm firing');
+  const offStaff = await hrState();
+  await click(p, 'Rehire Ren');
+  const rehired = await hrState();
+  check('Residential HR hires, selects for assignment, confirms firing and restores the same sub-agent',
+    hired?.name === 'Ren' && hired.profession === 'Oracle' && crew.agents.some(a => a.id === hired.leadId) && keptHire &&
+    offStaff.formerAgents.some(a => a.id === chosenHire) && !offStaff.agents.some(a => a.id === chosenHire) &&
+    rehired.agents.some(a => a.id === chosenHire) && !rehired.tasks.some(t => t.agentId === chosenHire));
   await app.close();
   stopWorker();
 

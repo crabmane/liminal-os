@@ -5,6 +5,7 @@
 // (no fictional materials stand between the owner and a real tool).
 const BUILDINGS = Object.freeze({
   command_office: Object.freeze({ label: 'Command Office', opens: 'command', about: 'Your AI agents and their tasks (Command Mode).' }),
+  hr_department: Object.freeze({ label: 'HR Department', opens: 'hr', about: 'Hire sub-agents, review their assignments or bring a former hire back.' }),
   approval_desk: Object.freeze({ label: 'Approval Desk', opens: 'command', about: 'File writes waiting for your approval.' }),
   project_lab: Object.freeze({ label: 'Project Lab', opens: 'command', needsProject: true, about: 'One agent project and its tasks.' }),
   server_room: Object.freeze({ label: 'Server Room', opens: 'server', about: 'Measured memory, load, app processes and tokens used on this device.' }),

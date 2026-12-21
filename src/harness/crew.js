@@ -64,7 +64,7 @@ class Crew {
   }
   // Saved pairings whose two agents still exist, with the names to show.
   pairings() {
-    const names = new Map(this.h.all('SELECT id, name FROM agents').map(a => [a.id, a.name]));
+    const names = new Map(this.h.all('SELECT id, name FROM agents WHERE fired_at IS NULL').map(a => [a.id, a.name]));
     return this.stored().filter(p => names.has(p.a) && names.has(p.b)).map(p => ({ ...p, key: pairKey(p.a, p.b),
       names: [names.get(p.a), names.get(p.b)], authorName: names.get(p.author) ?? null, reviewerName: names.get(p.reviewer) ?? null }));
   }
@@ -76,7 +76,7 @@ class Crew {
     if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['a', 'b'].includes(k))
       || typeof input.a !== 'string' || typeof input.b !== 'string') throw Error('Name the two agents of the pairing.');
     if (input.a === input.b) throw Error('A pairing needs two different agents.');
-    const a = this.h.agent(input.a), b = this.h.agent(input.b);
+    const a = this.h.activeAgent(input.a), b = this.h.activeAgent(input.b);
     return { key: pairKey(a.id, b.id), names: a.id < b.id ? [a.name, b.name] : [b.name, a.name] };
   }
   savePairing(input) {

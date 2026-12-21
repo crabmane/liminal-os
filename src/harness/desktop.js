@@ -118,6 +118,10 @@ class HarnessHub {
           workers: harness.workers.list().filter(x => x.status === 'active').map(x => ({ id: x.id, name: x.name, online: x.online, needs: x.needs, models: x.models })),
           relay: (({ listening, online, enrolled }) => ({ listening, online, enrolled }))(harness.workers.status()) };
       },
+      harnessHire: (input) => use().harness.hr.hire(input, desktopProvider),
+      harnessReviewFiring: (id) => use().harness.hr.review(id),
+      harnessFire: (review) => use().harness.hr.fire(review),
+      harnessRehire: (id, version) => use().harness.hr.rehire(id, version),
       harnessAgentCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid agent.');
         return use().harness.createAgent({ ...input, provider: desktopProvider(input.provider) });
@@ -132,7 +136,7 @@ class HarnessHub {
       harnessStarter: (provider) => {
         const { harness } = use();
         const p = desktopProvider(provider);
-        const taken = new Set(harness.agents().map(a => a.name.toLowerCase()));
+        const taken = new Set(harness.all('SELECT name FROM agents').map(a => a.name.toLowerCase()));
         return STARTERS.filter(s => !taken.has(s.name.toLowerCase())).map(s => harness.createAgent({ ...s, provider: p }));
       },
       // Crew pairings: completed reviews read from the records, and the pairs saved as suggestions.

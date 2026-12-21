@@ -578,6 +578,7 @@ func _afterhours_floor() -> void:
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.tooltip_text = button.text
 	_btn("View recorded provider usage", _afterhours_usage)
+	_btn("HR Department", _hr_department)
 	_btn("Assign crew to departments",_assign_departments)
 	_btn("Back to World Directory",_world_panel)
 
@@ -857,7 +858,9 @@ func _select(id: String) -> void:
 			_btn("Offline sample check (not AI)", _sample)
 		"archive": _btn("Open local Archive", _archive)
 		"hypernet": _btn("World Directory · Eternal Transit", _world_panel)
-		"residential": _btn("Crew chat · June, Kit, and Moss", _crew_roster)
+		"residential":
+			_btn("HR Department", _hr_department)
+			_btn("Crew chat · June, Kit, and Moss", _crew_roster)
 		"industrial": _btn("Workflows · task dependencies", _task_board)
 		"engineering": _btn("Open Arcade QA fixture", _sample)
 		"mall": _btn("Open latest receipt", _receipt)
@@ -1164,11 +1167,70 @@ func _save_copied_note(title_text: String, value: String) -> void:
 		name = title_text + " #" + str(i + 1)
 	status.text = "Could not find a free Archive note name."
 
+func _hr_department() -> void:
+	_clear_details()
+	title.text = "07  HR Department"
+	info.text = "Personnel desk · Residential District"
+	features.add_child(_label("Hire a sub-agent",18))
+	features.add_child(_label("Choose a lead for the staff file. Enable local work in Crew Permissions, then assign a task in Command Mode. Hiring starts no jobs."))
+	var field := LineEdit.new()
+	field.placeholder_text = "Sub-agent name"
+	field.max_length = 64
+	features.add_child(field)
+	var lead := OptionButton.new()
+	for agent: String in CrewChat.ROLES:
+		lead.add_icon_item(portraits[agent],"Reports to " + agent)
+		lead.set_item_metadata(lead.item_count - 1,agent)
+	features.add_child(lead)
+	_btn("Hire sub-agent",func() -> void:
+		var result: Dictionary = multiverse.roster.hire(field.text,lead.get_item_metadata(lead.selected))
+		status.text = result.get("error","Hired. Local permissions are off.")
+		if result.get("ok",false): _hr_department()).disabled = profile.read_only
+	_btn("Crew Permissions", _crew_permissions)
+	_btn("Command Mode · task board", _task_board)
+	var members: Array = multiverse.roster.members()
+	for active: bool in [true,false]:
+		var heading := "On staff" if active else "Former staff"
+		var count := 0
+		for member: Dictionary in members:
+			if not member.has("lead") or member.active != active: continue
+			if count == 0: features.add_child(_label(heading,18))
+			count += 1
+			var id := str(member.id)
+			features.add_child(_label(_memory_name(id) + " · Lead " + member.lead))
+			var action := _btn("Fire sub-agent" if active else "Rehire sub-agent",_hr_review.bind(id))
+			action.disabled = profile.read_only
+	features.add_child(_label("%d of 16 custom crew files used, including travelers and former staff." % members.size()))
+	_btn("Back to district",_select.bind("residential"))
+
+func _hr_review(id: String) -> void:
+	var review: Dictionary = core.review_staff(id)
+	if review.has("error"):
+		status.text = review.error
+		if crew_chat.running == id: _show_chat(id,"")
+		return
+	_clear_details()
+	var firing: bool = review.member.active
+	features.add_child(_label(("Fire " if firing else "Rehire ") + _memory_name(id) + "?",18))
+	if firing:
+		features.add_child(_label("Remove work permissions and cancel their queued tasks. Completed work, memory and travel records stay on file. Other tasks that depend on a cancelled task will remain blocked."))
+		for item: Dictionary in review.queued:
+			features.add_child(_label("Cancel #%d · %s" % [item.id,item.title]))
+		if review.approval: features.add_child(_label("Revoke this worker approval."))
+	else:
+		features.add_child(_label("Restore this identity with permissions off. Cancelled work stays closed."))
+	_btn("Keep on staff" if firing else "Keep off staff", _hr_department)
+	_btn("Confirm firing" if firing else "Confirm rehire",func() -> void:
+		var result: Dictionary = core.change_staff(review)
+		status.text = result.get("error","Sub-agent dismissed." if firing else "Rehired. Local permissions are off.")
+		_hr_department()).disabled = profile.read_only
+
 func _crew_roster() -> void:
 	_clear_details()
 	open_chat = "*"
 	features.add_child(_label("Crew Quarters · optional model chat", 18))
 	_btn("Crew Permissions", _crew_permissions)
+	_btn("HR Department", _hr_department)
 	_btn("Crew Memory", _memory_roster)
 	features.add_child(_label("One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
 	for name: String in CrewChat.ROLES:
@@ -1176,7 +1238,7 @@ func _crew_roster() -> void:
 		var member := _btn(name + state, _show_chat.bind(name, ""))
 		member.icon = portraits[name]
 		features.add_child(_label(str(CrewChat.ROLES[name])))
-	for member: Dictionary in multiverse.roster.members():
+	for member: Dictionary in multiverse.roster.staff():
 		var id := str(member.id)
 		var state := " · replying" if crew_chat.running == id else " · local chat"
 		_btn(_memory_name(id) + state, _show_chat.bind(id,""))
@@ -1291,7 +1353,7 @@ func _crew_permissions() -> void:
 				var result: Dictionary = core.permissions.set_permission(agent,key,allowed)
 				status.text = result.get("error","Crew permissions saved.")
 				if result.has("error"): action.set_pressed_no_signal(not allowed))
-	for member: Dictionary in multiverse.roster.members():
+	for member: Dictionary in multiverse.roster.staff():
 		var id := str(member.id)
 		for key: String in ["ollama","offline_fixture","local_model","local_worker"]:
 			var local := CheckButton.new()

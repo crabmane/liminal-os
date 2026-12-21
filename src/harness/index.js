@@ -17,6 +17,7 @@ const { DevTools } = require('./devtools');
 const { Plugins } = require('./plugins');
 const { Workers } = require('./workers');
 const { Crew } = require('./crew');
+const { HumanResources } = require('./hr');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const GOAL_MAX = 4000;
@@ -75,6 +76,7 @@ class Harness {
     this.plugins = new Plugins(this);
     this.workers = new Workers(this);
     this.crew = new Crew(this);
+    this.hr = new HumanResources(this);
     this.recover();
     this.dev.recover();
     this.workers.recover();
@@ -122,7 +124,7 @@ class Harness {
     return this.agent(id);
   }
   updateAgent(id, input) {
-    const a = this.agent(id);
+    const a = this.activeAgent(id);
     if (!input || typeof input !== 'object' || Object.keys(input).some(k => !['name', 'profession', 'provider', 'avatar'].includes(k))) throw Error('Invalid agent change.');
     const next = {
       name: input.name === undefined ? a.name : cleanName(input.name, 'agent', 40),
@@ -143,9 +145,15 @@ class Harness {
     const r = this.get('SELECT * FROM agents WHERE id=?', id);
     if (!r) throw Error('No such agent.');
     const provider = JSON.parse(r.provider);
-    return { id: r.id, name: r.name, profession: r.profession, provider, providerLabel: providers.label(provider), scripted: providers.isScripted(provider), avatar: JSON.parse(r.avatar), state: r.state, departmentId: r.department_id ?? null, createdAt: r.created_at };
+    return { id: r.id, name: r.name, profession: r.profession, provider, providerLabel: providers.label(provider), scripted: providers.isScripted(provider), avatar: JSON.parse(r.avatar), state: r.state, departmentId: r.department_id ?? null, createdAt: r.created_at,
+      leadId: r.lead_id, firedAt: r.fired_at, employmentVersion: r.employment_version };
   }
-  agents() { return this.all('SELECT id FROM agents ORDER BY created_at').map(r => this.agent(r.id)); }
+  activeAgent(id) {
+    const a = this.agent(id);
+    if (a.firedAt != null) throw Error('This sub-agent is no longer on staff. Rehire them in HR first.');
+    return a;
+  }
+  agents() { return this.all('SELECT id FROM agents WHERE fired_at IS NULL ORDER BY created_at').map(r => this.agent(r.id)); }
   agentState(agentId, state, taskId = null, reason) {
     const a = this.get('SELECT state FROM agents WHERE id=?', agentId);
     if (!a || a.state === state) return;
@@ -198,7 +206,6 @@ class Harness {
   createTask(input) {
     if (!input || typeof input !== 'object' || Object.keys(input).some(k => !['projectId', 'agentId', 'title', 'goal', 'budget', 'parentId', 'priority'].includes(k))) throw Error('Invalid task.');
     const project = this.project(input.projectId);
-    const agent = this.agent(input.agentId);
     const title = cleanName(input.title, 'task', 80);
     const goal = cleanText(input.goal, 'goal', GOAL_MAX);
     const limits = budget(input.budget);
@@ -213,6 +220,8 @@ class Harness {
     }
     const id = randomUUID(), at = this.now();
     this.events.transaction(() => {
+      // Recheck availability under the same write lock as the new task.
+      const agent = this.activeAgent(input.agentId);
       this.run(`INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority)
         VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at, priority);
       this.addMessage(id, { role: 'system', content: this.systemPrompt(agent, project) });
@@ -389,7 +398,7 @@ class Harness {
   departments() { return this.all('SELECT id FROM departments ORDER BY name').map(r => this.department(r.id)); }
   // departmentId null takes the agent out of every department.
   assignDepartment(agentId, departmentId) {
-    const a = this.agent(agentId);
+    const a = this.activeAgent(agentId);
     const d = departmentId == null ? null : this.department(departmentId);
     if ((d?.id ?? null) === a.departmentId) return a;
     this.events.transaction(() => {
@@ -459,7 +468,7 @@ class Harness {
   }
 
   state() {
-    return { schema: SCHEMA, agents: this.agents(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals(), memories: this.memory.count(),
+    return { schema: SCHEMA, agents: this.agents(), formerAgents: this.hr.former(), projects: this.projects(), departments: this.departments(), tasks: this.tasks({ limit: 50 }), approvals: this.approvals(), memories: this.memory.count(),
       automation: { ...this.automation.summary(), approvals: this.automation.waiting() },
       plugins: this.plugins.summary(),
       pairings: this.crew.pairings().map(p => ({ a: p.a, b: p.b, names: p.names })),

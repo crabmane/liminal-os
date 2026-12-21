@@ -2,7 +2,7 @@ extends RefCounted
 ## Local deny switches, independent of the world, model defaults, and transient consent.
 
 const CustomCrew = preload("res://src/custom_crew.gd")
-const AGENTS := ["June","Kit","Moss"]
+const AGENTS := CustomCrew.LEADS
 const CONTROLS := ["ollama","claude","openai","lmstudio","archive_context","offline_fixture","local_model","local_worker"]
 const LOG_LIMIT := 48
 const UNREADABLE := "The saved crew permissions use a format this build cannot read. Nothing was changed."
@@ -26,7 +26,7 @@ func unreadable() -> bool:
 func rules(agent: String) -> Dictionary:
 	var custom := is_custom(agent)
 	if agent not in AGENTS and not custom: return {}
-	var closed := unreadable()
+	var closed: bool = unreadable() or (custom and not roster.on_staff(agent))
 	var raw: Variant = profile.state.agent_policy.get("rules")
 	var user: Variant = raw.get(agent,{}) if raw is Dictionary else {}
 	var result := {}
@@ -42,7 +42,7 @@ func rules(agent: String) -> Dictionary:
 	return result
 
 func worker_epoch(agent: String) -> String:
-	if not is_custom(agent): return ""
+	if not is_custom(agent) or not roster.on_staff(agent): return ""
 	var stored: Variant = profile.state.agent_policy.get("rules")
 	var row: Variant = stored.get(agent,{}) if stored is Dictionary else {}
 	var epoch: Variant = row.get("worker_epoch") if row is Dictionary else null
@@ -62,7 +62,7 @@ func check(agent: String, provider: String, uses_archive: bool) -> Dictionary:
 	return {"ok":true}
 
 func set_permission(agent: String, key: String, allow: bool) -> Dictionary:
-	if key not in CONTROLS or (agent not in AGENTS and (not is_custom(agent) or key not in ["ollama","offline_fixture","local_model","local_worker"])):
+	if key not in CONTROLS or (agent not in AGENTS and (not roster.on_staff(agent) or key not in ["ollama","offline_fixture","local_model","local_worker"])):
 		return {"error":"Unknown agent or permission."}
 	if unreadable(): return {"error":UNREADABLE}
 	var old: Dictionary = profile.state.agent_policy

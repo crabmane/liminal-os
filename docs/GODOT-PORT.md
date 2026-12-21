@@ -4,6 +4,10 @@ Godot is a separate application in editions/godot. Electron and its existing pro
 
 ## What runs now
 
+**HR Department** is available from Residential, Crew Quarters and the AFTERHOURS Operations Floor. Hire under June, Kit or Moss. Each sub-agent has a separate local identity. Enable the desired local actions in Crew Permissions before assigning work. The lead records who the hire reports to. The Godot workbench uses explicit assignments and approvals.
+
+HR protects existing travelers and the three original crew members. Complete or cancel a running reply first. Confirming dismissal closes this hire's queued work, removes any matching worker approval and resets permissions together. Existing notes, completed work and journey history stay available. Former staff count toward the 16 custom crew files. Rehiring the same file keeps local permissions off. See [the HR guide](../HR_START_HERE.md).
+
 **Keyboard travel and shared tools:** Press **F6** from the mall floor or another panel to focus the World Directory's traveler picker. **Tab** reaches the available train route, then shared Command Mode, Crew Quarters and Archive. Use **Enter** to select the focused button. The shared tools don't require a train ride, and opening them doesn't activate a task. Press F6 to return to the directory.
 
 **Reduce motion:** Open **Comfort and display**, or choose **Atrium** on the local floor, then toggle **Reduce motion**. The Godot preference is stored locally and defaults to Off for old profiles. On skips intermediate steps along an otherwise valid mall path and keeps the scenery still aboard ETERNAL TRANSIT. Controls, journey timing, arrivals, and task dispatch are unchanged. It is an explicit Godot setting, not an import of Electron's preference or the OS accessibility setting.

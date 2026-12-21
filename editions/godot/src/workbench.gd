@@ -197,11 +197,23 @@ func queue_department_followup(title: String, crew: String, after: int, departme
 	updated.links.append(prepared.id)
 	return _store(prepared.next,prepared.id,"queued",updated)
 
-func _store(next: Dictionary, id: int, action: String, department: Dictionary = {}) -> Dictionary:
-	if unreadable: return {"error":UNREADABLE}
+# Prepare a copy so HR can close the queue, permissions and employment in one save.
+func without_queued_work(crew: String) -> Dictionary:
+	var next := board.duplicate(true)
+	for job: Dictionary in next.tasks:
+		if job.crew == crew and job.state == "queued":
+			job.state = "cancelled"
+			_record(next,int(job.id),"cancelled")
+	return next
+
+func _record(next: Dictionary, id: int, action: String) -> void:
 	next.events.append({"id":id,"action":action,"time":Time.get_datetime_string_from_system()})
 	if next.events.size() > 160:
 		next.events.pop_front()
+
+func _store(next: Dictionary, id: int, action: String, department: Dictionary = {}) -> Dictionary:
+	if unreadable: return {"error":UNREADABLE}
+	_record(next,id,action)
 	var error: Error = profile.set_value("workbench", "", next) if department.is_empty() else profile.set_values({
 		"workbench":next,"afterhours":department})
 	if error != OK:

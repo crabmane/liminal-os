@@ -267,7 +267,7 @@ class Automation {
     const name = line(input.name, 'a workflow name', 60);
     const projectId = this.h.project(input.projectId).id;
     const description = input.description == null || input.description === '' ? '' : words(input.description, 'the description', 500);
-    const exists = (id) => !!this.h.get('SELECT 1 FROM agents WHERE id=?', id);
+    const exists = (id) => !!this.h.get('SELECT 1 FROM agents WHERE id=? AND fired_at IS NULL', id);
     if (!Array.isArray(input.steps)) throw Error(`A workflow has 1 to ${MAX_STEPS} steps.`);
     const steps = graph(input.steps.map((s, i) => step(s, i, exists)));
     if (input.enabled != null && typeof input.enabled !== 'boolean') throw Error('enabled is true or false.');
@@ -401,6 +401,8 @@ class Automation {
   begin(w, input, how, from = null) {
     if (typeof input !== 'string' || input.length > INPUT_MAX || CTRL.test(input)) throw Error(`The run input is up to ${INPUT_MAX} characters of text.`);
     const def = JSON.parse(w.definition);
+    // Even a manual launch of a disabled definition must fail before any earlier step runs.
+    for (const s of def.steps) if (s.kind === 'agent') this.h.activeAgent(s.agentId);
     const id = randomUUID(), at = this.h.now();
     this.h.run(`INSERT INTO workflow_runs(id,workflow_id,version,definition,status,trigger,input,started_at) VALUES(?,?,?,?,'running',?,?,?)`,
       id, w.id, w.version, JSON.stringify({ name: w.name, projectId: w.project_id, steps: def.steps }), how, input.trim(), at);

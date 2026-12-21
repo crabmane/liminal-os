@@ -374,6 +374,7 @@ function slab(g,x,y,w,d,h,color){
 // the real tool the building stands for.
 const BUILDING_LOOK={
   command_office:{h:44,color:'#6b7fb8',glass:'#9ff3ff'},
+  hr_department:{h:26,color:'#477268',glass:'#ffda90'},
   approval_desk:{h:22,color:'#c9a25a',glass:'#fff1b8'},
   project_lab:{h:26,color:'#5aa87a',glass:'#c1f6c2'},
   server_room:{h:24,color:'#3f5a73',glass:'#7cf3ff'},
@@ -396,6 +397,14 @@ function buildingArt(cx,cy,b){
   }
   g.append(poly(mix(look.color,'#ffffff',.25),iso(x+.3,y+.3,h+4),iso(x+n-.3,y+.3,h+4),iso(x+n-.3,y+n-.3,h+4),iso(x+.3,y+n-.3,h+4)));
   let signUp=14;
+  if(b.kind==='hr_department'){
+    // A lit personnel badge above the teal office. Its sign reflects the current roster.
+    const [u,v]=iso(x+n/2,y+n/2,h+6);
+    square(g,u-14,v-16,28,18,'#292d3d');square(g,u-12,v-14,24,14,'#f2d498');
+    square(g,u-8,v-12,4,4,'#385359');square(g,u-10,v-6,8,4,'#385359');
+    square(g,u,v-10,10,2,'#785235');square(g,u,v-6,6,2,'#785235');
+    square(g,u-2,v-18,4,6,'#a98a5e');signUp=30;
+  }
   if(b.kind==='relay_tower'){
     // A lattice mast with two signal bars; the top light is lit while workers are online.
     const m=x+n/2, k=y+n/2, top=h+40;

@@ -31,6 +31,8 @@ function eventText(e,names,titles){
   const who=names[e.agentId]??'An agent', d=e.data??{}, task=titles[e.taskId]?'“'+titles[e.taskId]+'”':'a task';
   switch(e.type){
     case 'agent.created':return d.name+' joined the colony ('+d.profession+', '+d.provider+')';
+    case 'hr.hired':return d.name+(d.rehire?' rejoined ':' joined ')+(names[d.leadId]??'a lead')+' as a sub-agent';
+    case 'hr.fired':return d.name+' left the roster · '+d.cancelled+' open tasks cancelled';
     case 'agent.updated':return who+' was updated';
     case 'agent.state':return who+' · '+d.state+(d.reason?' · '+d.reason:'');
     case 'project.created':return 'Project '+d.name+' created';
@@ -71,8 +73,9 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   const out=node('div',null,{class:'command-mode'});
   out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. An agent can also run its model on a worker machine from the Relay Tower. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
   const state=await call('harnessState');
-  const names=Object.fromEntries([...(state.workers??[]).map((w)=>[w.id,w.name]),...state.agents.map((a)=>[a.id,a.name])]);
-  if(open)out.append(row(button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
+  const former=state.formerAgents??[];
+  const names=Object.fromEntries([...former.map(a=>[a.id,a.name+' (former)']),...(state.workers??[]).map((w)=>[w.id,w.name]),...state.agents.map((a)=>[a.id,a.name])]);
+  if(open)out.append(row(button('HR Department',()=>open('hr')),button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
     button('Open the Automation Plant ('+(state.automation?.workflows??0)+(state.automation?.approvals?.length?' · '+state.automation.approvals.length+' waiting':'')+')',()=>open('automation')),
     button('Open the Engineering Lab ('+(state.lab?.checks??0)+' checks)',()=>open('lab')),
     button('Open the Plugin Store ('+(state.plugins?.enabled??0)+' on)',()=>open('market')),
@@ -137,7 +140,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   const list=node('ul',null,{class:'crew-list agents'});
   for(const a of state.agents){
     const li=node('li',null,{'data-agent':a.id,'data-state':a.state});
-    li.append(avatar(list.ownerDocument,null,avatarSprite(a.avatar)),node('span',a.name+' · '+a.profession+' · '+a.state+' · '+a.providerLabel),
+    li.append(avatar(list.ownerDocument,null,avatarSprite(a.avatar)),node('span',a.name+' · '+a.profession+' · '+a.state+' · '+a.providerLabel+(a.leadId?' · reports to '+names[a.leadId]:'')),
       button(cmd.agent===a.id?'Selected':'Select',()=>act(async()=>{openCommand(a.id);})));
     list.append(li);
   }
@@ -252,7 +255,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
       for(const v of [who,e.tasks,e.done,e.failed,e.open,e.tokensIn+(e.estimated?'*':''),e.tokensOut+(e.estimated?'*':''),e.modelSeconds+' s'])tr.append(node('td',String(v)));
       table.append(tr);
     };
-    for(const a of state.agents)if(use.agents[a.id])line(a.name,use.agents[a.id],'agent');
+    for(const a of [...state.agents,...former])if(use.agents[a.id])line(names[a.id],use.agents[a.id],'agent');
     for(const [id,e] of Object.entries(use.departments))line(id==='none'?'No department':'Department '+(deptNames[id]??'removed'),e,'department');
     out.append(node('h3','Usage'),table,text('Numbers are what the model providers reported for each task. * means the harness estimated tokens where a provider gave none. Scripted steps use no model.',true));
   }

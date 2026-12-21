@@ -66,6 +66,11 @@ test('a worker provider names a model the worker runs, never a URL the colony ch
   return assert.rejects(providers.chat(providers.validate(onWorker(script({ say: 'x' }))), { messages: [] }), /Relay Tower/);
 });
 
+test('worker-backed agents retain loopback only if the OS denies adapter discovery', t => {
+  t.mock.method(os, 'networkInterfaces', () => { throw Object.assign(Error('Denied'), { syscall: 'uv_interface_addresses' }); });
+  assert.deepEqual(W.addresses(), [{ address: '127.0.0.1', label: 'This computer only', lan: false }]);
+});
+
 test('join codes carry an address, a port and a one-time key, and nothing else', () => {
   const code = W.joinCode({ host: '192.168.1.20', port: 47820, id: 'a'.repeat(32), key: 'b'.repeat(64) });
   assert.match(code, /^LW1\./);

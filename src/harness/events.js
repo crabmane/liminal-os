@@ -11,6 +11,8 @@ const TERMINAL = Object.freeze(['done', 'failed', 'cancelled']);
 
 // Field kinds: s string, s? optional string, i integer >= 0, i? optional, n? optional integer (any sign), b boolean, o plain object.
 const TYPES = Object.freeze({
+  'hr.hired': { name: 's', leadId: 's', rehire: 'b' },
+  'hr.fired': { name: 's', leadId: 's', cancelled: 'i', workflows: 'i' },
   'agent.created': { name: 's', profession: 's', provider: 's' },
   'agent.updated': { fields: 'o' },
   'agent.state': { state: AGENT_STATES, reason: 's?' },

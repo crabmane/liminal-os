@@ -4,6 +4,14 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 **Resume point:** the first milestone below whose status is not "verified". Decisions are in [ARCHITECTURE.md](dream-colony/ARCHITECTURE.md), threats in [THREAT_MODEL.md](dream-colony/THREAT_MODEL.md), commands in [DEVELOPING.md](DEVELOPING.md).
 
+## HR Department · private update
+
+The Residential District and a buildable wing office use the current world's Command Mode roster. An existing independent agent can lead a new hire. A hire inherits a desktop-compatible provider and starts with a new identity. It starts no work. A lead is a reporting relationship. Other agents in the same world can also delegate to that hire.
+
+Schema 9 preserves existing agents as independent. HR events, task history and recorded usage persist across dismissal. Review includes the affected tasks, approvals and workflows. Confirming cancels the work, disables affected workflows and prevents new dispatches to the former hire. Rehire returns the same identity without restarting tasks or schedules.
+
+See [HR setup and checks](../HR_START_HERE.md) for how to try it with separate data. The Godot 2D edition uses its own local crew and permissions. The 3D preview is unchanged.
+
 ## Blockers (need the owner or hardware)
 
 - **Real model: proven headless on the owner's PC, not yet through the window.** The build container cannot run a model (downloads refused, no Claude Code sign-in), so real-model runs happen on the owner's PC. On 2026-12-15 the owner chose their own Claude subscription (Claude Code CLI). `npm run harness -- smoke --provider claude-code` passed there at 4ccc6b8 (Windows 11, portable Node 24.24.0, Claude Code 2.1.346, model `claude-fable-5-2`): the agent read `notes.txt` with a tool, answered "moonbeans", tokens came from the provider, exit 0, 51 s. Still owed for the MVP gate: one real-model task driven from the window (Command Mode, provider "Claude Code") on the PC.
