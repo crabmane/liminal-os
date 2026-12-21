@@ -38,7 +38,7 @@ apps=("$scratch/output/"*.app)
 app="${apps[0]}"
 executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
 binary="$app/Contents/MacOS/$executable"
-lipo -verify_arch x86_64 arm64 "$binary"
+lipo "$binary" -verify_arch x86_64 arm64
 for attempt in 1 2; do
   /usr/bin/arch "-$arch" "$binary" --headless --quit-after 12 > "$scratch/run-$attempt.log" 2>&1
   cat "$scratch/run-$attempt.log"
