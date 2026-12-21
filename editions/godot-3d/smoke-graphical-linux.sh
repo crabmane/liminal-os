@@ -4,7 +4,12 @@ set -Eeuo pipefail
 stage="setup"
 trap 'printf "Graphical Archive failed at %s (line %s; colors=%s, delta=%s)\n" "$stage" "$LINENO" "${colors:-unset}" "${delta:-unset}" >&2' ERR
 app="$(realpath "$1")"
-tmp="$(mktemp -d)"
+phase="${2:-}"
+if [[ "$phase" == "--restart" ]]; then
+  tmp="$3"
+else
+  tmp="$(mktemp -d)"
+fi
 pid=""
 cleanup() {
   if [[ -n "$pid" ]]; then
@@ -12,7 +17,7 @@ cleanup() {
     wait "$pid" 2>/dev/null || true
   fi
   if [[ -s "$tmp/app.log" ]]; then cat "$tmp/app.log"; fi
-  rm -rf -- "$tmp"
+  if [[ "$phase" != "--restart" ]]; then rm -rf -- "$tmp"; fi
 }
 trap cleanup EXIT
 export XDG_DATA_HOME="$tmp/profile"
@@ -95,10 +100,38 @@ prepare_room_frame() {
   (( attempt < 20 ))
   mv -- "$tmp/stable.png" "$tmp/world.png"
 }
+saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
+note='Archived using packaged X11 input.'
+draft_suffix=' Draft survived closing.'
+verify_save() {
+  for ((attempt=0; attempt<30; attempt++)); do
+    kill -0 "$pid"
+    if [[ -f "$saved" ]] && printf '%s' "$1" | cmp -s - "$saved"; then return 0; fi
+    sleep 0.2
+  done
+  printf 'Archive save did not match the expected bytes.\n' >&2
+  return 1
+}
+
+if [[ "$phase" == "--restart" ]]; then
+  # New display, fresh app process, and precisely the same disposable profile.
+  stage="relaunch and reopen saved draft"
+  launch
+  open_notebook
+  suffix=' Reopened after restart.'
+  xdotool key --clearmodifiers ctrl+End
+  xdotool type --clearmodifiers --delay 20 "$suffix"
+  xdotool key --clearmodifiers --delay 150 Tab Return
+  verify_save "$note$draft_suffix$suffix"
+  kill -0 "$pid"
+  if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
+  printf 'Packaged X11 Archive restart: prior text loaded, and keyboard append preserved exact bytes.\n'
+  exit 0
+fi
+
 stage="first open"
 launch
 open_notebook
-note='Archived using packaged X11 input.'
 xdotool type --clearmodifiers --delay 20 "$note"
 # Close with keyboard without saving; reopening must retain the session draft.
 stage="close unsaved draft"
@@ -106,7 +139,6 @@ stage="close unsaved draft"
 capture "$tmp/typed.png"
 (( $(notebook_pixels "$tmp/typed.png") >= 100 ))
 xdotool key --clearmodifiers Escape
-saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
 [[ ! -e "$saved" ]]
 # Capture the closed panel before reopening. A queued Close event is not proof.
 stage="confirm notebook closed"
@@ -125,19 +157,9 @@ stage="reopen unsaved draft"
 open_notebook --after-close
 stage="append and save draft"
 xdotool key --clearmodifiers ctrl+End
-draft_suffix=' Draft survived closing.'
 xdotool type --clearmodifiers --delay 20 "$draft_suffix"
 note+="$draft_suffix"
 xdotool key --clearmodifiers --delay 150 Tab Return
-verify_save() {
-  for ((attempt=0; attempt<30; attempt++)); do
-    kill -0 "$pid"
-    if [[ -f "$saved" ]] && printf '%s' "$1" | cmp -s - "$saved"; then return 0; fi
-    sleep 0.2
-  done
-  printf 'Archive save did not match the expected bytes.\n' >&2
-  return 1
-}
 verify_save "$note"
 kill -0 "$pid"
 if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
@@ -147,16 +169,5 @@ wait "$pid" || true
 pid=""
 cat "$tmp/app.log"
 
-# On a fresh process and the same profile, append without retyping the first note.
-# Exact combined bytes prove the notebook editor loaded the prior saved text.
-stage="relaunch and reopen saved draft"
-launch
-open_notebook
-suffix=' Reopened after restart.'
-xdotool key --clearmodifiers ctrl+End
-xdotool type --clearmodifiers --delay 20 "$suffix"
-xdotool key --clearmodifiers --delay 150 Tab Return
-verify_save "$note$suffix"
-kill -0 "$pid"
-if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
-printf 'Packaged X11 Archive restart: prior text loaded, and keyboard append preserved exact bytes.\n'
+# Reset X11 keyboard/layout/display state without resetting the saved profile.
+timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" bash "$0" "$app" --restart "$tmp"
