@@ -31,11 +31,12 @@ PROJECT = Path(__file__).resolve().parents[1]
 DIRECTORY = "Multiverse World Directory"
 ARCADE = "Arcade QA · offline fixture (not AI)"
 CREW = "Crew Quarters · optional model chat"
+COLONY = "Colony simulation · a game, not real work"
 PLACEHOLDER = "This room is accessible on the native floor. Its full tool is still in the Electron edition."
 ROOMS = {"atrium": ("Atrium", "Lighting"), "outbox": ("Customer Service", "Latest saved receipt"),
          "residence": ("Residences", CREW), "passage": ("Passage Gate", PLACEHOLDER),
          "arcade": ("Arcade QA", ARCADE), "archive": ("Archive", "Archive · stored in this Godot profile"),
-         "shop": ("Storefront", ARCADE), "garden": ("Greenhouse", PLACEHOLDER), "transit": ("Transit", DIRECTORY)}
+         "shop": ("Storefront", ARCADE), "garden": ("Greenhouse", COLONY), "transit": ("Transit", DIRECTORY)}
 TOOLS = ["Shared Command Mode", "Shared Crew Quarters", "Shared Archive"]
 
 
