@@ -9,6 +9,7 @@ var panel: VBoxContainer
 var note: TextEdit
 var status: Label
 var saved_text := ""
+var archive_rehearsal := "--archive-rehearsal" in OS.get_cmdline_user_args()
 
 func _ready() -> void:
 	var env := WorldEnvironment.new()
@@ -122,6 +123,8 @@ func _open() -> void:
 	panel.get_parent().show()
 	panel.show()
 	note.grab_focus()
+	if archive_rehearsal:
+		print("Archive rehearsal opened: visible=%s editor_focus=%s" % [panel.is_visible_in_tree(), note.has_focus()])
 
 func _read_note() -> void:
 	note.editable = true
@@ -150,6 +153,8 @@ func _close() -> void:
 	panel.hide()
 	panel.get_parent().hide()
 	archive_button.grab_focus()
+	if archive_rehearsal:
+		print("Archive rehearsal closed: visible=%s launcher_focus=%s" % [panel.is_visible_in_tree(), archive_button.has_focus()])
 
 func _save() -> void:
 	if not note.editable: return
