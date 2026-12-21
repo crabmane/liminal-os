@@ -1072,10 +1072,17 @@ let app;
   }, agentId).catch(() => false);
   await p.waitForFunction(async (id) => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState')).approvals.some((a) => a.agentId === id),
     crewSetup.june, { timeout: 20000 }).catch(() => {});
-  await p.locator('#crew-roster [aria-label="Inspect June"]').press('Enter', { timeout: 10000 }).catch(() => {});
-  await p.waitForSelector('#inspect [data-job="open"]', { timeout: 10000 }).catch(() => {});
-  const juneCard = await p.evaluate(() => ({ job: document.querySelector('#inspect [data-job]')?.textContent ?? null, state: document.querySelector('#inspect [data-job]')?.dataset.job ?? null,
-    offDuty: document.querySelector('#inspect [data-off-duty]')?.textContent ?? null }));
+  // An update from the main process redraws the roster, and a redrawn row is a new element: Enter
+  // sent to the old one opens nothing. So Enter is pressed on the row as it is now, again if the
+  // card has not opened, and the card is read in the step that finds it. `presses` is reported.
+  let juneCard = { job: null, state: null, offDuty: null, presses: 0 };
+  for (let presses = 1; presses <= 5 && juneCard.state === null; presses++) {
+    await p.locator('#crew-roster [aria-label="Inspect June"]').press('Enter', { timeout: 10000 }).catch(() => {});
+    juneCard = await p.waitForFunction(() => {
+      const job = document.querySelector('#inspect [data-job="open"]');
+      return job ? { job: job.textContent, state: job.dataset.job, offDuty: document.querySelector('#inspect [data-off-duty]')?.textContent ?? null } : null;
+    }, null, { timeout: 3000 }).then((found) => found.jsonValue()).then((card) => ({ ...card, presses })).catch(() => ({ job: null, state: null, offDuty: null, presses }));
+  }
   const juneApproved = await approveFor(crewSetup.june), mossApproved = await approveFor(crewSetup.moss);
   const crewReview = await p.evaluate(async (flowId) => {
     const w = (await window.mall.call('summary')).worldId, call = (...a) => window.mall.scopedCall(w, ...a);
