@@ -79,6 +79,7 @@ func _build_ui() -> void:
 	overlay.add_child(hud)
 	var heading := Label.new()
 	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls · Esc closes notebook"
+	heading.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	hud.add_child(heading)
 	archive_button = Button.new()
 	archive_button.text = "Open Archive"
@@ -103,7 +104,8 @@ func _build_ui() -> void:
 	panel.add_child(note)
 	note.text_changed.connect(_show_save_state)
 	var save := Button.new()
-	save.text = "Save note locally (%s+S)" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
+	save.text = "Save note locally"
+	save.tooltip_text = "Save note locally (%s+S)" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	save.pressed.connect(_save)
 	panel.add_child(save)
 	var close := Button.new()
