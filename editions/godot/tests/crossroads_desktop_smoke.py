@@ -10,7 +10,8 @@ compared: a draft never changes canon or what a character knows, each export hol
 approved canon only, the branch copies neither drafts nor older revisions, and nothing outside
 the notebook changes, the real crew's permissions and memory included. Last, a notebook this
 build cannot read must be shown as unreadable, list nothing and be left exactly as saved.
-The clipboard copy is not exercised: the headless desktop has no clipboard.
+The clipboard copy is not exercised here: the headless desktop has no clipboard.
+clipboard_x11_smoke.py presses that button on a private X11 display.
 No model, no network, no shell and no user file.
 """
 import copy
