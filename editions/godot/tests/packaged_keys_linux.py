@@ -27,6 +27,11 @@ arrive exactly as the fixture names them fails as "not delivered as named", whic
 the rehearsal and not of the app. When a step fails, the delivered keys of every step are
 printed as PACKAGED_KEYS_DELIVERED lines: + is a press, - a release, then keycode/modifiers.
 
+The window is asked to close with the WM_DELETE_WINDOW message a window manager sends for the
+close button. The engine only answers that message when the X server already knew its name as
+the app started, which a window manager sees to on a desktop. This server has none, so the
+run names it before the first start and stays connected to the end.
+
 Each key is given to xdotool by its keycode, not its name. Given the name F6, the hosted
 runner's xdotool held Alt while it pressed F6 (the listener showed keycode 64, then keycode 72
 with modifier 0x8), and the app rightly did not take Alt+F6 for its F6 shortcut.
@@ -88,10 +93,14 @@ class Listener:
         x.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
         x.XSendEvent.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_long, ctypes.POINTER(AnyEvent)]
         self.x = x
-        self.window = int(window)
+        self.window = int(window) if window else 0
         self.display = x.XOpenDisplay(None)
         assert self.display, "The key listener could not open the display."
-        x.XSelectInput(self.display, int(window), 3)  # KeyPressMask | KeyReleaseMask
+        # Naming these makes them known to the X server for as long as a client stays connected.
+        self.protocols = x.XInternAtom(self.display, b"WM_PROTOCOLS", 0)
+        self.delete = x.XInternAtom(self.display, b"WM_DELETE_WINDOW", 0)
+        if self.window:
+            x.XSelectInput(self.display, self.window, 3)  # KeyPressMask | KeyReleaseMask
         x.XSync(self.display, 0)
 
     def code(self, name):
@@ -113,9 +122,9 @@ class Listener:
         event = AnyEvent()
         event.client.type = 33  # ClientMessage
         event.client.window = self.window
-        event.client.message_type = self.x.XInternAtom(self.display, b"WM_PROTOCOLS", 0)
+        event.client.message_type = self.protocols
         event.client.format = 32
-        event.client.data[0] = self.x.XInternAtom(self.display, b"WM_DELETE_WINDOW", 0)
+        event.client.data[0] = self.delete
         assert self.x.XSendEvent(self.display, self.window, 0, 0, ctypes.byref(event)) != 0, "The close request could not be sent."
         self.x.XSync(self.display, 0)
 
@@ -265,6 +274,10 @@ def main():
                 fail("The app did not exit after its window was asked to close.", process)
             assert code == 0 and not leases(), f"exit {code}, leases {leases()}, {listing()}"
 
+        # A desktop's window manager has named the close request before any app starts, and the
+        # engine only looks the name up: it does not make it. A bare X server has no window
+        # manager, so this client names it first and stays connected until the run ends.
+        ears["desk"] = Listener(None)
         process, window = start()
         try:
             assert profile_bytes() is None, f"A first start wrote a profile: {listing()}"
@@ -284,6 +297,7 @@ def main():
             if process.poll() is None:
                 process.kill()
         assert profile_bytes() == last and watched(last) == FIXTURE["restart"][-1]["saved"]
+        ears.pop("desk").close()
         text = log.read_text(encoding="utf-8", errors="replace")
         assert "ERROR:" not in text, text[-3000:]
     print("GODOT_PACKAGED_KEYS_OK " + json.dumps({"keys": counts["keys"], "saves": counts["saves"], "starts": 2, **FIXTURE["restart"][-1]["saved"]}))
