@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Run only inside a disposable X11 server with an isolated profile.
-set -euo pipefail
+set -Eeuo pipefail
+stage="setup"
+trap 'printf "Graphical Archive failed at %s (line %s; colors=%s, delta=%s)\n" "$stage" "$LINENO" "${colors:-unset}" "${delta:-unset}" >&2' ERR
 app="$(realpath "$1")"
 tmp="$(mktemp -d)"
 pid=""
@@ -54,15 +56,33 @@ open_notebook() {
   done
   (( delta >= 1000 ))
 }
+stage="first open"
 launch
 open_notebook
 note='Archived using packaged X11 input.'
 xdotool type --clearmodifiers --delay 20 "$note"
 # Close with keyboard without saving; reopening must retain the session draft.
-xdotool key --clearmodifiers --delay 150 Tab Tab Return
+stage="close unsaved draft"
+# Separate focus transitions from activation so Godot can process each event.
+xdotool key --clearmodifiers Tab
+sleep 0.2
+xdotool key --clearmodifiers Tab
+sleep 0.2
+xdotool key --clearmodifiers Return
 saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
 [[ ! -e "$saved" ]]
+# Capture the closed panel before reopening. A queued Close event is not proof.
+stage="confirm notebook closed"
+for ((attempt=0; attempt<20; attempt++)); do
+  capture "$tmp/closed.png"
+  delta="$(convert "$tmp/world.png" "$tmp/closed.png" -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:)"
+  if (( delta < 1000 )); then break; fi
+  sleep 0.2
+done
+(( delta < 1000 ))
+stage="reopen unsaved draft"
 open_notebook
+stage="append and save draft"
 xdotool key --clearmodifiers ctrl+End
 draft_suffix=' Draft survived closing.'
 xdotool type --clearmodifiers --delay 20 "$draft_suffix"
@@ -88,6 +108,7 @@ cat "$tmp/app.log"
 
 # On a fresh process and the same profile, append without retyping the first note.
 # Exact combined bytes prove the notebook editor loaded the prior saved text.
+stage="relaunch and reopen saved draft"
 launch
 open_notebook
 suffix=' Reopened after restart.'
