@@ -1,0 +1,10 @@
+# LIMINAL OS: Archive 01 (3D source preview)
+
+Open `project.godot` in Godot 4.8 and run, or use `godot --path editions/godot-3d` from the checkout. WASD walks, Q/E turns, and F near the desk opens the archive. Tab and Enter can open it without moving. Close Notebook or Escape returns to the room.
+
+The notebook is one explicit local text save (8 KiB) in this edition’s separate user directory, `liminal-os-3d-preview`. There is no import, shared profile, cloud, AI activity, or automatic save. Use synthetic text in this preview.
+
+Original procedural geometry, no downloads. Not a release, native package, accessibility certification, or measured Raspberry Pi target.
+
+
+Linux preview verification (Godot 4.8 editor and official matching templates already installed): `bash editions/godot-3d/smoke-linux.sh /absolute/path/to/godot`. It writes then replaces and reopens a synthetic notebook in the source test, and exports and starts a Linux x64 binary twice headlessly in separate disposable storage. The binary runs do not check keyboard interaction, graphics, or packaged saves.

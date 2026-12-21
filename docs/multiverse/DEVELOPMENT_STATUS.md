@@ -647,3 +647,9 @@ The mall keyboard rehearsal switches both ways from the Atrium, verifies the con
 In Godot Archive, select a saved note and choose **Export selected saved note for Electron…**. Review the displayed JSON and explicitly save a private local copy. The export includes only the saved title and body, the colony scope and a new export identity; Godot does not open or change any Electron database. Import explicitly in Electron with `memory import --file FILE`. Electron can normalize or redact the imported text. Replaying the same file skips its existing ID, but an independently exported file has a new ID and is not deduplicated by title.
 
 The existing Godot source rehearsal now drives selection, preview, cancel and save, then imports the output via the real Electron CLI in a disposable world. It checks the exported shape, untouched Godot profile, exact neutral fixture text after import, and skipped replay. No native file chooser, packaged interaction or full migration was tested.
+
+### Standalone Godot 3D Archive source preview
+
+Archive 01 is a small original walkable room in `editions/godot-3d`. Open its notebook by keyboard without walking to the desk. Explicit saves use only a separate 3D profile; no 2D/Electron profile, agent runtime, network, or shared permissions are opened. The Linux smoke uses disposable storage to save, replace, reject oversize text and reopen through the source scene. It builds a separate Linux x64 binary with the pinned 4.8 export template and starts it twice headlessly without publishing it. This does not cover graphical rendering, packaged notebook interaction, macOS, Windows, or Raspberry Pi.
+
+The notebook review regression drives Enter to open, then verifies that invoking Open Archive on the active editor preserves the unsaved draft. Tab moves focus from the editor to Save, and Enter writes the draft. The isolated source test also reopens the saved note; this is not graphical or packaged input evidence.

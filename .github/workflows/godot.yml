@@ -2,10 +2,10 @@ name: Godot preview builds
 
 on:
   pull_request:
-    paths: ['editions/godot/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
+    paths: ['editions/godot/**', 'editions/godot-3d/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
   push:
     branches: [main]
-    paths: ['editions/godot/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
+    paths: ['editions/godot/**', 'editions/godot-3d/**', '.github/workflows/godot.yml', 'docs/RELEASE_CHECKLIST.md']
   workflow_dispatch:
 
 permissions:
@@ -111,6 +111,9 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_verify_godot_release.py
           python3 "$project/tests/verify_godot_release.py" "$out"
           python3 "$project/tests/export_twice_compare.py" "$gd" "$out"
+      - name: Exercise the standalone 3D Linux preview
+        shell: bash
+        run: bash editions/godot-3d/smoke-linux.sh "$RUNNER_TEMP/godot"
       - name: Pin the validated checksum manifest for native runners
         id: manifest
         shell: bash
