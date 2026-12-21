@@ -17,3 +17,7 @@ for run in 1 2; do
   cat "$tmp/run-$run.log"
   if grep -Eq '(SCRIPT )?ERROR:' "$tmp/run-$run.log"; then exit 1; fi
 done
+
+if [[ "${2:-}" == "--graphical" ]]; then
+  timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" bash "$project/smoke-graphical-linux.sh" "$tmp/out/Archive01.x86_64"
+fi

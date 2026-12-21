@@ -111,9 +111,17 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_verify_godot_release.py
           python3 "$project/tests/verify_godot_release.py" "$out"
           python3 "$project/tests/export_twice_compare.py" "$gd" "$out"
-      - name: Exercise the standalone 3D Linux preview
+      - name: Exercise the standalone 3D Linux preview (headless and graphical)
         shell: bash
-        run: bash editions/godot-3d/smoke-linux.sh "$RUNNER_TEMP/godot"
+        run: |
+          deps="$(mktemp -d)"
+          trap 'rm -rf -- "$deps"' EXIT
+          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 imagemagick-6.q16 libmagickcore-6.q16-7t64 libmagickwand-6.q16-7t64 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          for tool in import identify convert; do ln -s "$tool-im6.q16" "$deps/root/usr/bin/$tool"; done
+          export PATH="$deps/root/usr/bin:$PATH"
+          export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          command -v xvfb-run import identify convert
+          bash editions/godot-3d/smoke-linux.sh "$RUNNER_TEMP/godot" --graphical
       - name: Pin the validated checksum manifest for native runners
         id: manifest
         shell: bash

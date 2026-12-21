@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Run only inside a disposable X11 server with an isolated profile.
+set -euo pipefail
+app="$(realpath "$1")"
+tmp="$(mktemp -d)"
+pid=""
+cleanup() {
+  if [[ -n "$pid" ]]; then
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  fi
+  if [[ -s "$tmp/app.log" ]]; then cat "$tmp/app.log"; fi
+  rm -rf -- "$tmp"
+}
+trap cleanup EXIT
+export XDG_DATA_HOME="$tmp/profile"
+export LIBGL_ALWAYS_SOFTWARE=1
+mkdir -p "$XDG_DATA_HOME"
+"$app" --display-driver x11 --resolution 960x600 >"$tmp/app.log" 2>&1 &
+pid=$!
+
+window=""
+for ((attempt=0; attempt<100; attempt++)); do
+  kill -0 "$pid"
+  if window="$(xdotool search --onlyvisible --pid "$pid" --name 'LIMINAL OS 3D Archive Preview' 2>/dev/null)"; then break; fi
+  sleep 0.2
+done
+[[ "$window" =~ ^[0-9]+$ ]]
+xdotool windowfocus --sync "$window"
+capture() {
+  timeout 10 import -window "$window" -depth 8 "$1"
+  [[ "$(identify -format '%wx%h' "$1")" == '960x600' ]]
+}
+# Wait for the first nonblank frame, using a crop below all HUD controls.
+for ((attempt=0; attempt<20; attempt++)); do
+  capture "$tmp/world.png"
+  colors="$(convert "$tmp/world.png" -crop 880x270+40+300 +repage -format '%k' info:)"
+  if (( colors >= 8 )); then break; fi
+  sleep 0.2
+done
+(( colors >= 8 ))
+xdotool key --clearmodifiers Return
+# The notebook changes the upper-left region; ignore the flashing text cursor.
+delta=0
+for ((attempt=0; attempt<20; attempt++)); do
+  capture "$tmp/notebook.png"
+  delta="$(convert "$tmp/world.png" "$tmp/notebook.png" -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:)"
+  if (( delta >= 1000 )); then break; fi
+  sleep 0.2
+done
+(( delta >= 1000 ))
+note='Archived using packaged X11 input.'
+xdotool type --clearmodifiers --delay 20 "$note"
+xdotool key --clearmodifiers --delay 150 Tab Return
+saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
+for ((attempt=0; attempt<30; attempt++)); do
+  if [[ -f "$saved" ]]; then break; fi
+  sleep 0.2
+done
+printf '%s' "$note" | cmp - "$saved"
+kill -0 "$pid"
+if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
+printf 'Packaged X11 frame: %s world colors, %s changed notebook pixels; keyboard save matched exact bytes.\n' "$colors" "$delta"
