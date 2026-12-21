@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 25
     outputs:
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
+      machine: ${{ steps.manifest.outputs.machine }}
     env:
       GODOT_RELEASE: 4.8-stable
     steps:
@@ -110,6 +111,7 @@ jobs:
           "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"
           "$gd" --headless --path "$project" --export-release "macOS" "$out/macos/LIMINAL-OS-Godot-macos.zip"
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_preview.py
+          python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
           python3 "$project/tests/pack_godot_preview.py" "$out/linux-arm64" LiminalOS.arm64 "$out/LIMINAL-OS-Godot-linux-arm64.zip"
@@ -140,6 +142,8 @@ jobs:
           set -euo pipefail
           digest="$(sha256sum "$RUNNER_TEMP/liminal-godot/SHA256SUMS.txt")"
           printf 'sha256=%s\n' "${digest%% *}" >> "$GITHUB_OUTPUT"
+          # What this machine is, for the job that exports the same commit on another one.
+          printf 'machine=%s\n' "$(python3 editions/godot/tests/second_machine_compare.py --describe)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: liminal-os-godot-preview
@@ -148,6 +152,54 @@ jobs:
             ${{ runner.temp }}/liminal-godot/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
+
+  second-machine:
+    needs: export
+    # An older system release than the export job's, with its own Python and compression library.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GODOT_RELEASE: 4.8-stable
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download and verify official editor and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          editor="Godot_v$GODOT_RELEASE"_linux.x86_64.zip
+          templates="Godot_v$GODOT_RELEASE"_export_templates.tpz
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE"
+          curl --fail --location --retry 3 --max-time 360 -o "$editor" "$base/$editor"
+          curl --fail --location --retry 3 --max-time 360 -o "$templates" "$base/$templates"
+          printf '%s  %s\n' \
+            '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b' "$editor" \
+            '1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307' "$templates" \
+            | sha512sum --check --strict
+          unzip -q "$editor"
+          chmod +x "Godot_v$GODOT_RELEASE"_linux.x86_64
+          mv "Godot_v$GODOT_RELEASE"_linux.x86_64 godot
+          unzip -q "$templates"
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+          "$RUNNER_TEMP/godot" --version
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: liminal-os-godot-preview
+          path: previews
+      - name: Export this commit again here and compare the archives with the first machine's
+        shell: bash
+        env:
+          EXPECTED_MANIFEST_SHA256: ${{ needs.export.outputs.manifest_sha256 }}
+          FIRST_MACHINE: ${{ needs.export.outputs.machine }}
+        run: |
+          set -euo pipefail
+          project="$GITHUB_WORKSPACE/editions/godot"
+          python3 "$project/tests/verify_godot_release.py" previews --manifest-sha256 "$EXPECTED_MANIFEST_SHA256"
+          python3 -m unittest discover -s "$project/tests" -p test_second_machine_compare.py
+          python3 "$project/tests/second_machine_compare.py" "$RUNNER_TEMP/godot" previews
 
   packaged-smoke:
     needs: export
