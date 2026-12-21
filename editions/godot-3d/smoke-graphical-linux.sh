@@ -16,49 +16,77 @@ trap cleanup EXIT
 export XDG_DATA_HOME="$tmp/profile"
 export LIBGL_ALWAYS_SOFTWARE=1
 mkdir -p "$XDG_DATA_HOME"
-# Hosted X11 has no sound device; this rehearsal checks graphics and input only.
-"$app" --display-driver x11 --audio-driver Dummy --resolution 960x600 >"$tmp/app.log" 2>&1 &
-pid=$!
+launch() {
+  # Hosted X11 has no sound device; this rehearsal checks graphics and input only.
+  "$app" --display-driver x11 --audio-driver Dummy --resolution 960x600 >"$tmp/app.log" 2>&1 &
+  pid=$!
 
-window=""
-for ((attempt=0; attempt<100; attempt++)); do
-  kill -0 "$pid"
-  if window="$(xdotool search --onlyvisible --pid "$pid" --name 'LIMINAL OS 3D Archive Preview' 2>/dev/null)"; then break; fi
-  sleep 0.2
-done
-[[ "$window" =~ ^[0-9]+$ ]]
-xdotool windowfocus --sync "$window"
+  window=""
+  for ((attempt=0; attempt<100; attempt++)); do
+    kill -0 "$pid"
+    if window="$(xdotool search --onlyvisible --pid "$pid" --name 'LIMINAL OS 3D Archive Preview' 2>/dev/null)"; then break; fi
+    sleep 0.2
+  done
+  [[ "$window" =~ ^[0-9]+$ ]]
+  xdotool windowfocus --sync "$window"
+}
 capture() {
   timeout 10 import -window "$window" -depth 8 "$1"
   [[ "$(identify -format '%wx%h' "$1")" == '960x600' ]]
 }
-# Wait for the first nonblank frame, using a crop below all HUD controls.
-for ((attempt=0; attempt<20; attempt++)); do
-  capture "$tmp/world.png"
-  colors="$(convert "$tmp/world.png" -crop 880x270+40+300 +repage -format '%k' info:)"
-  if (( colors >= 8 )); then break; fi
-  sleep 0.2
-done
-(( colors >= 8 ))
-xdotool key --clearmodifiers Return
-# The notebook changes the upper-left region; ignore the flashing text cursor.
-delta=0
-for ((attempt=0; attempt<20; attempt++)); do
-  capture "$tmp/notebook.png"
-  delta="$(convert "$tmp/world.png" "$tmp/notebook.png" -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:)"
-  if (( delta >= 1000 )); then break; fi
-  sleep 0.2
-done
-(( delta >= 1000 ))
+open_notebook() {
+  # Wait for the first nonblank frame, using a crop below all HUD controls.
+  for ((attempt=0; attempt<20; attempt++)); do
+    capture "$tmp/world.png"
+    colors="$(convert "$tmp/world.png" -crop 880x270+40+300 +repage -format '%k' info:)"
+    if (( colors >= 8 )); then break; fi
+    sleep 0.2
+  done
+  (( colors >= 8 ))
+  xdotool key --clearmodifiers Return
+  # The notebook changes the upper-left region; ignore the flashing text cursor.
+  delta=0
+  for ((attempt=0; attempt<20; attempt++)); do
+    capture "$tmp/notebook.png"
+    delta="$(convert "$tmp/world.png" "$tmp/notebook.png" -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:)"
+    if (( delta >= 1000 )); then break; fi
+    sleep 0.2
+  done
+  (( delta >= 1000 ))
+}
+launch
+open_notebook
 note='Archived using packaged X11 input.'
 xdotool type --clearmodifiers --delay 20 "$note"
 xdotool key --clearmodifiers --delay 150 Tab Return
 saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
-for ((attempt=0; attempt<30; attempt++)); do
-  if [[ -f "$saved" ]]; then break; fi
-  sleep 0.2
-done
-printf '%s' "$note" | cmp - "$saved"
+verify_save() {
+  for ((attempt=0; attempt<30; attempt++)); do
+    kill -0 "$pid"
+    if [[ -f "$saved" ]] && printf '%s' "$1" | cmp -s - "$saved"; then return 0; fi
+    sleep 0.2
+  done
+  printf 'Archive save did not match the expected bytes.\n' >&2
+  return 1
+}
+verify_save "$note"
 kill -0 "$pid"
 if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
 printf 'Packaged X11 frame: %s world colors, %s changed notebook pixels; keyboard save matched exact bytes.\n' "$colors" "$delta"
+kill "$pid"
+wait "$pid" || true
+pid=""
+cat "$tmp/app.log"
+
+# On a fresh process and the same profile, append without retyping the first note.
+# Exact combined bytes prove the notebook editor loaded the prior saved text.
+launch
+open_notebook
+suffix=' Reopened after restart.'
+xdotool key --clearmodifiers ctrl+End
+xdotool type --clearmodifiers --delay 20 "$suffix"
+xdotool key --clearmodifiers --delay 150 Tab Return
+verify_save "$note$suffix"
+kill -0 "$pid"
+if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
+printf 'Packaged X11 Archive restart: prior text loaded, and keyboard append preserved exact bytes.\n'

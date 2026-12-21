@@ -661,3 +661,7 @@ The standalone 3D macOS Universal preset is separate from 2D. The macOS hosted j
 ### Linux packaged graphical Archive rehearsal
 
 The Godot export workflow attempts a separate X11 launch of the Linux x64 3D portable preview on Xvfb with software OpenGL, after the existing headless checks. It requires a nonblank 960×600 world frame, a visible notebook-region transition after an operating-system Enter key event, and exact note bytes saved using keyboard input in an isolated disposable profile. Screenshots are test inputs only and are not published. This checks hosted software rendering and the Archive keyboard save path; it is not a physical install, GPU performance test, screenshot review, or graphical validation on Windows/macOS. Hosted evidence must be recorded before claiming the gate passed.
+
+### Linux packaged 3D Archive restart rehearsal
+
+The graphical X11 rehearsal now checks that a fresh process using the same disposable profile loads the earlier note into the Archive editor. It opens the notebook in each process using a real Enter key event and repeats the room and notebook frame assertions. After reopening, it appends only a suffix through the keyboard and checks the combined file bytes; it never retypes the first note. This covers hosted Linux x64 software rendering and reopening after process termination, not physical hardware, installer upgrades, audio, or graphical behavior on Windows or macOS. Check the exact-head hosted log for the runtime result.
