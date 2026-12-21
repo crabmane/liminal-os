@@ -20,7 +20,7 @@ export LIBGL_ALWAYS_SOFTWARE=1
 mkdir -p "$XDG_DATA_HOME"
 launch() {
   # Hosted X11 has no sound device; this rehearsal checks graphics and input only.
-  "$app" --display-driver x11 --audio-driver Dummy --resolution 960x600 >"$tmp/app.log" 2>&1 &
+  "$app" --display-driver x11 --audio-driver Dummy --resolution 960x600 -- --archive-rehearsal >"$tmp/app.log" 2>&1 &
   pid=$!
 
   window=""
@@ -36,6 +36,9 @@ capture() {
   timeout 10 import -window "$window" -depth 8 "$1"
   [[ "$(identify -format '%wx%h' "$1")" == '960x600' ]]
 }
+pixel_delta() {
+  convert "$1" "$2" -alpha off -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:
+}
 open_notebook() {
   # Wait for the first nonblank frame, using a crop below all HUD controls.
   for ((attempt=0; attempt<20; attempt++)); do
@@ -50,7 +53,7 @@ open_notebook() {
   delta=0
   for ((attempt=0; attempt<20; attempt++)); do
     capture "$tmp/notebook.png"
-    delta="$(convert "$tmp/world.png" "$tmp/notebook.png" -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:)"
+    delta="$(pixel_delta "$tmp/world.png" "$tmp/notebook.png")"
     if (( delta >= 1000 )); then break; fi
     sleep 0.2
   done
@@ -64,6 +67,7 @@ xdotool type --clearmodifiers --delay 20 "$note"
 # Close with keyboard without saving; reopening must retain the session draft.
 stage="close unsaved draft"
 # Escape closes from the text editor itself; Tab and Enter still drive Save.
+capture "$tmp/typed.png"
 xdotool key --clearmodifiers Escape
 saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
 [[ ! -e "$saved" ]]
@@ -71,11 +75,14 @@ saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
 stage="confirm notebook closed"
 for ((attempt=0; attempt<20; attempt++)); do
   capture "$tmp/closed.png"
-  delta="$(convert "$tmp/world.png" "$tmp/closed.png" -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:)"
-  if (( delta < 1000 )); then break; fi
+  delta="$(pixel_delta "$tmp/world.png" "$tmp/closed.png")"
+  closed_vs_open="$(pixel_delta "$tmp/typed.png" "$tmp/closed.png")"
+  if (( delta < 1000 && closed_vs_open >= 1000 )) && grep -Fq 'Archive rehearsal closed: visible=false launcher_focus=true' "$tmp/app.log"; then break; fi
   sleep 0.2
 done
-(( delta < 1000 ))
+printf 'Archive close pixels: closed-vs-world=%s closed-vs-open=%s same-frame-control=%s.\n' "$delta" "$closed_vs_open" "$(pixel_delta "$tmp/closed.png" "$tmp/closed.png")"
+(( delta < 1000 && closed_vs_open >= 1000 ))
+grep -Fq 'Archive rehearsal closed: visible=false launcher_focus=true' "$tmp/app.log"
 stage="reopen unsaved draft"
 open_notebook
 stage="append and save draft"
