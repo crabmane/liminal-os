@@ -103,6 +103,13 @@ func _build_ui() -> void:
 	close.text = "Close notebook"
 	close.pressed.connect(_close)
 	panel.add_child(close)
+	# Keep keyboard traversal in the notebook while it is open.
+	note.focus_next = note.get_path_to(save)
+	save.focus_previous = save.get_path_to(note)
+	save.focus_next = save.get_path_to(close)
+	close.focus_previous = close.get_path_to(save)
+	close.focus_next = close.get_path_to(note)
+	note.focus_previous = note.get_path_to(close)
 	panel.hide()
 	background.hide()
 	archive_button.grab_focus()
