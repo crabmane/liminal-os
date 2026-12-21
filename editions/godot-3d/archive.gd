@@ -88,6 +88,12 @@ func _build_ui() -> void:
 	hud.add_child(background)
 	panel = VBoxContainer.new()
 	background.add_child(panel)
+	# This mint strip is the notebook's visible boundary, not a scene decoration.
+	var notebook_border := ColorRect.new()
+	notebook_border.color = Color("#31f5bd")
+	notebook_border.custom_minimum_size.y = 4
+	notebook_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(notebook_border)
 	status = Label.new()
 	status.text = "Local notebook · isolated 3D profile"
 	panel.add_child(status)
