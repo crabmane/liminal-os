@@ -1263,12 +1263,18 @@ let app;
   // pairing (harness record) and the placed decoration (colony save) are both still there.
   await click(p, '07 Residential').catch(() => {});
   await click(p, 'Crew Quarters').catch(() => {});
-  await p.waitForSelector('.crew-quarters [data-pair]', { timeout: 10000 }).catch(() => {});
+  // An update from the main process (the worker reconnecting after the relaunch, for one) redraws
+  // the open panel, and its rows are gone until the new ones arrive. So the row is read in the
+  // step that finds it, not after another round trip to the main process.
+  const pairBack = await p.waitForFunction(() => {
+    const pair = document.querySelector('.crew-quarters [data-pair]');
+    return pair ? { saved: pair.dataset.saved ?? null, name: pair.querySelector('strong')?.textContent ?? '', decoration: pair.querySelector('[data-decoration]')?.dataset.decoration ?? null,
+      text: pair.querySelector('[data-decoration]')?.textContent ?? null } : null;
+  }, null, { timeout: 10000 }).then((found) => found.jsonValue()).catch(() => ({ saved: null, name: '', decoration: null, text: null }));
   const quartersBack = await p.evaluate(async () => {
-    const s = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState'), pair = document.querySelector('.crew-quarters [data-pair]');
-    return { saved: pair?.dataset.saved ?? null, name: pair?.querySelector('strong')?.textContent ?? '', decoration: pair?.querySelector('[data-decoration]')?.dataset.decoration ?? null,
-      text: pair?.querySelector('[data-decoration]')?.textContent ?? null, pairings: s.pairings.map((x) => x.names.join(' and ')) };
-  }).catch((e) => ({ error: String(e) }));
+    const s = await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState');
+    return { pairings: s.pairings.map((x) => x.names.join(' and ')) };
+  }).then((kept) => ({ ...pairBack, ...kept })).catch((e) => ({ error: String(e) }));
   check('The saved pairing and the placed home decoration survive a relaunch, reached from the Residential district',
     quartersBack.saved === 'yes' && /^(June and Moss|Moss and June) · saved pairing$/.test(quartersBack.name) && quartersBack.decoration === 'placed' &&
     /^At home: /.test(quartersBack.text ?? '') && quartersBack.pairings.length === 1 && /^(June and Moss|Moss and June)$/.test(quartersBack.pairings[0]), quartersBack);
