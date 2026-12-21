@@ -15,6 +15,7 @@ func _init(profile: RefCounted) -> void:
 func open(ui: Control) -> void:
 	ui._clear_details()
 	ui.title.text = "HYPERNET · Community Catalog"
+	ui.get_window().title = str(ProjectSettings.get_setting("application/config/name")) + " — " + ui.title.text
 	ui.info.text = "Register local manifests and explore approved tile maps. This catalog cannot run scripts or download anything."
 	if not store.problem().is_empty():
 		ui.features.add_child(ui._label("The saved community catalog uses a format this build cannot read. Nothing from it is listed or loaded, and nothing will be saved over it."))
