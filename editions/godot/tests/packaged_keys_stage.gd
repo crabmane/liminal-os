@@ -9,7 +9,7 @@ extends SceneTree
 const Station = preload("res://Main.tscn")
 const FIXTURE := "res://tests/fixtures/packaged-keys.json"
 const PROFILE := "user://colony-v1.json"
-const KEYS := {"F6": [KEY_F6,false], "Tab": [KEY_TAB,false], "shift+Tab": [KEY_TAB,true], "Return": [KEY_ENTER,false], "Right": [KEY_RIGHT,false], "Left": [KEY_LEFT,false]}
+const KEYS := {"F6": [KEY_F6,false], "Tab": [KEY_TAB,false], "shift+Tab": [KEY_TAB,true], "Return": [KEY_ENTER,false], "Right": [KEY_RIGHT,false], "Left": [KEY_LEFT,false], "Up": [KEY_UP,false], "Down": [KEY_DOWN,false]}
 
 func _initialize() -> void:
 	_run.call_deferred()
