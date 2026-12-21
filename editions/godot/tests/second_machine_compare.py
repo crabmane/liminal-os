@@ -12,15 +12,23 @@ compression library, and another version of it may compress the same file differ
 FIRST_MACHINE holds what the export job reported about itself with --describe. This machine
 must report another system release, or the run shows nothing about a second machine.
 
+For the macOS archive the run also prints, as SECOND_MACHINE_MAC_ORDER, the order in which the
+editor here listed the app's files into its own archive, and the order of the files in the
+signed list (_CodeSignature/CodeResources) on each machine. A member that is short text and
+differs is printed line by line after SECOND_MACHINE_DIFF. Both are for a person reading a
+failed run; the test compares checksums only.
+
 This is one more hosted machine, on the same day, with the same editor and templates. It says
 nothing about a machine outside the hosted runners, signing or notarization.
 """
+import difflib
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
 import platform
+import plistlib
 import subprocess
 import sys
 import tarfile
@@ -44,7 +52,21 @@ def describe():
         for line in release.read_text(encoding="utf-8").splitlines():
             if line.startswith("PRETTY_NAME="):
                 system = line.split("=", 1)[1].strip().strip('"')
-    return {"system": system, "processor": platform.machine(), "python": platform.python_version(), "compression library": zlib.ZLIB_RUNTIME_VERSION}
+    return {"system": system, "processor": platform.machine(), "python": platform.python_version(), "compression library": zlib.ZLIB_RUNTIME_VERSION,
+            "temporary folder": temporary()}
+
+
+def temporary():
+    # Where temporary files go here, and the kind of filesystem that holds them.
+    folder = Path(tempfile.gettempdir()).resolve()
+    kind, best = "unknown", -1
+    mounts = Path("/proc/mounts")
+    if mounts.is_file():
+        for line in mounts.read_text(encoding="utf-8", errors="replace").splitlines():
+            parts = line.split()
+            if len(parts) >= 3 and (folder == Path(parts[1]) or Path(parts[1]) in folder.parents) and len(parts[1]) > best:
+                kind, best = parts[2], len(parts[1])
+    return f"{folder} on {kind}"
 
 
 def digest(data):
@@ -73,6 +95,33 @@ def difference(first, here):
     if shorter:
         return f"the files inside are the same; {shorter} of {len(first_packed)} members were compressed to another length"
     return "the files inside are the same and compress to the same lengths; the compressed bytes or the archive's own records differ"
+
+
+def signed_list(path):
+    """The files of the macOS app in the order its signed list names them."""
+    with ZipFile(path) as archive:
+        names = [name for name in archive.namelist() if name.endswith(".app/Contents/_CodeSignature/CodeResources")]
+        if len(names) != 1:
+            return [f"{len(names)} signed lists"]
+        return list(plistlib.loads(archive.read(names[0])).get("files2", {}))
+
+
+def text_differences(first, here, limit=80):
+    """Lines that differ in members that are short text in both archives."""
+    lines = []
+    with ZipFile(first) as one, ZipFile(here) as other:
+        for name in sorted(set(one.namelist()) & set(other.namelist())):
+            if one.getinfo(name).file_size > 65536 or other.getinfo(name).file_size > 65536:
+                continue
+            before, after = one.read(name), other.read(name)
+            if before == after:
+                continue
+            try:
+                before, after = before.decode("utf-8").splitlines(), after.decode("utf-8").splitlines()
+            except UnicodeDecodeError:
+                continue
+            lines += [f"SECOND_MACHINE_DIFF {name}: {line}" for line in difflib.unified_diff(before, after, "first", "second", lineterm="", n=1)]
+    return lines[:limit]
 
 
 def main():
@@ -109,13 +158,20 @@ def main():
             run([sys.executable, str(PROJECT / "tests" / "pack_godot_preview.py"), str(out / folder), launcher, str(out / name)])
         (out / "macos").mkdir()
         run(editor + [str(project), "--export-release", "macOS", str(out / "macos" / MAC)])
+        with ZipFile(out / "macos" / MAC) as exported:
+            listed = exported.namelist()
         run([sys.executable, str(PROJECT / "tests" / "pack_godot_macos.py"), str(out / "macos" / MAC), str(out / MAC)])
+        print("SECOND_MACHINE_MAC_ORDER:" + json.dumps({"exported here": listed, "signed list, first": signed_list(published / MAC),
+                                                       "signed list, second": signed_list(out / MAC)}, sort_keys=True))
 
         seen = {}
         for name in ARCHIVES:
             same = digest((published / name).read_bytes()) == digest((out / name).read_bytes())
             seen[name] = "the same checksum" if same else difference(published / name, out / name)
         print("SECOND_MACHINE_SEEN:" + json.dumps(seen, sort_keys=True))
+        for name in ARCHIVES:
+            if seen[name] != "the same checksum":
+                print("\n".join(text_differences(published / name, out / name)))
         differing = [name for name in ARCHIVES if seen[name] != "the same checksum"]
         assert not differing, f"Exported on {here['system']}, these archives do not have the checksums published from {first['system']}: {differing}"
     print("GODOT_SECOND_MACHINE_OK")
