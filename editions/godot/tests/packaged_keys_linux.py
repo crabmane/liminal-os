@@ -22,10 +22,14 @@ last pictures are printed small, as base64 lines marked PACKAGED_KEYS_PICTURE, s
 read from the job log alone.
 
 The run also listens on the app's window as a second X client and counts the key presses the X
-server delivers there. A step whose presses did not all arrive fails as "not delivered", which
-is a fault of the rehearsal and not of the app. When a step fails, the delivered keys of every
-step are printed as PACKAGED_KEYS_DELIVERED lines, and the World Directory key is pressed once
-more and pictured, to show whether the app still answers a key at that point.
+server delivers there, with the modifiers held at each press. A step whose presses did not all
+arrive exactly as the fixture names them fails as "not delivered as named", which is a fault of
+the rehearsal and not of the app. When a step fails, the delivered keys of every step are
+printed as PACKAGED_KEYS_DELIVERED lines: + is a press, - a release, then keycode/modifiers.
+
+Each key is given to xdotool by its keycode, not its name. Given the name F6, the hosted
+runner's xdotool held Alt while it pressed F6 (the listener showed keycode 64, then keycode 72
+with modifier 0x8), and the app rightly did not take Alt+F6 for its F6 shortcut.
 """
 import base64
 import ctypes
@@ -44,6 +48,7 @@ PROFILE = "colony-v1.json"
 TITLE = "LIMINAL OS Godot"
 SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 SETTLE = 3.0
+HELD = 0x4D  # ShiftMask | ControlMask | Mod1Mask (Alt) | Mod4Mask (Super)
 
 
 class KeyEvent(ctypes.Structure):
@@ -168,13 +173,6 @@ def main():
         def fail(message, process):
             text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
             shot("failed")
-            listener = ears.get("now")
-            if listener and process.poll() is None:
-                # One more press of the World Directory key, pictured: does the app still answer a key here?
-                subprocess.run(["xdotool", "key", "F6"], capture_output=True, timeout=30, check=False)
-                time.sleep(1.0)
-                delivered.append(("after the failure, F6 once more", listener.read()))
-                shot("after one more F6")
             for name, seen in delivered:
                 print(f"PACKAGED_KEYS_DELIVERED {name}: {told(seen)}")
             pictures()
@@ -203,14 +201,18 @@ def main():
 
         def journey(process, steps, before):
             for step in steps:
-                tool("key", "--clearmodifiers", "--delay", "120", *([step["key"]] * step["times"]))
+                # The key by its keycode, so xdotool adds no modifier of its own; shift+Tab keeps its shift.
+                *held, name = step["key"].split("+")
+                assert held in ([], ["shift"]), step["key"]
+                code = ears["now"].code(name)
+                tool("key", "--clearmodifiers", "--delay", "120", *(["+".join([*held, str(code)])] * step["times"]))
                 counts["keys"] += step["times"]
                 seen = ears["now"].read()
                 delivered.append((step["name"], seen))
-                code = ears["now"].code(step["key"].split("+")[-1])
-                arrived = sum(1 for pressed, key, _ in seen if pressed and key == code)
-                if code == 0 or arrived != step["times"]:
-                    fail(f"{step['name']}: not delivered. The X server gave the app's window {arrived} of {step['times']} presses of {step['key']} (keycode {code}).", process)
+                # Shift, Control, Alt and Super at the press must be exactly what the fixture names.
+                arrived = sum(1 for pressed, key, state in seen if pressed and key == code and state & HELD == (1 if held else 0))
+                if arrived != step["times"]:
+                    fail(f"{step['name']}: not delivered as named. The X server gave the app's window {arrived} of {step['times']} presses of {step['key']} (keycode {code}); see PACKAGED_KEYS_DELIVERED.", process)
                 want = step["saved"]
                 if want == watched(before):
                     # Nothing may be saved by this step: the file stays as it was, or stays absent.
