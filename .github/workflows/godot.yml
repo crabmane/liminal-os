@@ -99,6 +99,7 @@ jobs:
           python3 "$project/tests/colony_desktop_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/wings_smoke.gd
           python3 "$project/tests/wings_desktop_smoke.py" "$gd"
+          python3 "$project/tests/packaged_keys_source_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
@@ -231,6 +232,19 @@ jobs:
           esac
           "$python_cmd" editions/godot/tests/packaged_start_smoke.py "$launcher"
 
+      - name: Drive the packaged Linux x64 app with real X11 keys
+        if: matrix.package == 'linux-x64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          deps="$(mktemp -d)"
+          trap 'rm -rf -- "$deps"' EXIT
+          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          export PATH="$deps/root/usr/bin:$PATH"
+          export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          command -v xvfb-run xdotool
+          xdotool version
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py extracted/LiminalOS.x86_64
       - name: Exercise the standalone 3D Windows preview
         if: matrix.package == 'windows-x64'
         shell: bash
