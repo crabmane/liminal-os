@@ -58,8 +58,16 @@ launch
 open_notebook
 note='Archived using packaged X11 input.'
 xdotool type --clearmodifiers --delay 20 "$note"
-xdotool key --clearmodifiers --delay 150 Tab Return
+# Close with keyboard without saving; reopening must retain the session draft.
+xdotool key --clearmodifiers --delay 150 Tab Tab Return
 saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
+[[ ! -e "$saved" ]]
+open_notebook
+xdotool key --clearmodifiers ctrl+End
+draft_suffix=' Draft survived closing.'
+xdotool type --clearmodifiers --delay 20 "$draft_suffix"
+note+="$draft_suffix"
+xdotool key --clearmodifiers --delay 150 Tab Return
 verify_save() {
   for ((attempt=0; attempt<30; attempt++)); do
     kill -0 "$pid"
