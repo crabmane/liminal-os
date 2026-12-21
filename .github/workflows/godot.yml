@@ -240,10 +240,10 @@ jobs:
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
           (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 imagemagick-7.q16 imagemagick-7-common libmagickcore-7.q16-10 libmagickwand-7.q16-10 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
-          ln -s import-im7.q16 "$deps/root/usr/bin/import"
+          for tool in import convert; do ln -s "$tool-im7.q16" "$deps/root/usr/bin/$tool"; done
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          command -v xvfb-run xdotool import
+          command -v xvfb-run xdotool import convert
           # Pictures of the screen after each step, for a person reading the run. The test does not read them.
           export LIMINAL_KEYS_SHOTS="$RUNNER_TEMP/packaged-keys-shots"
           mkdir -p "$LIMINAL_KEYS_SHOTS"

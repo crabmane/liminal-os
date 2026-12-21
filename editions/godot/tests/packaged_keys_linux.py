@@ -17,8 +17,11 @@ only. No pointer, screen reader, installer or signature is exercised.
 
 When LIMINAL_KEYS_SHOTS names a folder and ImageMagick's import is on the path, a picture of
 the screen is kept there after each start and each step, for a person reading the run. The
-test does not look at the pictures.
+test does not look at the pictures. When a step fails and convert is on the path too, the
+last pictures are printed small, as base64 lines marked PACKAGED_KEYS_PICTURE, so they can be
+read from the job log alone.
 """
+import base64
 import json
 import os
 from pathlib import Path
@@ -61,6 +64,22 @@ def main():
         def listing():
             return sorted(str(path.relative_to(home)) for path in home.rglob("*"))
 
+        def pictures():
+            # The last pictures, small and in few colors, as text in the log.
+            if not SHOTS or not shutil.which("convert"):
+                return
+            for picture in sorted(Path(SHOTS).glob("*.png"))[-6:]:
+                small = Path(tmp) / ("small-" + picture.name)
+                made = subprocess.run(["convert", str(picture), "-resize", "800x500", "-colors", "24", "-strip", "png8:" + str(small)],
+                                      capture_output=True, timeout=60, check=False)
+                if made.returncode != 0 or not small.is_file():
+                    print(f"PACKAGED_KEYS_PICTURE {picture.name} unavailable")
+                    continue
+                text = base64.b64encode(small.read_bytes()).decode("ascii")
+                for index in range(0, len(text), 3000):
+                    print(f"PACKAGED_KEYS_PICTURE {picture.name} {index // 3000:04d} {text[index:index + 3000]}")
+            sys.stdout.flush()
+
         def tool(*args):
             result = subprocess.run(["xdotool", *args], capture_output=True, text=True, timeout=30)
             assert result.returncode == 0, f"xdotool {args} failed: {result.stdout}{result.stderr}"
@@ -83,6 +102,7 @@ def main():
         def fail(message, process):
             text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
             shot("failed")
+            pictures()
             raise AssertionError(f"{message}\nrunning={process.poll() is None}\n{listing()}\n{text[-3000:]}")
 
         def start():
