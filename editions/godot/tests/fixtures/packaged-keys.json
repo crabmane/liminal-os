@@ -1,22 +1,159 @@
 {
   "about": "One keyboard journey, checked twice: by packaged_keys_source_smoke.py on the source scene, where the focus can be read, and by packaged_keys_linux.py on the packaged app with real X11 keys, where only the saved profile can. Key names are xdotool's. saved is the part of the profile expected on disk after the step; null means no profile file yet.",
-  "watched": ["lighting", "strong_focus"],
+  "watched": [
+    "lighting",
+    "strong_focus"
+  ],
   "first": [
-    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "saved": null},
-    {"name": "back to the floor button", "key": "shift+Tab", "times": 6, "focus": "Local floor", "saved": null},
-    {"name": "open the floor", "key": "Return", "times": 1, "focus": "floor", "saved": null},
-    {"name": "open the Atrium's comfort settings", "key": "Return", "times": 1, "focus": "floor", "saved": null},
-    {"name": "on to Dusk", "key": "Tab", "times": 9, "focus": "Dusk", "saved": null},
-    {"name": "choose Dusk", "key": "Return", "times": 1, "focus": "Dusk", "saved": {"lighting": "Dusk", "strong_focus": false}},
-    {"name": "on to the keyboard focus setting", "key": "Tab", "times": 4, "focus": "Keyboard focus: Standard", "saved": {"lighting": "Dusk", "strong_focus": false}},
-    {"name": "strong focus on", "key": "Return", "times": 1, "focus": "Keyboard focus: Strong", "saved": {"lighting": "Dusk", "strong_focus": true}}
+    {
+      "name": "open the World Directory",
+      "key": "F6",
+      "times": 1,
+      "focus": "picker",
+      "saved": null
+    },
+    {
+      "name": "back to the floor button",
+      "key": "shift+Tab",
+      "times": 6,
+      "focus": "Local floor",
+      "saved": null
+    },
+    {
+      "name": "open the floor",
+      "key": "Return",
+      "times": 1,
+      "focus": "floor",
+      "saved": null
+    },
+    {
+      "name": "walk to the Passage Gate",
+      "key": "Right",
+      "times": 6,
+      "focus": "floor",
+      "saved": null
+    },
+    {
+      "name": "open HYPERNET through the Passage Gate",
+      "key": "Return",
+      "times": 1,
+      "focus": "floor",
+      "saved": null,
+      "window": "LIMINAL OS Godot — HYPERNET · Community Catalog"
+    },
+    {
+      "name": "walk back to the Atrium",
+      "key": "Left",
+      "times": 6,
+      "focus": "floor",
+      "saved": null
+    },
+    {
+      "name": "open the Atrium's comfort settings",
+      "key": "Return",
+      "times": 1,
+      "focus": "floor",
+      "saved": null,
+      "window": "LIMINAL OS Godot"
+    },
+    {
+      "name": "on to Dusk",
+      "key": "Tab",
+      "times": 9,
+      "focus": "Dusk",
+      "saved": null
+    },
+    {
+      "name": "choose Dusk",
+      "key": "Return",
+      "times": 1,
+      "focus": "Dusk",
+      "saved": {
+        "lighting": "Dusk",
+        "strong_focus": false
+      }
+    },
+    {
+      "name": "on to the keyboard focus setting",
+      "key": "Tab",
+      "times": 4,
+      "focus": "Keyboard focus: Standard",
+      "saved": {
+        "lighting": "Dusk",
+        "strong_focus": false
+      }
+    },
+    {
+      "name": "strong focus on",
+      "key": "Return",
+      "times": 1,
+      "focus": "Keyboard focus: Strong",
+      "saved": {
+        "lighting": "Dusk",
+        "strong_focus": true
+      }
+    }
   ],
   "restart": [
-    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "saved": {"lighting": "Dusk", "strong_focus": true}},
-    {"name": "back to the floor button", "key": "shift+Tab", "times": 6, "focus": "Local floor", "saved": {"lighting": "Dusk", "strong_focus": true}},
-    {"name": "open the floor", "key": "Return", "times": 1, "focus": "floor", "saved": {"lighting": "Dusk", "strong_focus": true}},
-    {"name": "open the Atrium's comfort settings", "key": "Return", "times": 1, "focus": "floor", "saved": {"lighting": "Dusk", "strong_focus": true}},
-    {"name": "on to Night", "key": "Tab", "times": 10, "focus": "Night", "saved": {"lighting": "Dusk", "strong_focus": true}},
-    {"name": "choose Night", "key": "Return", "times": 1, "focus": "Night", "saved": {"lighting": "Night", "strong_focus": true}}
+    {
+      "name": "open the World Directory",
+      "key": "F6",
+      "times": 1,
+      "focus": "picker",
+      "saved": {
+        "lighting": "Dusk",
+        "strong_focus": true
+      }
+    },
+    {
+      "name": "back to the floor button",
+      "key": "shift+Tab",
+      "times": 6,
+      "focus": "Local floor",
+      "saved": {
+        "lighting": "Dusk",
+        "strong_focus": true
+      }
+    },
+    {
+      "name": "open the floor",
+      "key": "Return",
+      "times": 1,
+      "focus": "floor",
+      "saved": {
+        "lighting": "Dusk",
+        "strong_focus": true
+      }
+    },
+    {
+      "name": "open the Atrium's comfort settings",
+      "key": "Return",
+      "times": 1,
+      "focus": "floor",
+      "saved": {
+        "lighting": "Dusk",
+        "strong_focus": true
+      }
+    },
+    {
+      "name": "on to Night",
+      "key": "Tab",
+      "times": 10,
+      "focus": "Night",
+      "saved": {
+        "lighting": "Dusk",
+        "strong_focus": true
+      }
+    },
+    {
+      "name": "choose Night",
+      "key": "Return",
+      "times": 1,
+      "focus": "Night",
+      "saved": {
+        "lighting": "Night",
+        "strong_focus": true
+      }
+    }
   ]
 }
