@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 from urllib.request import urlretrieve
 import zipfile
@@ -62,6 +63,10 @@ def main():
             run([str(output), "--headless", "--quit-after", "12"], env, temp)
         assert not list(appdata.rglob("archive-preview-v1.txt")), "Startup wrote a notebook"
         print("Windows x64 3D preview exported and launched twice headlessly; no notebook written.")
+        if "--graphical" in sys.argv[1:]:
+            # Real keys and screen pixels in a profile of its own; it refuses to run off a disposable desktop.
+            subprocess.run([sys.executable, str(project / "smoke-graphical-windows.py"), str(output)],
+                           check=True, timeout=300)
 
 if __name__ == "__main__":
     main()

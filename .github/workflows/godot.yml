@@ -234,7 +234,10 @@ jobs:
       - name: Exercise the standalone 3D Windows preview
         if: matrix.package == 'windows-x64'
         shell: bash
-        run: python editions/godot-3d/smoke-windows.py
+        env:
+          # The graphical rehearsal sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+        run: python editions/godot-3d/smoke-windows.py --graphical
 
       - name: Exercise the standalone 3D macOS preview
         if: matrix.package == 'macos'
