@@ -16,7 +16,8 @@ trap cleanup EXIT
 export XDG_DATA_HOME="$tmp/profile"
 export LIBGL_ALWAYS_SOFTWARE=1
 mkdir -p "$XDG_DATA_HOME"
-"$app" --display-driver x11 --resolution 960x600 >"$tmp/app.log" 2>&1 &
+# Hosted X11 has no sound device; this rehearsal checks graphics and input only.
+"$app" --display-driver x11 --audio-driver Dummy --resolution 960x600 >"$tmp/app.log" 2>&1 &
 pid=$!
 
 window=""
