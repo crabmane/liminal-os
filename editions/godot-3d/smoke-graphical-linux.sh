@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Run only inside a disposable X11 server with an isolated profile.
-set -euo pipefail
+set -Eeuo pipefail
+stage="setup"
+trap 'printf "Graphical Archive failed at %s (line %s; colors=%s, delta=%s)\n" "$stage" "$LINENO" "${colors:-unset}" "${delta:-unset}" >&2' ERR
 app="$(realpath "$1")"
 tmp="$(mktemp -d)"
 pid=""
@@ -16,9 +18,21 @@ trap cleanup EXIT
 export XDG_DATA_HOME="$tmp/profile"
 export LIBGL_ALWAYS_SOFTWARE=1
 mkdir -p "$XDG_DATA_HOME"
+state="$XDG_DATA_HOME/liminal-os-3d-preview/archive-rehearsal.state"
+await_state() {
+  for ((attempt=0; attempt<30; attempt++)); do
+    kill -0 "$pid"
+    if [[ -f "$state" ]] && grep -Fxq "$1" "$state"; then return 0; fi
+    sleep 0.2
+  done
+  printf 'Expected UI state: %s; observed: ' "$1" >&2
+  if [[ -f "$state" ]]; then cat "$state" >&2; else printf 'missing\n' >&2; fi
+  return 1
+}
 launch() {
+  rm -f -- "$state"
   # Hosted X11 has no sound device; this rehearsal checks graphics and input only.
-  "$app" --display-driver x11 --audio-driver Dummy --resolution 960x600 >"$tmp/app.log" 2>&1 &
+  "$app" --display-driver x11 --audio-driver Dummy --resolution 960x600 -- --archive-rehearsal >"$tmp/app.log" 2>&1 &
   pid=$!
 
   window=""
@@ -34,6 +48,9 @@ capture() {
   timeout 10 import -window "$window" -depth 8 "$1"
   [[ "$(identify -format '%wx%h' "$1")" == '960x600' ]]
 }
+pixel_delta() {
+  convert "$1" "$2" -alpha off -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:
+}
 open_notebook() {
   # Wait for the first nonblank frame, using a crop below all HUD controls.
   for ((attempt=0; attempt<20; attempt++)); do
@@ -43,23 +60,59 @@ open_notebook() {
     sleep 0.2
   done
   (( colors >= 8 ))
+  # Capture two settled frames before trying to detect the notebook.
+  for ((attempt=0; attempt<20; attempt++)); do
+    capture "$tmp/stable.png"
+    if (( $(pixel_delta "$tmp/world.png" "$tmp/stable.png") < 1000 )); then break; fi
+    mv -- "$tmp/stable.png" "$tmp/world.png"
+    sleep 0.2
+  done
+  (( attempt < 20 ))
+  mv -- "$tmp/stable.png" "$tmp/world.png"
   xdotool key --clearmodifiers Return
+  await_state "open true true"
   # The notebook changes the upper-left region; ignore the flashing text cursor.
   delta=0
   for ((attempt=0; attempt<20; attempt++)); do
     capture "$tmp/notebook.png"
-    delta="$(convert "$tmp/world.png" "$tmp/notebook.png" -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:)"
+    delta="$(pixel_delta "$tmp/world.png" "$tmp/notebook.png")"
     if (( delta >= 1000 )); then break; fi
     sleep 0.2
   done
   (( delta >= 1000 ))
 }
+stage="first open"
 launch
 open_notebook
 note='Archived using packaged X11 input.'
 xdotool type --clearmodifiers --delay 20 "$note"
-xdotool key --clearmodifiers --delay 150 Tab Return
+# Close with keyboard without saving; reopening must retain the session draft.
+stage="close unsaved draft"
+# Escape closes from the text editor itself; Tab and Enter still drive Save.
+capture "$tmp/typed.png"
+xdotool key --clearmodifiers Escape
 saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
+[[ ! -e "$saved" ]]
+# Capture the closed panel before reopening. A queued Close event is not proof.
+stage="confirm notebook closed"
+await_state "closed true true"
+for ((attempt=0; attempt<20; attempt++)); do
+  capture "$tmp/closed.png"
+  delta="$(pixel_delta "$tmp/world.png" "$tmp/closed.png")"
+  closed_vs_open="$(pixel_delta "$tmp/typed.png" "$tmp/closed.png")"
+  if (( delta < 1000 && closed_vs_open >= 1000 )); then break; fi
+  sleep 0.2
+done
+printf 'Archive close pixels: closed-vs-world=%s closed-vs-open=%s same-frame-control=%s.\n' "$delta" "$closed_vs_open" "$(pixel_delta "$tmp/closed.png" "$tmp/closed.png")"
+(( delta < 1000 && closed_vs_open >= 1000 ))
+stage="reopen unsaved draft"
+open_notebook
+stage="append and save draft"
+xdotool key --clearmodifiers ctrl+End
+draft_suffix=' Draft survived closing.'
+xdotool type --clearmodifiers --delay 20 "$draft_suffix"
+note+="$draft_suffix"
+xdotool key --clearmodifiers --delay 150 Tab Return
 verify_save() {
   for ((attempt=0; attempt<30; attempt++)); do
     kill -0 "$pid"
@@ -80,6 +133,7 @@ cat "$tmp/app.log"
 
 # On a fresh process and the same profile, append without retyping the first note.
 # Exact combined bytes prove the notebook editor loaded the prior saved text.
+stage="relaunch and reopen saved draft"
 launch
 open_notebook
 suffix=' Reopened after restart.'
