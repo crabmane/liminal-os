@@ -1,12 +1,13 @@
-"""Walk the Passage Gate's generated wings and furnish a nook by keyboard, across restarts.
+"""Walk the generated wings and furnish a nook by keyboard, across restarts.
 
-Every step is a separate desktop process that sends key events to the window: F6, Tab,
-Shift+Tab, Enter and the arrow keys. A new profile walks to the Passage Gate, where the
-passage hub is shown and drawn, walks one wing east and saves a fern in its nook. After a
-restart the walk goes east twice, south, back to the hub, north of it and into the Crew
-Neighborhood's slot, and saves nothing. After a restart the Backrooms Sandbox's own button
-opens the same wings and the fern is replaced with a reading lamp. After a restart the lamp
-is cleared from the floor, and after another the nook is shown as it was left, saving nothing.
+Every step is a separate desktop process that sends key events to the window: Tab, Shift+Tab
+and Enter. Each one opens the wings from the Backrooms Sandbox's own button, the one way to
+them; the Passage Gate on the mall floor opens the Community Catalog. On a new profile the
+passage hub is shown and drawn, the walk goes one wing east and a fern is saved in its nook.
+After a restart the walk goes east twice, south, back to the hub, north of it and into the Crew
+Neighborhood's slot, and saves nothing. After a restart the fern is replaced with a reading
+lamp. After a restart the lamp is cleared, and after another the nook is shown as it was left,
+saving nothing.
 Each wing on screen is compared with a second model of the Electron edition's generator,
 written below in Python from src/ui/expedition.mjs and not derived from the Godot code: same
 open tiles, same district, same count. Only the wings' own section of the profile may change.
@@ -135,7 +136,7 @@ def main():
         env = dict(os.environ)
         env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
 
-        # A new profile: the Passage Gate reached by keyboard, one wing walked, one nook saved.
+        # A new profile: the wings opened by keyboard, one wing walked, one nook saved.
         assert not list(home.rglob("colony-v1.json"))
         seen = run(env, "furnish", ["hub", "east", "saved"])
         profile, = home.rglob("colony-v1.json")
@@ -172,7 +173,7 @@ def main():
         assert lost["view"]["hood"] is True and "rows" not in lost["view"] and lost["decks"] == 0 and lost["chosen"] == "", lost
         assert lost["labels"][0] == HEADING and "Wing 1 west, 1 south \u00b7 Crew Neighborhood" in lost["labels"], lost["labels"]
 
-        # After a restart: the district's own button opens the same wings; the fern becomes a lamp.
+        # After a restart: the hub again; the fern becomes a lamp.
         seen = run(env, "district", ["hub", "saved"])
         shown(seen["hub"], 0, 0, "empty", 1)
         shown(seen["saved"], 1, 0, "lamp", 1)
@@ -180,7 +181,7 @@ def main():
         assert relit["wing_nooks"] == {"version": 1, "seeds": {SEED: {"1,0": "lamp"}}}, relit["wing_nooks"]
         assert without(relit) == without(furnished)
 
-        # After a restart: the lamp is cleared from the floor.
+        # After a restart: the lamp is cleared.
         seen = run(env, "clear", ["east", "saved"])
         shown(seen["east"], 1, 0, "lamp", 1)
         shown(seen["saved"], 1, 0, "empty", 0)
