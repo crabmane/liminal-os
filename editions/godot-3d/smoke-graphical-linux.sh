@@ -130,11 +130,11 @@ if [[ "$phase" == "--restart" ]]; then
   suffix=' Reopened after restart.'
   xdotool key --clearmodifiers ctrl+End
   xdotool type --clearmodifiers --delay 20 "$suffix"
-  xdotool key --clearmodifiers --delay 150 Tab Return
+  xdotool key --clearmodifiers ctrl+s
   verify_save "$note$draft_suffix$suffix"
   kill -0 "$pid"
   if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
-  printf 'Packaged X11 Archive restart: prior text loaded, and keyboard append preserved exact bytes.\n'
+  printf 'Packaged X11 Archive restart: prior text loaded, and Ctrl+S saved the appended text exactly.\n'
   exit 0
 fi
 
