@@ -35,12 +35,15 @@ KEPT = "Kept at the mall: DESK_MARKER_41."
 DIRECTORY = "Multiverse World Directory"
 ARCADE = "Arcade QA · offline fixture (not AI)"
 CREW = "Crew Quarters · optional model chat"
-COLONY = "Colony simulation · a game, not real work"
-WINGS = "Generated wings · the open station past the gate"
+# The Greenhouse opens the SOMNIA outpost planner and the Passage Gate the Community Catalog.
+# A new profile has the default seed and no installed worlds, so the catalog shows no line of
+# text; these two rooms are told apart by the screen's title.
+PLANNER = "Active seed: somnia"
 ROOMS = {"atrium": ("Atrium", "Lighting"), "outbox": ("Customer Service", "Latest saved receipt"),
-         "residence": ("Residences", CREW), "passage": ("Passage Gate", WINGS),
+         "residence": ("Residences", CREW), "passage": ("Passage Gate", ""),
          "arcade": ("Arcade QA", ARCADE), "archive": ("Archive", "Archive · stored in this Godot profile"),
-         "shop": ("Storefront", ARCADE), "garden": ("Greenhouse", COLONY), "transit": ("Transit", DIRECTORY)}
+         "shop": ("Storefront", ARCADE), "garden": ("Greenhouse", PLANNER), "transit": ("Transit", DIRECTORY)}
+TITLES = {"garden": "SOMNIA · Outpost Planner", "passage": "HYPERNET · Community Catalog"}
 TOOLS = ["Shared Command Mode", "Shared Crew Quarters", "Shared Archive"]
 
 
@@ -154,6 +157,8 @@ def main():
         for room, (label, wanted) in ROOMS.items():
             if seen["rooms"].get(room) != wanted:
                 problems.append(f"Walking to {label} and pressing Enter opened {seen['rooms'].get(room)!r}, not {wanted!r}")
+            if room in TITLES and seen.get("titles", {}).get(room) != TITLES[room]:
+                problems.append(f"Walking to {label} and pressing Enter showed the title {seen.get('titles', {}).get(room)!r}, not {TITLES[room]!r}")
         if seen["rooms"].get("transit") == DIRECTORY:
             if not seen["picker"]:
                 problems.append("After walking to Transit the keyboard focus was not on the World Directory's traveler picker")

@@ -831,10 +831,11 @@ func _open_room(id: String) -> void:
 		"transit": _world_panel()
 		# Residences is where the crew live, so it opens the crew roster the directory opens.
 		"residence": _crew_roster()
-		# The Greenhouse is where the colony simulation is kept.
-		"garden": colony_panel.open(self)
-		# The Passage Gate leads out to the generated wings.
-		"passage": wings_panel.open(self)
+		# The owner chose on 21 December 2026 that these two rooms open tools this edition
+		# already had. The colony simulation and the generated wings stay on their district
+		# buttons, in the Botanical District and the Backrooms Sandbox.
+		"garden": somnia_panel.open(self)
+		"passage": world_packages_panel.open(self)
 		_:
 			_clear_details()
 			features.add_child(_label("This room is accessible on the native floor. Its full tool is still in the Electron edition."))
