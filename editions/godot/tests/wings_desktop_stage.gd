@@ -7,8 +7,6 @@ extends SceneTree
 ## model of the wings.
 
 const Station = preload("res://Main.tscn")
-const DIRECTORY := "Multiverse World Directory"
-const FLOOR := "Local floor"
 const HEADING := "Generated wings · the open station past the gate"
 const SAVE := "Save wing nook"
 const RETURN := "Return to the Atrium"
@@ -16,7 +14,6 @@ const BACK := "Back to district"
 const NO_NOOK := "The passage hub keeps no nook."
 const HUB := ["Walk north","Walk east","Walk south",BACK]
 const WING := [SAVE,"Walk north","Walk east","Walk south","Walk west",RETURN,BACK]
-const ARROWS := {Vector2i.UP:KEY_UP, Vector2i.DOWN:KEY_DOWN, Vector2i.LEFT:KEY_LEFT, Vector2i.RIGHT:KEY_RIGHT}
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -41,8 +38,8 @@ func _run() -> void:
 	else: printerr("Wings desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text, " | ", _labels(station), " | ", _captions(station))
 	quit(0 if ok else 1)
 
-# A new profile at the mall. Walk to the Passage Gate and press Enter: the passage hub is
-# shown, with its picture drawn. Walk one wing east, put a fern in its nook and save it.
+# A new profile at the mall. The Backrooms Sandbox's button opens the wings: the passage hub
+# is shown, with its picture drawn. Walk one wing east, put a fern in its nook and save it.
 func _furnish(station: Node, core: Node) -> bool:
 	if not await _gate(station): return false
 	if _captions(station) != HUB or _pickers(station).size() != 0 or not _labels(station).has(NO_NOOK): return false
@@ -81,25 +78,16 @@ func _walk_out(station: Node) -> bool:
 	if _captions(station) != ["Walk east","Walk south","Walk west",RETURN,BACK] or _pickers(station).size() != 0 or _decks(station).size() != 0: return false
 	return _labels(station).has("Wing 1 west, 1 south · Crew Neighborhood") and _report(station,"neighborhood")
 
-# After a restart: the Backrooms Sandbox's own button opens the same wings, with the focus on
-# its first button. East, the fern is replaced with a reading lamp.
+# After a restart: the hub again, with the focus on its first button. East, the fern is
+# replaced with a reading lamp.
 func _district(station: Node) -> bool:
-	var picker: OptionButton = station.directory
-	for index in station.atlas.data.districts.size():
-		if station.atlas.data.districts[index].id == "backrooms":
-			picker.select(index)
-			picker.item_selected.emit(index)
-	if station.selected != "backrooms": return false
-	picker.grab_focus()
-	if not _tab_to(station,"Generated wings"): return false
-	_enter(station)
-	if _opened(station) != HEADING or _captions(station) != HUB or _focused(station) != "Walk north" or not _report(station,"hub"): return false
+	if not await _gate(station) or _captions(station) != HUB or not _report(station,"hub"): return false
 	if not await _step(station,"Walk east","Now in Wing 1 east. Walking saves nothing.") or _chosen(station) != "Fern": return false
 	if not _choose(station,"Reading lamp") or not _tab_to(station,SAVE,true): return false
 	_enter(station)
 	return station.status.text == "Nook saved: Reading lamp." and _chosen(station) == "Reading lamp" and _report(station,"saved")
 
-# After a restart: from the floor, the reading lamp is cleared.
+# After a restart: the reading lamp is cleared.
 func _clear(station: Node) -> bool:
 	if not await _gate(station) or not await _step(station,"Walk east","Now in Wing 1 east. Walking saves nothing."): return false
 	if _chosen(station) != "Reading lamp" or not _report(station,"east"): return false
@@ -124,13 +112,23 @@ func _report(station: Node, step: String) -> bool:
 		"chosen":_chosen(station), "decks":_decks(station).size(), "status":station.status.text}))
 	return seen.get("ok",false)
 
-# Reach the floor by keyboard, walk to the Passage Gate with the arrow keys and press Enter.
+# The wings are opened from the Backrooms Sandbox: choose the district on its picker, Tab to
+# its Generated wings button and press Enter. The focus lands on the screen's first button.
+# The Passage Gate on the mall floor opens the Community Catalog, not this screen.
 func _gate(station: Node) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")
-	if you.world != "mall" or not you.ride.is_empty() or not _floor(station): return false
-	if not await _walk(station,_at(station,"passage")): return false
+	if you.world != "mall" or not you.ride.is_empty(): return false
+	var picker: OptionButton = station.directory
+	for index in station.atlas.data.districts.size():
+		if station.atlas.data.districts[index].id == "backrooms":
+			picker.select(index)
+			picker.item_selected.emit(index)
+	if station.selected != "backrooms": return false
+	picker.grab_focus()
+	if not _tab_to(station,"Generated wings"): return false
 	_enter(station)
-	return station.title.text == "Passage Gate" and _opened(station) == HEADING and station.floor_view.has_focus()
+	await process_frame
+	return _opened(station) == HEADING and _focused(station) == "Walk north"
 
 # Tab to a button on the wings screen and press Enter. The status says where the walker is,
 # and the focus rests on the same button, or on `rests` when that button is not offered there.
@@ -185,17 +183,6 @@ func _drawn(station: Node) -> bool:
 		if count[0] > 0: return true
 	return false
 
-# F6 opens the World Directory with the focus on its traveler picker; Shift+Tab reaches the
-# top bar's floor button and Enter opens the floor.
-func _floor(station: Node) -> bool:
-	_key(station,KEY_F6)
-	var landed := station.get_viewport().gui_get_focus_owner()
-	if station.title.text != DIRECTORY or not landed is OptionButton or landed.get_parent() != station.features: return false
-	if not _tab_to(station,FLOOR,true): return false
-	_enter(station)
-	var ground: Control = station.floor_view
-	return ground.visible and ground.has_focus()
-
 # Move the keyboard focus until it rests on the button with this caption.
 func _tab_to(station: Node, caption: String, backwards: bool = false) -> bool:
 	for step in 80:
@@ -203,43 +190,6 @@ func _tab_to(station: Node, caption: String, backwards: bool = false) -> bool:
 		if focused is Button and not (focused is OptionButton) and focused.text == caption: return true
 		_key(station,KEY_TAB,backwards)
 	return false
-
-# Walk to a tile with the arrow keys, one key for each step of a route over open tiles, and
-# wait until the walker stands there.
-func _walk(station: Node, goal: Vector2i) -> bool:
-	var ground: Control = station.floor_view
-	if not ground.visible or not ground.has_focus(): return false
-	for delta: Vector2i in _route(ground,ground.focus,goal):
-		_key(station,ARROWS[delta])
-	if ground.focus != goal or not ground.has_focus(): return false
-	for wait in 100:
-		if ground.tile == goal: return true
-		await create_timer(0.1).timeout
-	return false
-
-# The steps of a shortest route over the floor's open tiles.
-func _route(ground: Control, origin: Vector2i, goal: Vector2i) -> Array:
-	var queue := [origin]
-	var previous := {origin:origin}
-	while not queue.is_empty():
-		var here: Vector2i = queue.pop_front()
-		if here == goal:
-			var steps := []
-			while here != origin:
-				var before: Vector2i = previous[here]
-				steps.push_front(here - before)
-				here = before
-			return steps
-		for delta: Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
-			var next: Vector2i = here + delta
-			if ground.open(next) and not previous.has(next):
-				previous[next] = here
-				queue.append(next)
-	return []
-
-func _at(station: Node, room: String) -> Vector2i:
-	var spot: Array = station.atlas.data.rooms[room].at
-	return Vector2i(int(spot[0]),int(spot[1]))
 
 # The first line of the open screen.
 func _opened(station: Node) -> String:

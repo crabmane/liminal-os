@@ -37,7 +37,7 @@ The first 3D code PR can be independent: add an isolated Godot project and one b
 
 ## Next work after the comfort controls
 
-- **World functionality:** Prioritize AFTERHOURS usage/handoff evidence with a custom traveler, then ABYSSAL's independent document and export rehearsal. On 19 December 2026 the owner decided that the Greenhouse and the Passage Gate each get a small port of their Electron tool. In the Godot 2D edition the Greenhouse now opens a small colony simulation and the Passage Gate opens generated wings that match the Electron edition's, so every room on the mall floor opens a tool.
+- **World functionality:** Prioritize AFTERHOURS usage/handoff evidence with a custom traveler, then ABYSSAL's independent document and export rehearsal. On 19 December 2026 the owner decided that the Greenhouse and the Passage Gate each get a small port of their Electron tool. Both small ports were built and merged on 21 December 2026. The same day the owner chose to swap the two rooms to tools the Godot 2D edition already had: the Greenhouse now opens the SOMNIA outpost planner and the Passage Gate opens the Community Catalog, so every room on the mall floor still opens a tool. The colony simulation and the generated wings were not removed; they open from the Botanical District and the Backrooms Sandbox.
 - **Edition parity:** After read-only text sizing, test effects and interactive package behavior. Compare installed editions against the same fixture, not against a live profile or the other edition's data directory.
 - **Release evidence:** Run an exact-candidate package rehearsal, then record hands-on upgrade, rollback, accessibility and platform trust separately. A test fixture is not live model validation, and an ad hoc seal is not notarization.
 
