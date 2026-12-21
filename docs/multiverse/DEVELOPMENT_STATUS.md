@@ -660,11 +660,21 @@ The standalone 3D macOS Universal preset is separate from 2D. The macOS hosted j
 
 ### Linux packaged graphical Archive rehearsal
 
-The Godot export workflow attempts a separate X11 launch of the Linux x64 3D portable preview on Xvfb with software OpenGL, after the existing headless checks. It requires a nonblank 960×600 world frame, a visible notebook-region transition after an operating-system Enter key event, and exact note bytes saved using keyboard input in an isolated disposable profile. Screenshots are test inputs only and are not published. This checks hosted software rendering and the Archive keyboard save path; it is not a physical install, GPU performance test, screenshot review, or graphical validation on Windows/macOS. Hosted evidence must be recorded before claiming the gate passed.
+The Godot export workflow attempts a separate X11 launch of the Linux x64 3D portable preview on Xvfb with software OpenGL, after the existing headless checks. It requires a rendered 960×600 room frame, a visible notebook-region transition after an operating-system Enter key event, and exact note bytes saved using keyboard input in an isolated disposable profile. Screenshots are test inputs only and are not published. This checks hosted software rendering and the Archive keyboard save path; it is not a physical install, GPU performance test, screenshot review, or graphical validation on Windows/macOS. Hosted evidence must be recorded before claiming the gate passed.
 
 ### Linux packaged 3D Archive restart rehearsal
 
 The graphical X11 rehearsal now checks that a fresh process using the same disposable profile loads the earlier note into the Archive editor. It opens the notebook in each process using a real Enter key event and repeats the room and notebook frame assertions. After reopening, it appends only a suffix through the keyboard and checks the combined file bytes; it never retypes the first note. This covers hosted Linux x64 software rendering and reopening after process termination, not physical hardware, installer upgrades, audio, or graphical behavior on Windows or macOS. Check the exact-head hosted log for the runtime result.
+
+### The room-frame check used to accept the boot splash
+
+Until draft PR 129, the rehearsal treated the first frame with eight or more colors below the HUD as the rendered room. The ambient-lit room has six flat colors there, so only the engine boot splash could meet that count: on hosted run 50852511441 the first launch recorded "216 world colors" from the splash, and the relaunch, where the splash clears sooner, failed with `colors=6`. Main's passing run 50762744541 recorded the same 216. Earlier passes of this gate therefore showed that a window drew the splash and that keyboard input and saved bytes were exact; they did not show that the room rendered.
+
+The check now counts flat areas of at least 1000 pixels in the same crop and requires five (floor, shelves, shelf levels and two wall shades). The splash has two and a blank frame one. The eight-color threshold was removed, not lowered to pass: the room never met it. A source run of the PR 129 scene under Xvfb with software OpenGL reproduced the hosted failure with the old check and passed three times with the new one, with the closed frame identical to the room frame. That run used the editor binary, not the exported package; the exact-head hosted log is the packaged evidence.
+
+### 3D Archive session drafts
+
+The standalone 3D preview keeps unsaved notebook text while the process runs. Esc closes the notebook from the editor and returns focus to Open Archive without writing a note file; opening again in the same process shows the same draft, and only Save writes. Drafts are not kept across a restart. The Linux graphical rehearsal covers this with real X11 keys: type, Esc, confirm no file exists and the notebook boundary is gone, reopen, append, save with Tab and Enter, compare exact bytes, then relaunch and append again. The opt-in `--archive-rehearsal` flag writes only open and closed checkpoints with visibility and focus flags, never note text. Tab-to-Close is not covered. Windows, macOS and Raspberry Pi graphical behavior remain unverified.
 
 ### The Greenhouse opens a small colony simulation
 

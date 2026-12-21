@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
 # Run only inside a disposable X11 server with an isolated profile.
-set -euo pipefail
+set -Eeuo pipefail
+stage="setup"
+trap 'printf "Graphical Archive failed at %s (line %s; regions=%s, colors=%s, delta=%s)\n" "$stage" "$LINENO" "${regions:-unset}" "${colors:-unset}" "${delta:-unset}" >&2' ERR
 app="$(realpath "$1")"
-tmp="$(mktemp -d)"
+phase="${2:-}"
+if [[ "$phase" == "--restart" ]]; then
+  tmp="$3"
+else
+  tmp="$(mktemp -d)"
+fi
 pid=""
 cleanup() {
   if [[ -n "$pid" ]]; then
@@ -10,15 +17,27 @@ cleanup() {
     wait "$pid" 2>/dev/null || true
   fi
   if [[ -s "$tmp/app.log" ]]; then cat "$tmp/app.log"; fi
-  rm -rf -- "$tmp"
+  if [[ "$phase" != "--restart" ]]; then rm -rf -- "$tmp"; fi
 }
 trap cleanup EXIT
 export XDG_DATA_HOME="$tmp/profile"
 export LIBGL_ALWAYS_SOFTWARE=1
 mkdir -p "$XDG_DATA_HOME"
+state="$XDG_DATA_HOME/liminal-os-3d-preview/archive-rehearsal.state"
+await_state() {
+  for ((attempt=0; attempt<30; attempt++)); do
+    kill -0 "$pid"
+    if [[ -f "$state" ]] && grep -Fxq "$1" "$state"; then return 0; fi
+    sleep 0.2
+  done
+  printf 'Expected UI state: %s; observed: ' "$1" >&2
+  if [[ -f "$state" ]]; then cat "$state" >&2; else printf 'missing\n' >&2; fi
+  return 1
+}
 launch() {
+  rm -f -- "$state"
   # Hosted X11 has no sound device; this rehearsal checks graphics and input only.
-  "$app" --display-driver x11 --audio-driver Dummy --resolution 960x600 >"$tmp/app.log" 2>&1 &
+  "$app" --display-driver x11 --audio-driver Dummy --resolution 960x600 -- --archive-rehearsal >"$tmp/app.log" 2>&1 &
   pid=$!
 
   window=""
@@ -34,32 +53,65 @@ capture() {
   timeout 10 import -window "$window" -depth 8 "$1"
   [[ "$(identify -format '%wx%h' "$1")" == '960x600' ]]
 }
+pixel_delta() {
+  convert "$1" "$2" -alpha off -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:
+}
+# Count the notebook-only mint boundary, independent of the camera and scene.
+notebook_pixels() {
+  convert "$1" -alpha off -crop 440x240+20+60 +repage -fuzz 3% -fill black +opaque '#31f5bd' -fill white -opaque '#31f5bd' -colorspace gray -format '%[fx:round(mean*w*h)]' info:
+}
 open_notebook() {
-  # Wait for the first nonblank frame, using a crop below all HUD controls.
-  for ((attempt=0; attempt<20; attempt++)); do
-    capture "$tmp/world.png"
-    colors="$(convert "$tmp/world.png" -crop 880x270+40+300 +repage -format '%k' info:)"
-    if (( colors >= 8 )); then break; fi
-    sleep 0.2
-  done
-  (( colors >= 8 ))
+  if [[ "${1:-}" == "--after-close" ]]; then
+    # The previous step verified this actual closed frame and launcher focus.
+    # A new launch below still has to render the full room before opening.
+    cp -- "$tmp/closed.png" "$tmp/world.png"
+  else
+    prepare_room_frame
+  fi
+  (( $(notebook_pixels "$tmp/world.png") == 0 ))
   xdotool key --clearmodifiers Return
+  await_state "open true true"
   # The notebook changes the upper-left region; ignore the flashing text cursor.
   delta=0
   for ((attempt=0; attempt<20; attempt++)); do
     capture "$tmp/notebook.png"
-    delta="$(convert "$tmp/world.png" "$tmp/notebook.png" -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:)"
-    if (( delta >= 1000 )); then break; fi
+    delta="$(pixel_delta "$tmp/world.png" "$tmp/notebook.png")"
+    if (( delta >= 1000 && $(notebook_pixels "$tmp/notebook.png") >= 100 )); then break; fi
     sleep 0.2
   done
-  (( delta >= 1000 ))
+  (( delta >= 1000 && $(notebook_pixels "$tmp/notebook.png") >= 100 ))
 }
-launch
-open_notebook
-note='Archived using packaged X11 input.'
-xdotool type --clearmodifiers --delay 20 "$note"
-xdotool key --clearmodifiers --delay 150 Tab Return
+# Count flat areas of at least 1000 pixels in a crop below all HUD controls.
+# The ambient-lit room shows five (floor, shelves, shelf levels and two wall
+# shades). The engine boot splash shows two and a blank frame one, although the
+# splash logo has far more distinct colors than the room.
+room_regions() {
+  convert "$1" -alpha off -crop 880x270+40+300 +repage -format '%c' histogram:info:- | awk '$1 + 0 >= 1000 { n++ } END { print n + 0 }'
+}
+prepare_room_frame() {
+  # Wait for the rendered room. The boot splash is on screen first, so a plain
+  # color count would accept the splash and never the flat-shaded room.
+  for ((attempt=0; attempt<20; attempt++)); do
+    capture "$tmp/world.png"
+    colors="$(convert "$tmp/world.png" -crop 880x270+40+300 +repage -format '%k' info:)"
+    regions="$(room_regions "$tmp/world.png")"
+    if (( regions >= 5 )); then break; fi
+    sleep 0.2
+  done
+  (( regions >= 5 ))
+  # Capture two settled frames before trying to detect the notebook.
+  for ((attempt=0; attempt<20; attempt++)); do
+    capture "$tmp/stable.png"
+    if (( $(pixel_delta "$tmp/world.png" "$tmp/stable.png") < 1000 )); then break; fi
+    mv -- "$tmp/stable.png" "$tmp/world.png"
+    sleep 0.2
+  done
+  (( attempt < 20 ))
+  mv -- "$tmp/stable.png" "$tmp/world.png"
+}
 saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
+note='Archived using packaged X11 input.'
+draft_suffix=' Draft survived closing.'
 verify_save() {
   for ((attempt=0; attempt<30; attempt++)); do
     kill -0 "$pid"
@@ -69,24 +121,62 @@ verify_save() {
   printf 'Archive save did not match the expected bytes.\n' >&2
   return 1
 }
+
+if [[ "$phase" == "--restart" ]]; then
+  # New display, fresh app process, and precisely the same disposable profile.
+  stage="relaunch and reopen saved draft"
+  launch
+  open_notebook
+  suffix=' Reopened after restart.'
+  xdotool key --clearmodifiers ctrl+End
+  xdotool type --clearmodifiers --delay 20 "$suffix"
+  xdotool key --clearmodifiers --delay 150 Tab Return
+  verify_save "$note$draft_suffix$suffix"
+  kill -0 "$pid"
+  if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
+  printf 'Packaged X11 Archive restart: prior text loaded, and keyboard append preserved exact bytes.\n'
+  exit 0
+fi
+
+stage="first open"
+launch
+open_notebook
+xdotool type --clearmodifiers --delay 20 "$note"
+# Close with keyboard without saving; reopening must retain the session draft.
+stage="close unsaved draft"
+# Escape closes from the text editor itself; Tab and Enter still drive Save.
+capture "$tmp/typed.png"
+(( $(notebook_pixels "$tmp/typed.png") >= 100 ))
+xdotool key --clearmodifiers Escape
+[[ ! -e "$saved" ]]
+# Capture the closed panel before reopening. A queued Close event is not proof.
+stage="confirm notebook closed"
+await_state "closed true true"
+for ((attempt=0; attempt<20; attempt++)); do
+  capture "$tmp/closed.png"
+  delta="$(pixel_delta "$tmp/world.png" "$tmp/closed.png")"
+  closed_vs_open="$(pixel_delta "$tmp/typed.png" "$tmp/closed.png")"
+  if (( $(notebook_pixels "$tmp/closed.png") == 0 && closed_vs_open >= 1000 )); then break; fi
+  sleep 0.2
+done
+printf 'Archive close pixels: closed-vs-world=%s closed-vs-open=%s same-frame-control=%s.\n' "$delta" "$closed_vs_open" "$(pixel_delta "$tmp/closed.png" "$tmp/closed.png")"
+(( $(notebook_pixels "$tmp/closed.png") == 0 && closed_vs_open >= 1000 ))
+printf 'Archive close verified: notebook boundary removed and launcher focus restored.\n'
+stage="reopen unsaved draft"
+open_notebook --after-close
+stage="append and save draft"
+xdotool key --clearmodifiers ctrl+End
+xdotool type --clearmodifiers --delay 20 "$draft_suffix"
+note+="$draft_suffix"
+xdotool key --clearmodifiers --delay 150 Tab Return
 verify_save "$note"
 kill -0 "$pid"
 if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
-printf 'Packaged X11 frame: %s world colors, %s changed notebook pixels; keyboard save matched exact bytes.\n' "$colors" "$delta"
+printf 'Packaged X11 frame: %s room regions (%s colors), %s changed notebook pixels; keyboard save matched exact bytes.\n' "$regions" "$colors" "$delta"
 kill "$pid"
 wait "$pid" || true
 pid=""
 cat "$tmp/app.log"
 
-# On a fresh process and the same profile, append without retyping the first note.
-# Exact combined bytes prove the notebook editor loaded the prior saved text.
-launch
-open_notebook
-suffix=' Reopened after restart.'
-xdotool key --clearmodifiers ctrl+End
-xdotool type --clearmodifiers --delay 20 "$suffix"
-xdotool key --clearmodifiers --delay 150 Tab Return
-verify_save "$note$suffix"
-kill -0 "$pid"
-if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
-printf 'Packaged X11 Archive restart: prior text loaded, and keyboard append preserved exact bytes.\n'
+# Reset X11 keyboard/layout/display state without resetting the saved profile.
+timeout 60 xvfb-run -a -s "-screen 0 1280x800x24" bash "$0" "$app" --restart "$tmp"
