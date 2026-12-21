@@ -243,7 +243,6 @@ jobs:
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           command -v xvfb-run xdotool
-          xdotool version
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py extracted/LiminalOS.x86_64
       - name: Exercise the standalone 3D Windows preview
         if: matrix.package == 'windows-x64'
