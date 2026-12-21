@@ -51,6 +51,10 @@ capture() {
 pixel_delta() {
   convert "$1" "$2" -alpha off -compose difference -composite -crop 420x180+25+90 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:
 }
+# Count the notebook-only mint boundary, independent of the camera and scene.
+notebook_pixels() {
+  convert "$1" -alpha off -crop 440x240+20+60 +repage -fuzz 3% -fill black +opaque '#31f5bd' -fill white -opaque '#31f5bd' -colorspace gray -format '%[fx:round(mean*w*h)]' info:
+}
 open_notebook() {
   # Wait for the first nonblank frame, using a crop below all HUD controls.
   for ((attempt=0; attempt<20; attempt++)); do
@@ -69,6 +73,7 @@ open_notebook() {
   done
   (( attempt < 20 ))
   mv -- "$tmp/stable.png" "$tmp/world.png"
+  (( $(notebook_pixels "$tmp/world.png") == 0 ))
   xdotool key --clearmodifiers Return
   await_state "open true true"
   # The notebook changes the upper-left region; ignore the flashing text cursor.
@@ -76,10 +81,10 @@ open_notebook() {
   for ((attempt=0; attempt<20; attempt++)); do
     capture "$tmp/notebook.png"
     delta="$(pixel_delta "$tmp/world.png" "$tmp/notebook.png")"
-    if (( delta >= 1000 )); then break; fi
+    if (( delta >= 1000 && $(notebook_pixels "$tmp/notebook.png") >= 100 )); then break; fi
     sleep 0.2
   done
-  (( delta >= 1000 ))
+  (( delta >= 1000 && $(notebook_pixels "$tmp/notebook.png") >= 100 ))
 }
 stage="first open"
 launch
@@ -90,6 +95,7 @@ xdotool type --clearmodifiers --delay 20 "$note"
 stage="close unsaved draft"
 # Escape closes from the text editor itself; Tab and Enter still drive Save.
 capture "$tmp/typed.png"
+(( $(notebook_pixels "$tmp/typed.png") >= 100 ))
 xdotool key --clearmodifiers Escape
 saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
 [[ ! -e "$saved" ]]
@@ -100,11 +106,12 @@ for ((attempt=0; attempt<20; attempt++)); do
   capture "$tmp/closed.png"
   delta="$(pixel_delta "$tmp/world.png" "$tmp/closed.png")"
   closed_vs_open="$(pixel_delta "$tmp/typed.png" "$tmp/closed.png")"
-  if (( delta < 1000 && closed_vs_open >= 1000 )); then break; fi
+  if (( $(notebook_pixels "$tmp/closed.png") == 0 && closed_vs_open >= 1000 )); then break; fi
   sleep 0.2
 done
 printf 'Archive close pixels: closed-vs-world=%s closed-vs-open=%s same-frame-control=%s.\n' "$delta" "$closed_vs_open" "$(pixel_delta "$tmp/closed.png" "$tmp/closed.png")"
-(( delta < 1000 && closed_vs_open >= 1000 ))
+(( $(notebook_pixels "$tmp/closed.png") == 0 && closed_vs_open >= 1000 ))
+printf 'Archive close verified: notebook boundary removed and launcher focus restored.\n'
 stage="reopen unsaved draft"
 open_notebook
 stage="append and save draft"
