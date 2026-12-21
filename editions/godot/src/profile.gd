@@ -6,7 +6,7 @@ const READING_SIZES := [100, 125, 150]
 var path: String
 var load_error := ""
 var read_only := false
-var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "reduce_motion": false, "low_effects": false, "strong_focus": false, "reading_size": 100, "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}, "crew_memory": {}, "afterhours": {}, "dead_signal": {}, "poolnet": {}, "poolnet_desk": {}, "poolnet_audio": {}, "world_packages": {}, "world_layouts": {}, "rail_desks": {}, "abyssal": {}, "crossroads": {},"somnia": {}, "custom_crew": {}, "colony_sim": {}}
+var state := {"version": 1, "notes": {}, "bays": {}, "lighting": "Local", "reduce_motion": false, "low_effects": false, "strong_focus": false, "reading_size": 100, "receipt": {}, "workbench": {}, "crew_chat": {}, "multiverse": {}, "agent_defaults": {}, "worker_handoff": {}, "model_usage": {}, "agent_policy": {}, "crew_memory": {}, "afterhours": {}, "dead_signal": {}, "poolnet": {}, "poolnet_desk": {}, "poolnet_audio": {}, "world_packages": {}, "world_layouts": {}, "rail_desks": {}, "abyssal": {}, "crossroads": {},"somnia": {}, "custom_crew": {}, "colony_sim": {}, "wing_nooks": {}}
 
 func _init(location: String = "user://colony-v1.json") -> void:
 	path = location

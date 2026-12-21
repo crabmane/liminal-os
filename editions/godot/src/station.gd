@@ -23,6 +23,7 @@ const PoolnetPanel = preload("res://src/poolnet_panel.gd")
 const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
 const SomniaPanel = preload("res://src/somnia_panel.gd")
 const ColonyPanel = preload("res://src/colony_panel.gd")
+const WingsPanel = preload("res://src/wings_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
@@ -38,6 +39,7 @@ var poolnet_panel: RefCounted
 var world_packages_panel: RefCounted
 var somnia_panel: RefCounted
 var colony_panel: RefCounted
+var wings_panel: RefCounted
 var world_window: Control
 var world_button: Button
 var floor_button: Button
@@ -84,6 +86,7 @@ func _ready() -> void:
 	world_packages_panel = WorldPackagesPanel.new(profile)
 	somnia_panel = SomniaPanel.new(profile)
 	colony_panel = ColonyPanel.new(profile,workbench)
+	wings_panel = WingsPanel.new(profile)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	core.job_settled.connect(_model_done)
@@ -830,6 +833,8 @@ func _open_room(id: String) -> void:
 		"residence": _crew_roster()
 		# The Greenhouse is where the colony simulation is kept.
 		"garden": colony_panel.open(self)
+		# The Passage Gate leads out to the generated wings.
+		"passage": wings_panel.open(self)
 		_:
 			_clear_details()
 			features.add_child(_label("This room is accessible on the native floor. Its full tool is still in the Electron edition."))
@@ -870,6 +875,7 @@ func _select(id: String) -> void:
 		"engineering": _btn("Open Arcade QA fixture", _sample)
 		"mall": _btn("Open latest receipt", _receipt)
 		"botanical": _btn("Colony simulation", colony_panel.open.bind(self,true))
+		"backrooms": _btn("Generated wings", wings_panel.open.bind(self,true))
 	for gate: Dictionary in atlas.data.gates:
 		if gate.from == id:
 			_btn("Enter " + str(gate.name), _enter_wing.bind(gate))
