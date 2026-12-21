@@ -220,3 +220,8 @@ jobs:
         if: matrix.package == 'windows-x64'
         shell: bash
         run: python editions/godot-3d/smoke-windows.py
+
+      - name: Exercise the standalone 3D macOS preview
+        if: matrix.package == 'macos'
+        shell: bash
+        run: bash editions/godot-3d/smoke-macos.sh
