@@ -259,6 +259,11 @@ def main():
                     counts["saves"] += 1
                 if process.poll() is not None:
                     fail(f"The app ended during {step['name']}.", process)
+                if "window" in step:
+                    title = tool("getwindowname", str(ears["now"].window)).strip()
+                    if title != step["window"]:
+                        fail(f"{step['name']}: expected window {step['window']!r}, found {title!r}.", process)
+                    print(f"PACKAGED_KEYS_WINDOW_OK: {title}; profile unchanged")
                 shot(step["name"])
             return before
 
