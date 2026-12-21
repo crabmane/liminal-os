@@ -121,7 +121,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | 11 | ABYSSAL source revision, uncertainty and export; one selected document ingested, searched, cited as a quote, an inference and an open question, and reported through the desktop across restarts | A document fixture not written for the test, clipboard copy and packaged-app evidence |
 | 12 | POOLNET focus timer, local history and restart; a ventilation volume, two focus sessions and a writing room draft with its preferences kept through the desktop across restarts, with no timer or sound running unless on screen or asked for | Measured processor and memory use, sound that is actually heard, and packaged-app evidence |
 | 13 | Community metadata install, update, dependency checks and removal, driven through the desktop across restarts in a disposable profile | Safe world content installation and compatibility |
-| 14 | Archived package checks, checksum verifier, profile fixture safeguards; the packaged apps started, stopped and restarted in their own data folder on the five native runners; two fresh copies of a commit export the same files, and all four archives, the macOS one included, repack to the published checksums; on both Mac runners the extracted app holds what the archive holds and its ad hoc seal verifies | The same result on another machine; actual platform install, upgrade and rollback; signing and notarization; threat review |
+| 14 | Archived package checks, checksum verifier, profile fixture safeguards; the packaged apps started, stopped and restarted in their own data folder on the five native runners; the packaged Linux x64 app driven with real X11 key presses to the Atrium's comfort settings, with two saved choices kept across a restart; two fresh copies of a commit export the same files, and all four archives, the macOS one included, repack to the published checksums; on both Mac runners the extracted app holds what the archive holds and its ad hoc seal verifies | The same result on another machine; real key presses on the packaged Windows, macOS and Linux ARM64 apps; actual platform install, upgrade and rollback; signing and notarization; threat review |
 
 ### ETERNAL TRANSIT cancellation and live clock corrections
 
@@ -733,3 +733,19 @@ Later on 21 December 2026 the hosted Electron `windows-x64` acceptance run faile
 The cause is read from the code, not reproduced on demand. Every update from the main process rebuilds the crew roster (`roster.replaceChildren()` in `src/ui/app.mjs`), so a row is a new element after each update. The step pressed Enter on June's row just after her task was created, while updates were arriving; Enter sent to a row that has just been replaced opens nothing. `scripts/accept-ui.js` now presses Enter on the row as it stands, presses again if the card has not opened within three seconds, at most five times, and reads the card in the step that finds it. What is required of the card is unchanged, and the number of presses is printed with the step, so a run that needed more than one says so.
 
 The app is unchanged. If this reading is right, a person using the keyboard on the roster can lose their place when an update redraws it; that has not been shown, and no check covers it yet. A check that holds the focus on a roster row across an update would settle it, and is a candidate for a later change.
+
+### The packaged Linux x64 app driven with real X11 keys
+
+Until now every keyboard rehearsal handed key events to the scene from a test script. `tests/packaged_keys_linux.py` runs in the Linux x64 `packaged-smoke` job against the archive that job extracted. It starts the packaged app as shipped, in a window on a disposable X11 server, with a data folder made for the run, and `xdotool` presses real keys: F6, Shift+Tab six times, Enter twice, Tab nine times and Enter to choose Dusk, Tab four times and Enter to turn the strong keyboard focus on. The window is then asked to close, and a second start on the same folder presses its way to Night.
+
+- Up to the first choice the app writes no profile. After each choice the profile on disk holds exactly that choice.
+- Asked to close, the app exits with status 0 and releases its writer lease.
+- The second start leaves the profile byte for byte until a key changes it, and ends with Night and the strong focus saved.
+
+The keyboard focus cannot be read from outside the app. `tests/packaged_keys_source_smoke.py` runs the same list, `tests/fixtures/packaged-keys.json`, on the source scene in the `export` job, where the focus is read after every step, so the two runs cannot drift apart unnoticed.
+
+The first hosted runs failed, and the app was not at fault. Pictures of the screen showed the app following every key except the first, F6. The rehearsal then listened on the app's window as a second X client: given the name F6, the runner's `xdotool` held Alt while it pressed F6, and the app rightly did not take Alt+F6 for its F6 shortcut. Keys are now given to `xdotool` by keycode, and a step fails as "not delivered as named" unless every press reaches the window with exactly the modifiers the list names. On a failure the job log holds the keys delivered in each step and small pictures of the screen.
+
+This is one journey on one hosted Linux x64 runner under a virtual screen and software drawing. It does not cover Windows, macOS or Linux ARM64, a pointer, a screen reader, an installer or a signature, and no person has pressed these keys on an installed copy.
+
+Next actionable step for real keys: the same journey on the packaged Windows app, which has no X server and needs another way to press keys.
