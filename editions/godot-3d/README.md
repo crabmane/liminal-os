@@ -8,3 +8,5 @@ Original procedural geometry, no downloads. Not a release, native package, acces
 
 
 Linux preview verification (Godot 4.8 editor and official matching templates already installed): `bash editions/godot-3d/smoke-linux.sh /absolute/path/to/godot`. It writes then replaces and reopens a synthetic notebook in the source test, and exports and starts a Linux x64 binary twice headlessly in separate disposable storage. The binary runs do not check keyboard interaction, graphics, or packaged saves.
+
+The standalone **Windows x64 Preview** export is separate from the 2D release. On a disposable Windows runner, `python editions/godot-3d/smoke-windows.py` checks official Godot 4.8 downloads against pinned SHA-512 values, uses temporary AppData, exports, and launches twice headlessly. It does not verify rendered pixels or GUI input, use a real notebook, or upload a package.

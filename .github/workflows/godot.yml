@@ -215,3 +215,8 @@ jobs:
               ;;
           esac
           "$python_cmd" editions/godot/tests/packaged_start_smoke.py "$launcher"
+
+      - name: Exercise the standalone 3D Windows preview
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        run: python editions/godot-3d/smoke-windows.py
