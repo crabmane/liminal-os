@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {parseHTML} from 'linkedom';
 import {SIZE,createChunk,routeInChunk} from '../src/ui/expedition.mjs';
 import {openWorld,tileOf,locate} from '../src/ui/world.mjs';
@@ -24,6 +25,21 @@ test('seeded chunks change appearance deterministically and every open tile reac
     }
   }
   assert.ok(signatures.size>=12);
+});
+
+test('the wing fixture shared with the Godot edition is what this generator draws',()=>{
+  // editions/godot/tests/wings_smoke.gd holds the Godot port to the same file, so both editions
+  // draw the same deck and district for the same seed and place.
+  const fixture=JSON.parse(readFileSync(new URL('../editions/godot/tests/fixtures/wings-parity.json',import.meta.url),'utf8'));
+  assert.ok(fixture.wings.length>=40);
+  const districts=new Set();
+  for(const {seed,cx,cy,rows,district} of fixture.wings){
+    const chunk=createChunk(seed,cx,cy,fixture.world);
+    assert.deepEqual(chunk.grid.map((row)=>row.map((open)=>open?'1':'0').join('')),rows,`${seed} ${cx},${cy}`);
+    assert.equal(chunk.district,district,`${seed} ${cx},${cy}`);
+    districts.add(district);
+  }
+  assert.ok(districts.size>=8&&districts.has('hidden'));
 });
 
 test('walking crosses each wing boundary on the aligned gate and reverses back to the hub',()=>{

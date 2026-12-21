@@ -97,6 +97,8 @@ jobs:
           python3 "$project/tests/mall_pointer_desktop_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/colony_smoke.gd
           python3 "$project/tests/colony_desktop_smoke.py" "$gd"
+          "$gd" --headless --path "$project" --script res://tests/wings_smoke.gd
+          python3 "$project/tests/wings_desktop_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
