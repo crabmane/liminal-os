@@ -80,9 +80,11 @@ func _walk(station: Node) -> bool:
 	if not await _click(station,ground,ground.global_position + ground.point(Vector2(free[0]))): return false
 	var walked: bool = ground.focus == free[0] and await _arrived(ground,free[0])
 	var rooms := {}
+	var titles := {}
 	for id: String in ["atrium","outbox","residence","passage","arcade","archive","shop","garden","transit"]:
 		if not await _sign(station,id): return false
 		rooms[id] = _opened(station)
+		titles[id] = station.title.text
 	var button: Button = station.floor_button
 	if not await _click(station,button,button.get_global_rect().get_center()): return false
 	var mapped: bool = not ground.visible and station.map.visible and button.text == "Local floor"
@@ -92,7 +94,7 @@ func _walk(station: Node) -> bool:
 			if not await _click(station,station.map,station.map.global_position + station.map.point(district.at)): return false
 			chosen = station.selected == district.id and station.title.text == str(district.n) + "  " + str(district.name)
 			break
-	print("MALL_POINTER_DESKTOP_SEEN:" + JSON.stringify({"stopped":stopped,"walked":walked,"rooms":rooms,"mapped":mapped,"chosen":chosen}))
+	print("MALL_POINTER_DESKTOP_SEEN:" + JSON.stringify({"stopped":stopped,"walked":walked,"rooms":rooms,"titles":titles,"mapped":mapped,"chosen":chosen}))
 	return true
 
 # After a restart: the top bar's World Directory button, then each shared tool and one world's

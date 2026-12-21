@@ -87,10 +87,12 @@ func _walk_rooms(station: Node) -> bool:
 	_key(station,KEY_UP)
 	var wall: bool = not ground.open(start + Vector2i.UP) and ground.focus == start and ground.tile == start
 	var rooms := {}
+	var titles := {}
 	for id: String in ["atrium","outbox","residence","passage","arcade","archive","shop","garden"]:
 		if not await _walk(station,_at(station,id)): return false
 		_enter(station)
 		rooms[id] = _opened(station)
+		titles[id] = station.title.text
 	var shown: Node = station.features.get_child(0)
 	if not await _walk(station,_at(station,"garden") + Vector2i.UP): return false
 	_enter(station)
@@ -105,7 +107,7 @@ func _walk_rooms(station: Node) -> bool:
 		for shared: String in TOOLS:
 			if _tool(station,shared): reached.append(shared)
 			_key(station,KEY_F6)
-	print("MALL_HUB_DESKTOP_SEEN:" + JSON.stringify({"wall":wall,"nothing":nothing,"rooms":rooms,"picker":picker,"reached":reached}))
+	print("MALL_HUB_DESKTOP_SEEN:" + JSON.stringify({"wall":wall,"nothing":nothing,"rooms":rooms,"titles":titles,"picker":picker,"reached":reached}))
 	return true
 
 # After a restart, still never travelled: F6 opens the World Directory on the traveler picker.

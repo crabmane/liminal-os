@@ -31,12 +31,15 @@ PROJECT = Path(__file__).resolve().parents[1]
 DIRECTORY = "Multiverse World Directory"
 ARCADE = "Arcade QA · offline fixture (not AI)"
 CREW = "Crew Quarters · optional model chat"
-COLONY = "Colony simulation · a game, not real work"
-WINGS = "Generated wings · the open station past the gate"
+# The Greenhouse opens the SOMNIA outpost planner and the Passage Gate the Community Catalog.
+# A new profile has the default seed and no installed worlds, so the catalog shows no line of
+# text; these two rooms are told apart by the screen's title.
+PLANNER = "Active seed: somnia"
 ROOMS = {"atrium": ("Atrium", "Lighting"), "outbox": ("Customer Service", "Latest saved receipt"),
-         "residence": ("Residences", CREW), "passage": ("Passage Gate", WINGS),
+         "residence": ("Residences", CREW), "passage": ("Passage Gate", ""),
          "arcade": ("Arcade QA", ARCADE), "archive": ("Archive", "Archive · stored in this Godot profile"),
-         "shop": ("Storefront", ARCADE), "garden": ("Greenhouse", COLONY), "transit": ("Transit", DIRECTORY)}
+         "shop": ("Storefront", ARCADE), "garden": ("Greenhouse", PLANNER), "transit": ("Transit", DIRECTORY)}
+TITLES = {"garden": "SOMNIA · Outpost Planner", "passage": "HYPERNET · Community Catalog"}
 TOOLS = ["Shared Command Mode", "Shared Crew Quarters", "Shared Archive"]
 
 
@@ -149,6 +152,8 @@ def main():
         for room, (label, wanted) in ROOMS.items():
             if walk["rooms"].get(room) != wanted:
                 problems.append(f"A click on the sign of {label} opened {walk['rooms'].get(room)!r}, not {wanted!r}")
+            if room in TITLES and walk.get("titles", {}).get(room) != TITLES[room]:
+                problems.append(f"A click on the sign of {label} showed the title {walk.get('titles', {}).get(room)!r}, not {TITLES[room]!r}")
         if not walk["mapped"]:
             problems.append("A click on the floor button did not lead back to the colony map")
         if not walk["chosen"]:

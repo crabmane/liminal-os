@@ -1,12 +1,12 @@
-"""Start, tend and catch up the Greenhouse colony simulation by keyboard, across restarts.
+"""Start, tend and catch up the colony simulation by keyboard, across restarts.
 
-Every step is a separate desktop process that sends key events to the window: F6, Tab,
-Shift+Tab, Enter and the arrow keys. The colony's clock is set by each step, so the ticks
-owed are known. A new profile walks to the Greenhouse, where the colony is shown as it would
-start, and starts its clock. After a restart June is given Hydroponics. After a restart twelve
-ticks later the Botanical District's own button opens the same colony, which shows twelve
-ticks owed and saves nothing. After a restart the owed ticks are run from the floor, and
-after another the colony is shown as it was left, saving nothing.
+Every step is a separate desktop process that sends key events to the window: Tab and Enter.
+Each one opens the colony from the Botanical District's own button, the one way to it; the
+Greenhouse on the mall floor opens the SOMNIA outpost planner. The colony's clock is set by
+each step, so the ticks owed are known. On a new profile the colony is shown as it would
+start, and its clock is started. After a restart June is given Hydroponics. After a restart
+twelve ticks later the colony shows twelve ticks owed and saves nothing. After a restart the
+owed ticks are run, and after another the colony is shown as it was left, saving nothing.
 What is saved is compared with a second model of the same rules, written below in Python and
 not derived from the app's code: same starting stock and needs, same duties, jobs, upkeep and
 seeded events. Only the colony's own section of the profile may change.
@@ -138,7 +138,7 @@ def main():
         env = dict(os.environ)
         env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
 
-        # A new profile: the Greenhouse reached by keyboard, and the colony's clock started.
+        # A new profile: the colony opened by keyboard, and its clock started.
         assert not list(home.rglob("colony-v1.json"))
         seen = run(env, "start")
         profile, = home.rglob("colony-v1.json")
@@ -169,12 +169,12 @@ def main():
         assert without(tended) == without(started)
         shown(seen["view"], expected)
 
-        # After a restart twelve ticks later: the district's button shows what is owed. Nothing is saved.
+        # After a restart twelve ticks later: the colony shows what is owed. Nothing is saved.
         seen = unchanged("owed")
         assert seen["labels"][0] == HEADING and seen["view"]["owed"] == 12 and seen["view"]["dropped"] == 0, seen
         shown(seen["view"], expected)
 
-        # After a restart: the owed ticks are run from the floor, and match the second model.
+        # After a restart: the owed ticks are run, and match the second model.
         seen = run(env, "run")
         for _ in range(12):
             step(expected)
