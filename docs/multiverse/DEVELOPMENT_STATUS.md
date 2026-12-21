@@ -121,7 +121,7 @@ Each row is a working slice where described, not a verified phase exit. Final pe
 | 11 | ABYSSAL source revision, uncertainty and export; one selected document ingested, searched, cited as a quote, an inference and an open question, and reported through the desktop across restarts | A document fixture not written for the test, clipboard copy and packaged-app evidence |
 | 12 | POOLNET focus timer, local history and restart; a ventilation volume, two focus sessions and a writing room draft with its preferences kept through the desktop across restarts, with no timer or sound running unless on screen or asked for | Measured processor and memory use, sound that is actually heard, and packaged-app evidence |
 | 13 | Community metadata install, update, dependency checks and removal, driven through the desktop across restarts in a disposable profile | Safe world content installation and compatibility |
-| 14 | Archived package checks, checksum verifier, profile fixture safeguards; the packaged apps started, stopped and restarted in their own data folder on the five native runners; two fresh copies of a commit export the same files, and all four archives, the macOS one included, repack to the published checksums; on both Mac runners the extracted app holds what the archive holds and its ad hoc seal verifies | The same result on another machine; actual platform install, upgrade and rollback; signing and notarization; threat review |
+| 14 | Archived package checks, checksum verifier, profile fixture safeguards; the packaged apps started, stopped and restarted in their own data folder on the five native runners; two fresh copies of a commit export the same files, and all four archives, the macOS one included, repack to the published checksums; on both Mac runners the extracted app holds what the archive holds and its ad hoc seal verifies; a second hosted machine with an older system release, Python and compression library exports the commit again and gets the same four checksums | The same result on a machine that is not a hosted Linux runner; actual platform install, upgrade and rollback; signing and notarization; threat review |
 
 ### ETERNAL TRANSIT cancellation and live clock corrections
 
@@ -508,7 +508,7 @@ What holds now, in one job on one runner:
 - Linux x64, Linux ARM64 and Windows x64: the exported files repeat, and the archives packed from a fresh copy have the published checksums.
 - macOS: every file inside the archive repeats. The archive itself did not, because the editor writes it with the time of the export. A later section, on the macOS archive, changes that.
 
-Not shown: another machine, another day, another version of the compression library the packer uses, signing or notarization. A scene or resource added later without ids of its own fails this check, and the message names the project files that differ.
+Not shown here: another machine, another day, another version of the compression library the packer uses, signing or notarization. A later check covers one second machine; see "A second hosted machine exports the same archives" below. A scene or resource added later without ids of its own fails this check, and the message names the project files that differ.
 
 ### Each world's own room opens from the mall
 
@@ -558,7 +558,7 @@ The editor writes the macOS archive itself and stamps every member with the time
 
 Both Mac jobs, Apple Silicon and Intel, then check the published archive after extracting it with `ditto`. `tests/verify_macos_extract.py` compares the extracted app with the archive: every member is there with the same bytes, a file can be run exactly when the archive marks it so, and nothing else is there. `codesign --verify --deep --strict` then checks the app's ad hoc seal, and the existing checks start the app.
 
-This is evidence from one hosted Linux runner writing the archive and two hosted Mac runners extracting it. The same Python and compression library write every copy, so another machine or another library version may compress differently and give another checksum. The app has no links today; keeping links is covered by the script's own tests on a made-up archive, not by the real app. The seal is ad hoc: this is not Developer ID signing or notarization, and Gatekeeper is not exercised.
+This is evidence from one hosted Linux runner writing the archive and two hosted Mac runners extracting it. The same Python and compression library write every copy, so another machine or another library version may compress differently and give another checksum. One other machine and library version has since been tried and gave the same checksums; see "A second hosted machine exports the same archives" below. The app has no links today; keeping links is covered by the script's own tests on a made-up archive, not by the real app. The seal is ad hoc: this is not Developer ID signing or notarization, and Gatekeeper is not exercised.
 
 Next actionable step: what is left of the release baseline (14) is the owner's: hands-on installs on each system, signing and notarization, and the threat review, which should cover the test scripts shipped in the package and the override file. Separately, decide whether a plugin's time limit should start once its host process is ready.
 
@@ -733,3 +733,24 @@ Later on 21 December 2026 the hosted Electron `windows-x64` acceptance run faile
 The cause is read from the code, not reproduced on demand. Every update from the main process rebuilds the crew roster (`roster.replaceChildren()` in `src/ui/app.mjs`), so a row is a new element after each update. The step pressed Enter on June's row just after her task was created, while updates were arriving; Enter sent to a row that has just been replaced opens nothing. `scripts/accept-ui.js` now presses Enter on the row as it stands, presses again if the card has not opened within three seconds, at most five times, and reads the card in the step that finds it. What is required of the card is unchanged, and the number of presses is printed with the step, so a run that needed more than one says so.
 
 The app is unchanged. If this reading is right, a person using the keyboard on the roster can lose their place when an update redraws it; that has not been shown, and no check covers it yet. A check that holds the focus on a roster row across an update would settle it, and is a candidate for a later change.
+
+### A second hosted machine exports the same archives
+
+Until now every check of the archives ran on one hosted runner, in one job: two fresh copies exported the same files there, and the archives repacked there to the published checksums. Whether another machine would produce the same archives was listed as not shown.
+
+`.github/workflows/godot.yml` now has a `second-machine` job. It runs after the export job on `ubuntu-24.04`, where the export job runs on `ubuntu-latest`. It downloads the same pinned editor and export templates and checks their hashes, takes the committed project files with `git archive`, imports them from nothing, exports the four presets, packs them with the same two packers, and compares each archive's SHA-256 with the archive the export job published. `tests/second_machine_compare.py` does this. If an archive differs it says how: the files inside differ, the members are in another order, or the same files were compressed to another length. The job refuses to pass when both machines report the same system release, because that would show nothing about a second machine. `tests/test_second_machine_compare.py` covers those messages and refusals on made-up archives.
+
+The first hosted run, on `a93aa9a`, compared these two machines:
+
+| | Export job | Second machine |
+| --- | --- | --- |
+| System | Ubuntu 26.04.1 LTS | Ubuntu 24.04.5 LTS |
+| Python | 3.14.4 | 3.12.3 |
+| Compression library | 1.3.1 | 1.3 |
+| Processor | x86_64 | x86_64 |
+
+All four archives had the same checksum on both: Linux x64, Linux ARM64, Windows x64 and macOS.
+
+What this does not show: both machines are hosted Linux x64 runners of the same provider, a few minutes apart, running the same pinned editor build. A machine outside the hosted runners, another processor family doing the export, a later runner image, or a compression library further from these two versions has not been tried. Signing and notarization are untouched.
+
+Next actionable step for the release baseline: unchanged. What is left is the owner's: hands-on installs on each system, signing and notarization, and the threat review.
