@@ -13,10 +13,12 @@ FIRST_MACHINE holds what the export job reported about itself with --describe. T
 must report another system release, or the run shows nothing about a second machine.
 
 For the macOS archive the run also prints, as SECOND_MACHINE_MAC_ORDER, the order in which the
-editor here listed the app's files into its own archive, and the order of the files in the
-signed list (_CodeSignature/CodeResources) on each machine. A member that is short text and
-differs is printed line by line after SECOND_MACHINE_DIFF. Both are for a person reading a
-failed run; the test compares checksums only.
+editor here listed the app's files into its own archive, the order of the files in the signed
+list (_CodeSignature/CodeResources) as the editor here wrote it, and the order in each
+machine's packed archive. SECOND_MACHINE_MAC_PACKED is what the macOS packer said here,
+including whether it had to put the signed list in name order. A member that is short text
+and differs is printed line by line after SECOND_MACHINE_DIFF. These are for a person reading
+a run; the test compares checksums only.
 
 This is one more hosted machine, on the same day, with the same editor and templates. It says
 nothing about a machine outside the hosted runners, signing or notarization.
@@ -141,6 +143,7 @@ def main():
     def run(args):
         result = subprocess.run(args, capture_output=True, encoding="utf-8", errors="replace", timeout=600)
         assert result.returncode == 0, f"{args} exited with {result.returncode}\n{result.stdout[-4000:]}{result.stderr[-4000:]}"
+        return result.stdout
 
     with tempfile.TemporaryDirectory(prefix="liminal-second-machine-") as tmp:
         tmp = Path(tmp)
@@ -160,9 +163,12 @@ def main():
         run(editor + [str(project), "--export-release", "macOS", str(out / "macos" / MAC)])
         with ZipFile(out / "macos" / MAC) as exported:
             listed = exported.namelist()
-        run([sys.executable, str(PROJECT / "tests" / "pack_godot_macos.py"), str(out / "macos" / MAC), str(out / MAC)])
-        print("SECOND_MACHINE_MAC_ORDER:" + json.dumps({"exported here": listed, "signed list, first": signed_list(published / MAC),
+        as_exported = signed_list(out / "macos" / MAC)
+        said = run([sys.executable, str(PROJECT / "tests" / "pack_godot_macos.py"), str(out / "macos" / MAC), str(out / MAC)])
+        print("SECOND_MACHINE_MAC_ORDER:" + json.dumps({"exported here": listed, "signed list, as exported here": as_exported,
+                                                       "signed list, first": signed_list(published / MAC),
                                                        "signed list, second": signed_list(out / MAC)}, sort_keys=True))
+        print("SECOND_MACHINE_MAC_PACKED:" + said.strip())
 
         seen = {}
         for name in ARCHIVES:
