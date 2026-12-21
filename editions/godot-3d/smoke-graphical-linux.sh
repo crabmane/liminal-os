@@ -63,12 +63,8 @@ note='Archived using packaged X11 input.'
 xdotool type --clearmodifiers --delay 20 "$note"
 # Close with keyboard without saving; reopening must retain the session draft.
 stage="close unsaved draft"
-# Separate focus transitions from activation so Godot can process each event.
-xdotool key --clearmodifiers Tab
-sleep 0.2
-xdotool key --clearmodifiers Tab
-sleep 0.2
-xdotool key --clearmodifiers Return
+# Escape closes from the text editor itself; Tab and Enter still drive Save.
+xdotool key --clearmodifiers Escape
 saved="$XDG_DATA_HOME/liminal-os-3d-preview/archive-preview-v1.txt"
 [[ ! -e "$saved" ]]
 # Capture the closed panel before reopening. A queued Close event is not proof.
