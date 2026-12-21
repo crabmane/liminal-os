@@ -8,6 +8,8 @@ var archive_button: Button
 var panel: VBoxContainer
 var note: TextEdit
 var status: Label
+var saved_text := ""
+var archive_rehearsal := "--archive-rehearsal" in OS.get_cmdline_user_args()
 
 func _ready() -> void:
 	var env := WorldEnvironment.new()
@@ -76,7 +78,7 @@ func _build_ui() -> void:
 	hud.size.x = 440
 	overlay.add_child(hud)
 	var heading := Label.new()
-	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls"
+	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls · Esc closes notebook"
 	hud.add_child(heading)
 	archive_button = Button.new()
 	archive_button.text = "Open Archive"
@@ -93,6 +95,7 @@ func _build_ui() -> void:
 	note.tab_input_mode = false
 	note.custom_minimum_size = Vector2(400,140)
 	panel.add_child(note)
+	note.text_changed.connect(_show_save_state)
 	var save := Button.new()
 	save.text = "Save note locally"
 	save.pressed.connect(_save)
@@ -101,28 +104,62 @@ func _build_ui() -> void:
 	close.text = "Close notebook"
 	close.pressed.connect(_close)
 	panel.add_child(close)
+	# Keep keyboard traversal in the notebook while it is open.
+	note.focus_next = note.get_path_to(save)
+	save.focus_previous = save.get_path_to(note)
+	save.focus_next = save.get_path_to(close)
+	close.focus_previous = close.get_path_to(save)
+	close.focus_next = close.get_path_to(note)
+	note.focus_previous = note.get_path_to(close)
 	panel.hide()
 	background.hide()
 	archive_button.grab_focus()
 
 func _open() -> void:
 	if panel.visible: return
+	if not _has_draft():
+		_read_note()
+	_show_save_state()
+	panel.get_parent().show()
+	panel.show()
+	note.grab_focus()
+	_rehearsal_state("open", panel.is_visible_in_tree(), note.has_focus())
+
+func _read_note() -> void:
+	note.editable = true
+	saved_text = ""
 	note.text = ""
 	if FileAccess.file_exists(NOTE):
 		var file := FileAccess.open(NOTE, FileAccess.READ)
 		if file == null or file.get_length() > MAX_BYTES:
-			status.text = "Cannot read the note. Saving disabled."
 			note.editable = false
 		else:
-			note.text = file.get_as_text()
-	panel.get_parent().show()
-	panel.show()
-	note.grab_focus()
+			saved_text = file.get_as_text()
+			note.text = saved_text
+
+func _has_draft() -> bool:
+	return note.editable and note.text != saved_text
+
+func _show_save_state() -> void:
+	if not note.editable:
+		status.text = "Cannot read the note. Saving disabled."
+	elif _has_draft():
+		status.text = "Unsaved draft. Kept until you quit."
+	else:
+		status.text = "No unsaved changes."
 
 func _close() -> void:
 	panel.hide()
 	panel.get_parent().hide()
 	archive_button.grab_focus()
+	_rehearsal_state("closed", not panel.is_visible_in_tree(), archive_button.has_focus())
+
+func _rehearsal_state(state: String, visibility_ok: bool, focus_ok: bool) -> void:
+	if not archive_rehearsal: return
+	var file := FileAccess.open("user://archive-rehearsal.state", FileAccess.WRITE)
+	if file == null: return
+	file.store_string("%s %s %s\n" % [state, visibility_ok, focus_ok])
+	file.close()
 
 func _save() -> void:
 	if not note.editable: return
@@ -142,7 +179,9 @@ func _save() -> void:
 		ok = DirAccess.rename_absolute(pending, NOTE) == OK
 	if not ok:
 		DirAccess.remove_absolute(pending)
-	status.text = "Saved locally." if ok else "Save failed."
+	if ok:
+		saved_text = note.text
+	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
 func _physics_process(delta: float) -> void:
 	if panel.visible: return
@@ -155,10 +194,13 @@ func _move(axis: Vector3) -> void:
 	walker.velocity = walker.basis * axis.normalized() * 3.0
 	walker.move_and_slide()
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and panel.visible:
+func _input(event: InputEvent) -> void:
+	if panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
 		_close()
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible:
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
 
