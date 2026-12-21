@@ -14,6 +14,10 @@ The keyboard focus cannot be read from outside the app. packaged_keys_source_smo
 the same fixture on the source scene, where it can. The wait before the first key is a fixed
 pause after the window and the writer lease appear; nothing here reads the screen. Linux x64
 only. No pointer, screen reader, installer or signature is exercised.
+
+When LIMINAL_KEYS_SHOTS names a folder and ImageMagick's import is on the path, a picture of
+the screen is kept there after each start and each step, for a person reading the run. The
+test does not look at the pictures.
 """
 import json
 import os
@@ -27,6 +31,7 @@ import time
 FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-keys.json").read_text(encoding="utf-8"))
 PROFILE = "colony-v1.json"
 TITLE = "LIMINAL OS Godot"
+SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 SETTLE = 3.0
 
 
@@ -36,7 +41,15 @@ def main():
     if not shutil.which("xdotool"):
         raise SystemExit("xdotool not found.")
     app = str(Path(sys.argv[1]).resolve())
-    counts = {"keys": 0, "saves": 0}
+    counts = {"keys": 0, "saves": 0, "shots": 0}
+
+    def shot(name):
+        if not SHOTS or not shutil.which("import"):
+            return
+        counts["shots"] += 1
+        word = "".join(letter if letter.isalnum() else "-" for letter in name.lower())
+        subprocess.run(["import", "-window", "root", str(Path(SHOTS) / f"{counts['shots']:02d}-{word}.png")],
+                       capture_output=True, timeout=30, check=False)
 
     with tempfile.TemporaryDirectory(prefix="liminal-packaged-keys-") as tmp:
         home = Path(tmp) / "home"
@@ -69,6 +82,7 @@ def main():
 
         def fail(message, process):
             text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+            shot("failed")
             raise AssertionError(f"{message}\nrunning={process.poll() is None}\n{listing()}\n{text[-3000:]}")
 
         def start():
@@ -88,6 +102,7 @@ def main():
                 fail("The packaged app showed no window or took no writer lease.", process)
             tool("windowfocus", "--sync", window)
             time.sleep(SETTLE)
+            shot("started")
             return process, window
 
         def journey(process, steps, before):
@@ -110,6 +125,7 @@ def main():
                     counts["saves"] += 1
                 if process.poll() is not None:
                     fail(f"The app ended during {step['name']}.", process)
+                shot(step["name"])
             return before
 
         def close(process, window):
