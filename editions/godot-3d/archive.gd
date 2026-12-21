@@ -8,6 +8,7 @@ var archive_button: Button
 var panel: VBoxContainer
 var note: TextEdit
 var status: Label
+var saved_text := ""
 
 func _ready() -> void:
 	var env := WorldEnvironment.new()
@@ -93,6 +94,7 @@ func _build_ui() -> void:
 	note.tab_input_mode = false
 	note.custom_minimum_size = Vector2(400,140)
 	panel.add_child(note)
+	note.text_changed.connect(_show_save_state)
 	var save := Button.new()
 	save.text = "Save note locally"
 	save.pressed.connect(_save)
@@ -107,17 +109,35 @@ func _build_ui() -> void:
 
 func _open() -> void:
 	if panel.visible: return
+	if not _has_draft():
+		_read_note()
+	_show_save_state()
+	panel.get_parent().show()
+	panel.show()
+	note.grab_focus()
+
+func _read_note() -> void:
+	note.editable = true
+	saved_text = ""
 	note.text = ""
 	if FileAccess.file_exists(NOTE):
 		var file := FileAccess.open(NOTE, FileAccess.READ)
 		if file == null or file.get_length() > MAX_BYTES:
-			status.text = "Cannot read the note. Saving disabled."
 			note.editable = false
 		else:
-			note.text = file.get_as_text()
-	panel.get_parent().show()
-	panel.show()
-	note.grab_focus()
+			saved_text = file.get_as_text()
+			note.text = saved_text
+
+func _has_draft() -> bool:
+	return note.editable and note.text != saved_text
+
+func _show_save_state() -> void:
+	if not note.editable:
+		status.text = "Cannot read the note. Saving disabled."
+	elif _has_draft():
+		status.text = "Unsaved draft. Kept until you quit."
+	else:
+		status.text = "No unsaved changes."
 
 func _close() -> void:
 	panel.hide()
@@ -142,7 +162,9 @@ func _save() -> void:
 		ok = DirAccess.rename_absolute(pending, NOTE) == OK
 	if not ok:
 		DirAccess.remove_absolute(pending)
-	status.text = "Saved locally." if ok else "Save failed."
+	if ok:
+		saved_text = note.text
+	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
 func _physics_process(delta: float) -> void:
 	if panel.visible: return
