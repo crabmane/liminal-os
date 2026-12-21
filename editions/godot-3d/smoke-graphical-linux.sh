@@ -56,6 +56,27 @@ notebook_pixels() {
   convert "$1" -alpha off -crop 440x240+20+60 +repage -fuzz 3% -fill black +opaque '#31f5bd' -fill white -opaque '#31f5bd' -colorspace gray -format '%[fx:round(mean*w*h)]' info:
 }
 open_notebook() {
+  if [[ "${1:-}" == "--after-close" ]]; then
+    # The previous step verified this actual closed frame and launcher focus.
+    # A new launch below still has to render the full room before opening.
+    cp -- "$tmp/closed.png" "$tmp/world.png"
+  else
+    prepare_room_frame
+  fi
+  (( $(notebook_pixels "$tmp/world.png") == 0 ))
+  xdotool key --clearmodifiers Return
+  await_state "open true true"
+  # The notebook changes the upper-left region; ignore the flashing text cursor.
+  delta=0
+  for ((attempt=0; attempt<20; attempt++)); do
+    capture "$tmp/notebook.png"
+    delta="$(pixel_delta "$tmp/world.png" "$tmp/notebook.png")"
+    if (( delta >= 1000 && $(notebook_pixels "$tmp/notebook.png") >= 100 )); then break; fi
+    sleep 0.2
+  done
+  (( delta >= 1000 && $(notebook_pixels "$tmp/notebook.png") >= 100 ))
+}
+prepare_room_frame() {
   # Wait for the first nonblank frame, using a crop below all HUD controls.
   for ((attempt=0; attempt<20; attempt++)); do
     capture "$tmp/world.png"
@@ -73,18 +94,6 @@ open_notebook() {
   done
   (( attempt < 20 ))
   mv -- "$tmp/stable.png" "$tmp/world.png"
-  (( $(notebook_pixels "$tmp/world.png") == 0 ))
-  xdotool key --clearmodifiers Return
-  await_state "open true true"
-  # The notebook changes the upper-left region; ignore the flashing text cursor.
-  delta=0
-  for ((attempt=0; attempt<20; attempt++)); do
-    capture "$tmp/notebook.png"
-    delta="$(pixel_delta "$tmp/world.png" "$tmp/notebook.png")"
-    if (( delta >= 1000 && $(notebook_pixels "$tmp/notebook.png") >= 100 )); then break; fi
-    sleep 0.2
-  done
-  (( delta >= 1000 && $(notebook_pixels "$tmp/notebook.png") >= 100 ))
 }
 stage="first open"
 launch
@@ -113,7 +122,7 @@ printf 'Archive close pixels: closed-vs-world=%s closed-vs-open=%s same-frame-co
 (( $(notebook_pixels "$tmp/closed.png") == 0 && closed_vs_open >= 1000 ))
 printf 'Archive close verified: notebook boundary removed and launcher focus restored.\n'
 stage="reopen unsaved draft"
-open_notebook
+open_notebook --after-close
 stage="append and save draft"
 xdotool key --clearmodifiers ctrl+End
 draft_suffix=' Draft survived closing.'
