@@ -2,7 +2,7 @@
 # Run only inside a disposable X11 server with an isolated profile.
 set -Eeuo pipefail
 stage="setup"
-trap 'printf "Graphical Archive failed at %s (line %s; colors=%s, delta=%s)\n" "$stage" "$LINENO" "${colors:-unset}" "${delta:-unset}" >&2' ERR
+trap 'printf "Graphical Archive failed at %s (line %s; regions=%s, colors=%s, delta=%s)\n" "$stage" "$LINENO" "${regions:-unset}" "${colors:-unset}" "${delta:-unset}" >&2' ERR
 app="$(realpath "$1")"
 tmp="$(mktemp -d)"
 pid=""
@@ -76,15 +76,24 @@ open_notebook() {
   done
   (( delta >= 1000 && $(notebook_pixels "$tmp/notebook.png") >= 100 ))
 }
+# Count flat areas of at least 1000 pixels in a crop below all HUD controls.
+# The ambient-lit room shows five (floor, shelves, shelf levels and two wall
+# shades). The engine boot splash shows two and a blank frame one, although the
+# splash logo has far more distinct colors than the room.
+room_regions() {
+  convert "$1" -alpha off -crop 880x270+40+300 +repage -format '%c' histogram:info:- | awk '$1 + 0 >= 1000 { n++ } END { print n + 0 }'
+}
 prepare_room_frame() {
-  # Wait for the first nonblank frame, using a crop below all HUD controls.
+  # Wait for the rendered room. The boot splash is on screen first, so a plain
+  # color count would accept the splash and never the flat-shaded room.
   for ((attempt=0; attempt<20; attempt++)); do
     capture "$tmp/world.png"
     colors="$(convert "$tmp/world.png" -crop 880x270+40+300 +repage -format '%k' info:)"
-    if (( colors >= 8 )); then break; fi
+    regions="$(room_regions "$tmp/world.png")"
+    if (( regions >= 5 )); then break; fi
     sleep 0.2
   done
-  (( colors >= 8 ))
+  (( regions >= 5 ))
   # Capture two settled frames before trying to detect the notebook.
   for ((attempt=0; attempt<20; attempt++)); do
     capture "$tmp/stable.png"
@@ -141,7 +150,7 @@ verify_save() {
 verify_save "$note"
 kill -0 "$pid"
 if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
-printf 'Packaged X11 frame: %s world colors, %s changed notebook pixels; keyboard save matched exact bytes.\n' "$colors" "$delta"
+printf 'Packaged X11 frame: %s room regions (%s colors), %s changed notebook pixels; keyboard save matched exact bytes.\n' "$regions" "$colors" "$delta"
 kill "$pid"
 wait "$pid" || true
 pid=""
