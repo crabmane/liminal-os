@@ -58,12 +58,18 @@ class KeyEvent(ctypes.Structure):
                 ("state", ctypes.c_uint), ("keycode", ctypes.c_uint), ("same_screen", ctypes.c_int)]
 
 
+class ClientMessage(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("send_event", ctypes.c_int), ("display", ctypes.c_void_p),
+                ("window", ctypes.c_ulong), ("message_type", ctypes.c_ulong), ("format", ctypes.c_int), ("data", ctypes.c_long * 5)]
+
+
 class AnyEvent(ctypes.Union):
-    _fields_ = [("type", ctypes.c_int), ("key", KeyEvent), ("pad", ctypes.c_long * 24)]
+    _fields_ = [("type", ctypes.c_int), ("key", KeyEvent), ("client", ClientMessage), ("pad", ctypes.c_long * 24)]
 
 
 class Listener:
-    """A second X client that selects key events on the app's window and changes nothing."""
+    """A second X client that selects key events on the app's window, and at the end sends the
+    window the close request its close button would send. It does nothing else to the app."""
 
     def __init__(self, window):
         x = ctypes.CDLL(ctypes.util.find_library("X11") or "libX11.so.6")
@@ -78,7 +84,11 @@ class Listener:
         x.XKeysymToKeycode.restype = ctypes.c_ubyte
         x.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
         x.XCloseDisplay.argtypes = [ctypes.c_void_p]
+        x.XInternAtom.restype = ctypes.c_ulong
+        x.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+        x.XSendEvent.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_long, ctypes.POINTER(AnyEvent)]
         self.x = x
+        self.window = int(window)
         self.display = x.XOpenDisplay(None)
         assert self.display, "The key listener could not open the display."
         x.XSelectInput(self.display, int(window), 3)  # KeyPressMask | KeyReleaseMask
@@ -97,6 +107,17 @@ class Listener:
             if event.type in (2, 3):  # KeyPress, KeyRelease
                 seen.append((event.type == 2, int(event.key.keycode), int(event.key.state)))
         return seen
+
+    def ask_to_close(self):
+        # WM_DELETE_WINDOW, as a window manager sends it when the close button is pressed.
+        event = AnyEvent()
+        event.client.type = 33  # ClientMessage
+        event.client.window = self.window
+        event.client.message_type = self.x.XInternAtom(self.display, b"WM_PROTOCOLS", 0)
+        event.client.format = 32
+        event.client.data[0] = self.x.XInternAtom(self.display, b"WM_DELETE_WINDOW", 0)
+        assert self.x.XSendEvent(self.display, self.window, 0, 0, ctypes.byref(event)) != 0, "The close request could not be sent."
+        self.x.XSync(self.display, 0)
 
     def close(self):
         if self.display:
@@ -234,8 +255,9 @@ def main():
 
         def close(process, window):
             # Ask the window to close, as its close button would; the app must end by itself.
-            ears.pop("now").close()
-            tool("windowquit", window)
+            listener = ears.pop("now")
+            listener.ask_to_close()
+            listener.close()
             try:
                 code = process.wait(timeout=30)
             except subprocess.TimeoutExpired:
