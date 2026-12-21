@@ -20,8 +20,16 @@ the screen is kept there after each start and each step, for a person reading th
 test does not look at the pictures. When a step fails and convert is on the path too, the
 last pictures are printed small, as base64 lines marked PACKAGED_KEYS_PICTURE, so they can be
 read from the job log alone.
+
+The run also listens on the app's window as a second X client and counts the key presses the X
+server delivers there. A step whose presses did not all arrive fails as "not delivered", which
+is a fault of the rehearsal and not of the app. When a step fails, the delivered keys of every
+step are printed as PACKAGED_KEYS_DELIVERED lines, and the World Directory key is pressed once
+more and pictured, to show whether the app still answers a key at that point.
 """
 import base64
+import ctypes
+import ctypes.util
 import json
 import os
 from pathlib import Path
@@ -38,6 +46,59 @@ SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 SETTLE = 3.0
 
 
+class KeyEvent(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("send_event", ctypes.c_int), ("display", ctypes.c_void_p),
+                ("window", ctypes.c_ulong), ("root", ctypes.c_ulong), ("subwindow", ctypes.c_ulong), ("time", ctypes.c_ulong),
+                ("x", ctypes.c_int), ("y", ctypes.c_int), ("x_root", ctypes.c_int), ("y_root", ctypes.c_int),
+                ("state", ctypes.c_uint), ("keycode", ctypes.c_uint), ("same_screen", ctypes.c_int)]
+
+
+class AnyEvent(ctypes.Union):
+    _fields_ = [("type", ctypes.c_int), ("key", KeyEvent), ("pad", ctypes.c_long * 24)]
+
+
+class Listener:
+    """A second X client that selects key events on the app's window and changes nothing."""
+
+    def __init__(self, window):
+        x = ctypes.CDLL(ctypes.util.find_library("X11") or "libX11.so.6")
+        x.XOpenDisplay.restype = ctypes.c_void_p
+        x.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        x.XSelectInput.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_long]
+        x.XSync.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        x.XPending.argtypes = [ctypes.c_void_p]
+        x.XNextEvent.argtypes = [ctypes.c_void_p, ctypes.POINTER(AnyEvent)]
+        x.XStringToKeysym.restype = ctypes.c_ulong
+        x.XStringToKeysym.argtypes = [ctypes.c_char_p]
+        x.XKeysymToKeycode.restype = ctypes.c_ubyte
+        x.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+        x.XCloseDisplay.argtypes = [ctypes.c_void_p]
+        self.x = x
+        self.display = x.XOpenDisplay(None)
+        assert self.display, "The key listener could not open the display."
+        x.XSelectInput(self.display, int(window), 3)  # KeyPressMask | KeyReleaseMask
+        x.XSync(self.display, 0)
+
+    def code(self, name):
+        return int(self.x.XKeysymToKeycode(self.display, self.x.XStringToKeysym(name.encode("ascii"))))
+
+    def read(self):
+        # Every key event delivered to the window since the last read: (pressed, keycode, modifier state).
+        self.x.XSync(self.display, 0)
+        seen = []
+        event = AnyEvent()
+        while self.x.XPending(self.display) > 0:
+            self.x.XNextEvent(self.display, ctypes.byref(event))
+            if event.type in (2, 3):  # KeyPress, KeyRelease
+                seen.append((event.type == 2, int(event.key.keycode), int(event.key.state)))
+        return seen
+
+    def close(self):
+        if self.display:
+            self.x.XCloseDisplay(self.display)
+            self.display = None
+
+
 def main():
     if sys.platform != "linux" or not os.environ.get("DISPLAY") or len(sys.argv) != 2 or not Path(sys.argv[1]).is_file():
         raise SystemExit("Run on Linux inside a disposable X11 server and give the packaged app's executable.")
@@ -45,6 +106,8 @@ def main():
         raise SystemExit("xdotool not found.")
     app = str(Path(sys.argv[1]).resolve())
     counts = {"keys": 0, "saves": 0, "shots": 0}
+    delivered = []
+    ears = {}
 
     def shot(name):
         if not SHOTS or not shutil.which("import"):
@@ -68,7 +131,7 @@ def main():
             # The last pictures, small and in few colors, as text in the log.
             if not SHOTS or not shutil.which("convert"):
                 return
-            for picture in sorted(Path(SHOTS).glob("*.png"))[-6:]:
+            for picture in sorted(Path(SHOTS).glob("*.png"))[-9:]:
                 small = Path(tmp) / ("small-" + picture.name)
                 made = subprocess.run(["convert", str(picture), "-resize", "800x500", "-colors", "24", "-strip", "png8:" + str(small)],
                                       capture_output=True, timeout=60, check=False)
@@ -99,9 +162,21 @@ def main():
         def leases():
             return [path for path in home.rglob("owner") if path.parent.name == PROFILE + ".writer"]
 
+        def told(seen):
+            return " ".join(f"{'+' if pressed else '-'}{code}/{state:#x}" for pressed, code, state in seen) or "none"
+
         def fail(message, process):
             text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
             shot("failed")
+            listener = ears.get("now")
+            if listener and process.poll() is None:
+                # One more press of the World Directory key, pictured: does the app still answer a key here?
+                subprocess.run(["xdotool", "key", "F6"], capture_output=True, timeout=30, check=False)
+                time.sleep(1.0)
+                delivered.append(("after the failure, F6 once more", listener.read()))
+                shot("after one more F6")
+            for name, seen in delivered:
+                print(f"PACKAGED_KEYS_DELIVERED {name}: {told(seen)}")
             pictures()
             raise AssertionError(f"{message}\nrunning={process.poll() is None}\n{listing()}\n{text[-3000:]}")
 
@@ -121,6 +196,7 @@ def main():
             if not window:
                 fail("The packaged app showed no window or took no writer lease.", process)
             tool("windowfocus", "--sync", window)
+            ears["now"] = Listener(window)
             time.sleep(SETTLE)
             shot("started")
             return process, window
@@ -129,6 +205,12 @@ def main():
             for step in steps:
                 tool("key", "--clearmodifiers", "--delay", "120", *([step["key"]] * step["times"]))
                 counts["keys"] += step["times"]
+                seen = ears["now"].read()
+                delivered.append((step["name"], seen))
+                code = ears["now"].code(step["key"].split("+")[-1])
+                arrived = sum(1 for pressed, key, _ in seen if pressed and key == code)
+                if code == 0 or arrived != step["times"]:
+                    fail(f"{step['name']}: not delivered. The X server gave the app's window {arrived} of {step['times']} presses of {step['key']} (keycode {code}).", process)
                 want = step["saved"]
                 if want == watched(before):
                     # Nothing may be saved by this step: the file stays as it was, or stays absent.
@@ -150,6 +232,7 @@ def main():
 
         def close(process, window):
             # Ask the window to close, as its close button would; the app must end by itself.
+            ears.pop("now").close()
             tool("windowquit", window)
             try:
                 code = process.wait(timeout=30)
