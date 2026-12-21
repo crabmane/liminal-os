@@ -103,7 +103,7 @@ func _build_ui() -> void:
 	panel.add_child(note)
 	note.text_changed.connect(_show_save_state)
 	var save := Button.new()
-	save.text = "Save note locally"
+	save.text = "Save note locally (%s+S)" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	save.pressed.connect(_save)
 	panel.add_child(save)
 	var close := Button.new()
@@ -201,9 +201,16 @@ func _move(axis: Vector3) -> void:
 	walker.move_and_slide()
 
 func _input(event: InputEvent) -> void:
-	if panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+	if not panel.visible or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close()
+	elif note.editable and event.keycode == KEY_S and not event.shift_pressed and not event.alt_pressed:
+		var mac := OS.get_name() == "macOS"
+		if (mac and event.meta_pressed and not event.ctrl_pressed) or (not mac and event.ctrl_pressed and not event.meta_pressed):
+			get_viewport().set_input_as_handled()
+			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible:
