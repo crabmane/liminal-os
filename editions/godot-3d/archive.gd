@@ -77,7 +77,7 @@ func _build_ui() -> void:
 	hud.size.x = 440
 	overlay.add_child(hud)
 	var heading := Label.new()
-	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls"
+	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls · Esc closes notebook"
 	hud.add_child(heading)
 	archive_button = Button.new()
 	archive_button.text = "Open Archive"
@@ -184,10 +184,13 @@ func _move(axis: Vector3) -> void:
 	walker.velocity = walker.basis * axis.normalized() * 3.0
 	walker.move_and_slide()
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and panel.visible:
+func _input(event: InputEvent) -> void:
+	if panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
 		_close()
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible:
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
 
