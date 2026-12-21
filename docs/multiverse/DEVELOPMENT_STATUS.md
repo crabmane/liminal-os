@@ -665,3 +665,7 @@ The Godot export workflow attempts a separate X11 launch of the Linux x64 3D por
 ### Linux packaged 3D Archive restart rehearsal
 
 The graphical X11 rehearsal now checks that a fresh process using the same disposable profile loads the earlier note into the Archive editor. It opens the notebook in each process using a real Enter key event and repeats the room and notebook frame assertions. After reopening, it appends only a suffix through the keyboard and checks the combined file bytes; it never retypes the first note. This covers hosted Linux x64 software rendering and reopening after process termination, not physical hardware, installer upgrades, audio, or graphical behavior on Windows or macOS. Check the exact-head hosted log for the runtime result.
+
+### 3D Archive session draft
+
+Closing the notebook with unsaved changes retains its text for the current process; nothing is automatically saved. The notebook shows whether the draft is unsaved or stored locally. The hosted graphical keyboard rehearsal closes before saving, checks no file appeared, reopens, appends, and checks exact combined bytes, then repeats the previously covered process restart for the saved note. This does not claim unsaved drafts survive quitting, a hands-on install, or graphical parity on Windows/macOS. Hosted validation is pending.
