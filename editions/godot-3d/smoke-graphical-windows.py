@@ -299,12 +299,15 @@ class Rehearsal:
             time.sleep(0.2)
         raise Failure("The notebook did not appear on screen.")
 
-    def save_with_keyboard(self, suffix, expected):
+    def save_with_keyboard(self, suffix, expected, *, shortcut=False):
         self.press(END, CONTROL)
         self.type(suffix)
-        self.press(TAB)
-        time.sleep(0.15)
-        self.press(ENTER)
+        if shortcut:
+            self.press(ord("S"), CONTROL)
+        else:
+            self.press(TAB)
+            time.sleep(0.15)
+            self.press(ENTER)
         wanted = expected.encode("utf-8")
         for _ in range(30):
             self.alive()
@@ -377,8 +380,8 @@ class Rehearsal:
         self.stage = "relaunch and reopen saved draft"
         self.launch()
         self.open_notebook()
-        self.save_with_keyboard(REOPENED, NOTE + DRAFT + REOPENED)
-        print("Packaged Windows Archive restart: prior text loaded, and keyboard append preserved exact bytes.")
+        self.save_with_keyboard(REOPENED, NOTE + DRAFT + REOPENED, shortcut=True)
+        print("Packaged Windows Archive restart: prior text loaded, and Ctrl+S saved the appended text exactly.")
 
 
 def main():
