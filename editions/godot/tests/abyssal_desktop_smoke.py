@@ -12,7 +12,8 @@ apart and reports a changed or missing source as unknown; the document on disk i
 changed. Last, saved citations this build cannot read must be shown as unreadable, list
 nothing and be left exactly as saved.
 The native file chooser cannot be driven headless, so the document's path is handed to the
-read confirmation screen. The clipboard copy is not exercised: the headless desktop has none.
+read confirmation screen. The clipboard copy is not exercised here: the headless desktop has
+none, and clipboard_x11_smoke.py presses that button on a private X11 display.
 No model, no network, no shell and no user file.
 """
 import copy

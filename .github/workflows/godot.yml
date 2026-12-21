@@ -91,6 +91,7 @@ jobs:
           python3 "$project/tests/dead_signal_desktop_smoke.py" "$gd"
           python3 "$project/tests/crossroads_desktop_smoke.py" "$gd"
           python3 "$project/tests/abyssal_desktop_smoke.py" "$gd"
+          python3 "$project/tests/clipboard_x11_smoke.py" "$gd"
           python3 "$project/tests/electron_memory_smoke.py" "$gd"
           python3 "$project/tests/poolnet_desktop_smoke.py" "$gd"
           python3 "$project/tests/poolnet_idle_sample.py" "$gd"
