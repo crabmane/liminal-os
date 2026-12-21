@@ -81,6 +81,7 @@ func _where(station: Node) -> String:
 	var at := station.get_viewport().gui_get_focus_owner()
 	if at == null: return "nothing"
 	if at == station.floor_view: return "floor"
+	if at == station.directory: return "district picker"
 	if at is OptionButton: return "picker"
 	if at is Button: return at.text
 	return at.get_class()
