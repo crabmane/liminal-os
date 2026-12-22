@@ -15,7 +15,10 @@ for a sub-agent who is off staff or has not been allowed the offline sample, a f
 the permission and cancels the queued work and touches nothing finished or travelled, and a
 rehire gives back the place on staff and nothing else. Times cannot be known beforehand:
 each must lie between the moments the caller gives, and is then taken as found. A ride's
-times are the device clock's readings, and a ride is due twelve seconds after it starts.
+times are the device clock's readings, and a ride is due twelve seconds after it starts. The
+first ride is cancelled before it is due. The second, boarded after the rehire, is left alone,
+and the app must save its arrival by itself: no sooner than the ride was due, at the stop the
+ticket named, in one more line of the travel log. The log's times never go backwards.
 The first run's result is packaged_work_expect.py's.
 """
 import copy
@@ -39,6 +42,8 @@ CONTROLS = ("ollama", "claude", "openai", "lmstudio", "archive_context", "offlin
 SAMPLE = "offline_fixture"
 STOP = "eternal-transit"
 RIDE_SECONDS = 12.0
+# An arrival is saved by the app's one-second clock, so it may be this much later than due.
+LATE = 10.0
 HOME = {"world": "mall", "ride": {}}
 RIDERS = ("you", "june", "kit", "moss")
 
@@ -110,16 +115,37 @@ def after(effect, before, found, since):
         assert allowed(want) and [task["state"] for task in board["tasks"]] == ["queued"], board
         # The sample's result does not name who ran it; the task above it does, by identity.
         want = work.after("run", want, found, since)
-    elif effect == "board":
-        assert row["active"] and want["multiverse"] == {}, "The sub-agent boards once, from a travel record nobody has written."
+    elif effect in ("board", "board again"):
+        assert row["active"], "Only a sub-agent on staff is sent to the train here."
         ride = found["multiverse"]["visitors"][who]["ride"]
         left = reading(ride["started"], since)
         assert isinstance(ride["arrives"], (int, float)) and abs(ride["arrives"] - left - RIDE_SECONDS) < 0.01, ride
-        # The record is written whole the first time: the four who were always there, at the mall, and the rider.
-        want["multiverse"] = {"schema": 1, "sites": {},
-                              "visitors": {**{rider: copy.deepcopy(HOME) for rider in RIDERS},
-                                           who: {"world": "mall", "ride": {"to": STOP, "started": left, "arrives": ride["arrives"]}}},
-                              "log": [{"rider": who, "name": "departed", "world": "mall", "at": left}]}
+        aboard = {"world": "mall", "ride": {"to": STOP, "started": left, "arrives": ride["arrives"]}}
+        line = {"rider": who, "name": "departed", "world": "mall", "at": left}
+        if effect == "board":
+            assert want["multiverse"] == {}, "The sub-agent boards first from a travel record nobody has written."
+            # The record is written whole the first time: the four who were always there, at the mall, and the rider.
+            want["multiverse"] = {"schema": 1, "sites": {},
+                                  "visitors": {**{rider: copy.deepcopy(HOME) for rider in RIDERS}, who: aboard}, "log": [line]}
+        else:
+            travel = want["multiverse"]
+            assert travel["visitors"][who] == HOME and [past["name"] for past in travel["log"]] == ["departed", "cancelled"], \
+                "The second ride is boarded at the mall, after the first was cancelled."
+            # A staff file's first revision is its identity, so another one means the firing and the rehire are behind it.
+            assert row["revision"] != who and allowed(want), "The second ride is boarded after the rehire, once the sample is allowed again."
+            assert left >= travel["log"][-1]["at"], "The travel log's times never go backwards."
+            travel["visitors"][who] = aboard
+            travel["log"].append(line)
+    elif effect == "arrive":
+        travel = want["multiverse"]
+        ride = travel["visitors"][who]["ride"]
+        assert ride and [past["name"] for past in travel["log"]] == ["departed", "cancelled", "departed"], "Only the second ride arrives, while it is under way."
+        at = reading(found["multiverse"]["log"][len(travel["log"])]["at"], since)
+        rode = at - ride["started"]
+        assert RIDE_SECONDS - 0.1 <= rode <= RIDE_SECONDS + LATE, f"Arrived {rode:.2f} s after boarding; a ride takes {RIDE_SECONDS:g} s."
+        # The rider steps off at the stop the ticket named, and nobody else moves.
+        travel["visitors"][who] = {"world": ride["to"], "ride": {}}
+        travel["log"].append({"rider": who, "name": "arrived", "world": ride["to"], "at": at})
     elif effect == "stay":
         travel = want["multiverse"]
         ride = travel["visitors"][who]["ride"]
@@ -164,5 +190,8 @@ def told(end):
     assert [(task["crew"], task["state"], bool(task["result"])) for task in board["tasks"]] == [
         (who, "done", True), (who, "cancelled", False), (FIRST, "queued", False), (who, "queued", False)], board
     assert allowed(end) and [(line["agent"], line["enabled"]) for line in end["agent_policy"]["audit"]] == [(who, True), (who, True)], end["agent_policy"]
-    assert travel["visitors"][who] == HOME and [(line["rider"], line["name"]) for line in travel["log"]] == [(who, "departed"), (who, "cancelled")], travel
-    return {"sub_agent": NAME, "lead": LEAD, "tasks": len(board["tasks"]), "finished": 1, "cancelled": 1, "queued": 2, "rides_cancelled": 1}
+    assert travel["visitors"] == {**{rider: HOME for rider in RIDERS}, who: {"world": STOP, "ride": {}}}, travel
+    assert [(line["rider"], line["name"], line["world"]) for line in travel["log"]] == [
+        (who, "departed", "mall"), (who, "cancelled", "mall"), (who, "departed", "mall"), (who, "arrived", STOP)], travel
+    return {"sub_agent": NAME, "lead": LEAD, "tasks": len(board["tasks"]), "finished": 1, "cancelled": 1, "queued": 2,
+            "rides_cancelled": 1, "rides_finished": 1, "at": STOP}

@@ -189,15 +189,34 @@ class PackagedWorkWindows(unittest.TestCase):
             fixture = journeys.JOURNEYS[word][0].FIXTURE
             for step in fixture["first"] + fixture["restart"]:
                 presses = journeys.strokes(step)
-                self.assertEqual(len(presses), step["times"], step)
+                # A step that only waits presses nothing.
+                self.assertEqual(len(presses), step.get("times", 0), step)
+                self.assertEqual("wait" in step, "key" not in step, step)
                 for events in presses:
                     # Every key that goes down comes up again.
                     self.assertEqual(sorted(code for code, up in events if not up), sorted(code for code, up in events if up), step)
 
     def test_each_journey_expects_as_many_saves_as_its_fixture_names(self):
         for word in ("work", "somnia", "afterhours", "crew", "staff"):
-            rule, saves, _ = journeys.JOURNEYS[word]
+            rule, saves, *_ = journeys.JOURNEYS[word]
             self.assertEqual(saves, sum("saves" in step for part in ("first", "restart") for step in rule.FIXTURE[part]), word)
+
+    def test_a_waiting_step_presses_nothing_and_is_named_so(self):
+        step = {"name": "arrive", "wait": "arrival", "saves": "arrive"}
+        self.assertEqual(journeys.strokes(step), [])
+        self.assertEqual(journeys.named(step), "no key, waiting for the arrival")
+
+    def test_the_staff_desk_gives_an_arrival_twice_the_ride_and_a_key_the_usual_time(self):
+        rule, saves, _told, kind, parts = journeys.JOURNEYS["staff"]
+        self.assertEqual((saves, parts), (14, ("first", "restart", "")))
+        desk = kind.__new__(kind)
+        desk.rule = rule
+        given = []
+        with mock.patch.object(journeys.Desk, "take", lambda self, _number, _step: given.append(self.patience)):
+            desk.take(1, {"name": "arrive", "wait": "arrival", "saves": "arrive"})
+            desk.take(2, {"name": "board", "key": "Return", "times": 1, "saves": "board again"})
+        self.assertEqual(given, [2 * rule.RIDE_SECONDS, journeys.Desk.patience])
+        self.assertGreater(given[0], rule.RIDE_SECONDS + 5)
 
     def test_a_typed_letter_is_its_own_key_pressed_once(self):
         self.assertEqual(journeys.strokes({"key": "type", "times": 2, "text": "az"}),
