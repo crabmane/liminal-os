@@ -14,6 +14,10 @@ to a profile of its own.
 
 A separate fixture contains an overdue saved journey and a paused Workbench task.
 A regular start settles the journey once, without dispatching or changing the task.
+
+A third fixture has a crew member's journey still under way, as if the app had been closed
+just after boarding. The app, started and left open, keeps the profile as saved until the
+journey is due and then saves one arrival; a later start does not write again.
 No real user profile, screen input, installer or signature is exercised.
 """
 import json
@@ -29,6 +33,87 @@ PROFILE = "colony-v1.json"
 SAVED = {"version": 1, "lighting": "Dusk", "notes": {"Packaged note": "Kept across starts: PACKAGED_MARKER_23."},
          "kept_field": {"from": "a newer build"}}
 FRAMES = ["--quit-after", "300"]
+# How long a ride lasts in the app (RIDE_SECONDS in src/multiverse.gd).
+RIDE_SECONDS = 12
+
+
+def ride_under_way(app, env, profile, base):
+    """Start the app on a ride that is still under way, and watch it arrive.
+
+    The ride is saved as boarded this second, so the app has to be up before the 12 seconds
+    are over; a start slower than that proves nothing here and is made again with a new ride,
+    three times at most. The app is left open, stopped the hard way once the arrival is seen,
+    and its lease is then cleared by hand, as in the killed start above.
+    """
+    lease = profile.with_name(PROFILE + ".writer")
+    slow = []
+    for attempt in (1, 2, 3):
+        start = int(time.time())
+        due = start + RIDE_SECONDS
+        departed = {"rider": "june", "name": "departed", "world": "mall", "at": start}
+        visitors = {rider: {"world": "mall", "ride": {}} for rider in ("you", "june", "kit", "moss")}
+        visitors["june"]["ride"] = {"to": "eternal-transit", "started": start, "arrives": due}
+        saved = {**base, "multiverse": {"schema": 1, "visitors": visitors, "log": [departed],
+                                        "sites": {"quiet-stack": "Keep this field note."}}}
+        profile.write_text(json.dumps(saved), encoding="utf-8")
+        before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
+
+        def rewritten():
+            # Looked at, not opened: an open file could get in the way of the app's own save on Windows.
+            try:
+                found = profile.stat()
+            except OSError:
+                return False
+            return found.st_mtime_ns != stamp or found.st_size != len(before)
+
+        up = changed = None
+        with subprocess.Popen(app, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as writer:
+            try:
+                deadline = time.monotonic() + 90
+                while time.monotonic() < deadline and writer.poll() is None and changed is None:
+                    clock = time.time()
+                    owner = lease / "owner"
+                    if up is None and owner.is_file() and owner.stat().st_size == 48:
+                        up = clock
+                    if rewritten():
+                        changed = clock
+                    else:
+                        time.sleep(0.2)
+                open_at_arrival = writer.poll() is None
+                if changed is None and rewritten():
+                    changed = time.time()
+                assert open_at_arrival, "The app closed by itself while a ride was under way or as it arrived"
+                if up is not None and up <= due - 3:
+                    assert changed is not None, f"A ride under way was not saved as arrived {time.time() - due:.0f} s after it was due"
+                    assert changed >= due - 1, f"The profile was written {due - changed:.1f} s before the ride was due"
+                    time.sleep(0.5)
+                    settled = json.loads(profile.read_bytes())
+                    after, later = profile.read_bytes(), profile.stat().st_mtime_ns
+                    # Still open: the arrival is saved once, not on every turn.
+                    time.sleep(2)
+                    assert writer.poll() is None, "The app closed by itself after the arrival"
+                    assert profile.read_bytes() == after and profile.stat().st_mtime_ns == later, "The app wrote the profile again after the arrival"
+            finally:
+                writer.kill()
+        assert lease.is_dir() or up is None, "A killed writer left no lease"
+        if lease.is_dir():
+            shutil.rmtree(lease)
+        if up is None or up > due - 3:
+            slow.append(None if up is None else round(up - start, 1))
+            continue
+        travel = settled["multiverse"]
+        assert travel["visitors"]["june"] == {"world": "eternal-transit", "ride": {}}, travel
+        for other in ("you", "kit", "moss"):
+            assert travel["visitors"][other] == visitors[other], travel
+        assert travel["sites"] == saved["multiverse"]["sites"], travel
+        assert len(travel["log"]) == 2 and travel["log"][0] == departed, travel["log"]
+        arrival = travel["log"][1]
+        assert (arrival["rider"], arrival["name"], arrival["world"]) == ("june", "arrived", "eternal-transit"), arrival
+        assert due - 1 <= arrival["at"] <= changed + 1, (arrival, due, changed)
+        for key, expected in base.items():
+            assert settled[key] == expected, f"An arrival while open changed {key}"
+        return {"starts": attempt, "up_s_before_due": round(due - up, 1), "saved_s_after_due": round(changed - due, 1)}
+    raise AssertionError(f"The app was never up while a ride was under way; seconds from boarding to its lease, per start: {slow}")
 
 
 def main():
@@ -172,6 +257,14 @@ def main():
         finish(FRAMES)
         untouched("Second start after arrival")
         seen["settled_saved_ride_once"] = True
+
+        # A ride still under way when the app is started: kept as saved until due, then saved once.
+        seen["ride_under_way"] = ride_under_way(app, env, profile, {**SAVED, "workbench": queue})
+        before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
+        assert report("--core-summary") == preflight, "An arrival while open changed the task summary"
+        untouched("A report after an arrival while open")
+        finish(FRAMES)
+        untouched("A start after an arrival while open")
 
         # A profile that cannot be read: the summary says so, and a start does not write it.
         profile.write_text("{", encoding="utf-8")
