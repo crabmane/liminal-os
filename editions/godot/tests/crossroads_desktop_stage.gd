@@ -1,7 +1,7 @@
 extends SceneTree
 ## One stage per engine process, all against the same disposable profile.
-## Every stage loads the real desktop scene and presses its own buttons. Nothing here calls the
-## notebook directly: universes, characters, drafts, approvals, exports and the branch all go
+## Every stage loads the real desktop scene and presses its own buttons. Except in "refused",
+## nothing here calls the notebook directly: universes, characters, drafts, approvals, exports and the branch all go
 ## through the Story Depot screens.
 
 const Station = preload("res://Main.tscn")
@@ -16,6 +16,23 @@ const BELL := "The Tide Bell"
 const FIRST := "The bell rings twice before a storm."
 const SECOND := "The bell rings three times before a storm."
 const LOOSE := "DRAFT_MARKER_63 a loose thought about the lighthouse."
+const THIRD := "The bell rings under water, and only the drowned count."
+const FOURTH := "The bell no longer rings."
+const PENDING := "DRAFT_MARKER_71 the bell rings once for each lamp."
+const STAIR := "The Drowned Stair"
+const STEPS := "Forty steps go down from the quay. Nobody built them."
+const LATER := "DRAFT_MARKER_90 the steps are fifty now."
+const LAMP := "The Lamp Keeper"
+const LIGHT := "The keeper stayed on the dry side."
+const ALONE := "Only in the original · r1 · The Lamp Keeper"
+const SECRET := "DRAFT_MARKER_88 what waits on the last step."
+const COMPARE_DOOR := "Compare with the original…"
+const COMPARE := "CROSSROADS · Compare Branch"
+const REVIEW := "CROSSROADS · Review Return"
+const APPROVE := "Approve and bring this entry home"
+const HOME := "Entry brought home. The branch is unchanged."
+const BOTH := "Both universes changed this entry since they last agreed. Nothing is merged: the branch's version takes the place of the original's, which stays as an older revision."
+const VELA := "Known to Vela once approved"
 const JUNE := "Known to June once approved"
 const OREN := "Known to Oren once approved"
 const NONE_RETAINED := "No previously shared revisions are retained."
@@ -44,6 +61,14 @@ func _run() -> void:
 		"supersede": ok = _supersede(station)
 		"branch": ok = _branch(station)
 		"reopened": ok = _reopened(station)
+		"part": ok = _part(station)
+		"compare": ok = _compare(station)
+		"refused": ok = _refused(station)
+		"return": ok = _return(station)
+		"return_new": ok = _return_new(station)
+		"original_moves": ok = _original_moves(station)
+		"both": ok = _both(station)
+		"settled": ok = _settled(station)
 		"guarded": ok = _guarded(station)
 	if ok: print("CROSSROADS_DESKTOP_OK:" + args[1])
 	else: printerr("Crossroads desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
@@ -183,6 +208,99 @@ func _reopened(station: Node) -> bool:
 	if not _press(station,"Knowledge: June") or not _press(station,"Review previously shared revisions") or not _shows(station,"r1 · %s\n%s" % [BELL,FIRST]): return false
 	if not _press(station,"Back to character knowledge") or not _press(station,"Back to Story Depot") or not _press(station,"Back to World Directory"): return false
 	return _button(station,DEPOT_DOOR)
+
+# Change each universe on its own: canon, cast and a private draft in the branch, and a draft of
+# the shared entry in the original.
+func _part(station: Node) -> bool:
+	if not _open(station,COAST) or _button(station,COMPARE_DOOR) or not _press(station,"canon · r2 · " + BELL) or not _press(station,"Write replacement draft"): return false
+	if not _fill(station,BELL,PENDING) or not _check(station,JUNE,true) or not _check(station,OREN,false) or not _press(station,"Save draft locally"): return false
+	if not _add(station,"Brine") or not _press(station,"Back to Story Depot") or not _press(station,DROWNED) or not _add(station,"Vela"): return false
+	if not _publish(station,"canon · r2 · " + BELL,BELL,THIRD,[OREN,VELA],3) or not _publish(station,"",STAIR,STEPS,[VELA],1): return false
+	if not _press(station,"canon · r1 · " + STAIR) or not _press(station,"Write replacement draft") or not _fill(station,STAIR,LATER): return false
+	if not _check(station,JUNE,true) or not _check(station,OREN,true) or not _press(station,"Save draft locally"): return false
+	return _press(station,"Write draft") and _fill(station,"Under the stair",SECRET) and _press(station,"Save draft locally")
+
+# After a restart: the comparison and both reviews, then back out of each.
+func _compare(station: Node) -> bool:
+	if not _compared(station,["Lantern Coast, drowned, branched from Lantern Coast"],["changed here · r3 · " + BELL,"new here · r1 · " + STAIR]): return false
+	if not _press(station,"changed here · r3 · " + BELL): return false
+	var bell := ["Now in " + COAST,_version(2,BELL,"Oren",SECOND),"After you approve",_version(3,BELL,"Oren, Vela",THIRD),
+		"Joins the original's fictional cast: Vela","The original's pending draft of this entry keeps its words and becomes r4 instead of r3."]
+	if station.title.text != REVIEW or _labels(station) != bell or _captions(station) != [APPROVE,"Back without changing the original"]: return false
+	if not _press(station,"Back without changing the original") or station.title.text != COMPARE or not _press(station,"new here · r1 · " + STAIR): return false
+	if _labels(station) != ["Now in " + COAST,"This entry is not there yet.","After you approve",_version(1,STAIR,"Vela",STEPS),"Joins the original's fictional cast: Vela"]: return false
+	return _press(station,"Back without changing the original") and _press(station,"Back to universe") and station.title.text == UNIVERSE
+
+# The one place that reaches past the screens: it changes the notebook in memory, then stops the
+# profile from saving, under a review that is already open.
+func _refused(station: Node) -> bool:
+	if not _open(station,DROWNED) or not _press(station,COMPARE_DOOR) or not _press(station,"changed here · r3 · " + BELL): return false
+	var cast: Array = station.profile.state.crossroads.universes[0].characters
+	cast.append({"id":4,"name":"Vela"})
+	if not _press(station,APPROVE) or station.title.text != REVIEW or station.status.text != "The branch or the original changed. Review this entry again.": return false
+	cast.pop_back()
+	station.profile.read_only = true
+	return _press(station,APPROVE) and station.title.text == REVIEW and station.status.text == "Could not save CROSSROADS changes."
+
+func _return(station: Node) -> bool:
+	if not _bring(station,"changed here · r3 · " + BELL): return false
+	if _labels(station) != ["Lantern Coast, drowned, branched from Lantern Coast","The same in both · " + BELL]: return false
+	if not _press(station,"Back to universe") or not _press(station,"Back to Story Depot") or not _press(station,COAST): return false
+	if _entries(station) != ["canon · r3 · " + BELL,"draft · r4 · " + BELL,"draft · r1 · Unfinished"]: return false
+	# Only the approved audience knows it, and the pending draft is still only a draft.
+	if not _press(station,"Knowledge: Vela") or _entries(station) != ["canon · r3 · " + BELL] or not _press(station,"Knowledge: June"): return false
+	return _entries(station).is_empty() and _press(station,"All entries") and _press(station,"draft · r4 · " + BELL) and _shows(station,PENDING)
+
+func _return_new(station: Node) -> bool:
+	if not _bring(station,"new here · r1 · " + STAIR): return false
+	return _labels(station) == ["Lantern Coast, drowned, branched from Lantern Coast","The same in both · " + BELL,"The same in both · " + STAIR]
+
+# The original approves its own draft. The branch then has nothing newer to bring home.
+func _original_moves(station: Node) -> bool:
+	if not _open(station,COAST) or not _press(station,"draft · r4 · " + BELL) or not _press(station,"Preview canon approval") or not _press(station,"Approve exact revision as canon"): return false
+	if not _publish(station,"",LAMP,LIGHT,[],1): return false
+	return _compared(station,["Lantern Coast, drowned, branched from Lantern Coast","Changed only in the original, now r4 there · r3 · " + BELL,"The same in both · " + STAIR,ALONE],[])
+
+func _both(station: Node) -> bool:
+	if not _open(station,DROWNED) or not _publish(station,"canon · r3 · " + BELL,BELL,FOURTH,[],4) or not _press(station,COMPARE_DOOR): return false
+	if not _press(station,"changed in both · r4 · " + BELL): return false
+	if _labels(station) != ["Now in " + COAST,_version(4,BELL,"June",PENDING),"After you approve",_version(5,BELL,"None",FOURTH),BOTH]: return false
+	if not _press(station,APPROVE) or station.status.text != HOME or not _press(station,"Back to universe"): return false
+	if not _press(station,"Back to Story Depot") or not _press(station,COAST) or not _press(station,"canon · r5 · " + BELL): return false
+	return _shows(station,FOURTH) and _shows(station,"Prior approved revision 4 · %s\n%s" % [BELL,PENDING])
+
+# After a last restart nothing is left to bring home.
+func _settled(station: Node) -> bool:
+	return _compared(station,["Lantern Coast, drowned, branched from Lantern Coast","The same in both · " + BELL,"The same in both · " + STAIR,ALONE],[])
+
+# Open the branch's comparison: exactly these lines, and exactly these entries to bring home.
+func _compared(station: Node, lines: Array, offers: Array) -> bool:
+	if not _open(station,DROWNED) or not _press(station,COMPARE_DOOR) or station.title.text != COMPARE: return false
+	return _labels(station) == lines and _captions(station) == offers + ["Back to universe"]
+
+func _bring(station: Node, offer: String) -> bool:
+	if not _open(station,DROWNED) or not _press(station,COMPARE_DOOR) or not _press(station,offer) or station.title.text != REVIEW: return false
+	return _press(station,APPROVE) and station.status.text == HOME and station.title.text == COMPARE
+
+# Write a new entry, or a replacement for one, share it with exactly these boxes, and approve it.
+func _publish(station: Node, replaces: String, heading: String, body: String, boxes: Array, revision: int) -> bool:
+	if replaces.is_empty():
+		if not _press(station,"Write draft"): return false
+	elif not _press(station,replaces) or not _press(station,"Write replacement draft"): return false
+	if not _fill(station,heading,body): return false
+	for box: String in [JUNE,OREN,VELA]:
+		if not _check(station,box,box in boxes): return false
+	if not _press(station,"Save draft locally") or not _press(station,"draft · r%d · %s" % [revision,heading]): return false
+	return _press(station,"Preview canon approval") and _press(station,"Approve exact revision as canon") and station.title.text == UNIVERSE
+
+func _version(revision: int, heading: String, audience: String, body: String) -> String:
+	return "r%d · %s\nFictional audience: %s\n%s" % [revision,heading,audience,body]
+
+func _labels(station: Node) -> Array:
+	var found := []
+	for control: Node in station.features.get_children():
+		if control is Label: found.append(control.text)
+	return found
 
 # A saved notebook this build cannot read: report what the depot shows and whether a new
 # universe can be saved over it. The caller compares the saved bytes.

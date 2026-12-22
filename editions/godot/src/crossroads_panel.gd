@@ -50,6 +50,7 @@ func _universe(ui: Control, universe: int, character: int = 0) -> void:
 		if not entries.is_empty(): ui._btn("Preview current canon export",_export.bind(ui,universe,0))
 		if entries.any(func(row: Dictionary) -> bool: return row.status == "canon"):
 			ui._btn("Branch current canon…",_branch_name.bind(ui,universe))
+		if store.has_origin(universe): ui._btn("Compare with the original…",_compare.bind(ui,universe))
 	ui._btn("Back to Story Depot",open.bind(ui))
 
 func _branch_name(ui: Control, source: int) -> void:
@@ -95,6 +96,54 @@ func _branch_review(ui: Control, source: int, plan: Dictionary) -> void:
 		ui.status.text = result.get("error","Private canon branch created.")
 		if result.ok: _universe(ui,int(result.id)))
 	ui._btn("Back without branching",_universe.bind(ui,source,0))
+
+func _compare(ui: Control, branch: int) -> void:
+	var seen: Dictionary = store.compare_branch(branch)
+	if not seen.ok:
+		ui.status.text = seen.error
+		return
+	ui._clear_details()
+	ui.title.text = "CROSSROADS · Compare Branch"
+	ui.info.text = "Current approved canon only; drafts are not compared. Looking changes nothing. Choose an entry to review bringing it home."
+	ui.features.add_child(ui._label("%s, branched from %s" % [seen.title,seen.home],18))
+	for row: Dictionary in seen.rows:
+		var heading := "r%d · %s" % [row.revision,row.title]
+		match row.state:
+			"changed": ui._btn("changed here · " + heading,_return_review.bind(ui,branch,int(row.id)))
+			"both": ui._btn("changed in both · " + heading,_return_review.bind(ui,branch,int(row.id)))
+			"new": ui._btn("new here · " + heading,_return_review.bind(ui,branch,int(row.id)))
+			"same": ui.features.add_child(ui._label("The same in both · " + str(row.title)))
+			"home": ui.features.add_child(ui._label("Changed only in the original, now r%d there · %s" % [row.there,heading]))
+			"missing": ui.features.add_child(ui._label("Only in the original · " + heading))
+	ui._btn("Back to universe",_universe.bind(ui,branch,0))
+
+func _return_review(ui: Control, branch: int, entry: int) -> void:
+	var plan: Dictionary = store.preview_return(branch,entry)
+	if not plan.ok:
+		ui.status.text = plan.error
+		return
+	ui._clear_details()
+	ui.title.text = "CROSSROADS · Review Return"
+	ui.info.text = "Changes only this entry in %s, and only if you approve. The branch keeps its own copy; nothing is published." % plan.home
+	ui.features.add_child(ui._label("Now in " + str(plan.home),18))
+	ui.features.add_child(ui._label("This entry is not there yet." if plan.before.is_empty() else _told(plan.before)))
+	ui.features.add_child(ui._label("After you approve",18))
+	ui.features.add_child(ui._label(_told(plan.after)))
+	if plan.state == "both":
+		ui.features.add_child(ui._label("Both universes changed this entry since they last agreed. Nothing is merged: the branch's version takes the place of the original's, which stays as an older revision."))
+	if not plan.joins.is_empty():
+		ui.features.add_child(ui._label("Joins the original's fictional cast: " + ", ".join(PackedStringArray(plan.joins))))
+	if not plan.draft.is_empty():
+		ui.features.add_child(ui._label("The original's pending draft of this entry keeps its words and becomes r%d instead of r%d." % [plan.draft.to,plan.draft.from]))
+	ui._btn("Approve and bring this entry home",func() -> void:
+		var result: Dictionary = store.return_entry(branch,entry,str(plan.fingerprint))
+		ui.status.text = result.get("error","Entry brought home. The branch is unchanged.")
+		if result.ok: _compare(ui,branch))
+	ui._btn("Back without changing the original",_compare.bind(ui,branch))
+
+func _told(version: Dictionary) -> String:
+	return "r%d · %s\nFictional audience: %s\n%s" % [version.revision,version.title,
+		"None" if version.known_to.is_empty() else ", ".join(version.known_to),version.body]
 
 func _character_history(ui: Control, universe: int, character: int) -> void:
 	ui._clear_details()

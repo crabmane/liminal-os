@@ -84,6 +84,7 @@ jobs:
           python3 "$project/tests/afterhours_report_smoke.py" "$gd"
           python3 "$project/tests/somnia_desktop_smoke.py" "$gd"
           python3 "$project/tests/somnia_life_smoke.py" "$gd"
+          python3 "$project/tests/packaged_work_source_smoke.py" "$gd"
           python3 "$project/tests/travel_record_guard_smoke.py" "$gd"
           python3 "$project/tests/task_board_guard_smoke.py" "$gd"
           python3 "$project/tests/permission_record_guard_smoke.py" "$gd"
@@ -316,6 +317,7 @@ jobs:
             mkdir -p "$LIMINAL_KEYS_SHOTS"
           fi
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py "$launcher"
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_work_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
