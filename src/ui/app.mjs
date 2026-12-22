@@ -122,14 +122,22 @@ const EVENT_NAMES={'storefront.claimed':'Storefront claimed','check.review':'Pat
   'night.finished':'Night Shift receipt ready','night.missed':'Night Shift window closed','night.blocked':'Night Shift blocked'};
 const clock=(x)=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};
 // The roster, standings, log and status bar only ever show recorded kernel state.
+// What the roster last drew. An update that changes none of it leaves the rows as they are, so
+// whatever holds the keyboard there keeps it.
+let rosterDrawn=null;
 function renderShell(){
   renderRunState();
   const crew=data.crew??[], roster=$('crew-roster'), board=$('leaderboard'), log=$('comms-log');
-  if(roster){
+  const drawn=JSON.stringify([picked,selected,crew]);
+  if(roster&&drawn!==rosterDrawn){
+    rosterDrawn=drawn;
+    // Rebuilt rows are new elements. The row, or its button, that held the keyboard holds it again.
+    const on=document.activeElement, was=on&&roster.contains(on)?on.closest?.('li[data-member]'):null;
+    const held=was?{id:was.dataset.member,button:on!==was}:null;
     roster.replaceChildren();
     if(!crew.length)roster.append(node('li',selected?'No crew yet. Hire staff in Staff Tower.':'Claim a storefront, then hire crew in Staff Tower.',{class:'muted'}));
     for(const m of crew){
-      const li=node('li',null,{'data-status':m.status,class:m.id===picked?'picked':null,tabindex:'0','aria-label':'Inspect '+m.label});
+      const li=node('li',null,{'data-status':m.status,'data-member':m.id,class:m.id===picked?'picked':null,tabindex:'0','aria-label':'Inspect '+m.label});
       li.addEventListener('click',(e)=>{if(!e.target?.closest?.('button'))pickCrew(m.id,true);});
       li.addEventListener('keydown',(e)=>{if((e.key==='Enter'||e.key===' ')&&e.target===li){e.preventDefault();pickCrew(m.id,true);}});
       const lit=m.status==='active';
@@ -145,6 +153,10 @@ function renderShell(){
       talk.setAttribute('aria-label',(m.agent?'Open Command Mode for ':'Talk to ')+m.label);talk.classList.add('talk');
       li.append(talk);
       roster.append(li);
+    }
+    if(held){
+      const again=[...roster.children].find((li)=>li.dataset?.member===held.id);
+      (held.button?again?.querySelector('.talk'):again)?.focus({preventScroll:true});
     }
   }
   if(board){
@@ -851,7 +863,7 @@ async function sourceShare(host,r){
       say('Summary offered. Open World Directory in the destination and approve it there.');
     }),true)));
 }
-function render(){
+function render(live=false){
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
@@ -868,10 +880,14 @@ function render(){
     // place, so they start from an empty holder.
     const kept=shown?.overlay===overlay&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
     const holder=kept?shown.holder:node('section');
-    shown={overlay,holder};
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
-    const back=button(mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium',closeOverlay);
-    panel.replaceChildren(title(captions[overlay]),row(back),holder);
+    const way=mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
+    // Every action leaves the keyboard on the heading. A live event leaves the heading and the way
+    // back as they are when neither has changed, so the keyboard stays there; anything else draws
+    // them again.
+    if(!(live===true&&kept&&shown.caption===captions[overlay]&&shown.way===way))
+      panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
+    shown={overlay,holder,caption:captions[overlay],way};
     mountSection(holder,overlay);
     return;
   }
@@ -1047,7 +1063,7 @@ window.mall?.onHarness?.((message)=>{
       const crew=await crewFor(project);
       if(data!==d||selected!==project||busy)return;
       data.crew=crew;renderShell();renderMap();
-      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew')&&!editingIn(panel))render();
+      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew')&&!editingIn(panel))render(true);
     }catch{}
   },250);
   harnessPending?.unref?.();
