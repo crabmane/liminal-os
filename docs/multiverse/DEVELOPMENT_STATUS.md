@@ -94,6 +94,10 @@ Schema 1 catalog recognizes local package metadata with namespaced IDs, versions
 
 The Godot export workflow checks the four expected archive files against the checksum manifest before upload and tests rejection of missing, altered or unexpected archive files, malformed manifests and symlinks. Local deterministic ZIP fixtures cover the verifier; they are not a reproducible engine build or signature. To verify a downloaded preview locally, run `python3 editions/godot/tests/verify_godot_release.py PATH_TO_UNZIPPED_CI_ARTIFACT` from the source checkout. Independently verify the source and successful Actions run before trusting checksums.
 
+## Lore wiki (documentation only)
+
+`docs/lore/` holds a lore wiki of four pages: the colony's twelve districts, the starter crew and seed factions, the Platform 13 case, and the eight worlds. Each page cites the files it was read from at `278cb11` and marks each section Shipped, Design or Proposed. No product code, test or threshold changed. Check it with `python3 .claude/scripts/docs-lint.py --root . --docs-dir docs/lore`. The wiki does not decide what is settled story.
+
 ## Remaining before a full Multiverse release
 
 Working slices are not whole phases. The active gates are in ROADMAP.md. In particular: finish Godot/Electron parity and upgrade/rollback; test live providers with explicit consent; extend identity and organization beyond the seeded crew; add real collaborative SOMNIA workflows and measured AFTERHOURS reporting; keep DEAD SIGNAL limited to authorized defensive work; deepen CROSSROADS and ABYSSAL workflows; add POOLNET workspace settings; enable safe data-only world scene loading. Final readiness still requires reproducibility evidence and actual platform install/upgrade/rollback checks, with signing status stated independently.
