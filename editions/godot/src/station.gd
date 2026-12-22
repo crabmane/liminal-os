@@ -29,6 +29,7 @@ const WingsPanel = preload("res://src/wings_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
+const ToldScroll = preload("res://src/told_scroll.gd")
 
 var atlas := Atlas.new()
 var world_registry := WorldRegistry.new()
@@ -204,17 +205,21 @@ func _layout() -> void:
 	card.add_child(side)
 	layout.add_child(card)
 	directory = OptionButton.new()
+	directory.accessibility_name = "District"
+	directory.get_popup().accessibility_name = "Districts"
 	side.add_child(directory)
 	for d: Dictionary in atlas.data.districts:
 		directory.add_item(d.n + "  " + d.name)
 	directory.item_selected.connect(func(i: int) -> void: _select(atlas.data.districts[i].id))
 	title = _label("", 22)
+	# The heading names the panel that was just opened.
+	title.accessibility_live = AccessibilityServer.LIVE_POLITE
 	title.self_modulate = Color("#eac7ff")
 	side.add_child(title)
 	info = _label("", 15)
 	info.self_modulate = Color("#c3c8e6")
 	side.add_child(info)
-	var scroll := ScrollContainer.new()
+	var scroll := ToldScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
@@ -225,6 +230,8 @@ func _layout() -> void:
 	var profile_label := "Read-only: another instance owns this profile or a writer lock remains." if profile.read_only else "Godot preview · Own local profile"
 	if not profile.load_error.is_empty(): profile_label = profile.load_error
 	status = _label(profile_label,14)
+	# What an action led to is written here, so a screen reader says it when it changes.
+	status.accessibility_live = AccessibilityServer.LIVE_POLITE
 	base.add_child(status)
 
 func _tick_world() -> void:
@@ -276,6 +283,7 @@ func _world_panel() -> void:
 		features.add_child(_label("World registry unavailable. Use the original district directory."))
 		return
 	var names := OptionButton.new()
+	names.accessibility_name = "Traveler"
 	features.add_child(names)
 	var riders: Array = multiverse.rider_ids()
 	if traveler not in riders: traveler = "you"
@@ -349,6 +357,7 @@ func _journey_plan(rider: String) -> void:
 	title.text = "ETERNAL TRANSIT · Plan a destination"
 	info.text = "Save an itinerary for " + multiverse.rider_label(rider) + ". This never books or cancels a train."
 	var pick := OptionButton.new()
+	pick.accessibility_name = "Saved destination"
 	var ids := [""]
 	pick.add_item("No saved destination")
 	for world: Dictionary in world_registry.worlds():
@@ -383,6 +392,7 @@ func _rail_workspace(rider: String) -> void:
 		"ETERNAL TRANSIT · " + multiverse.rider_label(rider))
 	info.text = "A private notebook and a link to current work. You can finish saving after the train arrives. This desk never starts or moves a task."
 	var choice := OptionButton.new()
+	choice.accessibility_name = "Carriage desk"
 	for mode: String in RailDesk.MODES: choice.add_item(mode)
 	choice.select(RailDesk.MODES.find(current.mode))
 	features.add_child(choice)
@@ -393,6 +403,7 @@ func _rail_workspace(rider: String) -> void:
 	notebook.text = current.notes
 	features.add_child(notebook)
 	var tasks := OptionButton.new()
+	tasks.accessibility_name = "Pinned Workbench task"
 	var ids: Array[int] = [0]
 	tasks.add_item("No pinned Workbench task")
 	for job: Dictionary in workbench.tasks():
@@ -430,6 +441,7 @@ func _custom_crew_panel() -> void:
 	for row: Dictionary in multiverse.roster.members():
 		var crew_id := str(row.id)
 		var field := LineEdit.new()
+		field.accessibility_name = "Name of " + str(row.name)
 		field.text = str(row.name)
 		field.max_length = 64
 		features.add_child(field)
@@ -487,6 +499,7 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 	titles.sort()
 	if not titles.is_empty():
 		var select := OptionButton.new()
+		select.accessibility_name = "Archive note"
 		for note: String in titles: select.add_item(note)
 		features.add_child(select)
 		_btn("Preview one-note review",func() -> void:
@@ -789,6 +802,7 @@ func _department(id: String) -> void:
 			candidates.append(int(row.id))
 	if not candidates.is_empty():
 		var choices := OptionButton.new()
+		choices.accessibility_name = "Workbench task to link"
 		for label: String in labels: choices.add_item(label)
 		features.add_child(choices)
 		_btn("Link existing task",func() -> void:
@@ -973,6 +987,7 @@ func _concourse_used(id: String) -> void:
 			if control is Button and control.text == Concourse.ENTRY: control.grab_focus()
 		return
 	concourse_view.go(id)
+	concourse_view.heard = ". ".join(concourse_view.read(id,atlas)).replace("\n",", ")
 	_concourse(id)
 
 func _leave_concourse() -> void:
@@ -1016,6 +1031,7 @@ func _select(id: String) -> void:
 			_btn("Enter " + str(gate.name), _enter_wing.bind(gate))
 	features.add_child(_label("Transit · choose a destination", 18))
 	var stops := OptionButton.new()
+	stops.accessibility_name = "Destination"
 	features.add_child(stops)
 	var destinations: Array[String] = []
 	for other: Dictionary in atlas.data.districts:
@@ -1328,6 +1344,7 @@ func _hr_department() -> void:
 	field.max_length = 64
 	features.add_child(field)
 	var lead := OptionButton.new()
+	lead.accessibility_name = "Lead agent"
 	for agent: String in CrewChat.ROLES:
 		lead.add_icon_item(portraits[agent],"Reports to " + agent)
 		lead.set_item_metadata(lead.item_count - 1,agent)
@@ -1429,7 +1446,9 @@ func _choose_memory(agent: String) -> void:
 		_btn("Open Archive", _archive)
 	else:
 		var notes := OptionButton.new()
+		notes.accessibility_name = "Archive note"
 		var kind := OptionButton.new()
+		kind.accessibility_name = "Kind of memory"
 		for name: String in titles: notes.add_item(name)
 		for category: String in CrewMemory.KINDS: kind.add_item(category)
 		features.add_child(notes)
@@ -1562,6 +1581,7 @@ You: %s
 		var providers: Array = ["ollama"] if custom else Providers.INFO.keys()
 		if task_id > 0: providers.erase("lmstudio")
 		var choice := OptionButton.new()
+		choice.accessibility_name = "Model provider"
 		for provider: String in providers: choice.add_item(Providers.INFO[provider].label)
 		choice.select(maxi(0,providers.find(selected_provider)))
 		features.add_child(choice)
@@ -1649,6 +1669,7 @@ Exact attached note (no path sent):
 	if task_id > 0 and (workbench.task(task_id).get("recipe") == "model" or (
 		workbench.task(task_id).get("recipe") == "local_model" and core.permissions.rules(agent).get("local_worker",false))):
 		var delay := OptionButton.new()
+		delay.accessibility_name = "When the worker may start"
 		for label: String in ["Worker: start any time", "Worker: after 1 minute", "Worker: after 2 minutes", "Worker: after 5 minutes"]:
 			delay.add_item(label)
 		features.add_child(delay)
@@ -1681,6 +1702,8 @@ func _usage_panel() -> void:
 		features.add_child(_label("%s: %d/%d attempts · %d input + %d output tokens reported · %d attempts without token data" %
 			[Providers.INFO[provider].label,row.attempts,row.limit,row.input,row.output,row.attempts-row.reported]))
 		var setting := SpinBox.new()
+		setting.accessibility_name = "Daily request limit for " + str(Providers.INFO[provider].label)
+		setting.get_line_edit().accessibility_name = "Daily request limit for " + str(Providers.INFO[provider].label)
 		setting.min_value = 0
 		setting.max_value = 100
 		setting.value = row.limit
@@ -1725,6 +1748,7 @@ func _new_task() -> void:
 	title_input.max_length = 80
 	features.add_child(title_input)
 	var recipe := OptionButton.new()
+	recipe.accessibility_name = "Kind of task"
 	recipe.add_item(Workbench.RECIPES.fixture)
 	recipe.add_item(Workbench.RECIPES.note)
 	recipe.add_item(Workbench.RECIPES.model)
@@ -1733,6 +1757,7 @@ func _new_task() -> void:
 	features.add_child(recipe)
 	var titles: Array = profile.state.notes.keys()
 	var note := OptionButton.new()
+	note.accessibility_name = "Archive note"
 	note.add_item("Choose an Archive note")
 	for title_text: String in titles: note.add_item(title_text)
 	features.add_child(note)
@@ -1740,6 +1765,7 @@ func _new_task() -> void:
 	recipe.item_selected.connect(func(i: int) -> void: note.visible = i in [1,2])
 	var names: Array = []
 	var crew := OptionButton.new()
+	crew.accessibility_name = "Crew member"
 	features.add_child(crew)
 	var refresh_crew := func(index: int) -> void:
 		names.assign([] if index == 3 else Workbench.CREW.keys())
@@ -1751,6 +1777,7 @@ func _new_task() -> void:
 	refresh_crew.call(recipe.selected)
 	recipe.item_selected.connect(refresh_crew)
 	var prior := OptionButton.new()
+	prior.accessibility_name = "Prerequisite"
 	prior.add_item("No prerequisite")
 	var prerequisites: Array[int] = [0]
 	for item: Dictionary in workbench.tasks():

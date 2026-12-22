@@ -142,6 +142,17 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_verify_godot_release.py
           python3 "$project/tests/verify_godot_release.py" "$out"
           python3 "$project/tests/export_twice_compare.py" "$gd" "$out"
+      - name: Ask the Godot desktop what it tells a screen reader
+        shell: bash
+        run: |
+          set -euo pipefail
+          deps="$(mktemp -d)"
+          trap 'rm -rf -- "$deps"' EXIT
+          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          export PATH="$deps/root/usr/bin:$PATH"
+          export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          command -v xvfb-run dbus-run-session xdotool
+          python3 editions/godot/tests/screen_reader_x11_smoke.py "$RUNNER_TEMP/godot"
       - name: Exercise the standalone 3D Linux preview (headless and graphical)
         shell: bash
         run: |

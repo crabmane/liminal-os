@@ -21,6 +21,7 @@ func open(ui: Control) -> void:
 	notes.sort()
 	if not notes.is_empty():
 		var pick := OptionButton.new()
+		pick.accessibility_name = "Archive note"
 		for note: String in notes: pick.add_item(note)
 		ui.features.add_child(pick)
 		var fragment := LineEdit.new()
@@ -45,10 +46,13 @@ func open(ui: Control) -> void:
 		claim.placeholder_text = "Write the claim, including any uncertainty."
 		ui.features.add_child(claim)
 		var assessment := OptionButton.new()
+		assessment.accessibility_name = "Claim assessment"
 		for key: String in ASSESSMENTS: assessment.add_item(ASSESSMENTS[key])
 		ui.features.add_child(ui._label("Claim assessment"))
 		ui.features.add_child(assessment)
 		var line := SpinBox.new()
+		line.accessibility_name = "Source line, 0 for none"
+		line.get_line_edit().accessibility_name = "Source line, 0 for none"
 		line.min_value = 0
 		line.max_value = Store.NOTE_LIMIT + 1
 		ui.features.add_child(ui._label("Source line (0 = none)"))
@@ -77,6 +81,7 @@ func _approve(ui: Control, preview: Dictionary) -> void:
 	ui.features.add_child(ui._label("Assessment: " + str(ASSESSMENTS[preview.assessment])))
 	if int(preview.line) > 0:
 		var source_line := TextEdit.new()
+		source_line.accessibility_name = "Reviewed source line %d" % int(preview.line)
 		source_line.editable = false
 		source_line.custom_minimum_size.y = 96
 		source_line.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -155,6 +160,7 @@ func _confirm_import(ui: Control, scope: Dictionary) -> void:
 	ui.info.text = "Review the exact text to be saved in the shared local Archive."
 	ui.features.add_child(ui._label(scope.note))
 	var source := TextEdit.new()
+	source.accessibility_name = "Source text to import"
 	source.editable = false
 	source.custom_minimum_size.y = 140
 	source.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -172,6 +178,7 @@ func _report(ui: Control) -> void:
 	ui.info.text = "This report includes your claims and source titles. A quote you entered is part of your claim; the app does not add the surrounding source text."
 	var payload := JSON.stringify(store.report(), "  ")
 	var preview := TextEdit.new()
+	preview.accessibility_name = "Citation report as it would be saved"
 	preview.editable = false
 	preview.custom_minimum_size.y = 192
 	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY

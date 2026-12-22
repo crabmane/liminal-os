@@ -3,6 +3,7 @@ extends Control
 const PaintedText = preload("res://src/painted_text.gd")
 const Art = preload("res://src/colony_art.gd")
 const Brush = preload("res://src/brush.gd")
+const Spoken = preload("res://src/spoken.gd")
 
 signal district_selected(id: String)
 
@@ -24,6 +25,15 @@ func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	clip_contents = true
 
+func _notification(what: int) -> void:
+	Spoken.role(self, what, AccessibilityServer.ROLE_IMAGE)
+
+## The map in words. It is used with the pointer; the list of districts beside it does the same.
+func _tell() -> void:
+	var shown := layers.keys().filter(func(name: String) -> bool: return layers[name])
+	var d: Dictionary = atlas.districts.get(selected, {})
+	Spoken.tell(self, "Colony map. Nothing chosen" if d.is_empty() else "Colony map. Chosen: %s %s" % [d.n, d.name], "A drawing of the twelve districts of the colony. Shown: %s. The list of districts beside the map chooses the same places." % (", ".join(PackedStringArray(shown)) if shown else "districts only"))
+
 func point(at: Array) -> Vector2:
 	return (offset + Vector2(float(at[0]), float(at[1])) * scale_factor).round()
 
@@ -35,6 +45,7 @@ func _draw() -> void:
 	tags.clear()
 	if atlas == null:
 		return
+	_tell()
 	scale_factor = minf(size.x / 846.0, size.y / 622.0)
 	# The colony reaches further to the left than to the right.
 	offset = size / 2.0 + Vector2(27, 4) * scale_factor

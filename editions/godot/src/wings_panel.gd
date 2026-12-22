@@ -81,6 +81,7 @@ func open(ui: Control, refocus: bool = false, prefer: String = "") -> void:
 func _nook(ui: Control, wing: Dictionary) -> void:
 	ui.features.add_child(ui._label("Nook · %s" % Store.ITEMS[wing.item]))
 	var choices := OptionButton.new()
+	choices.accessibility_name = "Furnishing for this wing's nook"
 	choices.tooltip_text = "Furnishing for this wing's nook"
 	var items: Array = Store.ITEMS.keys()
 	for item: String in items:

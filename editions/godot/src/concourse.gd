@@ -11,6 +11,7 @@ const PaintedText = preload("res://src/painted_text.gd")
 const Brush = preload("res://src/brush.gd")
 const Art = preload("res://src/concourse_art.gd")
 const FloorArt = preload("res://src/floor_art.gd")
+const Spoken = preload("res://src/spoken.gd")
 
 const ENTRY := "Service concourse · Platform 13 approach (optional)"
 const NOTE := "A proposed environment, not shipped canon: a service approach behind the Hypernet hub. It is optional. It starts no case, gives no ticket, needs no train, unlocks nothing and saves nothing. The story The missing Platform 13 still starts only at the ticket booth in 12 Hypernet, in the Electron edition's Casebook."
@@ -29,6 +30,8 @@ var tags := {}
 var sx := 14.0
 var sy := 7.0
 var origin: Vector2
+## The words of the sign read last, until the walker goes on. Said by a screen reader.
+var heard := ""
 ## What _draw painted as text, for tests/contrast_x11_smoke.py.
 var text_marks: Array = []
 
@@ -40,12 +43,39 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	custom_minimum_size = Vector2(540, 400)
 	clip_contents = true
+	accessibility_live = AccessibilityServer.LIVE_POLITE
+
+func _notification(what: int) -> void:
+	Spoken.role(self, what, AccessibilityServer.ROLE_REGION)
+
+## Where the walker is going, in words: the zone, and the sign there or the nearest one.
+func _tell() -> void:
+	var near := ""
+	for id: String in data.interactions:
+		if near.is_empty() or _away(id) < _away(near): near = id
+	var label: String = str(data.interactions[near].label).trim_prefix("← ")
+	var says := "%s is %s." % [label, Spoken.way(focus, stand(near))]
+	var id := in_reach(focus)
+	if not id.is_empty(): says = "Enter goes back to the mall." if id == "return" else "Enter reads the sign: %s." % data.interactions[id].label
+	Spoken.tell(self, heard if not heard.is_empty() else "%s. %s %s" % [zone_at(focus).name, says, Spoken.ways(self, focus)], HELP)
+
+func _away(id: String) -> int:
+	var by := (stand(id) - focus).abs()
+	return by.x + by.y
+
+## The sign that can be read from a cell: one read from there or from a cell beside it.
+func in_reach(q: Vector2i) -> String:
+	for id: String in data.interactions:
+		var away := (stand(id) - q).abs()
+		if maxi(away.x, away.y) <= 1: return id
+	return ""
 
 ## Back at the entry point. Called each time the concourse is opened.
 func reset() -> void:
 	walk += 1
 	tile = cell(data.entry)
 	focus = tile
+	heard = ""
 	queue_redraw()
 
 static func cell(at: Array) -> Vector2i:
@@ -113,6 +143,8 @@ func path(goal: Vector2i) -> Array[Vector2i]:
 	return []
 
 func move(goal: Vector2i) -> void:
+	heard = ""
+	queue_redraw()
 	var steps := path(goal)
 	walk += 1
 	var route := walk
@@ -154,6 +186,7 @@ func _hang(brush: RefCounted, id: String, sign: Dictionary, color: Color, hung: 
 
 func _draw() -> void:
 	text_marks.clear()
+	_tell()
 	var k := minf(size.x / 470.0, size.y / 285.0)
 	sx = 14.0 * k
 	sy = 7.0 * k
@@ -228,12 +261,8 @@ func _gui_input(event: InputEvent) -> void:
 			# A key still held from the button that opened this place reads and leaves nothing.
 			accept_event()
 		elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
-			# A sign is read from the cell in front of it or a cell beside that one.
-			for id: String in data.interactions:
-				var away := (stand(id) - tile).abs()
-				if maxi(away.x, away.y) <= 1:
-					used.emit(id)
-					break
+			var id := in_reach(tile)
+			if not id.is_empty(): used.emit(id)
 			accept_event()
 		elif event.keycode == KEY_ESCAPE:
 			used.emit("return")

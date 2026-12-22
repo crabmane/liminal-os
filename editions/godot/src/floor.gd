@@ -3,6 +3,7 @@ extends Control
 const PaintedText = preload("res://src/painted_text.gd")
 const Art = preload("res://src/floor_art.gd")
 const Brush = preload("res://src/brush.gd")
+const Spoken = preload("res://src/spoken.gd")
 
 signal room_opened(id: String)
 var atlas: RefCounted
@@ -22,6 +23,30 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	custom_minimum_size = Vector2(540, 400)
 	clip_contents = true
+	accessibility_live = AccessibilityServer.LIVE_POLITE
+
+func _notification(what: int) -> void:
+	Spoken.role(self, what, AccessibilityServer.ROLE_REGION)
+
+## Where the walker is going, in words: the room there, or the nearest one and the way to it.
+func _tell() -> void:
+	var rooms := PackedStringArray()
+	var near := ""
+	for key: String in atlas.data.rooms:
+		var room: Dictionary = atlas.data.rooms[key]
+		rooms.append(room.label)
+		if near.is_empty() or _away(key) < _away(near): near = key
+	var label: String = atlas.data.rooms[near].label
+	var says := "%s. Enter opens it." % label if _away(near) == 0 else "%s is %s." % [label, Spoken.way(focus, _at(near))]
+	Spoken.tell(self, "Mall floor. %s %s" % [says, Spoken.ways(self, focus)],
+		"Walk with the arrow keys. Enter opens the room you stand at. Rooms: %s." % ", ".join(rooms))
+
+func _at(key: String) -> Vector2i:
+	return Vector2i(int(atlas.data.rooms[key].at[0]), int(atlas.data.rooms[key].at[1]))
+
+func _away(key: String) -> int:
+	var by := (_at(key) - focus).abs()
+	return by.x + by.y
 
 func open(q: Vector2i) -> bool:
 	return q.x >= 0 and q.y >= 0 and q.x < 12 and q.y < 12 and atlas.data.tiles[q.y][q.x]
@@ -52,6 +77,7 @@ func path(goal: Vector2i) -> Array[Vector2i]:
 func _draw() -> void:
 	text_marks.clear()
 	if atlas == null: return
+	_tell()
 	var scale_factor := minf(size.x / 650.0, size.y / 420.0)
 	sx = 25.0 * scale_factor
 	sy = sx * .5
