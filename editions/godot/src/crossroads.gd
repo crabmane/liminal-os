@@ -63,14 +63,133 @@ func _branch_plan(data: Dictionary, source: int, title: String) -> Dictionary:
 	var original := _by_id(data.universes,source)
 	if original.is_empty(): return _failure("Choose an existing universe.")
 	var world := {"id":data.universes.size()+1,"title":title,
-		"characters":original.characters.duplicate(true),"entries":[]}
+		"characters":original.characters.duplicate(true),"entries":[],"origin":{"universe":source,"entries":[]}}
 	for record: Dictionary in original.entries:
 		if record.canon.is_empty(): continue
-		world.entries.append({"id":world.entries.size()+1,"draft":{},
-			"canon":[record.canon.back().duplicate(true)]})
+		var current: Dictionary = record.canon.back()
+		world.entries.append({"id":world.entries.size()+1,"draft":{},"canon":[current.duplicate(true)]})
+		world.origin.entries.append({"entry":world.entries.size(),"at":current.revision,"home":record.id,"home_at":current.revision})
 	if world.entries.is_empty(): return _failure("Approve at least one canon entry before branching.")
 	return {"ok":true,"world":world,
 		"fingerprint":JSON.stringify(["crossroads-branch-v1",source,world]).sha256_text()}
+
+## Compare a branch's current canon with the universe it was branched from. Drafts on either
+## side are not looked at. Each row says who changed the entry since the two last agreed:
+## "same", "changed" (here only), "home" (the original only), "both", "new" (not in the
+## original), or "missing" (in the original only).
+func compare_branch(branch: int) -> Dictionary:
+	var data := _snapshot()
+	if data.is_empty(): return _failure("Could not read the CROSSROADS notebook; no changes made.")
+	var world := _by_id(data.universes,branch)
+	if not world.has("origin"): return _failure("This universe has no recorded original.")
+	var home := _by_id(data.universes,world.origin.universe)
+	var rows: Array[Dictionary] = []
+	for record: Dictionary in world.entries:
+		if record.canon.is_empty(): continue
+		var row := _row(record.id,record.canon.back(),"canon")
+		row.state = _state(world,home,record)
+		var link := _link(world,record.id)
+		if not link.is_empty(): row.there = _by_id(home.entries,link.home).canon.back().revision
+		rows.append(row)
+	for record: Dictionary in home.entries:
+		if record.canon.is_empty() or world.origin.entries.any(func(link: Dictionary) -> bool: return link.home == record.id): continue
+		var row := _row(record.id,record.canon.back(),"canon")
+		row.state = "missing"
+		rows.append(row)
+	return {"ok":true,"title":world.title,"home":home.title,"rows":rows}
+
+func has_origin(universe: int) -> bool:
+	return _by_id(_snapshot().get("universes", []), universe).has("origin")
+
+func preview_return(branch: int, entry: int) -> Dictionary:
+	return _return_plan(_snapshot(),branch,entry)
+
+## Make a branch entry's current canon the original's next canon revision. Only what was
+## reviewed is saved, and the branch keeps its own copy.
+func return_entry(branch: int, entry: int, fingerprint: String) -> Dictionary:
+	var data := _snapshot()
+	var plan := _return_plan(data,branch,entry)
+	if not plan.ok: return plan
+	if fingerprint.is_empty() or fingerprint != plan.fingerprint:
+		return _failure("The branch or the original changed. Review this entry again.")
+	return _store(data,{"ok":true,"revision":plan.after.revision})
+
+# Works the change out on `data`, a copy nobody else holds; only return_entry saves it.
+func _return_plan(data: Dictionary, branch: int, entry: int) -> Dictionary:
+	if data.is_empty(): return _failure("Could not read the CROSSROADS notebook; no changes made.")
+	var world := _by_id(data.universes,branch)
+	if not world.has("origin"): return _failure("This universe has no recorded original.")
+	var home := _by_id(data.universes,world.origin.universe)
+	var record := _by_id(world.entries,entry)
+	if record.is_empty() or record.canon.is_empty(): return _failure("Choose an entry with approved canon.")
+	var state := _state(world,home,record)
+	if state not in ["changed","both","new"]: return _failure("This branch has nothing newer for that entry.")
+	var link := _link(world,entry)
+	var target: Dictionary
+	if link.is_empty():
+		if home.entries.size() >= MAX_ENTRIES: return _failure("The original's entry limit was reached.")
+		target = {"id":home.entries.size()+1,"draft":{},"canon":[]}
+		home.entries.append(target)
+		link = {"entry":entry,"home":target.id}
+		world.origin.entries.append(link)
+	else: target = _by_id(home.entries,link.home)
+	var before := {} if target.canon.is_empty() else _told(home,target.canon.back())
+	var current: Dictionary = record.canon.back()
+	var audience: Array[int] = []
+	var joins: Array[String] = []
+	for id: int in current.characters:
+		var name: String = _by_id(world.characters,id).name
+		var known := 0
+		for person: Dictionary in home.characters:
+			if person.name.nocasecmp_to(name) == 0: known = person.id
+		if known == 0:
+			if home.characters.size() >= MAX_CHARACTERS: return _failure("The original's character limit was reached.")
+			known = home.characters.size()+1
+			home.characters.append({"id":known,"name":name})
+			joins.append(name)
+		audience.append(known)
+	audience.sort()
+	var revision: int = before.get("revision",0)+1
+	# A pending draft in the original keeps its words. Its number has to stay above canon's.
+	var draft := {}
+	if not target.draft.is_empty() and target.draft.revision <= revision:
+		draft = {"from":target.draft.revision,"to":revision+1}
+		target.draft.revision = revision+1
+	if maxi(revision,draft.get("to",0)) > MAX_REVISIONS: return _failure("The revision limit was reached.")
+	target.canon.append({"revision":revision,"title":current.title,"body":current.body,"characters":audience})
+	if target.canon.size() > MAX_HISTORY: target.canon.pop_front()
+	link.at = current.revision
+	link.home_at = revision
+	var plan := {"ok":true,"home":home.title,"state":state,"before":before,"after":_told(home,target.canon.back()),
+		"joins":joins,"draft":draft}
+	plan.fingerprint = JSON.stringify(["crossroads-return-v1",branch,entry,world.origin.universe,current.revision,plan]).sha256_text()
+	return plan
+
+func _link(world: Dictionary, entry: int) -> Dictionary:
+	for link: Dictionary in world.origin.entries:
+		if link.entry == entry: return link
+	return {}
+
+func _state(world: Dictionary, home: Dictionary, record: Dictionary) -> String:
+	var link := _link(world,record.id)
+	if link.is_empty(): return "new"
+	var here: Dictionary = record.canon.back()
+	var there: Dictionary = _by_id(home.entries,link.home).canon.back()
+	if here.title == there.title and here.body == there.body and _names(world,here) == _names(home,there): return "same"
+	if here.revision == link.at: return "home"
+	return "changed" if there.revision == link.home_at else "both"
+
+# A revision with its fictional audience by name, which is how two universes share a cast.
+func _told(world: Dictionary, revision: Dictionary) -> Dictionary:
+	var known_to := PackedStringArray()
+	for id: int in revision.characters: known_to.append(_by_id(world.characters,id).name)
+	return {"revision":revision.revision,"title":revision.title,"body":revision.body,"known_to":known_to}
+
+func _names(world: Dictionary, revision: Dictionary) -> PackedStringArray:
+	var names := PackedStringArray()
+	for id: int in revision.characters: names.append(str(_by_id(world.characters,id).name).to_lower())
+	names.sort()
+	return names
 
 func characters(universe: int) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
@@ -236,7 +355,7 @@ func _revision(raw: Variant, members: Array, previous: int) -> Dictionary:
 	if number <= previous or not _bounded(title, MAX_NAME) or not _bounded(body, MAX_BODY) or not audience.ok: return {}
 	return {"revision":number, "title":title, "body":body, "characters":audience.ids}
 
-func _restore_universe(raw: Variant, expected_id: int) -> Dictionary:
+func _restore_universe(raw: Variant, expected_id: int, earlier: Array) -> Dictionary:
 	if not raw is Dictionary or _integer(raw.get("id"), MAX_UNIVERSES) != expected_id: return {}
 	var title: Variant = raw.get("title")
 	var actors: Variant = raw.get("characters")
@@ -266,7 +385,33 @@ func _restore_universe(raw: Variant, expected_id: int) -> Dictionary:
 			record.draft = pending
 		if record.draft.is_empty() and record.canon.is_empty(): return {}
 		world.entries.append(record)
+	if raw.has("origin"):
+		var origin := _restore_origin(raw.origin,world,earlier)
+		if origin.is_empty(): return {}
+		world.origin = origin
 	return world
+
+# Where a branch came from: an earlier universe, and for each shared entry the two canon
+# revisions that last agreed.
+func _restore_origin(raw: Variant, world: Dictionary, earlier: Array) -> Dictionary:
+	if not raw is Dictionary or raw.size() != 2 or not raw.get("entries") is Array: return {}
+	var home := _by_id(earlier,_integer(raw.get("universe"),MAX_UNIVERSES))
+	if home.is_empty() or raw.entries.is_empty() or raw.entries.size() > world.entries.size(): return {}
+	var origin := {"universe":home.id,"entries":[]}
+	var used := {}
+	for item: Variant in raw.entries:
+		if not item is Dictionary or item.size() != 4: return {}
+		var link := {"entry":_integer(item.get("entry"),MAX_ENTRIES),"at":_integer(item.get("at"),MAX_REVISIONS),
+			"home":_integer(item.get("home"),MAX_ENTRIES),"home_at":_integer(item.get("home_at"),MAX_REVISIONS)}
+		var here := _by_id(world.entries,link.entry)
+		var there := _by_id(home.entries,link.home)
+		if here.is_empty() or here.canon.is_empty() or there.is_empty() or there.canon.is_empty(): return {}
+		if link.at < 1 or link.at > here.canon.back().revision or link.home_at < 1 or link.home_at > there.canon.back().revision: return {}
+		if used.has("here %d" % link.entry) or used.has("there %d" % link.home): return {}
+		used["here %d" % link.entry] = true
+		used["there %d" % link.home] = true
+		origin.entries.append(link)
+	return origin
 
 func _snapshot() -> Dictionary:
 	var raw: Variant = _profile.state.get("crossroads", {})
@@ -276,7 +421,7 @@ func _snapshot() -> Dictionary:
 	var worlds: Variant = raw.get("universes")
 	if not worlds is Array or worlds.size() > MAX_UNIVERSES: return {}
 	for item: Variant in worlds:
-		var world := _restore_universe(item, data.universes.size() + 1)
+		var world := _restore_universe(item, data.universes.size() + 1, data.universes)
 		if world.is_empty(): return {}
 		data.universes.append(world)
 	return data

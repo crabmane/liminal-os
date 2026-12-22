@@ -8,7 +8,10 @@ restarts, writes a replacement for the other character, restarts, approves that,
 and branches the current canon into a second universe. Between steps the saved profile is
 compared: a draft never changes canon or what a character knows, each export holds current
 approved canon only, the branch copies neither drafts nor older revisions, and nothing outside
-the notebook changes, the real crew's permissions and memory included. Last, a notebook this
+the notebook changes, the real crew's permissions and memory included. Then the two universes
+part and are compared, and entries of the branch are brought home, each reviewed and approved
+in a process of its own: one the original has, one it lacks, and one both have changed. Drafts
+on either side stay private and keep their words. Last, a notebook this
 build cannot read must be shown as unreadable, list nothing and be left exactly as saved.
 The clipboard copy is not exercised here: the headless desktop has no clipboard.
 clipboard_x11_smoke.py presses that button on a private X11 display.
@@ -31,6 +34,13 @@ BELL = "The Tide Bell"
 FIRST = "The bell rings twice before a storm."
 SECOND = "The bell rings three times before a storm."
 LOOSE = "DRAFT_MARKER_63 a loose thought about the lighthouse."
+THIRD = "The bell rings under water, and only the drowned count."
+FOURTH = "The bell no longer rings."
+PENDING = "DRAFT_MARKER_71 the bell rings once for each lamp."
+STAIR = "The Drowned Stair"
+STEPS = "Forty steps go down from the quay. Nobody built them."
+LATER = "DRAFT_MARKER_90 the steps are fifty now."
+SECRET = "DRAFT_MARKER_88 what waits on the last step."
 CAST = [{"id": 1, "name": "June"}, {"id": 2, "name": "Oren"}]
 BELL_ONE = {"revision": 1, "title": BELL, "body": FIRST, "characters": [1]}
 BELL_TWO = {"revision": 2, "title": BELL, "body": SECOND, "characters": [2]}
@@ -123,7 +133,8 @@ def main():
 
         # After a restart: one loose draft in the original, then a branch of its current canon.
         loose = {"id": 2, "draft": {"revision": 1, "title": "Unfinished", "body": LOOSE, "characters": []}, "canon": []}
-        branch = {"id": 2, "title": DROWNED, "characters": CAST, "entries": [{"id": 1, "draft": {}, "canon": [BELL_TWO]}]}
+        branch = {"id": 2, "title": DROWNED, "characters": CAST, "entries": [{"id": 1, "draft": {}, "canon": [BELL_TWO]}],
+                  "origin": {"universe": 1, "entries": [{"entry": 1, "at": 2, "home": 1, "home_at": 2}]}}
         branched = saved("branch", notebook(bell, loose), branch)
         elsewhere(branched)
         text = profile.read_text()
@@ -131,6 +142,53 @@ def main():
 
         # After a last restart both universes read back as they were left.
         unchanged("reopened")
+        kept = profile.read_bytes()
+
+        # The two universes part. The branch gains a character, a third revision of the bell, an
+        # entry of its own with a later draft, and a private draft; the original gains another
+        # character under the same number and starts a draft of the same bell.
+        vela, brine = {"id": 3, "name": "Vela"}, {"id": 3, "name": "Brine"}
+        third = {"revision": 3, "title": BELL, "body": THIRD, "characters": [2, 3]}
+        stair = {"revision": 1, "title": STAIR, "body": STEPS, "characters": [3]}
+        later = {"revision": 2, "title": STAIR, "body": LATER, "characters": [1, 2, 3]}
+        pending = {"revision": 3, "title": BELL, "body": PENDING, "characters": [1]}
+        secret = {"id": 3, "draft": {"revision": 1, "title": "Under the stair", "body": SECRET, "characters": []}, "canon": []}
+        far = {**branch, "characters": CAST + [vela],
+               "entries": [{"id": 1, "draft": {}, "canon": [BELL_TWO, third]}, {"id": 2, "draft": later, "canon": [stair]}, secret]}
+        coast = {**notebook({**bell, "draft": pending}, loose), "characters": CAST + [brine]}
+        elsewhere(saved("part", coast, far))
+
+        # After a restart: comparing, reviewing and backing out save nothing.
+        unchanged("compare")
+
+        # The bell comes home as the original's third revision, for the same characters by name.
+        # Vela joins the original's cast under a number still free there; the pending draft keeps its words under the next number.
+        home_bell = {"id": 1, "draft": {**pending, "revision": 4}, "canon": [BELL_ONE, BELL_TWO, {**third, "characters": [2, 4]}]}
+        coast = {**notebook(home_bell, loose), "characters": CAST + [brine, {**vela, "id": 4}]}
+        far["origin"] = {"universe": 1, "entries": [{"entry": 1, "at": 3, "home": 1, "home_at": 3}]}
+        elsewhere(saved("return", coast, far))
+
+        # After a restart: an entry the original never had becomes its next entry.
+        coast["entries"] = [home_bell, loose, {"id": 3, "draft": {}, "canon": [{**stair, "characters": [4]}]}]
+        far["origin"]["entries"].append({"entry": 2, "at": 1, "home": 3, "home_at": 1})
+        elsewhere(saved("return_new", coast, far))
+
+        # After a restart: the original approves its own draft, so only it has changed the bell.
+        own = {**pending, "revision": 4}
+        coast["entries"][0] = {"id": 1, "draft": {}, "canon": [BELL_TWO, home_bell["canon"][2], own]}
+        elsewhere(saved("original_moves", coast, far))
+
+        # Then the branch changes it too. Both did, the review says so, and the branch's version
+        # takes the next number; the original's own is kept as an older revision.
+        fourth = {"revision": 4, "title": BELL, "body": FOURTH, "characters": []}
+        far["entries"][0] = {"id": 1, "draft": {}, "canon": [BELL_TWO, third, fourth]}
+        coast["entries"][0] = {"id": 1, "draft": {}, "canon": [home_bell["canon"][2], own, {**fourth, "revision": 5}]}
+        far["origin"]["entries"][0] = {"entry": 1, "at": 4, "home": 1, "home_at": 5}
+        elsewhere(saved("both", coast, far))
+        text = profile.read_text()
+        assert text.count(SECRET) == 1 and text.count(LATER) == 1 and text.count("DRAFT_MARKER_63") == 1, "a private draft was copied"
+        unchanged("settled")
+        profile.write_bytes(kept)
 
         # A saved notebook this build cannot read, the way another build or a hand edit could leave it.
         good = profile.read_bytes()
@@ -176,6 +234,29 @@ def main():
             record["universes"] += [{"id": number, "title": f"Spare {number}", "characters": [], "entries": []}
                                     for number in range(3, 10)]
 
+        def origin(change):
+            return lambda record: change(record["universes"][1]["origin"])
+
+        unreadable(origin(lambda told: told.update(universe=2)), "A branch said to come from itself")
+        unreadable(origin(lambda told: told.update(universe=9)), "A branch of a universe that is not there")
+        unreadable(origin(lambda told: told.update(note="")), "A branch origin with a field this build does not know")
+        unreadable(origin(lambda told: told.update(entries=[])), "A branch origin that names no entry")
+        unreadable(origin(lambda told: told["entries"][0].update(at=3)), "A branch origin ahead of the branch's canon")
+        unreadable(origin(lambda told: told["entries"][0].update(home_at=3)), "A branch origin ahead of the original's canon")
+        unreadable(origin(lambda told: told["entries"][0].update(home=2)), "A branch origin that names an entry with no canon")
+        unreadable(origin(lambda told: told["entries"][0].update(note="")), "A branch origin whose entry has a field this build does not know")
+
+        def twice(field):
+            def change(record):
+                branch = record["universes"][1]
+                branch["entries"].append({**branch["entries"][0], "id": 2})
+                record["universes"][0]["entries"][1]["canon"] = [{**BELL_ONE, "title": "Another"}]
+                record["universes"][0]["entries"][1]["draft"] = {}
+                branch["origin"]["entries"].append({"entry": 2, "at": 2, "home": 2, "home_at": 1, field: 1})
+            return change
+
+        unreadable(twice("entry"), "A branch origin that names a branch entry twice")
+        unreadable(twice("home"), "A branch origin that names an original entry twice")
         unreadable(later_format, "A notebook saved in a later format")
         unreadable(universes_by_name, "A notebook whose universes are not a list")
         unreadable(revisions_out_of_order, "A notebook whose canon revisions are out of order")

@@ -3,6 +3,61 @@ const Profile = preload("res://src/profile.gd")
 const Crossroads = preload("res://src/crossroads.gd")
 var failed := false
 
+## Bringing a branch's entry home: exact, whole or not at all, and within the notebook's limits.
+func _returns(profile: RefCounted, book: RefCounted) -> bool:
+	verify(book.has_origin(3) and not book.has_origin(1) and not book.compare_branch(1).ok and not book.preview_return(1,1).ok, "only a branch has an original")
+	verify(book.save_draft(1,"Kept at home","x").ok and book.approve_canon(1,2,book.preview_canon(1,2).fingerprint).ok, "publish an entry the branch never had")
+	verify(book.compare_branch(3).rows.size() == 2 and book.compare_branch(3).rows[0].state == "changed", "branch change found")
+	verify(book.compare_branch(3).rows[1].state == "missing", "canon only the original has is named")
+	verify(not book.preview_return(3,99).ok and not book.preview_return(99,1).ok, "unknown entry or branch")
+	var saved := JSON.stringify(profile.state.crossroads)
+	var plan: Dictionary = book.preview_return(3,1)
+	verify(plan.ok and plan.after.body == "New branch ending" and JSON.stringify(profile.state.crossroads) == saved, "return preview is read-only")
+	verify(not book.return_entry(3,1,"").ok and not book.return_entry(3,2,plan.fingerprint).ok, "exact entry approval required")
+	profile.read_only = true
+	verify(not book.return_entry(3,1,plan.fingerprint).ok and JSON.stringify(profile.state.crossroads) == saved, "failed return is atomic")
+	profile.read_only = false
+	# A review goes stale when either side moves.
+	verify(book.save_draft(1,"Shift","Original moved",[1],1).ok and book.approve_canon(1,1,book.preview_canon(1,1).fingerprint).ok, "original moves")
+	verify(not book.return_entry(3,1,plan.fingerprint).ok, "review stale after the original changed")
+	plan = book.preview_return(3,1)
+	verify(plan.state == "both" and book.save_draft(3,"Alternate title","Newer ending",[1],1).ok and book.approve_canon(3,1,book.preview_canon(3,1).fingerprint).ok, "branch moves")
+	verify(not book.return_entry(3,1,plan.fingerprint).ok, "review stale after the branch changed")
+	# A draft already numbered above the new canon keeps its number.
+	for words: String in ["one","two","three"]: verify(book.save_draft(1,"Shift",words,[1],1).ok, "revise the pending draft")
+	plan = book.preview_return(3,1)
+	verify(plan.ok and plan.draft.is_empty() and book.return_entry(3,1,plan.fingerprint).ok, "return beside a later draft")
+	verify(book.entries(1)[0].body == "Newer ending" and book.entries(1)[1].body == "three" and book.history(1,1).size() == 3, "draft kept, history bounded")
+	verify(book.compare_branch(3).rows[0].state == "same" and not book.preview_return(3,1).ok and not book.return_entry(3,1,plan.fingerprint).ok, "nothing newer after a return, and no replay")
+	# A branch of a branch goes home to its own original only.
+	var inner: Dictionary = book.preview_branch(3,"Inner line")
+	verify(book.create_branch(3,"Inner line",inner.fingerprint).ok and book.save_draft(4,"Inner","Deepest ending",[2],1).ok and book.approve_canon(4,1,book.preview_canon(4,1).fingerprint).ok, "branch a branch")
+	verify(book.return_entry(4,1,book.preview_return(4,1).fingerprint).ok and book.entries(3)[0].body == "Deepest ending" and book.entries(1)[0].body == "Newer ending", "one step home")
+	verify(book.compare_branch(3).rows[0].state == "changed", "and then the next")
+	# The same name in another case is the same character; a full cast or a full notebook refuses.
+	verify(book.create_character(1,"NOVA").ok and book.create_character(3,"Nova").ok and book.save_draft(3,"Shared","For Nova",[3],1).ok and book.approve_canon(3,1,book.preview_canon(3,1).fingerprint).ok, "add one name to both casts")
+	plan = book.preview_return(3,1)
+	verify(plan.ok and plan.joins.is_empty() and plan.after.known_to == PackedStringArray(["NOVA"]), "match a character by name")
+	verify(book.create_character(3,"Late arrival").ok and book.save_draft(3,"Shared","For the late one",[4],1).ok and book.approve_canon(3,1,book.preview_canon(3,1).fingerprint).ok, "add a character to the branch only")
+	verify(book.preview_return(3,1).joins == ["Late arrival"], "name who joins")
+	var whole: Dictionary = profile.state.crossroads.duplicate(true)
+	while book.characters(1).size() < 24: book.create_character(1,"Extra %d" % book.characters(1).size())
+	verify(not book.preview_return(3,1).ok, "a full cast refuses a new character")
+	profile.state.crossroads = whole.duplicate(true)
+	while book.save_draft(1,"Filler","x").ok: pass
+	verify(book.save_draft(3,"Only here","x").ok and book.approve_canon(3,2,book.preview_canon(3,2).fingerprint).ok and book.compare_branch(3).rows[1].state == "new" and not book.preview_return(3,2).ok, "a full original refuses a new entry")
+	profile.state.crossroads = whole.duplicate(true)
+	profile.state.crossroads.universes[0].entries[0].draft = {}
+	profile.state.crossroads.universes[0].entries[0].canon.back().revision = 1000000
+	verify(book.compare_branch(3).ok and not book.preview_return(3,1).ok, "the revision limit refuses")
+	# A branch saved before origins were recorded stays readable and is not guessed at.
+	profile.state.crossroads = whole.duplicate(true)
+	profile.state.crossroads.universes[2].erase("origin")
+	profile.state.crossroads.universes[3].erase("origin")
+	verify(book.universes().size() == 4 and not book.has_origin(3) and not book.preview_return(3,1).ok, "an older branch has no recorded original")
+	profile.state.crossroads = whole
+	return true
+
 func verify(value: bool, name: String) -> void:
 	if not value:
 		failed = true
@@ -75,6 +130,7 @@ func _initialize() -> void:
 	verify(book.history(3,1).size() == 1 and book.history(1,1).size() == 3, "only current canon copied")
 	verify(book.save_draft(3,"Alternate title","New branch ending",[1],1).ok and book.approve_canon(3,1,book.preview_canon(3,1).fingerprint).ok, "branch can diverge")
 	verify(book.entries(1,2)[0].body == "Do not export" and book.entries(3,1)[0].body == "New branch ending", "source stays untouched by changes in branch")
+	verify(_returns(profile,book), "every return check ran")
 	profile.state.crossroads = {"version":2}
 	verify(not book.create_universe("New").ok and profile.state.crossroads.version == 2, "unsupported data fails without overwrite")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
