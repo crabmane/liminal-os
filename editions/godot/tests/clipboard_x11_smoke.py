@@ -162,9 +162,16 @@ def private_display(folder):
                               pass_fds=[writer], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     os.close(writer)
     try:
-        if not select.select([reader], [], [], 20)[0]:
-            raise SystemExit("The private X server did not start within twenty seconds.")
-        number = os.read(reader, 16).strip()
+        # The server writes the number and the line end separately, and dies if the pipe closes between.
+        number = b""
+        while not number.endswith(b"\n"):
+            if not select.select([reader], [], [], 20)[0]:
+                raise SystemExit("The private X server did not start within twenty seconds.")
+            part = os.read(reader, 16)
+            if not part:
+                raise SystemExit("The private X server did not start.")
+            number += part
+        number = number.strip()
         if not number.isdigit():
             raise SystemExit("The private X server did not start.")
     except BaseException:
