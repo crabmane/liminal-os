@@ -4,16 +4,20 @@ extends "res://tests/packaged_keys_stage.gd"
 ## the saved profile are printed for the driver, which checks them. "count:<list>" takes the
 ## same journey but presses each Tab stretch until the focus named by the fixture is reached and
 ## prints how many presses that took, so a changed screen shows its new counts.
+## packaged_afterhours_stage.gd is this stage with another word, and so another fixture.
 
-const SOMNIA := "res://tests/fixtures/packaged-somnia.json"
+# The journey's word: it names the fixture, the argument and the lines printed.
+func _word() -> String:
+	return "somnia"
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var core := root.get_node_or_null("LiminalCore")
-	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(SOMNIA))
+	var tag := "PACKAGED_%s_" % _word().to_upper()
+	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/packaged-%s.json" % _word()))
 	var list := "" if args.size() != 2 else args[1].trim_prefix("count:")
-	if core == null or args.size() != 2 or args[0] != "--packaged-somnia-stage" or core.profile.read_only or not plan is Dictionary or not plan.get(list) is Array:
-		printerr("Packaged SOMNIA stage needs one list name, the fixture, and must own the profile.")
+	if core == null or args.size() != 2 or args[0] != "--packaged-%s-stage" % _word() or core.profile.read_only or not plan is Dictionary or not plan.get(list) is Array:
+		printerr("Packaged %s stage needs one list name, the fixture, and must own the profile." % _word())
 		quit(2)
 		return
 	var station: Node = Station.instantiate()
@@ -37,9 +41,9 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROFILE)) if FileAccess.file_exists(PROFILE) else null
-		print("PACKAGED_SOMNIA_SEEN:" + JSON.stringify({"name":step.name, "times":times, "focus":_where(station), "title":station.title.text,
+		print(tag + "SEEN:" + JSON.stringify({"name":step.name, "times":times, "focus":_where(station), "title":station.title.text,
 			"status":station.status.text, "saved":saved}))
-	print("PACKAGED_SOMNIA_STAGE_OK:" + args[1])
+	print(tag + "STAGE_OK:" + args[1])
 	quit(0)
 
 # The base stage's keys, and Down for a picker's open list.

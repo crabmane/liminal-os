@@ -31,11 +31,13 @@ PROJECT = Path(__file__).resolve().parents[1]
 SAVES = sum("saves" in step for part in ("first", "restart") for step in FIXTURE[part])
 
 
-def journey(engine, count):
+def journey(engine, count, fixture=FIXTURE, after=after, word="somnia", shown=("somnia", "workbench")):
     """Both parts on one new data folder. Returns the presses, the saves and the last profile;
-    with `count`, prints what each step needed and where it left the focus instead of checking."""
+    with `count`, prints what each step needed and where it left the focus instead of checking.
+    Another journey gives its own fixture, rule, word and the parts of the profile to print."""
     presses = saves = 0
-    with tempfile.TemporaryDirectory(prefix="liminal-packaged-somnia-source-") as tmp:
+    tag = f"PACKAGED_{word.upper()}_"
+    with tempfile.TemporaryDirectory(prefix=f"liminal-packaged-{word}-source-") as tmp:
         home = Path(tmp)
         env = dict(os.environ, TZ="UTC", **{key: tmp for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
         now = None
@@ -43,16 +45,16 @@ def journey(engine, count):
             since = time.time()
             result = subprocess.run(engine + [("count:" if count else "") + part], env=env, capture_output=True, text=True, timeout=120)
             logs = result.stdout.splitlines() + result.stderr.splitlines()
-            passed = result.returncode == 0 and "PACKAGED_SOMNIA_STAGE_OK:" + ("count:" if count else "") + part in logs
-            steps = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith("PACKAGED_SOMNIA_SEEN:")]
+            passed = result.returncode == 0 and tag + "STAGE_OK:" + ("count:" if count else "") + part in logs
+            steps = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith(tag + "SEEN:")]
             if count:
                 print("\n".join(f"{part}: {step['name']}: {step['times']} | {step['focus']} | {step['title']} | {step['status']}" for step in steps))
                 print(f"{part}: the engine ended with {result.returncode}; saved parts: "
-                      + json.dumps({key: value for key, value in ((steps[-1]["saved"] if steps else None) or {}).items() if key in ("somnia", "workbench")}))
+                      + json.dumps({key: value for key, value in ((steps[-1]["saved"] if steps else None) or {}).items() if key in shown}))
                 continue
             assert passed and not any(line.startswith("SCRIPT ERROR") for line in logs), result.stdout + result.stderr
-            assert [step["name"] for step in steps] == [step["name"] for step in FIXTURE[part]]
-            for step, got in zip(FIXTURE[part], steps):
+            assert [step["name"] for step in steps] == [step["name"] for step in fixture[part]]
+            for step, got in zip(fixture[part], steps):
                 presses += step["times"]
                 for field in ("focus", "title", "status"):
                     assert got[field] == step[field], (part, step["name"], field, got[field], step[field])

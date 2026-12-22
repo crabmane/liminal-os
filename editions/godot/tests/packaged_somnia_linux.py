@@ -49,13 +49,16 @@ SAVES = sum("saves" in step for part in ("first", "restart") for step in FIXTURE
 
 
 class Outpost(Packaged):
-    """The work rehearsal's app and keys, with this journey's own expectations and pictures."""
+    """The work rehearsal's app and keys, with this journey's own expectations and pictures.
+    packaged_afterhours_linux.py gives another rule and another word."""
+    after = staticmethod(after)
+    word = "somnia"
 
     def shot(self, name):
         if SHOTS and shutil.which("import"):
             self.shots += 1
-            word = "".join(letter if letter.isalnum() else "-" for letter in name.lower())
-            subprocess.run(["import", "-window", "root", str(Path(SHOTS) / f"somnia-{self.shots:02d}-{word}.png")],
+            slug = "".join(letter if letter.isalnum() else "-" for letter in name.lower())
+            subprocess.run(["import", "-window", "root", str(Path(SHOTS) / f"{self.word}-{self.shots:02d}-{slug}.png")],
                            capture_output=True, timeout=30, check=False)
 
     def take(self, number, step):
@@ -70,7 +73,7 @@ class Outpost(Packaged):
         if "saves" in step:
             self.need(now != self.kept, "Nothing was saved.")
             found = json.loads(now)
-            want = self.checked(after, step["saves"], before, found, since)
+            want = self.checked(self.after, step["saves"], before, found, since)
             self.need(found == want, f"Something else was saved: {differences(want, found)}")
             self.kept, self.saves = now, self.saves + 1
             self.shot(step["name"])
