@@ -1175,7 +1175,7 @@ Limits. As for the map: software drawing on Linux X11 and screenshots, no hardwa
 
 ### What POOLNET costs at rest in the packaged Windows x64 app
 
-The section above measured the two packaged Linux apps and named the packaged Windows app as next. `tests/packaged_poolnet_rest_windows.py` now takes the same reading there, in the `packaged-smoke` job for Windows x64, after the five real-key journeys and on folders of its own.
+The section on the packaged Linux app, above the worlds' pictures, measured the two packaged Linux apps and named the packaged Windows app as next. `tests/packaged_poolnet_rest_windows.py` now takes the same reading there, in the `packaged-smoke` job for Windows x64, after the five real-key journeys and on folders of its own.
 
 The route, the five states, the three readings a state and the one judged rule are `tests/packaged_poolnet_rest.py`'s own and are not written a second time: the mall as it starts, the World Directory, the sanctuary at rest, a focus session counting on screen, and the writing room at rest with that session still running; each POOLNET state at rest must use less than half the processor time the mall used in the same process, and a mall that used none fails. Every number is printed before that is judged.
 
