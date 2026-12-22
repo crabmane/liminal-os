@@ -1,0 +1,111 @@
+extends RefCounted
+## DEAD SIGNAL screens for a review of several files, for where each thing was counted, and for
+## checking a file against a report. Gathered text is held in memory only, until it is counted,
+## discarded or the window closes.
+
+const Store = preload("res://src/dead_signal.gd")
+const ScopedText = preload("res://src/scoped_text.gd")
+const LocalReport = preload("res://src/local_report.gd")
+const NAMES := {"headings":"Headings", "todos":"TODO", "fixmes":"FIXME", "long_lines":"Long lines", "assignment_lines":"Assignment-like lines"}
+
+var store: RefCounted
+var gathered: Array[Dictionary] = []
+var _profile: RefCounted
+
+func _init(profile: RefCounted, dead_signal: RefCounted) -> void:
+	_profile = profile
+	store = dead_signal
+
+## Where the counted things are, for one text. An older report counted without saying where.
+func places(ui: Control, counted: Dictionary) -> void:
+	if not counted.has("lines"): return
+	var rows := PackedStringArray()
+	for key: String in NAMES:
+		var lines: Array = counted.lines[key]
+		if lines.is_empty(): continue
+		var more := " (at most %d are kept)" % Store.LINES_KEPT if lines.size() == Store.LINES_KEPT else ""
+		rows.append("%s · line%s %s%s" % [NAMES[key],"" if lines.size() == 1 else "s",", ".join(PackedStringArray(lines.map(str))),more])
+	ui.features.add_child(ui._label("Nothing counted here." if rows.is_empty() else "\n".join(rows)))
+
+func files(ui: Control, report: Dictionary) -> void:
+	for counted: Dictionary in report.files:
+		ui.features.add_child(ui._label("%s · %d lines" % [counted.source_label,counted.line_count],18))
+		ui.features.add_child(ui._label("Snapshot SHA-256: " + str(counted.source_sha256)))
+		places(ui,counted)
+
+func gather(ui: Control, label: String, body: String) -> void:
+	var refused: Dictionary = store.preview_set(gathered + [{"label":label,"body":body}])
+	if not refused.ok:
+		ui.status.text = refused.error
+		return
+	gathered.append({"label":label,"body":body})
+	ui.status.text = "Gathered %s. Nothing was counted or saved." % label
+	open_set(ui)
+
+func open_set(ui: Control) -> void:
+	ui._clear_details()
+	ui.title.text = "DEAD SIGNAL · Review Set"
+	ui.info.text = "%d of %d files gathered. Their text is kept only while this window is open. One approval counts them all." % [gathered.size(),Store.SET_LIMIT]
+	for index in gathered.size():
+		var file := gathered[index]
+		ui.features.add_child(ui._label("%s\nSnapshot SHA-256: %s" % [file.label,str(file.body).sha256_text()]))
+		ui._btn("Look at %s again" % file.label,_look.bind(ui,index))
+		ui._btn("Leave out " + str(file.label),func() -> void:
+			gathered.remove_at(index)
+			ui.status.text = "Left out %s." % file.label
+			open_set(ui))
+	if gathered.size() < Store.SET_LIMIT:
+		ui._btn("Add a pasted snapshot",ui._dead_signal_source)
+		ui._btn("Add a local source file",ui._dead_signal_pick_source)
+	var reviewed: Dictionary = store.preview_set(gathered)
+	if reviewed.ok:
+		ui._btn("Approve these exact files and count (%d)" % gathered.size(),func() -> void:
+			var result: Dictionary = store.run_set(gathered,reviewed.fingerprint)
+			ui.status.text = result.get("error","Saved a redacted report of the gathered files.")
+			if result.ok:
+				gathered.clear()
+				ui._dead_signal_terminal())
+		ui._btn("Discard the gathered files",func() -> void:
+			gathered.clear()
+			ui.status.text = "Discarded the gathered files."
+			ui._dead_signal_terminal())
+	ui._btn("Back to Local Review",ui._dead_signal_terminal)
+
+func _look(ui: Control, index: int) -> void:
+	ui._clear_details()
+	ui.title.text = "DEAD SIGNAL · Gathered File"
+	ui.info.text = "The exact text that will be counted if you approve the set."
+	ui.features.add_child(ui._label(str(gathered[index].label),18))
+	var shown := TextEdit.new()
+	shown.custom_minimum_size = Vector2(0,220)
+	shown.editable = false
+	shown.accessibility_name = "Exact gathered text"
+	shown.text = gathered[index].body
+	ui.features.add_child(shown)
+	ui._btn("Back to the review set",open_set.bind(ui))
+
+## Read one file again, when asked to, and say whether a report covers exactly this text.
+func check_file(ui: Control, path: String, report: Dictionary) -> void:
+	ui._clear_details()
+	ui.title.text = "DEAD SIGNAL · Check a File"
+	ui.info.text = "No file has been read. Reading compares its SHA-256 with the last report. Nothing is saved."
+	ui.features.add_child(ui._label(path))
+	ui._btn("Read selected file and compare",func() -> void:
+		var read := ScopedText.read_selected_source(path)
+		ui.status.text = read.error if read.has("error") else _compared(read,store.covered(report)))
+	ui._btn("Back to Local Review",ui._dead_signal_terminal)
+
+func _compared(read: Dictionary, texts: Array) -> String:
+	var same_name := ""
+	for counted: Dictionary in texts:
+		if counted.source_sha256 == read.sha256: return "The same text as when it was reviewed: %s." % counted.source_label
+		if str(counted.source_label).get_file() == read.name: same_name = counted.source_label
+	if same_name.is_empty(): return "No text in the last report matches this file."
+	return "Not the text that was reviewed as %s." % same_name
+
+func save_report(ui: Control, report: Dictionary, payload: String) -> void:
+	if store.latest() != report:
+		ui.status.text = "The last report changed. Preview it again."
+		return
+	var result: Dictionary = LocalReport.save(_profile,"dead-signal-report-","source-review.json",payload)
+	ui.status.text = result.get("error","Report saved locally.")

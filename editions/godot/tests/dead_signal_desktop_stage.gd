@@ -9,6 +9,8 @@ const TERMINAL := "DEAD SIGNAL local review terminal"
 const REVIEW := "DEAD SIGNAL · Local Review"
 const NOTE := "Review target"
 const SNAPSHOT := "DEAD SIGNAL · Source Snapshot"
+const SET := "DEAD SIGNAL · Review Set"
+const ADD := "Add to a review of several files"
 const LABEL_HELP := "Enter a relative source label such as src/app.gd. No hidden folders, spaces or absolute paths."
 const NO_COUNTS_NOTE := "These are local text counts, not vulnerabilities or verified secrets. The report stores no source text."
 const SNIPPET := "# PASTE_MARKER_91 config\ntoken = \"PASTE_MARKER_91\"\n# TODO rotate"
@@ -19,13 +21,13 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var core := root.get_node_or_null("LiminalCore")
-	if core == null or args.size() < 2 or args.size() > 3 or args[0] != "--dead-signal-desktop-stage" or core.profile.read_only:
-		printerr("Dead signal desktop stage needs one stage name, an optional path, and must own the profile.")
+	if core == null or args.size() < 2 or args.size() > 5 or args[0] != "--dead-signal-desktop-stage" or core.profile.read_only:
+		printerr("Dead signal desktop stage needs one stage name, up to three paths, and must own the profile.")
 		quit(2)
 		return
 	var station: Node = Station.instantiate()
 	root.add_child(station)
-	var path := args[2] if args.size() == 3 else ""
+	var path := args[2] if args.size() > 2 else ""
 	var ok := false
 	match args[1]:
 		"prepare": ok = _prepare(station)
@@ -34,6 +36,11 @@ func _run() -> void:
 		"refused": ok = _refused(station)
 		"source": ok = _source(station)
 		"file": ok = _file(station,path)
+		"gather": ok = _gather(station,args.slice(2))
+		"forgotten": ok = _terminal(station) and not _mentions_button(station,"Continue the review set")
+		"set": ok = _count_set(station,args.slice(2))
+		"trace": ok = _trace(station,args.slice(2))
+		"glance": ok = _glance(station)
 		"reopened": ok = _reopened(station)
 	if ok: print("DEAD_SIGNAL_DESKTOP_OK:" + args[1])
 	else: printerr("Dead signal desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
@@ -98,7 +105,7 @@ func _source(station: Node) -> bool:
 	if shown == null or shown.editable or "PASTE_MARKER_91" in shown.text: return false
 	var report: Variant = JSON.parse_string(shown.text)
 	if not report is Dictionary or report.get("source_label") != "src/app.gd" or report.get("source_sha256") != SNIPPET.sha256_text(): return false
-	if report.size() != 9 or int(report.get("line_count",0)) != 3: return false
+	if report.size() != 10 or int(report.get("line_count",0)) != 3: return false
 	return _press(station,"Back to Local Review") and station.title.text == REVIEW
 
 # Review one explicitly selected file: files that are too large, hidden or of another kind are
@@ -132,6 +139,87 @@ func _reopened(station: Node) -> bool:
 	if not _press(station,NOTE): return false
 	var body := _text(station)
 	return body != null and body.text.begins_with("# Plan\n## Steps\nTODO: wire the door") and body.text.ends_with("plain line")
+
+# Gather files one by one, each shown exactly before it is added. Two files cannot share a label.
+# Look at one again, leave one out, then discard the rest.
+func _gather(station: Node, paths: Array) -> bool:
+	if paths.size() != 3 or not _terminal(station) or not _collect(station,paths[0],"src/door.gd"): return false
+	if station.title.text != SET or station.status.text != "Gathered src/door.gd. Nothing was counted or saved.": return false
+	if not _collect(station,paths[1],"src/door.gd") or station.status.text != "Two files have the label src/door.gd. Give each its own." or station.title.text != "DEAD SIGNAL · Approve Snapshot": return false
+	if not _press(station,"Cancel and discard paste") or not _press(station,"Continue the review set (1 gathered)") or station.title.text != SET: return false
+	if not _collect(station,paths[1],"notes.txt") or not _press(station,"Look at notes.txt again") or station.title.text != "DEAD SIGNAL · Gathered File": return false
+	var shown := _text(station)
+	if shown == null or shown.editable or shown.text != FileAccess.get_file_as_string(paths[1]).replace("\r\n","\n"): return false
+	if not _press(station,"Back to the review set") or not _press(station,"Leave out src/door.gd") or station.status.text != "Left out src/door.gd.": return false
+	if _button(station,"Look at src/door.gd again") or not _button(station,"Look at notes.txt again"): return false
+	# Eight at most.
+	for number in 7:
+		if not _press(station,"Add a pasted snapshot"): return false
+		_line(station).text = "part-%d.gd" % number
+		_text(station).text = "part"
+		if not _press(station,"Preview source review") or not _press(station,ADD): return false
+	if _button(station,"Add a pasted snapshot") or _button(station,"Add a local source file") or not _button(station,"Approve these exact files and count (8)"): return false
+	if not _press(station,"Discard the gathered files") or station.title.text != REVIEW or _mentions_button(station,"Continue the review set"): return false
+	# What no button offers, the store refuses too: a ninth file, and text other than what was reviewed.
+	var nine := range(9).map(func(number: int) -> Dictionary: return {"label":"n%d.gd" % number,"body":"part"})
+	var one := [{"label":"n.gd","body":"part"}]
+	var reviewed: Dictionary = station.dead_signal.preview_set(one)
+	if station.dead_signal.preview_set(nine).ok or not reviewed.ok or station.dead_signal.run_set(one,"").ok: return false
+	if station.dead_signal.run_set([{"label":"n.gd","body":"other"}],reviewed.fingerprint).ok or station.dead_signal.run_set([{"label":"m.gd","body":"part"}],reviewed.fingerprint).ok: return false
+	# Gathered again and left there: closing the app forgets it.
+	return _collect(station,paths[0],"src/door.gd") and _press(station,"Back to Local Review") and _button(station,"Continue the review set (1 gathered)")
+
+func _count_set(station: Node, paths: Array) -> bool:
+	if paths.size() != 3 or not _terminal(station): return false
+	var labels := ["src/door.gd","notes.txt","long.py"]
+	for index in 3:
+		if not _collect(station,paths[index],labels[index]): return false
+	if not _press(station,"Approve these exact files and count (3)") or station.status.text != "Saved a redacted report of the gathered files.": return false
+	return station.title.text == REVIEW and not _mentions_button(station,"Continue the review set") and _located(station)
+
+func _trace(station: Node, paths: Array) -> bool:
+	if paths.size() != 3 or not _terminal(station) or not _located(station) or not _button(station,"Check a file against this report"): return false
+	var folder: String = paths[0].get_base_dir()
+	for expected: Array in [[paths[0],"The same text as when it was reviewed: src/door.gd."],[paths[2],"Not the text that was reviewed as long.py."],
+			[folder.path_join("missing.gd"),"This file could not be opened."],[folder.path_join("big.gd"),"This file is larger than the 8 KiB review limit."]]:
+		if not _checked(station,expected[0],expected[1]): return false
+	if not _press(station,"Preview report for copying"): return false
+	var shown := _text(station)
+	if shown == null or "MARKER" in shown.text or JSON.parse_string(shown.text) == null: return false
+	return _press(station,"Save this report locally as JSON") and station.status.text == "Report saved locally."
+
+# The chooser cannot be driven headless: open what it leads to for this path.
+func _checked(station: Node, path: String, answer: String) -> bool:
+	station.dead_signal_panel.check_file(station,path,station.dead_signal.latest())
+	station.status.text = ""
+	if station.title.text != "DEAD SIGNAL · Check a File" or not _shows(station,path): return false
+	if not _press(station,"Read selected file and compare") or station.status.text != answer: return false
+	return _press(station,"Back to Local Review") and station.title.text == REVIEW
+
+func _glance(station: Node) -> bool:
+	if not _terminal(station): return false
+	print("DEAD_SIGNAL_DESKTOP_SEEN:" + JSON.stringify({"last":_last(station),"check":_button(station,"Check a file against this report")}))
+	return true
+
+# What the terminal says of the three files, line by line.
+func _located(station: Node) -> bool:
+	var first_forty := ", ".join(PackedStringArray(range(1,41).map(str)))
+	return (_shows(station,"src/door.gd · 4 lines") and _shows(station,"Headings · line 2\nFIXME · line 2\nAssignment-like lines · line 4")
+		and _shows(station,"notes.txt · 6 lines") and _shows(station,"Headings · line 1\nTODO · line 2\nLong lines · line 4")
+		and _shows(station,"long.py · 48 lines")
+		and _shows(station,"Headings · lines %s (at most 40 are kept)\nTODO · lines %s (at most 40 are kept)\nAssignment-like lines · line 46" % [first_forty,first_forty]))
+
+# Choose a file, read it, name it and add it to the set.
+func _collect(station: Node, path: String, label: String) -> bool:
+	station._dead_signal_review_file(path)
+	if not _press(station,"Read selected file for local review") or station.title.text != SNAPSHOT: return false
+	_line(station).text = label
+	return _press(station,"Preview source review") and _press(station,ADD)
+
+func _mentions_button(station: Node, start: String) -> bool:
+	for control: Node in station.features.get_children():
+		if control is Button and control.text.begins_with(start): return true
+	return false
 
 func _terminal(station: Node) -> bool:
 	var you: Dictionary = station.multiverse.visitor("you")

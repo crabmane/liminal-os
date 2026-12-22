@@ -7,7 +7,9 @@ labels that are not plain relative names, an empty paste and a cancelled paste, 
 pasted snapshot, and reviews one file it was pointed at after files that are too large, hidden
 or of another kind were refused. Between steps the saved profile is compared: a review changes
 the report only, the report holds counts, a label and a hash but none of the reviewed text,
-and the reviewed files are left exactly as they were. The native file chooser cannot be driven
+and the reviewed files are left exactly as they were. Then three files are gathered and
+approved together, the report is read after a restart for where each thing was counted, a file
+is checked against it, and it is saved as a file. The driver counts every text itself. The native file chooser cannot be driven
 headless, so the file's path is handed to the read confirmation screen.
 No model, no network, no shell and no user file.
 """
@@ -15,6 +17,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +27,31 @@ import time
 PROJECT = Path(__file__).resolve().parents[1]
 SNIPPET = '# PASTE_MARKER_91 config\ntoken = "PASTE_MARKER_91"\n# TODO rotate'
 DOOR = "extends Node\n# FIXME FILE_MARKER_47\nvar open = false\nspeed = 4"
+
+
+# A carriage return at each end, a line with two TODOs, one line of exactly 100 characters and one of 101.
+NOTES = "# SET_MARKER_12 notes\r\nTODO: one, TODO two\r\n" + "y" * 100 + "\r\n" + "z" * 101 + "\r\nnot a todolist\r\n"
+LONG = "\n".join(["# TODO SET_MARKER_35"] * 45 + ["  export NAME = 1", "== no", "#no heading"])
+KINDS = ("headings", "todos", "fixmes", "long_lines", "assignment_lines")
+
+
+def counted(text):
+    """What a report must hold for one text: worked out here, not by the app."""
+    found = {kind: [] for kind in KINDS}
+    lines = text.split("\n")
+    for number, line in enumerate(lines, 1):
+        line = line.removesuffix("\r")
+        found["headings"] += [number] * bool(re.match(r"#{1,6}[ \t]+\S", line.strip()))
+        found["todos"] += [number] * len(re.findall(r"\btodo\b", line, re.I))
+        found["fixmes"] += [number] * len(re.findall(r"\bfixme\b", line, re.I))
+        found["long_lines"] += [number] * (len(line) > 100)
+        found["assignment_lines"] += [number] * bool(re.match(r"(export[ \t]+)?[A-Za-z_]\w*[ \t]*=", line.strip(), re.A))
+    return {"line_count": len(lines), **{kind: len(where) for kind, where in found.items()},
+            "lines": {kind: sorted(set(where))[:40] for kind, where in found.items()}}
+
+
+def snapshot(label, text):
+    return {**counted(text), "source_label": label, "source_sha256": hashlib.sha256(text.encode()).hexdigest()}
 
 
 def main():
@@ -36,11 +64,14 @@ def main():
     stage_script = [godot, "--headless", "--path", str(PROJECT), "--script",
                     "res://tests/dead_signal_desktop_stage.gd", "--", "--dead-signal-desktop-stage"]
 
+    glance = []
+
     def desktop(env, *stage):
         result = subprocess.run(stage_script + list(stage), env=env, capture_output=True, text=True, timeout=30)
         logs = result.stdout.splitlines() + result.stderr.splitlines()
         assert result.returncode == 0 and f"DEAD_SIGNAL_DESKTOP_OK:{stage[0]}" in logs, result.stdout + result.stderr
         assert not any(line.startswith("SCRIPT ERROR") for line in logs), result.stderr
+        glance.extend(json.loads(line.split(":", 1)[1]) for line in logs if line.startswith("DEAD_SIGNAL_DESKTOP_SEEN:"))
 
     def without(stored, *sections):
         return {key: value for key, value in stored.items() if key not in sections}
@@ -69,12 +100,11 @@ def main():
             assert you["ride"]["to"] == destination, you
             time.sleep(max(0.0, you["ride"]["arrives"] + 0.75 - time.time()))
 
-        def report(stored, lines, headings, long, todos, fixmes, assignments, **source):
+        def report(stored, want):
             saved = dict(stored["dead_signal"])
             utc = saved.pop("utc")
             assert len(utc) == 20 and utc.endswith("Z"), utc
-            assert saved == {"line_count": lines, "headings": headings, "long_lines": long, "todos": todos,
-                             "fixmes": fixmes, "assignment_lines": assignments, **source}, saved
+            assert saved == want, (want, saved)
 
         prepared = read()
         note = prepared["notes"]["Review target"]
@@ -87,7 +117,8 @@ def main():
         desktop(env, "note")
         noted = read()
         assert noted["multiverse"]["visitors"]["you"] == {"world": "dead-signal", "ride": {}}
-        report(noted, 8, 2, 1, 2, 1, 2)
+        report(noted, counted(note))
+        assert [noted["dead_signal"][kind] for kind in KINDS] == [2, 2, 1, 1, 2]
         assert without(noted, "dead_signal", "multiverse") == without(prepared, "dead_signal", "multiverse")
         arrived = noted["multiverse"]
 
@@ -97,8 +128,7 @@ def main():
         # One pasted snapshot. The report names its label and hash and holds none of its text.
         desktop(env, "source")
         pasted = read()
-        report(pasted, 3, 2, 0, 1, 0, 1, source_label="src/app.gd",
-               source_sha256=hashlib.sha256(SNIPPET.encode()).hexdigest())
+        report(pasted, snapshot("src/app.gd", SNIPPET))
         assert without(pasted, "dead_signal") == without(noted, "dead_signal")
         assert "PASTE_MARKER_91" not in profile.read_text()
 
@@ -111,7 +141,7 @@ def main():
         stamps = {name: (folder / name).stat().st_mtime_ns for name in files}
         desktop(env, "file", str(folder / "door.gd"))
         filed = read()
-        report(filed, 4, 1, 0, 0, 1, 1, source_label="door.gd", source_sha256=hashlib.sha256(DOOR.encode()).hexdigest())
+        report(filed, snapshot("door.gd", DOOR))
         assert without(filed, "dead_signal") == without(noted, "dead_signal")
         assert "FILE_MARKER_47" not in profile.read_text() and "PASTE_MARKER_91" not in profile.read_text()
         assert sorted(path.name for path in folder.iterdir()) == sorted(files)
@@ -121,6 +151,75 @@ def main():
         # After a last restart the file report is still shown and the note is as written.
         unchanged("reopened")
         assert read()["multiverse"] == arrived and read()["notes"] == {"Review target": note}
+
+        # Several files are gathered, looked at, refused, left out and discarded. Nothing is saved,
+        # and a set that was gathered but not approved is gone after a restart.
+        (folder / "notes.txt").write_bytes(NOTES.encode())
+        (folder / "long.py").write_text(LONG)
+        paths = [str(folder / name) for name in ("door.gd", "notes.txt", "long.py")]
+        unchanged("gather", *paths)
+        unchanged("forgotten")
+
+        # One approval counts all three: a report for each, and totals that are their sums.
+        desktop(env, "set", *paths)
+        gathered = read()
+        parts = [snapshot("src/door.gd", DOOR), snapshot("notes.txt", NOTES), snapshot("long.py", LONG)]
+        whole = {"files": parts, **{key: sum(part[key] for part in parts) for key in ("line_count", *KINDS)}}
+        report(gathered, whole)
+        assert parts[1]["lines"] == {"headings": [1], "todos": [2], "fixmes": [], "long_lines": [4], "assignment_lines": []} and parts[1]["todos"] == 2
+        assert parts[2]["todos"] == 45 and parts[2]["lines"]["todos"] == list(range(1, 41)), parts[2]
+        assert without(gathered, "dead_signal") == without(noted, "dead_signal")
+        saved_text = profile.read_text()
+        assert "SET_MARKER" not in saved_text and "FILE_MARKER" not in saved_text and str(folder) not in saved_text
+
+        # After a restart: where each thing is, the same file told from one that changed, and the
+        # report saved as one file with exactly the text shown. The profile stays as it was.
+        def beside():
+            return sorted(str(path.relative_to(profile.parent)) for path in profile.parent.rglob("*") if path.relative_to(profile.parent).parts[0] != "logs")
+
+        before = beside()
+        (folder / "long.py").write_text(LONG + "\n")
+        unchanged("trace", *paths)
+        added = [name for name in beside() if name not in before]
+        assert len(added) == 2 and re.fullmatch(r"dead-signal-report-[0-9a-f]{24}/source-review\.json", added[1]), added
+        assert json.loads((profile.parent / added[1]).read_text()) == gathered["dead_signal"]
+
+        # A report from before line numbers still shows its counts. One this build cannot read
+        # whole is not shown in part.
+        good = json.loads(profile.read_bytes())
+
+        def shown(change):
+            stored = json.loads(json.dumps(good))
+            change(stored["dead_signal"])
+            profile.write_text(json.dumps(stored))
+            unchanged("glance")
+            return glance.pop()
+
+        def older(told):
+            told.pop("files")
+            told.update({**snapshot("door.gd", DOOR), "lines": 0})
+            told.pop("lines")
+
+        assert shown(lambda told: None) == {"last": True, "check": True}
+        assert shown(older) == {"last": True, "check": True}
+        broken = {
+            "a total that is not the sum": lambda told: told.update(todos=told["todos"] + 1),
+            "no files": lambda told: told.update(files=[]),
+            "nine files": lambda told: told.update(files=[told["files"][0]] * 9),
+            "a file without its lines": lambda told: told["files"][0].pop("lines"),
+            "a file without its hash": lambda told: told["files"][0].pop("source_sha256"),
+            "a line after the last": lambda told: told["files"][0]["lines"].update(headings=[5]),
+            "a line before the first": lambda told: told["files"][0]["lines"].update(headings=[0]),
+            "half a line": lambda told: told["files"][0]["lines"].update(headings=[1.5]),
+            "lines out of order": lambda told: told["files"][2]["lines"]["todos"].reverse(),
+            "a line missing": lambda told: told["files"][0]["lines"].update(headings=[]),
+            "a line too many": lambda told: told["files"][0]["lines"].update(fixmes=[2, 3]),
+            "lines that are not a list": lambda told: told["files"][0]["lines"].update(todos="none"),
+            "a TODO that is nowhere": lambda told: told["files"][1]["lines"].update(todos=[]),
+            "a kind of line this build does not know": lambda told: told["files"][0]["lines"].update(other=[]),
+        }
+        for what, change in broken.items():
+            assert shown(change) == {"last": False, "check": False}, what
     print("GODOT_DEAD_SIGNAL_DESKTOP_OK")
 
 
