@@ -10,6 +10,9 @@ const TREE_FILE_LIMIT := 256
 const SEARCH_WORD_MIN := 2
 const SEARCH_WORD_MAX := 40
 const SEARCH_LINES_KEPT := 8
+const SEARCH_LINES_SHOWN := 64
+const SEARCH_LINE_SHOWN := 120
+const SEARCH_LINE_LEAD := 30
 const DOCUMENT_PART_LIMIT := 32768
 const DOCUMENT_PARTS_LIMIT := 8
 
@@ -112,8 +115,10 @@ static func list_selected_tree(path: String) -> Dictionary:
 # read_listed_source, so every rule of a single read holds: no link at any step, no hidden name, no
 # name with a backslash, at most 8 KiB, UTF-8 text only. A match is the typed characters anywhere in
 # a line, with upper and lower case taken as the same. A word that may not be used opens nothing.
-# What comes back is names, counts and line numbers: never a line of a file. Nothing is kept.
-static func search_selected_tree(path: String, word: String) -> Dictionary:
+# What comes back is names, counts and line numbers, and a line of a file only when show is asked
+# for: then the first found lines of each file come back too, each through found_line, at most
+# SEARCH_LINES_KEPT from one file and SEARCH_LINES_SHOWN in all. Nothing is kept.
+static func search_selected_tree(path: String, word: String, show: bool = false) -> Dictionary:
 	var sought := word.strip_edges()
 	if sought.contains("\n") or sought.contains("\r"): return {"error":"Type the word on one line. Nothing was opened."}
 	if sought.length() < SEARCH_WORD_MIN or sought.length() > SEARCH_WORD_MAX:
@@ -126,6 +131,7 @@ static func search_selected_tree(path: String, word: String) -> Dictionary:
 	var matched := 0
 	var lines := 0
 	var unread := 0
+	var shown := 0
 	for row: Dictionary in walked.rows:
 		if row.has("error"):
 			rows.append(row)
@@ -140,17 +146,26 @@ static func search_selected_tree(path: String, word: String) -> Dictionary:
 				continue
 			read += 1
 			var at := PackedInt32Array()
+			var texts: Array[Dictionary] = []
 			var count := 0
 			var number := 0
 			for line: String in str(file.text).split("\n"):
 				number += 1
 				if not line.to_lower().contains(needle): continue
 				count += 1
-				if at.size() < SEARCH_LINES_KEPT: at.append(number)
+				if at.size() >= SEARCH_LINES_KEPT: continue
+				at.append(number)
+				if not show or shown >= SEARCH_LINES_SHOWN: continue
+				var piece := found_line(line,needle)
+				piece.number = number
+				texts.append(piece)
+				shown += 1
 			if count == 0: continue
 			matched += 1
 			lines += count
-			hits.append({"name":name,"lines":count,"at":at})
+			var hit := {"name":name,"lines":count,"at":at}
+			if show: hit.shown = texts
+			hits.append(hit)
 		rows.append({"inside":row.inside,"hits":hits,"unread":skipped})
 	walked.rows = rows
 	walked.word = sought
@@ -158,7 +173,30 @@ static func search_selected_tree(path: String, word: String) -> Dictionary:
 	walked.matched = matched
 	walked.lines = lines
 	walked.unread = unread
+	if show: walked.shown = shown
 	return walked
+
+# One found line as one row of a screen: without the spaces and control characters at its ends (all
+# that strip_edges takes), a tab as one space, and each character that could start a new row or
+# reorder one (a control character, a line or paragraph separator, a direction mark) as a middle
+# dot, so that no line of a file can pass for a row of the screen's own. A line longer than
+# SEARCH_LINE_SHOWN characters is cut to that many around the first place it holds the word, which
+# is always whole inside the cut. needle is the word in lower case, as the search holds it.
+static func found_line(line: String, needle: String) -> Dictionary:
+	var whole := line.strip_edges()
+	var at := maxi(whole.to_lower().find(needle),0)
+	var first := clampi(at - SEARCH_LINE_LEAD,0,maxi(whole.length() - SEARCH_LINE_SHOWN,0))
+	var cut := whole.substr(first,SEARCH_LINE_SHOWN)
+	var text := ""
+	var swapped := 0
+	for index in cut.length():
+		var code := cut.unicode_at(index)
+		if code == 9: text += " "
+		elif code < 32 or (code >= 127 and code <= 159) or code == 0x61C or code == 0x200E or code == 0x200F or (code >= 0x2028 and code <= 0x202E) or (code >= 0x2066 and code <= 0x2069):
+			text += "·"
+			swapped += 1
+		else: text += cut[index]
+	return {"text":text,"first":first + 1,"last":first + cut.length(),"of":whole.length(),"swapped":swapped}
 
 # A file taken from such a list is read only while every folder on the way to it is still a folder
 # of its own, and the file is still a file of its own: not a link, at any step. A hidden name was

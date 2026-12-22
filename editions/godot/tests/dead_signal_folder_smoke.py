@@ -241,6 +241,32 @@ def main():
         (seek / "low" / "deep.py").write_bytes(b"x = 1\r\n# the needle is low\r\n")
         (seek / "low" / "skip.json").write_text('{"needle": 1}\n')
         # One file that is read beside one that is not, with nothing below them.
+        # Lines a second press shows: ones to cut, ones holding characters that could start or reorder
+        # a row, a file with more found lines than one file shows, and CRLF line ends.
+        shown = work / "shown"
+        (shown / "low").mkdir(parents=True)
+        (shown / "crlf.py").write_bytes(b"x = 1\r\n# a PIN here\r\nPin = 2\r\n")
+        (shown / "cut.txt").write_text("\n".join(["a" * 200 + " PIN " + "b" * 195, "pin" + "c" * 150, "d" * 150 + "pin", "e" * 117 + "pin",
+                                                  "f" * 118 + "pin", "no match here"]) + "\n")
+        (shown / "forge.md").write_bytes("pin\u2028notes.md: 3 lines\npin\rline 9: forged\n".encode())
+        (shown / "many.gd").write_text("".join(f"# pin {number}\n" for number in range(1, 13)))
+        (shown / "marks.md").write_bytes(("  \tpin\twith tab  \npin \x1b[31mred\x7f \u0085 \u061c \u200e \u200f \u2028 \u2029 \u202a \u202e \u2066 \u2069 end\n"
+                                          "pin\x0b\x0cmid\n\x1bpin lead\x7f\n").encode())
+        (shown / "low" / "deep.md").write_text("deep pin\n")
+        # More found lines than one screen shows: seven files of eight, one of seven, one of eight, and two past the limit.
+        flood = work / "flood"
+        (flood / "under").mkdir(parents=True)
+        for name, count in [*((f"b{number}", 8) for number in range(1, 8)), ("c", 7), ("d", 8), ("e", 2)]:
+            (flood / f"{name}.md").write_text("".join(f"pin {name} {line}\n" for line in range(1, count + 1)))
+        (flood / "under" / "u.md").write_text("pin under\n")
+        # Folders that change between the two presses.
+        fade, fade2 = work / "fade", work / "fade2"
+        fade.mkdir()
+        fade2.mkdir()
+        (fade / "also.md").write_text("pin also\n")
+        (fade / "gone.md").write_bytes(b"pin\x07gone\n")  # one bell: the one character shown as a middle dot
+        (fade2 / "one.md").write_text("pin one\n")
+        (fade2 / "keep.md").write_text("nothing\n")
         lone = work / "lone"
         lone.mkdir()
         (lone / "kept.md").write_text("one needle\n")
@@ -253,7 +279,8 @@ def main():
                        "far": outside / "dir", "fardeep": outside / "dir" / "deep", "hidden": hidden,
                        "d8": links[8], "d9": links[9], "turn": turn, "turnin": turn / "in",
                        "turndeep": turn / "in" / "deep", "past": past, "fifth": work / "f300" / "p5",
-                       "seek": seek, "seeklow": seek / "low", "lone": lone})
+                       "seek": seek, "seeklow": seek / "low", "lone": lone, "shown": shown, "shownlow": shown / "low",
+                       "flood": flood, "floodunder": flood / "under", "fade": fade, "fade2": fade2})
         nothing = {"opened": set(), "read": set()}
 
         def profiles():
@@ -365,6 +392,37 @@ def main():
                                              "lone": {"", "kept.md", "void.md"}})
         # A word that may not be used, or a place that is not one plain folder, opens nothing watched.
         desktop("search_refused", work)
+        watch.seen()
+
+        # A second press opens the same folders and files again, and nothing else, to show the lines.
+        # The profile gains no file while the lines are shown, and no file in it holds a shown line.
+        # Its names are the same after each stage, but for the logs the engine itself rotates.
+        names = lambda: sorted(str(path.relative_to(home)) for path in home.rglob("*") if "logs" not in path.relative_to(home).parts)
+        profile = names()
+
+        def unsaved():
+            assert names() == profile, sorted(set(names()) ^ set(profile))
+            for held in home.rglob("*"):
+                if held.is_file():
+                    for trace in (b"FOLDER_MARKER_15", b"wire the door", b"pin with tab", b"pin also", b"pin b1 1", b"field site", str(work).encode()):
+                        assert trace not in held.read_bytes(), (held.name, trace)
+
+        desktop("lines_site", site, opened={"", "sub", "pkg.gd", *SOURCES},
+                inside={"sub": {"", "deeper", "inner.gd"}, "deeper": {"", "leaf.md"}, "pkg": {"", "inner.gd"}})
+        assert tree(site) == untouched, "Showing the found lines changed the folder."
+        unsaved()
+        watch.seen()
+        kept = {folder: tree(folder) for folder in (shown, flood)}
+        watch.seen()
+        desktop("lines_edges", work, inside={"shown": {"", "low", "crlf.py", "cut.txt", "forge.md", "many.gd", "marks.md"}, "shownlow": {"", "deep.md"},
+                                            "flood": {"", "under", "c.md", "d.md", "e.md", *(f"b{number}.md" for number in range(1, 8))}, "floodunder": {"", "u.md"}})
+        assert kept == {folder: tree(folder) for folder in (shown, flood)}, "Showing the found lines changed a folder."
+        unsaved()
+        watch.seen()
+        # Files that went away between the presses are not opened again; nothing shown is written anywhere.
+        desktop("lines_changed", work, inside={"fade": {"", "also.md", "gone.md"}, "fade2": {"", "keep.md", "one.md"}})
+        assert not fade.exists() and sorted(path.name for path in fade2.iterdir()) == ["keep.md"]
+        unsaved()
         watch.seen()
 
         # A subfolder that goes away gives way to the folder above it; a held folder that goes away is forgotten.

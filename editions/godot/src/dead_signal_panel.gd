@@ -4,7 +4,8 @@ extends RefCounted
 ## held in memory only, until it is counted, discarded or the window closes. A chosen folder is
 ## held the same way, as a path: its listing is names only, and nothing in it is opened until a
 ## person opens one listed file and presses read, or types a word and asks for every listed file
-## to be searched for it. That search shows names, counts and line numbers, and keeps nothing.
+## to be searched for it. That search shows names, counts and line numbers, and the lines
+## themselves only on a second press. It keeps nothing.
 
 const Store = preload("res://src/dead_signal.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
@@ -14,7 +15,7 @@ const UNCHECKED := "This report was saved before a set of files was checked agai
 const NAMES := {"headings":"Headings", "todos":"TODO", "fixmes":"FIXME", "long_lines":"Long lines", "assignment_lines":"Assignment-like lines"}
 
 const FOLDER_HELP := "No folder has been read. List only the names of the source files and subfolders directly inside the selected folder. No file is opened, no link is followed, and a subfolder is entered only when you ask for its listing. Each file you then open is read and shown on its own before anything is counted."
-const SEARCH_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, with upper and lower case taken as the same. Only file names, counts and line numbers are shown. No line of a file is shown, kept or saved."
+const SEARCH_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, with upper and lower case taken as the same. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
 const TREE_HELP := "Nothing has been read. List the names of the source files in the selected folder and in every folder below it, in one step: at most 64 folders, 256 file names and 8 folders down. No file is opened, no link is followed and hidden names are not looked at. A file is read only later, on its own, from the listing of its own folder."
 
 var store: RefCounted
@@ -211,9 +212,12 @@ func search_ask(ui: Control, path: String) -> void:
 ## One typed word, looked for in every file the whole listing names. A word that may not be used and
 ## a folder that cannot be listed both leave the asking screen up with the reason, and nothing held.
 ## The screen names files and line numbers only, and a file is still opened to be read by a person
-## only from the listing of its own folder.
-func search(ui: Control, path: String, word: String) -> void:
-	var found := ScopedText.search_selected_tree(path,word)
+## only from the listing of its own folder. A second press opens the same files again and shows the
+## lines that hold the word, as ScopedText.found_line makes them: each under its file's name and
+## behind its own line number, so that nothing in a file can pass for a row of this screen. The
+## lines are on that screen only. If no line holds the word any more, the first screen says so.
+func search(ui: Control, path: String, word: String, show: bool = false) -> void:
+	var found := ScopedText.search_selected_tree(path,word,show)
 	if found.has("error"):
 		ui.status.text = found.error
 		return
@@ -223,6 +227,9 @@ func search(ui: Control, path: String, word: String) -> void:
 	var hits := PackedStringArray()
 	var unread := PackedStringArray()
 	var with_hits := PackedStringArray()
+	var shown := PackedStringArray()
+	var beyond := PackedStringArray()
+	var swapped := 0
 	var entered := 0
 	for row: Dictionary in rows:
 		var inside := str(row.inside)
@@ -235,25 +242,49 @@ func search(ui: Control, path: String, word: String) -> void:
 			var at := PackedStringArray()
 			for number: int in hit.at: at.append(str(number))
 			hits.append("%s%s: %d line%s (%s%s)" % [lead,hit.name,hit.lines,"" if hit.lines == 1 else "s","first %d: " % at.size() if hit.lines > at.size() else "",", ".join(at)])
+			if not show: continue
+			var said := "%s%s: %d line%s" % [lead,hit.name,hit.lines,"" if hit.lines == 1 else "s"]
+			if hit.shown.is_empty():
+				beyond.append(said)
+				continue
+			if hit.shown.size() < hit.lines: said += ", the first shown" if hit.shown.size() == 1 else ", the first %d shown" % hit.shown.size()
+			for piece: Dictionary in hit.shown:
+				swapped += piece.swapped
+				var where := "line %d" % piece.number
+				if piece.last - piece.first + 1 < piece.of: where += ", characters %d to %d of %d" % [piece.first,piece.last,piece.of]
+				said += "\n%s: %s" % [where,piece.text]
+			shown.append(said)
 		for miss: Dictionary in row.unread: unread.append("%s%s: %s" % [lead,miss.name,miss.error])
 		if not row.hits.is_empty(): with_hits.append(inside)
 	var count := "%d folder%s" % [entered,"" if entered == 1 else "s"]
 	var files := "%d file%s" % [found.read,"" if found.read == 1 else "s"]
+	var lines_up: bool = show and found.lines > 0
 	ui._clear_details()
-	ui.title.text = "DEAD SIGNAL · Whole Folder Search"
+	ui.title.text = "DEAD SIGNAL · Whole Folder Search Lines" if lines_up else "DEAD SIGNAL · Whole Folder Search"
 	if found.read == 0: ui.info.text = "No file was read in %s, so nothing was looked for. No line of a file is shown or kept." % count
 	elif found.lines == 0: ui.info.text = "No line holds \"%s\" in the %s read in %s. No line of a file is shown or kept." % [found.word,files,count]
+	elif lines_up:
+		var part := "%d of them are shown below: at most %d from one file and %d in all." % [found.shown,ScopedText.SEARCH_LINES_KEPT,ScopedText.SEARCH_LINES_SHOWN]
+		if found.shown == found.lines: part = "It is shown below." if found.lines == 1 else "Both are shown below." if found.lines == 2 else "All %d are shown below." % found.lines
+		ui.info.text = "\"%s\" is on %d line%s, in %d of the %s read in %s. %s The lines are on this screen only, until it closes: none is kept or saved. List a folder on its own to open a file from it." % [found.word,found.lines,"" if found.lines == 1 else "s",found.matched,files,count,part]
 	else: ui.info.text = "\"%s\" is on %d line%s, in %d of the %s read in %s. No line of a file is shown or kept. List a folder on its own to open a file from it." % [found.word,found.lines,"" if found.lines == 1 else "s",found.matched,files,count]
 	ui.features.add_child(ui._label(path))
 	var notes := PackedStringArray(["Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 8 KiB. Upper and lower case count as the same, and the typed characters may be anywhere in a line."])
 	if found.unread > 0: notes.append("1 listed file was not read. The reason is beside its name." if found.unread == 1 else "%d listed files were not read. The reasons are beside their names." % found.unread)
 	notes.append_array(_held_back(found,rows,entered))
+	if lines_up:
+		notes.append("Shown: each line without the spaces and control characters at its ends, a tab as one space, and a character that could start or reorder a row as a middle dot. A line over %d characters is cut to the %d around the first place it holds the typed characters, and says which those are." % [ScopedText.SEARCH_LINE_SHOWN,ScopedText.SEARCH_LINE_SHOWN])
+		if swapped > 0: notes.append("1 character is shown as a middle dot." if swapped == 1 else "%d characters are shown as a middle dot." % swapped)
 	ui.features.add_child(ui._label("\n".join(notes)))
-	if not hits.is_empty(): ui.features.add_child(ui._label("Lines that hold it, by file, with line numbers in brackets:\n" + "\n".join(hits)))
+	for said: String in shown: ui.features.add_child(ui._label(said))
+	if lines_up and not beyond.is_empty(): ui.features.add_child(ui._label("Found and not shown, past the %d lines one screen shows:\n" % ScopedText.SEARCH_LINES_SHOWN + "\n".join(beyond)))
+	if not lines_up and not hits.is_empty(): ui.features.add_child(ui._label("Lines that hold it, by file, with line numbers in brackets:\n" + "\n".join(hits)))
 	if not unread.is_empty(): ui.features.add_child(ui._label("Not read:\n" + "\n".join(unread)))
 	for inside: String in with_hits:
 		if inside.is_empty(): ui._btn("List the selected folder on its own",listing.bind(ui))
 		else: ui._btn("List %s on its own" % inside,step.bind(ui,inside))
+	if lines_up: ui._btn("Open the listed files again and show line numbers only",search.bind(ui,path,str(found.word)))
+	elif found.lines > 0: ui._btn("Open the listed files again and show the lines that hold it",search.bind(ui,path,str(found.word),true))
 	ui._btn("Look for another word",search_ask.bind(ui,path))
 	_tail(ui)
 
