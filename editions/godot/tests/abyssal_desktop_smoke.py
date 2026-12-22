@@ -109,7 +109,7 @@ def main():
         # In ABYSSAL: one document, beside files the reader must refuse. None of them is changed.
         folder = Path(tmp) / "evidence"
         folder.mkdir()
-        files = {"ledger.md": DOCUMENT.encode(), "big.md": b"# filler\n" * 1000, ".hidden.md": b"hidden",
+        files = {"ledger.md": DOCUMENT.encode(), "big.md": b"# filler\n" * 4000, ".hidden.md": b"hidden",
                  "ledger.gd": b"extends Node", "blank.txt": b"  \n", "binary.txt": b"abc\x00def"}
         for name, data in files.items():
             (folder / name).write_bytes(data)

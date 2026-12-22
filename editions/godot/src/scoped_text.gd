@@ -8,6 +8,10 @@ static func read_selected(path: String) -> Dictionary:
 static func read_selected_source(path: String) -> Dictionary:
 	return _read(path,["gd","js","ts","py","md","txt"])
 
+# One chosen document for the ABYSSAL Archive: as large as an Archive note may be, and no larger.
+static func read_selected_document(path: String) -> Dictionary:
+	return _read(path,["md","txt","json","csv"],32768,"This file is larger than the 32 KiB Archive limit.")
+
 # One chosen community bundle: a .json file no larger than a pasted bundle may be.
 static func read_selected_bundle(path: String) -> Dictionary:
 	return _read(path,["json"],6144,"This file is larger than the 6 KiB bundle limit.")

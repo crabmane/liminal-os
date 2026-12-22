@@ -36,6 +36,7 @@ func open(ui: Control) -> void:
 			var lines := PackedStringArray()
 			for row: Dictionary in result.matches:
 				lines.append("Line %d: %s" % [row.line, row.excerpt])
+			if result.more: lines.append("More lines match. Only the first %d are listed; add words to narrow the search." % Store.MATCH_LIMIT)
 			matches.text = "No matches." if lines.is_empty() else "\n".join(lines))
 		ui.features.add_child(matches)
 		pick.item_selected.connect(func(_index: int) -> void: matches.text = "")
@@ -116,10 +117,10 @@ func _pick_source(ui: Control) -> void:
 func _review_selected(ui: Control, path: String) -> void:
 	ui._clear_details()
 	ui.title.text = "ABYSSAL · Review selected file"
-	ui.info.text = "No file has been read. Continue to read only this selected UTF-8 text file, up to 8 KiB. Nothing is sent to a model or saved yet."
+	ui.info.text = "No file has been read. Continue to read only this selected UTF-8 text file, up to 32 KiB. Nothing is sent to a model or saved yet."
 	ui.features.add_child(ui._label(path))
 	ui._btn("Read selected source into preview",func() -> void:
-		var source := ScopedText.read_selected(path)
+		var source := ScopedText.read_selected_document(path)
 		if source.has("error"): ui.status.text = source.error
 		else: _import_source(ui,source))
 	ui._btn("Back without reading",open.bind(ui))
