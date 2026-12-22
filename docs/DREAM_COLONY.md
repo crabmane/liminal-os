@@ -359,3 +359,18 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
   the shortcut and checking both after an app restart. Check exact-head GitHub Actions
   for hosted evidence; physical Pi, native Windows interaction on the owner's PC,
   real-model evaluation, and an external worker deployment are separate from this change.
+
+### Upgrade rehearsal for saved worlds (tests only)
+
+- Scope: no source change. `test/fixtures/harness-upgrade/` holds one small world per
+  harness schema (1 to 9), each written by the source revision that last used that schema;
+  `test/harness-upgrade.test.js` (12 tests) opens each with this build and checks that every
+  row is kept, the world keeps working through the command-line tool, an older build refuses
+  the upgraded file, and a recovery copy made beforehand goes back to the earlier schema.
+  It also pins each old upgrade step to the shape the old code built.
+- After adding an upgrade step, run `node test/fixtures/harness-upgrade/capture.js` so the
+  new schema has its fixture; the guard test fails until then.
+- `npm run check`: 384 tests, 383 pass, 1 skipped; rehearse ok. Details, negative checks and
+  limits are in `docs/multiverse/DEVELOPMENT_STATUS.md` under "A colony world saved by an
+  earlier build, opened by this one". A real install, upgrade and rollback on a machine is
+  still owed.

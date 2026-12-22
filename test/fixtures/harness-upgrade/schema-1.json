@@ -1,0 +1,31 @@
+{
+ "schema": 1,
+ "revision": "f46eddb42",
+ "app": "0.30.1",
+ "shape": [
+  ["index","approvals_status","approvals","e571859d3ac835a3ef018a44871417ea5ccd7a6d5a2855053b4c5be718b58e1c"],
+  ["index","events_task","events","9dac0574d0807aec0578b3cf9583622f5623c70eaeef2f741482f2c458d30102"],
+  ["index","tasks_status","tasks","634d826e341c058e9bf059ef0a68a8452cebad51a930f3cc0d8a5e6cccbcd6f8"],
+  ["index","tool_calls_task","tool_calls","f3fefacd1f3b2c3cfe63673baf2719e7374eb85011ac5ed2618197e222096fdd"],
+  ["table","agents","agents","a13437d6c39a5a5c01aa6760cd2da307a920b26203018ff47694d309449baadf"],
+  ["table","approvals","approvals","d6201758aff0b1b95fdae48be9594045f565a0d8f0ef29546493e71c2b115853"],
+  ["table","events","events","b6fb65e049d68ca92cc6c04c43137f43b8a2d3489f56b598730f65f7c2d30eb1"],
+  ["table","messages","messages","639fa97bfeb784cfac809e0cc68253731a7108bb3398225752684698bd615590"],
+  ["table","projects","projects","b614ef821ddb9c967502ab0020ebd8db50018149ef93bd379622814c184450ef"],
+  ["table","tasks","tasks","f93b67acf58838926edfb9a90d82324a5bcdc7084ea6f6fc5f2141b364bfc557"],
+  ["table","tool_calls","tool_calls","c54b942e840e0c093df06cdffa4cb21d56902cdbb5088b77578e7075df582469"]
+ ],
+ "rows": {
+  "events": [
+   {"id":1,"at":1797933154915,"type":"project.created","agent_id":null,"task_id":null,"data":"{\"name\":\"Atlas\"}"},
+   {"id":2,"at":1797933154916,"type":"project.created","agent_id":null,"task_id":null,"data":"{\"name\":\"Tide Pool\"}"}
+  ],
+  "projects": [
+   {"id":"c9b42aab-62d5-4377-876b-03f0409ebadc","name":"Atlas","folder":"atlas","created_at":1797933154914},
+   {"id":"7bc16a5e-cb1a-4260-a61e-d029ed11f4a8","name":"Tide Pool","folder":"tide-pool","created_at":1797933154915}
+  ]
+ },
+ "folders": ["workspaces","workspaces/atlas","workspaces/tide-pool"],
+ "files": {
+ }
+}

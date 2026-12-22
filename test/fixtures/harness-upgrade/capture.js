@@ -1,0 +1,150 @@
+'use strict';
+// Saves a small world as test/fixtures/harness-upgrade/schema-N.json, written by
+// the harness of a checkout of this repository: this one, or an older revision.
+//
+//   node test/fixtures/harness-upgrade/capture.js [path to a checkout]
+//
+// Run it in the same change that adds a step to MIGRATIONS in src/harness/db.js,
+// so test/harness-upgrade.test.js always has a world saved at the newest schema.
+// The world is written through that checkout's own command line (scripted agents,
+// no model and no network), so the rows are the ones that revision really wrote.
+// A command an older revision does not have is skipped; the steps and their exit
+// codes are printed. The fixture holds rows, a hash of each schema object and the
+// folders and small files a world keeps beside its database. It never holds a path of the
+// machine that made it: the script stops rather than write one.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+const source = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', '..'));
+const cliFile = path.join(source, 'src', 'harness', 'cli.js');
+const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-capture-')));
+const world = path.join(scratch, 'world');
+fs.mkdirSync(world);
+const env = { PATH: process.env.PATH, HOME: scratch, USERPROFILE: scratch, LANG: 'C.UTF-8' };
+const steps = [];
+
+function node(label, args) {
+  const r = spawnSync(process.execPath, args, { cwd: scratch, env, encoding: 'utf8', timeout: 120000 });
+  steps.push(`${label}=${r.status}`);
+  return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
+}
+const cli = (label, ...args) => node(label, [cliFile, ...args, '--dir', world]);
+const api = (label, body) => node(label, ['-e', `const { Harness } = require(${JSON.stringify(path.join(source, 'src', 'harness', 'index.js'))});
+const h = new Harness(${JSON.stringify(world)});
+try { ${body} } finally { if (h.close) h.close(); else h.db.close(); }`]);
+const found = (re, text) => (re.exec(text) || [])[1];
+
+try {
+  if (!fs.existsSync(cliFile)) {
+    // The first harness had no command line: two projects through its own API.
+    api('projects', "h.createProject({ name: 'Atlas' }); h.createProject({ name: 'Tide Pool' });");
+  } else {
+    const ada = path.join(scratch, 'ada.json');
+    const bo = path.join(scratch, 'bo.json');
+    fs.writeFileSync(ada, JSON.stringify([{ tool: { name: 'write_file', arguments: { path: 'notes.md', content: 'Low tide at six.' } } }, { say: 'Wrote notes.md.' }]));
+    fs.writeFileSync(bo, JSON.stringify([{ say: 'Hello from Bo.' }]));
+    cli('agentAda', 'agent', 'add', '--name', 'Ada', '--profession', 'Engineer', '--provider', 'scripted', '--script', ada);
+    cli('agentBo', 'agent', 'add', '--name', 'Bo', '--profession', 'Scout', '--provider', 'scripted', '--script', bo);
+    cli('project', 'project', 'add', '--name', 'Atlas');
+    // One write approved and used, one denied.
+    cli('task1', 'task', 'add', '--project', 'atlas', '--agent', 'ada', '--title', 'Field note', '--goal', 'Write notes.md');
+    let id = found(/approve ([0-9a-f-]{36})/, cli('run1', 'run').out);
+    if (id) { cli('approve', 'approve', id); cli('run2', 'run'); }
+    cli('task2', 'task', 'add', '--project', 'atlas', '--agent', 'ada', '--title', 'Second note', '--goal', 'Write notes.md again');
+    id = found(/approve ([0-9a-f-]{36})/, cli('run3', 'run').out);
+    if (id) { cli('deny', 'deny', id); cli('run4', 'run'); }
+    cli('department', 'department', 'add', '--name', 'Workshop');
+    cli('assign', 'assign', '--agent', 'ada', '--department', 'workshop');
+    cli('memoryColony', 'memory', 'add', '--layer', 'colony', '--title', 'Tide table', '--body', 'High water follows the moon by fifty minutes.');
+    const memory = found(/Saved ([0-9a-f]{8})/, cli('memoryAgent', 'memory', 'add', '--layer', 'agent', '--owner', 'ada', '--title', 'Ada prefers', '--body', 'Short notes, dated.').out);
+    if (memory) cli('memoryEdit', 'memory', 'edit', memory, '--body', 'Short notes, dated, in plain words.');
+    const templates = cli('templates', 'workflow', 'templates').out;
+    const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
+    if (template('daily-digest')) {            // one workflow run to its end
+      cli('workflowNew', 'workflow', 'new', '--template', 'daily-digest', '--project', 'atlas', '--agent', 'bo', '--name', 'Daily');
+      cli('workflowStart', 'workflow', 'start', 'Daily', '--input', 'the tide');
+      cli('workflowRun', 'run');
+    }
+    if (template('research-reviewed-intake-v1')) { // and one left waiting on its approval step
+      cli('intakeNew', 'workflow', 'new', '--template', 'research-reviewed-intake-v1', '--project', 'atlas', '--agent', 'bo', '--name', 'Intake');
+      cli('intakeStart', 'workflow', 'start', 'Intake', '--input', 'tide tables for March');
+      cli('intakeRun', 'run');
+    }
+    cli('checkAdd', 'check', 'add', 'atlas', 'hello', '--program', 'node', '--arg=-e', '--arg=0', '--no-ask');
+    cli('checkRun', 'check', 'run', 'atlas', 'hello');
+    if (/text-tally/.test(cli('catalog', 'plugin', 'catalog').out)) {
+      cli('pluginInstall', 'plugin', 'install', 'text-tally');
+      cli('pluginOn', 'plugin', 'on', 'text-tally');
+      cli('pluginRun', 'plugin', 'run', 'text-tally', 'tally', '--input', 'low tide at six');
+    }
+    cli('workersListen', 'workers', 'listen', '--port', '47999');
+    if (fs.existsSync(path.join(source, 'src', 'harness', 'hr.js'))) {
+      // No command line for staffing: one sub-agent kept, one hired and dismissed.
+      api('staff', `const lead = h.agents().find(a => a.name === 'Ada');
+const same = (provider) => provider;
+h.hr.hire({ leadId: lead.id, name: 'Ren', profession: 'Oracle' }, same);
+const kit = h.hr.hire({ leadId: lead.id, name: 'Kit', profession: 'Archivist' }, same);
+h.hr.fire(h.hr.review(kit.id));`);
+    }
+    // Last, a task left queued for the build that opens this world next.
+    id = found(/Queued ([0-9a-f-]{36})/, cli('task3', 'task', 'add', '--project', 'atlas', '--agent', 'bo', '--title', 'Later', '--goal', 'Say hello').out);
+    if (id) cli('priority', 'priority', id, 'high');
+  }
+
+  const db = new DatabaseSync(path.join(world, 'harness.db'), { readOnly: true });
+  const schema = db.prepare('PRAGMA user_version').get().user_version;
+  // SQLite's own tables and the inner tables of the full-text index are left out:
+  // the engine writes them, and their text is not this project's to pin.
+  const kept = (name) => !/^sqlite_/.test(name) && !/^memory_fts_/.test(name);
+  const objects = db.prepare('SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name').all().filter(o => kept(o.name));
+  const shape = objects.map(o => [o.type, o.name, o.tbl_name, o.sql == null ? null : createHash('sha256').update(o.sql).digest('hex')]);
+  const rows = {};
+  for (const name of objects.filter(o => o.type === 'table' && o.name !== 'memory_fts').map(o => o.name).sort()) {
+    const got = db.prepare(`SELECT * FROM "${name}" ORDER BY rowid`).all();
+    if (got.length) rows[name] = got;
+  }
+  db.close();
+
+  // Folders are listed as well as files: a project's workspace folder exists before anything is
+  // written into it, and a file write is refused when it is missing.
+  const files = {};
+  const folders = [];
+  const walk = (dir, under) => {
+    folders.push(under);
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      if (e.isDirectory()) walk(path.join(dir, e.name), `${under}/${e.name}`);
+      else if (e.isFile()) files[`${under}/${e.name}`] = fs.readFileSync(path.join(dir, e.name)).toString('base64');
+    }
+  };
+  for (const sub of ['plugins', 'workspaces']) if (fs.existsSync(path.join(world, sub))) walk(path.join(world, sub), sub);
+
+  const git = spawnSync('git', ['-C', source, 'rev-parse', '--short=9', 'HEAD'], { encoding: 'utf8' });
+  const revision = process.argv[3] || (git.status === 0 ? git.stdout.trim() : 'unknown');
+  const app = JSON.parse(fs.readFileSync(path.join(source, 'package.json'), 'utf8')).version;
+  // One row per line, so a change to a fixture can be read in a diff.
+  const tables = Object.keys(rows);
+  const names = Object.keys(files);
+  const text = ['{', ` "schema": ${schema},`, ` "revision": ${JSON.stringify(revision)},`, ` "app": ${JSON.stringify(app)},`,
+    ' "shape": [', shape.map(s => '  ' + JSON.stringify(s)).join(',\n'), ' ],', ' "rows": {',
+    ...tables.flatMap((t, i) => [`  ${JSON.stringify(t)}: [`, rows[t].map(r => '   ' + JSON.stringify(r)).join(',\n'), `  ]${i < tables.length - 1 ? ',' : ''}`]),
+    ' },', ` "folders": ${JSON.stringify(folders)},`, ' "files": {',
+    ...names.map((f, i) => `  ${JSON.stringify(f)}: ${JSON.stringify(files[f])}${i < names.length - 1 ? ',' : ''}`),
+    ' }', '}'].join('\n') + '\n';
+  JSON.parse(text);
+  for (const place of new Set([scratch, os.tmpdir(), os.homedir(), source])) {
+    if (text.includes(place) || text.includes(JSON.stringify(place).slice(1, -1))) throw Error(`The world holds a path of this machine (${place}); nothing was written.`);
+  }
+  const out = path.join(__dirname, `schema-${schema}.json`);
+  fs.writeFileSync(out, text);
+  console.log(`${path.basename(out)}: schema ${schema}, revision ${revision}, app ${app}, ${shape.length} schema objects, ${text.length} bytes`);
+  console.log(`  steps: ${steps.join(' ')}`);
+  console.log(`  rows: ${tables.map(t => `${t} ${rows[t].length}`).join(', ')}`);
+  console.log(`  folders: ${folders.join(' ') || 'none'}`);
+  console.log(`  files: ${names.join(' ') || 'none'}`);
+} finally {
+  fs.rmSync(scratch, { recursive: true, force: true });
+}
