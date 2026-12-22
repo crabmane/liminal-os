@@ -846,6 +846,22 @@ let app;
   check('The colonist bar stops at the console and the page does not scroll sideways', fit.deskLeft !== null && fit.barRight <= fit.deskLeft &&
     fit.sideways <= 0, fit);
 
+  // Every action leaves the keyboard on the panel's heading, and a live event then redraws the open
+  // panel. The heading has to keep the keyboard through that. A department made and removed again is
+  // two live events and leaves nothing behind.
+  const headingKept = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId, section = () => document.querySelector('#panel .command-mode');
+    document.querySelector('#panel h2').focus();
+    const first = document.activeElement?.tagName ?? null;
+    section().dataset.before = '1';
+    const made = await window.mall.scopedCall(w, 'harnessDepartmentCreate', { name: 'Passing through' });
+    await window.mall.scopedCall(w, 'harnessDepartmentRemove', made.id);
+    for (let i = 0; i < 100 && section()?.dataset.before; i++) await new Promise((r) => setTimeout(r, 100));
+    const on = document.activeElement;
+    return { first, redrawn: !!section() && !section().dataset.before, on: on?.tagName ?? null, heading: !!on && on === document.querySelector('#panel h2') };
+  }).catch((e) => ({ error: String(e) }));
+  check('The panel’s heading keeps the keyboard when a live event redraws the panel', headingKept.first === 'H2' && headingKept.redrawn && headingKept.heading, headingKept);
+
   // M5 management: a department, Kit in it, the task board filtered to it and the usage table.
   await p.fill('[aria-label="New department name"]', 'Builders', { timeout: 5000 }).catch(() => {});
   await click(p, 'Create department').catch(() => {});
@@ -1081,6 +1097,9 @@ let app;
   // story. After the review the pair can be saved as a suggestion, and the home scene and its
   // decoration (simulation) are offered. Checked again after the relaunch.
   await click(p, 'Back to Atrium').catch(() => {});
+  // June's row holds the keyboard while her task starts. The live events redraw the roster, and her
+  // row, a new element by then, has to hold the keyboard still.
+  await p.evaluate(() => { const row = document.querySelector('#crew-roster [aria-label="Inspect June"]'); row.dataset.before = '1'; row.focus(); }).catch(() => {});
   const crewSetup = await p.evaluate(async () => {
     const w = (await window.mall.call('summary')).worldId, call = (...a) => window.mall.scopedCall(w, ...a);
     const s = await call('harnessState'), id = (name) => s.agents.find((a) => a.name === name)?.id;
@@ -1101,6 +1120,12 @@ let app;
   }, agentId).catch(() => false);
   await p.waitForFunction(async (id) => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState')).approvals.some((a) => a.agentId === id),
     crewSetup.june, { timeout: 20000 }).catch(() => {});
+  await p.waitForFunction(() => !document.querySelector('#crew-roster [data-before]'), null, { timeout: 10000 }).catch(() => {});
+  const rowKept = await p.evaluate(() => {
+    const on = document.activeElement;
+    return { on: on?.getAttribute?.('aria-label') ?? on?.tagName ?? null, redrawn: !document.querySelector('#crew-roster [data-before]'), state: on?.dataset?.status ?? null };
+  }).catch((e) => ({ error: String(e) }));
+  check('A roster row keeps the keyboard when live events redraw the roster', rowKept.on === 'Inspect June' && rowKept.redrawn, rowKept);
   // An update from the main process redraws the roster, and a redrawn row is a new element: Enter
   // sent to the old one opens nothing. So Enter is pressed on the row as it is now, again if the
   // card has not opened, and the card is read in the step that finds it. `presses` is reported.
