@@ -1540,9 +1540,8 @@ func _review_memory(agent: String, title_text: String, kind: String) -> void:
 		return
 	_clear_details()
 	features.add_child(_label("Remember as " + kind + " · " + _memory_name(agent),18))
-	features.add_child(_label(title_text + "
-
-" + str(reviewed.body)))
+	_warn(title_text + "\n" + str(reviewed.body))
+	features.add_child(_quote(Exact.shown(title_text + "\n\n" + str(reviewed.body))))
 	_btn("Save reviewed reference", func() -> void:
 		var result: Dictionary = core.memory.remember(agent,title_text,kind,reviewed.proof)
 		status.text = result.get("error","Local reference saved. No model request was sent.")
@@ -1558,7 +1557,9 @@ func _memory_detail(agent: String, row: Dictionary) -> void:
 		_btn("Review the changed note", _review_memory.bind(agent,row.title,row.kind))
 	elif row.state == "current":
 		var current: Dictionary = core.memory.preview(agent,row.title,row.kind)
-		if current.has("body"): features.add_child(_label(current.body))
+		if current.has("body"):
+			_warn(current.body)
+			features.add_child(_quote(Exact.shown(current.body)))
 		if agent in CrewMemory.MEMBERS:
 			_btn("Queue model review from this reference", func() -> void:
 				var result: Dictionary = workbench.add(("Review reference: " + str(row.title)).left(80),
@@ -1636,7 +1637,15 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 		_btn("Crew Permissions", _crew_permissions)
 	var previous: String = crew_chat.last.get(agent, "")
 	if not previous.is_empty(): features.add_child(_label(previous))
-	if crew_chat.held.has(agent): _reply("The reply, which is lost when the app closes:",crew_chat.held[agent])
+	if crew_chat.held.has(agent):
+		features.add_child(_label("Not saved yet, and lost when the app closes. Make room, then save again; no new request is sent."))
+		for turn: Dictionary in crew_chat.held[agent]:
+			features.add_child(_label("%s · %s\nYou:" % [turn.at,turn.model]))
+			features.add_child(_quote(turn.prompt))
+			_reply(label + ":",turn)
+		_btn("Save unsaved replies again",func() -> void:
+			status.text = "Saved." if crew_chat.save_held(agent) else "Still could not be saved."
+			_show_chat(agent,model_name,selected_provider))
 	if crew_chat.running == agent:
 		_btn("Cancel current reply", crew_chat.cancel)
 	if task_id == 0:
@@ -1892,9 +1901,11 @@ func _task_details(id: int) -> void:
 	if job.state in ["failed","cancelled"] and job.result.has("error"):
 		features.add_child(_label(str(job.result.error)))
 	if job.state == "running" and core.held.has(id):
-		features.add_child(_label("A reply to this task came in but could not be saved. It is kept until the app closes. Make room for it, then save it again; no new request is sent."))
-		if core.held[id].has("answer"): _reply("The reply:",core.held[id])
-		_btn("Save this reply again",func() -> void: core.save_held(id))
+		var answered: bool = core.held[id].has("answer")
+		features.add_child(_label(("A reply to this task came in" if answered else "This request ended without a reply") + " but that could not be saved. It is kept until the app closes. Make room for it, then save it again; no new request is sent."))
+		if answered: _reply("The reply:",core.held[id])
+		else: features.add_child(_label(str(core.held[id].get("error",""))))
+		_btn("Save this reply again" if answered else "Save how it ended",func() -> void: core.save_held(id))
 	elif job.state == "running":
 		_btn("Cancel model request", crew_chat.cancel)
 	if job.state == "queued" and profile.state.worker_handoff.get("id",0) == id:
@@ -2043,8 +2054,8 @@ func _label(copy: String, font_size: int = 15, scalable: bool = true) -> Label:
 
 ## Words that are not the application's own, with a bar down their side for all of their length. No text
 ## of the application has one, so nothing in them can pass for it.
-func _quote(words: String) -> Label:
-	var label := _label(words)
+func _quote(words: String, font_size: int = 15) -> Label:
+	var label := _label(words,font_size)
 	var bar := StyleBoxFlat.new()
 	bar.draw_center = false
 	bar.border_color = Color("#b9a8e8")

@@ -28,7 +28,7 @@ func open(ui: Control) -> void:
 	if not store.problem().is_empty():
 		ui.features.add_child(ui._label("The saved community catalog uses a format this build cannot read. Nothing from it is listed or loaded, and nothing will be saved over it."))
 	for row: Dictionary in store.installed():
-		ui.features.add_child(ui._label("%s · version %d\n%s" % [row.title,row.version,row.description],17))
+		ui.features.add_child(ui._quote("%s · version %d\n%s" % [row.title,row.version,row.description],17))
 		ui._btn("Review tile layout: " + str(row.id),_edit_room.bind(ui,row))
 		var room: Dictionary = layouts.load_room(str(row.id))
 		if not room.is_empty():

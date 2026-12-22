@@ -17,7 +17,7 @@ var usage_ledger: RefCounted
 var permissions: RefCounted
 var running := ""
 var last := {}
-## A reply that came in but could not be saved, for each crew member, until the app closes.
+## Turns whose reply came in but could not be saved, for each crew member, until they are or the app closes.
 var held := {}
 var _http: HTTPRequest
 var _epoch := 0
@@ -108,7 +108,6 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	_http = http
 	_job = job
 	running = agent
-	held.erase(agent)
 	last[agent] = "Waiting for " + str(Providers.INFO[provider].label) + "."
 	changed.emit()
 	return {"ok":true}
@@ -148,6 +147,13 @@ static func decode(result: int, code: int, payload: PackedByteArray, provider: S
 	if Providers.cut_short(provider,parsed) or answer.length() > 5000: reply.cut_short = true
 	return reply
 
+## Saves the turns that are held for a crew member behind the ones that are saved. No request is sent.
+func save_held(agent: String) -> bool:
+	if not held.has(agent): return true
+	if profile.set_value("crew_chat",agent,(history(agent) + held[agent]).slice(-LIMIT)) != OK: return false
+	held.erase(agent)
+	return true
+
 func _complete(result: int, code: int, _headers: PackedStringArray, payload: PackedByteArray, ticket: int, agent: String, outgoing: Dictionary) -> void:
 	if _http == null or _epoch != ticket: return
 	_http.queue_free()
@@ -161,15 +167,12 @@ func _complete(result: int, code: int, _headers: PackedStringArray, payload: Pac
 	if reply.has("error"):
 		last[agent] = reply.error
 	elif _job == 0:
-		var stored := history(agent)
 		var turn := {"prompt":outgoing.prompt,"model":outgoing.model,"provider":outgoing.provider,"answer":reply.answer,
 			"at":Time.get_datetime_string_from_system()}
 		if reply.has("cut_short"): turn.cut_short = true
-		stored.append(turn)
-		if stored.size() > LIMIT: stored.pop_front()
-		var saved: Error = profile.set_value("crew_chat", agent, stored)
-		last[agent] = "Reply received and saved." if saved == OK else "A reply came in but could not be saved."
-		if saved != OK: held[agent] = turn
+		if not held.has(agent): held[agent] = []
+		held[agent].append(turn)
+		last[agent] = "Reply received and saved." if save_held(agent) else "A reply came in but could not be saved."
 	else:
 		reply["provider"] = outgoing.provider
 		reply["model"] = outgoing.model

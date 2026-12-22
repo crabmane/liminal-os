@@ -5,6 +5,7 @@ extends Node
 signal job_settled(id: int, result: Dictionary)
 signal dispatch_changed(paused: bool)
 const API_VERSION := 1
+const Exact = preload("res://src/exact_text.gd")
 const Profile = preload("res://src/profile.gd")
 const Lease = preload("res://src/profile_lease.gd")
 const Handoff = preload("res://src/approved_handoff.gd")
@@ -31,6 +32,7 @@ func _ready() -> void:
 	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"
 	lease = Lease.new(path)
 	var writer: bool = not observer and lease.acquire() == OK
+	if writer: Exact.keep_private(path)
 	profile = Profile.new(path)
 	profile.read_only = not writer or not profile.load_error.is_empty()
 	workbench = Workbench.new(profile,not profile.read_only and "--arcade-worker" not in arguments)

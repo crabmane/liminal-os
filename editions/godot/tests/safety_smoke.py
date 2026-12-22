@@ -104,6 +104,12 @@ def main():
         for path in written:
             if path.name in ("private.json", "profile.json", "report.json", "colony-memory.json"):
                 assert stat.S_IMODE(path.stat().st_mode) == 0o600, (path.name, oct(path.stat().st_mode))
+        # Any reader of JSON takes them, not only the engine's own.
+        strict = json.loads(next(path for path in written if path.name == "private.json").read_text(encoding="utf-8"))
+        assert strict["notes"]["code 27"] == "a\x1bv" and strict["notes"]["code 11"] == "a\x0bv", strict["notes"]
+        json.loads(next(path for path in written if path.name == "report.json").read_text(encoding="utf-8"))
+        open_to = {path.name: stat.S_IMODE(path.stat().st_mode) for path in written}
+        assert (open_to["old.json"], open_to["old-copy.json"], open_to["mine.json"]) == (0o600, 0o600, 0o644), open_to
         run("shown")
         with http.server.ThreadingHTTPServer(("127.0.0.1", 11434), Answers) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -112,7 +118,8 @@ def main():
             finally:
                 server.shutdown()
         assert not any(kind == "GET" for kind, _ in asked), f"A redirect was followed: {asked}"
-        assert len(asked) == 7, asked
+        assert len(asked) in (8, 9), asked  # The last one is cancelled as it is sent.
+        assert ("POST", "tabbed \x0b\x1b[31m") in asked, asked
         kept = "".join(path.read_text(encoding="utf-8", errors="replace") for path in home.rglob("*") if path.is_file())
         assert SERVER_WORDS not in kept + output, "The words of an error were kept"
     print("GODOT_SAFETY_OK")

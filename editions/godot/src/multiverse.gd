@@ -15,8 +15,10 @@ var anchors := {}
 ## True when the profile holds a travel record in another format. It is never saved over.
 var unreadable := false
 ## What the record says of travelers and sites this build does not know, from a newer build or a roster
-## it cannot read. It is saved again as it was.
+## it cannot read, or of worlds it does not know. It is saved again as it was.
 var _others := {"visitors":{},"log":[],"sites":{}}
+## Where a known traveler stands here while the record has them in a place this build does not know.
+var _shown := {}
 
 func _init(p: RefCounted, world_registry: RefCounted) -> void:
 	profile = p
@@ -31,8 +33,6 @@ func _init(p: RefCounted, world_registry: RefCounted) -> void:
 		unreadable = not old.is_empty()
 		return
 	if old.get("visitors") is Dictionary:
-		for id: Variant in old.visitors:
-			if not ledger.visitors.has(id): _others.visitors[id] = old.visitors[id]
 		for id: String in rider_ids():
 			var row: Variant = old.visitors.get(id)
 			if row is Dictionary and row.get("world") is String and not registry.world(row.world).is_empty():
@@ -45,11 +45,19 @@ func _init(p: RefCounted, world_registry: RefCounted) -> void:
 					var departed: float = float(ride.started)
 					if is_finite(arrived_at) and is_finite(departed) and absf(arrived_at - departed - RIDE_SECONDS) < .01:
 						ledger.visitors[id].ride = {"to":ride.to,"started":departed,"arrives":arrived_at}
+		# A place or a ride this build does not know is kept too, until that traveler goes somewhere here.
+		for id: Variant in old.visitors:
+			var row: Variant = old.visitors[id]
+			if not ledger.visitors.has(id): _others.visitors[id] = row
+			elif not (row is Dictionary and row.get("world") is String and row.world == ledger.visitors[id].world
+					and row.get("ride",{}) is Dictionary and row.get("ride",{}).is_empty() == ledger.visitors[id].ride.is_empty()):
+				_others.visitors[id] = row
+				_shown[id] = ledger.visitors[id].duplicate(true)
 	if old.get("log") is Array:
 		for row: Variant in old.log.slice(-40):
-			if row is Dictionary and row.get("rider") is String and row.rider not in rider_ids(): _others.log.append(row)
 			if row is Dictionary and row.get("rider") in rider_ids() and row.get("name") in ["departed","arrived","cancelled"] and row.get("world") is String and not registry.world(row.world).is_empty() and (row.get("at") is float or row.get("at") is int):
 				ledger.log.append(row.duplicate(true))
+			elif row is Dictionary and (row.get("at") is float or row.get("at") is int): _others.log.append(row)
 	if old.get("sites") is Dictionary:
 		for id: String in ["east-garden","quiet-stack","observatory"]:
 			var value: Variant = old.sites.get(id)
@@ -152,10 +160,18 @@ func _event(data: Dictionary, id: String, action: String, world_id: String, at: 
 func _write(data: Dictionary) -> Dictionary:
 	if unreadable: return {"error":UNREADABLE}
 	var kept: Dictionary = data.duplicate(true)
-	kept.visitors.merge(_others.visitors)
+	for id: Variant in _others.visitors:
+		if not kept.visitors.has(id) or kept.visitors[id] == _shown.get(id): kept.visitors[id] = _others.visitors[id]
 	kept.sites.merge(_others.sites)
-	kept.log = (_others.log + kept.log).slice(-40)
+	kept.log = []
+	var unknown: Array = _others.log.duplicate()
+	for row: Dictionary in data.log:
+		while not unknown.is_empty() and unknown[0].at <= row.at: kept.log.append(unknown.pop_front())
+		kept.log.append(row)
+	kept.log = (kept.log + unknown).slice(-40)
 	var result: Error = profile.set_value("multiverse","",kept)
 	if result != OK: return {"error":"Could not save the travel ledger: " + error_string(result)}
 	ledger = data
+	for id: String in _shown.keys():
+		if data.visitors[id] != _shown[id]: _shown.erase(id)
 	return {"ok":true}
