@@ -1,6 +1,7 @@
 extends RefCounted
 ## Local citation snapshot receipts. Revision status is not source or claim verification.
 
+const LocalReport = preload("res://src/local_report.gd")
 const NOTE_LIMIT := 32768
 const TITLE_LIMIT := 240
 const CLAIM_LIMIT := 2000
@@ -124,27 +125,7 @@ func save_report(reviewed: String) -> Dictionary:
 	var current := report()
 	if unreadable() or JSON.stringify(current,"  ") != reviewed:
 		return _failure("Citations changed. Review a fresh report.")
-	var suffix := Crypto.new().generate_random_bytes(12).hex_encode()
-	if suffix.length() != 24: return _failure("Could not allocate a report folder.")
-	var parent := ProjectSettings.globalize_path(_profile.path.get_base_dir())
-	var directory := parent.path_join("abyssal-report-" + suffix)
-	if DirAccess.make_dir_absolute(directory) != OK:
-		return _failure("Could not create a new local report folder.")
-	var pending := directory.path_join("report.tmp")
-	var path := directory.path_join("citation-report.json")
-	var file := FileAccess.open(pending,FileAccess.WRITE)
-	var result := FileAccess.get_open_error()
-	if file != null:
-		file.store_string(reviewed)
-		file.flush()
-		result = file.get_error()
-		file.close()
-		if result == OK: result = DirAccess.rename_absolute(pending,path)
-	if result != OK:
-		DirAccess.remove_absolute(pending)
-		DirAccess.remove_absolute(directory)
-		return _failure("Could not save the local citation report.")
-	return {"ok":true,"path":path}
+	return LocalReport.save(_profile,"abyssal-report-","citation-report.json",reviewed)
 
 func report() -> Dictionary:
 	var grouped := {"confirmed_in_source":[], "inferred":[], "unknown":[]}

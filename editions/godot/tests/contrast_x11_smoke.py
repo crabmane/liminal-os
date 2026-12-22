@@ -61,11 +61,12 @@ SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //
          "CROSSROADS  //  STORY DEPOT", "ABYSSAL  //  EVIDENCE ARCHIVE", "POOLNET  //  FOCUS SANCTUARY"]
 OUTPOST = ["Greenhouse", "Workshop", "Observatory", "Quarters"]
 SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
-           "World Directory": 1, "directory >": 14, "district tool >": 5, "concourse": 3, "painted scene": 14}
+           "World Directory": 1, "directory >": 15, "district tool >": 5, "concourse": 3, "painted scene": 14}
 
 # The screens of the saved-work pass, in order, each with text it must show: the work the fill
 # saved where the screen shows it, else the heading that tells the screen apart.
-READ_ONLY = ["DEAD SIGNAL > report preview", "CROSSROADS > canon export", "ABYSSAL > citation report", "community catalog > bundle export"]
+READ_ONLY = ["AFTERHOURS > operations report", "DEAD SIGNAL > report preview", "CROSSROADS > canon export", "ABYSSAL > citation report",
+             "community catalog > bundle export"]
 SAVED = [
     ("Shared Archive", ["Opening plan"]),
     ("Shared Archive > the saved note", ["# Opening plan Doors open at nine."]),
@@ -82,6 +83,8 @@ SAVED = [
     ("AFTERHOURS > Research", ["#1 Check the sample strings · Creative → Research"]),
     ("AFTERHOURS > assign crew", ["Wren · ", "Sable · "]),
     ("AFTERHOURS > HR Department", ["Wren · "]),
+    ("AFTERHOURS > operations report", ["Linked work: 1 done · 0 queued · 0 running · 0 failed · 0 cancelled", "Handoffs: 1 sent · 0 received · 0 waiting for receipt",
+                                         "Handoffs: 0 sent · 0 received · 1 waiting for receipt"]),
     ("DEAD SIGNAL terminal", ["Source label: src/app.gd"]),
     ("DEAD SIGNAL > report preview", ['"assignment_lines": 0,']),
     ("CROSSROADS depot", ["Harbor Lights"]),

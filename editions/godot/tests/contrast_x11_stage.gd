@@ -107,6 +107,7 @@ func _visit() -> void:
 	for path: Array in [
 			["Plan a destination"], ["Open ETERNAL TRANSIT carriage desk"], ["SOMNIA field journal"],
 			["SOMNIA field journal", "Open outpost planner"], ["AFTERHOURS operations floor"],
+			["AFTERHOURS operations floor", "Measured operations report"],
 			["DEAD SIGNAL local review terminal"], ["CROSSROADS story depot"], ["ABYSSAL evidence archive"],
 			["POOLNET focus sanctuary"], ["Shared Command Mode"], ["Shared Crew Quarters"],
 			["Manage local crew identities"], ["Community world manifests"], ["Shared Archive"]]:
@@ -179,6 +180,7 @@ func _visit_saved() -> void:
 		["AFTERHOURS > Research", floor + ["^Research · "]],
 		["AFTERHOURS > assign crew", floor + ["Assign crew to departments"]],
 		["AFTERHOURS > HR Department", floor + ["HR Department"]],
+		["AFTERHOURS > operations report", floor + ["Measured operations report"]],
 		["DEAD SIGNAL terminal", terminal],
 		["DEAD SIGNAL > report preview", terminal + ["Preview report for copying"]],
 		["CROSSROADS depot", directory + ["CROSSROADS story depot"]],
