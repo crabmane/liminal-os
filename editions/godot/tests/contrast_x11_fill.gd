@@ -18,6 +18,18 @@ const UNIVERSE := "Harbor Lights"
 const CHARACTER := "Captain Ines"
 const CANON := ["The lamp room", "The lamp is lit at dusk by whoever holds the brass key."]
 const DRAFT := ["The night ferry", "The last ferry leaves when the lamp is lit."]
+const KEY := ["The brass key", "The key hangs by the stair door."]
+const HORN := ["The fog horn", "The horn sounds once for each boat still out."]
+const CHART := ["The harbor chart", "The chart marks the sandbar in red."]
+const BERTH := ["The winter berth", "Boats winter on the north quay."]
+const BRANCH := "Low Tide"
+const MATE := "Mate Oro"
+const BELL := ["The tide bell", "The bell rings when the tide turns."]
+const LAMP_BRANCH := "The lamp is lit at dusk by the mate on watch."
+const HORN_BRANCH := "The horn sounds twice for each boat still out."
+const HORN_HOME := "The horn sounds at every hour of fog."
+const HORN_NEXT := "The horn is silent on calm nights."
+const CHART_HOME := "The chart marks the sandbar and the wreck."
 const CLAIM := "Doors open at nine."
 const WRITING := "The pool lights hum at two in the morning."
 const BUNDLE := {"schema": 1,
@@ -187,25 +199,56 @@ func _dead_signal() -> bool:
 	if not _press("Preview source review") or not _press("Approve exact source and count"): return false
 	return _said("Saved a redacted local source report.")
 
-# One universe with one character, one entry approved as canon and one left as a draft.
+# One universe with one character, four entries approved as canon and one left as a draft, and
+# a branch of it. After the branch each side changes its own copy, so that a comparison shows
+# every state an entry can be in and a return shows every note it can carry. Nothing is brought
+# home here: the screens are measured with the differences still open.
 func _crossroads() -> bool:
 	station.crossroads_panel.open(station)
 	if not _type(0, UNIVERSE) or not _press("Create universe") or not _said("Universe saved."): return false
 	if not _type(0, CHARACTER) or not _press("Add fictional character") or not _said("Character saved."): return false
-	if not _draft(CANON, true): return false
-	if not _open_universe() or not _press_holding(CANON[0]) or not _press("Preview canon approval"): return false
-	if not _press("Approve exact revision as canon") or not _said("Local canon saved."): return false
-	return _open_universe() and _draft(DRAFT, false)
+	for entry: Array in [CANON, KEY, HORN, CHART]:
+		if not _draft(entry, true) or not _approve(entry[0]): return false
+	if not _press("Branch current canon…") or not _type(0, BRANCH) or not _press("Preview canon branch"): return false
+	if not _press("Create this private branch") or not _said("Private canon branch created."): return false
+	# The branch: two entries rewritten, and one added that a character of its own knows.
+	if not _rewrite(CANON[0], LAMP_BRANCH) or not _approve(CANON[0]): return false
+	if not _rewrite(HORN[0], HORN_BRANCH) or not _approve(HORN[0]): return false
+	if not _type(0, MATE) or not _press("Add fictional character") or not _said("Character saved."): return false
+	if not _draft(BELL, true) or not _approve(BELL[0]): return false
+	# The original: one of those entries rewritten too, with a further rewrite left as a draft;
+	# one the branch left alone rewritten; one added; and the draft that was never approved.
+	if not _open_universe(): return false
+	if not _rewrite(HORN[0], HORN_HOME) or not _approve(HORN[0]) or not _rewrite(HORN[0], HORN_NEXT): return false
+	if not _rewrite(CHART[0], CHART_HOME) or not _approve(CHART[0]): return false
+	if not _draft(BERTH, true) or not _approve(BERTH[0]): return false
+	return _draft(DRAFT, false)
 
 func _open_universe() -> bool:
 	station.crossroads_panel.open(station)
 	return _press(UNIVERSE)
 
+# From a universe's own screen: a new entry saved as a draft.
 func _draft(entry: Array, known: bool) -> bool:
 	if not _press("Write draft") or not _type(0, entry[0]) or not _write(0, entry[1]): return false
 	for control: Node in station.features.get_children():
 		if control is CheckBox: control.button_pressed = known
 	return _press("Save draft locally") and _said("Draft saved; canon unchanged.")
+
+# From a universe's own screen: the canon entry with this title, with new words saved as a draft.
+func _rewrite(title: String, body: String) -> bool:
+	if not _press_row("canon", title) or not _press("Write replacement draft") or not _write(0, body): return false
+	return _press("Save draft locally") and _said("Draft saved; canon unchanged.")
+
+# From a universe's own screen: the draft of the entry with this title, approved as canon.
+func _approve(title: String) -> bool:
+	if not _press_row("draft", title) or not _press("Preview canon approval"): return false
+	return _press("Approve exact revision as canon") and _said("Local canon saved.")
+
+# An entry's row says its status, its revision and its title; an entry can have a row of each status.
+func _press_row(status: String, title: String) -> bool:
+	return _press_where(func(text: String) -> bool: return text.begins_with(status + " · ") and text.ends_with(" · " + title),
+		"for the %s of '%s'" % [status, title])
 
 # One citation that quotes line two of the Archive note.
 func _abyssal() -> bool:

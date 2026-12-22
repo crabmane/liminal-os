@@ -24,7 +24,8 @@ It does this twice. The first pass is a new profile with no saved work, on the s
 the stage. Then tests/contrast_x11_fill.gd saves work into a second profile through the screens'
 own fields and buttons, and the stage run with --saved measures the screens that show that work
 (SAVED below): the saved note, the journey, the carriage desk, the field journal, the operations
-floor, the report, canon, citation and bundle previews, the task board, crew memory and the rest.
+floor, the report, canon, citation and bundle previews, a CROSSROADS branch compared with its
+original and the reviews that bring an entry home, the task board, crew memory and the rest.
 For each of those screens the saved text named below has to be among the texts measured.
 
 Limits: the source scene on Linux X11, software rendering, one window size (the default
@@ -65,7 +66,7 @@ SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker 
 
 # The screens of the saved-work pass, in order, each with text it must show: the work the fill
 # saved where the screen shows it, else the heading that tells the screen apart.
-READ_ONLY = ["AFTERHOURS > operations report", "DEAD SIGNAL > report preview", "CROSSROADS > canon export", "ABYSSAL > citation report",
+READ_ONLY = ["AFTERHOURS > operations report", "DEAD SIGNAL > report preview", "CROSSROADS > canon export", "CROSSROADS > review a branch", "ABYSSAL > citation report",
              "community catalog > bundle export"]
 SAVED = [
     ("Shared Archive", ["Opening plan"]),
@@ -94,6 +95,21 @@ SAVED = [
     ("CROSSROADS > draft entry", ["The last ferry leaves when the lamp is lit."]),
     ("CROSSROADS > character knowledge", ["Knowledge: Captain Ines", "canon · r1 · The lamp room"]),
     ("CROSSROADS > canon export", ['"canon": [']),
+    ("CROSSROADS > previously shared revisions", ["r1 · The fog horn The horn sounds once for each boat still out.", "r1 · The harbor chart The chart marks the sandbar in red."]),
+    ("CROSSROADS > name a branch", ["Name the alternate timeline", "Preview canon branch"]),
+    ("CROSSROADS > review a branch", ["New universe: Ebb Tide", "Create this private branch"]),
+    ("CROSSROADS > branch", ["canon · r2 · The lamp room", "canon · r1 · The tide bell", "Knowledge: Mate Oro", "Compare with the original…"]),
+    ("CROSSROADS > branch > rewritten entry", ["The lamp is lit at dusk by the mate on watch.", "Prior approved revision 1 · The lamp room"]),
+    ("CROSSROADS > compare branch", ["Low Tide, branched from Harbor Lights", "changed here · r2 · The lamp room", "changed in both · r2 · The fog horn",
+                                     "new here · r1 · The tide bell", "The same in both · The brass key",
+                                     "Changed only in the original, now r2 there · r1 · The harbor chart", "Only in the original · r1 · The winter berth"]),
+    ("CROSSROADS > review return", ["Now in Harbor Lights", "r1 · The lamp room Fictional audience: Captain Ines", "After you approve",
+                                    "r2 · The lamp room Fictional audience: Captain Ines", "Approve and bring this entry home"]),
+    ("CROSSROADS > review return, changed in both", ["r2 · The fog horn Fictional audience: Captain Ines The horn sounds at", "r3 · The fog horn Fictional audience: Captain Ines",
+                                                     "Both universes changed this entry since they last agreed.",
+                                                     "The original's pending draft of this entry keeps its words"]),
+    ("CROSSROADS > review return, new entry", ["This entry is not there yet.", "r1 · The tide bell Fictional audience: Captain Ines, Mate Oro",
+                                               "Joins the original's fictional cast: Mate Oro"]),
     ("ABYSSAL archive", ["Doors open at nine."]),
     ("ABYSSAL > citation report", ['"claims": {']),
     ("POOLNET sanctuary", [" · stopped · "]),

@@ -158,6 +158,8 @@ func _visit_saved() -> void:
 	var floor: Array = directory + ["AFTERHOURS operations floor"]
 	var terminal: Array = directory + ["DEAD SIGNAL local review terminal"]
 	var universe: Array = directory + ["CROSSROADS story depot", "Harbor Lights"]
+	var branch: Array = directory + ["CROSSROADS story depot", "Low Tide"]
+	var compare: Array = branch + ["Compare with the original…"]
 	var evidence: Array = directory + ["ABYSSAL evidence archive"]
 	var sanctuary: Array = directory + ["POOLNET focus sanctuary"]
 	var board: Array = directory + ["Shared Command Mode"]
@@ -190,6 +192,15 @@ func _visit_saved() -> void:
 		["CROSSROADS > draft entry", universe + ["~The night ferry"]],
 		["CROSSROADS > character knowledge", universe + ["Knowledge: Captain Ines"]],
 		["CROSSROADS > canon export", universe + ["Preview current canon export"]],
+		["CROSSROADS > previously shared revisions", universe + ["Knowledge: Captain Ines", "Review previously shared revisions"]],
+		["CROSSROADS > name a branch", universe + ["Branch current canon…"]],
+		["CROSSROADS > review a branch", universe + ["Branch current canon…", _typing.bind(0, "Ebb Tide"), "Preview canon branch"]],
+		["CROSSROADS > branch", branch],
+		["CROSSROADS > branch > rewritten entry", branch + ["^canon · r2 · The lamp room"]],
+		["CROSSROADS > compare branch", compare],
+		["CROSSROADS > review return", compare + ["^changed here · "]],
+		["CROSSROADS > review return, changed in both", compare + ["^changed in both · "]],
+		["CROSSROADS > review return, new entry", compare + ["^new here · "]],
 		["ABYSSAL archive", evidence],
 		["ABYSSAL > citation report", evidence + ["Preview citation report"]],
 		["POOLNET sanctuary", sanctuary],
@@ -242,6 +253,12 @@ func _arrivals() -> bool:
 		await create_timer(0.25).timeout
 	problem = "a train ride did not arrive in twenty-five seconds"
 	return false
+
+# A screen that opens only once a field holds a name: put the name in the field, as typing does.
+func _typing(index: int, copy: String) -> void:
+	var fields: Array = station.features.get_children().filter(func(control: Node) -> bool: return control is LineEdit)
+	if index < fields.size(): fields[index].text = copy
+	else: problem = "no field to type '%s' into under '%s'" % [copy, station.title.text]
 
 func _step(step: Variant) -> bool:
 	if step is Callable:
@@ -302,6 +319,7 @@ func _look(screen: String) -> void:
 	scroll.scroll_vertical = 0
 	var count := 0
 	var missed := 0
+	var lost := ""
 	var page := 0
 	var rewrapped := false
 	while true:
@@ -352,11 +370,21 @@ func _look(screen: String) -> void:
 		found = _lines(found, text, wide)
 		if not problem.is_empty(): return
 		missed = 0
+		lost = ""
+		var bar := scroll.get_v_scroll_bar()
+		# A page less a little, and never past the top of a text whose foot this page cut off:
+		# a text taller than the overlap would otherwise be cut at the foot here and at the
+		# head on the next page, and never be whole.
+		var ahead := bar.page - 60.0
+		var scale: float = station.get_viewport_transform().get_scale().y
 		for item: Dictionary in found:
 			var key := "%s|%d|%s|%s" % [screen, item.id, item.state, item.text]
 			if seen.has(key) or item.has("under"): continue
 			if not item.whole:
 				missed += 1
+				if lost.is_empty(): lost = item.text
+				var down: float = item.get("cut", -1.0) / scale - 2.0
+				if down >= 1.0: ahead = minf(ahead, down)
 				continue
 			seen[key] = true
 			var row := item.duplicate()
@@ -376,12 +404,11 @@ func _look(screen: String) -> void:
 				first.save_png(out.path_join("unread first.png"))
 				second.save_png(out.path_join("unread second.png"))
 			return
-		var bar := scroll.get_v_scroll_bar()
 		var last := int(bar.max_value - bar.page)
 		if missed == 0 or scroll.scroll_vertical >= last: break
-		scroll.scroll_vertical = mini(last, scroll.scroll_vertical + int(bar.page) - 60)
+		scroll.scroll_vertical = mini(last, scroll.scroll_vertical + maxi(1, int(ahead)))
 		page += 1
-	if missed > 0: problem = "%d texts on '%s' never came fully on screen" % [missed, screen]
+	if missed > 0: problem = "%d texts on '%s' never came fully on screen, the first '%s'" % [missed, screen, lost]
 	var entry := {"name": screen, "texts": count}
 	if rewrapped: entry.rewrapped = true
 	screens.append(entry)
@@ -499,7 +526,9 @@ func _add(found: Array, node: Node, kind: String, words: String, state: String, 
 	found.append({"id": node.get_instance_id(), "kind": kind, "text": words.replace("\n", " ").substr(0, 70), "state": state,
 		"px": snappedf(px, 0.01), "ink": [color.r, color.g, color.b, color.a],
 		"box": [inside.position.x, inside.position.y, inside.size.x, inside.size.y],
-		"whole": inside.size.x >= 4 and inside.size.y >= 4 and clip.grow(1.0).encloses(box)})
+		"whole": inside.size.x >= 4 and inside.size.y >= 4 and clip.grow(1.0).encloses(box),
+		# How far below the top of what clips it a text starts, when only its foot is cut off.
+		"cut": box.position.y - clip.position.y if box.position.y >= clip.position.y and box.end.y > clip.end.y + 1.0 else -1.0})
 
 # One text. pixels: how many of the first frame's pixels in its box are text. behind: every
 # colour the second frame holds under them, commonest first, each with its number of pixels.
@@ -540,3 +569,4 @@ func _measure(item: Dictionary, box: Rect2i, a: PackedByteArray, b: PackedByteAr
 	item.off = snappedf(off[off.size() / 2], 0.01) if off.size() > 0 else -1.0
 	item.erase("id")
 	item.erase("whole")
+	item.erase("cut")
