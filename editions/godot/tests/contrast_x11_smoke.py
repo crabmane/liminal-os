@@ -32,6 +32,7 @@ For each of those screens the saved text named below has to be among the texts m
 
 The same pass opens the screens a chosen file or folder leads to: DEAD SIGNAL's folder listing,
 the question before a whole folder is listed and that listing,
+the question before a word is looked for in every listed file and what that search found,
 its review of one listed file, a set gathered from the folder and the report of that set, a file
 checked against the report, ABYSSAL's review and import of a chosen document, a longer document
 read in parts with one part read and saved, an Electron crew file and a bundle file. This driver writes those files into its own temporary folder
@@ -110,13 +111,19 @@ SAVED = [
                                          "Handoffs: 0 sent · 0 received · 1 waiting for receipt"]),
     ("DEAD SIGNAL terminal", ["Source label: src/app.gd"]),
     ("DEAD SIGNAL > report preview", ['"assignment_lines": 0,']),
-    ("DEAD SIGNAL > chosen folder", ["DEAD SIGNAL · Review selected folder", "No folder has been read.", "List this folder's source files", "List every folder below it in one step"]),
+    ("DEAD SIGNAL > chosen folder", ["DEAD SIGNAL · Review selected folder", "No folder has been read.", "List this folder's source files", "List every folder below it in one step",
+                                      "Look for a word in every listed file"]),
     ("DEAD SIGNAL > whole folder asked", ["DEAD SIGNAL · List whole folder", "at most 64 folders, 256 file names and 8 folders down",
                                           "List the names in this folder and below", "Back to the selected folder"]),
     ("DEAD SIGNAL > whole folder listing", ["3 source files in 2 folders listed by name, in one step. Nothing has been opened.",
                                             "Every subfolder these listings offer was entered.", "Left out: 0 links, 1 other name.",
                                             "Selected folder: app.gd, notes.md", "vendor: kept.gd",
                                             "List the selected folder on its own", "List vendor on its own"]),
+    ("DEAD SIGNAL > whole folder search asked", ["DEAD SIGNAL · Search whole folder", "Type one word or short phrase, 2 to 40 characters.",
+                                                 "Word to look for", "Open the listed files and look for this word", "Back to the selected folder"]),
+    ("DEAD SIGNAL > whole folder search", ["DEAD SIGNAL · Whole Folder Search", '"lamp" is on 2 lines, in 1 of the 3 files read in 2 folders.',
+                                           "No line of a file is shown or kept.", "Every subfolder these listings offer was entered.",
+                                           "app.gd: 2 lines (3, 6)", "List the selected folder on its own", "Look for another word"]),
     ("DEAD SIGNAL > subfolder listing", ["1 source file listed by name. Nothing has been opened.", "This is the subfolder vendor of the selected folder.",
                                          "Open kept.gd for review", "Back up to src"]),
     ("DEAD SIGNAL > folder listing", ["2 source files listed by name. Nothing has been opened.",

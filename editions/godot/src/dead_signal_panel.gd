@@ -3,7 +3,8 @@ extends RefCounted
 ## checking a file against a report, and for taking files from one chosen folder. Gathered text is
 ## held in memory only, until it is counted, discarded or the window closes. A chosen folder is
 ## held the same way, as a path: its listing is names only, and nothing in it is opened until a
-## person opens one listed file and presses read.
+## person opens one listed file and presses read, or types a word and asks for every listed file
+## to be searched for it. That search shows names, counts and line numbers, and keeps nothing.
 
 const Store = preload("res://src/dead_signal.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
@@ -13,6 +14,7 @@ const UNCHECKED := "This report was saved before a set of files was checked agai
 const NAMES := {"headings":"Headings", "todos":"TODO", "fixmes":"FIXME", "long_lines":"Long lines", "assignment_lines":"Assignment-like lines"}
 
 const FOLDER_HELP := "No folder has been read. List only the names of the source files and subfolders directly inside the selected folder. No file is opened, no link is followed, and a subfolder is entered only when you ask for its listing. Each file you then open is read and shown on its own before anything is counted."
+const SEARCH_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, with upper and lower case taken as the same. Only file names, counts and line numbers are shown. No line of a file is shown, kept or saved."
 const TREE_HELP := "Nothing has been read. List the names of the source files in the selected folder and in every folder below it, in one step: at most 64 folders, 256 file names and 8 folders down. No file is opened, no link is followed and hidden names are not looked at. A file is read only later, on its own, from the listing of its own folder."
 
 var store: RefCounted
@@ -128,6 +130,7 @@ func folder(ui: Control, path: String) -> void:
 	ui.features.add_child(ui._label(path))
 	ui._btn("List this folder's source files",listing.bind(ui,path))
 	ui._btn("List every folder below it in one step",tree_ask.bind(ui,path))
+	ui._btn("Look for a word in every listed file",search_ask.bind(ui,path))
 	ui._btn("Back without listing",ui._dead_signal_terminal)
 
 ## The wider listing is asked for on a screen of its own, which says how far it goes. Nothing is
@@ -164,6 +167,19 @@ func tree(ui: Control, path: String) -> void:
 	ui.info.text = "No gd, js, ts, py, md or txt file was found in %s. Nothing has been opened." % count if walked.files == 0 else "%d source file%s in %s listed by name, in one step. Nothing has been opened. List a folder on its own to open a file from it." % [walked.files,"" if walked.files == 1 else "s",count]
 	ui.features.add_child(ui._label(path))
 	var notes := PackedStringArray(["Listed: gd, js, ts, py, md and txt files in the selected folder and the folders below it, nearest first. Hidden names are not looked at."])
+	notes.append_array(_held_back(walked,rows,entered))
+	ui.features.add_child(ui._label("\n".join(notes)))
+	ui.features.add_child(ui._label("\n".join(lines)))
+	for row: Dictionary in rows:
+		if row.has("error"): continue
+		if str(row.inside).is_empty(): ui._btn("List the selected folder on its own",listing.bind(ui))
+		else: ui._btn("List %s on its own" % row.inside,step.bind(ui,str(row.inside)))
+	_tail(ui)
+
+## One sentence for each thing a walk of the folders held back. The whole listing and the whole
+## search say the same things about the same walk.
+func _held_back(walked: Dictionary, rows: Array, entered: int) -> PackedStringArray:
+	var notes := PackedStringArray()
 	var waits: int = walked.not_entered
 	if walked.stopped == "folders": notes.append("Stopped at %d folders: %d more folder%s found and not entered." % [ScopedText.TREE_FOLDER_LIMIT,waits," was" if waits == 1 else "s were"])
 	if walked.stopped == "files": notes.append("Stopped at %d file names: %d more folder%s found and not entered." % [ScopedText.TREE_FILE_LIMIT,waits," was" if waits == 1 else "s were"])
@@ -175,12 +191,70 @@ func tree(ui: Control, path: String) -> void:
 	if out.links + out.other > 0:
 		notes.append("Left out: %d link%s, %d other name%s." % [out.links,"" if out.links == 1 else "s",out.other,"" if out.other == 1 else "s"])
 	if walked.more > 0: notes.append("%d more source file%s in these folders than the names listed here: a folder lists %d names and the whole listing %d." % [walked.more," is" if walked.more == 1 else "s are",ScopedText.FOLDER_LIST_LIMIT,ScopedText.TREE_FILE_LIMIT])
-	ui.features.add_child(ui._label("\n".join(notes)))
-	ui.features.add_child(ui._label("\n".join(lines)))
+	return notes
+
+## The search is asked for on a screen of its own, which says what one press opens. Nothing is
+## looked at here.
+func search_ask(ui: Control, path: String) -> void:
+	ui._clear_details()
+	ui.title.text = "DEAD SIGNAL · Search whole folder"
+	ui.info.text = SEARCH_HELP
+	ui.features.add_child(ui._label(path))
+	var box := LineEdit.new()
+	box.placeholder_text = "Word to look for"
+	box.accessibility_name = "Word to look for"
+	box.max_length = ScopedText.SEARCH_WORD_MAX
+	ui.features.add_child(box)
+	ui._btn("Open the listed files and look for this word",func() -> void: search(ui,path,box.text))
+	ui._btn("Back to the selected folder",folder.bind(ui,path))
+
+## One typed word, looked for in every file the whole listing names. A word that may not be used and
+## a folder that cannot be listed both leave the asking screen up with the reason, and nothing held.
+## The screen names files and line numbers only, and a file is still opened to be read by a person
+## only from the listing of its own folder.
+func search(ui: Control, path: String, word: String) -> void:
+	var found := ScopedText.search_selected_tree(path,word)
+	if found.has("error"):
+		ui.status.text = found.error
+		return
+	folder_path = path
+	folder_inside = ""
+	var rows: Array = found.rows
+	var hits := PackedStringArray()
+	var unread := PackedStringArray()
+	var with_hits := PackedStringArray()
+	var entered := 0
 	for row: Dictionary in rows:
-		if row.has("error"): continue
-		if str(row.inside).is_empty(): ui._btn("List the selected folder on its own",listing.bind(ui))
-		else: ui._btn("List %s on its own" % row.inside,step.bind(ui,str(row.inside)))
+		var inside := str(row.inside)
+		if row.has("error"):
+			unread.append("%s: %s" % ["Selected folder" if inside.is_empty() else inside,row.error])
+			continue
+		entered += 1
+		var lead := "" if inside.is_empty() else inside + "/"
+		for hit: Dictionary in row.hits:
+			var at := PackedStringArray()
+			for number: int in hit.at: at.append(str(number))
+			hits.append("%s%s: %d line%s (%s%s)" % [lead,hit.name,hit.lines,"" if hit.lines == 1 else "s","first %d: " % at.size() if hit.lines > at.size() else "",", ".join(at)])
+		for miss: Dictionary in row.unread: unread.append("%s%s: %s" % [lead,miss.name,miss.error])
+		if not row.hits.is_empty(): with_hits.append(inside)
+	var count := "%d folder%s" % [entered,"" if entered == 1 else "s"]
+	var files := "%d file%s" % [found.read,"" if found.read == 1 else "s"]
+	ui._clear_details()
+	ui.title.text = "DEAD SIGNAL · Whole Folder Search"
+	if found.read == 0: ui.info.text = "No file was read in %s, so nothing was looked for. No line of a file is shown or kept." % count
+	elif found.lines == 0: ui.info.text = "No line holds \"%s\" in the %s read in %s. No line of a file is shown or kept." % [found.word,files,count]
+	else: ui.info.text = "\"%s\" is on %d line%s, in %d of the %s read in %s. No line of a file is shown or kept. List a folder on its own to open a file from it." % [found.word,found.lines,"" if found.lines == 1 else "s",found.matched,files,count]
+	ui.features.add_child(ui._label(path))
+	var notes := PackedStringArray(["Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 8 KiB. Upper and lower case count as the same, and the typed characters may be anywhere in a line."])
+	if found.unread > 0: notes.append("1 listed file was not read. The reason is beside its name." if found.unread == 1 else "%d listed files were not read. The reasons are beside their names." % found.unread)
+	notes.append_array(_held_back(found,rows,entered))
+	ui.features.add_child(ui._label("\n".join(notes)))
+	if not hits.is_empty(): ui.features.add_child(ui._label("Lines that hold it, by file, with line numbers in brackets:\n" + "\n".join(hits)))
+	if not unread.is_empty(): ui.features.add_child(ui._label("Not read:\n" + "\n".join(unread)))
+	for inside: String in with_hits:
+		if inside.is_empty(): ui._btn("List the selected folder on its own",listing.bind(ui))
+		else: ui._btn("List %s on its own" % inside,step.bind(ui,inside))
+	ui._btn("Look for another word",search_ask.bind(ui,path))
 	_tail(ui)
 
 ## The names are read again each time this opens. A folder that can no longer be listed is forgotten;

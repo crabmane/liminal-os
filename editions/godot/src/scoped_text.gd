@@ -7,6 +7,9 @@ const SUBFOLDER_LIST_LIMIT := 24
 const FOLDER_DEPTH_LIMIT := 8
 const TREE_FOLDER_LIMIT := 64
 const TREE_FILE_LIMIT := 256
+const SEARCH_WORD_MIN := 2
+const SEARCH_WORD_MAX := 40
+const SEARCH_LINES_KEPT := 8
 const DOCUMENT_PART_LIMIT := 32768
 const DOCUMENT_PARTS_LIMIT := 8
 
@@ -14,7 +17,9 @@ const DOCUMENT_PARTS_LIMIT := 8
 # It never follows paths from note content or provider output, and never walks a workspace by itself.
 # The two listings here are names only: list_selected_folder is one folder at a time, each asked
 # for, and list_selected_tree is one chosen folder with the folders below it, asked for on a
-# screen of its own and held to fixed limits.
+# screen of its own and held to fixed limits. search_selected_tree opens the files that listing
+# names, for one typed word asked for on a screen of its own, and gives back names, counts and
+# line numbers only.
 static func read_selected(path: String) -> Dictionary:
 	return _read(path,["md","txt","json","csv"])
 
@@ -101,6 +106,59 @@ static func list_selected_tree(path: String) -> Dictionary:
 		for name: String in listed.folders: waiting.append(name if inside.is_empty() else "%s/%s" % [inside,name])
 	return {"rows":rows,"files":named,"more":more,"left_out":left_out,"past_offer":past_offer,"too_deep":too_deep,
 		"stopped":stopped,"not_entered":waiting.size() - at}
+
+# One typed word, looked for in every source file that list_selected_tree names for a chosen folder,
+# after a confirmation of its own that says what one press opens. Each named file is opened through
+# read_listed_source, so every rule of a single read holds: no link at any step, no hidden name, no
+# name with a backslash, at most 8 KiB, UTF-8 text only. A match is the typed characters anywhere in
+# a line, with upper and lower case taken as the same. A word that may not be used opens nothing.
+# What comes back is names, counts and line numbers: never a line of a file. Nothing is kept.
+static func search_selected_tree(path: String, word: String) -> Dictionary:
+	var sought := word.strip_edges()
+	if sought.contains("\n") or sought.contains("\r"): return {"error":"Type the word on one line. Nothing was opened."}
+	if sought.length() < SEARCH_WORD_MIN or sought.length() > SEARCH_WORD_MAX:
+		return {"error":"Type %d to %d characters to look for. Nothing was opened." % [SEARCH_WORD_MIN,SEARCH_WORD_MAX]}
+	var walked := list_selected_tree(path)
+	if walked.has("error"): return walked
+	var needle := sought.to_lower()
+	var rows: Array[Dictionary] = []
+	var read := 0
+	var matched := 0
+	var lines := 0
+	var unread := 0
+	for row: Dictionary in walked.rows:
+		if row.has("error"):
+			rows.append(row)
+			continue
+		var hits: Array[Dictionary] = []
+		var skipped: Array[Dictionary] = []
+		for name: String in row.files:
+			var file := read_listed_source(path,str(row.inside),name)
+			if file.has("error"):
+				skipped.append({"name":name,"error":file.error})
+				unread += 1
+				continue
+			read += 1
+			var at := PackedInt32Array()
+			var count := 0
+			var number := 0
+			for line: String in str(file.text).split("\n"):
+				number += 1
+				if not line.to_lower().contains(needle): continue
+				count += 1
+				if at.size() < SEARCH_LINES_KEPT: at.append(number)
+			if count == 0: continue
+			matched += 1
+			lines += count
+			hits.append({"name":name,"lines":count,"at":at})
+		rows.append({"inside":row.inside,"hits":hits,"unread":skipped})
+	walked.rows = rows
+	walked.word = sought
+	walked.read = read
+	walked.matched = matched
+	walked.lines = lines
+	walked.unread = unread
+	return walked
 
 # A file taken from such a list is read only while every folder on the way to it is still a folder
 # of its own, and the file is still a file of its own: not a link, at any step. A hidden name was

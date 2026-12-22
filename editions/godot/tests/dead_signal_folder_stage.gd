@@ -15,6 +15,20 @@ const FILE := "DEAD SIGNAL · Review selected source file"
 const SNAPSHOT := "DEAD SIGNAL · Source Snapshot"
 const APPROVE := "DEAD SIGNAL · Approve Snapshot"
 const SET := "DEAD SIGNAL · Review Set"
+const SEEK := "Look for a word in every listed file"
+const SEEK_ASK := "DEAD SIGNAL · Search whole folder"
+const SEEK_TITLE := "DEAD SIGNAL · Whole Folder Search"
+const SEEK_GO := "Open the listed files and look for this word"
+const SEEK_AGAIN := "Look for another word"
+const SEEK_BOX := "Word to look for"
+const SEEK_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, with upper and lower case taken as the same. Only file names, counts and line numbers are shown. No line of a file is shown, kept or saved."
+const SEEK_KINDS := "Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 8 KiB. Upper and lower case count as the same, and the typed characters may be anywhere in a line."
+const SEEK_HITS := "Lines that hold it, by file, with line numbers in brackets:\n"
+const SEEK_KEPT := " No line of a file is shown or kept."
+const SEEK_OPEN := " List a folder on its own to open a file from it."
+const SEEK_WORD := "Type 2 to 40 characters to look for. Nothing was opened."
+const SEEK_LINE := "Type the word on one line. Nothing was opened."
+const EMPTY := "Choose a nonempty UTF-8 text file."
 const CHOOSE := "Choose one folder of source files"
 const LIST := "List this folder's source files"
 const READ := "Read selected file for local review"
@@ -85,6 +99,11 @@ func _run() -> void:
 		"tree_deep": ok = _tree_deep(station,path)
 		"tree_edges": ok = _tree_edges(station,path)
 		"tree_refused": ok = _tree_refused(station,path)
+		"search_asked": ok = _search_asked(station,path)
+		"search_site": ok = _search_site(station,path)
+		"search_deep": ok = _search_deep(station,path)
+		"search_edges": ok = _search_edges(station,path)
+		"search_refused": ok = _search_refused(station,path)
 	if ok: print("DEAD_SIGNAL_FOLDER_OK:" + args[1])
 	else: printerr("Dead signal folder stage failed: %s at %s · %s · %s · %s" % [args[1],station.title.text,station.status.text,str(_labels(station)),str(_buttons(station))])
 	quit(0 if ok else 1)
@@ -94,7 +113,7 @@ func _chosen(station: Node, folder: String) -> bool:
 	if folder.is_empty() or not _terminal(station) or not _press(station,CHOOSE) or _chooser(station) == null: return false
 	_chooser(station).canceled.emit()
 	if station.title.text != REVIEW or not _pick(station,CHOOSE,folder + "/"): return false
-	if station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder] or _buttons(station) != [LIST,WHOLE,"Back without listing"]: return false
+	if station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder] or _buttons(station) != [LIST,WHOLE,SEEK,"Back without listing"]: return false
 	if not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
 	return _pick(station,CHOOSE,folder) and station.title.text == CHOSEN and _labels(station) == [folder]
 
@@ -109,7 +128,7 @@ func _listed(station: Node, folder: String) -> bool:
 	if station.title.text != REVIEW or _mentions(station,"List "): return false
 	# Some choosers give a folder with a slash at its end.
 	if not _pick(station,CHOOSE,folder + "/"): return false
-	if station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder] or _buttons(station) != [LIST,WHOLE,"Back without listing"]: return false
+	if station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder] or _buttons(station) != [LIST,WHOLE,SEEK,"Back without listing"]: return false
 	if not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
 	if not _pick(station,CHOOSE,folder) or not _press(station,LIST) or not _listing(station,folder,NAMES,SITE): return false
 	if not _press(station,"Back to Local Review") or station.title.text != REVIEW: return false
@@ -351,7 +370,7 @@ func _turned(station: Node, turn: String, outside: String) -> bool:
 # nothing at all was opened.
 func _tree_asked(station: Node, folder: String) -> bool:
 	if folder.is_empty() or not _terminal(station) or not _pick(station,CHOOSE,folder): return false
-	if station.title.text != CHOSEN or _buttons(station) != [LIST,WHOLE,"Back without listing"] or not _press(station,WHOLE): return false
+	if station.title.text != CHOSEN or _buttons(station) != [LIST,WHOLE,SEEK,"Back without listing"] or not _press(station,WHOLE): return false
 	if station.title.text != ASK or station.info.text != TREE_HELP or _labels(station) != [folder] or _buttons(station) != [WALK,ASK_BACK]: return false
 	if not _press(station,ASK_BACK) or station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder]: return false
 	if not _press(station,WHOLE) or station.title.text != ASK or not _press(station,ASK_BACK): return false
@@ -456,6 +475,139 @@ func _tree_refused(station: Node, work: String) -> bool:
 		if not _press(station,WALK) or station.status.text != refusals[path] or station.title.text != ASK or _buttons(station) != [WALK,ASK_BACK]: return false
 		if not _press(station,ASK_BACK) or not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
 	return true
+
+# Asked to search the whole folder, the app says what one press would open and offers one box for the
+# word. Nothing is looked at. The box takes 40 characters and no more, a word typed and left is gone,
+# and both ways back leave the folder as it was, not held. The driver checks that nothing was opened.
+func _search_asked(station: Node, folder: String) -> bool:
+	if not _seek_ask(station,folder): return false
+	if not _press(station,ASK_BACK) or station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder] or _buttons(station) != [LIST,WHOLE,SEEK,"Back without listing"]: return false
+	if not _press(station,SEEK) or station.title.text != SEEK_ASK: return false
+	_line(station).text = "x".repeat(41)
+	if _line(station).text != "x".repeat(40): return false
+	if not _press(station,ASK_BACK) or not _press(station,SEEK) or _line(station).text != "" or _labels(station) != [folder]: return false
+	return _press(station,ASK_BACK) and _press(station,"Back without listing") and station.title.text == REVIEW and not _mentions(station,"List ")
+
+# One typed word and one press: every file the whole listing names is opened and looked through, and
+# the screen shows names, counts and line numbers. No line of a file is on it. The three files a
+# single read would refuse are named with the same reason. A folder with a match is one press from
+# its own listing, the folder is held as after any listing, and a review set is offered from here too.
+func _search_site(station: Node, folder: String) -> bool:
+	var again := "List %s again" % folder.get_file()
+	var notes := "\n3 listed files were not read. The reasons are beside their names." + ALL + "\nLeft out: 4 links, 8 other names."
+	var unread := ["big.py: This file is larger than the 8 KiB review limit.","empty.md: " + EMPTY,"zero.txt: Choose a small UTF-8 text file."]
+	var hits := ["app.gd: 1 line (2)","my notes.md: 1 line (1)","pkg.gd/inner.gd: 1 line (1)","sub/inner.gd: 1 line (1)","sub/deeper/leaf.md: 1 line (1)"]
+	var read := "the 8 files read in 4 folders."
+	# Typed in lower case with spaces around it; the files hold it in upper case.
+	if not _seek(station,folder,"  folder_marker_15 "): return false
+	if not _found(station,folder,"\"folder_marker_15\" is on 5 lines, in 5 of " + read + SEEK_KEPT + SEEK_OPEN,notes,hits,unread,["","pkg.gd","sub","sub/deeper"]): return false
+	if not _press(station,"Back to Local Review") or station.title.text != REVIEW: return false
+	var at := _buttons(station)
+	if at.find(again) != at.find(CHOOSE) + 1 or at.find(CHOOSE) < 1: return false
+	# A phrase no line holds: the same files are read or named as not read, and no folder has a button.
+	if not _seek(station,folder,"zebra crossing") or not _found(station,folder,"No line holds \"zebra crossing\" in " + read + SEEK_KEPT,notes,[],unread,[]): return false
+	# Another word is asked for from the result, in an empty box.
+	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,ASK_BACK]: return false
+	_line(station).text = "marker_15 leaf"
+	if not _press(station,SEEK_GO) or not _found(station,folder,"\"marker_15 leaf\" is on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["sub/deeper/leaf.md: 1 line (1)"],unread,["sub/deeper"]): return false
+	if not _press(station,"List sub/deeper on its own") or not _listing(station,folder.path_join("sub/deeper"),["leaf.md"],DEEPER,[],TAIL,"sub"): return false
+	# One file taken from the selected folder's own listing: the search then offers the set.
+	if not _seek(station,folder,"FIXME") or not _found(station,folder,"\"FIXME\" is on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["notes.md: 1 line (2)"],unread,[""]): return false
+	if not _press(station,OWN) or not _listing(station,folder,NAMES,SITE) or not _take(station,"notes.md","notes.md") or station.title.text != SET: return false
+	if not _pick(station,"Add files from one folder",folder) or station.title.text != CHOSEN or not _press(station,SEEK) or station.title.text != SEEK_ASK: return false
+	_line(station).text = "fixme"
+	if not _press(station,SEEK_GO) or not _found(station,folder,"\"fixme\" is on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["notes.md: 1 line (2)"],unread,[""],["Continue the review set (1 gathered)"] + TAIL): return false
+	station.status.text = ""
+	if not _press(station,"Forget this folder") or station.title.text != REVIEW or station.status.text != "Forgot the folder. Nothing in it was changed.": return false
+	return not _mentions(station,"List ") and _button(station,"Continue the review set (1 gathered)")
+
+# Eight folders down is read by the same press. The ninth is counted and not entered.
+func _search_deep(station: Node, folder: String) -> bool:
+	var hits := ["top.gd: 1 line (1)"]
+	var own := [""]
+	var inside := ""
+	for number in range(1,9):
+		inside = "d%d" % number if inside.is_empty() else "%s/d%d" % [inside,number]
+		hits.append("%s/f%d.gd: 1 line (1)" % [inside,number])
+		own.append(inside)
+	var info := "\"Marker_15\" is on 9 lines, in 9 of the 9 files read in 9 folders." + SEEK_KEPT + SEEK_OPEN
+	return _seek(station,folder,"Marker_15") and _found(station,folder,info,"\n1 subfolder more than 8 folders down was not entered.",hits,[],own)
+
+# What a match is: the typed characters anywhere in a line, in either case, counted once for a line
+# however often the line holds them. A file shows its first eight line numbers and says so. A phrase
+# is matched whole. Then a folder where no listed file can be read, beside one that cannot be listed.
+func _search_edges(station: Node, work: String) -> bool:
+	var folder := work.path_join("seek")
+	var notes := "\n2 listed files were not read. The reasons are beside their names." + ALL + "\nLeft out: 0 links, 1 other name."
+	var read := "the 5 files read in 2 folders."
+	# A file over the limit and one that is not text hold the word on every line and are not looked through.
+	var skipped := ["huge.txt: This file is larger than the 8 KiB review limit.","nul.md: Choose a small UTF-8 text file."]
+	var hits := ["Mixed.md: 2 lines (1, 3)","long.gd: 12 lines (first 8: 1, 2, 3, 4, 5, 6, 7, 8)","part.txt: 1 line (1)","low/deep.py: 1 line (2)"]
+	if not _seek(station,folder,"needle") or not _found(station,folder,"\"needle\" is on 16 lines, in 4 of " + read + SEEK_KEPT + SEEK_OPEN,notes,hits,skipped,["","low"]): return false
+	if not _seek(station,folder,"The Needle") or not _found(station,folder,"\"The Needle\" is on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["low/deep.py: 1 line (2)"],skipped,["low"]): return false
+	# Each word is in the same file, on different lines: a phrase is looked for whole, in one line.
+	if not _seek(station,folder,"first again") or not _found(station,folder,"No line holds \"first again\" in " + read + SEEK_KEPT,notes,[],skipped,[]): return false
+	# The shortest and the longest word that may be used are both looked for.
+	if not _seek(station,folder,"ne") or not _found(station,folder,"\"ne\" is on 16 lines, in 4 of " + read + SEEK_KEPT + SEEK_OPEN,notes,hits,skipped,["","low"]): return false
+	var longest := "x".repeat(40)
+	if not _seek(station,folder,longest) or not _found(station,folder,"No line holds \"%s\" in " % longest + read + SEEK_KEPT,notes,[],skipped,[]): return false
+	# One file read and one not, in a folder with nothing below it: each sentence in the singular.
+	var lone := work.path_join("lone")
+	if not _seek(station,lone,"needle") or not _found(station,lone,"\"needle\" is on 1 line, in 1 of the 1 file read in 1 folder." + SEEK_KEPT + SEEK_OPEN,"\n1 listed file was not read. The reason is beside its name." + NONE,["kept.md: 1 line (1)"],["void.md: " + EMPTY],[""]): return false
+	folder = work.path_join("mixed")
+	notes = "\n2 listed files were not read. The reasons are beside their names.\n1 folder could not be listed. The reason is beside its name.\nLeft out: 1 link, 0 other names."
+	var unread := ["top.gd: " + EMPTY,"big: " + OVER_NAMES,"ok/x.gd: " + EMPTY]
+	return _seek(station,folder,"needle") and _found(station,folder,"No file was read in 2 folders, so nothing was looked for." + SEEK_KEPT,notes,[],unread,[])
+
+# A word that may not be used opens nothing, and neither does a place that is not one plain folder,
+# which is refused with the listing's own reason. The ask stays on screen and no folder is held.
+func _search_refused(station: Node, work: String) -> bool:
+	if work.is_empty() or not _terminal(station): return false
+	var site := work.path_join("field site")
+	var words := {"":SEEK_WORD,"  ":SEEK_WORD,"a":SEEK_WORD," b ":SEEK_WORD,"x".repeat(41):SEEK_WORD,"two\nlines":SEEK_LINE,"two\rlines":SEEK_LINE}
+	for word: String in words:
+		if not _refusal(ScopedText.search_selected_tree(site,word),words[word]): return false
+	if not _seek_ask(station,site): return false
+	for word: String in [""," ","a"," b "]:
+		_line(station).text = word
+		station.status.text = ""
+		if not _press(station,SEEK_GO) or station.status.text != SEEK_WORD or station.title.text != SEEK_ASK or _labels(station) != [site] or _buttons(station) != [SEEK_GO,ASK_BACK]: return false
+	if not _press(station,ASK_BACK) or not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
+	var hidden := "Choose one non-hidden folder."
+	var refusals := {"field site":hidden,"res://src":hidden,"user://":hidden,work.path_join(".cache"):hidden,
+		work.path_join("missing"):CLOSED,work.path_join("field site/app.gd"):CLOSED,work.path_join("crowded"):OVER_NAMES}
+	for path: String in refusals:
+		if not _refusal(ScopedText.search_selected_tree(path,"needle"),refusals[path]): return false
+		if not _pick(station,CHOOSE,path) or station.title.text != CHOSEN or not _press(station,SEEK) or station.title.text != SEEK_ASK: return false
+		_line(station).text = "needle"
+		station.status.text = ""
+		if not _press(station,SEEK_GO) or station.status.text != refusals[path] or station.title.text != SEEK_ASK or _buttons(station) != [SEEK_GO,ASK_BACK]: return false
+		if not _press(station,ASK_BACK) or not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
+	return true
+
+# From the terminal to the search ask of one chosen folder: the chooser, then the ask, checked whole.
+func _seek_ask(station: Node, folder: String) -> bool:
+	if folder.is_empty() or not _terminal(station) or not _pick(station,CHOOSE,folder) or station.title.text != CHOSEN or not _press(station,SEEK): return false
+	var box := _line(station)
+	if box == null or box.text != "" or box.placeholder_text != SEEK_BOX or box.accessibility_name != SEEK_BOX or box.max_length != 40: return false
+	return station.title.text == SEEK_ASK and station.info.text == SEEK_HELP and _labels(station) == [folder] and _buttons(station) == [SEEK_GO,ASK_BACK]
+
+# The same, then the typed word and the one press.
+func _seek(station: Node, folder: String, word: String) -> bool:
+	if not _seek_ask(station,folder): return false
+	_line(station).text = word
+	return _press(station,SEEK_GO)
+
+# The search screen, whole: its title, its counts, the folder, what was read and held back, the
+# matches by file, what was not read and why, and one button for each folder with a match, with
+# nothing else that could be pressed and no box left on the screen.
+func _found(station: Node, here: String, info: String, notes: String, hits: Array, unread: Array, own: Array, tail: Array = TAIL) -> bool:
+	var labels: Array = [here,SEEK_KINDS + notes]
+	if not hits.is_empty(): labels.append(SEEK_HITS + "\n".join(PackedStringArray(hits)))
+	if not unread.is_empty(): labels.append("Not read:\n" + "\n".join(PackedStringArray(unread)))
+	var want: Array = []
+	for inside: String in own: want.append(OWN if inside.is_empty() else "List %s on its own" % inside)
+	return station.title.text == SEEK_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + [SEEK_AGAIN] + tail and _line(station) == null
 
 # From the terminal to the whole listing of one chosen folder: the chooser, the ask, the one press.
 func _walk(station: Node, folder: String) -> bool:

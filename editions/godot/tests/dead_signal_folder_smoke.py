@@ -10,6 +10,8 @@ engine process per stage. A chain of nine folders shows where stepping stops, an
 for links to the outside show that a step and a read each check again. One press also lists a
 chosen folder with every folder below it, by name: the same folders, the same things left alone,
 and each limit of that press seen from both sides of its edge.
+One more press looks for a typed word in every file that listing names: those files are read,
+only names, counts and line numbers come back, and a word that may not be used opens nothing.
 
 What was opened is not taken from the app. The kernel is asked, through inotify watches on the
 folder, on the folders inside it and on the folders its links point into, which names were opened
@@ -224,6 +226,25 @@ def main():
         (mixed / "top.gd").write_bytes(b"")
         (mixed / "ok" / "x.gd").write_bytes(b"")
         (mixed / "ok" / "away").symlink_to(outside / "dir", target_is_directory=True)
+        # A folder to search: one word on more lines than a row shows, in both cases, inside a longer
+        # word, with Windows line ends one folder down, in a file over the limit, in one that is not
+        # text, in a file of another kind and in a hidden one.
+        seek = work / "seek"
+        (seek / "low").mkdir(parents=True)
+        (seek / "long.gd").write_text("".join(f"# needle {number}\n" for number in range(1, 13)))
+        (seek / "Mixed.md").write_text("Needle first\nnothing\nNEEDLE and needle again\n")
+        (seek / "part.txt").write_text("needless to say\n")
+        (seek / "quiet.md").write_text("nothing here\n")
+        (seek / "huge.txt").write_text("needle\n" * 2000)
+        (seek / "nul.md").write_bytes(b"needle\x00needle\n")
+        (seek / ".needle.gd").write_text("# needle hidden\n")
+        (seek / "low" / "deep.py").write_bytes(b"x = 1\r\n# the needle is low\r\n")
+        (seek / "low" / "skip.json").write_text('{"needle": 1}\n')
+        # One file that is read beside one that is not, with nothing below them.
+        lone = work / "lone"
+        lone.mkdir()
+        (lone / "kept.md").write_text("one needle\n")
+        (lone / "void.md").write_bytes(b"")
         untouched = tree(site)
 
         env = {**os.environ, "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home), "XDG_CACHE_HOME": str(home)}
@@ -231,7 +252,8 @@ def main():
                        "secret": site / "sub" / ".secret", "slashdir": slashdir, "outside": outside,
                        "far": outside / "dir", "fardeep": outside / "dir" / "deep", "hidden": hidden,
                        "d8": links[8], "d9": links[9], "turn": turn, "turnin": turn / "in",
-                       "turndeep": turn / "in" / "deep", "past": past, "fifth": work / "f300" / "p5"})
+                       "turndeep": turn / "in" / "deep", "past": past, "fifth": work / "f300" / "p5",
+                       "seek": seek, "seeklow": seek / "low", "lone": lone})
         nothing = {"opened": set(), "read": set()}
 
         def profiles():
@@ -324,6 +346,25 @@ def main():
         desktop("tree_edges", work)
         # A place that is not one plain folder is refused, and nothing watched is opened.
         desktop("tree_refused", work)
+        watch.seen()
+
+        # Asked to search the whole folder, the app shows what one press would open and opens nothing.
+        desktop("search_asked", site)
+        # That one press opens the four folders and each of the eleven files the listing names, and
+        # nothing else: no hidden name, no backslash name, no link, nothing outside. The file over
+        # the limit is opened to learn its size; the stage shows it named as not read.
+        found = desktop("search_site", site, opened={"", "sub", "pkg.gd", *SOURCES},
+                        inside={"sub": {"", "deeper", "inner.gd"}, "deeper": {"", "leaf.md"}, "pkg": {"", "inner.gd"}})
+        assert {"README.TXT", "app.gd", "my notes.md", "notes.md", "tool.py"} <= found["read"], found
+        assert tree(site) == untouched, "A search changed the folder."
+        watch.seen()
+        # Eight folders down is read by the same press and the ninth is not opened.
+        desktop("search_deep", work / "chain", inside={"d8": {"", "f8.gd"}})
+        # A file of another kind and a hidden file are never opened, wherever the word is in them.
+        desktop("search_edges", work, inside={"seek": {"", "low", "Mixed.md", "huge.txt", "long.gd", "nul.md", "part.txt", "quiet.md"}, "seeklow": {"", "deep.py"},
+                                             "lone": {"", "kept.md", "void.md"}})
+        # A word that may not be used, or a place that is not one plain folder, opens nothing watched.
+        desktop("search_refused", work)
         watch.seen()
 
         # A subfolder that goes away gives way to the folder above it; a held folder that goes away is forgotten.
