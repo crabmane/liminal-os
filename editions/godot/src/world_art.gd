@@ -282,7 +282,7 @@ func _desk(x: float, y: float) -> void:
 	block(x - .3,y - .17,x + .3,y + .1,.22,.25,Color("#826f84"))
 	block(x - .03,y - .08,x + .03,y - .04,.25,.29,Color("#171b2b"))
 	block(x - .12,y - .08,x + .12,y - .05,.28,.45,Color("#23283c"))
-	quad(p(x - .105,y - .049,.435),p(x + .105,y - .049,.435),p(x + .105,y - .049,.3),p(x - .105,y - .049,.3),Color("#26303a"))
+	quad(p(x - .105,y - .049,.435),p(x + .105,y - .049,.435),p(x + .105,y - .049,.3),p(x - .105,y - .049,.3),Color("#a0c0a3"))
 	block(x - .1,y + .01,x + .08,y + .06,.25,.258,Color("#3a3f56"))
 	chair(x,y + .2,Color("#4e4867"))
 
@@ -319,14 +319,16 @@ func dead_signal() -> void:
 	block(-.2,-.12,.52,.24,.28,.33,Color("#38525a"))
 	block(-.24,-.14,.56,.26,.33,.92,Color("#52757d"))
 	quad(p(-.18,.262,.87),p(.42,.262,.87),p(.42,.262,.4),p(-.18,.262,.4),Color("#0c1c22"))
-	# An even glow and a resting cursor. No line of text: nothing is being reported.
+	# An even glow, six green lines and a resting cursor. The lines are drawn, not written: they say
+	# nothing, never change and stand for no work.
 	var screen := PackedVector2Array([p(.12,.264,.635)])
 	var glow_colors := PackedColorArray([Color("#2c7a63")])
 	for corner: Array in [[-.13,.85],[.37,.85],[.4,.81],[.4,.46],[.37,.42],[-.13,.42],[-.16,.46],[-.16,.81],[-.13,.85]]:
 		screen.append(p(corner[0],.264,corner[1]))
 		glow_colors.append(Color("#0f3530"))
 	canvas.draw_polygon(screen,glow_colors)
-	quad(p(-.09,.265,.79),p(-.05,.265,.79),p(-.05,.265,.735),p(-.09,.265,.735),Color("#8bdbad"))
+	for row in 6: quad(p(-.11,.265,.8 - row * .053),p(.03 + (row * 17 % 92) * .0034,.265,.8 - row * .053),p(.03 + (row * 17 % 92) * .0034,.265,.783 - row * .053),p(-.11,.265,.783 - row * .053),Color("#78caa3"))
+	quad(p(-.11,.265,.48),p(-.08,.265,.48),p(-.08,.265,.445),p(-.11,.265,.445),Color("#8bdbad"))
 	for z: float in [.78,.7,.62,.54]: quad(p(.561,.12,z),p(.561,-.06,z),p(.561,-.06,z - .025),p(.561,.12,z - .025),Color("#20353c"))
 	for i in 2: canvas.draw_circle(p(.48,.263,.5 + i * .09),maxf(1.0,s * .013),Color("#2a434a"))
 	block(-.14,.32,.4,.44,.28,.31,Color("#6a878d"))
@@ -341,9 +343,11 @@ func _rack(x: float, y: float, side: int) -> void:
 		if side == 0:
 			quad(p(x - .11,y + .121,z + .085),p(x + .11,y + .121,z + .085),p(x + .11,y + .121,z),p(x - .11,y + .121,z),Color("#13222b"))
 			quad(p(x + .03,y + .122,z + .05),p(x + .09,y + .122,z + .05),p(x + .09,y + .122,z + .035),p(x + .03,y + .122,z + .035),Color("#3a5562"))
+			quad(p(x - .09 + i % 3 * .03,y + .122,z + .06),p(x - .065 + i % 3 * .03,y + .122,z + .06),p(x - .065 + i % 3 * .03,y + .122,z + .03),p(x - .09 + i % 3 * .03,y + .122,z + .03),Color("#9ee3b5"))
 		else:
 			quad(p(x + .131,y + .1,z + .085),p(x + .131,y - .1,z + .085),p(x + .131,y - .1,z),p(x + .131,y + .1,z),Color("#0f1b22"))
 			quad(p(x + .132,y - .02,z + .05),p(x + .132,y - .08,z + .05),p(x + .132,y - .08,z + .035),p(x + .132,y - .02,z + .035),Color("#2c424d"))
+			quad(p(x + .132,y + .085 - i % 3 * .03,z + .06),p(x + .132,y + .06 - i % 3 * .03,z + .06),p(x + .132,y + .06 - i % 3 * .03,z + .03),p(x + .132,y + .085 - i % 3 * .03,z + .03),Color("#8fd0a5"))
 
 func crossroads(view: Rect2) -> void:
 	var k := s / 230.0

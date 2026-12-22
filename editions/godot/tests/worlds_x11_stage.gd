@@ -150,8 +150,9 @@ func _outpost(scene: Control, four: Image) -> String:
 			if mark.rect.size.x < whole - .5: return "'%s' is cut short" % mark.text
 	return ""
 
-# Nothing in these rooms may look like work going on: the desks of AFTERHOURS are alike and their
-# screens dark, and in DEAD SIGNAL nothing shines but the one resting screen.
+# The green screens the project owner wants kept are there, and say nothing: the four of AFTERHOURS
+# are plain and alike, DEAD SIGNAL's terminal has its six lines and its racks their lights. That
+# none of them changes is checked with everything else that must hold still.
 func _quiet(scene: Control, pictures: Dictionary) -> String:
 	var art := _art(scene, Vector2.ONE)
 	var office: Image = pictures.afterhours
@@ -161,27 +162,23 @@ func _quiet(scene: Control, pictures: Dictionary) -> String:
 			for i in 21:
 				for j in 26: screens.append(office.get_pixelv(art.p(x - .085 + i * .0085, y - .049, .32 + j * .0038)).get_luminance())
 	# The tubes over the desks reach a little further over one than over another.
-	if screens.max() > .22 or screens.max() - screens.min() > .02: return "the screens of AFTERHOURS show light from %.2f to %.2f" % [screens.min(), screens.max()]
+	if screens.min() < .6 or screens.max() - screens.min() > .03: return "the screens of AFTERHOURS show light from %.2f to %.2f" % [screens.min(), screens.max()]
 	var hall: Image = pictures["dead-signal"]
-	# On its glass there is the glow and the cursor, and no line of text.
-	for i in 55:
-		for j in 42:
-			var spot := Vector2(-.15 + i * .01, .43 + j * .01)
-			if Rect2(-.11, .715, .08, .095).has_point(spot): continue
-			var light := hall.get_pixelv(art.p(spot.x, .265, spot.y)).get_luminance()
-			if light > .5: return "the terminal of DEAD SIGNAL shows something at %s" % spot
-	# The terminal and the desk it stands on.
-	var terminal := PackedVector2Array()
-	for x: float in [-.44, .7]:
-		for y: float in [-.18, .52]: terminal.append(art.p(x, y, .29))
-	for x: float in [-.26, .58]:
-		for y: float in [-.16, .28]: terminal.append(art.p(x, y, .94))
-	terminal = Geometry2D.convex_hull(terminal)
-	var board := _on_sheet(scene, Art.SIGNS["dead-signal"][0]).grow(2)
-	for y in range(0, int(scene.size.y), 2):
-		for x in range(0, int(scene.size.x), 2):
-			var place := Vector2(x, y)
-			if hall.get_pixel(x, y).get_luminance() > .65 and not board.has_point(place) and not Geometry2D.is_point_in_polygon(place, terminal): return "something shines in DEAD SIGNAL at (%d, %d)" % [x, y]
+	# Down the glass near its left edge: six lines, one below the other.
+	var lines := 0
+	var on_line := false
+	for i in 170:
+		var shines := hall.get_pixelv(art.p(-.06, .265, .83 - i * .002)).get_luminance() > .5
+		if shines and not on_line: lines += 1
+		on_line = shines
+	if lines != 6: return "the terminal of DEAD SIGNAL shows %d lines" % lines
+	# One light for each of the seven shelves of eleven racks. The terminal hides a few.
+	var lights := 0
+	for i in 7:
+		var z := .115 + i * .112
+		for rack in 6: lights += int(hall.get_pixelv(art.p(-.8175 + rack * .3 + i % 3 * .03, -.738, z)).get_luminance() > .5)
+		for rack in 5: lights += int(hall.get_pixelv(art.p(-.728, -.3675 + rack * .3 - i % 3 * .03, z)).get_luminance() > .5)
+	if lights < 60: return "%d rack lights shine in DEAD SIGNAL" % lights
 	# The low sun of CROSSROADS is round in every window.
 	var dusk: Image = pictures.crossroads
 	var sun := Rect2i()
