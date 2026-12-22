@@ -181,17 +181,17 @@ func _draw() -> void:
 	for wall: Dictionary in data.walls: art.wall(spot(wall.a), spot(wall.b), wall.h, wall.asset == "dw_wall_tile_2m")
 	for p: Dictionary in data.props:
 		match str(p.asset):
-			"dw_fluorescent_01": art.fluorescent(spot(p.a), spot(p.b), p.h)
+			"dw_fluorescent_01": art.fluorescent(spot(p.a), spot(p.b), p.h, zone_at(cell(p.a)).rect[0])
 			"dw_doorway_01": art.doorway(spot(p.a), spot(p.b))
 			"dw_utility_box_01": art.utility_box(spot(p.a), spot(p.b))
 			"dw_shutter_01": art.shutter(spot(p.a), spot(p.b))
 			"dw_directory_01": art.directory(spot(p.a), spot(p.b))
 			"dw_sign_service_01": art.service_sign(spot(p.a), spot(p.b))
-	for p: Dictionary in _all("dw_column_01"): art.column(p.at[0], p.at[1], p.h)
-	for p: Dictionary in _all("dw_bench_01"): art.bench(spot(p.a), spot(p.b))
 	# The walker and the mark on the floor are those of the mall.
 	var mall := FloorArt.new(brush, origin, sx)
 	mall.marker(focus)
+	for p: Dictionary in _all("dw_bench_01"): art.bench(spot(p.a), spot(p.b))
+	for p: Dictionary in _all("dw_column_01"): art.column(p.at[0], p.at[1], p.h)
 	if open(tile): mall.walker(tile)
 	for p: Dictionary in _all("dw_railing_2m"): art.railing(spot(p.a), spot(p.b))
 	tags.clear()

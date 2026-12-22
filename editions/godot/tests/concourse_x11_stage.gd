@@ -22,6 +22,7 @@ func _run() -> void:
 	var problem := ""
 	for extent: Vector2 in SIZES:
 		if problem.is_empty(): problem = await _measure(extent, args[1])
+	if problem.is_empty(): problem = await _small_window()
 	if problem.is_empty(): print("CONCOURSE_STAGE_OK:%d sizes" % SIZES.size())
 	else: printerr("Concourse stage failed: ", problem)
 	quit(0 if problem.is_empty() else 1)
@@ -60,17 +61,16 @@ func _measure(extent: Vector2, out: String) -> String:
 			var shape := PackedVector2Array([plate.position, Vector2(plate.end.x, plate.position.y), plate.end, Vector2(plate.position.x, plate.end.y)])
 			if not Geometry2D.intersect_polygons(shape, _outline(hall, q)).is_empty(): return "'%s' covers the floor at %s %s" % [mark.text, q, where]
 	for id: String in hall.data.interactions:
-		var it: Dictionary = hall.data.interactions[id]
-		var plate: Rect2 = hall.tags[id]
-		if not plate.encloses(hall.text_marks[1 + hall.data.interactions.keys().find(id)].rect): return "the words of '%s' run past their plate %s" % [id, where]
-		var target: Vector2 = hall.vertex(hall.spot(it.tag)) + hall.up(it.lift)
-		if target.x < plate.position.x or target.x > plate.end.x or target.y < plate.end.y: return "the line of '%s' does not reach what it names %s" % [id, where]
-		var middle := Vector2i(Vector2(target.x, plate.end.y + 3).round())
-		var seen := false
-		for dx in [-1, 0, 1]: seen = seen or absf(full.get_pixel(middle.x + dx, middle.y).get_luminance() - full.get_pixel(middle.x + 4, middle.y).get_luminance()) > .1
-		if not seen: return "no line leads from '%s' %s" % [id, where]
+		if not hall.tags[id].encloses(hall.text_marks[1 + hall.data.interactions.keys().find(id)].rect): return "the words of '%s' run past their plate %s" % [id, where]
+	var broken := _broken_line(hall, full, 1.0)
+	if not broken.is_empty(): return "%s %s" % [broken, where]
+	# In every place for a tube, a tube shines.
+	for piece: Dictionary in hall.data.props:
+		if piece.asset != "dw_fluorescent_01": continue
+		var middle: Vector2 = hall.vertex((hall.spot(piece.a) + hall.spot(piece.b)) / 2) + hall.up(float(piece.h) - .42)
+		if full.get_pixelv(middle.round()).get_luminance() < .8: return "no tube shines at %s %s" % [piece.a, where]
 	# Each piece of the kit can be seen where the data puts it. Leaving it out changes the picture
-	# there and hardly anywhere else.
+	# there.
 	for kind: String in ["props", "walls"]:
 		for i in hall.data[kind].size():
 			var piece: Dictionary = hall.data[kind][i]
@@ -115,6 +115,37 @@ func _measure(extent: Vector2, out: String) -> String:
 	for x in 16:
 		_click(hall, hall.point(Vector2(x, 13)))
 		if hall.tile != cells[-1] or hall.focus != cells[-1]: return "a click on the void leads to %s %s" % [hall.focus, where]
+	hall.queue_free()
+	return ""
+
+# A line from each sign, without a gap, down to what it names. `scale` is the window's to the canvas.
+func _broken_line(hall: Control, picture: Image, scale: float) -> String:
+	var named: Array = hall.data.captions + hall.data.interactions.values()
+	for i in named.size():
+		var mark: Dictionary = hall.text_marks[i]
+		var target: Vector2 = hall.vertex(hall.spot(named[i].tag)) + hall.up(named[i].lift)
+		var ink := Color(mark.color).darkened(.25)
+		for y: int in range(ceili((mark.rect.end.y + 4) * scale), floori((target.y - 1) * scale)):
+			var seen := false
+			for dx in [-1, 0, 1]:
+				var there := picture.get_pixel(int(round(target.x) * scale) + dx, y)
+				seen = seen or absf(there.r - ink.r) + absf(there.g - ink.g) + absf(there.b - ink.b) < .06
+			if not seen: return "the line of '%s' is broken" % mark.text
+	return ""
+
+# The application lays its canvas out at 1184 by 760 and shrinks it for a smaller window. The lines
+# must not fall between the pixels there.
+func _small_window() -> String:
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	root.content_scale_size = Vector2i(1184, 760)
+	var hall: Control = Concourse.new()
+	root.add_child(hall)
+	hall.size = Vector2(747, 612)
+	for wide: int in [640, 800, 980, 1120]:
+		root.size = Vector2i(wide, roundi(wide * 760.0 / 1184.0))
+		for frame in 3: await process_frame
+		var broken := _broken_line(hall, await _picture(hall), root.get_final_transform().get_scale().x)
+		if not broken.is_empty(): return "%s in a window %d wide" % [broken, wide]
 	hall.queue_free()
 	return ""
 

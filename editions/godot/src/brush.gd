@@ -9,9 +9,14 @@ var _canvas: Control
 var _points := PackedVector2Array()
 var _colors := PackedColorArray()
 var _order := PackedInt32Array()
+## One pixel of the window, measured on the canvas. In a window smaller than the project's own size
+## it is more than one, and a thinner line would fall between the pixels and be gone.
+var _pixel := 1.0
 
 func _init(canvas: Control) -> void:
 	_canvas = canvas
+	if canvas != null and canvas.is_inside_tree():
+		_pixel = 1.0 / maxf(.01, (canvas.get_viewport_transform() * canvas.get_global_transform()).get_scale().x)
 
 ## Put everything painted so far on the canvas. Whatever the canvas draws next lies over it.
 func flush() -> void:
@@ -45,7 +50,7 @@ func draw_circle(centre: Vector2, radius: float, color: Color) -> void:
 	draw_colored_polygon(ring, color)
 
 func draw_line(from: Vector2, to: Vector2, color: Color, width: float) -> void:
-	var side := (to - from).normalized().orthogonal() * width * .5
+	var side := (to - from).normalized().orthogonal() * maxf(width, _pixel) * .5
 	draw_colored_polygon(PackedVector2Array([from + side, to + side, to - side, from - side]), color)
 
 func draw_polyline(points: PackedVector2Array, color: Color, width: float) -> void:

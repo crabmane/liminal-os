@@ -125,13 +125,16 @@ func wall(a: Vector2, b: Vector2, h: float, tiled: bool) -> void:
 	var back := Vector2(0,-.2) if is_equal_approx(a.y,b.y) else Vector2(-.2,0)
 	if is_equal_approx(a.y,b.y): quad(p(b.x,b.y,h),p(b.x,b.y - .2,h),p(b.x,b.y - .2,0),p(b.x,b.y,0),color.darkened(.45))
 	var corner := .2 if is_equal_approx(a.y,b.y) else 0.0
+	if not is_equal_approx(a.y,b.y): quad(p(b.x - .2,b.y,h),p(b.x,b.y,h),p(b.x,b.y,0),p(b.x - .2,b.y,0),color.darkened(.45))
 	quad(p(a.x + back.x - corner,a.y + back.y,h),p(b.x + back.x,b.y + back.y,h),p(b.x,b.y,h),p(a.x - corner,a.y,h),color.lightened(.3))
 
-func fluorescent(a: Vector2, b: Vector2, h: float) -> void:
+## `start` is where the wall behind it begins.
+func fluorescent(a: Vector2, b: Vector2, h: float, start: float) -> void:
 	var long := a.distance_to(b)
 	# Its light on the wall ends where the wall does.
 	var middle := on(a,b,long / 2,h - .42)
-	var wall_face := PackedVector2Array([on(a,b,-1.6,h),on(a,b,long + 1.6,h),on(a,b,long + 1.6,0),on(a,b,-1.6,0)])
+	var from := maxf(-1.6,start - a.x)
+	var wall_face := PackedVector2Array([on(a,b,from,h),on(a,b,long + 1.6,h),on(a,b,long + 1.6,0),on(a,b,from,0)])
 	var reach := Vector2(1.5,.95) * s
 	for i in 20:
 		var slice := PackedVector2Array([middle,middle + Vector2.from_angle(TAU * i / 20) * reach,middle + Vector2.from_angle(TAU * (i + 1) / 20) * reach])
@@ -183,9 +186,12 @@ func utility_box(a: Vector2, b: Vector2) -> void:
 	face(a,b,long * .72,long * .8,1.15,1.4,shadow)
 
 func column(x: float, y: float, h: float) -> void:
-	oval(p(x + .1,y + .3),s * .3,Color(0,0,0,.22))
-	block(x - .2,y,x + .2,y + .3,0,h,concrete.lightened(.2))
-	block(x - .24,y,x + .24,y + .34,0,.24,steel)
+	# The one in the corner stands inside the room, and no shadow climbs a wall.
+	var ring := PackedVector2Array()
+	for i in 16: ring.append(p(x + .1,y + .3) + Vector2(cos(TAU * i / 16),sin(TAU * i / 16) * .5) * s * .3)
+	for part: PackedVector2Array in Geometry2D.intersect_polygons(ring,PackedVector2Array([p(0,y),p(x + 1,y),p(x + 1,y + 1),p(0,y + 1)])): canvas.draw_colored_polygon(part,Color(0,0,0,.22))
+	block(maxf(0,x - .2),y,x + .2,y + .3,0,h,concrete.lightened(.2))
+	block(maxf(0,x - .24),y,x + .24,y + .34,0,.24,steel)
 
 func bench(a: Vector2, b: Vector2) -> void:
 	# Both benches stand along the overlook's back wall, a little short of the columns.
