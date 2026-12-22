@@ -129,6 +129,7 @@ func _edit_room(ui: Control, row: Dictionary) -> void:
 	ui.title.text = "HYPERNET · Review a tile layout"
 	ui.info.text = "Paste a rectangular JSON tile map for this package. Use # wall, . floor, S start, E exit. No scripts or asset paths."
 	var text := TextEdit.new()
+	text.accessibility_name = "Tile layout as JSON"
 	text.custom_minimum_size.y = 120
 	text.placeholder_text = JSON.stringify({"id":row.id,"version":row.version,"rows":["#####","#S.E#","#####"]})
 	ui.features.add_child(text)

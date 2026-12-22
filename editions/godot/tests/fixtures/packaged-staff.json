@@ -120,6 +120,6 @@
     {"name": "choose the sub-agent", "key": "Return", "times": 1, "focus": "picker: wren", "title": "Multiverse World Directory", "status": "Task queued; nothing ran."},
     {"name": "to the train", "key": "Tab", "times": 1, "focus": "Board to ETERNAL TRANSIT", "title": "Multiverse World Directory", "status": "Task queued; nothing ran."},
     {"name": "board again", "key": "Return", "times": 1, "focus": "picker: wren", "title": "Multiverse World Directory", "status": "Journey saved.", "saves": "board again"},
-    {"name": "arrive at the station", "wait": "arrival", "focus": "picker: wren", "title": "Multiverse World Directory", "status": "Journey saved.", "saves": "arrive"}
+    {"name": "arrive at the station", "wait": "arrival", "focus": "picker: wren", "title": "Multiverse World Directory", "status": "wren arrived at ETERNAL TRANSIT.", "saves": "arrive"}
   ]
 }

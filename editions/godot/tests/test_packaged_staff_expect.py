@@ -144,8 +144,10 @@ class Fixture(unittest.TestCase):
         self.assertEqual((last["wait"], last["saves"]), ("arrival", "arrive"))
         self.assertTrue("key" not in last and "times" not in last and "text" not in last, last)
         self.assertEqual(expect.FIXTURE["restart"][-2]["saves"], "board again")
-        # The riders' list still shows the sub-agent, and nothing told the person anything new.
-        self.assertEqual((last["focus"], last["status"]), (expect.FIXTURE["restart"][-2]["focus"], expect.FIXTURE["restart"][-2]["status"]))
+        # The riders' list still shows the sub-agent, and the status line names who arrived and where.
+        self.assertEqual(last["focus"], expect.FIXTURE["restart"][-2]["focus"])
+        self.assertEqual(expect.FIXTURE["restart"][-2]["status"], "Journey saved.")
+        self.assertEqual(last["status"], "%s arrived at ETERNAL TRANSIT." % expect.NAME)
 
     def test_no_step_enters_a_text_box_of_many_lines(self):
         for step in self.steps():

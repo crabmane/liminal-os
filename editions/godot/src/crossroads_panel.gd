@@ -86,6 +86,7 @@ func _branch_review(ui: Control, source: int, plan: Dictionary) -> void:
 		rows.append("r%d · %s\nFictional audience: %s\n%s" % [revision.revision,revision.title,
 			"None" if known_to.is_empty() else ", ".join(known_to),revision.body])
 	var content := TextEdit.new()
+	content.accessibility_name = "Story entries to copy"
 	content.editable = false
 	content.custom_minimum_size.y = 210
 	content.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -165,6 +166,7 @@ func _export(ui: Control, universe: int, character: int) -> void:
 	ui.info.text = "This exact JSON includes current approved canon only. It does not include drafts, superseded revisions or real agent data."
 	var payload := JSON.stringify(scope,"  ")
 	var preview := TextEdit.new()
+	preview.accessibility_name = "Canon export as it would be saved"
 	preview.editable = false
 	preview.custom_minimum_size.y = 192
 	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -205,6 +207,7 @@ func _edit(ui: Control, universe: int, row: Dictionary) -> void:
 	title.text = row.get("title","")
 	ui.features.add_child(title)
 	var body := TextEdit.new()
+	body.accessibility_name = "Entry text"
 	body.custom_minimum_size.y = 140
 	body.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	body.text = row.get("body","")
