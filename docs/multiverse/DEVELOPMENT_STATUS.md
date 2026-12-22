@@ -1246,7 +1246,7 @@ First hosted runs, on `ca0928f` and then on `df0bf50` after main's new pictures 
 
 On each of those heads 10 of the 12 checks passed. GitHub did not start the two Apple Silicon jobs on either: each was cancelled before any step ran, with the note that no hosted runner took the job, and the Electron one was cancelled the same way on its one re-run. The pull request says how the commit that adds this paragraph fared.
 
-Those two runs took the Windows POOLNET reading a third and fourth time. The mall used about 327 and 238 percent of one core and the World Directory 350 and 280; POOLNET's three states at rest used between 1 and 14, and memory stayed between 189 and 197 MiB. Four readings on four runners now put the mall anywhere from 141 to 327 and POOLNET at rest never above 14.
+Those two runs took the Windows POOLNET reading a third and fourth time. The mall used about 327 and 238 percent of one core and the World Directory 350 and 280; POOLNET's three states at rest used between 1 and 14.1, and memory stayed between 189 and 197 MiB. Four readings on four runners now put the mall anywhere from 141 to 327 and POOLNET at rest never above 14.1.
 
 Seen while reading the screens, and left as it is: firing takes a sub-agent's permissions away without a line in the permissions change log, though turning one switch off by hand writes a line; and a fired sub-agent still appears in the World Directory's riders' list.
 
