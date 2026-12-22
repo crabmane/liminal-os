@@ -3,10 +3,12 @@ extends RefCounted
 const SOURCE := ["gd","js","ts","py","md","txt"]
 const FOLDER_SCAN_LIMIT := 2000
 const FOLDER_LIST_LIMIT := 64
+const SUBFOLDER_LIST_LIMIT := 24
+const FOLDER_DEPTH_LIMIT := 8
 
 # This function is only reached from an explicit file selection and an additional read confirmation.
-# It never follows paths from note content or provider output, and never walks a workspace: the one
-# listing here, list_selected_folder, is names only, one folder deep, and has its own confirmation.
+# It never follows paths from note content or provider output, and never walks a workspace by itself:
+# the one listing here, list_selected_folder, is names only, one folder at a time, each asked for.
 static func read_selected(path: String) -> Dictionary:
 	return _read(path,["md","txt","json","csv"])
 
@@ -14,15 +16,21 @@ static func read_selected_source(path: String) -> Dictionary:
 	return _read(path,SOURCE)
 
 # One folder, after its own explicit selection and a separate confirmation: the names of the source
-# files directly inside it, and nothing else. No file is opened, no subfolder is entered, no link is
-# followed and hidden names are not looked at. A name on the list is read only by read_listed_source.
-static func list_selected_folder(path: String) -> Dictionary:
+# files and of the subfolders directly inside it, and nothing else. No file is opened, no subfolder
+# is entered, no link is followed and hidden names are not looked at. `inside` names a folder below
+# the chosen one, one name a step: it is listed the same way, and only when it is asked for by name.
+# A name that holds a backslash is never offered: the engine would read it as a path, and it could
+# then point outside the chosen folder. A name on the list is read only by read_listed_source.
+static func list_selected_folder(path: String, inside: String = "") -> Dictionary:
 	if not path.is_absolute_path() or path.contains("://") or path.get_file().begins_with("."):
 		return {"error":"Choose one non-hidden folder."}
-	var dir := DirAccess.open(path)
+	var folder := _below(path,inside)
+	var dir := DirAccess.open(folder) if not folder.is_empty() else null
 	if dir == null: return {"error":"This folder could not be opened."}
+	var deepest := not inside.is_empty() and inside.split("/").size() >= FOLDER_DEPTH_LIMIT
 	var names := PackedStringArray()
-	var left_out := {"folders":0,"links":0,"other":0}
+	var folders := PackedStringArray()
+	var left_out := {"links":0,"other":0}
 	var seen := 0
 	dir.list_dir_begin()
 	var name := dir.get_next()
@@ -31,21 +39,52 @@ static func list_selected_folder(path: String) -> Dictionary:
 		if seen > FOLDER_SCAN_LIMIT:
 			dir.list_dir_end()
 			return {"error":"This folder holds more than 2,000 names. Choose a smaller folder."}
-		var full := path.path_join(name)
-		if dir.is_link(full): left_out.links += 1
-		elif dir.current_is_dir(): left_out.folders += 1
+		var full := folder.path_join(name)
+		if name.contains("\\"): left_out.other += 1
+		elif dir.is_link(full): left_out.links += 1
+		elif dir.current_is_dir(): folders.append(name)
 		elif name.get_extension().to_lower() not in SOURCE or not FileAccess.file_exists(full): left_out.other += 1
 		else: names.append(name)
 		name = dir.get_next()
 	dir.list_dir_end()
 	names.sort()
-	return {"files":names.slice(0,FOLDER_LIST_LIMIT),"more":maxi(0,names.size() - FOLDER_LIST_LIMIT),"left_out":left_out}
+	folders.sort()
+	var offered := 0 if deepest else SUBFOLDER_LIST_LIMIT
+	return {"files":names.slice(0,FOLDER_LIST_LIMIT),"more":maxi(0,names.size() - FOLDER_LIST_LIMIT),
+		"folders":folders.slice(0,offered),"more_folders":0 if deepest else maxi(0,folders.size() - offered),
+		"too_deep":folders.size() if deepest else 0,"left_out":left_out}
 
-# A name taken from that list is read only while it is still a file of its own, not a link.
-static func read_listed_source(path: String) -> Dictionary:
-	var dir := DirAccess.open(path.get_base_dir())
-	if dir == null or dir.is_link(path) or not FileAccess.file_exists(path): return {"error":"This file could not be opened."}
-	return _read(path,SOURCE)
+# A file taken from such a list is read only while every folder on the way to it is still a folder
+# of its own, and the file is still a file of its own: not a link, at any step. A hidden name was
+# never on a list, so it is not read. Its name comes back as its path below the chosen folder,
+# which is the label a review would give it.
+static func read_listed_source(path: String, inside: String, name: String) -> Dictionary:
+	var folder := _below(path,inside)
+	if folder.is_empty() or name.is_empty() or name.begins_with(".") or name.contains("/") or name.contains("\\"): return {"error":"This file could not be opened."}
+	var full := folder.path_join(name)
+	var dir := DirAccess.open(folder)
+	if dir == null or dir.is_link(full) or not FileAccess.file_exists(full): return {"error":"This file could not be opened."}
+	var read := _read(full,SOURCE)
+	if not read.has("error") and not inside.is_empty(): read.name = "%s/%s" % [inside,name]
+	return read
+
+# The folder that `inside` names below a chosen folder, or "" when any step of the way may not be
+# taken. A step is one plain name: not empty, not hidden (which rules out "." and ".."), with no
+# backslash, and at this moment not a link. The check is made again on every listing and every
+# read, so a folder swapped for a link afterwards is not followed. A step that is no folder at all
+# is found out by the caller, which cannot open it.
+static func _below(path: String, inside: String) -> String:
+	if not path.is_absolute_path() or path.contains("://"): return ""
+	if inside.is_empty(): return path
+	var steps := inside.split("/")
+	var dir := DirAccess.open(path)
+	if dir == null or steps.size() > FOLDER_DEPTH_LIMIT: return ""
+	var at := path
+	for step: String in steps:
+		if step.is_empty() or step.begins_with(".") or step.contains("\\"): return ""
+		at = at.path_join(step)
+		if dir.is_link(at): return ""
+	return at
 
 # One chosen document for the ABYSSAL Archive: as large as an Archive note may be, and no larger.
 static func read_selected_document(path: String) -> Dictionary:

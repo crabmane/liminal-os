@@ -617,17 +617,18 @@ func _dead_signal_pick_source(check: bool = false) -> void:
 	chooser.canceled.connect(chooser.queue_free)
 	chooser.popup_centered_ratio(.68)
 
-## listed: the file was opened from a folder listing, and is read only while it is not a link.
-func _dead_signal_review_file(path: String, listed: bool = false) -> void:
+## listed: how to read a file that was opened from a folder listing. That reader checks again that
+## the file, and every folder on the way to it from the selected one, is not a link.
+func _dead_signal_review_file(path: String, listed: Callable = Callable()) -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Review selected source file"
 	info.text = "No file has been read. Read only the selected file (up to 8 KiB) into this local preview. Use a pasted, sanitized snapshot instead if it contains sensitive text."
 	features.add_child(_label(path))
 	_btn("Read selected file for local review",func() -> void:
-		var result := ScopedText.read_listed_source(path) if listed else ScopedText.read_selected_source(path)
+		var result: Dictionary = listed.call() if listed.is_valid() else ScopedText.read_selected_source(path)
 		if result.has("error"): status.text = result.error
 		else: _dead_signal_source(result.name,result.text,true))
-	if listed: _btn("Back to the folder listing",dead_signal_panel.listing.bind(self))
+	if listed.is_valid(): _btn("Back to the folder listing",dead_signal_panel.listing.bind(self))
 	else: _btn("Back without reading",_dead_signal_terminal)
 
 func _dead_signal_source(label: String = "", body: String = "", captured: bool = false) -> void:

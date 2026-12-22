@@ -206,6 +206,8 @@ func _visit_saved() -> void:
 		["DEAD SIGNAL terminal", terminal],
 		["DEAD SIGNAL > report preview", terminal + ["Preview report for copying"]],
 		["DEAD SIGNAL > chosen folder", folder],
+		# A subfolder first: listing the selected folder afresh, in the entry after it, is what leaves it.
+		["DEAD SIGNAL > subfolder listing", folder + ["List this folder's source files", "List subfolder vendor"]],
 		["DEAD SIGNAL > folder listing", folder + ["List this folder's source files"]],
 		["DEAD SIGNAL > chosen file", listed],
 		["DEAD SIGNAL > file read", listed + ["Read selected file for local review"]],

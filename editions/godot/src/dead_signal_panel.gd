@@ -12,12 +12,14 @@ const CHECKED := "Each file was checked against four fixed text patterns, one li
 const UNCHECKED := "This report was saved before a set of files was checked against the four fixed text patterns. Review the files again to check them."
 const NAMES := {"headings":"Headings", "todos":"TODO", "fixmes":"FIXME", "long_lines":"Long lines", "assignment_lines":"Assignment-like lines"}
 
-const FOLDER_HELP := "No folder has been read. List only the names of the source files directly inside the selected folder. No file is opened, no subfolder is entered and no link is followed. Each file you then open is read and shown on its own before anything is counted."
+const FOLDER_HELP := "No folder has been read. List only the names of the source files and subfolders directly inside the selected folder. No file is opened, no link is followed, and a subfolder is entered only when you ask for its listing. Each file you then open is read and shown on its own before anything is counted."
 
 var store: RefCounted
 var gathered: Array[Dictionary] = []
-## The one folder whose names may be listed again. Held in memory only, never saved.
+## The one folder whose names may be listed again, and the subfolder of it that was listed last
+## ("" for the folder itself). Held in memory only, never saved.
 var folder_path := ""
+var folder_inside := ""
 var _profile: RefCounted
 
 func _init(profile: RefCounted, dead_signal: RefCounted) -> void:
@@ -98,7 +100,11 @@ func open_set(ui: Control, focus: String = "") -> void:
 ## The way into a folder, and back to the one already listed.
 func folder_buttons(ui: Control, choose: String) -> void:
 	ui._btn(choose,pick_folder.bind(ui))
-	if not folder_path.is_empty(): ui._btn("List %s again" % (folder_path if folder_path.get_file().is_empty() else folder_path.get_file()),listing.bind(ui))
+	if not folder_path.is_empty(): ui._btn("List %s again" % (_root() if folder_inside.is_empty() else "%s/%s" % [_root().trim_suffix("/"),folder_inside]),listing.bind(ui))
+
+# The selected folder by its own name, as the buttons say it.
+func _root() -> String:
+	return folder_path if folder_path.get_file().is_empty() else folder_path.get_file()
 
 func pick_folder(ui: Control) -> void:
 	var chooser := FileDialog.new()
@@ -122,37 +128,80 @@ func folder(ui: Control, path: String) -> void:
 	ui._btn("List this folder's source files",listing.bind(ui,path))
 	ui._btn("Back without listing",ui._dead_signal_terminal)
 
-## The names are read again each time this opens. A folder that can no longer be listed is forgotten.
+## The names are read again each time this opens. A folder that can no longer be listed is forgotten;
+## a subfolder that can no longer be listed gives way to the selected folder, and the screen says so.
 func listing(ui: Control, path: String = "") -> void:
 	var chosen := folder_path if path.is_empty() else path
-	var listed := ScopedText.list_selected_folder(chosen)
+	var inside := folder_inside if path.is_empty() else ""
+	var listed := ScopedText.list_selected_folder(chosen,inside)
+	var lost := ""
+	if listed.has("error") and not inside.is_empty():
+		lost = "%s: %s This is the selected folder instead." % [inside,listed.error]
+		inside = ""
+		listed = ScopedText.list_selected_folder(chosen)
 	if listed.has("error"):
 		ui.status.text = listed.error
 		if path.is_empty():
 			folder_path = ""
+			folder_inside = ""
 			ui.status.text += " The folder was forgotten."
 			ui._dead_signal_terminal()
 		return
 	folder_path = chosen
+	folder_inside = inside
+	_listed(ui,listed)
+	if not lost.is_empty(): ui.status.text = lost
+
+## One step: into a subfolder the listing on screen offered by name, or back up. A place that cannot
+## be listed is not entered: the listing on screen is read again as it now is, and the reason is said.
+## If that listing's own folder cannot be listed either, listing() has already said so.
+func step(ui: Control, inside: String) -> void:
+	var listed := ScopedText.list_selected_folder(folder_path,inside)
+	if listed.has("error"):
+		var held := folder_inside
+		listing(ui)
+		if not folder_path.is_empty() and folder_inside == held: ui.status.text = "%s: %s" % [inside,listed.error]
+		return
+	folder_inside = inside
+	_listed(ui,listed)
+
+func _listed(ui: Control, listed: Dictionary) -> void:
+	var chosen := folder_path
+	var inside := folder_inside
+	var here := chosen if inside.is_empty() else chosen.path_join(inside)
 	var files: PackedStringArray = listed.files
+	var folders: PackedStringArray = listed.folders
 	ui._clear_details()
 	ui.title.text = "DEAD SIGNAL · Folder Listing"
 	ui.info.text = "No gd, js, ts, py, md or txt file is directly inside this folder. Nothing has been opened." if files.is_empty() else "%d source file%s listed by name. Nothing has been opened. Open one to read it (up to 8 KiB) and see its text before anything is counted." % [files.size(),"" if files.size() == 1 else "s"]
-	ui.features.add_child(ui._label(chosen))
+	ui.features.add_child(ui._label(here))
 	var rows := PackedStringArray(["Listed: gd, js, ts, py, md and txt files directly inside this folder. Hidden names are not looked at."])
+	if not inside.is_empty(): rows.append("This is the subfolder %s of the selected folder." % inside)
+	if not folders.is_empty(): rows.append("%d subfolder%s offered by name. This listing did not enter %s." % [folders.size()," is" if folders.size() == 1 else "s are","it" if folders.size() == 1 else "them"])
+	if listed.more_folders > 0: rows.append("%d more subfolder%s here than the %d offered. Choose one of those as its own folder." % [listed.more_folders," is" if listed.more_folders == 1 else "s are",ScopedText.SUBFOLDER_LIST_LIMIT])
+	if listed.too_deep > 0: rows.append("%d subfolder%s here %s not offered: a listing goes %d folders below the selected one and no further. Choose one as its own folder to go on." % [listed.too_deep,"" if listed.too_deep == 1 else "s","is" if listed.too_deep == 1 else "are",ScopedText.FOLDER_DEPTH_LIMIT])
 	var out: Dictionary = listed.left_out
-	if out.folders + out.links + out.other > 0:
-		rows.append("Left out: %d subfolder%s, %d link%s, %d other name%s." % [out.folders,"" if out.folders == 1 else "s",out.links,"" if out.links == 1 else "s",out.other,"" if out.other == 1 else "s"])
+	if out.links + out.other > 0:
+		rows.append("Left out: %d link%s, %d other name%s." % [out.links,"" if out.links == 1 else "s",out.other,"" if out.other == 1 else "s"])
 	if listed.more > 0: rows.append("%d more source file%s here than the %d listed. Move the ones you need to a smaller folder, or choose them one at a time." % [listed.more," is" if listed.more == 1 else "s are",ScopedText.FOLDER_LIST_LIMIT])
+	# A file's label in a review is its path below the selected folder, so that is what is matched.
+	var below := "" if inside.is_empty() else inside + "/"
 	var held := PackedStringArray()
 	for file: Dictionary in gathered:
-		if str(file.label) in files: held.append(str(file.label))
+		var label := str(file.label)
+		if label.begins_with(below) and label.trim_prefix(below) in files: held.append(label)
 	if not held.is_empty(): rows.append("In the review set under the same name: %s." % ", ".join(held))
 	ui.features.add_child(ui._label("\n".join(rows)))
-	for name: String in files: ui._btn("Open %s for review" % name,ui._dead_signal_review_file.bind(chosen.path_join(name),true))
+	for name: String in files:
+		ui._btn("Open %s for review" % name,ui._dead_signal_review_file.bind(here.path_join(name),func() -> Dictionary: return ScopedText.read_listed_source(chosen,inside,name)))
+	for name: String in folders: ui._btn("List subfolder %s" % name,step.bind(ui,below + name))
+	if not inside.is_empty():
+		var up := inside.get_base_dir()
+		ui._btn("Back up to %s" % (_root() if up.is_empty() else up.get_file()),step.bind(ui,up))
 	if not gathered.is_empty(): ui._btn("Continue the review set (%d gathered)" % gathered.size(),open_set.bind(ui))
 	ui._btn("Forget this folder",func() -> void:
 		folder_path = ""
+		folder_inside = ""
 		ui.status.text = "Forgot the folder. Nothing in it was changed."
 		ui._dead_signal_terminal())
 	ui._btn("Back to Local Review",ui._dead_signal_terminal)

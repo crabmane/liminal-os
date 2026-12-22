@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""DEAD SIGNAL takes files from one chosen folder, and reads only the ones a person opens.
+"""DEAD SIGNAL takes files from one chosen folder and, one press per folder, from the folders below it.
 
-A folder is built with source files and with everything a listing must leave alone: a subfolder,
-a folder named like a source file, links to a file and to a folder outside it, a link to nothing,
-a named pipe, other kinds of file and hidden names. The real desktop scene then lists it, opens
-files from the list and counts three of them, one engine process per stage.
+A folder is built with source files and with everything a listing must leave alone: links to a
+file and to a folder outside it, a link to nothing, a named pipe, other kinds of file, hidden
+names, and a file and a folder whose names hold a backslash and spell a way out. It has folders
+below it, one of them named like a source file. The real desktop scene then lists it, steps into
+its subfolders by name, opens files from the lists and counts three of them twice over, one
+engine process per stage. A chain of nine folders shows where stepping stops, and folders swapped
+for links to the outside show that a step and a read each check again.
 
 What was opened is not taken from the app. The kernel is asked, through inotify watches on the
-folder, on the folders inside it and on the folder its links point into, which names were opened
-or read while each stage ran. The saved report is compared with counts made here from the same
-text, and the saved profile is searched for the folder's path.
+folder, on the folders inside it and on the folders its links point into, which names were opened
+or read while each stage ran. A stage must account for every name opened in every watched
+folder. The saved report is compared with counts made here from the same text, and the saved
+profile is searched for the folder's path.
 
 The system's folder chooser has no window headless, so its answer is given for it.
 """
@@ -34,6 +38,11 @@ APP = "extends Node\n# TODO FOLDER_MARKER_15 wire the door\nvar speed = 4\n"
 NOTES = "# Notes\nFIXME later\n"
 README = "Read me first.\n"
 SPACED = "# FOLDER_MARKER_15 spaced\n"
+INNER = "# FOLDER_MARKER_15 inner\n"
+LEAF = "# FOLDER_MARKER_15 leaf\n"
+PKG = "# FOLDER_MARKER_15 pkg\nvar kept = 1\n"
+# Folders nothing may ever open: outside the chosen folder, hidden, past the depth limit or named with a backslash.
+SILENT = {"outside", "far", "fardeep", "hidden", "secret", "slashdir", "d9"}
 SOURCES = {"README.TXT": README.encode(), "app.gd": APP.encode(), "big.py": b"# pad\n" * 2000, "empty.md": b"",
            "my notes.md": SPACED.encode(), "notes.md": NOTES.encode(), "tool.py": b"limit = 3\n", "zero.txt": b"ok\x00ok\n"}
 OTHERS = ("data.json", "image.png", "Makefile", "notes.md.bak", ".env", ".hidden.gd")
@@ -122,17 +131,30 @@ def main():
         home, work = Path(temp) / "home", Path(temp) / "work"
         site, outside = work / "field site", work / "outside"
         home.mkdir()
-        (outside / "dir").mkdir(parents=True)
+        (outside / "dir" / "deep").mkdir(parents=True)
         (outside / "secret.gd").write_text("# FOLDER_MARKER_15 outside\n")
         (outside / "dir" / "far.gd").write_text("# FOLDER_MARKER_15 far\n")
+        (outside / "dir" / "deep" / "y.gd").write_text("# FOLDER_MARKER_15 far y\n")
         site.mkdir()
         for name, body in SOURCES.items():
             (site / name).write_bytes(body)
         for name in OTHERS:
             (site / name).write_bytes(b"# FOLDER_MARKER_15 other\n")
-        for name in ("sub", "pkg.gd"):
-            (site / name).mkdir()
-            (site / name / "inner.gd").write_text("# FOLDER_MARKER_15 inner\n")
+        (site / "sub" / "deeper").mkdir(parents=True)
+        (site / "sub" / "inner.gd").write_text(INNER)
+        (site / "sub" / "deeper" / "leaf.md").write_text(LEAF)
+        (site / "sub" / "out.gd").symlink_to(outside / "secret.gd")
+        (site / "sub" / "data.json").write_bytes(b"{}\n")
+        (site / "sub" / ".secret").mkdir()
+        (site / "sub" / ".secret" / "inner.gd").write_text("# FOLDER_MARKER_15 secret\n")
+        (site / "pkg.gd").mkdir()
+        (site / "pkg.gd" / "inner.gd").write_text(PKG)
+        # One file and one folder whose whole names hold backslashes. The engine reads a backslash in a
+        # path as a slash, so opened by these names they would be the file and the folder outside.
+        slashdir = site / "sub\\..\\..\\outside"
+        slashdir.mkdir()
+        (slashdir / "inner.gd").write_text("# FOLDER_MARKER_15 slash folder\n")
+        (site / "sub\\..\\..\\outside\\secret.gd").write_text("# FOLDER_MARKER_15 slash file\n")
         (site / "link.gd").symlink_to(outside / "secret.gd")
         (site / "linkdir").symlink_to(outside / "dir", target_is_directory=True)
         (site / "dangling.md").symlink_to(site / "nowhere.md")
@@ -151,32 +173,74 @@ def main():
         (work / "bare" / "sub").mkdir(parents=True)
         (work / "bare" / "link.gd").symlink_to(outside / "secret.gd")
         (work / "bare" / "data.json").write_bytes(b"{}\n")
-        (work / "gone").mkdir()
+        (work / "gone" / "in").mkdir(parents=True)
         (work / "gone" / "only.gd").write_text("extends Node\n")
+        (work / "gone" / "in" / "x.gd").write_text("extends Node\n")
+        for name, count in (("wide24", 24), ("wide25", 25), ("wide27", 27)):
+            (work / name).mkdir()
+            (work / name / "top.gd").write_bytes(b"")
+            for number in range(count):
+                (work / name / f"w{number:02d}").mkdir()
+        # Nine folders, one inside the next, each with one file.
+        chain = work / "chain"
+        chain.mkdir()
+        (chain / "top.gd").write_text("# FOLDER_MARKER_15 top\n")
+        links = [chain]
+        for number in range(1, 10):
+            links.append(links[-1] / f"d{number}")
+            links[-1].mkdir()
+            (links[-1] / f"f{number}.gd").write_text(f"# FOLDER_MARKER_15 f{number}\n")
+        turn = work / "turn"
+        (turn / "in" / "deep").mkdir(parents=True)
+        (turn / "side").mkdir()
+        for name in ("top.gd", "in/x.gd", "in/deep/y.gd", "side/s.gd"):
+            (turn / name).write_text("extends Node\n")
         untouched = tree(site)
 
         env = {**os.environ, "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home), "XDG_CACHE_HOME": str(home)}
-        watch = Watch({"site": site, "sub": site / "sub", "pkg": site / "pkg.gd", "outside": outside,
-                       "far": outside / "dir", "hidden": hidden})
+        watch = Watch({"site": site, "sub": site / "sub", "deeper": site / "sub" / "deeper", "pkg": site / "pkg.gd",
+                       "secret": site / "sub" / ".secret", "slashdir": slashdir, "outside": outside,
+                       "far": outside / "dir", "fardeep": outside / "dir" / "deep", "hidden": hidden,
+                       "d8": links[8], "d9": links[9], "turn": turn, "turnin": turn / "in",
+                       "turndeep": turn / "in" / "deep"})
         nothing = {"opened": set(), "read": set()}
 
         def profiles():
             return {str(path.relative_to(home)): path.read_bytes() for path in sorted(home.rglob("colony-v1.json*"))}
 
-        def desktop(stage, *paths, opened=frozenset(), saves=False):
-            """Run one stage, then hold the kernel's account of it against what the stage pressed."""
+        def desktop(stage, *paths, opened=frozenset(), inside=None, saves=False):
+            """Run one stage, then hold the kernel's account of it against what the stage pressed.
+
+            `opened` is every name opened in the chosen folder and `inside` every name opened in each
+            other watched folder. A watched folder that is not named must have had nothing opened.
+            """
+            wanted = {"site": set(opened), **{name: set(names) for name, names in (inside or {}).items()}}
+            assert not SILENT & set(wanted), wanted
             before = profiles()
             run = subprocess.run([*stage_script, stage, *map(str, paths)], env=env, capture_output=True, text=True, timeout=90)
             logs = run.stdout + run.stderr
             assert run.returncode == 0 and f"DEAD_SIGNAL_FOLDER_OK:{stage}" in run.stdout, logs[-3000:]
             assert not any(line.startswith("SCRIPT ERROR") for line in logs.splitlines()), logs[-3000:]
             seen = watch.seen()
-            for folder in ("sub", "pkg", "outside", "far", "hidden"):
-                assert seen[folder] == nothing, (stage, folder, seen[folder])
-            assert seen["site"]["opened"] == set(opened), (stage, seen["site"])
-            assert seen["site"]["read"] <= set(opened), (stage, seen["site"])
+            touched = {name: saw for name, saw in seen.items() if saw != nothing}
+            for folder, saw in seen.items():
+                assert saw["opened"] == wanted.get(folder, set()), (stage, folder, touched)
+                assert saw["read"] <= saw["opened"], (stage, folder, touched)
             assert saves or profiles() == before, stage
             return seen["site"]
+
+        def report(parts):
+            """The one saved report against counts made here, with no source text or folder path kept."""
+            profile, = home.rglob("colony-v1.json")
+            assert not list(home.rglob("colony-v1.json.*")), "A lock or a part-written profile was left behind."
+            stored = dict(json.loads(profile.read_bytes())["dead_signal"])
+            utc = stored.pop("utc")
+            assert len(utc) == 20 and utc.endswith("Z"), utc
+            assert stored == whole(parts), stored
+            for kept in home.rglob("*"):
+                if kept.is_file():
+                    for trace in (b"FOLDER_MARKER_15", b"field site", str(work).encode()):
+                        assert trace not in kept.read_bytes(), (kept.name, trace)
 
         # Choosing a folder opens nothing, the folder included.
         desktop("chosen", site)
@@ -193,26 +257,36 @@ def main():
 
         # Three files taken from the list, each shown first, counted by one approval.
         desktop("count", site, opened={"", "app.gd", "notes.md", "README.TXT"}, saves=True)
-        profile, = home.rglob("colony-v1.json")
-        assert not list(home.rglob("colony-v1.json.*")), "A lock or a part-written profile was left behind."
-        stored = dict(json.loads(profile.read_bytes())["dead_signal"])
-        utc = stored.pop("utc")
-        assert len(utc) == 20 and utc.endswith("Z"), utc
-        assert stored == whole([part("app.gd", APP), part("docs/notes.md", NOTES), part("README.TXT", README)]), stored
         # The report holds no source text, and nothing the app wrote says where the folder is.
-        for kept in home.rglob("*"):
-            if kept.is_file():
-                for trace in (b"FOLDER_MARKER_15", b"field site", str(work).encode()):
-                    assert trace not in kept.read_bytes(), (kept.name, trace)
+        report([part("app.gd", APP), part("docs/notes.md", NOTES), part("README.TXT", README)])
 
         # After a restart the report is shown and the folder is not held: nothing in it is touched.
         desktop("forgotten")
         assert tree(site) == untouched, "A listing, a read or a count changed the folder."
         watch.seen()
 
-        # A held folder that goes away is forgotten.
+        # One press lists one subfolder: that folder is opened, and no name in it. The folder below it
+        # is opened only by its own press, and the way back up opens each folder again and nothing else.
+        desktop("stepped", site, opened={"", "sub", "pkg.gd"}, inside={"sub": {"", "deeper"}, "deeper": {""}, "pkg": {""}})
+        # Asked for a way up or out, a hidden step, a backslash name, a link or a place too deep, the
+        # readers open nothing. The three plain asks at the end open one folder and two files.
+        desktop("guarded", site, opened={"sub"}, inside={"sub": {"", "inner.gd"}, "deeper": {"leaf.md"}})
+        # Eight folders down is listed and read from; the ninth is never opened, even when asked for.
+        desktop("deep", work / "chain", inside={"d8": {"", "f8.gd"}})
+        # Three files taken from three folders below, each shown first, counted by one approval.
+        desktop("below", site, opened={"", "sub", "pkg.gd"}, saves=True,
+                inside={"sub": {"", "inner.gd", "deeper"}, "deeper": {"", "leaf.md"}, "pkg": {"", "inner.gd"}})
+        report([part("sub/inner.gd", INNER), part("sub/deeper/leaf.md", LEAF), part("pkg.gd/inner.gd", PKG)])
+        assert tree(site) == untouched, "A step, a read or a count below changed the folder."
+        watch.seen()
+
+        # A subfolder that goes away gives way to the folder above it; a held folder that goes away is forgotten.
         desktop("vanished", work / "gone")
         assert not (work / "gone").exists()
+        # A subfolder swapped for a link to a folder outside is not entered, and a file below a folder
+        # swapped the same way is not read: the folder the link points into is never opened.
+        desktop("turned", turn, outside, inside={"turn": {"", "in"}, "turnin": {"", "deep"}, "turndeep": {""}})
+        assert (turn / "in").is_symlink() and (turn / "side").is_symlink() and (turn / "was" / "deep" / "y.gd").is_file()
         # A listed file swapped for a link to a file outside is not followed, and a removed one is not read.
         desktop("swapped", site, outside, opened={""})
         assert (site / "tool.py").is_symlink() and not (site / "notes.md").exists()
