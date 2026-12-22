@@ -123,6 +123,34 @@ class SecondMachineCompare(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("FIRST_MACHINE", result.stderr)
 
+    def test_the_project_folder_keeps_line_endings_as_committed_where_a_checkout_would_rewrite_them(self):
+        def git(repo, *args):
+            return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                                  capture_output=True, text=True, check=True, env=WITHOUT_FIRST).stdout
+        rule = (compare.PROJECT / ".gitattributes").read_bytes()
+        self.assertNotIn(b"\r", rule)
+        # Without the rule this checkout rewrites the file, as a Windows one does; with it the committed bytes come back.
+        for name, files, expected in (("without", {}, b"one\r\ntwo\r\n"), ("with", {".gitattributes": rule}, b"one\ntwo\n")):
+            repo = self.dir / name
+            repo.mkdir()
+            self.assertTrue(repo.resolve().is_relative_to(self.dir.resolve()))
+            git(repo, "init", "-q")
+            git(repo, "config", "core.autocrlf", "true")
+            (repo / "src").mkdir()
+            (repo / "src" / "station.gd").write_bytes(b"one\ntwo\n")
+            (repo / "icon.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00")
+            for other, data in files.items():
+                (repo / other).write_bytes(data)
+            git(repo, "add", "-A")
+            git(repo, "commit", "-q", "-m", "one")
+            (repo / "src" / "station.gd").unlink()
+            (repo / "icon.png").unlink()
+            git(repo, "checkout", "--", "src/station.gd", "icon.png")
+            self.assertEqual((repo / "src" / "station.gd").read_bytes(), expected, name)
+            self.assertEqual((repo / "icon.png").read_bytes(), b"\x89PNG\r\n\x1a\n\x00\x00", name)
+            counted = compare.other_endings(git(repo, "ls-files", "--eol"))
+            self.assertEqual(counted["with other line endings in this checkout"], 0 if files else 1, name)
+
     def test_files_checked_out_with_other_line_endings_are_counted(self):
         listing = ("i/lf    w/lf    attr/                 \teditions/godot/project.godot\n"
                    "i/lf    w/crlf  attr/                 \teditions/godot/src/station.gd\n"
