@@ -4,7 +4,7 @@
 
 ![The concourse in the running Godot edition, at the maintenance sign](001-platform-13-service-concourse.png)
 
-The picture is a frame of the real window of `editions/godot`, taken on 21 December 2026 under a virtual X11 screen with software drawing. Nothing in it is a mock-up.
+The picture is a frame of the real window of `editions/godot`, taken on 22 December 2026, after the concourse was painted again, under a virtual X11 screen with software drawing. Nothing in it is a mock-up.
 
 ## What it is
 
@@ -39,7 +39,7 @@ Palette: aged ceramic `#B8B3A4`, concrete `#777B78`, painted steel `#586D65`, fl
 - The directory lists districts 01 to 12, by the names in `data/atlas.json`, and ends at 12.
 - The maintenance sign reads `SERVICE ACCESS — PLATFORM 13 →`.
 
-Both are shown as plain text in the side panel and on the floor, so neither needs sound, colour or motion. Walk with the arrow keys or the pointer; read with Enter beside a sign, with the pointer on a sign, or with the side panel's buttons; leave with Escape, the doorway, **Back to Hypernet Hub**, the top bar's **Colony map**, or by choosing another district.
+Both are shown as plain text in the side panel and on signs above the walls, so neither needs sound, colour or motion. Walk with the arrow keys or the pointer; read with Enter beside a sign, with the pointer on a sign, or with the side panel's buttons; leave with Escape, the doorway, **Back to Hypernet Hub**, the top bar's **Colony map**, or by choosing another district.
 
 Reading opens no case, issues no ticket, unlocks nothing and saves nothing.
 
@@ -64,7 +64,7 @@ Reading opens no case, issues no ticket, unlocks nothing and saves nothing.
 
 ### Performance
 
-One reading, 21 December 2026: real window 1060 × 680 on X11 under Xvfb, software drawing (llvmpipe), 4 CPU cores, vsync off, four seconds each. Colony map 127 frames a second (7.9 ms a frame); concourse 109 frames a second (9.2 ms a frame). This is not a hardware reading. **A Raspberry Pi, Windows, macOS and any real graphics card are unmeasured.**
+One reading, 21 December 2026, before the concourse was painted again: real window 1060 × 680 on X11 under Xvfb, software drawing (llvmpipe), 4 CPU cores, vsync off, four seconds each. Colony map 127 frames a second (7.9 ms a frame); concourse 109 frames a second (9.2 ms a frame). This is not a hardware reading. **A Raspberry Pi, Windows, macOS and any real graphics card are unmeasured.**
 
 ### Not done
 
