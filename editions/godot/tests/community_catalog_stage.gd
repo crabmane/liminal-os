@@ -4,6 +4,7 @@ extends SceneTree
 ## and uses its own paste fields and buttons.
 
 const Station = preload("res://Main.tscn")
+const Bundle = preload("res://src/world_bundle.gd")
 const CATALOG := "HYPERNET · Community Catalog"
 const LANTERN := "community-lantern"
 const ANNEX := "community-lantern-annex"
@@ -179,6 +180,47 @@ func _furnished(station: Node) -> bool:
 			"directory": station._world_panel()
 			"district": station._select("nexus")
 		if room.visible or not station.floor_view.visible or not _open(station): return false
+	# Real clicks, with the walk drawn step by step: a far tile is reached, and a click on the walker
+	# stops it where it is, with the buttons for that place. Escape leaves from a button as well.
+	room.reduce_motion = false
+	if not _press(station,"Enter Rain Glass Pavilion"): return false
+	await process_frame
+	await _click(room,Vector2i(7,5))
+	if room.tile == Vector2i(7,5) or not await _until(func() -> bool: return room.tile == Vector2i(7,5)): return false
+	await _click(room,Vector2i(1,2))
+	if not await _until(func() -> bool: return room.tile == Vector2i(5,2)): return false
+	await _click(room,Vector2i(5,2))
+	await create_timer(.3).timeout
+	if room.tile != Vector2i(5,2) or room.focus != room.tile: return false
+	var ways := {"Move North":Vector2i.UP,"Move East":Vector2i.RIGHT,"Move South":Vector2i.DOWN,"Move West":Vector2i.LEFT}
+	for control: Node in station.features.get_children():
+		if control is Button and ways.has(control.text):
+			if control.disabled == room.open(room.tile + ways[control.text]): return false
+			if not control.disabled: control.grab_focus()
+	if room.has_focus(): return false
+	await _keys([KEY_ESCAPE])
+	if room.visible or station.title.text != CATALOG: return false
+	room.reduce_motion = true
+	# A second package of the same title: leaving its room leads back to its own button.
+	var twin := Bundle.EXAMPLE.replace("community-rain-glass","community-a-second")
+	var bundles: RefCounted = station.world_packages_panel.bundles
+	if not bundles.apply(twin,bundles.preview(twin).get("proof","")).get("ok",false) or not _open(station): return false
+	for id: String in ["community-a-second","community-rain-glass"]:
+		for control: Node in station.features.get_children():
+			if control.get_meta("enters","") == id:
+				control.pressed.emit()
+				break
+		if not room.visible or room.room.manifest.id != id: return false
+		await _keys([KEY_ESCAPE])
+		if root.gui_get_focus_owner() == null or root.gui_get_focus_owner().get_meta("enters","") != id: return false
+	if not station.world_packages_panel.store.remove("community-a-second").get("ok",false) or not _open(station): return false
+	# From the Service Concourse: any other panel gives it back, a district puts the map in its place.
+	station._concourse()
+	if not _open(station) or not _press(station,"Enter Rain Glass Pavilion") or station.concourse_view.visible: return false
+	await _keys([KEY_ESCAPE])
+	if not station.concourse_view.visible or not _press(station,"Enter Rain Glass Pavilion"): return false
+	station._select("nexus")
+	if room.visible or station.concourse_view.visible or not station.map.visible or station.floor_button.text != "Local floor" or not _open(station): return false
 	# On a train the room is still there to walk, and the world is back behind it when it is left.
 	if not station.multiverse.board("you","eternal-transit",Time.get_unix_time_from_system(),Time.get_ticks_msec()).get("ok",false): return false
 	station._tick_world()
@@ -187,6 +229,22 @@ func _furnished(station: Node) -> bool:
 	if not room.visible or station.world_window.visible: return false
 	await _keys([KEY_ESCAPE])
 	return not room.visible and station.world_window.visible and not station.map.visible and not station.floor_view.visible and station.floor_button.disabled
+
+func _until(done: Callable) -> bool:
+	for i in 200:
+		if done.call(): return true
+		await create_timer(.02).timeout
+	return false
+
+func _click(room: Control, q: Vector2i) -> void:
+	for down: bool in [true,false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = room.get_global_transform_with_canvas() * (room.origin + Vector2((q.x - q.y) * room.sx,(q.x + q.y) * room.sx * .5))
+		click.global_position = click.position
+		root.push_input(click,true)
+	await process_frame
 
 func _keys(codes: Array) -> void:
 	for code: Key in codes:

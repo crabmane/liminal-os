@@ -5,7 +5,7 @@ accessibility desktop (tests/screen_reader_bus.py). On every screen of the contr
 whole tree the application offers and compares it with what can be seen there: every caption, every
 text and what stands in the text boxes is in it, everything that takes the keyboard has a name, and
 everything painted says what it shows. A train across the colony and one to a world are ridden, and
-real keys walk the mall floor and the concourse; what the application asks to have spoken then is
+real keys walk the mall floor, the concourse and a community room; what the application asks to have spoken then is
 compared word for word. It also reads the source: every input made there must be given a
 name or a placeholder, because screens that hold saved work are not opened here.
 

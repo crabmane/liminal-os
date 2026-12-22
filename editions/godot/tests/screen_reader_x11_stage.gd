@@ -1,7 +1,7 @@
 extends "res://tests/contrast_x11_stage.gd"
 ## The screens of the contrast check once more, for tests/screen_reader_x11_smoke.py. On each one the
 ## stage writes down what can be seen and waits while the check asks the application, from outside,
-## what it tells a screen reader. Then it opens the two walkable places and waits while the check
+## what it tells a screen reader. Then it opens the three walkable places and waits while the check
 ## presses real keys there. It judges nothing.
 
 func _run() -> void:

@@ -12,6 +12,7 @@ var rows: Array
 var ground_color: Color
 var wall_color: Color
 var tint: Color
+var _tall := {}
 
 ## The room's own colour is mixed into quiet ones, so that no map is glaring or black.
 func dress(map: Array, accent: Color) -> void:
@@ -19,6 +20,10 @@ func dress(map: Array, accent: Color) -> void:
 	tint = accent.lerp(Color("#9aa3d0"),.35)
 	ground_color = accent.lerp(Color("#454a72"),.74)
 	wall_color = accent.lerp(Color("#5a6396"),.72)
+	_tall = {}
+	for y: int in rows.size():
+		for x: int in rows[y].length():
+			if _may_be_tall(Vector2i(x,y)): _tall[Vector2i(x,y)] = true
 
 func letter(q: Vector2i) -> String:
 	return Layout.letter(rows,q)
@@ -63,17 +68,26 @@ func _rim(q: Vector2i, kind: String, color: Color) -> void:
 	for side: Array in [[Vector2i.LEFT,-1,-1,-1,1],[Vector2i.UP,-1,-1,1,-1],[Vector2i.RIGHT,1,-1,1,1],[Vector2i.DOWN,-1,1,1,1]]:
 		if letter(q + side[0]) != kind: beam(p(a + side[1],b + side[2]),p(a + side[3],b + side[4]),color,.1)
 
-## Light from a lamp on the floor around it. Walls keep it in.
+## Light on a tile from the lamps on and around it. However many there are, the floor is not washed
+## out, and the exit, which has to be found, keeps its own colours.
 func lamplight(q: Vector2i) -> void:
+	if letter(q) in ["#","E"]: return
+	var light := 0.0
 	for y in range(-1,2):
 		for x in range(-1,2):
-			if letter(q + Vector2i(x,y)) != "#": _square(q + Vector2i(x,y),0,Color("#ffd58a",.3 if x == 0 or y == 0 else .16))
+			if letter(q + Vector2i(x,y)) == "L": light += .3 if x == 0 or y == 0 else .16
+	if light > 0.0: _square(q,0,Color("#ffd58a",minf(light,.36)))
 
-## A wall is only as high as it may be without hiding a place to stand.
+## Tall walls stand at the back of the room, where they hide no place to stand. A wall in front of a
+## low one stays low as well, or a thick wall would have towers.
 func height(q: Vector2i) -> float:
-	for back: Vector2i in [Vector2i(-1,-1),Vector2i(-1,0),Vector2i(0,-1),Vector2i(-2,-2),Vector2i(-2,-1),Vector2i(-1,-2)]:
-		if letter(q + back) != "#": return LOW
-	return TALL
+	return TALL if _tall.has(q) else LOW
+
+func _may_be_tall(q: Vector2i) -> bool:
+	for back: Vector2i in [Vector2i(0,0),Vector2i(-1,-1),Vector2i(-1,0),Vector2i(0,-1),Vector2i(-2,-2),Vector2i(-2,-1),Vector2i(-1,-2)]:
+		if letter(q + back) != "#": return false
+	# Along the outer edge only the outside lies behind, and the wall may rise again after a gap.
+	return q.x == 0 or q.y == 0 or (_tall.has(q + Vector2i(-1,-1)) and _tall.has(q + Vector2i.LEFT) and _tall.has(q + Vector2i.UP))
 
 func piece(q: Vector2i) -> void:
 	var a := q.x * 2.0

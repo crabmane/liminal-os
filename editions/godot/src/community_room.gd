@@ -67,19 +67,7 @@ func _draw() -> void:
 	var art := Art.new(brush,origin,sx)
 	art.dress(rows,Color.html(room.manifest.accent))
 	art.night(size,low_effects)
-	var cells: Array[Vector2i] = []
-	for y: int in rows.size():
-		for x: int in room.wide: cells.append(Vector2i(x,y))
-	for q: Vector2i in cells: art.skirt(q)
-	for q: Vector2i in cells: art.cell(q)
-	for q: Vector2i in cells:
-		if art.letter(q) == "L": art.lamplight(q)
-	art.marker(focus)
-	# From the back to the front, the walker among the pieces.
-	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x + a.y < b.x + b.y or (a.x + a.y == b.x + b.y and a.x < b.x))
-	for q: Vector2i in cells:
-		art.piece(q)
-		if q == tile: art.walker(tile)
+	# The name comes before the room, so that no letters, however tall, can be drawn over it.
 	var font := get_theme_default_font()
 	var words := str(room.manifest.title)
 	var wide := minf(ceilf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x),size.x - 40)
@@ -87,6 +75,19 @@ func _draw() -> void:
 	brush.draw_plate(plate,Color("#1b1f3a"),Color("#7b83b8"))
 	brush.flush()
 	PaintedText.paint(self,text_marks,plate.position + Vector2(10,18),words,15,Color("#f1ecff"),wide)
+	var cells: Array[Vector2i] = []
+	for y: int in rows.size():
+		for x: int in room.wide: cells.append(Vector2i(x,y))
+	for q: Vector2i in cells: art.skirt(q)
+	for q: Vector2i in cells: art.cell(q)
+	for q: Vector2i in cells: art.lamplight(q)
+	art.marker(focus)
+	# From the back to the front, the walker among the pieces.
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x + a.y < b.x + b.y or (a.x + a.y == b.x + b.y and a.x < b.x))
+	for q: Vector2i in cells:
+		art.piece(q)
+		if q == tile: art.walker(tile)
+	brush.flush()
 
 func _gui_input(event: InputEvent) -> void:
 	if room.is_empty(): return
@@ -107,9 +108,12 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.keycode in [KEY_ENTER,KEY_KP_ENTER]:
 			accept_event()
 			if tile == room.exit: left.emit()
-		elif event.keycode == KEY_ESCAPE:
-			accept_event()
-			left.emit()
+
+## Escape leaves wherever the keyboard is, also on a Move button, unless something else took it.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event.pressed or event.echo or event.keycode != KEY_ESCAPE: return
+	get_viewport().set_input_as_handled()
+	left.emit()
 
 func path(goal: Vector2i) -> Array[Vector2i]:
 	return Layout.path(room.rows,tile,goal)
@@ -120,6 +124,8 @@ func move(goal: Vector2i) -> void:
 	var steps := path(goal)
 	walk += 1
 	var route := walk
+	# Stopping where the walker already is changes the ways too.
+	if steps.is_empty(): walked.emit()
 	for step: Vector2i in steps:
 		if route != walk: return
 		tile = step

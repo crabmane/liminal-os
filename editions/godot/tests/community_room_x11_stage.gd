@@ -30,8 +30,9 @@ func _run() -> void:
 		if problem.is_empty(): problem = await _measure(_room(example.layout.rows,"#79aab1",example.manifest.title),extent,args[1])
 	if problem.is_empty(): problem = await _kit()
 	if problem.is_empty(): problem = await _colours()
-	# The smallest and the largest map, with the longest name a manifest may have.
-	for rows: Array in [["###","SE.","###"],_large()]:
+	if problem.is_empty(): problem = await _loud_name()
+	# The smallest and the largest map, and one with thick walls, with the longest name a manifest may have.
+	for rows: Array in [["###","SE.","###"],_large(),["#########","#S.....##","#......##","#...L..##","#####E###","#####.###","#####.###"]]:
 		if problem.is_empty(): problem = await _measure(_room(rows,"#cc88ee","W".repeat(80)),SIZES[0],"")
 	for die in 12:
 		if problem.is_empty(): problem = await _measure(_room(_diced(die),COLOURS[die % COLOURS.size()],"Dice %d" % die),SIZES[die % 2],"")
@@ -92,6 +93,11 @@ func _measure(room: Dictionary, extent: Vector2, out: String) -> String:
 		for x: int in room.wide:
 			for corner: Vector2 in [art.p(x * 2 - 1,y * 2 - 1,Art.TALL),art.p(x * 2 + 1,y * 2 - 1),art.p(x * 2 - 1,y * 2 + 1),art.p(x * 2 + 1,y * 2 + 1,-.5)]:
 				if not Rect2(Vector2.ZERO,Vector2(extent.x,name.position.y - 4)).has_point(corner): return "tile %d, %d leaves the view or lies under the name %s" % [x,y,where]
+	# Tall walls stand at the back, and nothing rises in front of a low one.
+	for y: int in room.rows.size():
+		for x: int in room.wide:
+			if art.height(Vector2i(x,y)) == Art.TALL and x > 0 and y > 0 and art.height(Vector2i(x - 1,y - 1)) != Art.TALL: return "the wall at %d, %d stands taller than the one behind it %s" % [x,y,where]
+	if room.manifest.title == "Rain Glass Pavilion" and art.height(Vector2i(3,0)) != Art.TALL: return "the back wall is low " + where
 	# Every place to stand: a click leads there when a way does, and whoever stands there can be seen.
 	for y: int in room.rows.size():
 		for x: int in room.wide:
@@ -120,7 +126,10 @@ func _measure(room: Dictionary, extent: Vector2, out: String) -> String:
 		if view.tile != step: return "a key does not lead to %s %s" % [step,where]
 	_key(view,KEY_ENTER)
 	if left != 1: return "Enter on the exit does not leave " + where
-	_key(view,KEY_ESCAPE)
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	root.push_input(escape)
 	if left != 2: return "Escape does not leave " + where
 	view.free()
 	return ""
@@ -149,6 +158,7 @@ func _kit() -> String:
 				if with.get_pixel(x,y) == bare.get_pixel(x,y): continue
 				changed += 1
 				if not near.has_point(Vector2(x,y)): return "a '%s' changes the picture at %d, %d, away from its tile" % [letter,x,y]
+		if letter == "L" and with.get_pixelv(Vector2i(art.p(8,6))) == bare.get_pixelv(Vector2i(art.p(8,6))): return "a lamp gives no light"
 		if changed < 60: return "a '%s' can hardly be seen: %d places" % [letter,changed]
 		var print_of := with.get_region(Rect2i(near)).get_data()
 		for other: String in shapes:
@@ -165,7 +175,43 @@ func _colours() -> String:
 		var ground := art.ground_color.get_luminance()
 		var wall := art.wall_color.get_luminance()
 		if ground < .08 or wall > .75 or wall - ground < .02: return "with %s the floor is %.2f and the wall %.2f" % [accent,ground,wall]
+		# The exit among as many lamps as fit: its rim against the floor and its arrows against its fill.
+		var view: Control = Room.new()
+		root.add_child(view)
+		view.size = SIZES[1]
+		view.enter(_room(["LLLLLLL","LS....L","LLLLL.L","LELLL.L","L.....L","LLLLLLL"],accent,"Lamps"))
+		var image := await _picture(view)
+		art = Art.new(null,view.origin,view.sx)
+		var light: Array[float] = []
+		for at: Vector2 in [art.p(2,8),art.p(1.18,6.5),art.p(1.5,6.5),art.p(2,6)]: light.append(_light(image.get_pixelv(Vector2i(at))) + .05)
+		if light[1] / light[0] < 1.6 or light[3] / light[2] < 2.0: return "with %s the exit is lost in the light of the lamps: %s" % [accent,light]
+		view.free()
 	return ""
+
+# A name of letters piled on each other may look odd, and it changes nothing in the room above it.
+func _loud_name() -> String:
+	var view: Control = Room.new()
+	root.add_child(view)
+	view.size = SIZES[0]
+	var rows: Array = JSON.parse_string(Bundle.EXAMPLE).layout.rows
+	var pictures: Array[Image] = []
+	for title: String in ["Z","Z" + String.chr(0x301).repeat(39)]:
+		view.enter(_room(rows,"#79aab1",title))
+		pictures.append(await _picture(view))
+	var changed := 0
+	for y in int(view.size.y - 40):
+		for x in int(view.size.x):
+			var p: Vector2 = (Vector2(x,y) - view.origin) / Vector2(view.sx,view.sx * .5)
+			var on := Vector2(p.x + p.y,p.y - p.x) / 2.0
+			var same := pictures[0].get_pixel(x,y) == pictures[1].get_pixel(x,y)
+			changed += int(not same)
+			if not same and Rect2(-.5,-.5,rows[0].length(),rows.size()).has_point(on): return "the name is drawn over the room at %d, %d" % [x,y]
+	view.free()
+	return "" if changed > 0 else "the piled letters do not reach above their plate, so this shows nothing"
+
+func _light(color: Color) -> float:
+	var c := color.srgb_to_linear()
+	return .2126 * c.r + .7152 * c.g + .0722 * c.b
 
 func _click(view: Control, at: Vector2) -> void:
 	var click := InputEventMouseButton.new()

@@ -10,7 +10,7 @@ higher version updates the first package and drops the layout approved for the o
 Only the package with an approved layout has a room, and walking it saves nothing. A saved
 catalog this build cannot validate is not listed, not loaded and not replaced, and the screen
 says so. Then both packages and the room are removed. Last, the example bundle is filled in,
-reviewed and installed, its furnished room is walked by keys and by its buttons, stands in front of
+reviewed and installed, its furnished room is walked by keys, by its buttons and by real clicks, stands in front of
 the mall floor or a train and gives them back when it is left, and only the approved bundle and the
 boarded train are saved.
 No model, no network, no shell and no user file.

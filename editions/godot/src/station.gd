@@ -1048,12 +1048,14 @@ func _hide_room() -> void:
 	floor_button.text = "Local floor" if view in [map,world_window] else "Colony map"
 
 func _room_left() -> void:
-	var caption := "Enter " + str(room_view.room.manifest.title)
+	var id := str(room_view.room.manifest.id)
 	world_packages_panel.open(self)
 	for control: Node in features.get_children():
-		if control is Button and control.text == caption: control.grab_focus()
+		if control.get_meta("enters","") == id: control.grab_focus()
 
 func _leave_concourse() -> void:
+	# A room opened from the concourse gives back the map: its place is taken by a district.
+	if behind_room == concourse_view: behind_room = map
 	if not concourse_view.visible: return
 	concourse_view.hide()
 	map.visible = not world_window.visible

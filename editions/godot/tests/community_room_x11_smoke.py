@@ -1,12 +1,13 @@
 """Draw approved community rooms on a real X11 display and check what can be seen and clicked.
 
-The furnished example a person can fill in, at three sizes, then the smallest and the largest map
-the format allows and twelve maps made by dice, which keep to the format and to nothing else. In
+The furnished example a person can fill in, at three sizes, then the smallest map, the largest and
+one with thick walls, and twelve maps made by dice, which keep to the format and nothing else. In
 each: the whole room is in view above its name, one frame is cheap, nothing moves by itself, a click
 leads to every place a way leads to and to no other, whoever stands there can be seen, and the
 arrow keys, Enter on the exit and Escape do what they say. Each of the eight pieces shows where the
-map has it and looks like no other, and no colour makes floor and wall alike or glaring. It says
-nothing about beauty, other window systems or a hands-on look.
+map has it and looks like no other, and no colour makes floor and wall alike or glaring. Tall walls
+stand only at the back, the exit stays plain among as many lamps as fit, and a name of piled letters
+is not drawn over the room. It says nothing about beauty, other window systems or a hands-on look.
 No model, no network, no shell and no user file.
 
 Usage: community_room_x11_smoke.py [godot] [folder]. With a folder, one picture of each size is left there.

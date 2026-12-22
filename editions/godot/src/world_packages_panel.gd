@@ -27,7 +27,8 @@ func open(ui: Control) -> void:
 		ui._btn("Review tile layout: " + str(row.id),_edit_room.bind(ui,row))
 		var room: Dictionary = layouts.load_room(str(row.id))
 		if not room.is_empty():
-			ui._btn("Enter " + str(row.title),_show_room.bind(ui,room))
+			# Two packages may have the same title, so the button knows its room by the ID.
+			ui._btn("Enter " + str(row.title),_show_room.bind(ui,room)).set_meta("enters",str(row.id))
 			ui._btn("Preview bundle export: " + str(row.id),_bundle_export.bind(ui,str(row.id)))
 		ui._btn("Review removal: " + str(row.id),_remove.bind(ui,row))
 	var paste := TextEdit.new()
