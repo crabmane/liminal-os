@@ -200,15 +200,19 @@ func _layout() -> void:
 		layers.add_child(toggle)
 	var side := VBoxContainer.new()
 	side.custom_minimum_size.x = 360
-	layout.add_child(side)
+	var card := PanelContainer.new()
+	card.add_child(side)
+	layout.add_child(card)
 	directory = OptionButton.new()
 	side.add_child(directory)
 	for d: Dictionary in atlas.data.districts:
 		directory.add_item(d.n + "  " + d.name)
 	directory.item_selected.connect(func(i: int) -> void: _select(atlas.data.districts[i].id))
 	title = _label("", 22)
+	title.self_modulate = Color("#eac7ff")
 	side.add_child(title)
 	info = _label("", 15)
+	info.self_modulate = Color("#c3c8e6")
 	side.add_child(info)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1064,7 +1068,7 @@ func _settings() -> void:
 	features.add_child(_label("Effects",19))
 	var effects := Button.new()
 	effects.text = _effects_caption()
-	effects.tooltip_text = "Low hides decorative sky specks and SOMNIA cloud bands. Navigation and motion settings are unchanged."
+	effects.tooltip_text = "Low hides the map's stars, glows and floor tiles and SOMNIA cloud bands. Navigation and motion settings are unchanged."
 	features.add_child(effects)
 	effects.disabled = profile.read_only or not profile.load_error.is_empty()
 	effects.pressed.connect(func() -> void:
