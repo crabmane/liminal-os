@@ -80,6 +80,49 @@ class SecondMachineCompare(unittest.TestCase):
         self.assertEqual((self.dir / "copy" / "project" / "script.gd").read_bytes(), b"extends Node\nvar a = 1\n")
         self.assertEqual((self.dir / "copy" / "project" / "note.txt").read_bytes(), b"one\r\ntwo\r\n")
 
+    def test_the_working_folder_copy_keeps_what_the_checkout_wrote(self):
+        repo = self.dir / "repo"
+        (repo / "project" / "src").mkdir(parents=True)
+        (repo / "project" / "src" / "script.gd").write_bytes(b"extends Node\nvar a = 1\n")
+        (repo / "other").mkdir()
+        (repo / "other" / "elsewhere.txt").write_bytes(b"not in the project\n")
+
+        def git(*args):
+            # Only ever this test's own repository, and never the settings of a git command that started the tests.
+            self.assertTrue(repo.resolve().is_relative_to(self.dir.resolve()))
+            return subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c", "user.email=test@example.invalid", *args],
+                                  capture_output=True, text=True, check=True, env=WITHOUT_FIRST).stdout
+
+        git("init", "-q")
+        git("config", "core.autocrlf", "false")
+        git("add", ".")
+        git("commit", "-q", "-m", "one script")
+        # What a Windows checkout does to the script, and what an earlier step may leave beside it.
+        (repo / "project" / "src" / "script.gd").write_bytes(b"extends Node\r\nvar a = 1\r\n")
+        (repo / "project" / "left-behind.tmp").write_bytes(b"not tracked\n")
+
+        self.assertEqual(compare.checked_out(repo, "project", self.dir / "working"), 1)
+        self.assertEqual((self.dir / "working" / "project" / "src" / "script.gd").read_bytes(), b"extends Node\r\nvar a = 1\r\n")
+        self.assertEqual(sorted(path.name for path in (self.dir / "working").rglob("*") if path.is_file()), ["script.gd"])
+        # The committed copy of the same repository still holds the commit's own bytes.
+        compare.committed(repo, "project", self.dir / "copy")
+        self.assertEqual((self.dir / "copy" / "project" / "src" / "script.gd").read_bytes(), b"extends Node\nvar a = 1\n")
+        with self.assertRaises(AssertionError):
+            compare.checked_out(repo, "no-such-folder", self.dir / "nothing")
+
+    def test_only_the_working_folder_word_may_follow_the_two_arguments(self):
+        editor = self.dir / "editor"
+        editor.write_bytes(b"")
+        result = subprocess.run([sys.executable, str(Path(compare.__file__)), str(editor), str(self.dir), "--something-else"],
+                                capture_output=True, text=True, env=WITHOUT_FIRST)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--working-folder", result.stderr)
+        # With the word itself the arguments are taken, and the run stops at the next thing it needs.
+        result = subprocess.run([sys.executable, str(Path(compare.__file__)), str(editor), str(self.dir), "--working-folder"],
+                                capture_output=True, text=True, env=WITHOUT_FIRST)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("FIRST_MACHINE", result.stderr)
+
     def test_files_checked_out_with_other_line_endings_are_counted(self):
         listing = ("i/lf    w/lf    attr/                 \teditions/godot/project.godot\n"
                    "i/lf    w/crlf  attr/                 \teditions/godot/src/station.gd\n"
