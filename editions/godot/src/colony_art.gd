@@ -1,7 +1,6 @@
 extends RefCounted
 ## Original isometric art for the colony map: one small building for each district, all made
-## of a few solid shapes. Everything is painted by code and nothing moves, so the map is drawn
-## again only when something on it changes.
+## of a few solid shapes. Everything is painted by code, through one brush, and nothing moves.
 ##
 ## A place on a district's plate is x (towards the lower right), y (towards the lower left)
 ## and z (up). The plate reaches from -1 to 1 in x and y; s is half its width on the canvas.
@@ -10,12 +9,12 @@ const GLASS := Color("#bfeaf5")
 const LAMP := Color("#ffe3a6")
 const NIGHT := Color("#12142b")
 
-var canvas: Control
+var canvas: RefCounted
 var at: Vector2
 var s: float
 
-func _init(on: Control, centre: Vector2, half_width: float) -> void:
-	canvas = on
+func _init(brush: RefCounted, centre: Vector2, half_width: float) -> void:
+	canvas = brush
 	at = centre
 	s = half_width
 
@@ -111,12 +110,18 @@ func building(id: String, color: Color) -> void:
 			block(-.7,-.6,.7,.6,0,.4,wall)
 			windows(-.7,-.6,.7,.6,.02,.3,6,1,LAMP)
 			# A long glass vault over the main hall.
-			for i in 7:
-				var a := -.42 + i * .12
-				var rise := .4 + .36 * sin(PI * (i + .5) / 7)
-				var next := .4 + .36 * sin(PI * (i + 1.5) / 7) if i < 6 else .4
-				quad(p(-.6,a,rise),p(.6,a,rise),p(.6,a + .12,next),p(-.6,a + .12,next),GLASS.darkened(.5 - i * .07))
-			for x: float in [-.6,-.2,.2,.6]: beam(p(x,-.05,.77),p(x,.42,.42),color,.03)
+			var vault := PackedVector2Array()
+			for i in 9: vault.append(p(.6,-.44 + i * .11,.4 + .38 * sin(PI * i / 8)))
+			for i in 8:
+				var a := -.44 + i * .11
+				var rise := .4 + .38 * sin(PI * i / 8)
+				var next := .4 + .38 * sin(PI * (i + 1) / 8)
+				quad(p(-.6,a,rise),p(.6,a,rise),p(.6,a + .11,next),p(-.6,a + .11,next),GLASS.darkened(.5 - i * .06))
+			canvas.draw_colored_polygon(vault,GLASS.darkened(.62))
+			canvas.draw_polyline(vault,color,maxf(1.0,s * .03))
+			for x: float in [-.6,-.2,.2]:
+				beam(p(x,0,.78),p(x,.33,.55),color,.03)
+				beam(p(x,.33,.55),p(x,.44,.4),color,.03)
 			block(.3,.62,.62,.7,.1,.62,color)
 		"engineering":
 			block(-.7,-.65,.05,.1,0,1.0,wall)
@@ -145,17 +150,17 @@ func building(id: String, color: Color) -> void:
 			block(.42,.42,.68,.68,.2,.42,wall.lightened(.1))
 			windows(.42,.42,.68,.68,.22,.4,2,1,LAMP)
 		"industrial":
+			for x: float in [-.15,.4]:
+				drum(x,-.52,0,1.45,.17,color.darkened(.3))
+				drum(x,-.52,1.2,1.32,.18,Color("#e9e2d6"))
+				for puff in 3:
+					canvas.draw_circle(p(x,-.52,1.68 + puff * .3) + Vector2(puff * s * .08,0),s * (.09 + puff * .035),Color(.8,.78,.86,.34 - puff * .09))
 			for i in 3:
 				var x := -.7 + i * .42
 				block(x,-.15,x + .4,.65,0,.42,wall)
 				quad(p(x,-.15,.42),p(x,.65,.42),p(x + .4,.65,.75),p(x + .4,-.15,.75),wall.lightened(.16))
 				quad(p(x + .4,-.15,.75),p(x + .4,.65,.75),p(x + .4,.65,.42),p(x + .4,-.15,.42),LAMP.darkened(.15))
 				canvas.draw_colored_polygon(PackedVector2Array([p(x,.65,.42),p(x + .4,.65,.75),p(x + .4,.65,.42)]),wall.darkened(.3))
-			for x: float in [-.15,.4]:
-				drum(x,-.52,0,1.45,.17,color.darkened(.3))
-				drum(x,-.52,1.2,1.32,.18,Color("#e9e2d6"))
-				for puff in 3:
-					canvas.draw_circle(p(x,-.52,1.68 + puff * .3) + Vector2(puff * s * .08,0),s * (.09 + puff * .035),Color(.8,.78,.86,.34 - puff * .09))
 			windows(-.7,-.15,.54,.65,.06,.3,6,1,color)
 		"residential":
 			for house: Array in [[-.68,-.7,"#c9785f"],[.12,-.7,"#6f8fae"],[-.68,.1,"#8a7bb5"],[.12,.1,"#d09a58"]]:
@@ -209,21 +214,22 @@ func building(id: String, color: Color) -> void:
 			var paper := color.darkened(.08)
 			for part: Array in [[-.8,-.8,.8,-.72],[-.8,-.72,-.72,.8],[-.3,-.72,-.22,-.1],[.2,-.4,.8,-.32],[-.72,.1,.1,.18],[.4,-.05,.48,.5],[-.2,.45,.4,.53],[-.72,.72,.2,.8],[.72,-.32,.8,.8]]:
 				block(part[0],part[1],part[2],part[3],0,.42,paper)
+			# Light panels where the ceiling would be.
 			for lamp: Array in [[-.55,-.4],[.05,-.15],[.5,-.6],[-.4,.45],[.58,.2]]:
 				var x: float = lamp[0]
 				var y: float = lamp[1]
-				quad(p(x - .1,y - .04,.02),p(x + .1,y - .04,.02),p(x + .1,y + .04,.02),p(x - .1,y + .04,.02),Color("#fffbe0"))
+				quad(p(x - .1,y - .04,.66),p(x + .1,y - .04,.66),p(x + .1,y + .04,.66),p(x - .1,y + .04,.66),Color("#fffbe0"))
 		"hypernet":
 			block(-.75,-.75,.35,-.35,0,.62,wall)
 			windows(-.75,-.75,.35,-.35,.05,.55,5,2,LAMP)
 			block(.5,-.75,.75,-.5,0,1.5,wall.lightened(.08))
-			canvas.draw_circle(p(.75,-.62,1.25),s * .085,Color("#fff6dd"))
-			canvas.draw_line(p(.75,-.62,1.25),p(.75,-.62,1.36),NIGHT,1.0)
+			canvas.draw_circle(p(.62,-.5,1.28),s * .058,Color("#fff6dd"))
+			beam(p(.62,-.5,1.28),p(.62,-.5,1.36),NIGHT,.02)
 			quad(p(-.95,.12),p(.95,.12),p(.95,.55),p(-.95,.55),NIGHT.lightened(.06))
 			for y: float in [.2,.47]: canvas.draw_line(p(-.95,y),p(.95,y),Color("#8f94b8"),1.0)
+			for x: float in [-.7,0,.7]: beam(p(x,-.05),p(x,-.05,.7),color)
 			block(-.62,.2,.5,.46,.06,.36,GLASS.darkened(.12))
 			windows(-.62,.2,.5,.46,.16,.34,7,1,NIGHT.lightened(.15))
-			for x: float in [-.7,0,.7]: beam(p(x,-.05),p(x,-.05,.7),color)
 			block(-.8,-.2,.8,.12,.7,.76,color.darkened(.05))
 
 func _pylon(x: float, y: float, color: Color) -> void:

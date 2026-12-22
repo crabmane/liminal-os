@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=13 format=3]
+[gd_resource type="Theme" load_steps=18 format=3]
 
 [sub_resource type="StyleBoxFlat" id="button"]
 content_margin_left = 8.0
@@ -192,6 +192,33 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="DPITexture" id="mark_box"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect x=\"2\" y=\"2\" width=\"12\" height=\"12\" rx=\"2\" fill=\"#0e1023\" stroke=\"#9aa2d8\" stroke-width=\"1.5\"/></svg>"
+
+[sub_resource type="DPITexture" id="mark_ring"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"#0e1023\" stroke=\"#9aa2d8\" stroke-width=\"1.5\"/></svg>"
+
+[sub_resource type="DPITexture" id="mark_box_off"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect x=\"2\" y=\"2\" width=\"12\" height=\"12\" rx=\"2\" fill=\"none\" stroke=\"#5a5f8c\" stroke-width=\"1.5\"/></svg>"
+
+[sub_resource type="StyleBoxFlat" id="quiet"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+draw_center = false
+
+[sub_resource type="StyleBoxFlat" id="quiet_hover"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.1686, 0.1804, 0.3608, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [resource]
 Button/styles/disabled = SubResource("button_disabled")
 Button/styles/hover = SubResource("button_hover")
@@ -219,3 +246,15 @@ VScrollBar/styles/grabber_highlight = SubResource("grab_hover")
 VScrollBar/styles/grabber_pressed = SubResource("grab_hover")
 VScrollBar/styles/scroll = SubResource("track")
 PopupMenu/font_sizes/font_size = 18
+CheckBox/colors/checkbox_unchecked_color = Color(1, 1, 1, 1)
+CheckBox/styles/normal = SubResource("quiet")
+CheckBox/styles/pressed = SubResource("quiet")
+CheckBox/styles/disabled = SubResource("quiet")
+CheckBox/styles/hover = SubResource("quiet_hover")
+CheckBox/styles/hover_pressed = SubResource("quiet_hover")
+CheckBox/icons/unchecked = SubResource("mark_box")
+CheckBox/icons/unchecked_disabled = SubResource("mark_box_off")
+CheckBox/icons/radio_unchecked = SubResource("mark_ring")
+PopupMenu/icons/unchecked = SubResource("mark_box")
+PopupMenu/icons/unchecked_disabled = SubResource("mark_box_off")
+PopupMenu/icons/radio_unchecked = SubResource("mark_ring")

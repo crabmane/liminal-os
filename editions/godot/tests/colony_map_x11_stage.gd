@@ -37,6 +37,9 @@ func _measure(extent: Vector2, out: String) -> String:
 	full.save_png(out.path_join("map %d.png" % extent.x))
 	var again := await _picture(map)
 	if again.get_data() != full.get_data(): return "the map does not hold still " + where
+	# At rest the whole picture costs few drawing calls, however many shapes it is made of.
+	var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	if calls < 1 or calls > 80: return "one frame takes %d drawing calls %s" % [calls, where]
 	# Names: all of them, inside the map, and none over another.
 	var marks: Array = map.text_marks.duplicate()
 	if marks.size() != map.atlas.data.districts.size(): return "%d names %s" % [marks.size(), where]
@@ -86,6 +89,14 @@ func _measure(extent: Vector2, out: String) -> String:
 	var pictures := {"plain": full}
 	map.selected = "mall"
 	pictures.choice = await _picture(map)
+	# The ring goes all the way round: the middle of each of its two near edges shows, outside the plate.
+	var mall: Dictionary = map.atlas.districts.mall
+	for side: float in [-.6, .6]:
+		var edge := Rect2i(Rect2(map.point(mall.at) + Vector2(side, .6) * map.half_width(mall) - Vector2.ONE, Vector2(3, 3)))
+		var ring := false
+		for y in range(edge.position.y, edge.end.y):
+			for x in range(edge.position.x, edge.end.x): ring = ring or pictures.choice.get_pixel(x, y).to_html(false) == "fff2b9"
+		if not ring: return "the ring round the choice is open " + where
 	map.selected = "nexus"
 	map.train = "archive"
 	pictures.train = await _picture(map)
