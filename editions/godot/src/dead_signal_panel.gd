@@ -42,7 +42,8 @@ func gather(ui: Control, label: String, body: String) -> void:
 	ui.status.text = "Gathered %s. Nothing was counted or saved." % label
 	open_set(ui)
 
-func open_set(ui: Control) -> void:
+## After a button here rebuilt the screen, the keyboard carries on from the button named by focus.
+func open_set(ui: Control, focus: String = "") -> void:
 	ui._clear_details()
 	ui.title.text = "DEAD SIGNAL · Review Set"
 	ui.info.text = "%d of %d files gathered. Their text is kept only while this window is open. One approval counts them all." % [gathered.size(),Store.SET_LIMIT]
@@ -53,7 +54,7 @@ func open_set(ui: Control) -> void:
 		ui._btn("Leave out " + str(file.label),func() -> void:
 			gathered.remove_at(index)
 			ui.status.text = "Left out %s." % file.label
-			open_set(ui))
+			open_set(ui,"Add a pasted snapshot" if gathered.is_empty() else "Leave out " + str(gathered[mini(index,gathered.size() - 1)].label)))
 	if gathered.size() < Store.SET_LIMIT:
 		ui._btn("Add a pasted snapshot",ui._dead_signal_source)
 		ui._btn("Add a local source file",ui._dead_signal_pick_source)
@@ -70,6 +71,9 @@ func open_set(ui: Control) -> void:
 			ui.status.text = "Discarded the gathered files."
 			ui._dead_signal_terminal())
 	ui._btn("Back to Local Review",ui._dead_signal_terminal)
+	for control: Node in ui.features.get_children():
+		# After the page is laid out, so that it scrolls to where the button really is.
+		if control is Button and control.text == focus: ui.get_tree().process_frame.connect(control.grab_focus,CONNECT_ONE_SHOT)
 
 func _look(ui: Control, index: int) -> void:
 	ui._clear_details()
@@ -82,26 +86,35 @@ func _look(ui: Control, index: int) -> void:
 	shown.accessibility_name = "Exact gathered text"
 	shown.text = gathered[index].body
 	ui.features.add_child(shown)
-	ui._btn("Back to the review set",open_set.bind(ui))
+	ui._btn("Back to the review set",open_set.bind(ui,"Look at %s again" % gathered[index].label))
 
 ## Read one file again, when asked to, and say whether a report covers exactly this text.
 func check_file(ui: Control, path: String, report: Dictionary) -> void:
 	ui._clear_details()
 	ui.title.text = "DEAD SIGNAL · Check a File"
 	ui.info.text = "No file has been read. Reading compares its SHA-256 with the last report. Nothing is saved."
+	ui.status.text = "This file has not been read yet."
 	ui.features.add_child(ui._label(path))
 	ui._btn("Read selected file and compare",func() -> void:
 		var read := ScopedText.read_selected_source(path)
-		ui.status.text = read.error if read.has("error") else _compared(read,store.covered(report)))
+		if read.has("error"):
+			ui.status.text = read.error
+			return
+		ui.info.text = "The file was read and compared with the last report. Nothing was saved."
+		ui.status.text = _compared(read,store.covered(report)))
 	ui._btn("Back to Local Review",ui._dead_signal_terminal)
 
 func _compared(read: Dictionary, texts: Array) -> String:
-	var same_name := ""
 	for counted: Dictionary in texts:
 		if counted.source_sha256 == read.sha256: return "The same text as when it was reviewed: %s." % counted.source_label
-		if str(counted.source_label).get_file() == read.name: same_name = counted.source_label
+	# A text field drops the carriage returns of a pasted text, so the hash of a paste is without them.
+	var pasted: String = str(read.text).replace("\r","").sha256_text()
+	var same_name := PackedStringArray()
+	for counted: Dictionary in texts:
+		if counted.source_sha256 == pasted: return "The same text as when it was reviewed, apart from its line ends: %s." % counted.source_label
+		if str(counted.source_label).get_file() == read.name: same_name.append(counted.source_label)
 	if same_name.is_empty(): return "No text in the last report matches this file."
-	return "Not the text that was reviewed as %s." % same_name
+	return "Not the text that was reviewed as %s." % " or ".join(same_name)
 
 func save_report(ui: Control, report: Dictionary, payload: String) -> void:
 	if store.latest() != report:
@@ -109,3 +122,4 @@ func save_report(ui: Control, report: Dictionary, payload: String) -> void:
 		return
 	var result: Dictionary = LocalReport.save(_profile,"dead-signal-report-","source-review.json",payload)
 	ui.status.text = result.get("error","Report saved locally.")
+	if result.get("ok",false): ui.info.text = "Saved to: " + str(result.path)
