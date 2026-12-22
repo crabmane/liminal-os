@@ -632,7 +632,7 @@ One Debian 13 x64 run (Godot 4.8 headless): the mall averaged 4.2% of one core a
 
 ### Godot low-effects preset
 
-Atrium → Comfort and display → Effects toggles Full (default) and Low. Low hides decorative sky specks on the colony map and cloud bands in SOMNIA; it does not change signs, paths, motion, time or task execution. The source pointer rehearsal toggles both ways, verifies both renderers receive the setting, then reopens a disposable profile without rewriting it. Local headless Linux passed (53 verified clicks). It does not measure the visual or performance improvement on hardware, and Electron's Balanced preset and broader effects coverage remain open.
+Atrium → Comfort and display → Effects toggles Full (default) and Low. Low hides the stars, glows and floor tiles of the colony map and the cloud bands in SOMNIA; it does not change signs, paths, motion, time or task execution. The source pointer rehearsal toggles both ways, verifies both renderers receive the setting, then reopens a disposable profile without rewriting it. Local headless Linux passed (53 verified clicks). It does not measure the visual or performance improvement on hardware, and Electron's Balanced preset and broader effects coverage remain open.
 
 ### Copy one Electron colony memory into Godot Archive
 
@@ -1028,6 +1028,16 @@ After each of the 24 steps that should save nothing the profile file must be unc
 Outside the repository the packaged run was tried against a stand-in for the app, the X server and xdotool together: the clean run passed and each of 28 planted faults stopped it. That says nothing about the real app. The hosted runs on the real packages are recorded in pull request 161.
 
 Limits. Hosted Linux x64 and ARM64 with a virtual display; no pointer, screen reader, installer or signature. The Play button is never pressed and no sound is listened for. The first Save creates the profile file, so its other parts have nothing to be compared with. The slider shows 30 until a volume is saved, under a label that says the sound starts muted: nothing plays until Play is pressed, and the rehearsal does not judge the wording. Packaged Windows and macOS are not covered, and none of this is a hands-on install.
+
+### The colony map and its panel, redrawn
+
+The colony map drew every district as the same small box. Each of the twelve now has its own building on a thick isometric plate: a tower with pylons for the Nexus, a glass vault for the mall, a crane over the engineering blocks, stacked stories for the Archive, a dome with a telescope, a sawtooth hall with chimneys, four houses, a greenhouse with trees, dark towers with a neon sign, an arch over a pool, an open maze with ceiling lights, and a platform with a train and a clock tower. The districts are larger, the walkways have edges, the sky has a gradient for each light, and the chosen district is ringed. All of it is original and drawn by code in `src/colony_art.gd`; there are no image files. Nothing on the map moves. Its picture is made again only when something on it changes, and `src/brush.gd` hands the hundreds of shapes to the renderer as a few lists of triangles, so a frame at rest takes about 30 drawing calls where the old map took 71. A lit window or a smoking chimney is decoration and says nothing about real work. Effects: Low leaves out the stars, glows and floor tiles.
+
+The tool panel sits on a card. Buttons, fields, menus, check boxes and scroll bars share one set of colours in `project_theme.tres`, empty check boxes and menu circles have an outline that can be seen, and the title of the open page is tinted like the name of the app. Text is no longer drawn with hard pixel sampling, which had bitten pieces out of letters in windows that are not at full size, and the names and signs the app paints start on whole pixels of the window. A district now answers a click on its plate, its building or its name, not only within 27 pixels of its middle.
+
+`tests/colony_map_x11_smoke.py` draws the map on a real X11 display at three sizes. It checks that no name leaves the map, overlaps another or covers a building, a gate or a door, that every building differs from the others and from an empty plate with all colours made equal, that the map gives each district its own, that plates to their tips, buildings and names answer a click and the open sky does not, that low effects leave a plain sky, that the choice, the train, each layer, each light and the effects setting change the picture, that the ring round the choice is closed, that a frame stays within 80 drawing calls, and that the map holds still. `tests/contrast_x11_smoke.py` still finds every text on its 66 screens above the WCAG 1.4.3 minimum with its limits unchanged; it now counts the smoothed edge of letters as part of them.
+
+Limits. Software drawing on Linux X11, looked at in screenshots, not on hardware or by other people. The mall floor, the concourse and the seven painted worlds keep their art. Electron and the 3D preview are unchanged.
 
 ### Text contrast on the screens that show saved work
 

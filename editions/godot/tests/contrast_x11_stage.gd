@@ -451,7 +451,7 @@ func _texts(node: Node, found: Array) -> void:
 		var state := ""
 		if node.get("text_marks") is Array:
 			for mark: Dictionary in node.text_marks:
-				_add(found, node, "painted", mark.text, "", mark.size * mark.grow * grow, mark.color * tint, to_frame * mark.rect, clip)
+				_add(found, node, "painted", mark.text, "", mark.size * grow, mark.color * tint, to_frame * mark.rect, clip)
 		elif node is Label:
 			color = "font_color"
 			words = node.text
@@ -518,11 +518,10 @@ func _lines(found: Array, text: PackedByteArray, wide: int) -> Array:
 	return result
 
 func _add(found: Array, node: Node, kind: String, words: String, state: String, px: float, color: Color, box: Rect2, clip: Rect2) -> void:
-	# Whole pixels that cover the box and one more on each side. Its edges can fall between
-	# pixels, and cutting both corners down would leave the last column of a glyph outside.
-	var grown := box.intersection(clip).grow(1.0)
-	var corner := Vector2i(grown.position.floor())
-	var inside := Rect2i(corner, Vector2i(grown.end.ceil()) - corner).intersection(Rect2i(Vector2i.ZERO, root.size))
+	# Every pixel the box touches, and one more on each side: smoothed letters reach that far.
+	var part := box.intersection(clip)
+	var from := Vector2i(part.position.floor()) - Vector2i.ONE
+	var inside := Rect2i(from, Vector2i(part.end.ceil()) + Vector2i.ONE - from).intersection(Rect2i(Vector2i.ZERO, root.size))
 	found.append({"id": node.get_instance_id(), "kind": kind, "text": words.replace("\n", " ").substr(0, 70), "state": state,
 		"px": snappedf(px, 0.01), "ink": [color.r, color.g, color.b, color.a],
 		"box": [inside.position.x, inside.position.y, inside.size.x, inside.size.y],
