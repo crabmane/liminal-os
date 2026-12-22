@@ -69,6 +69,18 @@ func _measure(extent: Vector2, out: String) -> String:
 		if piece.asset != "dw_fluorescent_01": continue
 		var middle: Vector2 = hall.vertex((hall.spot(piece.a) + hall.spot(piece.b)) / 2) + hall.up(float(piece.h) - .42)
 		if full.get_pixelv(middle.round()).get_luminance() < .8: return "no tube shines at %s %s" % [piece.a, where]
+	# The floor is laid in every cell, and the edge of the cut-away ceiling runs along every wall.
+	for q: Vector2i in cells:
+		var light := 0.0
+		for part: Vector2 in [Vector2(.5, .2), Vector2(.2, .5), Vector2(.8, .5), Vector2(.5, .8)]: light = maxf(light, full.get_pixelv(hall.vertex(Vector2(q) + part).round()).get_luminance())
+		if light < .25: return "no floor is laid at %s %s" % [q, where]
+	for wall: Dictionary in hall.data.walls:
+		var a: Vector2 = hall.spot(wall.a)
+		var b: Vector2 = hall.spot(wall.b)
+		var back := Vector2(0, -.1) if is_equal_approx(a.y, b.y) else Vector2(-.1, 0)
+		var edge := full.get_pixelv((hall.vertex(a.lerp(b, .4) + back) + hall.up(wall.h)).round())
+		var face := full.get_pixelv((hall.vertex(a.lerp(b, .4)) + hall.up(float(wall.h) - .3)).round())
+		if edge.get_luminance() < face.get_luminance() + .08: return "no ceiling edge along the wall at %s %s" % [wall.a, where]
 	# Each piece of the kit can be seen where the data puts it. Leaving it out changes the picture
 	# there.
 	for kind: String in ["props", "walls"]:
@@ -141,12 +153,30 @@ func _small_window() -> String:
 	var hall: Control = Concourse.new()
 	root.add_child(hall)
 	hall.size = Vector2(747, 612)
-	for wide: int in [640, 800, 980, 1120]:
+	for wide: int in [640, 800, 980, 1060, 1120]:
 		root.size = Vector2i(wide, roundi(wide * 760.0 / 1184.0))
 		for frame in 3: await process_frame
-		var broken := _broken_line(hall, await _picture(hall), root.get_final_transform().get_scale().x)
+		var small := await _picture(hall)
+		var scale := root.get_final_transform().get_scale().x
+		var broken := _broken_line(hall, small, scale)
+		if broken.is_empty(): broken = _broken_frame(hall, small, scale)
 		if not broken.is_empty(): return "%s in a window %d wide" % [broken, wide]
 	hall.queue_free()
+	return ""
+
+# All four sides of the plate of each sign that can be read.
+func _broken_frame(hall: Control, picture: Image, scale: float) -> String:
+	for i in hall.tags.size():
+		var id: String = hall.tags.keys()[i]
+		var plate := Rect2(hall.tags[id].position * scale, hall.tags[id].size * scale)
+		var ink := Color(hall.text_marks[hall.data.captions.size() + i].color)
+		var middle := plate.get_center()
+		for side: Array in [[Vector2(plate.position.x, middle.y), Vector2.RIGHT], [Vector2(plate.end.x, middle.y), Vector2.RIGHT], [Vector2(middle.x, plate.position.y), Vector2.DOWN], [Vector2(middle.x, plate.end.y), Vector2.DOWN]]:
+			var seen := false
+			for step in [-1, 0, 1]:
+				var there := picture.get_pixelv(Vector2i((side[0] + side[1] * step).floor()))
+				seen = seen or absf(there.r - ink.r) + absf(there.g - ink.g) + absf(there.b - ink.b) < .1
+			if not seen: return "the frame of '%s' is open" % id
 	return ""
 
 func _outline(hall: Control, q: Vector2i) -> PackedVector2Array:

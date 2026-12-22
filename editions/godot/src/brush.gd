@@ -44,6 +44,11 @@ func draw_colored_polygon(points: PackedVector2Array, color: Color) -> void:
 func draw_rect(rect: Rect2, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]), color)
 
+## A filled plate with a rim just inside its edge.
+func draw_plate(rect: Rect2, fill: Color, rim: Color) -> void:
+	draw_rect(rect, rim)
+	draw_rect(rect.grow(-maxf(1.0, _pixel)), fill)
+
 func draw_circle(centre: Vector2, radius: float, color: Color) -> void:
 	var ring := PackedVector2Array()
 	for i in 20: ring.append(centre + Vector2.from_angle(TAU * i / 20.0) * radius)

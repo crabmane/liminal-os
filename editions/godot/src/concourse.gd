@@ -148,8 +148,7 @@ func _hang(brush: RefCounted, id: String, sign: Dictionary, color: Color, hung: 
 		if plate.grow(3).intersects(other.plate): plate.position.y = other.plate.position.y - 22
 	plate.position.y = maxf(2, plate.position.y)
 	brush.draw_line(Vector2(target.x, plate.end.y).round(), target.round(), color.darkened(.25), 1.0)
-	brush.draw_rect(plate, color)
-	brush.draw_rect(plate.grow(-1), Color("#12161a"))
+	brush.draw_plate(plate, Color("#12161a"), color)
 	hung.append({"plate": plate, "label": caption, "color": color})
 	if not id.is_empty(): tags[id] = plate
 

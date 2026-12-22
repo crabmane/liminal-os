@@ -47,7 +47,7 @@ Reading opens no case, issues no ticket, unlocks nothing and saves nothing.
 
 | Brief item | State | Evidence |
 | --- | --- | --- |
-| Existing Godot architecture preserved | Met | One new control (`src/concourse.gd`) and one data file; `station.gd` gains a button and three functions. The edition's own smoke and the mall keyboard and pointer rehearsals still pass. |
+| Existing Godot architecture preserved | Met | One new control (`src/concourse.gd`), its art (`src/concourse_art.gd`, painted through the shared `src/brush.gd`) and one data file; `station.gd` gains a button and three functions. The edition's own smoke and the mall keyboard and pointer rehearsals still pass. |
 | All three zones | Met | `tests/concourse_smoke.gd`: sizes, areas, ceilings, 162 cells, no overlap. |
 | Reusable modular assets imported | **Partly** | Ids and placements only; drawn by code. No sprite was imported. |
 | Directory shows 1 to 12 | Met | Source and desktop tests compare all twelve rows with the atlas and refuse a 13. |
