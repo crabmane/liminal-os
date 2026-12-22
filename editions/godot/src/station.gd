@@ -759,13 +759,15 @@ func _department(id: String) -> void:
 			var result: Dictionary = afterhours.unlink_task(id,task_id)
 			status.text = result.get("error","Link removed. Original task unchanged.")
 			if result.get("ok",false): _department(id))
-	var choices := OptionButton.new()
 	var candidates: Array[int] = []
+	var labels: Array[String] = []
 	for row: Dictionary in workbench.tasks():
 		if afterhours.assignment(row.crew) == id and int(row.id) not in already:
-			choices.add_item("#%d %s" % [int(row.id),row.title])
+			labels.append("#%d %s" % [int(row.id),row.title])
 			candidates.append(int(row.id))
 	if not candidates.is_empty():
+		var choices := OptionButton.new()
+		for label: String in labels: choices.add_item(label)
 		features.add_child(choices)
 		_btn("Link existing task",func() -> void:
 			var result: Dictionary = afterhours.link_task(id,candidates[choices.selected])
