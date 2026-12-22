@@ -69,6 +69,11 @@ func _draw() -> void:
 	art.back_walls()
 	brush.flush()
 	if not low_effects: art.lights(self)
+	_hang_signs()
+	for key: String in Art.LEADS:
+		var to := point(Art.LEADS[key])
+		var plate: Rect2 = labels[key]
+		art.lead(Vector2(clampf(to.x, plate.position.x + 9, plate.end.x - 9), plate.position.y + 2), to, Color(atlas.data.rooms[key].color))
 	if open(focus): art.marker(focus)
 	# From the back to the front, the walker among them.
 	var walked := false
@@ -81,21 +86,22 @@ func _draw() -> void:
 	art.front_edges()
 	brush.draw_polyline(PackedVector2Array([Vector2.ONE, Vector2(size.x - 1, 1), size - Vector2.ONE, Vector2(1, size.y - 1), Vector2.ONE]), Color("#30345f"), 2)
 	brush.flush()
-	var font := get_theme_default_font()
-	labels.clear()
 	for key: String in atlas.data.rooms:
 		var r: Dictionary = atlas.data.rooms[key]
 		var color := Color(r.color)
-		var p := point(Art.SIGNS.get(key,Vector2(float(r.tag[0]),float(r.tag[1])))) + Vector2(-16,-20)
-		var w := ceilf(font.get_string_size(r.label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x) + 14
-		labels[key] = Rect2(p,Vector2(w,19))
 		var plate := StyleBoxFlat.new()
 		plate.bg_color = Color("#101328")
 		plate.border_color = color.darkened(.35)
 		plate.set_border_width_all(1)
 		plate.set_corner_radius_all(4)
 		draw_style_box(plate, labels[key])
-		PaintedText.paint(self,text_marks,p+Vector2(7,14),r.label,12,color)
+		PaintedText.paint(self,text_marks,labels[key].position + Vector2(7,14),r.label,12,color)
+
+func _hang_signs() -> void:
+	labels.clear()
+	for key: String in atlas.data.rooms:
+		var wide := get_theme_default_font().get_string_size(atlas.data.rooms[key].label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
+		labels[key] = Rect2(point(Art.SIGNS[key]) + Vector2(-16,-20),Vector2(ceilf(wide) + 14,19))
 
 func _walker(art: RefCounted) -> void:
 	if open(tile): art.walker(tile)

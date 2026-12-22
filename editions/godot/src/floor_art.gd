@@ -25,8 +25,11 @@ const PROPS := [
 	[7,10,"home"],[8,10,"bench"],[9,10,"home"],[10,10,"fern"],[11,10,"home"],[10,11,"home"],
 ]
 const FOUNTAIN := [Vector2i(5,6),Vector2i(6,6),Vector2i(5,7),Vector2i(6,7)]
-## Signs that hang elsewhere than at their room's tag, so that they do not cover what they name.
-const SIGNS := {"arcade":Vector2(7.7,3.5),"outbox":Vector2(8.0,8.2),"passage":Vector2(12.3,8.5)}
+## Where the signs hang: on the walls, over things and beside the floor, so that none covers a tile
+## one can walk on or hides whoever stands there.
+const SIGNS := {"arcade":Vector2(8.75,-.25),"archive":Vector2(5.5,-.75),"garden":Vector2(-2,6.5),"shop":Vector2(1,2),"atrium":Vector2(6.25,13.25),"residence":Vector2(9.5,13.25),"passage":Vector2(12.75,9.25),"transit":Vector2(12,4),"outbox":Vector2(12.75,12)}
+## Two signs find no room by the things they name. A line leads from each to this place.
+const LEADS := {"atrium":Vector2(3,9.7),"outbox":Vector2(10.7,8.5)}
 ## Doorways in the low front edges: along the lower left at these x, along the lower right at these y.
 const DOORS_LEFT := [1,8]
 const DOORS_RIGHT := [8]
@@ -41,7 +44,7 @@ static func _order() -> Array:
 		# The fountain stands behind whoever is on the tiles along its near edges.
 		var depth := float(prop[0] + prop[1]) - (.6 if prop[2] == "fountain" else 0.0)
 		rows.append([depth,prop[0],prop[1],prop[2]])
-	# The arch of the Passage Gate stands on the far side of the tile one enters it from.
+	# The arch of the Passage Gate stands on a step outside the floor, clear of whoever goes there.
 	rows.append([19.5,11,8,"arch"])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 	return rows
@@ -112,8 +115,15 @@ func front_edges() -> void:
 		if i not in DOORS_LEFT: block(a - 1,22.8,a + 1,23,0,.3,WALL.lightened(.12))
 		if i not in DOORS_RIGHT: block(22.8,a - 1,23,a + 1,0,.3,WALL.lightened(.12))
 
+## Pools of light on the floor and the walls. Each ends where the room does.
 func lights(on: Control) -> void:
-	for light: Array in LIGHTS: glow(on,p(light[0] * 2.0,light[1] * 2.0),light[2] * s,Color(light[3]),.34)
+	var room := PackedVector2Array([p(23,23),p(-1,23),p(-1,23,2.1),p(-1,-1,2.1),p(23,-1,2.1),p(23,-1)])
+	for light: Array in LIGHTS: glow(on,p(light[0] * 2.0,light[1] * 2.0),light[2] * s,Color(light[3]),.34,room)
+
+## The line from a sign that hangs away from its room.
+func lead(from: Vector2, to: Vector2, color: Color) -> void:
+	canvas.draw_line(from,to,Color(color,.75),maxf(1.0,s * .05))
+	oval(to,s * .14,color)
 
 func marker(q: Vector2i) -> void:
 	var a := q.x * 2.0
@@ -237,10 +247,11 @@ func prop(x: int, y: int, kind: String) -> void:
 			block(a - .9,b - .9,a + .9,b + .9,.95,1.08,tone.lightened(.12))
 			block(a + .2,b - .6,a + .55,b - .25,1.08,1.3,tone.darkened(.1))
 		"arch":
-			for side: float in [-.85,.85]: block(a + .72,b + side - .12,a + .98,b + side + .12,0,1.75,Color("#7f6fc0"))
-			quad(p(a + .85,b + .72,1.7),p(a + .85,b - .72,1.7),p(a + .85,b - .72,0),p(a + .85,b + .72,0),Color(AMBER,.2))
-			block(a + .72,b - .97,a + .98,b + .97,1.75,2.0,Color("#9a8ae0"))
-			beam(p(a + .99,b + .85,1.87),p(a + .99,b - .85,1.87),AMBER,.07)
+			block(a + 1,b - 1,a + 1.75,b + 1,-.5,0,Color("#a9763a"))
+			for side: float in [-.85,.85]: block(a + 1.4,b + side - .12,a + 1.66,b + side + .12,0,2.7,Color("#7f6fc0"))
+			quad(p(a + 1.53,b + .72,2.7),p(a + 1.53,b - .72,2.7),p(a + 1.53,b - .72,0),p(a + 1.53,b + .72,0),Color(AMBER,.2))
+			block(a + 1.4,b - .97,a + 1.66,b + .97,2.7,3.0,Color("#9a8ae0"))
+			beam(p(a + 1.67,b + .85,2.85),p(a + 1.67,b - .85,2.85),AMBER,.07)
 
 func _screen(x0: float, x1: float, y: float, z0: float, z1: float, color: Color) -> void:
 	quad(p(x0,y,z1),p(x1,y,z1),p(x1,y,z0),p(x0,y,z0),color.darkened(.72))
@@ -261,17 +272,17 @@ func _front(a: float, b: float, color: Color, neon: Color) -> void:
 ## The Atrium's fountain, round its four tiles, with the directory post in the middle.
 func _fountain() -> void:
 	var middle := p(11,13)
-	for ring: Array in [[2.05,0.0,"#39406f"],[2.05,-.28,"#8f9ad0"],[1.8,-.28,"#2c6d84"],[1.55,-.24,"#4fb3c4"]]:
-		if ring[0] == 2.05 and ring[1] == 0.0:
-			canvas.draw_rect(Rect2(middle + Vector2(-2.05 * s * .94,-.28 * s),Vector2(4.1 * s * .94,.28 * s)),Color(ring[2]))
-		oval(middle + Vector2(0,ring[1] * s),ring[0] * s * .94,Color(ring[2]))
-	for ripple: Array in [[-.9,-.3,.5],[.5,-.62,.4],[.3,.2,.55],[-.7,.12,.3]]:
+	# The rim is a circle that touches the outer edges of the four tiles and does not cross them.
+	var rim := 1.4
+	canvas.draw_rect(Rect2(middle + Vector2(-rim,-.28) * s,Vector2(rim * 2,.28) * s),Color("#39406f"))
+	for ring: Array in [[rim,0.0,"#39406f"],[rim,-.28,"#8f9ad0"],[1.22,-.28,"#2c6d84"],[1.06,-.24,"#4fb3c4"]]: oval(middle + Vector2(0,ring[1] * s),ring[0] * s,Color(ring[2]))
+	for ripple: Array in [[-.72,-.16,.4],[.3,-.42,.3],[.25,.16,.4],[-.5,.1,.24]]:
 		canvas.draw_line(middle + Vector2(ripple[0],ripple[1] - .16) * s,middle + Vector2(ripple[0] + ripple[2],ripple[1] - .16) * s,Color(1,1,1,.5),maxf(1.0,s * .05))
 	block(10.55,12.55,11.45,13.45,.3,1.5,Color("#6a76bd"))
 	_screen(10.65,11.35,13.46,.75,1.35,CYAN)
 	block(10.4,12.4,11.6,13.6,1.5,1.7,ROSE.lerp(Color.WHITE,.3))
 	# Four thin jets, standing still.
-	for jet: Array in [[-1.1,-.25],[1.1,-.25],[-.6,.28],[.6,.28]]:
+	for jet: Array in [[-.78,-.14],[.78,-.14],[-.44,.22],[.44,.22]]:
 		var foot := middle + Vector2(jet[0],jet[1] - .1) * s
 		canvas.draw_line(foot,foot - Vector2(0,s * .5),Color(GLASS,.75),maxf(1.0,s * .06))
 		oval(foot,s * .16,Color(1,1,1,.45))

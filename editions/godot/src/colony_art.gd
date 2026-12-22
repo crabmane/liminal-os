@@ -20,8 +20,9 @@ func _init(brush: RefCounted, centre: Vector2, half_width: float) -> void:
 
 static var _light: GradientTexture2D
 
-## A soft round light, flattened like everything that lies on the floor.
-static func glow(on: Control, centre: Vector2, radius: float, color: Color, strength: float) -> void:
+## A soft round light, flattened like everything that lies on the floor. It ends at the outline
+## `within`, when one is given.
+static func glow(on: Control, centre: Vector2, radius: float, color: Color, strength: float, within := PackedVector2Array()) -> void:
 	if _light == null:
 		var fade := Gradient.new()
 		fade.set_color(0, Color.WHITE)
@@ -33,7 +34,15 @@ static func glow(on: Control, centre: Vector2, radius: float, color: Color, stre
 		_light.fill_to = Vector2(1, .5)
 		_light.width = 128
 		_light.height = 128
-	on.draw_texture_rect(_light, Rect2(centre - Vector2(radius, radius * .6), Vector2(radius * 2, radius * 1.2)), false, Color(color, strength))
+	var box := Rect2(centre - Vector2(radius, radius * .6), Vector2(radius * 2, radius * 1.2))
+	if within.is_empty():
+		on.draw_texture_rect(_light, box, false, Color(color, strength))
+		return
+	var around := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
+	for part: PackedVector2Array in Geometry2D.intersect_polygons(around, within):
+		var places := PackedVector2Array()
+		for corner: Vector2 in part: places.append((corner - box.position) / box.size)
+		on.draw_colored_polygon(part, Color(color, strength), places, _light)
 
 func p(x: float, y: float, z: float = 0.0) -> Vector2:
 	return at + Vector2((x - y) * s * .5, (x + y) * s * .25 - z * s * .5)
