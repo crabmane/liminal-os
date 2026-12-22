@@ -4,6 +4,7 @@ extends Control
 const PaintedText = preload("res://src/painted_text.gd")
 const Art = preload("res://src/world_art.gd")
 const Brush = preload("res://src/brush.gd")
+const Spoken = preload("res://src/spoken.gd")
 ## Each picture is laid out on a sheet of this size, which is enlarged evenly to fit the window.
 const SHEET := Vector2(560, 400)
 
@@ -20,10 +21,21 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(540,400)
 	clip_contents = true
 
+func _notification(what: int) -> void:
+	Spoken.role(self, what, AccessibilityServer.ROLE_IMAGE)
+
+## The picture in words: its sign and what is drawn, and for SOMNIA the rooms it lists.
+func _tell(id: String) -> void:
+	var more: String = Art.SEEN[id]
+	if id == "somnia" and not outpost.get("rooms",[]).is_empty():
+		more += " Rooms of the outpost: %s." % ", ".join(PackedStringArray(outpost.rooms.map(func(room: Dictionary) -> String: return str(room.title))))
+	Spoken.tell(self,"Picture: " + str(Art.SIGNS[id][2]).replace("  //  ",", "),more)
+
 func _draw() -> void:
 	text_marks.clear()
 	# A world without a picture of its own shows SOMNIA.
 	var id := view if Art.SIGNS.has(view) else "somnia"
+	_tell(id)
 	var scale_factor := minf(size.x / SHEET.x,size.y / SHEET.y)
 	model = Vector2.ONE * scale_factor
 	var corner := (size - SHEET * scale_factor) / 2.0

@@ -35,6 +35,7 @@ func open(ui: Control) -> void:
 		minutes.value = settings.get("minutes",25)
 		minutes.suffix = " min"
 		ui.features.add_child(ui._label("Focus duration"))
+		minutes.accessibility_name = "Focus duration in minutes"
 		minutes.get_line_edit().accessibility_name = "Focus duration in minutes"
 		ui.features.add_child(minutes)
 		ui._btn("Start quiet focus session",func() -> void:
@@ -138,6 +139,7 @@ func writing_room(ui: Control) -> void:
 	duration.max_value = 180
 	duration.value = view.minutes
 	duration.suffix = " min"
+	duration.accessibility_name = "Default focus duration in minutes"
 	duration.get_line_edit().accessibility_name = "Default focus duration in minutes"
 	ui.features.add_child(ui._label("Default for the next focus session"))
 	ui.features.add_child(duration)
