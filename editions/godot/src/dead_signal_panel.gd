@@ -6,6 +6,8 @@ extends RefCounted
 const Store = preload("res://src/dead_signal.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const LocalReport = preload("res://src/local_report.gd")
+const CHECKED := "Each file was checked against four fixed text patterns, one line at a time. A line number is a place for a person to read, not a confirmed problem, and no match is not proof that a file is safe."
+const UNCHECKED := "This report was saved before a set of files was checked against the four fixed text patterns. Review the files again to check them."
 const NAMES := {"headings":"Headings", "todos":"TODO", "fixmes":"FIXME", "long_lines":"Long lines", "assignment_lines":"Assignment-like lines"}
 
 var store: RefCounted
@@ -28,10 +30,21 @@ func places(ui: Control, counted: Dictionary) -> void:
 	ui.features.add_child(ui._label("Nothing counted here." if rows.is_empty() else "\n".join(rows)))
 
 func files(ui: Control, report: Dictionary) -> void:
+	# Every file of a set has the pattern checks or none has: the store refuses anything else.
+	var checked: bool = report.files[0].has("checks")
+	ui.features.add_child(ui._label(CHECKED if checked else UNCHECKED))
 	for counted: Dictionary in report.files:
 		ui.features.add_child(ui._label("%s · %d lines" % [counted.source_label,counted.line_count],18))
 		ui.features.add_child(ui._label("Snapshot SHA-256: " + str(counted.source_sha256)))
 		places(ui,counted)
+		if checked: ui.features.add_child(ui._label(matches(ui,counted)))
+
+## The patterns that match in one file of a set, one to a row. The four are named once above the files.
+func matches(ui: Control, counted: Dictionary) -> String:
+	var rows := PackedStringArray()
+	for id: String in Store.CHECKS:
+		if counted.checks[id].count > 0: rows.append("%s: %s" % [Store.CHECK_NAMES[id],ui._dead_signal_lines(counted.checks[id])])
+	return "No line matches the four patterns." if rows.is_empty() else "\n".join(rows)
 
 func gather(ui: Control, label: String, body: String) -> void:
 	var refused: Dictionary = store.preview_set(gathered + [{"label":label,"body":body}])
@@ -46,7 +59,7 @@ func gather(ui: Control, label: String, body: String) -> void:
 func open_set(ui: Control, focus: String = "") -> void:
 	ui._clear_details()
 	ui.title.text = "DEAD SIGNAL · Review Set"
-	ui.info.text = "%d of %d files gathered. Their text is kept only while this window is open. One approval counts them all." % [gathered.size(),Store.SET_LIMIT]
+	ui.info.text = "%d of %d files gathered. Their text is kept only while this window is open. One approval counts them all and checks each against the four fixed text patterns." % [gathered.size(),Store.SET_LIMIT]
 	for index in gathered.size():
 		var file := gathered[index]
 		ui.features.add_child(ui._label("%s\nSnapshot SHA-256: %s" % [file.label,str(file.body).sha256_text()]))

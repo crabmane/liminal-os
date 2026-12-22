@@ -7,7 +7,7 @@ labels that are not plain relative names, an empty paste and a cancelled paste, 
 pasted snapshot, and reviews one file it was pointed at after files that are too large, hidden
 or of another kind were refused. Between steps the saved profile is compared: a review changes
 the report only, the report holds counts, a label and a hash but none of the reviewed text,
-and the reviewed files are left exactly as they were. Then three files, and later eight, are
+and the reviewed files are left exactly as they were. Then four files, and later eight, are
 gathered and approved together. After a restart the report says where each thing was counted,
 files are checked against it, and it is saved as a file. The driver counts every text itself.
 The native file chooser has no window headless, so its answer, a path, is given for it.
@@ -18,6 +18,12 @@ matching lines than a report lists. One selected file holds each kind of line th
 for beside lines that only look alike; its report is saved as a file that must equal the
 previewed report. Then the saved report is edited on disk in ways this version could not have
 written, and each time the terminal must show no report and write nothing.
+
+A set of several files gets the same four checks, file by file. One of the four gathered files
+is the one that holds each kind of line; the other three match nothing, and the terminal says
+so for each. A set saved before sets were checked is still shown and says that it was not
+checked. A set with the checks on some files only, or with a file's check results as this
+version could not have written them, is not shown.
 No model, no network, no shell and no user file.
 """
 import hashlib
@@ -85,6 +91,18 @@ def counted(text):
 
 def snapshot(label, text):
     return {**counted(text), "source_label": label, "source_sha256": hashlib.sha256(text.encode()).hexdigest()}
+
+
+def part(label, text, **found):
+    """One file of a set: its counts, and what the four checks found in it, given by hand."""
+    return {**snapshot(label, text), "check_set": CHECK_SET, "checks": checks(**found)}
+
+
+SET_HELP = ("Each file was checked against four fixed text patterns, one line at a time. A line number is a place "
+            "for a person to read, not a confirmed problem, and no match is not proof that a file is safe.")
+UNCHECKED = ("This report was saved before a set of files was checked against the four fixed text patterns. "
+             "Review the files again to check them.")
+NO_MATCH = "No line matches the four patterns."
 
 
 def main():
@@ -264,11 +282,14 @@ def main():
         def whole(parts):
             return {"files": parts, **{key: sum(part[key] for part in parts) for key in ("line_count", *KINDS)}}
 
-        # One approval counts all three: a report for each, and totals that are their sums.
-        desktop(env, "set", *paths)
+        # One approval counts all four and checks each: a report for each, with what the four
+        # patterns matched in it, and totals that are the sums of the counts.
+        desktop(env, "set", *paths, str(folder / "review.py"))
         gathered = read()
-        parts = [snapshot("src/door.gd", DOOR), snapshot("notes.txt", NOTES), snapshot("long.py", LONG)]
+        parts = [part("src/door.gd", DOOR), part("notes.txt", NOTES), part("long.py", LONG),
+                 part("review.py", REVIEW, credential_like=[2, 4], runs_commands=[9, 11, 13], plain_http=[5], tls_off=[8])]
         report(gathered, whole(parts))
+        assert "CHECK_MARKER_63" not in profile.read_text() and "eval" not in profile.read_text()
         assert parts[1]["lines"] == {"headings": [1], "todos": [2], "fixmes": [], "long_lines": [4], "assignment_lines": []}
         assert parts[1]["todos"] == 2
         assert parts[2]["todos"] == 45 and parts[2]["lines"]["todos"] == list(range(1, 41)), parts[2]
@@ -315,8 +336,13 @@ def main():
             change(told)
             return told
 
+        # A set from before sets were checked is still shown, and says that it was not checked.
         nine = [snapshot(f"part-{number}.gd", DOOR) for number in range(9)]
-        assert shown({"utc": utc, **whole(nine[:8])})["labels"][0] == f"Last report · {utc} UTC"
+        old = shown({"utc": utc, **whole(nine[:8])})["labels"]
+        assert old[0] == f"Last report · {utc} UTC" and old.count(UNCHECKED) == 1, old
+        assert SET_HELP not in old and NO_MATCH not in old, old
+        new = shown({"utc": utc, **whole([part(f"part-{number}.gd", DOOR) for number in range(8)])})["labels"]
+        assert new.count(SET_HELP) == 1 and new.count(NO_MATCH) == 8 and UNCHECKED not in new, new
         broken = {
             "a total that is not the sum": but(lambda told: told.update(todos=told["todos"] + 1)),
             "no files": {"utc": utc, **whole([])},
@@ -336,7 +362,14 @@ def main():
             "a part this build does not know": but(lambda told: told.update(findings=["x"])),
             "a part of a file this build does not know": but(lambda told: told["files"][0].update(findings=["x"])),
             "a part of one text this build does not know": {"utc": utc, **snapshot("door.gd", DOOR), "findings": ["x"]},
-            "pattern checks inside a set": but(lambda told: told["files"][0].update(check_set=CHECK_SET, checks=checks())),
+            "pattern checks on some files of a set only": but(lambda told: [told["files"][0].pop("check_set"), told["files"][0].pop("checks")]),
+            "a file's checks without the name of their set": but(lambda told: told["files"][0].pop("check_set")),
+            "another check set in a file": but(lambda told: told["files"][3].update(check_set="dead-signal-defensive-v0")),
+            "a matched line past the end of its file": but(lambda told: told["files"][3]["checks"]["plain_http"].update(lines=[15])),
+            "a file's match count that disagrees with its lines": but(lambda told: told["files"][3]["checks"]["tls_off"].update(count=2)),
+            "a part of a file's check this build does not know": but(lambda told: told["files"][3]["checks"]["tls_off"].update(text="x")),
+            "a file with a check missing": but(lambda told: told["files"][1]["checks"].pop("tls_off")),
+            "pattern checks beside the totals of a set": but(lambda told: told.update(check_set=CHECK_SET, checks=checks())),
         }
         for what, told in broken.items():
             seen = shown(told)
@@ -349,9 +382,9 @@ def main():
             (folder / name / "util.py").write_text(text)
         paths = [str(folder / name) for name in ("a/util.py", "b/util.py", "notes.txt")]
         desktop(env, "eight", *paths)
-        report(read(), whole([snapshot("a/util.py", "limit = 1"), snapshot("b/util.py", "limit = 2"),
-                              snapshot("win/notes.txt", NOTES.replace("\r", "")),
-                              *(snapshot(f"part-{number}.gd", f"part = {number}") for number in range(5))]))
+        report(read(), whole([part("a/util.py", "limit = 1"), part("b/util.py", "limit = 2"),
+                              part("win/notes.txt", NOTES.replace("\r", "")),
+                              *(part(f"part-{number}.gd", f"part = {number}") for number in range(5))]))
         unchanged("names", *paths)
         nowhere()
     print("GODOT_DEAD_SIGNAL_DESKTOP_OK")

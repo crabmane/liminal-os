@@ -119,6 +119,8 @@ func run_set(files: Array, fingerprint: String) -> Dictionary:
 		counted.erase("utc")
 		counted.source_label = file.label
 		counted.source_sha256 = str(file.body).sha256_text()
+		counted.check_set = CHECK_SET
+		counted.checks = _check(file.body)
 		for key: String in METRICS: report[key] += counted[key]
 		report.files.append(counted)
 	return _save_report(report)
@@ -154,7 +156,6 @@ func latest() -> Dictionary:
 	if not utc is String or utc.length() != 20 or not utc.ends_with("Z"): return {}
 	var report := {"utc":utc}
 	if not stored.has("files"):
-		# One source may carry the four pattern checks; a file inside a set may not.
 		var counted := _restore_counts(stored,["utc","check_set","checks"])
 		if counted.is_empty(): return {}
 		report.merge(counted)
@@ -165,11 +166,16 @@ func latest() -> Dictionary:
 	var totals := {}
 	for key: String in METRICS: totals[key] = 0
 	var seen := {}
+	var checked := -1
 	report.files = []
 	for item: Variant in files:
 		if not item is Dictionary: return {}
-		var counted := _restore_counts(item)
+		var counted := _restore_counts(item,["check_set","checks"])
 		if not counted.has("source_label") or not counted.has("lines") or seen.has(counted.source_label): return {}
+		# A set this build writes has the four pattern checks on every file. A set written
+		# before sets were checked has them on none. No build writes anything between.
+		if checked == -1: checked = int(counted.has("checks"))
+		elif checked != int(counted.has("checks")): return {}
 		seen[counted.source_label] = true
 		for key: String in METRICS: totals[key] += counted[key]
 		report.files.append(counted)

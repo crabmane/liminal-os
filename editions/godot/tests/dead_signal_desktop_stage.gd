@@ -19,6 +19,9 @@ const NO_COUNTS_NOTE := "These are local text counts, not vulnerabilities or ver
 const SNIPPET := "# PASTE_MARKER_91 config\ntoken = \"PASTE_MARKER_91\"\n# TODO rotate"
 const CHECK_HELP := "Four fixed text patterns, checked one line at a time. A line number is a place for a person to read, not a confirmed problem, and no match is not proof that the source is safe."
 const APPROVAL := "Review exactly this text. Approving saves only the source label, snapshot hash, UTC time, counts and their line numbers, and the line numbers that four fixed text patterns match. No source text is saved."
+const SET_HELP := "Each file was checked against four fixed text patterns, one line at a time. A line number is a place for a person to read, not a confirmed problem, and no match is not proof that a file is safe."
+const SET_APPROVAL := "4 of 8 files gathered. Their text is kept only while this window is open. One approval counts them all and checks each against the four fixed text patterns."
+const NO_MATCH := "No line matches the four patterns."
 const PREVIEW := "DEAD SIGNAL · Report Preview"
 const CLEAN := ["none","none","none","none"]
 const REVIEWED := ["lines 2, 4","lines 9, 11, 13","line 5","line 8"]
@@ -30,8 +33,8 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var core := root.get_node_or_null("LiminalCore")
-	if core == null or args.size() < 2 or args.size() > 5 or args[0] != "--dead-signal-desktop-stage" or core.profile.read_only:
-		printerr("Dead signal desktop stage needs one stage name, up to three paths, and must own the profile.")
+	if core == null or args.size() < 2 or args.size() > 6 or args[0] != "--dead-signal-desktop-stage" or core.profile.read_only:
+		printerr("Dead signal desktop stage needs one stage name, up to four paths, and must own the profile.")
 		quit(2)
 		return
 	var station: Node = Station.instantiate()
@@ -234,11 +237,13 @@ func _gather(station: Node, paths: Array) -> bool:
 	return _collect(station,paths[0],"src/door.gd") and _press(station,"Back to Local Review") and _button(station,"Continue the review set (1 gathered)")
 
 func _count_set(station: Node, paths: Array) -> bool:
-	if paths.size() != 3 or not _terminal(station): return false
-	var labels := ["src/door.gd","notes.txt","long.py"]
-	for index in 3:
+	if paths.size() != 4 or not _terminal(station): return false
+	var labels := ["src/door.gd","notes.txt","long.py","review.py"]
+	for index in 4:
 		if not _collect(station,paths[index],labels[index]): return false
-	if not _press(station,"Approve these exact files and count (3)") or station.status.text != "Saved a redacted report of the gathered files.": return false
+	# What one approval does is said before it is given.
+	if station.title.text != SET or station.info.text != SET_APPROVAL: return false
+	if not _press(station,"Approve these exact files and count (4)") or station.status.text != "Saved a redacted report of the gathered files.": return false
 	return station.title.text == REVIEW and not _mentions_button(station,"Continue the review set") and _located(station)
 
 func _trace(station: Node, paths: Array) -> bool:
@@ -294,14 +299,32 @@ func _eight(station: Node, paths: Array) -> bool:
 func _names(station: Node, paths: Array) -> bool:
 	if paths.size() != 3 or not _terminal(station): return false
 	for shown: String in ["a/util.py · 1 lines","b/util.py · 1 lines","win/notes.txt · 6 lines","part-0.gd · 1 lines","part-4.gd · 1 lines"]:
-		if not _shows(station,shown): return false
+		if not _shows(station,shown) or _matched(station,shown) != NO_MATCH: return false
+	if not _shows(station,SET_HELP): return false
 	return (_checked(station,paths[2],"The same text as when it was reviewed, apart from its line ends: win/notes.txt.")
 		and _checked(station,paths[0],"Not the text that was reviewed as a/util.py or b/util.py.","# changed")
 		and _checked(station,paths[1],"The same text as when it was reviewed: b/util.py."))
 
-# What the terminal says of the three files, line by line.
+# What the four patterns matched in one file of a set: the label that closes that file's part of
+# the report, after its heading, its hash and where its counted things are.
+func _matched(station: Node, heading: String) -> String:
+	var labels: Array = station.features.get_children().filter(func(control: Node) -> bool: return control is Label)
+	for index in labels.size() - 3:
+		if labels[index].text == heading: return labels[index + 3].text
+	return ""
+
+# What the terminal says of the four files, line by line. The patterns are named once, and each
+# file says what they matched in it: three files nothing, one file each of the four.
 func _located(station: Node) -> bool:
 	var first_forty := ", ".join(PackedStringArray(range(1,41).map(str)))
+	if not _shows(station,SET_HELP) or _mentions(station,"Four fixed text patterns"): return false
+	for clean: String in ["src/door.gd · 4 lines","notes.txt · 6 lines","long.py · 48 lines"]:
+		if _matched(station,clean) != NO_MATCH: return false
+	if not _shows(station,"review.py · 14 lines") or not _shows(station,"Headings · line 1\nAssignment-like lines · lines 2, 3, 5, 6, 7, 10, 11, 12"): return false
+	if _matched(station,"review.py · 14 lines") != "\n".join(["A secret-like name given a quoted value: lines 2, 4",
+			"Runs a command or evaluates text as code: lines 9, 11, 13",
+			"Address that starts with http:// (not this computer): line 5",
+			"Turns off certificate checking: line 8"]): return false
 	return (_shows(station,"src/door.gd · 4 lines") and _shows(station,"Headings · line 2\nFIXME · line 2\nAssignment-like lines · line 4")
 		and _shows(station,"notes.txt · 6 lines") and _shows(station,"Headings · line 1\nTODO · line 2\nLong lines · line 4")
 		and _shows(station,"long.py · 48 lines")
