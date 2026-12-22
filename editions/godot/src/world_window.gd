@@ -60,8 +60,7 @@ func _tile(room: Dictionary) -> Rect2:
 
 func _board(brush: RefCounted, corner: Vector2, box: Rect2, fill: Color, rim: Color) -> void:
 	var place := Rect2((corner + box.position * model).round(),(box.size * model).round())
-	brush.draw_rect(place,rim)
-	brush.draw_rect(place.grow(-1),fill)
+	brush.draw_plate(place,fill,rim)
 
 func _sign(at: Vector2, words: String, font_size: int, color: Color, width := -1.0) -> void:
 	PaintedText.paint(self,text_marks,at,words,font_size,color,width,model)

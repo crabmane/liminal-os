@@ -1037,7 +1037,7 @@ The tool panel sits on a card. Buttons, fields, menus, check boxes and scroll ba
 
 `tests/colony_map_x11_smoke.py` draws the map on a real X11 display at three sizes. It checks that no name leaves the map, overlaps another or covers a building, a gate or a door, that every building differs from the others and from an empty plate with all colours made equal, that the map gives each district its own, that plates to their tips, buildings and names answer a click and the open sky does not, that low effects leave a plain sky, that the choice, the train, each layer, each light and the effects setting change the picture, that the ring round the choice is closed, that a frame stays within 80 drawing calls, and that the map holds still. `tests/contrast_x11_smoke.py` still finds every text on its 66 screens above the WCAG 1.4.3 minimum with its limits unchanged; it now counts the smoothed edge of letters as part of them.
 
-Limits. Software drawing on Linux X11, looked at in screenshots, not on hardware or by other people. The concourse keeps its art. Electron and the 3D preview are unchanged.
+Limits. Software drawing on Linux X11, looked at in screenshots, not on hardware or by other people. Electron and the 3D preview are unchanged.
 
 ### A train boarded, cancelled and ridden in the packaged Linux app with real X11 keys
 
@@ -1172,6 +1172,16 @@ The old pictures lit four screens in AFTERHOURS and 28 rack lights and six lines
 `tests/worlds_x11_smoke.py` draws the pictures on a real X11 display at three sizes. It checks that each world has a picture unlike the others with its exact name whole on a plate, that each room stands whole in the window, that nothing moves except what is outside the train's window on a ride, that low effects take away SOMNIA's clouds and nothing else, that every room of six generated outposts is listed by its whole name in its place, that the four screens of AFTERHOURS are lit, plain and alike, that DEAD SIGNAL's terminal has its six lines and its racks their lights, and that the sun of CROSSROADS is round.
 
 Limits. As for the map: software drawing on Linux X11 and screenshots, no hardware and no other viewers. Electron and the 3D preview are unchanged.
+
+### The Service Concourse, painted again
+
+The proposed Service Concourse is drawn in the style of the map, the mall floor and the worlds. It is still a proposal and not canon: its words, its three zones, its fifteen pieces, where each stands and what can be walked on are unchanged. `src/concourse_art.gd` draws each piece by its id: concrete and tiled walls with their thickness, lamps whose light ends where the wall or the floor does, a directory with twelve rows, slatted benches, raised dots on the tactile strip, and a track bed that runs into the dark. The walker and the mark on the floor are those of the mall. A frame takes five drawing calls.
+
+The four signs used to lie over the walls, and in a small window over the corridor. They now hang above the walls, clear of every floor cell and of each other, with a line from each to what it names. Only the height at which a sign's line ends changed in `data/concourse.json`. In a window smaller than the project's own 1184 by 760 a line one unit wide is thinner than a pixel and could vanish, so `src/brush.gd` now paints no line, and no rim of a sign's plate, thinner than one pixel of the window. The lines of the map, the mall floor and the worlds and the plates of the worlds gain from it too.
+
+`tests/concourse_x11_smoke.py` looks at the picture on a real X11 display at three sizes: every floor cell in view, the exact words on plates that cover no floor and no other sign, an unbroken line from each sign to what it names, and a closed frame round each sign that can be read, also in five windows below the project's size, a floor in every cell, the edge of the cut-away ceiling along every wall, a lit tube in each of the four places, every piece visible where the data puts it, the walker visible on all 162 cells, no movement by itself, and clicks on every sign, every cell and the void.
+
+Limits. As for the map: software drawing on Linux X11 and screenshots, no hardware and no other viewers. No person has walked it.
 
 ### What POOLNET costs at rest in the packaged Windows x64 app
 
