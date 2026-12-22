@@ -473,9 +473,11 @@ func _look(screen: String) -> void:
 			row.screen = screen
 			rows.append(row)
 			count += 1
+		# One more column on each side than is measured: a first letter such as J hangs two
+		# pixels left of where its line starts.
 		for item: Dictionary in found:
 			for y in range(item.box[1], item.box[1] + item.box[3]):
-				for x in range(item.box[0], item.box[0] + item.box[2]): text[y * wide + x] = 0
+				for x in range(maxi(item.box[0] - 1, 0), mini(item.box[0] + item.box[2] + 1, wide)): text[y * wide + x] = 0
 		# Whatever still differs belongs to no text this stage knows of.
 		var stray := text.count(1)
 		if stray > 0:

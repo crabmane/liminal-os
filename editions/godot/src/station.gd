@@ -1786,6 +1786,7 @@ Exact attached note (no path sent):
 	features.add_child(_label(description))
 	# How long this app waits for the reply. It is not sent, so it is not part of the request above.
 	var limit := OptionButton.new()
+	limit.accessibility_name = "Reply time limit"
 	for seconds: int in ReplyWait.SECONDS:
 		limit.add_item(ReplyWait.choice(seconds))
 	features.add_child(limit)
