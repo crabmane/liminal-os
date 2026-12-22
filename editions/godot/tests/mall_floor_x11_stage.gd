@@ -1,0 +1,187 @@
+extends SceneTree
+## Draws the mall floor alone on a real X11 display, at three sizes, and measures it.
+## tests/mall_floor_x11_smoke.py starts this and judges nothing itself: a failure is named here.
+
+const Floor = preload("res://src/floor.gd")
+const Art = preload("res://src/floor_art.gd")
+const Atlas = preload("res://src/atlas.gd")
+const Brush = preload("res://src/brush.gd")
+const SIZES := [Vector2(540, 400), Vector2(745, 612), Vector2(1200, 760)]
+
+var opened := ""
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() != 2 or args[0] != "--mall-floor-stage" or DisplayServer.get_name() != "X11":
+		printerr("Mall floor stage needs an output folder and an X11 display.")
+		quit(2)
+		return
+	root.size = Vector2i(1240, 800)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var problem := _furnished()
+	if problem.is_empty(): problem = await _kinds()
+	for extent: Vector2 in SIZES:
+		if problem.is_empty(): problem = await _measure(extent, args[1])
+	if problem.is_empty(): print("MALL_FLOOR_STAGE_OK:%d sizes" % SIZES.size())
+	else: printerr("Mall floor stage failed: ", problem)
+	quit(0 if problem.is_empty() else 1)
+
+# Something stands on every tile that cannot be walked on, and on no other.
+func _furnished() -> String:
+	var ground: Control = Floor.new()
+	ground.atlas = Atlas.new()
+	var stands := {}
+	for prop: Array in Art.PROPS:
+		for at: Vector2i in (Art.FOUNTAIN if prop[2] == "fountain" else [Vector2i(prop[0], prop[1])]):
+			if stands.has(at): return "two things stand on %s" % at
+			stands[at] = prop[2]
+	for y in 12:
+		for x in 12:
+			var at := Vector2i(x, y)
+			if ground.open(at) == stands.has(at): return "tile %s: open %s, holds '%s'" % [at, ground.open(at), stands.get(at, "")]
+	ground.free()
+	return ""
+
+func _measure(extent: Vector2, out: String) -> String:
+	var ground: Control = Floor.new()
+	ground.atlas = Atlas.new()
+	ground.reduce_motion = true
+	root.add_child(ground)
+	ground.size = extent
+	ground.room_opened.connect(func(id: String) -> void: opened = id)
+	var where := "at %d by %d" % [extent.x, extent.y]
+	var full := await _picture(ground)
+	full.save_png(out.path_join("floor %d.png" % extent.x))
+	if (await _picture(ground)).get_data() != full.get_data(): return "the floor does not hold still " + where
+	# At rest the whole picture costs few drawing calls, however many shapes it is made of.
+	var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	if calls < 1 or calls > 80: return "one frame takes %d drawing calls %s" % [calls, where]
+	# The four corners of the floor and the back walls are inside the view.
+	var art := Art.new(null, ground.origin, ground.sx)
+	for corner: Vector2 in [art.p(-1.25, 23, 2.1), art.p(-1.25, -1.25, 2.1), art.p(23, -1.25, 2.1), art.p(23, 23, -1.0)]:
+		if not Rect2(Vector2.ZERO, extent).has_point(corner): return "the floor leaves the view at %s %s" % [corner, where]
+	# Signs: all of them, inside the view, none over another, each opening its room.
+	var signs: Dictionary = ground.labels.duplicate()
+	if signs.size() != ground.atlas.data.rooms.size(): return "%d signs %s" % [signs.size(), where]
+	for key: String in signs:
+		if not Rect2(Vector2.ZERO, extent).encloses(signs[key]): return "the sign of %s leaves the view %s" % [key, where]
+		for other: String in signs:
+			if other != key and signs[key].grow(1).intersects(signs[other].grow(1)): return "the signs of %s and %s overlap %s" % [key, other, where]
+		opened = ""
+		_click(ground, signs[key].get_center())
+		if opened != key: return "the sign of %s opens '%s' %s" % [key, opened, where]
+	var reached := 0
+	for y in 12:
+		for x in 12:
+			var at := Vector2i(x, y)
+			var middle: Vector2 = ground.point(Vector2(at))
+			if not ground.open(at): continue
+			# Every tile that can be walked on takes a click on its middle, unless a sign hangs there.
+			var hung := false
+			for key: String in signs: hung = hung or signs[key].has_point(middle)
+			if hung: continue
+			# A few tiles behind the shops and the ticket gate can be chosen but not walked to.
+			var goal: Vector2i = at if at == ground.tile or not ground.path(at).is_empty() else ground.tile
+			reached += int(goal == at)
+			_click(ground, middle)
+			if ground.tile != goal or ground.focus != at: return "a click on tile %s leads to %s %s" % [at, ground.tile, where]
+	# Beside the floor there is nothing to walk to.
+	var stood: Vector2i = ground.tile
+	for spot: Vector2 in [Vector2(9, 9), Vector2(extent.x - 9, 9), Vector2(9, extent.y - 9), extent - Vector2(9, 9), art.p(-3, 11), art.p(11, 25)]:
+		opened = ""
+		_click(ground, spot)
+		if ground.tile != stood or not opened.is_empty(): return "a click beside the floor at %s does something %s" % [spot, where]
+	if reached < 60: return "only %d tiles could be walked to %s" % [reached, where]
+	# The walker stands before what is behind them and behind what is before them: whole in the
+	# open and on both sides of the low shop fronts, partly hidden by a blossom tree, never lost.
+	var whole := await _walker_pixels(ground, Vector2i(1, 11))
+	if whole < 100: return "the walker is %d pixels %s" % [whole, where]
+	for at: Vector2i in [Vector2i(5, 8), Vector2i(0, 0), Vector2i(11, 11), Vector2i(3, 2), Vector2i(7, 2), Vector2i(6, 9), Vector2i(0, 11), Vector2i(7, 8), Vector2i(2, 0), Vector2i(8, 0)]:
+		var seen := await _walker_pixels(ground, at)
+		if seen * 10 < whole * 9: return "the walker on %s is partly hidden: %d of %d pixels %s" % [at, seen, whole, where]
+	var under := await _walker_pixels(ground, Vector2i(3, 5))
+	if under * 10 > whole * 9 or under * 10 < whole * 3: return "the blossom tree leaves %d of the walker's %d pixels %s" % [under, whole, where]
+	ground.tile = Vector2i(5, 8)
+	ground.focus = Vector2i(5, 8)
+	ground.low_effects = true
+	var low := await _picture(ground)
+	# With low effects the night is plain: in the corners each row is one colour.
+	for corner: Rect2i in [Rect2i(4, 4, 90, 50), Rect2i(int(extent.x) - 94, 4, 90, 50), Rect2i(4, int(extent.y) - 60, 90, 54)]:
+		if not _flat(low, corner): return "low effects leave something in the night at %s %s" % [corner, where]
+		if _flat(full, corner): return "the full night is empty at %s %s" % [corner, where]
+	ground.low_effects = false
+	if (await _picture(ground)).get_data() != full.get_data(): return "the floor does not come back as it was " + where
+	ground.queue_free()
+	return ""
+
+# How much of the walker's body can be seen on this tile: the pixels that change without them.
+func _walker_pixels(ground: Control, at: Vector2i) -> int:
+	ground.focus = Vector2i(5, 9)
+	ground.tile = at
+	var there := await _picture(ground)
+	ground.tile = Vector2i(4, 9)
+	var gone := await _picture(ground)
+	var u: float = ground.sx / 25.0
+	var body := Rect2i(Rect2(ground.point(Vector2(at)) - Vector2(5, 27) * u, Vector2(10, 27) * u))
+	var changed := 0
+	for y in range(body.position.y, body.end.y):
+		for x in range(body.position.x, body.end.x):
+			if there.get_pixel(x, y) != gone.get_pixel(x, y): changed += 1
+	return changed
+
+func _click(ground: Control, at: Vector2) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = at
+	ground._gui_input(click)
+
+func _flat(picture: Image, box: Rect2i) -> bool:
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			if picture.get_pixel(x, y) != picture.get_pixel(box.position.x, y): return false
+	return true
+
+# Every kind of thing in a row, each on a bare tile of its own.
+class Row extends Control:
+	var kinds: Array = []
+	func _draw() -> void:
+		var brush := Brush.new(self)
+		for i in kinds.size():
+			var art := Art.new(brush, Vector2(60 + i % 8 * 140, 110 + i / 8 * 190), 30.0)
+			art.tile(0, 0, false)
+			# The fountain is drawn round its four tiles, wherever the floor's middle is.
+			if kinds[i] == "fountain": art.at -= art.p(11, 13) - art.at
+			if not kinds[i].is_empty(): art.prop(0, 0, kinds[i])
+		brush.flush()
+
+# Each kind of thing is drawn, and none looks like another. The two shop fronts share a shape.
+func _kinds() -> String:
+	var row := Row.new()
+	for prop: Array in Art.ORDER:
+		if prop[3] not in row.kinds: row.kinds.append(prop[3])
+	row.kinds.append("")
+	root.add_child(row)
+	row.size = root.size
+	var picture := await _picture(row)
+	var parts: Array = []
+	for i in row.kinds.size():
+		var part := picture.get_region(Rect2i(60 + i % 8 * 140 - 40, 110 + i / 8 * 190 - 60, 80, 80))
+		part.resize(20, 20, Image.INTERPOLATE_NEAREST)
+		part.convert(Image.FORMAT_RGB8)
+		parts.append(part.get_data())
+		for j in i:
+			var apart := 0
+			for n in 1200: apart += absi(parts[i][n] - parts[j][n])
+			if apart < 1200 * 4: return "'%s' and '%s' look alike: %.1f" % [row.kinds[i], row.kinds[j], apart / 1200.0]
+	row.queue_free()
+	return ""
+
+func _picture(ground: Control) -> Image:
+	ground.queue_redraw()
+	for frame in 2: await process_frame
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()

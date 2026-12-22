@@ -1068,7 +1068,7 @@ func _settings() -> void:
 	features.add_child(_label("Effects",19))
 	var effects := Button.new()
 	effects.text = _effects_caption()
-	effects.tooltip_text = "Low hides the map's stars, glows and floor tiles and SOMNIA cloud bands. Navigation and motion settings are unchanged."
+	effects.tooltip_text = "Low hides the map's stars, glows and floor tiles, the mall's pools of light and SOMNIA cloud bands. Navigation and motion settings are unchanged."
 	features.add_child(effects)
 	effects.disabled = profile.read_only or not profile.load_error.is_empty()
 	effects.pressed.connect(func() -> void:
@@ -1123,6 +1123,8 @@ func _effects_caption() -> String:
 func _apply_effects() -> void:
 	map.low_effects = profile.state.low_effects
 	world_window.low_effects = profile.state.low_effects
+	floor_view.low_effects = profile.state.low_effects
+	floor_view.queue_redraw()
 	map.queue_redraw()
 	world_window.queue_redraw()
 

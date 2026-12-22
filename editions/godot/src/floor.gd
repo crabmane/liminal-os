@@ -1,6 +1,8 @@
 extends Control
 
 const PaintedText = preload("res://src/painted_text.gd")
+const Art = preload("res://src/floor_art.gd")
+const Brush = preload("res://src/brush.gd")
 
 signal room_opened(id: String)
 var atlas: RefCounted
@@ -8,9 +10,10 @@ var tile := Vector2i(5, 8)
 var focus := Vector2i(5, 8)
 var walk := 0
 var reduce_motion := false
+var low_effects := false
 var labels := {}
 var sx := 25.0
-var sy := 13.0
+var sy := 12.5
 var origin: Vector2
 ## The labels painted by the last draw, for the contrast check.
 var text_marks: Array = []
@@ -51,31 +54,51 @@ func _draw() -> void:
 	if atlas == null: return
 	var scale_factor := minf(size.x / 650.0, size.y / 420.0)
 	sx = 25.0 * scale_factor
-	sy = 13.0 * scale_factor
-	origin = Vector2(size.x / 2.0, size.y / 2.0 - 11 * sy)
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#13182d"))
+	sy = sx * .5
+	# A little low, so that the back walls have room.
+	origin = Vector2(size.x / 2.0, size.y / 2.0 - 10 * sy).round()
+	# Painted in order: the night, the room, the light in it, and what stands and walks there.
+	var brush := Brush.new(self)
+	var art := Art.new(brush, origin, sx)
+	art.night(size, low_effects)
+	brush.flush()
+	if not low_effects: Art.glow(self, art.p(11, 11), sx * 17, Color("#5b57b8"), .3)
+	art.slab()
 	for y: int in range(12):
-		for x: int in range(12):
-			var p := point(Vector2(x,y))
-			var shape := PackedVector2Array([p-Vector2(sx,0),p-Vector2(0,sy),p+Vector2(sx,0),p+Vector2(0,sy)])
-			var color := Color("#4b5a78") if atlas.data.tiles[y][x] else Color("#272a4d")
-			if posmod(x+y,2) == 0: color = color.lightened(.11)
-			if Rect2i(5,6,2,2).has_point(Vector2i(x,y)): color = Color("#386d77")
-			draw_colored_polygon(shape,color)
-			draw_polyline(PackedVector2Array([shape[0],shape[1],shape[2],shape[3],shape[0]]),
-				Color("#f8d1a2") if focus == Vector2i(x,y) else Color("#252d4f"),1)
-	if open(tile):
-		draw_rect(Rect2(point(Vector2(tile)) - Vector2(4,12),Vector2(8,11)),Color("#ffe6ae"))
-		draw_rect(Rect2(point(Vector2(tile)) - Vector2(3,16),Vector2(6,5)),Color("#f2ac8d"))
+		for x: int in range(12): art.tile(x, y, open(Vector2i(x,y)))
+	art.back_walls()
+	brush.flush()
+	if not low_effects: art.lights(self)
+	if open(focus): art.marker(focus)
+	# From the back to the front, the walker among them.
+	var walked := false
+	for prop: Array in Art.ORDER:
+		if not walked and prop[0] > tile.x + tile.y:
+			_walker(art)
+			walked = true
+		art.prop(prop[1], prop[2], prop[3])
+	if not walked: _walker(art)
+	art.front_edges()
+	brush.draw_polyline(PackedVector2Array([Vector2.ONE, Vector2(size.x - 1, 1), size - Vector2.ONE, Vector2(1, size.y - 1), Vector2.ONE]), Color("#30345f"), 2)
+	brush.flush()
 	var font := get_theme_default_font()
 	labels.clear()
 	for key: String in atlas.data.rooms:
 		var r: Dictionary = atlas.data.rooms[key]
-		var p := point(Vector2(float(r.tag[0]),float(r.tag[1]))) + Vector2(-16,-18)
-		var w := font.get_string_size(r.label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x + 8
-		labels[key] = Rect2(p,Vector2(w,16))
-		draw_rect(labels[key],Color("#17182c"))
-		PaintedText.paint(self,text_marks,p+Vector2(4,12),r.label,12,Color(r.color))
+		var color := Color(r.color)
+		var p := point(Art.SIGNS.get(key,Vector2(float(r.tag[0]),float(r.tag[1])))) + Vector2(-16,-20)
+		var w := ceilf(font.get_string_size(r.label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x) + 14
+		labels[key] = Rect2(p,Vector2(w,19))
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color("#101328")
+		plate.border_color = color.darkened(.35)
+		plate.set_border_width_all(1)
+		plate.set_corner_radius_all(4)
+		draw_style_box(plate, labels[key])
+		PaintedText.paint(self,text_marks,p+Vector2(7,14),r.label,12,color)
+
+func _walker(art: RefCounted) -> void:
+	if open(tile): art.walker(tile)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
