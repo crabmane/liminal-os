@@ -5,21 +5,23 @@ This starts a private virtual X server and runs the desktop scene on the real X1
 driver, at the engine's cap of 60 frames a second. One process holds seven states in turn:
 the mall, the World Directory, the sanctuary at rest, its ventilation sound playing, the
 writing room at rest, a focus session counting on screen, and the World Directory again with
-that session still running. Each is held still for 2.6 seconds and read from /proc for two of
-them. Three processes are run, each with a new profile and the resting states in another
-order, and the middle of the three readings is reported with the lowest and highest.
+that session still running. Each is held still while two seconds of it are read from /proc.
+Three processes are run, each with a new profile and the resting states in another order, and
+the middle of the three readings is reported with the lowest and highest. A fourth process,
+with its own profile, makes the forty visits below.
 
 Reported, never judged, because they belong to the machine: processor time, split into the
 software drawing threads and everything else, and resident memory. On a computer with a
 graphics card the drawing threads would not exist, so their share says nothing about one.
+The cap of 60 belongs to this measurement; the application sets none.
 
-Judged, because it does not depend on the machine:
+Judged, because it does not depend on how fast the machine is:
 
 - at rest in POOLNET, with or without the sound or a counting session, the application draws
-  at most QUIET frames a second, and it draws again within a tenth of a second of each letter
-  typed into the writing room;
-- outside POOLNET nothing changed: the mall and the World Directory still draw all the time,
-  also straight after leaving, at least twice as often as that limit and in practice far more;
+  at most QUIET frames a second, and each letter typed into the writing room makes it draw
+  again (how soon is not measured);
+- outside POOLNET nothing changed: the mall and the World Directory, also straight after
+  leaving, still draw a frame for every turn of the engine's main loop;
 - after forty visits that each play and stop the sound and open the writing room, no more
   objects or nodes are held than after the first ten, no node is orphaned, and the
   engine's own memory has grown by less than one sound buffer;
@@ -36,6 +38,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 from contrast_x11_smoke import private_display
@@ -49,6 +52,7 @@ POOLNET = ("sanctuary", "sound", "writing", "counting")
 QUIET = 6.0  # Two one-second clocks make at most two or three changes in a second.
 SOUND_BUFFER = 128000
 WINDOW = 2.0
+LIMIT = 90  # Seconds for one process. A run through all seven states takes about 25.
 TICK = os.sysconf("SC_CLK_TCK")
 
 
@@ -90,11 +94,14 @@ def read(pid):
 def run(godot, env, home, states):
     """One desktop process through the given states. Returns its readings and what it held."""
     command = [godot, "--display-driver", "x11", "--audio-driver", "Dummy", "--max-fps", "60", "--path", str(PROJECT),
-               "--script", "res://tests/poolnet_load_stage.gd", "--", "--poolnet-load-stage", *states]
+               "--script", "res://tests/poolnet_load_stage.gd", "--", "--poolnet-load-stage", str(home), *states]
     env = dict(env, **{key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
     readings, held, log, waiting = {}, [], [], None
     saved = None
     with subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
+        # Ending the process ends the reading loop below, which then reports what it printed.
+        stuck = threading.Timer(LIMIT, process.kill)
+        stuck.start()
         try:
             for line in process.stdout:
                 log.append(line)
@@ -109,17 +116,20 @@ def run(godot, env, home, states):
                         saved = saved or profiles[0].read_bytes()
                         assert profiles[0].read_bytes() == saved, f"{rest} rewrote the profile"
                     readings[rest] = read(process.pid)
+                    (home / rest).touch()  # The stage holds the state until this is there.
                 elif word == "POOLNET_LOAD_DONE":
                     done = json.loads(rest)
                     assert done["state"] == waiting, (done, waiting)
-                    readings[waiting]["frames"] = done["frames"] / done["seconds"]
+                    readings[waiting].update(frames=done["frames"] / done["seconds"], skipped=done["turns"] - done["frames"])
                 elif word == "POOLNET_LOAD_HELD":
                     held.append(json.loads(rest))
-            assert process.wait(timeout=10) == 0
+            assert process.wait(timeout=10) == 0, "the desktop process failed or was stopped after %d seconds" % LIMIT
         except BaseException:
             process.kill()
             print("".join(log)[-4000:], file=sys.stderr)
             raise
+        finally:
+            stuck.cancel()
     text = "".join(log)
     assert "POOLNET_LOAD_OK\n" in text and "SCRIPT ERROR" not in text, text[-4000:]
     if saved is not None:
@@ -168,8 +178,9 @@ def main():
         if table[state]["frames"][2] > QUIET:
             problems.append(f"{state} drew {table[state]['frames'][2]} frames a second at rest, more than {QUIET}")
     for state in ("mall", "directory", "away"):
-        if table[state]["frames"][1] < 2 * QUIET:
-            problems.append(f"{state} drew only {table[state]['frames'][1]} frames a second")
+        skipped = max(one[state]["skipped"] for one in runs)
+        if skipped > 1:
+            problems.append(f"{state} left {skipped} turns of the main loop undrawn")
     first, last = held[0], held[-1]
     assert last["visits"] == 40, held
     for what in ("objects", "nodes"):

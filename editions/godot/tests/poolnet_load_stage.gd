@@ -1,10 +1,10 @@
 extends "res://tests/poolnet_desktop_stage.gd"
 ## One drawn desktop process that holds each named state still while poolnet_load_sample.py
-## reads what the process uses from outside. States are opened through the screens' own
-## buttons and F6, and checked before and after the time they are held. Nothing is judged here
+## reads what the process uses from outside. The mall and the World Directory are opened
+## directly, the POOLNET screens through their own buttons. A state is held until the driver
+## leaves a file saying that it has read, and checked before and after. Nothing is judged here
 ## but that: the driver does the arithmetic and the comparing.
 
-const HOLD := 2.6
 const SETTLE := 0.5
 const PLAY := "Play pool ventilation"
 const PER_BLOCK := 10
@@ -13,15 +13,15 @@ const BLOCKS := 4
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var core := root.get_node_or_null("LiminalCore")
-	if core == null or args.size() < 2 or args[0] != "--poolnet-load-stage" or core.profile.read_only:
-		printerr("Poolnet load stage needs state names and must own the profile.")
+	if core == null or args.size() < 3 or args[0] != "--poolnet-load-stage" or core.profile.read_only:
+		printerr("Poolnet load stage needs a folder and state names and must own the profile.")
 		quit(2)
 		return
 	var station: Node = Station.instantiate()
 	root.add_child(station)
 	await create_timer(1.0).timeout
-	for state: String in args.slice(1):
-		var held: bool = await _visits(station) if state == "visits" else await _held(station,state)
+	for state: String in args.slice(2):
+		var held: bool = await _visits(station) if state == "visits" else await _held(station,state,args[1].path_join(state))
 		if not held:
 			printerr("Poolnet load stage failed: ", state, " | ", station.title.text, " | ", station.status.text)
 			quit(1)
@@ -30,16 +30,20 @@ func _run() -> void:
 	print("POOLNET_LOAD_OK")
 	quit(0)
 
-func _held(station: Node, state: String) -> bool:
+func _held(station: Node, state: String, read: String) -> bool:
 	if not _enter(station,state): return false
 	await create_timer(SETTLE).timeout
 	if not _is(station,state): return false
+	var began := Time.get_ticks_usec()
 	var drawn := Engine.get_frames_drawn()
+	var turns := Engine.get_process_frames()
 	print("POOLNET_LOAD_READY:" + state)
-	await create_timer(HOLD).timeout
+	while not FileAccess.file_exists(read): await create_timer(0.1).timeout
 	drawn = Engine.get_frames_drawn() - drawn
+	turns = Engine.get_process_frames() - turns
 	if not _is(station,state): return false
-	print("POOLNET_LOAD_DONE:" + JSON.stringify({"state":state,"frames":drawn,"seconds":HOLD}))
+	print("POOLNET_LOAD_DONE:" + JSON.stringify({"state":state,"frames":drawn,"turns":turns,
+		"seconds":(Time.get_ticks_usec() - began) / 1000000.0}))
 	# A quiet room still has to draw a change at once.
 	return state != "writing" or await _drawn_when_typed(station)
 
