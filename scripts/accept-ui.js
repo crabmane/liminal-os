@@ -802,13 +802,17 @@ let app;
   // From here every change to the panel is watched. Each live event redraws Command Mode, and its
   // section has to stay on screen while the next one is made: a panel that empties for a moment
   // flashes, and a look that falls in that moment finds nothing (this step once failed that way).
+  // Nor may a live event freeze the section (inert): a frozen field drops a click and the typing
+  // after it without a word, which once left the Engineering Lab's Program at its default. Only the
+  // redraw that follows the approval, the one action taken here, may freeze it.
   await p.evaluate(() => {
-    const panel = document.getElementById('panel'), seen = window.__commandRedraws = { redraws: 0, empty: 0 };
+    const panel = document.getElementById('panel'), seen = window.__commandRedraws = { redraws: 0, empty: 0, frozen: 0 };
     const watch = new MutationObserver((changes) => {
       if (changes.some((c) => c.target === panel)) seen.redraws++;
       if (!panel.querySelector('.command-mode')) seen.empty++;
+      seen.frozen += changes.filter((c) => c.type === 'attributes' && c.oldValue === null && c.target.inert).length;
     });
-    watch.observe(panel, { childList: true, subtree: true });
+    watch.observe(panel, { childList: true, subtree: true, attributeFilter: ['inert'], attributeOldValue: true });
     seen.stop = () => watch.disconnect();
   });
   await click(p, 'Approve this write').catch(() => {});
@@ -827,9 +831,10 @@ let app;
   const redrawn = await p.evaluate(() => {
     const seen = window.__commandRedraws;
     seen.stop(); delete window.__commandRedraws;
-    return { redraws: seen.redraws, empty: seen.empty };
+    return { redraws: seen.redraws, empty: seen.empty, frozen: seen.frozen };
   });
   check('Command Mode keeps its section on screen while live events redraw it', redrawn.redraws > 0 && redrawn.empty === 0, redrawn);
+  check('Command Mode stays usable while live events redraw it', redrawn.frozen <= 1, redrawn);
   await shot(p, 'accept-2d-command-mode');
   // On a small screen (hosted Windows is 1024x768) the colonist bar once ran under the console,
   // hiding colonists' buttons, and the header pushed the page sideways.

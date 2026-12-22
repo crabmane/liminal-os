@@ -9,7 +9,7 @@ import { hrPanel } from './hr-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
 import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
-import { fill } from './mount.mjs';
+import { fill, typingIn } from './mount.mjs';
 import { crewPanel, jobLine } from './crew-panel.mjs';
 import { casePanel, startScene } from './case-panel.mjs';
 import { routineFor } from './crew-routines.mjs';
@@ -823,7 +823,9 @@ function mountSection(holder,id){
       }),true));
     return;
   }
-  void fill(holder,()=>modules[id](ctx),(err)=>text(err.message)).then((made)=>{
+  // A redraw that follows the person's own action (busy) freezes the old section; any other redraw
+  // leaves it usable and gives way to someone typing in it.
+  void fill(holder,()=>modules[id](ctx),(err)=>text(err.message),busy?undefined:()=>typingIn(holder)).then((made)=>{
     if(made&&id==='settings'&&keysWanted){keysWanted=false;$('keyboard-help')?.focus();}
   });
 }
@@ -1051,7 +1053,7 @@ function nightControls(){
 // Harness events arrive as they happen. Redraw the crew from recorded state (a few at a time), and
 // an open Command Mode unless the user is typing in it.
 let harnessPending=null;
-const editingIn=(el)=>{const a=document.activeElement;return !!a&&el.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);};
+const editingIn=typingIn;
 window.mall?.onHarness?.((message)=>{
   if(message&&message.worldId===data.worldId){const cue=cueFor(message.event);if(cue)playCue(cue);}
   if(!message||message.worldId!==data.worldId||harnessPending)return;
