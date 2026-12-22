@@ -96,7 +96,7 @@ The Godot export workflow checks the four expected archive files against the che
 
 ## Lore wiki (documentation only)
 
-`docs/lore/` holds a lore wiki of four pages: the colony's twelve districts, the starter crew and seed factions, the Platform 13 case, and the eight worlds. Each page cites the files it was read from at `278cb11` and marks each section Shipped, Design or Proposed. No product code, test or threshold changed. Check it with `python3 .claude/scripts/docs-lint.py --root . --docs-dir docs/lore`. The wiki does not decide what is settled story.
+`docs/lore/` holds a lore wiki of four pages: the colony's twelve districts, the starter crew and seed factions, the Platform 13 case, and the eight worlds. Each page cites the files it was read from at `278cb11` (the Platform 13 page was re-checked at `ee7cf9e` after the Service Concourse merged, and keeps that place in its own section: on main, lore still proposed, not canon) and marks each section Shipped, Design or Proposed. No product code, test or threshold changed. Check it with `python3 .claude/scripts/docs-lint.py --root . --docs-dir docs/lore`. The wiki does not decide what is settled story.
 
 ## Remaining before a full Multiverse release
 
