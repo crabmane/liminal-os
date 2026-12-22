@@ -7,10 +7,10 @@ labels that are not plain relative names, an empty paste and a cancelled paste, 
 pasted snapshot, and reviews one file it was pointed at after files that are too large, hidden
 or of another kind were refused. Between steps the saved profile is compared: a review changes
 the report only, the report holds counts, a label and a hash but none of the reviewed text,
-and the reviewed files are left exactly as they were. Then three files are gathered and
-approved together, the report is read after a restart for where each thing was counted, a file
-is checked against it, and it is saved as a file. The driver counts every text itself. The native file chooser cannot be driven
-headless, so the file's path is handed to the read confirmation screen.
+and the reviewed files are left exactly as they were. Then three files, and later eight, are
+gathered and approved together. After a restart the report says where each thing was counted,
+files are checked against it, and it is saved as a file. The driver counts every text itself.
+The native file chooser has no window headless, so its answer, a path, is given for it.
 
 Source reviews also run four fixed defensive text checks. The report names the check set and,
 for each check, a count and line numbers, never the matched text. One pasted snapshot has more
@@ -240,75 +240,120 @@ def main():
         assert [path.name for path in saved_folder.iterdir()] == ["source-review.json"]
         assert list(home.rglob("dead-signal-report-*")) == [saved_folder]
 
-        # Several files are gathered, looked at, refused, left out and discarded. Nothing is saved,
-        # and a set that was gathered but not approved is gone after a restart.
+        # Several files are gathered, looked at, refused, left out and discarded. Nothing is saved
+        # anywhere, and a set that was gathered but not approved is gone after a restart.
+        def beside():
+            inside = [path.relative_to(profile.parent) for path in profile.parent.rglob("*")]
+            return sorted(str(path) for path in inside if path.parts[0] != "logs")
+
+        def nowhere():
+            for path in home.rglob("*"):
+                if path.is_file():
+                    text = path.read_bytes()
+                    assert not any(mark in text for mark in (b"_MARKER_", str(folder).encode())), path
+
         (folder / "notes.txt").write_bytes(NOTES.encode())
         (folder / "long.py").write_text(LONG)
         paths = [str(folder / name) for name in ("door.gd", "notes.txt", "long.py")]
+        before = beside()
         unchanged("gather", *paths)
         unchanged("forgotten")
+        assert beside() == before
+        nowhere()
+
+        def whole(parts):
+            return {"files": parts, **{key: sum(part[key] for part in parts) for key in ("line_count", *KINDS)}}
 
         # One approval counts all three: a report for each, and totals that are their sums.
         desktop(env, "set", *paths)
         gathered = read()
         parts = [snapshot("src/door.gd", DOOR), snapshot("notes.txt", NOTES), snapshot("long.py", LONG)]
-        whole = {"files": parts, **{key: sum(part[key] for part in parts) for key in ("line_count", *KINDS)}}
-        report(gathered, whole)
-        assert parts[1]["lines"] == {"headings": [1], "todos": [2], "fixmes": [], "long_lines": [4], "assignment_lines": []} and parts[1]["todos"] == 2
+        report(gathered, whole(parts))
+        assert parts[1]["lines"] == {"headings": [1], "todos": [2], "fixmes": [], "long_lines": [4], "assignment_lines": []}
+        assert parts[1]["todos"] == 2
         assert parts[2]["todos"] == 45 and parts[2]["lines"]["todos"] == list(range(1, 41)), parts[2]
         assert without(gathered, "dead_signal") == without(noted, "dead_signal")
-        saved_text = profile.read_text()
-        assert "SET_MARKER" not in saved_text and "FILE_MARKER" not in saved_text and str(folder) not in saved_text
 
         # After a restart: where each thing is, the same file told from one that changed, and the
         # report saved as one file with exactly the text shown. The profile stays as it was.
-        def beside():
-            return sorted(str(path.relative_to(profile.parent)) for path in profile.parent.rglob("*") if path.relative_to(profile.parent).parts[0] != "logs")
-
-        before = beside()
-        (folder / "long.py").write_text(LONG + "\n")
         unchanged("trace", *paths)
         added = [name for name in beside() if name not in before]
         assert len(added) == 2 and re.fullmatch(r"dead-signal-report-[0-9a-f]{24}/source-review\.json", added[1]), added
         assert json.loads((profile.parent / added[1]).read_text()) == gathered["dead_signal"]
+        nowhere()
 
-        # A report from before line numbers still shows its counts. One this build cannot read
-        # whole is not shown in part.
-        good = json.loads(profile.read_bytes())
-
-        def shown(change):
-            stored = json.loads(json.dumps(good))
-            change(stored["dead_signal"])
+        # What the terminal shows, word for word, for a report put in the profile by hand.
+        def shown(told):
+            stored = json.loads(json.dumps(gathered))
+            stored["dead_signal"] = told
             profile.write_text(json.dumps(stored))
             unchanged("glance")
             return glance.pop()
 
-        def older(told):
-            told.pop("files")
-            told.update({**snapshot("door.gd", DOOR), "lines": 0})
-            told.pop("lines")
+        # Reports from before line numbers, of a note and of a file, still show their counts.
+        blank = shown({})
+        utc = "2026-01-02T03:04:05Z"
+        for text, source in ((note, {}), (DOOR, {"source_label": "door.gd", "source_sha256": hashlib.sha256(DOOR.encode()).hexdigest()})):
+            counts = {key: value for key, value in counted(text).items() if key != "lines"}
+            seen = shown({"utc": utc, **counts, **source})
+            assert seen["labels"] == [
+                f"Last report · {utc} UTC",
+                "Lines: {line_count} · headings: {headings} · long lines: {long_lines}\n"
+                "TODO: {todos} · FIXME: {fixmes} · assignment-like lines: {assignment_lines}".format(**counts),
+                "These are local text counts, not vulnerabilities or verified secrets. The report stores no source text.",
+                *(["Source label: {source_label}\nSnapshot SHA-256: {source_sha256}".format(**source)] if source else []),
+                *blank["labels"]], seen
+            traced = ["Preview report for copying", "Check a file against this report"] if source else []
+            assert seen["buttons"] == traced + blank["buttons"], seen
 
-        assert shown(lambda told: None) == {"last": True, "check": True}
-        assert shown(older) == {"last": True, "check": True}
+        # One this build cannot read whole is not shown at all, and the terminal says so.
+        refused = {"labels": ["This build cannot read the last report, so it is not shown. The next review replaces it.", *blank["labels"]],
+                   "buttons": blank["buttons"]}
+
+        def but(change):
+            told = json.loads(json.dumps(gathered["dead_signal"]))
+            change(told)
+            return told
+
+        nine = [snapshot(f"part-{number}.gd", DOOR) for number in range(9)]
+        assert shown({"utc": utc, **whole(nine[:8])})["labels"][0] == f"Last report · {utc} UTC"
         broken = {
-            "a total that is not the sum": lambda told: told.update(todos=told["todos"] + 1),
-            "no files": lambda told: told.update(files=[]),
-            "nine files": lambda told: told.update(files=[told["files"][0]] * 9),
-            "a file without its lines": lambda told: told["files"][0].pop("lines"),
-            "a file without its hash": lambda told: told["files"][0].pop("source_sha256"),
-            "a line after the last": lambda told: told["files"][0]["lines"].update(headings=[5]),
-            "a line before the first": lambda told: told["files"][0]["lines"].update(headings=[0]),
-            "half a line": lambda told: told["files"][0]["lines"].update(headings=[1.5]),
-            "lines out of order": lambda told: told["files"][2]["lines"]["todos"].reverse(),
-            "a line missing": lambda told: told["files"][0]["lines"].update(headings=[]),
-            "a line too many": lambda told: told["files"][0]["lines"].update(fixmes=[2, 3]),
-            "lines that are not a list": lambda told: told["files"][0]["lines"].update(todos="none"),
-            "a TODO that is nowhere": lambda told: told["files"][1]["lines"].update(todos=[]),
-            "a kind of line this build does not know": lambda told: told["files"][0]["lines"].update(other=[]),
-            "pattern checks inside a set": lambda told: told["files"][0].update(check_set=CHECK_SET, checks=checks()),
+            "a total that is not the sum": but(lambda told: told.update(todos=told["todos"] + 1)),
+            "no files": {"utc": utc, **whole([])},
+            "nine files": {"utc": utc, **whole(nine)},
+            "two files with one label": {"utc": utc, **whole([nine[0], nine[0]])},
+            "a file without its lines": but(lambda told: told["files"][0].pop("lines")),
+            "a file without its hash": but(lambda told: told["files"][0].pop("source_sha256")),
+            "a line after the last": but(lambda told: told["files"][0]["lines"].update(headings=[5])),
+            "a line before the first": but(lambda told: told["files"][0]["lines"].update(headings=[0])),
+            "half a line": but(lambda told: told["files"][0]["lines"].update(headings=[1.5])),
+            "lines out of order": but(lambda told: told["files"][2]["lines"]["todos"].reverse()),
+            "a line missing": but(lambda told: told["files"][0]["lines"].update(headings=[])),
+            "a line too many": but(lambda told: told["files"][0]["lines"].update(fixmes=[2, 3])),
+            "lines that are not a list": but(lambda told: told["files"][0]["lines"].update(todos="none")),
+            "a TODO that is nowhere": but(lambda told: told["files"][1]["lines"].update(todos=[])),
+            "a kind of line this build does not know": but(lambda told: told["files"][0]["lines"].update(other=[])),
+            "a part this build does not know": but(lambda told: told.update(findings=["x"])),
+            "a part of a file this build does not know": but(lambda told: told["files"][0].update(findings=["x"])),
+            "a part of one text this build does not know": {"utc": utc, **snapshot("door.gd", DOOR), "findings": ["x"]},
+            "pattern checks inside a set": but(lambda told: told["files"][0].update(check_set=CHECK_SET, checks=checks())),
         }
-        for what, change in broken.items():
-            assert shown(change) == {"last": False, "check": False}, what
+        for what, told in broken.items():
+            seen = shown(told)
+            assert seen == refused, (what, seen)
+
+        # A full set of eight, over a report that could not be read: two files of one name, and a
+        # text pasted from a file with Windows line ends, which a text field drops.
+        for name, text in {"a": "limit = 1", "b": "limit = 2"}.items():
+            (folder / name).mkdir()
+            (folder / name / "util.py").write_text(text)
+        paths = [str(folder / name) for name in ("a/util.py", "b/util.py", "notes.txt")]
+        desktop(env, "eight", *paths)
+        report(read(), whole([snapshot("a/util.py", "limit = 1"), snapshot("b/util.py", "limit = 2"),
+                              snapshot("win/notes.txt", NOTES.replace("\r", "")),
+                              *(snapshot(f"part-{number}.gd", f"part = {number}") for number in range(5))]))
+        unchanged("names", *paths)
+        nowhere()
     print("GODOT_DEAD_SIGNAL_DESKTOP_OK")
 
 

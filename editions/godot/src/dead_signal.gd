@@ -154,31 +154,40 @@ func latest() -> Dictionary:
 	if not utc is String or utc.length() != 20 or not utc.ends_with("Z"): return {}
 	var report := {"utc":utc}
 	if not stored.has("files"):
-		var counted := _restore_counts(stored)
+		# One source may carry the four pattern checks; a file inside a set may not.
+		var counted := _restore_counts(stored,["utc","check_set","checks"])
 		if counted.is_empty(): return {}
 		report.merge(counted)
 		return report
 	var files: Variant = stored.files
 	if not files is Array or files.is_empty() or files.size() > SET_LIMIT: return {}
+	if stored.size() != METRICS.size() + 2: return {}
 	var totals := {}
 	for key: String in METRICS: totals[key] = 0
+	var seen := {}
 	report.files = []
 	for item: Variant in files:
 		if not item is Dictionary: return {}
 		var counted := _restore_counts(item)
-		if not counted.has("source_label") or not counted.has("lines"): return {}
+		if not counted.has("source_label") or not counted.has("lines") or seen.has(counted.source_label): return {}
+		seen[counted.source_label] = true
 		for key: String in METRICS: totals[key] += counted[key]
-		# This build runs the four pattern checks on one source at a time, never inside a set.
-		if counted.has("checks"): return {}
 		report.files.append(counted)
 	for key: String in METRICS:
 		if stored.get(key) is not int and stored.get(key) is not float or stored[key] != totals[key]: return {}
 		report[key] = totals[key]
 	return report
 
+## A saved report that latest() refuses. The next review replaces it, as it replaces any report.
+func unreadable() -> bool:
+	return _profile.state.get("dead_signal", {}) != {} and latest().is_empty()
+
 # One text's counts, with its label and hash if it had them, and the lines if this report is
-# new enough to say where. Empty when any part of it is not as this build writes it.
-func _restore_counts(stored: Dictionary) -> Dictionary:
+# new enough to say where. Empty when any part of it is not as this build writes it, or is
+# something this build does not know.
+func _restore_counts(stored: Dictionary, besides: Array = []) -> Dictionary:
+	for key: Variant in stored:
+		if key not in METRICS and key not in ["lines","source_label","source_sha256"] and key not in besides: return {}
 	var report := {}
 	for key: String in METRICS:
 		var value: Variant = stored.get(key)

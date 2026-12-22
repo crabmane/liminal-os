@@ -485,6 +485,8 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 		if not dead_signal.covered(latest).is_empty():
 			_btn("Preview report for copying",_dead_signal_export.bind(latest))
 			_btn("Check a file against this report",_dead_signal_pick_source.bind(true))
+	elif dead_signal.unreadable():
+		features.add_child(_label("This build cannot read the last report, so it is not shown. The next review replaces it."))
 	var titles: Array = profile.state.notes.keys()
 	titles.sort()
 	if not titles.is_empty():
