@@ -11,9 +11,10 @@ Turns: the earlier app, this app, the earlier app again. In each, the app must s
 and keep everything else in the profile, value for value, with a start before it by the app
 whose turn it is that reads the same tasks and changes no byte. The profile holds something in
 every section that a person can fill, and from this app's turn on also what only this app
-writes. Then the way out of a fault: a text that the earlier app saves so that it cannot open
+writes and a field that neither knows. Then the way out of a fault: a text that the earlier app saves so that it cannot open
 its own profile again is opened by this app, and after this app saved it the earlier one can
-open it too, until it saves that text itself. Last, a profile neither app knows is left byte for byte by both.
+open it too, until it saves that text itself. Last, a profile neither app knows is left byte for
+byte by both.
 
 No installer, window, key, model or signature is exercised: both apps are started from folders.
 """
@@ -28,6 +29,14 @@ import time
 
 PROFILE = "colony-v1.json"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "packaged-upgrade.json"
+
+
+def same(one, other):
+    """Whether two executables are the same app. A Mac app's own executable is the engine; what differs is the pack beside it."""
+    def parts(app):
+        app = Path(app).resolve()
+        return [path.read_bytes() for path in [app, *sorted(app.parent.glob("*.pck")), *sorted(app.parent.parent.glob("Resources/*.pck"))]]
+    return parts(one) == parts(other)
 
 
 class Folder:
@@ -89,6 +98,15 @@ def ride(saved, rider, world, to):
     return saved
 
 
+def exact(value):
+    """The value with every true and false marked, which Python would otherwise take for 1 and 0."""
+    if isinstance(value, dict):
+        return {key: exact(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [exact(item) for item in value]
+    return ("bool", value) if isinstance(value, bool) else value
+
+
 def turn(folder, app, who, saved, rider, world, to):
     """A start that has nothing to do, then one that settles a ride. Returns the profile it saved."""
     folder.write(saved)
@@ -102,12 +120,12 @@ def turn(folder, app, who, saved, rider, world, to):
     found, want = folder.read(), copy.deepcopy(on_the_way)
     want["multiverse"]["visitors"][rider] = {"world": to, "ride": {}}
     arrival = found["multiverse"]["log"][-1]
+    assert (arrival["rider"], arrival["name"]) == (rider, "arrived"), f"{who} did not settle the ride: {arrival}"
     want["multiverse"]["log"].append({"rider": rider, "name": "arrived", "world": to, "at": arrival.get("at")})
-    assert isinstance(arrival.get("at"), (int, float)) and on_the_way["multiverse"]["log"][-1]["at"] < arrival["at"] <= time.time() + 1, arrival
-    # The app adds sections that were not there and says nothing in them.
+    assert isinstance(arrival.get("at"), (int, float)) and on_the_way["multiverse"]["log"][-1]["at"] < arrival["at"] <= time.time() + 1, f"{who} settled the ride at another time: {arrival}"
     added = {key: value for key, value in found.items() if key not in want}
-    assert not any(added.values()), f"{who} put something new into the profile: {added}"
-    changed = sorted(key for key in want if found.get(key) != want[key])
+    assert not added, f"{who} put something new into the profile: {added}"
+    changed = sorted(key for key in want if key not in found or exact(found[key]) != exact(want[key]))
     assert not changed, f"{who} changed or lost: " + "; ".join(f"{key}: {want[key]!r} became {found.get(key)!r}" for key in changed)[:6000]
     return found
 
@@ -115,6 +133,8 @@ def turn(folder, app, who, saved, rider, world, to):
 def main():
     if len(sys.argv) != 3 or not all(Path(app).is_file() for app in sys.argv[1:]):
         raise SystemExit("Give the earlier packaged app's executable, then this one's.")
+    if same(*sys.argv[1:]):
+        raise SystemExit("Both arguments are the same app.")
     earlier, current = (str(Path(app).resolve()) for app in sys.argv[1:])
     parts = json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert [key for key, value in parts["earlier"].items() if value in ({}, [])] == ["worker_handoff"], "The fixture has an empty section."
@@ -124,7 +144,7 @@ def main():
         saved = turn(folder, earlier, "the earlier app", parts["earlier"], "you", "mall", "eternal-transit")
         # From here the profile also holds what only this app writes.
         for section, value in parts["current"].items():
-            saved[section] = {**saved[section], **value}
+            saved[section] = {**saved.get(section, {}), **value}
         saved = turn(folder, current, "this app", saved, "june", "mall", "eternal-transit")
         saved = turn(folder, earlier, "the earlier app, after this one,", saved, "you", "eternal-transit", "mall")
         saved = turn(folder, current, "this app, again,", saved, "kit", "mall", "eternal-transit")

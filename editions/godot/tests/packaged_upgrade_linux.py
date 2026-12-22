@@ -26,6 +26,7 @@ import packaged_crew_linux as crew
 from packaged_keys_linux import Listener
 import packaged_somnia_linux as somnia
 import packaged_staff_linux as staff
+from packaged_upgrade import same
 import packaged_work_linux as work
 
 JOURNEYS = {"work": (work.Packaged, work.FIXTURE, 8), "somnia": (somnia.Outpost, somnia.FIXTURE, somnia.SAVES),
@@ -40,6 +41,8 @@ def main():
             or any(word not in JOURNEYS for word in words)):
         raise SystemExit("Run on Linux inside a disposable X11 server and give the earlier packaged app, this one, and "
                          "after them any of: " + " ".join(JOURNEYS) + ".")
+    if same(*apps):
+        raise SystemExit("Both arguments are the same app.")
     if not shutil.which("xdotool"):
         raise SystemExit("xdotool not found.")
     earlier, current = (str(Path(app).resolve()) for app in apps)

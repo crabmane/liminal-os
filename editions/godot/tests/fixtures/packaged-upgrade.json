@@ -1,5 +1,5 @@
 {
- "about": "What packaged_upgrade.py hands from app to app. 'earlier' was filled by the code of the commit the earlier package is exported from: its built-in smoke run, then a chat turn, a model default, two community rooms, the Greenhouse colony, one outpost day and one wing nook through its own stores. 'current' is what only this version writes. Everything in it is made up.",
+ "about": "What packaged_upgrade.py hands from app to app. 'earlier' was filled by the code of the commit the earlier package is exported from: its built-in smoke run, then a chat turn, a model default, two community rooms, the Greenhouse colony, one outpost day and one wing nook through its own stores. Set by hand after that: every traveler's place, which is the mall with no ride, for all crew; one site journal; the lighting, the reading size and the strong focus; and the worker approval, which is empty. 'current' is what only this version writes, and one field that neither app knows. Everything in it is made up.",
  "current": {
   "crew_chat": {
    "Kit": [
@@ -12,6 +12,10 @@
      "provider": "ollama"
     }
    ]
+  },
+  "kept_field": {
+   "from": "a newer build",
+   "on": true
   },
   "notes": {
    "Colored log": "\u001b[31mred\u001b[0m"
@@ -383,7 +387,9 @@
     }
    ],
    "schema": 1.0,
-   "sites": {},
+   "sites": {
+    "quiet-stack": "Keep this field note."
+   },
    "visitors": {
     "crew-b83ceb5b971702997db220a7c85cd8a4": {
      "ride": {},

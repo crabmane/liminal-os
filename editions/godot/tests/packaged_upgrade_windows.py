@@ -18,6 +18,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from packaged_upgrade import same
 import packaged_work_windows as work
 
 ROLLED_BACK = ("work",)
@@ -48,6 +49,8 @@ def main():
     stopped = work.refusal(os.name, os.environ.get("LIMINAL_DISPOSABLE_DESKTOP"), [apps[0], *words], time.localtime().tm_gmtoff)
     if stopped:
         raise SystemExit(stopped)
+    if same(*apps):
+        raise SystemExit("Both arguments are the same app.")
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     if work.SHOTS:
         Path(work.SHOTS).mkdir(parents=True, exist_ok=True)
