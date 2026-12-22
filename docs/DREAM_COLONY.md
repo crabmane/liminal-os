@@ -383,8 +383,26 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
   memory or task history; fired agents are left out. The file is created new with mode 0600 and
   an existing file is never overwritten. Nothing in the window calls it and it reads no key.
 - The Godot edition reads that file by hand in Crew Quarters and adds one reviewed identity
-  under the same ID with every permission closed; nothing comes back to this edition.
+  under the same ID with every permission closed. One traveler can come the other way; see the
+  next note.
 - `test/identity-card.test.js` (4 tests). `npm run check`: 388 tests, 387 pass, 1 skipped;
   rehearse ok. The Godot side, its rehearsal, negative checks and limits are in
   `docs/multiverse/DEVELOPMENT_STATUS.md` under "A traveler hired in Electron, taken into this
   edition under the same ID".
+
+### A traveler taken in from the Godot edition (command line only)
+
+- Scope: `agent import --from <file> [--agent <name>] [--profession <P>] --provider <K> …` in
+  `src/harness/cli.js` reads one crew file written by the Godot edition (`liminal-identity/1`,
+  `edition` `godot`, exactly `id` and `name` per traveler) and `Harness.adoptIdentity` adds one
+  agent under the file's ID. The arrival gets what `agent add` gives and nothing more: profession
+  and provider are chosen at import, and no permission, memory or history comes along. The
+  `agent.created` event records `origin: "godot"`.
+- Refused, with nothing written: a file that is not a regular file of at most 64 KiB in strict
+  UTF-8, any other shape, a file written by this edition, a name over 40 characters, an ID on
+  staff, an ID that was let go, and an ID that appears anywhere else in the world's records
+  (`Harness.knowsId`). Nothing in the window calls it and it reads no key.
+- `test/identity-import.test.js` (6 tests). `npm run check`: 394 tests, 393 pass, 1 skipped;
+  rehearse ok. The Godot side, the cross-edition rehearsal, negative checks and limits are in
+  `docs/multiverse/DEVELOPMENT_STATUS.md` under "A traveler made in this edition, taken into an
+  Electron world under the same ID".

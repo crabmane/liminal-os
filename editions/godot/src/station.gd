@@ -445,6 +445,8 @@ func _custom_crew_panel() -> void:
 			var result: Dictionary = multiverse.roster.rename(crew_id,field.text)
 			status.text = result.get("error","Name updated. The identity and journeys are unchanged.")
 			if result.get("ok",false): _custom_crew_panel())
+		if multiverse.roster.on_staff(crew_id):
+			_btn("Export " + str(row.name) + " for the Electron edition",func() -> void: _export_crew_card(crew_id))
 	var name_field := LineEdit.new()
 	name_field.placeholder_text = "New crew display name"
 	name_field.max_length = 64
@@ -455,6 +457,31 @@ func _custom_crew_panel() -> void:
 		if result.get("ok",false): _custom_crew_panel())
 	_btn("Read an Electron crew file",_pick_crew_card)
 	_btn("Back to World Directory",_world_panel)
+
+# A traveler on this roster goes to the Electron edition by hand: the exact text is shown first,
+# and only the press below writes it, to a new folder beside the profile. The ID and the name
+# leave; nothing here changes.
+func _export_crew_card(crew_id: String) -> void:
+	var review := CrewCard.preview_export(multiverse.roster,crew_id)
+	if review.has("error"):
+		status.text = review.error
+		return
+	_clear_details()
+	title.text = "Crew Quarters · Export One Identity"
+	features.add_child(_label("Review one crew file for the Electron edition",18))
+	features.add_child(_label("This file carries the ID and the name of %s and nothing else: no permissions, memories, journeys or history. The Electron edition takes it in with agent import, where a profession and a provider are chosen. The two copies are not linked afterwards, and the file is not signed." % review.name))
+	features.add_child(_label(review.json))
+	_btn("Save crew file for " + str(review.name),func() -> void:
+		var result := CrewCard.save_export(profile,multiverse.roster,crew_id,review.json)
+		if result.has("error"):
+			status.text = result.error
+			return
+		_clear_details()
+		features.add_child(_label("Crew file saved locally. It names one traveler and grants nothing."))
+		features.add_child(_label(result.path))
+		_btn("Copy file path",func() -> void: DisplayServer.clipboard_set(result.path))
+		_btn("Back to Local Identities",_custom_crew_panel))
+	_btn("Back without saving",_custom_crew_panel)
 
 # A traveler from the Electron edition comes in by hand: one chosen file, read once at the
 # press below, one identity reviewed, one approval. Only the ID and the name are saved.

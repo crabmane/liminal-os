@@ -7,7 +7,8 @@ const { findExecutable } = require('../core/staff');
 const os = require('node:os');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
-const { Harness, PRIORITIES } = require('./index');
+const { Harness, PRIORITIES, readGodotCard } = require('./index');
+const CREW_FILE_LIMIT = 64 * 1024;
 const { Runner } = require('./runner');
 const providers = require('./providers');
 const { ensureToken } = require('./auth');
@@ -30,6 +31,9 @@ Commands
                                   --on-worker runs ollama, claude-code or scripted on a worker machine
   agent list | agent export --out F [--agent N]
                                   export writes who is on staff (ID, name, profession) and nothing else
+  agent import --from F [--agent N] [--profession P] --provider K ...
+                                  takes in one traveler from a Godot edition crew file under the same
+                                  ID; the provider options are those of agent add, chosen here
   project add --name N
   task add --project N --agent N --title T --goal G [--max-steps n] [--max-tokens n]
             [--priority low|normal|high]
@@ -102,6 +106,24 @@ function whole(raw, label) {
   if (raw === undefined) return undefined;
   if (!/^\d{1,9}$/.test(raw)) throw Error(`--${label} takes a whole number.`);
   return Number(raw);
+}
+// One chosen crew file, read once: a regular file (never a link), small, and strict UTF-8.
+function crewFile(file) {
+  let info;
+  try { info = fs.lstatSync(file); } catch (e) { if (e.code === 'ENOENT') throw Error(`${file} was not found.`); throw e; }
+  if (!info.isFile()) throw Error(`${file} is not a regular file, so it was not read.`);
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  try {
+    const st = fs.fstatSync(fd);
+    if (!st.isFile()) throw Error(`${file} is not a regular file, so it was not read.`);
+    if (st.size > CREW_FILE_LIMIT) throw Error(`${file} is larger than the 64 KiB a crew file can be.`);
+    const bytes = Buffer.alloc(CREW_FILE_LIMIT + 1);
+    let n = 0;
+    for (let got; n < bytes.length && (got = fs.readSync(fd, bytes, n, bytes.length - n, null)) > 0;) n += got;
+    if (n > CREW_FILE_LIMIT) throw Error(`${file} is larger than the 64 KiB a crew file can be.`);
+    try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, n)); }
+    catch { throw Error('Not a supported Godot crew file.'); }
+  } finally { fs.closeSync(fd); }
 }
 // --on-worker any|<name> runs the model on a worker machine (Relay Tower) instead of here.
 function providerFrom(o, h = null) {
@@ -630,7 +652,17 @@ async function main(argv, out = console.log) {
           out(`Exported ${n} ${n === 1 ? 'identity' : 'identities'} to ${o.out}. Identity only: no provider, permissions, memory or task history.`);
           return 0;
         }
-        if (sub !== 'add') throw Error('Use: agent add …, agent list or agent export --out F');
+        if (sub === 'import') {
+          if (!o.from) throw Error('Use: agent import --from F [--agent N] [--profession P] --provider K');
+          const rows = readGodotCard(crewFile(o.from)).identities;
+          if (rows.length > 1 && o.agent === undefined)
+            throw Error(`This file holds ${rows.length} travelers (${rows.map(r => r.name).join(', ')}). Choose one with --agent N.`);
+          const row = o.agent === undefined ? rows[0] : byName(rows, o.agent, 'traveler in this file');
+          const a = h.adoptIdentity(row, { profession: o.profession, provider: providerFrom(o, h) });
+          out(`Took in ${a.name} from the Godot edition as ${a.profession}, using ${a.providerLabel}. Same ID: ${a.id}. Identity only: no permissions, memory or history came with them.`);
+          return 0;
+        }
+        if (sub !== 'add') throw Error('Use: agent add …, agent list, agent export --out F or agent import --from F');
         const a = h.createAgent({ name: o.name, profession: o.profession, provider: providerFrom(o, h) });
         out(`Added ${a.name}, ${a.profession}, using ${a.providerLabel}.`);
         return 0;
