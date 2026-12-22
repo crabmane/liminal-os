@@ -100,6 +100,7 @@ jobs:
           python3 "$project/tests/mall_floor_x11_smoke.py" "$gd"
           python3 "$project/tests/worlds_x11_smoke.py" "$gd"
           python3 "$project/tests/concourse_x11_smoke.py" "$gd"
+          python3 "$project/tests/community_room_x11_smoke.py" "$gd"
           python3 "$project/tests/electron_memory_smoke.py" "$gd"
           python3 "$project/tests/poolnet_desktop_smoke.py" "$gd"
           python3 "$project/tests/poolnet_idle_sample.py" "$gd"

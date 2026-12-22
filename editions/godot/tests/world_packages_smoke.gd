@@ -58,6 +58,25 @@ func _initialize() -> void:
 		var middle := Layout.step(room.rows,room.start,Vector2i.RIGHT)
 		check(Layout.step(room.rows,middle,Vector2i.RIGHT) == room.exit,"walk to exit")
 
+	# Furniture needs schema 2; each piece stands in the way except a rug.
+	var furnished := JSON.stringify({"schema":2,"id":"community-quiet","version":1,"rows":["########","#S.RT..#","#TBLPKC#","#..W..E#","########"]})
+	check(grids.preview("community-quiet",furnished).has("error"),"furniture that shuts the exit off is refused")
+	furnished = furnished.replace("#TBLPKC#","#TBLPK.#")
+	furnished = furnished.replace("#S.RT..#","#S.RR..#")
+	var dressed := grids.preview("community-quiet",furnished)
+	check(dressed.has("proof") and dressed.schema == 2,"furnished layout")
+	check(grids.preview("community-quiet",furnished.replace("\"schema\":2,","")).has("error"),"furniture without schema 2 is refused")
+	for wrong: String in ["1","3","\"2\"","2.5","true","null"]:
+		check(grids.preview("community-quiet",furnished.replace("\"schema\":2","\"schema\":" + wrong)).has("error"),"layout schema " + wrong + " is refused")
+	for letter: String in ["X","t","D","/"," ","é"]:
+		check(grids.preview("community-quiet",furnished.replace("L",letter)).has("error"),"unknown piece '" + letter + "' is refused")
+	check(grids.preview("community-quiet",furnished.trim_suffix("}") + ",\"texture\":\"res://x.png\"}").has("error"),"a furnished layout takes no other field")
+	if dressed.has("rows"):
+		for piece: String in Layout.KIT: check(Layout.passable([piece],Vector2i.ZERO) == (piece == "R"),"'" + piece + "' stands in the way unless it is a rug")
+		check(Layout.path(dressed.rows,dressed.start,dressed.exit).size() == 7,"the way through a furnished room")
+		check(Layout.furniture(dressed.rows) == "Furniture: 1 table, 1 bench, 1 lamp, 1 plant, 1 bookcase, 1 tile of still water, 2 tiles of rug.","furniture counted")
+	check(Layout.furniture(["###","SE."]) == "No furniture.","a bare room has no furniture")
+
 	sdk = SDK.new(Profile.new(path))
 	check(sdk.installed().size() == 2,"restore exact packages")
 	a = manifest("community-quiet",2)
@@ -105,6 +124,16 @@ func _initialize() -> void:
 	var updated := grids.load_room("community-quiet")
 	check(updated.get("manifest",{}).get("version") == 2 and updated.get("rows",[]) == ["#####","#SE.#","#####"],"updated manifest and room survive restart")
 	var exporter := Bundle.new(profile)
+	# The example a person can fill in installs, and its export brings the same furnished room back.
+	var sample := Bundle.new(Profile.new(path + ".example.json"))
+	var sampled := sample.preview(Bundle.EXAMPLE)
+	check(sampled.has("proof") and sample.apply(Bundle.EXAMPLE,sampled.get("proof","")).get("ok",false),"example bundle installs")
+	var sent := sample.export_room("community-rain-glass")
+	var taken := Bundle.new(Profile.new(path + ".taken.json"))
+	var arrives := taken.preview(sent)
+	check(arrives.get("rows",[]) == sampled.get("rows",[0]) and taken.apply(sent,arrives.get("proof","")).get("ok",false) and taken.export_room("community-rain-glass") == sent,"a furnished room is exported and taken in unchanged")
+	check(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../../docs/multiverse/WORLD_SDK.md")).contains(Bundle.EXAMPLE.strip_edges()),"the example is the one the documentation prints")
+	for extra: String in [".example.json",".taken.json"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(path + extra))
 	var before := FileAccess.get_file_as_bytes(path)
 	var quiet := exporter.export_room("community-quiet")
 	var shore := exporter.export_room("community-shore")
