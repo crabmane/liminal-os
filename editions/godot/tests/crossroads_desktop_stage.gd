@@ -1,7 +1,7 @@
 extends SceneTree
 ## One stage per engine process, all against the same disposable profile.
-## Every stage loads the real desktop scene and presses its own buttons. Nothing here calls the
-## notebook directly: universes, characters, drafts, approvals, exports and the branch all go
+## Every stage loads the real desktop scene and presses its own buttons. Except in "refused",
+## nothing here calls the notebook directly: universes, characters, drafts, approvals, exports and the branch all go
 ## through the Story Depot screens.
 
 const Station = preload("res://Main.tscn")
@@ -22,6 +22,9 @@ const PENDING := "DRAFT_MARKER_71 the bell rings once for each lamp."
 const STAIR := "The Drowned Stair"
 const STEPS := "Forty steps go down from the quay. Nobody built them."
 const LATER := "DRAFT_MARKER_90 the steps are fifty now."
+const LAMP := "The Lamp Keeper"
+const LIGHT := "The keeper stayed on the dry side."
+const ALONE := "Only in the original · r1 · The Lamp Keeper"
 const SECRET := "DRAFT_MARKER_88 what waits on the last step."
 const COMPARE_DOOR := "Compare with the original…"
 const COMPARE := "CROSSROADS · Compare Branch"
@@ -60,6 +63,7 @@ func _run() -> void:
 		"reopened": ok = _reopened(station)
 		"part": ok = _part(station)
 		"compare": ok = _compare(station)
+		"refused": ok = _refused(station)
 		"return": ok = _return(station)
 		"return_new": ok = _return_new(station)
 		"original_moves": ok = _original_moves(station)
@@ -227,6 +231,17 @@ func _compare(station: Node) -> bool:
 	if _labels(station) != ["Now in " + COAST,"This entry is not there yet.","After you approve",_version(1,STAIR,"Vela",STEPS),"Joins the original's fictional cast: Vela"]: return false
 	return _press(station,"Back without changing the original") and _press(station,"Back to universe") and station.title.text == UNIVERSE
 
+# The one place that reaches past the screens: it changes the notebook in memory, then stops the
+# profile from saving, under a review that is already open.
+func _refused(station: Node) -> bool:
+	if not _open(station,DROWNED) or not _press(station,COMPARE_DOOR) or not _press(station,"changed here · r3 · " + BELL): return false
+	var cast: Array = station.profile.state.crossroads.universes[0].characters
+	cast.append({"id":4,"name":"Vela"})
+	if not _press(station,APPROVE) or station.title.text != REVIEW or station.status.text != "The branch or the original changed. Review this entry again.": return false
+	cast.pop_back()
+	station.profile.read_only = true
+	return _press(station,APPROVE) and station.title.text == REVIEW and station.status.text == "Could not save CROSSROADS changes."
+
 func _return(station: Node) -> bool:
 	if not _bring(station,"changed here · r3 · " + BELL): return false
 	if _labels(station) != ["Lantern Coast, drowned, branched from Lantern Coast","The same in both · " + BELL]: return false
@@ -243,7 +258,8 @@ func _return_new(station: Node) -> bool:
 # The original approves its own draft. The branch then has nothing newer to bring home.
 func _original_moves(station: Node) -> bool:
 	if not _open(station,COAST) or not _press(station,"draft · r4 · " + BELL) or not _press(station,"Preview canon approval") or not _press(station,"Approve exact revision as canon"): return false
-	return _compared(station,["Lantern Coast, drowned, branched from Lantern Coast","Changed only in the original, now r4 there · r3 · " + BELL,"The same in both · " + STAIR],[])
+	if not _publish(station,"",LAMP,LIGHT,[],1): return false
+	return _compared(station,["Lantern Coast, drowned, branched from Lantern Coast","Changed only in the original, now r4 there · r3 · " + BELL,"The same in both · " + STAIR,ALONE],[])
 
 func _both(station: Node) -> bool:
 	if not _open(station,DROWNED) or not _publish(station,"canon · r3 · " + BELL,BELL,FOURTH,[],4) or not _press(station,COMPARE_DOOR): return false
@@ -255,7 +271,7 @@ func _both(station: Node) -> bool:
 
 # After a last restart nothing is left to bring home.
 func _settled(station: Node) -> bool:
-	return _compared(station,["Lantern Coast, drowned, branched from Lantern Coast","The same in both · " + BELL,"The same in both · " + STAIR],[])
+	return _compared(station,["Lantern Coast, drowned, branched from Lantern Coast","The same in both · " + BELL,"The same in both · " + STAIR,ALONE],[])
 
 # Open the branch's comparison: exactly these lines, and exactly these entries to bring home.
 func _compared(station: Node, lines: Array, offers: Array) -> bool:

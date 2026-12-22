@@ -13,7 +13,11 @@ func _returns(profile: RefCounted, book: RefCounted) -> bool:
 	var saved := JSON.stringify(profile.state.crossroads)
 	var plan: Dictionary = book.preview_return(3,1)
 	verify(plan.ok and plan.after.body == "New branch ending" and JSON.stringify(profile.state.crossroads) == saved, "return preview is read-only")
-	verify(not book.return_entry(3,1,"").ok and not book.return_entry(3,2,plan.fingerprint).ok, "exact entry approval required")
+	verify(not book.return_entry(3,1,"").ok, "approval needs a review")
+	var kept: Dictionary = profile.state.crossroads.duplicate(true)
+	verify(_publish(book,3,"Twin",[]) and _publish(book,3,"Twin",[]) and not book.return_entry(3,2,plan.fingerprint).ok, "one entry's review does not approve another")
+	verify(book.preview_return(3,3).ok and not book.return_entry(3,3,book.preview_return(3,2).fingerprint).ok, "not even one with the same words")
+	profile.state.crossroads = kept
 	profile.read_only = true
 	verify(not book.return_entry(3,1,plan.fingerprint).ok and JSON.stringify(profile.state.crossroads) == saved, "failed return is atomic")
 	profile.read_only = false
@@ -39,8 +43,11 @@ func _returns(profile: RefCounted, book: RefCounted) -> bool:
 	plan = book.preview_return(3,1)
 	verify(plan.ok and plan.joins.is_empty() and plan.after.known_to == PackedStringArray(["NOVA"]), "match a character by name")
 	verify(book.create_character(3,"Late arrival").ok and book.save_draft(3,"Shared","For the late one",[4],1).ok and book.approve_canon(3,1,book.preview_canon(3,1).fingerprint).ok, "add a character to the branch only")
-	verify(book.preview_return(3,1).joins == ["Late arrival"], "name who joins")
+	plan = book.preview_return(3,1)
+	verify(plan.joins == ["Late arrival"], "name who joins")
 	var whole: Dictionary = profile.state.crossroads.duplicate(true)
+	verify(book.create_character(1,"Late arrival").ok and not book.return_entry(3,1,plan.fingerprint).ok, "review stale after only the cast changed")
+	profile.state.crossroads = whole.duplicate(true)
 	while book.characters(1).size() < 24: book.create_character(1,"Extra %d" % book.characters(1).size())
 	verify(not book.preview_return(3,1).ok, "a full cast refuses a new character")
 	profile.state.crossroads = whole.duplicate(true)
@@ -50,6 +57,27 @@ func _returns(profile: RefCounted, book: RefCounted) -> bool:
 	profile.state.crossroads.universes[0].entries[0].draft = {}
 	profile.state.crossroads.universes[0].entries[0].canon.back().revision = 1000000
 	verify(book.compare_branch(3).ok and not book.preview_return(3,1).ok, "the revision limit refuses")
+	# Agreement counts however it came about, so a later change on one side is that side's alone.
+	profile.state.crossroads = {}
+	verify(book.create_universe("Harbor").ok and book.create_character(1,"Νίκος").ok, "a fresh notebook")
+	verify(_publish(book,1,"one",[1]) and book.create_branch(1,"Harbor two",book.preview_branch(1,"Harbor two").fingerprint).ok, "branch it")
+	verify(_publish(book,2,"two",[1],1) and _publish(book,1,"two",[1],1) and book.compare_branch(2).rows[0].state == "same", "the same words on both sides")
+	verify(_publish(book,1,"three",[1],1) and book.compare_branch(2).rows[0].state == "home" and not book.preview_return(2,1).ok, "then only the original moves")
+	verify(_publish(book,2,"three",[],1) and book.compare_branch(2).rows[0].state == "both", "an audience alone is a difference")
+	verify(_publish(book,2,"three",[1],1) and _publish(book,2,"four",[1],1) and book.compare_branch(2).rows[0].state == "changed", "then only the branch moves")
+	# Names match by one rule, letters with more than one lower case included.
+	verify(book.create_universe("Second harbor").ok and book.create_character(3,"Mara").ok and _publish(book,3,"one",[1]), "another original")
+	verify(book.create_branch(3,"Far harbor",book.preview_branch(3,"Far harbor").fingerprint).ok and book.create_character(3,"Νίκος").ok and book.create_character(4,"ΝΊΚΟΣ").ok, "one name in two cases")
+	verify(_publish(book,4,"two",[2],1) and book.preview_return(4,1).joins.is_empty() and book.return_entry(4,1,book.preview_return(4,1).fingerprint).ok, "bring it home")
+	verify(book.compare_branch(4).rows[0].state == "same" and book.characters(3).size() == 2, "same character after the return")
+	# A title alone, or another audience of the same size, is a change to bring home.
+	verify(book.save_draft(4,"Tide table","two",[2],1).ok and book.approve_canon(4,1,book.preview_canon(4,1).fingerprint).ok and book.compare_branch(4).rows[0].state == "changed", "a title alone is a difference")
+	verify(book.return_entry(4,1,book.preview_return(4,1).fingerprint).ok and book.compare_branch(4).rows[0].state == "same", "bring the title home")
+	verify(book.save_draft(4,"Tide table","two",[1],1).ok and book.approve_canon(4,1,book.preview_canon(4,1).fingerprint).ok and book.compare_branch(4).rows[0].state == "changed", "one reader for another is a difference")
+	# A draft in the original may not be pushed past the revision limit: that would close the notebook.
+	profile.state.crossroads.universes[2].entries[0].canon.back().revision = 999999
+	profile.state.crossroads.universes[2].entries[0].draft = {"revision":1000000,"title":"Tide","body":"waiting","characters":[]}
+	verify(not book.unreadable() and not book.preview_return(4,1).ok and not book.return_entry(4,1,"x").ok and not book.unreadable(), "a draft at the revision limit refuses")
 	# A branch saved before origins were recorded stays readable and is not guessed at.
 	profile.state.crossroads = whole.duplicate(true)
 	profile.state.crossroads.universes[2].erase("origin")
@@ -57,6 +85,10 @@ func _returns(profile: RefCounted, book: RefCounted) -> bool:
 	verify(book.universes().size() == 4 and not book.has_origin(3) and not book.preview_return(3,1).ok, "an older branch has no recorded original")
 	profile.state.crossroads = whole
 	return true
+
+func _publish(book: RefCounted, universe: int, body: String, audience: Array, entry: int = 0) -> bool:
+	var draft: Dictionary = book.save_draft(universe,"Tide",body,audience,entry)
+	return draft.ok and book.approve_canon(universe,int(draft.id),book.preview_canon(universe,int(draft.id)).fingerprint).ok
 
 func verify(value: bool, name: String) -> void:
 	if not value:

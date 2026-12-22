@@ -40,6 +40,7 @@ PENDING = "DRAFT_MARKER_71 the bell rings once for each lamp."
 STAIR = "The Drowned Stair"
 STEPS = "Forty steps go down from the quay. Nobody built them."
 LATER = "DRAFT_MARKER_90 the steps are fifty now."
+LAMP, LIGHT = "The Lamp Keeper", "The keeper stayed on the dry side."
 SECRET = "DRAFT_MARKER_88 what waits on the last step."
 CAST = [{"id": 1, "name": "June"}, {"id": 2, "name": "Oren"}]
 BELL_ONE = {"revision": 1, "title": BELL, "body": FIRST, "characters": [1]}
@@ -161,6 +162,9 @@ def main():
         # After a restart: comparing, reviewing and backing out save nothing.
         unchanged("compare")
 
+        # Approving a review that no longer holds, or one that cannot be saved, says so and saves nothing.
+        unchanged("refused")
+
         # The bell comes home as the original's third revision, for the same characters by name.
         # Vela joins the original's cast under a number still free there; the pending draft keeps its words under the next number.
         home_bell = {"id": 1, "draft": {**pending, "revision": 4}, "canon": [BELL_ONE, BELL_TWO, {**third, "characters": [2, 4]}]}
@@ -173,9 +177,11 @@ def main():
         far["origin"]["entries"].append({"entry": 2, "at": 1, "home": 3, "home_at": 1})
         elsewhere(saved("return_new", coast, far))
 
-        # After a restart: the original approves its own draft, so only it has changed the bell.
+        # After a restart: the original approves its own draft, so only it has changed the bell,
+        # and an entry the branch never had.
         own = {**pending, "revision": 4}
         coast["entries"][0] = {"id": 1, "draft": {}, "canon": [BELL_TWO, home_bell["canon"][2], own]}
+        coast["entries"].append({"id": 4, "draft": {}, "canon": [{"revision": 1, "title": LAMP, "body": LIGHT, "characters": []}]})
         elsewhere(saved("original_moves", coast, far))
 
         # Then the branch changes it too. Both did, the review says so, and the branch's version

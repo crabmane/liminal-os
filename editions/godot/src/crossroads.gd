@@ -126,22 +126,19 @@ func _return_plan(data: Dictionary, branch: int, entry: int) -> Dictionary:
 	if state not in ["changed","both","new"]: return _failure("This branch has nothing newer for that entry.")
 	var link := _link(world,entry)
 	var target: Dictionary
+	var current: Dictionary = record.canon.back()
 	if link.is_empty():
 		if home.entries.size() >= MAX_ENTRIES: return _failure("The original's entry limit was reached.")
 		target = {"id":home.entries.size()+1,"draft":{},"canon":[]}
 		home.entries.append(target)
-		link = {"entry":entry,"home":target.id}
-		world.origin.entries.append(link)
+		world.origin.entries.append({"entry":entry,"at":current.revision,"home":target.id,"home_at":1})
 	else: target = _by_id(home.entries,link.home)
 	var before := {} if target.canon.is_empty() else _told(home,target.canon.back())
-	var current: Dictionary = record.canon.back()
 	var audience: Array[int] = []
 	var joins: Array[String] = []
 	for id: int in current.characters:
 		var name: String = _by_id(world.characters,id).name
-		var known := 0
-		for person: Dictionary in home.characters:
-			if person.name.nocasecmp_to(name) == 0: known = person.id
+		var known := _named(home.characters,name)
 		if known == 0:
 			if home.characters.size() >= MAX_CHARACTERS: return _failure("The original's character limit was reached.")
 			known = home.characters.size()+1
@@ -158,8 +155,6 @@ func _return_plan(data: Dictionary, branch: int, entry: int) -> Dictionary:
 	if maxi(revision,draft.get("to",0)) > MAX_REVISIONS: return _failure("The revision limit was reached.")
 	target.canon.append({"revision":revision,"title":current.title,"body":current.body,"characters":audience})
 	if target.canon.size() > MAX_HISTORY: target.canon.pop_front()
-	link.at = current.revision
-	link.home_at = revision
 	var plan := {"ok":true,"home":home.title,"state":state,"before":before,"after":_told(home,target.canon.back()),
 		"joins":joins,"draft":draft}
 	plan.fingerprint = JSON.stringify(["crossroads-return-v1",branch,entry,world.origin.universe,current.revision,plan]).sha256_text()
@@ -175,7 +170,7 @@ func _state(world: Dictionary, home: Dictionary, record: Dictionary) -> String:
 	if link.is_empty(): return "new"
 	var here: Dictionary = record.canon.back()
 	var there: Dictionary = _by_id(home.entries,link.home).canon.back()
-	if here.title == there.title and here.body == there.body and _names(world,here) == _names(home,there): return "same"
+	if _agree(world,here,home,there): return "same"
 	if here.revision == link.at: return "home"
 	return "changed" if there.revision == link.home_at else "both"
 
@@ -185,11 +180,29 @@ func _told(world: Dictionary, revision: Dictionary) -> Dictionary:
 	for id: int in revision.characters: known_to.append(_by_id(world.characters,id).name)
 	return {"revision":revision.revision,"title":revision.title,"body":revision.body,"known_to":known_to}
 
-func _names(world: Dictionary, revision: Dictionary) -> PackedStringArray:
-	var names := PackedStringArray()
-	for id: int in revision.characters: names.append(str(_by_id(world.characters,id).name).to_lower())
-	names.sort()
-	return names
+func _agree(world: Dictionary, here: Dictionary, home: Dictionary, there: Dictionary) -> bool:
+	if here.title != there.title or here.body != there.body or here.characters.size() != there.characters.size(): return false
+	return here.characters.all(func(id: int) -> bool:
+		return there.characters.has(_named(home.characters,_by_id(world.characters,id).name)))
+
+# The one rule for which names are the same character: as they are compared when one is added.
+func _named(cast: Array, name: String) -> int:
+	for person: Dictionary in cast:
+		if person.name.nocasecmp_to(name) == 0: return person.id
+	return 0
+
+# Remember, for every branch, the canon revisions at which it and its original now agree,
+# however they came to: by a return, or by the same words approved on both sides.
+func _note_agreement(data: Dictionary) -> void:
+	for world: Dictionary in data.universes:
+		if not world.has("origin"): continue
+		var home := _by_id(data.universes,world.origin.universe)
+		for link: Dictionary in world.origin.entries:
+			var here: Dictionary = _by_id(world.entries,link.entry).canon.back()
+			var there: Dictionary = _by_id(home.entries,link.home).canon.back()
+			if _agree(world,here,home,there):
+				link.at = here.revision
+				link.home_at = there.revision
 
 func characters(universe: int) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
@@ -427,6 +440,7 @@ func _snapshot() -> Dictionary:
 	return data
 
 func _store(data: Dictionary, success: Dictionary) -> Dictionary:
+	_note_agreement(data)
 	data.version = 1
 	if JSON.stringify(data).to_utf8_buffer().size() > MAX_STORE_BYTES:
 		return _failure("The CROSSROADS local notebook storage limit was reached.")
