@@ -4,8 +4,8 @@ At the smallest size the desktop allows, near the default size and in a large wi
 has a picture of its own with its exact name whole on a plate, each room stands whole in the
 window, nothing moves except what is outside the window of a train on a ride, low effects take
 away SOMNIA's clouds and nothing else, SOMNIA lists every room of the outpost by its whole name in
-its place, the desks of AFTERHOURS are alike and dark, and nothing shines in DEAD SIGNAL but its
-one screen. It says nothing about beauty, other window systems or a hands-on look.
+its place, the four green screens of AFTERHOURS are plain and alike, and DEAD SIGNAL has the six
+lines on its terminal and the lights on its racks. It says nothing about beauty, other window systems or a hands-on look.
 No model, no network, no shell and no user file.
 
 Usage: worlds_x11_smoke.py [godot] [folder]. With a folder, one picture of each size is left there.
