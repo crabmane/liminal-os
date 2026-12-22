@@ -148,17 +148,18 @@ func skirt(q: Vector2i) -> void:
 	if q.y == rows.size() - 1: quad(p(a - 1,b + 1),p(a + 1,b + 1),p(a + 1,b + 1,-.5),p(a - 1,b + 1,-.5),color.darkened(.45))
 	if q.x == rows[q.y].length() - 1: quad(p(a + 1,b + 1),p(a + 1,b - 1),p(a + 1,b - 1,-.5),p(a + 1,b + 1,-.5),color.darkened(.62))
 
-## A door stands in the tall wall behind its tile. Where there is none, the mat on the floor is the way.
+## A door stands in the tall wall behind its tile, or in the opening when its tile is a gap in that
+## wall. Where there is no tall wall, the mat on the floor is the way.
 func _doorway(q: Vector2i, closed: bool) -> void:
 	var a := q.x * 2.0
 	var b := q.y * 2.0
 	var frame := Color("#8b90ad") if closed else Color("#c9f1ff")
 	var leaf := Color("#3c4060") if closed else Color("#2f7f9e")
-	if height(q + Vector2i.UP) == TALL and letter(q + Vector2i.UP) == "#":
+	if _tall.has(q + (Vector2i.LEFT if q.y == 0 else Vector2i.UP)) and q.x > 0:
 		quad(p(a - .7,b - 1,1.5),p(a + .7,b - 1,1.5),p(a + .7,b - 1),p(a - .7,b - 1),frame)
 		quad(p(a - .55,b - 1,1.36),p(a + .55,b - 1,1.36),p(a + .55,b - 1),p(a - .55,b - 1),leaf)
 		canvas.draw_circle(p(a + .35,b - 1,.65),maxf(1.5,s * .06),AMBER)
-	elif height(q + Vector2i.LEFT) == TALL and letter(q + Vector2i.LEFT) == "#":
+	elif _tall.has(q + (Vector2i.UP if q.x == 0 else Vector2i.LEFT)):
 		quad(p(a - 1,b + .7,1.5),p(a - 1,b - .7,1.5),p(a - 1,b - .7),p(a - 1,b + .7),frame.darkened(.12))
 		quad(p(a - 1,b + .55,1.36),p(a - 1,b - .55,1.36),p(a - 1,b - .55),p(a - 1,b + .55),leaf.darkened(.12))
 		canvas.draw_circle(p(a - 1,b + .35,.65),maxf(1.5,s * .06),AMBER)

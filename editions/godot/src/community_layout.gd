@@ -86,11 +86,17 @@ static func parse_layout(raw: String, manifest: Dictionary) -> Dictionary:
 	return {"rows":value.rows.duplicate(),"start":start,"exit":exit,"wide":wide,"manifest":manifest,"schema":schema,
 		"doors":doors,"notices":notices,"marks":marks}
 
-## One line of plain words: none that turn the writing direction, and no letters piled up.
+## One line of plain words that cannot be taken for the application's own: no double quotation marks,
+## which would seem to end the notice, no spaces but single ordinary ones, nothing that cannot be
+## seen or that turns the writing direction, and no letters piled up. The two joiners that some
+## scripts need are let through one at a time.
 static func _readable(words: Variant) -> bool:
 	if not Registry.new(null)._display(words,NOTICE_LIMIT): return false
-	var odd := RegEx.create_from_string("[\\x{0080}-\\x{009F}\\x{2028}-\\x{202E}\\x{2066}-\\x{2069}]|\\p{M}{4}")
-	return odd.search(words) == null
+	var hidden := "[\\p{Cc}\\p{Zl}\\p{Zp}\\p{Co}\\p{Cn}\\x{034F}\\x{115F}\\x{1160}\\x{17B4}\\x{17B5}\\x{2800}\\x{3164}\\x{FFA0}\\x{FFFC}]|(?![\\x{200C}\\x{200D}])\\p{Cf}|[\\x{200C}\\x{200D}]{2}"
+	var frame := "[\"\\x{201C}-\\x{201F}\\x{301D}-\\x{301F}\\x{FF02}\\x{2033}\\x{2036}\\x{02BA}\\x{02DD}\\x{02EE}]|(?! )\\p{Zs}|  |''|’’|‘‘"
+	var piled := "[\\x{0300}-\\x{036F}\\x{1AB0}-\\x{1AFF}\\x{1DC0}-\\x{1DFF}\\x{20D0}-\\x{20FF}\\x{FE20}-\\x{FE2F}]{4}|\\p{M}{9}"
+	return (RegEx.create_from_string(hidden + "|" + frame + "|" + piled).search(words) == null
+		and RegEx.create_from_string("[\\p{L}\\p{N}]").search(words) != null)
 
 ## The door at a place, as its mark, or nothing.
 static func door(room: Dictionary, q: Vector2i) -> String:
@@ -105,15 +111,29 @@ static func read(room: Dictionary, q: Vector2i) -> PackedStringArray:
 		if room.get("notices",{}).has(mark): words.append(room.notices[mark])
 	return words
 
-## The doors and notices of a map in words, for whoever has to approve it. known gives the title of
-## a room that is there, by its ID.
-static func words(room: Dictionary, known: Callable) -> String:
+## The doors and notices of a map in words, one line each, for whoever has to approve it. known gives
+## the title of a room that is there, by its ID. Titles are not unique, so the ID is always told.
+static func words(room: Dictionary, known: Callable) -> PackedStringArray:
 	var lines := PackedStringArray()
 	for mark: String in DOORS:
-		if room.doors.has(mark): lines.append("Door %s leads to %s." % [mark,where(room.doors[mark],known.call(room.doors[mark]))])
+		if not room.doors.has(mark): continue
+		var id: String = room.doors[mark]
+		var title: String = known.call(id)
+		lines.append("Door %s leads to %s" % [mark,where(id,title) + "." if title.is_empty() else "%s (%s)." % [title,id]])
 	for mark: String in NOTICES:
 		if room.notices.has(mark): lines.append("Notice %s says: “%s”" % [mark,room.notices[mark]])
-	return "\n".join(lines)
+	return lines
+
+## What else can be wrong in a refused layout that has doors or notices.
+static func hint(layout: Variant) -> String:
+	return " Doors need another package's ID and a mark that can be reached; notices need one line of plain words without double quotation marks." if layout is Dictionary and (layout.has("doors") or layout.has("notices")) else ""
+
+## Where someone stands who comes through a door from the room with this ID: at the first door that
+## leads back there, or at the start.
+static func arrival(room: Dictionary, from: String) -> Vector2i:
+	for mark: String in DOORS:
+		if room.doors.has(mark) and room.doors[mark] == from: return room.marks[mark]
+	return room.start
 
 static func where(id: String, title: String) -> String:
 	return "%s, which has no room here" % id if title.is_empty() else title
@@ -160,7 +180,7 @@ static func furniture(rows: Array) -> String:
 
 func preview(id: String, raw: String) -> Dictionary:
 	var layout := parse_layout(raw,_catalog.installed_manifest(id))
-	if layout.is_empty(): return {"error":"Invalid or unreachable layout for this installed package version."}
+	if layout.is_empty(): return {"error":"Invalid or unreachable layout for this installed package version." + hint(JSON.parse_string(raw))}
 	layout.proof = JSON.stringify(["community-layout-v1",layout.manifest,raw]).sha256_text()
 	return layout
 

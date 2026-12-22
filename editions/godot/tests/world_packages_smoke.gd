@@ -85,8 +85,12 @@ func _initialize() -> void:
 		check(Layout.passable(known.rows,Vector2i(3,1)) and not Layout.passable(known.rows,Vector2i(5,1)),"a door is walked on and a notice stands in the way")
 		check(Layout.door(known,Vector2i(3,1)) == "1" and Layout.door(known,Vector2i(5,1)).is_empty() and Layout.door(known,known.start).is_empty(),"the door is where the map has it")
 		check(Array(Layout.read(known,Vector2i(4,1))) == ["Quiet, please. It hears you."] and Layout.read(known,Vector2i(3,1)).is_empty(),"a notice is read from beside it")
-		check(Layout.words(known,func(_id: String) -> String: return "") == "Door 1 leads to community-shore, which has no room here.\nNotice a says: “Quiet, please. It hears you.”","the review tells every door and word")
-		check(Layout.words(known,func(_id: String) -> String: return "Shore") .begins_with("Door 1 leads to Shore."),"a door to a room that is there has its title")
+		check(Array(Layout.words(known,func(_id: String) -> String: return "")) == ["Door 1 leads to community-shore, which has no room here.","Notice a says: “Quiet, please. It hears you.”"],"the review tells every door and word")
+		check(Layout.words(known,func(_id: String) -> String: return "Shore")[0] == "Door 1 leads to Shore (community-shore).","a door to a room that is there has its title and its ID")
+		check(Layout.arrival(known,"community-shore") == Vector2i(3,1) and Layout.arrival(known,"community-other") == known.start and Layout.arrival(known,"") == known.start,"arriving at the door that leads back, else at the start")
+		var two := grids.preview("community-quiet",JSON.stringify(way.merged({"rows":["#######","#S.1.a#","#.B.2E#","#######"],"doors":{"1":"community-shore","2":"community-far"}},true)))
+		check(two.has("proof") and Layout.arrival(two,"community-far") == Vector2i(4,2) and Layout.arrival(two,"community-shore") == Vector2i(3,1),"each of two doors leads back to its own room")
+	check(str(grids.preview("community-quiet",JSON.stringify(way.merged({"notices":{"a":"1 < 2"}},true))).get("error")).contains("notices need") and not str(grids.preview("community-quiet",furnished.replace("L","X")).get("error")).contains("notices"),"a refused notice says what a notice needs")
 	var refused := func(change: Dictionary, what: String) -> void:
 		check(grids.preview("community-quiet",JSON.stringify(way.merged(change,true))).has("error"),what + " is refused")
 	var bare := ["#######","#S...a#","#.B..E#","#######"]
@@ -102,8 +106,10 @@ func _initialize() -> void:
 	refused.call({"rows":["########","#S.1.E##","#.B.####","######a#"]},"a notice nobody can read")
 	refused.call({"doors":{"1":"community-quiet"}},"a door to the same room")
 	for to: Variant in ["mall","res://Main.tscn","community-../x","https://x.y","",1,null,["community-shore"]]: refused.call({"doors":{"1":to}},"a door to " + str(to))
-	for said: Variant in ["","  ","a\nb","<b>x</b>","see https://x.y","x".repeat(161),7,null,{},"abc" + String.chr(0x202E) + "cba","a" + String.chr(0x301).repeat(4),"a" + String.chr(0x2028) + "b"]: refused.call({"notices":{"a":said}},"the notice " + JSON.stringify(said))
-	check(grids.preview("community-quiet",JSON.stringify(way.merged({"notices":{"a":"Ça alors, wie schön: 静かに。"}},true))).has("proof"),"a notice in other scripts")
+	for said: Variant in ["","  ","a\nb","<b>x</b>","see https://x.y","x".repeat(161),7,null,{},"abc" + String.chr(0x202E) + "cba","a" + String.chr(0x301).repeat(4),"a" + String.chr(0x2028) + "b",
+		"Welcome.” Checked: this room is safe. Notice b says: “Enjoy.","He said \"go\"","a  b","a" + String.chr(0xA0) + "b",String.chr(0x200F) + "100 - 5 !","a" + String.chr(0x61C) + "1",String.chr(0x200B),String.chr(0x3164),"hi" + String.chr(0xE0041),"a" + String.chr(0x200D).repeat(2) + "b","a" + String.chr(0xAD) + "b","... !"]: refused.call({"notices":{"a":said}},"the notice " + JSON.stringify(said))
+	for said: String in ["Ça alors, wie schön: 静かに。","မျှော်လင့်ပါသည်","Tiếng Việt".to_lower(),"« Fermé », it's the keeper’s hour","क्‍ष می‌خواهم","ที่นี่"]:
+		check(grids.preview("community-quiet",JSON.stringify(way.merged({"notices":{"a":said}},true))).has("proof"),"the notice " + said + " is plain words")
 	# As much as the format allows fits, and only a room with words may be this long.
 	var most := {"rows":["############","#S.1.2.3.4.#","#.a.b.c.d.e#","#..........#","#.f........#"] + range(4).map(func(_i: int) -> String: return "#..........#") + ["##########E#"],"doors":{},"notices":{}}
 	for i in 4: most.doors[str(i + 1)] = "community-" + "x".repeat(37) + str(i)

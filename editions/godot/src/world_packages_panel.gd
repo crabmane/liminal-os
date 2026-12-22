@@ -10,9 +10,10 @@ var store: RefCounted
 ## The line that says where the walker is, and the four buttons, while a room is open.
 var here: Label
 var ways := {}
-## The button for the door someone stands on, and the words of the notices beside them.
+## The button for the door someone stands on, where it leads, and the notices beside them.
 var gate: Button
-var said: Label
+var beyond: Label
+var said: Array[Label] = []
 
 func _init(profile: RefCounted) -> void:
 	store = Registry.new(profile)
@@ -169,8 +170,14 @@ func _edit_room(ui: Control, row: Dictionary) -> void:
 ## What a map holds, for whoever has to approve it: its pieces, where its doors lead and every word.
 func _contents(ui: Control, room: Dictionary) -> void:
 	ui.features.add_child(ui._label(Layout.furniture(room.rows)))
-	var words := Layout.words(room,_title)
-	if not words.is_empty(): ui.features.add_child(ui._label(words))
+	for line: String in Layout.words(room,_title): _read(ui,line)
+
+## A text that takes the keyboard, so that Tab brings all of it into view however long the panel is.
+func _read(ui: Control, words: String) -> Label:
+	var label: Label = ui._label(words)
+	label.focus_mode = Control.FOCUS_ALL
+	ui.features.add_child(label)
+	return label
 
 ## The title of an installed room that can be entered, or nothing.
 func _title(id: String) -> String:
@@ -188,10 +195,8 @@ func through(ui: Control, id: String) -> void:
 ## from is the room someone comes from through a door. They arrive at the door that leads back, if
 ## there is one, and otherwise at the start.
 func _show_room(ui: Control, room: Dictionary, from := "") -> void:
-	var at := Vector2i(-1,-1)
 	var titles := {}
 	for mark: String in room.doors:
-		if room.doors[mark] == from and at.x < 0: at = room.marks[mark]
 		if not _title(room.doors[mark]).is_empty(): titles[room.doors[mark]] = _title(room.doors[mark])
 	ui._clear_details()
 	ui.title.text = "HYPERNET · " + str(room.manifest.title)
@@ -203,13 +208,17 @@ func _show_room(ui: Control, room: Dictionary, from := "") -> void:
 		{"name":"South","step":Vector2i.DOWN},{"name":"West","step":Vector2i.LEFT}]:
 		ways[direction.step] = ui._btn("Move " + str(direction.name),func() -> void:
 			ui.room_view.move(Layout.step(room.rows,ui.room_view.focus,direction.step)))
-	gate = ui._btn("",ui.room_view.go) if not room.doors.is_empty() else null
+	gate = ui._btn("Go through the door",ui.room_view.go) if not room.doors.is_empty() else null
+	if gate != null:
+		beyond = ui._label("")
+		ui.features.add_child(beyond)
 	ui._btn("Back to Community Catalog",ui._room_left)
-	said = ui._label("") if not room.notices.is_empty() else null
-	if said != null: ui.features.add_child(said)
+	said = []
+	if not room.notices.is_empty():
+		for i in 4: said.append(_read(ui,""))
 	ui.features.add_child(ui._label(Layout.furniture(room.rows)))
 	ui.features.add_child(ui._label(ui.CommunityRoom.HELP,13))
-	ui.enter_room(room,at,titles)
+	ui.enter_room(room,Layout.arrival(room,from),titles)
 	walked(ui)
 
 ## Say where the walker is and which of the four buttons lead on.
@@ -220,10 +229,12 @@ func walked(ui: Control) -> void:
 	here.text = "Tile %d, %d · Exit %d, %d%s" % [position.x + 1,position.y + 1,
 		room.exit.x + 1,room.exit.y + 1," · Exit reached" if position == room.exit else ""]
 	for way: Vector2i in ways: ways[way].disabled = not Layout.passable(room.rows,ui.room_view.focus + way)
+	# Where a door leads stands in a line of its own, which wraps. The button keeps its width.
 	if is_instance_valid(gate):
 		var mark := Layout.door(room,position)
 		gate.disabled = mark.is_empty() or not ui.room_view.leads(mark)
-		gate.text = "Go through a door" if mark.is_empty() else ("Go through to " if not gate.disabled else "Shut: ") + ui.room_view._behind(mark)
-	if is_instance_valid(said):
-		var words := Layout.read(room,position)
-		said.text = "No notice beside you." if words.is_empty() else "A notice says: “" + "”\nA notice says: “".join(words) + "”"
+		beyond.text = "No door here." if mark.is_empty() else "%s to %s." % ["A door" if ui.room_view.leads(mark) else "A shut door",ui.room_view._behind(mark)]
+	var words := Layout.read(room,position)
+	for i: int in said.size():
+		said[i].visible = i < maxi(1,words.size())
+		said[i].text = "A notice says: “%s”" % words[i] if i < words.size() else "No notice beside you."

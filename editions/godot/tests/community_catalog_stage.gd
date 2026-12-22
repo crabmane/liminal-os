@@ -236,19 +236,20 @@ func _furnished(station: Node) -> bool:
 # installed, and the door leads there and back, by the button and by Enter; what a notice says is
 # read from beside it. Without its package the door is shut again.
 func _doors(station: Node) -> bool:
-	const SHUT := "Shut: community-night-kiosk, which has no room here"
+	const GO := "Go through the door"
+	const SHUT := "A shut door to community-night-kiosk, which has no room here."
 	const NOTICE := "A notice says: “%s”"
 	var room: Control = station.room_view
 	room.reduce_motion = true
 	if not _open(station) or not _press(station,"Enter Rain Glass Pavilion") or not _shows(station,"No notice beside you."): return false
 	await _keys([KEY_RIGHT,KEY_RIGHT,KEY_UP,KEY_ENTER])
-	if room.tile != Vector2i(3,1) or _find(station,SHUT) == null or not _find(station,SHUT).disabled: return false
+	if room.tile != Vector2i(3,1) or not _shows(station,SHUT) or not _find(station,GO).disabled: return false
 	await _keys([KEY_ESCAPE])
 	if not _press(station,"Install or update a manifest + tile bundle") or not _press(station,"Fill in the room next door") or not _press(station,"Validate and preview bundle"): return false
-	if not _shows(station,"Door 1 leads to Rain Glass Pavilion.\nNotice a says: “Back in five minutes. This sign is older than the shop.”") or not _press(station,"Approve bundle install"): return false
-	if not station.world_window.visible or not _press(station,"Enter Rain Glass Pavilion") or not _find(station,"Go through a door").disabled: return false
+	if not _shows(station,"Door 1 leads to Rain Glass Pavilion (community-rain-glass).") or not _shows(station,"Notice a says: “Back in five minutes. This sign is older than the shop.”") or not _press(station,"Approve bundle install"): return false
+	if not station.world_window.visible or not _press(station,"Enter Rain Glass Pavilion") or not _shows(station,"No door here.") or not _find(station,GO).disabled: return false
 	await _keys([KEY_RIGHT,KEY_RIGHT,KEY_UP])
-	if not _press(station,"Go through to Night Kiosk") or station.title.text != "HYPERNET · Night Kiosk" or room.tile != Vector2i(1,1) or not room.has_focus() or not _shows(station,"Tile 2, 2 · Exit 9, 6"): return false
+	if not _shows(station,"A door to Night Kiosk.") or not _press(station,GO) or station.title.text != "HYPERNET · Night Kiosk" or room.tile != Vector2i(1,1) or not room.has_focus() or not _shows(station,"Tile 2, 2 · Exit 9, 6"): return false
 	await _keys([KEY_ENTER])
 	if station.title.text != "HYPERNET · Rain Glass Pavilion" or room.tile != Vector2i(3,1) or not room.visible: return false
 	await _keys([KEY_ENTER,KEY_DOWN,KEY_DOWN])
@@ -260,7 +261,61 @@ func _doors(station: Node) -> bool:
 	if room.visible or not station.world_window.visible or root.gui_get_focus_owner().text != "Enter Night Kiosk": return false
 	if not station.world_packages_panel.store.remove("community-night-kiosk").get("ok",false) or not _open(station) or not _press(station,"Enter Rain Glass Pavilion"): return false
 	await _keys([KEY_RIGHT,KEY_RIGHT,KEY_UP,KEY_ENTER])
-	return room.visible and station.title.text == "HYPERNET · Rain Glass Pavilion" and _find(station,SHUT) != null and _find(station,SHUT).disabled
+	if not room.visible or station.title.text != "HYPERNET · Rain Glass Pavilion" or not _shows(station,SHUT) or not _find(station,GO).disabled: return false
+	return await _much_to_read(station)
+
+# The most a map can say, at the largest reading size: Tab alone brings every notice into view, in
+# the review before its approval and in the room, and the longest name behind a door widens nothing.
+func _much_to_read(station: Node) -> bool:
+	var before: int = station.profile.state.reading_size
+	station.profile.state.reading_size = 150
+	var far := "community-" + "x".repeat(38)
+	var bundle: Dictionary = JSON.parse_string(Bundle.NEXT_DOOR)
+	bundle.manifest.id = "community-full"
+	bundle.layout.merge({"id":"community-full","rows":["#######","#S.1..#","#.a.b.#","#.....#","#c.d.e#","#f...E#","#######"],"doors":{"1":far},"notices":{}},true)
+	for mark: String in Layout.NOTICES: bundle.layout.notices[mark] = (mark + " word").repeat(1) + " of many, before the last train leaves".repeat(4)
+	station.world_packages_panel._bundle_input(station)
+	for control: Node in station.features.get_children():
+		if control is TextEdit: control.text = JSON.stringify(bundle)
+	if not _press(station,"Validate and preview bundle"): return false
+	if await _seen(station,"Notice ","Approve bundle install") != 6 or not _press(station,"Approve bundle install") or not _press(station,"Enter Night Kiosk"): return false
+	var room: Control = station.room_view
+	await process_frame
+	await process_frame
+	var wide := room.size.x
+	for q: Vector2i in [Vector2i(2,1),Vector2i(3,1)]: room.move(q)
+	await process_frame
+	await process_frame
+	if not _shows(station,"A shut door to %s, which has no room here." % far) or room.size.x != wide: return false
+	for q: Vector2i in [Vector2i(3,2)]: room.move(q)
+	if await _seen(station,"A notice says: ","") != 2: return false
+	station.profile.state.reading_size = before
+	# The other way to approve a map, for a package that is there already, tells as much.
+	if not _open(station) or not _press(station,"Review tile layout: community-full"): return false
+	for control: Node in station.features.get_children():
+		if control is TextEdit: control.text = JSON.stringify(bundle.layout)
+	if not _press(station,"Preview this grid") or not _shows(station,"Door 1 leads to %s, which has no room here." % far): return false
+	for mark: String in Layout.NOTICES:
+		if not _shows(station,"Notice %s says: “%s”" % [mark,bundle.layout.notices[mark]]): return false
+	return station.world_packages_panel.store.remove("community-full").get("ok",false)
+
+# How many of the labels that begin so are wholly in view at some moment while Tab goes through the
+# panel, up to the button named last.
+func _seen(station: Node, start: String, last: String) -> int:
+	var found := {}
+	var scroll: ScrollContainer = station.features.get_parent()
+	while not scroll is ScrollContainer: scroll = scroll.get_parent()
+	for i in 24:
+		await process_frame
+		await process_frame
+		var view := scroll.get_global_rect().grow(1)
+		for control: Node in station.features.get_children():
+			if control is Label and control.visible and control.text.begins_with(start) and view.encloses(control.get_global_rect()): found[control.text] = true
+		var focus := root.gui_get_focus_owner()
+		if focus is Button and focus.text == last: break
+		await _keys([KEY_TAB])
+	return found.size()
+
 
 func _find(station: Node, caption: String) -> Button:
 	for control: Node in station.features.get_children():
