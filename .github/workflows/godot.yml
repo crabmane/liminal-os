@@ -127,6 +127,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clock_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_ride_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_somnia_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_afterhours_expect.py
@@ -239,7 +240,7 @@ jobs:
             package: macos
             mac_arch: x86_64
     runs-on: ${{ matrix.runner }}
-    # The Windows entry carries five real-key journeys after its smoke test; the other four keep ten minutes.
+    # The Windows entry carries five real-key journeys and one measurement after its smoke test; the other four keep ten minutes.
     timeout-minutes: ${{ matrix.package == 'windows-x64' && 15 || 10 }}
     env:
       PACKAGE: ${{ matrix.package }}
@@ -377,6 +378,15 @@ jobs:
           # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_clock_windows.py extracted/LiminalOS.exe
+      - name: Measure what POOLNET costs at rest in the packaged Windows x64 app, beside the mall
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The measurement reaches its states with real keys on the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen at each state read, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_poolnet_rest_windows.py extracted/LiminalOS.exe
       - name: Keep the packaged Windows keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'windows-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
