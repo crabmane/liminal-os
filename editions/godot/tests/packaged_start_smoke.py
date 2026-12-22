@@ -17,7 +17,10 @@ A regular start settles the journey once, without dispatching or changing the ta
 
 A third fixture has a crew member's journey still under way, as if the app had been closed
 just after boarding. The app, started and left open, keeps the profile as saved until the
-journey is due and then saves one arrival; a later start does not write again.
+journey is due and then saves one arrival; a later start does not write again. The same
+profile holds POOLNET's saved state: a focus session past its end, an earlier finished one,
+a quiet-room draft and a volume. The app, open and saving the arrival, finishes no session
+by itself and gives all of it back as saved.
 No real user profile, screen input, installer or signature is exercised.
 """
 import json
@@ -259,7 +262,16 @@ def main():
         seen["settled_saved_ride_once"] = True
 
         # A ride still under way when the app is started: kept as saved until due, then saved once.
-        seen["ride_under_way"] = ride_under_way(app, env, profile, {**SAVED, "workbench": queue})
+        # POOLNET's saved state is in the same profile. Only the person ends a focus session, so the one
+        # past its end must still be the active one after the app has been open and has saved the arrival.
+        earlier = int(time.time()) - 3 * 3600
+        quiet = {"poolnet": {"version": 1, "active": {"started_at": earlier + 3600, "duration_seconds": 1500},
+                             "history": [{"started_at": earlier, "duration_seconds": 1500, "ended_at": earlier + 1500,
+                                          "elapsed_seconds": 1500, "outcome": "completed"}]},
+                 "poolnet_desk": {"draft": "Kept while a ride arrives: QUIET_MARKER_58.", "minutes": 25, "show_history": True},
+                 "poolnet_audio": {"level": 40}}
+        seen["ride_under_way"] = ride_under_way(app, env, profile, {**SAVED, "workbench": queue, **quiet})
+        seen["poolnet_kept_while_open"] = sorted(quiet)
         before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
         assert report("--core-summary") == preflight, "An arrival while open changed the task summary"
         untouched("A report after an arrival while open")
