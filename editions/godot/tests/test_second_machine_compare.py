@@ -1,13 +1,19 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import second_machine_compare as compare
+
+
+# This machine's own environment, so the tests also start on Windows, without the first machine's description.
+WITHOUT_FIRST = {name: value for name, value in os.environ.items() if name != "FIRST_MACHINE" and not name.startswith("GIT_")}
 
 
 def write(path, members, level=9):
@@ -34,6 +40,74 @@ class SecondMachineCompare(unittest.TestCase):
         self.assertEqual(sorted(facts), ["compression library", "processor", "python", "system", "temporary folder"])
         self.assertIn(" on ", facts["temporary folder"])
         self.assertTrue(all(isinstance(value, str) and value for value in facts.values()))
+
+    def test_each_system_is_named_plainly(self):
+        nowhere = self.dir / "no-such-file"
+        (self.dir / "os-release").write_text('NAME="Ubuntu"\nPRETTY_NAME="Ubuntu 24.04.3 LTS"\n', encoding="utf-8")
+        self.assertEqual(compare.system_name(self.dir / "os-release"), "Ubuntu 24.04.3 LTS")
+        with mock.patch.object(compare.platform, "system", return_value="Darwin"), \
+                mock.patch.object(compare.platform, "mac_ver", return_value=("15.6.1", ("", "", ""), "x86_64")):
+            self.assertEqual(compare.system_name(nowhere), "macOS 15.6.1")
+        with mock.patch.object(compare.platform, "system", return_value="Windows"), \
+                mock.patch.object(compare.platform, "release", return_value="2025Server"), \
+                mock.patch.object(compare.platform, "version", return_value="10.0.26100"):
+            self.assertEqual(compare.system_name(nowhere), "Windows 2025Server 10.0.26100")
+        with mock.patch.object(compare.platform, "system", return_value="Plan9"), \
+                mock.patch.object(compare.platform, "platform", return_value="Plan9-4"):
+            self.assertEqual(compare.system_name(nowhere), "Plan9-4")
+
+    def test_the_copy_holds_the_committed_bytes_whatever_the_checkout_would_write(self):
+        repo = self.dir / "repo"
+        (repo / "project").mkdir(parents=True)
+        (repo / "project" / "script.gd").write_bytes(b"extends Node\nvar a = 1\n")
+        (repo / "project" / "note.txt").write_bytes(b"one\r\ntwo\r\n")
+
+        def git(*args):
+            # Only ever this test's own repository, and never the settings of a git command that started the tests.
+            self.assertTrue(repo.resolve().is_relative_to(self.dir.resolve()))
+            return subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c", "user.email=test@example.invalid", *args],
+                                  capture_output=True, text=True, check=True, env=WITHOUT_FIRST).stdout
+
+        git("init", "-q")
+        git("config", "core.autocrlf", "false")
+        git("add", ".")
+        git("commit", "-q", "-m", "two files")
+        # From here on a checkout, and git archive with it, would write the script with Windows line endings.
+        git("config", "core.autocrlf", "true")
+        as_checked_out = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", "HEAD", "project"], capture_output=True, check=True, env=WITHOUT_FIRST).stdout
+        self.assertIn(b"extends Node\r\nvar a = 1\r\n", as_checked_out)
+        compare.committed(repo, "project", self.dir / "copy")
+        self.assertEqual((self.dir / "copy" / "project" / "script.gd").read_bytes(), b"extends Node\nvar a = 1\n")
+        self.assertEqual((self.dir / "copy" / "project" / "note.txt").read_bytes(), b"one\r\ntwo\r\n")
+
+    def test_files_checked_out_with_other_line_endings_are_counted(self):
+        listing = ("i/lf    w/lf    attr/                 \teditions/godot/project.godot\n"
+                   "i/lf    w/crlf  attr/                 \teditions/godot/src/station.gd\n"
+                   "i/crlf  w/crlf  attr/                 \teditions/godot/notes.txt\n"
+                   "i/-text w/-text attr/                 \teditions/godot/icon.png\n"
+                   "i/none  w/none  attr/                 \teditions/godot/empty\n"
+                   "i/lf    w/mixed attr/                 \teditions/godot/src/odd.gd\n"
+                   "not a listing line\n")
+        self.assertEqual(compare.other_endings(listing), {"files": 6, "with other line endings in this checkout": 2})
+        self.assertEqual(compare.other_endings(""), {"files": 0, "with other line endings in this checkout": 0})
+
+    def test_a_download_must_be_the_pinned_one(self):
+        import hashlib
+        (self.dir / "editor.zip").write_bytes(b"the editor")
+        (self.dir / "templates.tpz").write_bytes(b"the templates")
+        right = [str(self.dir / "editor.zip"), hashlib.sha512(b"the editor").hexdigest(),
+                 str(self.dir / "templates.tpz"), hashlib.sha512(b"the templates").hexdigest()]
+        script = [sys.executable, str(Path(compare.__file__)), "--pinned"]
+        passed = subprocess.run(script + right, capture_output=True, text=True, env=WITHOUT_FIRST)
+        self.assertEqual(passed.returncode, 0, passed.stderr)
+        self.assertEqual(passed.stdout.splitlines(), ["editor.zip: the pinned download", "templates.tpz: the pinned download"])
+        other = right[:3] + [hashlib.sha512(b"other templates").hexdigest()]
+        failed = subprocess.run(script + other, capture_output=True, text=True, env=WITHOUT_FIRST)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("templates.tpz is not the pinned download.", failed.stderr)
+        # A download with no checksum beside it is not taken as checked.
+        odd = subprocess.run(script + right[:3], capture_output=True, text=True, env=WITHOUT_FIRST)
+        self.assertNotEqual(odd.returncode, 0)
 
     def test_changed_file_is_named(self):
         write(self.dir / "a.zip", [("app.bin", b"one" * 400, ZIP_DEFLATED), ("notes.txt", b"same", ZIP_STORED)])
@@ -69,13 +143,13 @@ class SecondMachineCompare(unittest.TestCase):
 
     def test_needs_the_first_machine(self):
         result = subprocess.run([sys.executable, str(Path(compare.__file__)), sys.executable, str(self.dir)], capture_output=True, text=True,
-                                env={"PATH": "/usr/bin:/bin"})
+                                env=WITHOUT_FIRST)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("FIRST_MACHINE does not hold", result.stderr)
 
     def test_same_system_is_refused(self):
         result = subprocess.run([sys.executable, str(Path(compare.__file__)), sys.executable, str(self.dir)], capture_output=True, text=True,
-                                env={"PATH": "/usr/bin:/bin", "FIRST_MACHINE": json.dumps(compare.describe())})
+                                env={**WITHOUT_FIRST, "FIRST_MACHINE": json.dumps(compare.describe())})
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("shows nothing about a second machine", result.stderr)
 
