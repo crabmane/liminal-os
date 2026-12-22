@@ -168,8 +168,7 @@ let app;
       const sample = new Date(now - lag);
       const hour = sample.getHours();
       const light = hour < 6 || hour >= 20 ? 'night' : hour < 7 ? 'dawn' : hour < 18 ? 'day' : 'dusk';
-      // PLANTED FAULT, removed in the next commit: this is never true, so the wait runs out and shows what it prints.
-      return shown === sample.toLocaleTimeString([], options) && document.documentElement.dataset.lighting === light + ' planted';
+      return shown === sample.toLocaleTimeString([], options) && document.documentElement.dataset.lighting === light;
     }) && shown;
   };
   // What the page shows when a clock wait runs out. The wait's own error says only that it timed
