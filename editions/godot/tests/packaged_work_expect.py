@@ -103,10 +103,11 @@ def differences(want, found):
     return {key: {"expected": want.get(key), "found": found.get(key)} for key in keys if want.get(key) != found.get(key) or (key in want) != (key in found)}
 
 
-def beside(home):
+def beside(home, root="godot"):
     """Every file and every empty folder under the run's one data, config and cache folder, but the
-    profile, its lease, and what the engine and the graphics driver keep for themselves."""
-    folder = ("godot", "app_userdata", "LIMINAL OS Godot")
+    profile, its lease, and what the engine and the graphics driver keep for themselves. The
+    engine names its own folder godot on Linux and Godot on Windows; the caller says which."""
+    folder = (root, "app_userdata", "LIMINAL OS Godot")
     own = {PROFILE, PROFILE + ".writer", "logs", "shader_cache"}
     left = {}
     for path in sorted(home.rglob("*")):
@@ -120,12 +121,12 @@ def beside(home):
     return left
 
 
-def check_beside(home, reported, when):
-    files = beside(home)
+def check_beside(home, reported, when, root="godot"):
+    files = beside(home, root)
     if not reported:
         assert not files, f"{when}: files beside the profile: {sorted(files)}"
         return
-    assert len(files) == 1 and re.fullmatch(r"godot/app_userdata/LIMINAL OS Godot/afterhours-report-[0-9a-f]{24}/operations-report\.json", *files), \
+    assert len(files) == 1 and re.fullmatch(re.escape(root) + r"/app_userdata/LIMINAL OS Godot/afterhours-report-[0-9a-f]{24}/operations-report\.json", *files), \
         f"{when}: not one saved report beside the profile: {sorted(files)}"
     text, = files.values()
     assert text == report(), f"{when}: the saved report is not the expected one: {text}"
