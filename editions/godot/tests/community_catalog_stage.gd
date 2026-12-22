@@ -297,6 +297,12 @@ func _much_to_read(station: Node) -> bool:
 	if not _press(station,"Preview this grid") or not _shows(station,"Door 1 leads to %s, which has no room here." % far): return false
 	for mark: String in Layout.NOTICES:
 		if not _shows(station,"Notice %s says: “%s”" % [mark,bundle.layout.notices[mark]]): return false
+	# Only a notice has a bar down its side.
+	for control: Node in station.features.get_children():
+		if control is Label and control.has_theme_stylebox_override("normal") != control.text.begins_with("Notice "): return false
+		if control is Label and control.text.begins_with("Notice "):
+			for style: String in ["normal","focus"]:
+				if control.get_theme_stylebox(style).border_width_left < 3: return false
 	return station.world_packages_panel.store.remove("community-full").get("ok",false)
 
 # How many of the labels that begin so are wholly in view at some moment while Tab goes through the
@@ -424,5 +430,5 @@ func _button(station: Node, caption: String) -> bool:
 
 func _shows(station: Node, copy: String) -> bool:
 	for control: Node in station.features.get_children():
-		if control is Label and control.text == copy: return true
+		if control is Label and control.visible and control.text == copy: return true
 	return false

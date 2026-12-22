@@ -183,9 +183,12 @@ func _kit() -> String:
 		shapes[letter] = print_of
 	# The door in the wall: behind its tile, or in the opening when the tile is a gap in the wall. Its
 	# leaf is dark when it is shut and coloured when it is open, on the side it is approached from.
-	for place: Array in [[Vector2i(3,1),Vector2(0,-1)],[Vector2i(1,3),Vector2(-1,0)],[Vector2i(3,0),Vector2(0,-1)],[Vector2i(0,3),Vector2(-1,0)]]:
+	for place: Array in [[Vector2i(4,0),Vector2(0,-1)],[Vector2i(0,4),Vector2(-1,0)],[Vector2i(3,1),Vector2(0,-1)],[Vector2i(1,3),Vector2(-1,0)],[Vector2i(3,0),Vector2(0,-1)],[Vector2i(0,3),Vector2(-1,0)]]:
 		var rows := plain.duplicate()
 		rows[place[0].y] = rows[place[0].y].substr(0,place[0].x) + "1" + rows[place[0].y].substr(place[0].x + 1)
+		# The first two are the second of two doors side by side.
+		if place[0] == Vector2i(4,0): rows[0] = "###21##"
+		if place[0] == Vector2i(0,4): rows[3] = "2" + rows[3].substr(1)
 		var room := _room(rows,"#79aab1","Kit")
 		var middle: Vector2 = Vector2(place[0]) * 2 + place[1]
 		var leaf: Array[Color] = []

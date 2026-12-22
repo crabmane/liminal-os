@@ -53,13 +53,14 @@ func _tell() -> void:
 	var says := "The exit. Enter leaves." if focus == room.exit else "The exit is %s." % Spoken.way(focus,room.exit)
 	var mark := Layout.door(room,focus)
 	if not mark.is_empty(): says = "A door to %s.%s %s" % [_behind(mark)," Enter goes through." if leads(mark) else "",says]
-	for words: String in Layout.read(room,focus): says += " A notice says: “%s”" % words
 	var beside := PackedStringArray()
 	for way: Vector2i in Spoken.KEYS:
 		var piece: String = Layout.KIT.get(Layout.letter(room.rows,focus + way),"")
 		mark = Layout.door(room,focus + way)
 		if not mark.is_empty(): piece = "a door to " + _behind(mark)
 		if not piece.is_empty(): beside.append("%s: %s." % [str(Spoken.KEYS[way]).capitalize(),piece])
+	# Somebody else's words come last, so that nothing of the application's follows them.
+	for words: String in Layout.read(room,focus): beside.append("A notice says: “%s”" % words)
 	Spoken.tell(self," ".join(PackedStringArray([str(room.manifest.title) + ".",says,Spoken.ways(self,focus)]) + beside),
 		"A community room. %s %s" % [Layout.furniture(room.rows),HELP])
 

@@ -14,6 +14,7 @@ var ways := {}
 var gate: Button
 var beyond: Label
 var said: Array[Label] = []
+var quiet: Label
 
 func _init(profile: RefCounted) -> void:
 	store = Registry.new(profile)
@@ -170,12 +171,26 @@ func _edit_room(ui: Control, row: Dictionary) -> void:
 ## What a map holds, for whoever has to approve it: its pieces, where its doors lead and every word.
 func _contents(ui: Control, room: Dictionary) -> void:
 	ui.features.add_child(ui._label(Layout.furniture(room.rows)))
-	for line: String in Layout.words(room,_title): _read(ui,line)
+	for line: String in Layout.words(room,_title): _read(ui,line,line.begins_with("Notice "))
 
 ## A text that takes the keyboard, so that Tab brings all of it into view however long the panel is.
-func _read(ui: Control, words: String) -> Label:
+## A notice has a bar down its side, which no text of the application has, for all of its length.
+func _read(ui: Control, words: String, notice: bool) -> Label:
 	var label: Label = ui._label(words)
 	label.focus_mode = Control.FOCUS_ALL
+	if notice:
+		var bar := StyleBoxFlat.new()
+		bar.draw_center = false
+		bar.border_color = Color("#b9a8e8")
+		bar.border_width_left = 3
+		bar.content_margin_left = 12
+		label.add_theme_stylebox_override("normal",bar)
+		# A label with the keyboard shows only its frame, so the frame has the bar too.
+		var frame: StyleBoxFlat = bar.duplicate()
+		frame.border_color = Color.WHITE
+		frame.set_border_width_all(2)
+		frame.border_width_left = 6
+		label.add_theme_stylebox_override("focus",frame)
 	ui.features.add_child(label)
 	return label
 
@@ -215,7 +230,9 @@ func _show_room(ui: Control, room: Dictionary, from := "") -> void:
 	ui._btn("Back to Community Catalog",ui._room_left)
 	said = []
 	if not room.notices.is_empty():
-		for i in 4: said.append(_read(ui,""))
+		quiet = ui._label("No notice beside you.")
+		ui.features.add_child(quiet)
+		for i in 4: said.append(_read(ui,"",true))
 	ui.features.add_child(ui._label(Layout.furniture(room.rows)))
 	ui.features.add_child(ui._label(ui.CommunityRoom.HELP,13))
 	ui.enter_room(room,Layout.arrival(room,from),titles)
@@ -236,5 +253,6 @@ func walked(ui: Control) -> void:
 		beyond.text = "No door here." if mark.is_empty() else "%s to %s." % ["A door" if ui.room_view.leads(mark) else "A shut door",ui.room_view._behind(mark)]
 	var words := Layout.read(room,position)
 	for i: int in said.size():
-		said[i].visible = i < maxi(1,words.size())
-		said[i].text = "A notice says: “%s”" % words[i] if i < words.size() else "No notice beside you."
+		said[i].visible = i < words.size()
+		said[i].text = "A notice says: “%s”" % words[i] if i < words.size() else ""
+	if not said.is_empty(): quiet.visible = words.is_empty()

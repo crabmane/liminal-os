@@ -86,17 +86,22 @@ static func parse_layout(raw: String, manifest: Dictionary) -> Dictionary:
 	return {"rows":value.rows.duplicate(),"start":start,"exit":exit,"wide":wide,"manifest":manifest,"schema":schema,
 		"doors":doors,"notices":notices,"marks":marks}
 
-## One line of plain words that cannot be taken for the application's own: no double quotation marks,
-## which would seem to end the notice, no spaces but single ordinary ones, nothing that cannot be
-## seen or that turns the writing direction, and no letters piled up. The two joiners that some
-## scripts need are let through one at a time.
+## One line of plain words that cannot well be taken for the application's own: no double quotation
+## marks, or two marks that look like one, which would seem to end the notice; one space at a time;
+## nothing that cannot be seen or that turns the writing direction; and no letters piled up. The
+## joiners that some scripts and pictures need are let through where they join something, and the
+## selector that colours a picture right behind it.
 static func _readable(words: Variant) -> bool:
 	if not Registry.new(null)._display(words,NOTICE_LIMIT): return false
-	var hidden := "[\\p{Cc}\\p{Zl}\\p{Zp}\\p{Co}\\p{Cn}\\x{034F}\\x{115F}\\x{1160}\\x{17B4}\\x{17B5}\\x{2800}\\x{3164}\\x{FFA0}\\x{FFFC}]|(?![\\x{200C}\\x{200D}])\\p{Cf}|[\\x{200C}\\x{200D}]{2}"
-	var frame := "[\"\\x{201C}-\\x{201F}\\x{301D}-\\x{301F}\\x{FF02}\\x{2033}\\x{2036}\\x{02BA}\\x{02DD}\\x{02EE}]|(?! )\\p{Zs}|  |''|’’|‘‘"
-	var piled := "[\\x{0300}-\\x{036F}\\x{1AB0}-\\x{1AFF}\\x{1DC0}-\\x{1DFF}\\x{20D0}-\\x{20FF}\\x{FE20}-\\x{FE2F}]{4}|\\p{M}{9}"
-	return (RegEx.create_from_string(hidden + "|" + frame + "|" + piled).search(words) == null
-		and RegEx.create_from_string("[\\p{L}\\p{N}]").search(words) != null)
+	var refused := "|".join(PackedStringArray([
+		"[\\p{Cc}\\p{Zl}\\p{Zp}\\p{Co}\\p{Cn}\\x{034F}\\x{115F}\\x{1160}\\x{17B4}\\x{17B5}\\x{180B}-\\x{180F}\\x{2800}\\x{3164}\\x{FE00}-\\x{FE0E}\\x{FFA0}\\x{FFFC}\\x{E0100}-\\x{E01EF}]",
+		"(?![\\x{200C}\\x{200D}])\\p{Cf}","(?<![\\p{So}\\p{Sm}\\p{Po}\\p{Nd}])\\x{FE0F}",
+		"(?<![\\p{L}\\p{M}\\p{So}\\p{Sk}])[\\x{200C}\\x{200D}]","\\p{Latin}[\\x{200C}\\x{200D}]","[\\x{200C}\\x{200D}](?![\\p{L}\\p{M}\\p{So}])",
+		"[\"\\x{201C}-\\x{201F}\\x{02BA}\\x{02DD}\\x{02EE}\\x{02F5}\\x{02F6}\\x{05F4}\\x{2033}\\x{2034}\\x{2036}\\x{2037}\\x{2057}\\x{275D}\\x{275E}\\x{2760}\\x{3003}\\x{301D}-\\x{301F}\\x{FF02}\\x{1F676}-\\x{1F678}]",
+		"['`\\x{00B4}\\x{02B9}\\x{02BB}-\\x{02BD}\\x{02C8}\\x{02CA}\\x{02CB}\\x{05F3}\\x{2018}-\\x{201B}\\x{2032}\\x{2035}\\x{275B}\\x{275C}\\x{FF07}\\x{FF40}]{2}",
+		"(?![ \\x{00A0}\\x{202F}\\x{3000}])\\p{Zs}","\\p{Zs}{2}","(?:^|\\p{Zs})\\p{M}",
+		"[\\x{0300}-\\x{036F}\\x{1AB0}-\\x{1AFF}\\x{1DC0}-\\x{1DFF}\\x{20D0}-\\x{20FF}\\x{FE20}-\\x{FE2F}]{4}","\\p{M}{9}"]))
+	return RegEx.create_from_string(refused).search(words) == null and RegEx.create_from_string("[\\p{L}\\p{N}]").search(words) != null
 
 ## The door at a place, as its mark, or nothing.
 static func door(room: Dictionary, q: Vector2i) -> String:
@@ -126,7 +131,7 @@ static func words(room: Dictionary, known: Callable) -> PackedStringArray:
 
 ## What else can be wrong in a refused layout that has doors or notices.
 static func hint(layout: Variant) -> String:
-	return " Doors need another package's ID and a mark that can be reached; notices need one line of plain words without double quotation marks." if layout is Dictionary and (layout.has("doors") or layout.has("notices")) else ""
+	return " Doors need another package's ID and a mark that can be reached; notices need one line of plain words, with single spaces and no double quotation marks." if layout is Dictionary and (layout.has("doors") or layout.has("notices")) else ""
 
 ## Where someone stands who comes through a door from the room with this ID: at the first door that
 ## leads back there, or at the start.

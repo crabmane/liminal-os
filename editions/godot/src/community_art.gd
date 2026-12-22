@@ -155,11 +155,16 @@ func _doorway(q: Vector2i, closed: bool) -> void:
 	var b := q.y * 2.0
 	var frame := Color("#8b90ad") if closed else Color("#c9f1ff")
 	var leaf := Color("#3c4060") if closed else Color("#2f7f9e")
-	if _tall.has(q + (Vector2i.LEFT if q.y == 0 else Vector2i.UP)) and q.x > 0:
+	if q.x > 0 and (_opening(q,Vector2i.LEFT) if q.y == 0 else _tall.has(q + Vector2i.UP)):
 		quad(p(a - .7,b - 1,1.5),p(a + .7,b - 1,1.5),p(a + .7,b - 1),p(a - .7,b - 1),frame)
 		quad(p(a - .55,b - 1,1.36),p(a + .55,b - 1,1.36),p(a + .55,b - 1),p(a - .55,b - 1),leaf)
 		canvas.draw_circle(p(a + .35,b - 1,.65),maxf(1.5,s * .06),AMBER)
-	elif _tall.has(q + (Vector2i.UP if q.x == 0 else Vector2i.LEFT)):
+	elif _opening(q,Vector2i.UP) if q.x == 0 else _tall.has(q + Vector2i.LEFT):
 		quad(p(a - 1,b + .7,1.5),p(a - 1,b - .7,1.5),p(a - 1,b - .7),p(a - 1,b + .7),frame.darkened(.12))
 		quad(p(a - 1,b + .55,1.36),p(a - 1,b - .55,1.36),p(a - 1,b - .55),p(a - 1,b + .55),leaf.darkened(.12))
 		canvas.draw_circle(p(a - 1,b + .35,.65),maxf(1.5,s * .06),AMBER)
+
+## Whether a gap in a back wall, which may hold several doors, begins at a tall wall.
+func _opening(q: Vector2i, along: Vector2i) -> bool:
+	while Layout.DOORS.contains(letter(q)): q += along
+	return _tall.has(q)
