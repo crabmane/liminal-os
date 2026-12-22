@@ -1,12 +1,14 @@
 extends RefCounted
 ## Selected-file inspection only. No lease, restore, task recovery, or display of private records.
 
+const Exact = preload("res://src/exact_text.gd")
 const Profile = preload("res://src/profile.gd")
 const Workbench = preload("res://src/workbench.gd")
 
 static func inspect_selected(path: String) -> Dictionary:
 	if not path.is_absolute_path() or path.get_extension().to_lower() != "json" or not FileAccess.file_exists(path):
 		return {"error":"Choose an existing local recovery JSON file."}
+	if Exact.is_link(path): return {"error":"This is a link to another file. Choose the file itself."}
 	var candidate := Profile.new(path)
 	candidate.read_only = true
 	if not candidate.load_error.is_empty():

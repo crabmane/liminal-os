@@ -60,6 +60,19 @@ static func text(provider: String, value: Variant) -> String:
 			return _message(choice.get("message"))
 	return ""
 
+## True when the provider says it stopped at the length limit rather than at the end of the reply.
+static func cut_short(provider: String, value: Variant) -> bool:
+	if not value is Dictionary: return false
+	match provider:
+		"ollama": return _is(value.get("done_reason"),"length")
+		"claude": return _is(value.get("stop_reason"),"max_tokens")
+		"openai", "lmstudio":
+			return value.get("choices") is Array and value.choices.size() == 1 and value.choices[0] is Dictionary and _is(value.choices[0].get("finish_reason"),"length")
+	return false
+
+static func _is(value: Variant, word: String) -> bool:
+	return value is String and value == word
+
 static func _message(message: Variant) -> String:
 	if not message is Dictionary or message.get("role") != "assistant" or not message.get("content") is String:
 		return ""

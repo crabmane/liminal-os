@@ -2,6 +2,8 @@ extends RefCounted
 ## Writes one reviewed report beside the local profile. Each report gets a new folder; no path
 ## supplied by the user or the report is used, and an earlier report is never overwritten.
 
+const Exact = preload("res://src/exact_text.gd")
+
 static func save(profile: RefCounted, prefix: String, name: String, reviewed: String) -> Dictionary:
 	if profile.read_only or not profile.load_error.is_empty():
 		return _failure("Only the writer of a readable profile can save a report.")
@@ -13,14 +15,7 @@ static func save(profile: RefCounted, prefix: String, name: String, reviewed: St
 		return _failure("Could not create a new local report folder.")
 	var pending := directory.path_join("report.tmp")
 	var path := directory.path_join(name)
-	var file := FileAccess.open(pending,FileAccess.WRITE)
-	var result := FileAccess.get_open_error()
-	if file != null:
-		file.store_string(reviewed)
-		file.flush()
-		result = file.get_error()
-		file.close()
-		if result == OK: result = DirAccess.rename_absolute(pending,path)
+	var result := Exact.save(pending,path,reviewed)
 	if result != OK:
 		DirAccess.remove_absolute(pending)
 		DirAccess.remove_absolute(directory)

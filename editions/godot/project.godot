@@ -4,6 +4,10 @@ config_version=5
 config/name="LIMINAL OS Godot"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
+config/disable_project_settings_override=true
+
+[audio]
+buses/default_bus_layout=""
 
 [autoload]
 LiminalCore="*res://src/liminal_core.gd"
@@ -14,6 +18,9 @@ window/size/viewport_height=760
 window/size/window_width_override=1060
 window/size/window_height_override=680
 window/stretch/mode="canvas_items"
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/sealed_export/plugin.cfg")
 
 [gui]
 theme/custom="res://project_theme.tres"

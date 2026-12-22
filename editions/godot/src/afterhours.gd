@@ -1,6 +1,7 @@
 extends RefCounted
 ## Local AFTERHOURS ledger. Links reference the existing Workbench without dispatching jobs.
 
+const Exact = preload("res://src/exact_text.gd")
 const Workbench = preload("res://src/workbench.gd")
 const CustomCrew = preload("res://src/custom_crew.gd")
 const Providers = preload("res://src/providers.gd")
@@ -166,7 +167,7 @@ func operations_report(usage: RefCounted) -> Dictionary:
 func save_report(reviewed: String, usage: RefCounted) -> Dictionary:
 	var current := operations_report(usage)
 	if current.has("error"): return current
-	if JSON.stringify(current,"  ") != reviewed: return _failure("The records changed. Review a fresh report.")
+	if Exact.json(current,"  ") != reviewed: return _failure("The records changed. Review a fresh report.")
 	return LocalReport.save(_profile,"afterhours-report-","operations-report.json",reviewed)
 
 func _measured(jobs: Array[Dictionary]) -> Dictionary:

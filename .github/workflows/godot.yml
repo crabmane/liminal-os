@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Only what main holds has the name that people are told to download. A pull request or another branch is not reviewed yet.
+  PREVIEW_ARTIFACT: ${{ github.ref == 'refs/heads/main' && 'liminal-os-godot-preview' || 'liminal-os-godot-unreviewed' }}
+
 jobs:
   export:
     runs-on: ubuntu-latest
@@ -89,6 +93,7 @@ jobs:
           python3 "$project/tests/task_board_guard_smoke.py" "$gd"
           python3 "$project/tests/permission_record_guard_smoke.py" "$gd"
           python3 "$project/tests/usage_record_guard_smoke.py" "$gd"
+          python3 "$project/tests/safety_smoke.py" "$gd"
           python3 "$project/tests/saved_rows_guard_smoke.py" "$gd"
           python3 "$project/tests/community_catalog_smoke.py" "$gd"
           python3 "$project/tests/dead_signal_desktop_smoke.py" "$gd"
@@ -122,6 +127,7 @@ jobs:
           python3 "$project/tests/packaged_staff_source_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
+          "$gd" --headless --path "$project" --script res://tests/hr_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
           "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
           "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"
@@ -180,11 +186,13 @@ jobs:
           set -euo pipefail
           digest="$(sha256sum "$RUNNER_TEMP/liminal-godot/SHA256SUMS.txt")"
           printf 'sha256=%s\n' "${digest%% *}" >> "$GITHUB_OUTPUT"
+          # The same number where a person can read it, apart from the download that it is for.
+          printf 'SHA-256 of `SHA256SUMS.txt` in `%s`, for `verify_godot_release.py --manifest-sha256`:\n\n    %s\n' "$PREVIEW_ARTIFACT" "${digest%% *}" >> "$GITHUB_STEP_SUMMARY"
           # What this machine is, for the job that exports the same commit on another one.
           printf 'machine=%s\n' "$(python3 editions/godot/tests/second_machine_compare.py --describe)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: liminal-os-godot-preview
+          name: ${{ env.PREVIEW_ARTIFACT }}
           path: |
             ${{ runner.temp }}/liminal-godot/LIMINAL-OS-Godot-*.zip
             ${{ runner.temp }}/liminal-godot/SHA256SUMS.txt
@@ -225,7 +233,7 @@ jobs:
           "$RUNNER_TEMP/godot" --version
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: liminal-os-godot-preview
+          name: ${{ env.PREVIEW_ARTIFACT }}
           path: previews
       - name: Export this commit again here and compare the archives with the first machine's
         shell: bash
@@ -271,7 +279,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: liminal-os-godot-preview
+          name: ${{ env.PREVIEW_ARTIFACT }}
           path: previews
       - name: Verify the downloaded archives before extraction
         shell: bash

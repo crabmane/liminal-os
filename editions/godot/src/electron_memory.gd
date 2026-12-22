@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Exact = preload("res://src/exact_text.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const MAX_ROWS := 64
 const FORMAT := "liminal-memory/1"
@@ -11,10 +12,10 @@ static func read_selected(path: String) -> Dictionary:
 	var file := ScopedText.read_selected(path)
 	if file.has("error"): return file
 	var parser := JSON.new()
-	if parser.parse(file.text) != OK:
+	if parser.parse(Exact.repaired(file.text)) != OK:
 		return {"error": "Not a supported Electron memory export."}
 	var parsed: Variant = parser.data
-	if not parsed is Dictionary or parsed.get("format") != FORMAT or not parsed.get("memories") is Array:
+	if not parsed is Dictionary or not parsed.get("format") is String or parsed.format != FORMAT or not parsed.get("memories") is Array:
 		return {"error": "Not a supported Electron memory export."}
 	if parsed.memories.size() > MAX_ROWS:
 		return {"error": "This preview only accepts exports with up to 64 memories."}
@@ -66,14 +67,7 @@ static func save_export(profile: RefCounted, title: String, body: String, review
 		return {"error": "Could not create a new local export folder."}
 	var pending := directory.path_join("memory.tmp")
 	var path := directory.path_join("colony-memory.json")
-	var file := FileAccess.open(pending,FileAccess.WRITE)
-	var result := FileAccess.get_open_error()
-	if file != null:
-		file.store_string(reviewed)
-		file.flush()
-		result = file.get_error()
-		file.close()
-		if result == OK: result = DirAccess.rename_absolute(pending,path)
+	var result := Exact.save(pending,path,reviewed)
 	if result != OK:
 		DirAccess.remove_absolute(pending)
 		DirAccess.remove_absolute(directory)
