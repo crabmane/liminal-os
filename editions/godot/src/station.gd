@@ -9,6 +9,7 @@ const Profile = preload("res://src/profile.gd")
 const Demo = preload("res://src/demo_check.gd")
 const Workbench = preload("res://src/workbench.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
+const ReplyWait = preload("res://src/reply_wait.gd")
 const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
 const RecoveryCheck = preload("res://src/recovery_check.gd")
@@ -1740,16 +1741,23 @@ No attachment or chat history." if ready.attachment.is_empty() else "
 Exact attached note (no path sent):
 " + str(ready.attachment)
 	features.add_child(_label(description))
+	# How long this app waits for the reply. It is not sent, so it is not part of the request above.
+	var limit := OptionButton.new()
+	for seconds: int in ReplyWait.SECONDS:
+		limit.add_item(ReplyWait.choice(seconds))
+	features.add_child(limit)
 	_btn("Approve and send once", func() -> void:
 		if workbench.board.paused or not crew_chat.running.is_empty():
 			status.text = "Dispatch is paused or another model is busy."
 			return
 		var result: Dictionary
+		var reply_wait: int = ReplyWait.SECONDS[limit.selected]
 		if task_id > 0:
-			result = core.dispatch_job(task_id,ready.model,ready.prompt,true,ready.provider,task_approval,ready.fingerprint)
+			result = core.dispatch_job(task_id,ready.model,ready.prompt,true,ready.provider,task_approval,ready.fingerprint,reply_wait)
 		else:
-			result = core.send_chat(agent,ready.model,ready.prompt,true,ready.fingerprint,ready.provider)
-		status.text = result.get("error","Approved model reply started.")
+			result = core.send_chat(agent,ready.model,ready.prompt,true,ready.fingerprint,ready.provider,reply_wait)
+		status.text = result.get("error","Approved model reply started." if reply_wait == ReplyWait.DEFAULT
+			else "Approved model reply started. It may take up to %d minutes." % ReplyWait.minutes(reply_wait))
 		if task_id > 0 and result.get("ok",false): _task_details(task_id))
 	if task_id > 0 and (workbench.task(task_id).get("recipe") == "model" or (
 		workbench.task(task_id).get("recipe") == "local_model" and core.permissions.rules(agent).get("local_worker",false))):
@@ -1758,9 +1766,11 @@ Exact attached note (no path sent):
 			delay.add_item(label)
 		features.add_child(delay)
 		_btn("Save one approval for headless worker", func() -> void:
+			var reply_wait: int = ReplyWait.SECONDS[limit.selected]
 			var result: Dictionary = core.stage_worker(task_id,ready.model,ready.prompt,true,ready.provider,
-				task_approval,ready.fingerprint,Time.get_unix_time_from_system(),[0,60,120,300][delay.selected])
-			status.text = result.get("error","Worker approval saved for 10 minutes. No request has been sent.")
+				task_approval,ready.fingerprint,Time.get_unix_time_from_system(),[0,60,120,300][delay.selected],reply_wait)
+			status.text = result.get("error","Worker approval saved for 10 minutes. No request has been sent." + (
+				"" if reply_wait == ReplyWait.DEFAULT else " The worker will wait up to %d minutes for the reply." % ReplyWait.minutes(reply_wait)))
 			if result.get("ok",false): _task_details(task_id))
 	_btn("Cancel preview", _show_chat.bind(agent,ready.model,ready.provider,task_id))
 
@@ -1905,7 +1915,9 @@ func _task_details(id: int) -> void:
 		var earliest: float = float(ticket.get("not_before",ticket.get("at",0)))
 		var local_bias: int = Time.get_time_zone_from_system().bias * 60
 		var soon := Time.get_datetime_string_from_unix_time(int(earliest) + local_bias,true)
-		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved."))
+		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved." + (
+			"" if int(ticket.get("wait",ReplyWait.DEFAULT)) == ReplyWait.DEFAULT
+			else " The worker will wait up to %d minutes for the reply." % ReplyWait.minutes(int(ticket.wait)))))
 		_btn("Revoke worker approval", func() -> void:
 			var result: Dictionary = core.revoke_worker()
 			status.text = result.get("error","Worker approval revoked.")

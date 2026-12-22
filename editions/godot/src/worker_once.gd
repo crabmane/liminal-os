@@ -58,7 +58,8 @@ func _run() -> void:
 		return
 	_id = result.id
 	_core.job_settled.connect(_finished)
-	create_timer(130.0).timeout.connect(_timeout,CONNECT_ONE_SHOT)
+	# Ten seconds past the request's own reply limit: 130 for the default, more only for an approval that says so.
+	create_timer(float(maxi(int(_core.crew_chat.waiting),120)) + 10.0).timeout.connect(_timeout,CONNECT_ONE_SHOT)
 
 func _maybe_stop() -> void:
 	if not _stopping and _core.lease.worker_stop_requested():

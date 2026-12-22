@@ -13,6 +13,7 @@ const AgentPolicy = preload("res://src/agent_policy.gd")
 const CrewMemory = preload("res://src/crew_memory.gd")
 const Workbench = preload("res://src/workbench.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
+const ReplyWait = preload("res://src/reply_wait.gd")
 var profile: RefCounted
 var workbench: RefCounted
 var crew_chat: Node
@@ -190,20 +191,23 @@ func save_default_model(agent: String, provider: String, model: String) -> Dicti
 	var err: Error = profile.set_value("agent_defaults",agent,{"provider":checked.provider,"model":checked.model})
 	return {"ok":true} if err == OK else {"error":"Could not save model default: " + error_string(err)}
 
-func send_chat(agent: String, model: String, message: String, consent: bool, fingerprint: String, provider: String) -> Dictionary:
+func send_chat(agent: String, model: String, message: String, consent: bool, fingerprint: String, provider: String,
+		reply_wait: int = ReplyWait.DEFAULT) -> Dictionary:
 	if profile.read_only: return {"error":"This instance is read-only. Close the writer to run a job."}
 	if workbench.board.paused: return {"error":"Dispatch is paused."}
-	return crew_chat.send(agent,model,message,consent,fingerprint,provider)
+	return crew_chat.send(agent,model,message,consent,fingerprint,provider,"",0,reply_wait)
 
 func dispatch_job(id: int, model: String, message: String, consent: bool, provider: String,
-		task_fingerprint: String, request_fingerprint: String) -> Dictionary:
+		task_fingerprint: String, request_fingerprint: String, reply_wait: int = ReplyWait.DEFAULT) -> Dictionary:
+	# Refused before the task is marked running, so an unlisted limit changes nothing.
+	if not ReplyWait.allowed(reply_wait): return {"error":ReplyWait.REFUSED}
 	if profile.state.worker_handoff.get("id",0) == id:
 		return {"error":"A worker approval is already saved for this task. Revoke it before running in the desktop."}
 	var request := _approved_request(id,model,message,consent,provider,task_fingerprint,request_fingerprint)
 	if request.has("error"): return request
 	var started: Dictionary = workbench.start_model(id,task_fingerprint)
 	if started.has("error"): return started
-	var sent: Dictionary = crew_chat.send(request.agent,model,message,consent,request_fingerprint,provider,request.attachment,id)
+	var sent: Dictionary = crew_chat.send(request.agent,model,message,consent,request_fingerprint,provider,request.attachment,id,reply_wait)
 	if sent.has("error"): _settle_job(id,sent)
 	return sent
 
@@ -230,7 +234,9 @@ func _validate_request(id: int, model: String, message: String, consent: bool, p
 	return request
 
 func stage_worker(id: int, model: String, message: String, consent: bool, provider: String,
-		task_fingerprint: String, request_fingerprint: String, now: float, delay: int = 0) -> Dictionary:
+		task_fingerprint: String, request_fingerprint: String, now: float, delay: int = 0,
+		reply_wait: int = ReplyWait.DEFAULT) -> Dictionary:
+	if not ReplyWait.allowed(reply_wait): return {"error":ReplyWait.REFUSED}
 	if not profile.state.worker_handoff.is_empty():
 		return {"error":"A worker approval is already saved. Revoke it before staging another."}
 	var request := _approved_request(id,model,message,consent,provider,task_fingerprint,request_fingerprint)
@@ -239,7 +245,7 @@ func stage_worker(id: int, model: String, message: String, consent: bool, provid
 		var worker_proof := _local_worker_proof(request.agent,request.fingerprint)
 		if worker_proof.is_empty(): return {"error":"Headless permission is disabled for this traveler."}
 		request.fingerprint = worker_proof
-	var ticket := Handoff.build(id,request,task_fingerprint,now,delay)
+	var ticket := Handoff.build(id,request,task_fingerprint,now,delay,reply_wait)
 	if not Handoff.validate(ticket,now): return {"error":"Could not create a valid worker approval."}
 	var err: Error = profile.set_value("worker_handoff","",ticket)
 	return {"ok":true} if err == OK else {"error":"Could not save worker approval."}
@@ -290,7 +296,8 @@ func run_worker_once(now: float, offline_only: bool = false) -> Dictionary:
 	if ticket.version == 3:
 		var finished: Dictionary = workbench.run(id,ticket.task_proof)
 		return finished if finished.has("error") else {"ok":true,"id":id,"done":true}
-	var result := dispatch_job(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,checked.fingerprint)
+	var result := dispatch_job(id,ticket.model,ticket.prompt,true,ticket.provider,ticket.task_proof,checked.fingerprint,
+		Handoff.reply_wait(ticket))
 	if result.get("ok",false): result.id = id
 	return result
 
