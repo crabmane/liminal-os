@@ -9,7 +9,9 @@ A second package that requires the first then installs and blocks the first one'
 higher version updates the first package and drops the layout approved for the old version.
 Only the package with an approved layout has a room, and walking it saves nothing. A saved
 catalog this build cannot validate is not listed, not loaded and not replaced, and the screen
-says so. Last, both packages and the room are removed.
+says so; that includes one whose entries are each fine but whose requirements no longer hold
+(a required package missing, too old, or requiring the first one back). Last, both packages
+and the room are removed.
 No model, no network, no shell and no user file.
 """
 import json
@@ -92,10 +94,10 @@ def main():
         profile, = located
         problems = []
 
-        def malformed(packages, what):
+        def malformed(packages, what, stage="malformed"):
             profile.write_text(json.dumps({**third, "world_packages": packages}))
             before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
-            passed, logs, output = run("malformed")
+            passed, logs, output = run(stage)
             seen, = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith("COMMUNITY_CATALOG_SEEN:")]
             found = []
             if seen["listed"] or seen["room"]:
@@ -116,6 +118,12 @@ def main():
         crowd = {f"community-stall-{index}": {**lantern, "id": f"community-stall-{index}"} for index in range(1, 20)}
         malformed({LANTERN: newer, ANNEX: annex, **crowd},
                   "A saved catalog with more entries than this build allows")
+        # Each entry is fine by itself; what one requires is missing, too old, or requires it back.
+        malformed({ANNEX: annex}, "A saved catalog whose package requires one that is not saved", "unresolved")
+        malformed({LANTERN: newer, ANNEX: {**annex, "dependencies": {LANTERN: 3}}},
+                  "A saved catalog whose package requires a newer version than the one saved", "unresolved")
+        malformed({LANTERN: {**newer, "dependencies": {ANNEX: 1}}, ANNEX: annex},
+                  "A saved catalog whose two packages require each other", "unresolved")
         assert not problems, "; ".join(problems)
 
         profile.write_text(json.dumps(third))

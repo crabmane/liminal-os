@@ -12,6 +12,7 @@ const UNSUPPORTED := "Unsupported data-only manifest."
 const NEEDS := "Requires installed compatible packages and no dependency cycle."
 const BAD_GRID := "Invalid or unreachable layout for this installed package version."
 const INVALID := "Installed package registry is invalid."
+const UNRESOLVED := "Installed package dependency graph is invalid."
 const NOTICE := "The saved community catalog uses a format this build cannot read. Nothing from it is listed or loaded, and nothing will be saved over it."
 
 func _initialize() -> void:
@@ -33,7 +34,8 @@ func _run() -> void:
 		"depend": ok = _depend(station)
 		"update": ok = _update(station)
 		"enter": ok = _enter(station)
-		"malformed": ok = _malformed(station)
+		"malformed": ok = _malformed(station,INVALID)
+		"unresolved": ok = _malformed(station,UNRESOLVED)
 		"remove": ok = _remove(station)
 	if ok: print("COMMUNITY_CATALOG_OK:" + args[1])
 	else: printerr("Community catalog stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
@@ -144,7 +146,7 @@ func _enter(station: Node) -> bool:
 
 # Opened on a saved catalog this build cannot validate. Report what the screen shows, then try to
 # install a manifest and a bundle whatever it shows.
-func _malformed(station: Node) -> bool:
+func _malformed(station: Node, refusal: String) -> bool:
 	if not _open(station): return false
 	var seen := {"notice": _shows(station,NOTICE), "listed": _listed(station).size(),
 		"room": _button(station,"Enter Lantern Arcade")}
@@ -162,8 +164,8 @@ func _malformed(station: Node) -> bool:
 	seen["bundle"] = seen.bundle and _press(station,"Validate and preview bundle") and station.title.text == "HYPERNET · Bundle Import"
 	seen["bundle_status"] = station.status.text
 	print("COMMUNITY_CATALOG_SEEN:" + JSON.stringify(seen))
-	return (seen.notice and seen.listed == 0 and not seen.room and seen.manifest and seen.manifest_status == INVALID
-		and seen.bundle and seen.bundle_status == INVALID)
+	return (seen.notice and seen.listed == 0 and not seen.room and seen.manifest and seen.manifest_status == refusal
+		and seen.bundle and seen.bundle_status == refusal)
 
 # With the saved catalog put back: remove the dependent package, then the first one and its room.
 func _remove(station: Node) -> bool:
