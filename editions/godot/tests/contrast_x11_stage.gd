@@ -106,7 +106,7 @@ func _visit() -> void:
 	station.floor_button.pressed.emit()
 	for path: Array in [
 			["Plan a destination"], ["Open ETERNAL TRANSIT carriage desk"], ["SOMNIA field journal"],
-			["SOMNIA field journal", "Open outpost planner"], ["AFTERHOURS operations floor"],
+			["SOMNIA field journal", "Open outpost planner"], ["SOMNIA field journal", "Made-up outpost life"], ["AFTERHOURS operations floor"],
 			["AFTERHOURS operations floor", "Measured operations report"],
 			["DEAD SIGNAL local review terminal"], ["CROSSROADS story depot"], ["ABYSSAL evidence archive"],
 			["POOLNET focus sanctuary"], ["Shared Command Mode"], ["Shared Crew Quarters"],
