@@ -4,7 +4,7 @@ The argument is the packaged app's own executable. Run inside a disposable X11 s
 (xvfb-run) with xdotool on the path. The app is started as shipped, in a window, with a data
 folder made for the run; nothing names a script. xdotool sends the keys of
 fixtures/packaged-poolnet.json to the focused window: F6, Tab to the POOLNET door and Enter;
-Tab to the ventilation volume, Right twelve times, Tab to its Save button and Enter; Tab to
+Tab to the ventilation volume, Right twelve times (30 to 42), Tab to its Save button and Enter; Tab to
 the start button and Enter; Enter into the writing room, the letters of a short draft, Escape
 to Save and Enter; back, Tab to ending the session early and Enter. Up to the first Save the
 app must have written no profile. A step the fixture gives no "saves" must leave the profile
@@ -14,7 +14,7 @@ the ended session the same one that was started. The first Save creates the file
 nothing to compare its other parts with. The window is then asked to close, the app
 must exit by itself and release its writer lease, and a second start on the same folder must
 leave the profile byte for byte until the keys raise the saved volume by three, start a
-second session and add a word to the end of the saved draft. A volume of 15 and a draft that
+second session and add a word to the end of the saved draft. A volume of 45 and a draft that
 begins with the first run's words show the second start read what the first one saved.
 
 The keyboard focus cannot be read from outside the app. packaged_poolnet_source_smoke.py

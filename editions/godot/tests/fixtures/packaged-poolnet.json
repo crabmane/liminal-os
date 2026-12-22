@@ -3,20 +3,20 @@
   "watched": ["poolnet", "poolnet_desk", "poolnet_audio"],
   "states": {
     "none": null,
-    "volume": {"poolnet": {}, "poolnet_desk": {}, "poolnet_audio": {"level": 12}},
-    "running": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": []}, "poolnet_desk": {}, "poolnet_audio": {"level": 12}},
-    "draft": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": []}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 12}},
-    "ended": {"poolnet": {"version": 1, "active": {}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 12}},
-    "louder": {"poolnet": {"version": 1, "active": {}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 15}},
-    "second": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 15}},
-    "longer": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool dusk", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 15}}
+    "volume": {"poolnet": {}, "poolnet_desk": {}, "poolnet_audio": {"level": 42}},
+    "running": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": []}, "poolnet_desk": {}, "poolnet_audio": {"level": 42}},
+    "draft": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": []}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 42}},
+    "ended": {"poolnet": {"version": 1, "active": {}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 42}},
+    "louder": {"poolnet": {"version": 1, "active": {}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 45}},
+    "second": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 45}},
+    "longer": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool dusk", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 45}}
   },
   "first": [
     {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "saved": "none"},
     {"name": "on to the POOLNET door", "key": "Tab", "times": 9, "focus": "POOLNET focus sanctuary", "saved": "none"},
     {"name": "open the sanctuary", "key": "Return", "times": 1, "focus": "Open quiet writing room", "saved": "none"},
     {"name": "on to the ventilation volume", "key": "Tab", "times": 1, "focus": "HSlider", "saved": "none"},
-    {"name": "raise the volume to 12", "key": "Right", "times": 12, "focus": "HSlider", "saved": "none"},
+    {"name": "raise the volume by 12", "key": "Right", "times": 12, "focus": "HSlider", "saved": "none"},
     {"name": "on to saving the volume", "key": "Tab", "times": 2, "focus": "Save ventilation volume", "saved": "none"},
     {"name": "save the volume", "key": "Return", "times": 1, "focus": "Save ventilation volume", "saved": "volume", "saves": "poolnet_audio"},
     {"name": "on to the start button", "key": "Tab", "times": 2, "focus": "Start quiet focus session", "saved": "volume"},

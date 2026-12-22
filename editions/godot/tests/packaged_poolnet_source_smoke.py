@@ -1,7 +1,7 @@
 """Check the POOLNET keyboard journey's fixture against the source desktop scene.
 
 fixtures/packaged-poolnet.json lists one keyboard journey: F6, Tab to the POOLNET door and
-Enter; Tab to the ventilation volume, Right to raise it, Tab to its Save button and Enter; Tab
+Enter; Tab to the ventilation volume, Right to raise it from the 30 it starts at, Tab to its Save button and Enter; Tab
 to the start button and Enter; Enter into the writing room, a few letters, Escape to Save and
 Enter; back, Tab to ending the session early and Enter. Then, after a restart, the same way
 to a higher volume, a second session and a longer draft. The packaged rehearsal
@@ -83,7 +83,8 @@ def main():
         # and ended, and after the restart the volume and the draft grow from what was saved.
         states = expect.FIXTURE["states"]
         assert saves == 7 and expect.want(expect.FIXTURE["first"][0]) is None
-        assert states["ended"]["poolnet_audio"] == {"level": 12} and states["longer"]["poolnet_audio"] == {"level": 15}
+        # The volume starts at 30 until one is saved: twelve steps up make 42, three more after the restart 45.
+        assert states["ended"]["poolnet_audio"] == {"level": 42} and states["longer"]["poolnet_audio"] == {"level": 45}
         assert states["ended"]["poolnet_desk"]["draft"] == "tide pool" and states["longer"]["poolnet_desk"]["draft"] == "tide pool dusk"
         assert before["poolnet"]["active"] and len(before["poolnet"]["history"]) == 1
     print("GODOT_PACKAGED_POOLNET_SOURCE_OK")
