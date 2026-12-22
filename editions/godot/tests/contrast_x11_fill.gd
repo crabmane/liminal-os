@@ -153,7 +153,7 @@ func _memory() -> bool:
 	if not _press("Preview reference") or not _press("Save reviewed reference"): return false
 	return _said("Local reference saved. No model request was sent.")
 
-# One observation, a seeded outpost, and rooms for June and Kit.
+# One observation, a seeded outpost, rooms for June and Kit, and one made-up day there.
 func _somnia() -> bool:
 	station._somnia()
 	if not _press("East Gardens") or not _write(0, SITE): return false
@@ -166,7 +166,10 @@ func _somnia() -> bool:
 		if rooms == null or rooms.item_count <= pick[1]: return _fail("no room to give " + pick[0])
 		rooms.select(pick[1])
 		if not _press("Save room assignment for " + pick[0]) or not _said("Room assignment saved; real work is unchanged."): return false
-	return true
+	# One made-up day at that outpost, so that its page has a saved routine to show.
+	station._somnia()
+	if not _press("Made-up outpost life") or not _press("Gather moon tea and let a day pass"): return false
+	return _said("A made-up day passed. No real work changed.")
 
 func _destination() -> bool:
 	station._world_panel()

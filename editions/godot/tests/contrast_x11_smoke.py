@@ -78,6 +78,7 @@ SAVED = [
     ("SOMNIA > East Gardens", ["Moss bloom along the east wall, about two metres."]),
     ("SOMNIA > outpost planner", ["Active seed: harbor-17"]),
     ("SOMNIA > crew collaboration", ["#1 June · Cloud Commons · done"]),
+    ("SOMNIA > outpost life", ["Day 1", "Gathered that morning: moon tea."]),
     ("AFTERHOURS floor", ["Creative · 1 tracked · June"]),
     ("AFTERHOURS > Creative", ["Signs for the east entrance are due on Friday."]),
     ("AFTERHOURS > Research", ["#1 Check the sample strings · Creative → Research"]),

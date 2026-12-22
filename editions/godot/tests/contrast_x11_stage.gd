@@ -175,6 +175,7 @@ func _visit_saved() -> void:
 		["SOMNIA > East Gardens", somnia + ["East Gardens"]],
 		["SOMNIA > outpost planner", somnia + ["Open outpost planner"]],
 		["SOMNIA > crew collaboration", somnia + ["Review crew collaboration"]],
+		["SOMNIA > outpost life", somnia + ["Made-up outpost life"]],
 		["AFTERHOURS floor", floor],
 		["AFTERHOURS > Creative", floor + ["^Creative · "]],
 		["AFTERHOURS > Research", floor + ["^Research · "]],
