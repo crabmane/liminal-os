@@ -77,12 +77,50 @@ func saved() -> void:
 	var folder := DirAccess.open(files)
 	check(folder.create_link(ProjectSettings.globalize_path(copy.path),"copy.json") == OK and Recovery.inspect_selected(files.path_join("copy.json")).get("error","").contains("link"),"A link to a recovery copy is not followed.")
 
-	# What an earlier build left open to everyone is closed at the next start; other folders are not touched.
-	for made: String in ["recovery-" + "0a".repeat(12),"my-files"]: DirAccess.make_dir_absolute(ProjectSettings.globalize_path("user://" + made))
-	for path: String in ["user://old.json","user://recovery-" + "0a".repeat(12) + "/old-copy.json","user://my-files/mine.json"]: put(path,"{}")
-	Exact.keep_private("user://old.json")
+	# What does not come back as it was written, or could not be opened again, takes no place.
+	put("user://place.json","before")
+	check(Exact.save(files.path_join("cut-short"),"user://place.json","A text that this file does not keep.") == ERR_FILE_CORRUPT and FileAccess.get_file_as_string("user://place.json") == "before","A save that was cut short takes no place.")
+	# The engine writes a value that is nested too deep, but in a way that it cannot read.
+	var deep: Array = []
+	for level: int in 1100: deep = [deep]
+	var whole := FileAccess.get_file_as_bytes("user://private.json")
+	profile.state.notes = {"deep":deep}
+	check(profile.save() == ERR_INVALID_DATA and FileAccess.get_file_as_bytes("user://private.json") == whole,"A profile that could not be opened again is not saved.")
+	check(ScopedText.read_selected_source(files.path_join("source.gd")).get("error","").contains("link"),"A link to a source file is not followed.")
+	check(ElectronMemory.preview_export("Pl\u000ban","Words").has("error") and JSON.parse_string(ElectronMemory.preview_export("Plan","Words").json).memories[0].title == "Plan","A memory title with an awkward character is not exported.")
+	replies()
 	records()
 	rooms()
+
+func replies() -> void:
+	var good := {"done":true,"done_reason":"stop","message":{"role":"assistant","content":"Fine."}}
+	check(core.crew_chat.decode(HTTPRequest.RESULT_SUCCESS,200,JSON.stringify(good).to_utf8_buffer()).get("answer") == "Fine.","A reply is read.")
+	for wrong: Variant in [0,1,"true",[1],{"a":1},null,false]:
+		var odd: Dictionary = good.duplicate(true)
+		odd.done = wrong
+		check(core.crew_chat.decode(HTTPRequest.RESULT_SUCCESS,200,JSON.stringify(odd).to_utf8_buffer()).has("error"),"A reply with another type of done is refused.")
+		odd = good.duplicate(true)
+		odd.message.role = wrong
+		check(core.crew_chat.decode(HTTPRequest.RESULT_SUCCESS,200,JSON.stringify(odd).to_utf8_buffer()).has("error"),"A reply with another type of role is refused.")
+		var parts := {"stop_reason":"end_turn","content":[{"type":wrong,"text":"No."}]}
+		check(core.crew_chat.decode(HTTPRequest.RESULT_SUCCESS,200,JSON.stringify(parts).to_utf8_buffer(),"claude").has("error"),"A reply with another type of part is refused.")
+	good.message.content = "x".repeat(5001)
+	var long: Dictionary = core.crew_chat.decode(HTTPRequest.RESULT_SUCCESS,200,JSON.stringify(good).to_utf8_buffer())
+	check(long.answer.length() == 5000 and long.get("cut_short") == true,"A long reply is cut, and says so.")
+	# A chat of another build is not saved over, and nothing is paid for that could not be saved.
+	core.permissions.set_permission("June","ollama",true)
+	var turn := {"prompt":"a","model":"m","provider":"ollama","answer":"b","at":"2026-12-22"}
+	for foreign: Variant in [{"version":2,"turns":[]},"text",[{"prompt":"a","answer":{}}],[turn,turn,turn,turn,turn,turn],[7]]:
+		core.profile.state.crew_chat = {"June":foreign}
+		core.crew_chat.held = {"June":[turn]}
+		var request: Dictionary = core.crew_chat.preview_chat("June","fixture","Hello",true)
+		check(not core.crew_chat.save_held("June") and core.crew_chat.held.has("June") and core.profile.state.crew_chat.June == foreign,"A chat of another shape is not saved over.")
+		check(core.send_chat("June","fixture","Hello",true,request.fingerprint,"ollama").get("error","") == core.crew_chat.UNREADABLE,"Nothing is sent to it.")
+	core.profile.state.crew_chat = {}
+	core.crew_chat.held = {"June":[turn,turn,turn,turn,turn]}
+	var more: Dictionary = core.crew_chat.preview_chat("June","fixture","Hello",true)
+	check(core.send_chat("June","fixture","Hello",true,more.fingerprint,"ollama").get("error","").contains("waiting to be saved") and core.crew_chat.save_held("June") and core.crew_chat.history("June").size() == 5,"No reply that waits is pushed out.")
+	core.profile.set_value("crew_chat","",{})
 
 func board(tasks: Array, next: Variant, paused := false) -> Dictionary:
 	return {"next":next,"paused":paused,"tasks":tasks,"events":[]}
@@ -124,6 +162,11 @@ func records() -> void:
 	check(after.visitors.you.world == "mall" and after.visitors.you.ride.to == "eternal-transit" and after.visitors.june == away.june and after.log.size() == 40 and after.log[0] == rows[1] and after.log[38] == rows[39] and after.log[39].at == 50.0,"Then their place is the one here, and the oldest trip makes room.")
 	travel.reconcile(100.0)
 	check(travel.board("you","mall",110.0).get("ok",false) and travel.reconcile(200.0).get("arrived") == ["you"] and profile.state.multiverse.visitors.you == {"world":"mall","ride":{}},"Coming back does not bring the old place back.")
+	# A trip without a time that can be compared keeps its place.
+	var odd := [{"rider":stranger,"at":"2027"},{"rider":"you","name":"arrived","world":"mall","at":3.0},{"rider":stranger},"text",{"rider":"you","name":"arrived","world":"mall","at":4.0}]
+	profile.state.multiverse = {"schema":1.0,"visitors":{},"log":odd,"sites":{}}
+	for again: int in 2:
+		check(Multiverse.new(profile,Worlds.new()).record_site("east-garden","x").get("ok",false) and profile.state.multiverse.log.size() == 5 and odd.all(func(row: Variant) -> bool: return row in profile.state.multiverse.log),"A trip without a time is kept.")
 	# A place of another type is kept as it is, not compared.
 	profile.state.multiverse = {"schema":1.0,"visitors":{"you":{"world":7.0,"ride":5.0},"june":[]},"log":[{"at":1.0,"rider":4.0}],"sites":{}}
 	travel = Multiverse.new(profile,Worlds.new())
@@ -179,6 +222,10 @@ func labels() -> Array:
 func text() -> String:
 	return "\n".join(labels().map(func(label: Label) -> String: return label.text))
 
+## True for a box to read that has these words.
+func area(words: String) -> bool:
+	return station.features.get_children().any(func(child: Node) -> bool: return child is TextEdit and child.text == words)
+
 ## The label that has these words and no others, when it is barred.
 func barred(words: String) -> bool:
 	return labels().any(func(label: Label) -> bool: return label.text == words and label.get_theme_stylebox("normal") is StyleBoxFlat)
@@ -191,7 +238,7 @@ func press(words: String) -> bool:
 	return false
 
 func shown() -> void:
-	for plain: String in ["Plain words.\r\nNext\tline","naïve café","👩‍🚀 ❤️ 1️⃣ 👍🏽","می‌خواهم","क्‍ष","日本　語","ℹ️ Note 〰️ ☎︎","🙂‍↔️","🏴󠁧󠁢󠁥󠁮󠁧󠁿 🏴󠁧󠁢󠁳󠁣󠁴󠁿","۱۴۰۲ ه‍.ش.","അവന്‍ വന്നു","۝١"]:
+	for plain: String in ["Plain words.\r\nNext\tline","naïve café","👩‍🚀 ❤️ 1️⃣ 👍🏽","می‌خواهم","क्‍ष","日本　語","ℹ️ Note 〰️ ☎︎","🙂‍↔️","🏴󠁧󠁢󠁥󠁮󠁧󠁿 🏴󠁧󠁢󠁳󠁣󠁴󠁿","۱۴۰۲ ه‍.ش.","അവന്‍ വന്നു","۝١","CD\u200cها ۱۰\u200cساله (الف)\u200cها","葛\U0e0100城","שלום עולם"]:
 		check(Exact.unseen(plain) == 0 and Exact.shown(plain) == plain and Exact.warning(plain).is_empty(),"Nothing is said of a plain text: " + plain)
 	for hidden: String in ["\u200b","\u202e","\u2066","\u00ad","\ufeff","\u2028","\u000b","\u0007","\u3164","\u2800","\u200d","\r x","\ufe0f","\u200c"]:
 		check(Exact.unseen("a" + hidden + "b") == 1 and Exact.shown("a" + hidden + "b") == "a[U+%04X]%sb" % [hidden.unicode_at(0),hidden.substr(1)],"It is written out: U+%04X" % hidden.unicode_at(0))
@@ -203,17 +250,37 @@ func shown() -> void:
 	station._preview_import(ScopedText.read_selected(OS.get_environment("LIMINAL_SAFETY_FILES").path_join("plain.md")))
 	check(barred(written) and text().contains("7 characters that cannot be seen"),"An import shows what cannot be seen.")
 	check(press("Save as new Archive note") and core.profile.state.notes.get("Imported plain.md") == note,"The note itself is saved as it was.")
-	station._preview_electron_memory({"title":"Memory","body":note})
-	check(barred(written) and text().contains("7 characters"),"A copied memory shows what cannot be seen.")
+	station._preview_electron_memory({"title":"Memory\u200b","body":note})
+	check(barred(written) and text().contains("Memory[U+200B]") and text().contains("8 characters"),"A copied memory shows what cannot be seen.")
 	var request: Dictionary = core.crew_chat.preview_chat("June","fixture","Review this." + HIDDEN,true,"ollama",note)
 	station._chat_preview("June",request)
-	check(barred(written) and barred("Review this.[U+200B][U+2067]") and text().contains("9 characters") and request.attachment == note,"A request shows what cannot be seen, and is not changed.")
+	check(barred(written) and barred("Review this.[U+200B][U+2067]") and text().contains("7 characters") and text().contains("2 characters") and request.attachment == note,"A request shows what cannot be seen, and is not changed.")
 	station._chat_preview("June",core.crew_chat.preview_chat("June","fixture","Review this.",true))
 	check(barred("Review this.") and text().contains("No attachment or chat history.") and not text().contains("cannot be seen"),"A plain request says nothing of it.")
 	station._dead_signal_confirm("src/app.gd","ok = true #" + HIDDEN,station.dead_signal.preview_source("src/app.gd","ok = true #" + HIDDEN),true)
 	check(station.features.get_children().any(func(child: Node) -> bool: return child is TextEdit and child.text == "ok = true #[U+200B][U+2067]") and text().contains("2 characters"),"A source snapshot shows what cannot be seen.")
 
+	for hidden: String in ["Quiet.\ufe0e","Room,\ufe0e","7\ufe0e8","+\u200d+","<\u200c<","ש\u200d ב","א\u200c","a\U0e0100","👩\u200c👩"]: check(Exact.unseen(hidden) == 1,"It is written out: " + Exact.shown(hidden))
 	check(Exact.unseen("\u4e00\u200d") == 1 and Exact.unseen("👩\u200d.") == 1 and Exact.unseen("🏴" + tags) == 7 and Exact.unseen("ه\u200d\u200d") == 1,"A joiner or tag that joins nothing is written out.")
+	station.abyssal_panel._confirm_import(station,{"note":"Tide\u200b","body":note,"fingerprint":""})
+	check(area(written) and text().contains("Tide[U+200B]") and text().contains("8 characters"),"A source to import shows what cannot be seen.")
+	station.dead_signal_panel.gathered.assign([{"label":"src/app.gd","body":note}])
+	station.dead_signal_panel._look(station,0)
+	check(area(written) and text().contains("7 characters"),"A gathered file shows what cannot be seen.")
+	core.profile.state.crew_chat = {"June":7}
+	station._show_chat("June","fixture")
+	check(text().contains(core.crew_chat.UNREADABLE),"A chat that cannot be read is said to be there.")
+	core.crew_chat.held = {"June":[{"prompt":"a","model":"m","provider":"ollama","answer":"b","at":"2026-12-22"}]}
+	core.profile.state.crew_chat = {}
+	station._show_chat("June","fixture","ollama",5)
+	check(press("Save unsaved replies again") and station.viewed_task == 5 and core.crew_chat.held.is_empty(),"Saving from a task's page stays with the task.")
+	core.profile.set_value("notes","Pl\u202ean","Words")
+	station._review_memory("June","Pl\u202ean","Fact" if "Fact" in core.memory.KINDS else core.memory.KINDS[0])
+	press("Save reviewed reference")
+	station._memory_detail("June",core.memory.entries("June")[0])
+	check(barred("Pl[U+202E]an") and text().contains("1 character "),"A memory's title is shown the same way.")
+	press("Remove reference…")
+	press("Remove reference only")
 	core.profile.set_value("notes","Plan",note)
 	station._review_memory("June","Plan","Decision")
 	check(barred("Plan\n\n" + written) and text().contains("7 characters"),"A memory to approve shows what cannot be seen.")
@@ -236,6 +303,10 @@ func shown() -> void:
 	var raw := JSON.stringify(manifest)
 	panel._preview(station,raw,panel.store.preview(raw))
 	check(barred(manifest.title + "\n" + manifest.description) and text().contains("as its author wrote them") and not text().contains("removes the tile layout"),"A manifest's words are its own.")
+	var bundle := JSON.stringify({"schema":1,"manifest":manifest,"layout":{"id":manifest.id,"version":1,"rows":["#####","#S.E#","#####"]}})
+	panel._bundle_review(station,bundle,panel.bundles.preview(bundle))
+	check(barred(manifest.title + "\n" + manifest.description),"So are they in a bundle.")
+	panel._preview(station,raw,panel.store.preview(raw))
 	check(press("Approve local install"),"It is installed.")
 	check(barred("Color: #79aab1 · version 1\nNo doors. No notices. Checked by LIMINAL OS."),"The catalog lists its words as its own.")
 	var grid := JSON.stringify({"id":manifest.id,"version":1,"rows":["#####","#S.E#","#####"]})

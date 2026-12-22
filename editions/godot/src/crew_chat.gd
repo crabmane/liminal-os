@@ -12,6 +12,7 @@ const ROLES := {
 }
 const MODELS := "^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,79}$"
 const LIMIT := 5
+const UNREADABLE := "The saved chat of this crew member uses a format this build cannot read. Nothing was changed."
 var profile: RefCounted
 var usage_ledger: RefCounted
 var permissions: RefCounted
@@ -86,6 +87,9 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	var auth := Providers.headers(provider, OS.get_environment(variable) if not variable.is_empty() else "")
 	if auth.is_empty():
 		return {"error":"Set " + variable + " in the environment that launches Godot. Do not paste keys into the app."}
+	if job <= 0 and unreadable(agent): return {"error":UNREADABLE}
+	if job <= 0 and held.get(agent,[]).size() >= LIMIT:
+		return {"error":"%d replies of this crew member are waiting to be saved. Save them first; more would push the first ones out." % LIMIT}
 	if usage_ledger == null:
 		return {"error":"The local usage guard is unavailable."}
 	var day := Usage.utc_day()
@@ -132,6 +136,11 @@ func history(agent: String) -> Array:
 				result.append(entry.duplicate(true))
 	return result
 
+## True when what is saved for a crew member is not the few turns this build writes. It is not saved over.
+func unreadable(agent: String) -> bool:
+	var saved: Variant = profile.state.crew_chat.get(agent,[])
+	return not saved is Array or history(agent).size() != saved.size()
+
 static func decode(result: int, code: int, payload: PackedByteArray, provider: String = "ollama") -> Dictionary:
 	if result != HTTPRequest.RESULT_SUCCESS:
 		return {"error":"The model request failed, was redirected, or timed out."}
@@ -150,6 +159,7 @@ static func decode(result: int, code: int, payload: PackedByteArray, provider: S
 ## Saves the turns that are held for a crew member behind the ones that are saved. No request is sent.
 func save_held(agent: String) -> bool:
 	if not held.has(agent): return true
+	if unreadable(agent): return false
 	if profile.set_value("crew_chat",agent,(history(agent) + held[agent]).slice(-LIMIT)) != OK: return false
 	held.erase(agent)
 	return true

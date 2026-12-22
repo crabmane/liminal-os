@@ -57,7 +57,7 @@ func _init(p: RefCounted, world_registry: RefCounted) -> void:
 		for row: Variant in old.log.slice(-40):
 			if row is Dictionary and row.get("rider") in rider_ids() and row.get("name") in ["departed","arrived","cancelled"] and row.get("world") is String and not registry.world(row.world).is_empty() and (row.get("at") is float or row.get("at") is int):
 				ledger.log.append(row.duplicate(true))
-			elif row is Dictionary and (row.get("at") is float or row.get("at") is int): _others.log.append(row)
+			else: _others.log.append(row)
 	if old.get("sites") is Dictionary:
 		for id: String in ["east-garden","quiet-stack","observatory"]:
 			var value: Variant = old.sites.get(id)
@@ -157,6 +157,10 @@ func _event(data: Dictionary, id: String, action: String, world_id: String, at: 
 	data.log.append({"rider":id,"name":action,"world":world_id,"at":at})
 	if data.log.size() > 40: data.log.pop_front()
 
+## A trip without a time that can be compared stays where it is, behind the one before it.
+static func _before(row: Variant, at: float) -> bool:
+	return not row is Dictionary or not (row.get("at") is float or row.get("at") is int) or row.at <= at
+
 func _write(data: Dictionary) -> Dictionary:
 	if unreadable: return {"error":UNREADABLE}
 	var kept: Dictionary = data.duplicate(true)
@@ -166,7 +170,7 @@ func _write(data: Dictionary) -> Dictionary:
 	kept.log = []
 	var unknown: Array = _others.log.duplicate()
 	for row: Dictionary in data.log:
-		while not unknown.is_empty() and unknown[0].at <= row.at: kept.log.append(unknown.pop_front())
+		while not unknown.is_empty() and _before(unknown[0],row.at): kept.log.append(unknown.pop_front())
 		kept.log.append(row)
 	kept.log = (kept.log + unknown).slice(-40)
 	var result: Error = profile.set_value("multiverse","",kept)

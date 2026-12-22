@@ -1351,12 +1351,12 @@ What changed in the app and its packages:
 - A saved record is checked for its type as well as its value, in the profile, the travel record, the crew roster, the colony, a pasted room and a memory export.
 - A reply, a manifest, and a note that is imported, attached or kept as a crew memory stand in a bar of their own. The Archive, CROSSROADS and ABYSSAL still show the person's own texts and claims as plain labels or fields.
 - `addons/sealed_export` puts an empty list of extensions into each package, and `project.godot` turns off the settings file and the sound layout beside the launcher. It runs only while exporting.
-- A run that is not on `main` names its packages `liminal-os-godot-unreviewed`, and each run's page shows the number that `verify_godot_release.py` can check the list against.
+- A run that is not on `main` (with the workflow as it is here) names its packages `liminal-os-godot-unreviewed`, and each run's page shows the number that `verify_godot_release.py` can check the list against.
 - `--runtime-status` says `null` and `unreadable`, not zero, when the profile or the task board cannot be read.
 
 Evidence:
 
-- `tests/safety_smoke.py` holds the changes in the app, with its own server on the local Ollama port. Each of 43 faults planted in the fixes, one at a time, made it fail.
+- `tests/safety_smoke.py` holds the changes in the app, with its own server on the local Ollama port. Each of 70 faults planted in the fixes, one at a time, made it fail.
 - `tests/packaged_start_smoke.py` plants the three kinds of file beside a packaged app. On a Linux export it passed; on an export of the version before, the planted settings and sound layout ran, and a planted library was loaded as well when tried by hand.
 - `tests/hr_smoke.gd` passed when run by hand but no hosted job ran it. The preview job does now.
 

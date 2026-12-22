@@ -46,13 +46,13 @@ static func preview_export(title: String, body: String) -> Dictionary:
 		return {"error": "Choose a titled, nonempty note with at most 8,000 UTF-16 units."}
 	var unsupported := RegEx.new()
 	unsupported.compile("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]")
-	if unsupported.search(body) != null:
+	if unsupported.search(title + body) != null or "\n" in title or "\t" in title:
 		return {"error": "This note includes unsupported control characters."}
 	var token := Crypto.new().generate_random_bytes(16).hex_encode()
 	if token.length() != 32:
 		return {"error": "Could not allocate a memory identity."}
 	var id := "%s-%s-4%s-8%s-%s" % [token.left(8),token.substr(8,4),token.substr(13,3),token.substr(17,3),token.right(12)]
-	return {"json":JSON.stringify({"format":FORMAT,"memories":[{"id":id,"scope":"colony","title":title,"body":body}]},"  ")}
+	return {"json":Exact.json({"format":FORMAT,"memories":[{"id":id,"scope":"colony","title":title,"body":body}]},"  ")}
 
 static func save_export(profile: RefCounted, title: String, body: String, reviewed: String) -> Dictionary:
 	if profile.read_only or not profile.load_error.is_empty():

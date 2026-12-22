@@ -1550,7 +1550,9 @@ func _review_memory(agent: String, title_text: String, kind: String) -> void:
 
 func _memory_detail(agent: String, row: Dictionary) -> void:
 	_clear_details()
-	features.add_child(_label("%s · %s" % [row.kind,row.title],18))
+	features.add_child(_label(str(row.kind),18))
+	_warn(str(row.title))
+	features.add_child(_quote(Exact.shown(str(row.title)),18))
 	features.add_child(_label("Last reviewed %s UTC · %s" % [row.at,row.state]))
 	if row.state == "changed":
 		features.add_child(_label("The Archive text changed after this reference was approved. Review the new version before trusting it."))
@@ -1637,6 +1639,7 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 		_btn("Crew Permissions", _crew_permissions)
 	var previous: String = crew_chat.last.get(agent, "")
 	if not previous.is_empty(): features.add_child(_label(previous))
+	if crew_chat.unreadable(agent): features.add_child(_label(crew_chat.UNREADABLE + " No message is sent while it is there."))
 	if crew_chat.held.has(agent):
 		features.add_child(_label("Not saved yet, and lost when the app closes. Make room, then save again; no new request is sent."))
 		for turn: Dictionary in crew_chat.held[agent]:
@@ -1645,7 +1648,7 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 			_reply(label + ":",turn)
 		_btn("Save unsaved replies again",func() -> void:
 			status.text = "Saved." if crew_chat.save_held(agent) else "Still could not be saved."
-			_show_chat(agent,model_name,selected_provider))
+			_show_chat(agent,model_name,selected_provider,task_id))
 	if crew_chat.running == agent:
 		_btn("Cancel current reply", crew_chat.cancel)
 	if task_id == 0:
@@ -1727,13 +1730,14 @@ func _chat_preview(agent: String, ready: Dictionary, task_id: int = 0, task_appr
 	features.add_child(_label("Approve one model request · " + _memory_name(agent), 18))
 	if task_id > 0: features.add_child(_label("Workbench task #%d" % task_id))
 	features.add_child(_label("To: %s\nModel: %s\n\nRole instructions:\n%s" % [ready.url,ready.model,ready.system]))
-	_warn(str(ready.prompt) + str(ready.attachment))
 	features.add_child(_label("Your message:"))
+	_warn(str(ready.prompt))
 	features.add_child(_quote(Exact.shown(str(ready.prompt))))
 	if ready.attachment.is_empty():
 		features.add_child(_label("No attachment or chat history."))
 	else:
 		features.add_child(_label("Exact attached note (no path sent):"))
+		_warn(str(ready.attachment))
 		features.add_child(_quote(Exact.shown(str(ready.attachment))))
 	_btn("Approve and send once", func() -> void:
 		if workbench.board.paused or not crew_chat.running.is_empty():

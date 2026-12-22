@@ -65,6 +65,21 @@ class Answers(http.server.BaseHTTPRequestHandler):
         pass
 
 
+def earlier(folder, files):
+    """A data folder as an earlier version left it, open to everyone, with links that lead out of it."""
+    code = "0a" * 12
+    for name in (f"recovery-{code}/old-copy.json", f"electron-memory-{code}/old-export.json",
+                 f"dead-signal-report-{code}/old-report.json", "my-files/mine.json"):
+        (folder / name).parent.mkdir(parents=True)
+        (folder / name).write_text("{}", encoding="utf-8")
+    (folder / "colony-v1.json").write_text('{"version":1}', encoding="utf-8")
+    (files / "linked.json").write_text("{}", encoding="utf-8")
+    (folder / f"recovery-{code}/link.json").symlink_to(files / "linked.json")
+    (files / "beyond").mkdir()
+    (files / "beyond/beyond.json").write_text("{}", encoding="utf-8")
+    (folder / f"recovery-{'0b' * 12}").symlink_to(files / "beyond")
+
+
 def main():
     if sys.platform != "linux":
         raise SystemExit("This source rehearsal requires Linux XDG isolation.")
@@ -78,11 +93,16 @@ def main():
         files.mkdir()
         (files / "private.env").write_text("SECRET=synthetic", encoding="utf-8")
         (files / "readme.md").symlink_to("private.env")
+        (files / "source.gd").symlink_to("private.env")
+        # A file that takes a text but keeps only the first letters of it: the name of the process that reads it.
+        (files / "cut-short").symlink_to("/proc/self/comm")
         (files / "plain.md").write_text("Buy milk." + HIDDEN + "\nBuy eggs.", encoding="utf-8")
 
         def run(stage):
             home = Path(tmp) / stage
             home.mkdir()
+            if stage == "saved":
+                earlier(home / "godot/app_userdata/LIMINAL OS Godot", files)
             env = dict(os.environ)
             env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
             env["LIMINAL_SAFETY_FILES"] = str(files)
@@ -108,8 +128,12 @@ def main():
         strict = json.loads(next(path for path in written if path.name == "private.json").read_text(encoding="utf-8"))
         assert strict["notes"]["code 27"] == "a\x1bv" and strict["notes"]["code 11"] == "a\x0bv", strict["notes"]
         json.loads(next(path for path in written if path.name == "report.json").read_text(encoding="utf-8"))
-        open_to = {path.name: stat.S_IMODE(path.stat().st_mode) for path in written}
-        assert (open_to["old.json"], open_to["old-copy.json"], open_to["mine.json"]) == (0o600, 0o600, 0o644), open_to
+        # The app closed what an earlier version left open when it started, and nothing else.
+        open_to = {path.name: oct(stat.S_IMODE(path.stat().st_mode)) for path in [*files.rglob("*.json"), *home.rglob("*.json")]}
+        for name in ("colony-v1.json", "old-copy.json", "old-export.json", "old-report.json"):
+            assert open_to[name] == "0o600", (name, open_to)
+        for name in ("mine.json", "linked.json", "beyond.json"):
+            assert open_to[name] == "0o644", (name, open_to)
         run("shown")
         with http.server.ThreadingHTTPServer(("127.0.0.1", 11434), Answers) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()
