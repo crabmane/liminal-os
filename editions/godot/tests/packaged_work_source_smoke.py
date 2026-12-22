@@ -60,7 +60,10 @@ def main():
                     assert saved == now, (step["name"], differences(now or {}, saved or {}))
                     reported = reported or "reports" in step
                 else:
-                    want = after(step["saves"], now, saved, since)
+                    try:
+                        want = after(step["saves"], now, saved, since)
+                    except (AssertionError, LookupError, TypeError) as wrong:
+                        raise AssertionError((part, step["name"], repr(wrong), differences(now or {}, saved or {}))) from wrong
                     assert saved == want, (step["name"], differences(want, saved))
                     now, saves = saved, saves + 1
                 assert got["reports"] == int(reported), (step["name"], got["reports"])

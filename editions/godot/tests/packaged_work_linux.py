@@ -39,6 +39,15 @@ from packaged_work_expect import FIXTURE, PROFILE, after, check_beside, differen
 
 SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 QUIET = 0.4  # How long a step that saves nothing is watched before the next key.
+PATIENCE = 15  # How long a step that saves may take to do it.
+X_ERRORS = []
+
+
+@ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)
+def x_error(_display, _event):
+    """Xlib would end this process, with no word about the app, when the app's window is gone."""
+    X_ERRORS.append(time.time())
+    return 0
 
 
 class Ear(Listener):
@@ -47,6 +56,8 @@ class Ear(Listener):
 
     def __init__(self, window):
         super().__init__(window)
+        self.x.XSetErrorHandler.argtypes = [ctypes.c_void_p]
+        self.x.XSetErrorHandler(x_error)
         x, word = self.x, ctypes.c_ulong
         x.XQueryTree.argtypes = [ctypes.c_void_p, word, ctypes.POINTER(word), ctypes.POINTER(word),
                                  ctypes.POINTER(ctypes.POINTER(word)), ctypes.POINTER(ctypes.c_uint)]
@@ -69,7 +80,8 @@ class Packaged:
         self.env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", TZ="UTC",
                         **{key: str(self.home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
         self.process = self.ear = None
-        self.shots = self.keys = self.saves = 0
+        self.starts = self.shots = self.keys = self.saves = 0
+        self.at = ""  # The run and the step, for a message.
         self.kept = None  # The profile's bytes after the last step; None while there is no file.
         self.reported = False
 
@@ -92,13 +104,26 @@ class Packaged:
         if not good:
             self.shot("failed")
             log = self.log.read_text(encoding="utf-8", errors="replace")[-3000:]
-            raise AssertionError(f"{message}\nrunning={self.process.poll() is None}\n{log}")
+            raise AssertionError(f"{self.at}: {message}\nexit code {self.process.poll()} (None: still running), X errors {len(X_ERRORS)}\n{log}")
+
+    def alive(self):
+        self.need(self.process.poll() is None, "The app ended by itself.")
+
+    def checked(self, check, *args):
+        """What `check` returns. Whatever it finds wrong is told with the step, the log and a picture."""
+        try:
+            return check(*args)
+        except (AssertionError, LookupError, TypeError, ValueError) as wrong:
+            before, now = (json.loads(raw or b"{}") for raw in (self.kept, self.saved()))
+            self.need(False, f"{type(wrong).__name__}: {wrong}\nchanged since the last step: {differences(before, now)}")
 
     def tool(self, *args):
         result = subprocess.run(["xdotool", *args], capture_output=True, text=True, timeout=60)
         self.need(result.returncode == 0, f"xdotool {args} failed: {result.stdout}{result.stderr}")
 
     def start(self):
+        self.starts += 1
+        self.at = f"run {self.starts}, starting"
         with self.log.open("ab") as out:
             self.process = subprocess.Popen([self.app, "--display-driver", "x11", "--audio-driver", "Dummy"],
                                             env=self.env, stdout=out, stderr=subprocess.STDOUT)
@@ -112,6 +137,7 @@ class Packaged:
         self.tool("windowfocus", "--sync", window)
         self.ear = Ear(window)
         time.sleep(SETTLE)
+        self.alive()
         self.need(self.saved() == self.kept, "Starting the app changed the saved profile.")
 
     def send(self, step):
@@ -122,34 +148,46 @@ class Packaged:
         self.ear.read()
         self.tool("key", "--clearmodifiers", "--delay", "60", *("+".join([*held, str(code)]) for code in codes))
         heard = self.ear.read()
+        self.alive()
         given = [code for pressed, code, state in heard if pressed and code in codes and state & HELD == bool(held)]
-        self.need(given == codes, f"{step['name']}: not delivered as named, a fault of the rehearsal and not of the app: {heard}")
+        self.need(given == codes, f"Not delivered as named, a fault of the rehearsal and not of the app: {heard}")
         self.keys += len(codes)
 
-    def take(self, step):
+    def report_saved(self):
+        return any(self.home.rglob("operations-report.json"))
+
+    def take(self, number, step):
+        self.at = f"run {self.starts}, step {number}, {step['name']}"
         since = time.time()
         self.send(step)
         if "saves" in step:
-            deadline = time.monotonic() + 15
-            while self.saved() == self.kept and time.monotonic() < deadline:
-                time.sleep(0.1)
+            self.wait(lambda: self.saved() != self.kept)
+        elif "reports" in step:
+            self.wait(self.report_saved)
         time.sleep(QUIET)
         now = self.saved()
         before = None if self.kept is None else json.loads(self.kept)
         if "saves" in step:
-            self.need(now != self.kept, f"{step['name']} saved nothing.")
+            self.need(now != self.kept, "Nothing was saved.")
             found = json.loads(now)
-            want = after(step["saves"], before, found, since)
-            self.need(found == want, f"{step['name']} saved something else: {differences(want, found)}")
+            want = self.checked(after, step["saves"], before, found, since)
+            self.need(found == want, f"Something else was saved: {differences(want, found)}")
             self.kept, self.saves = now, self.saves + 1
             self.shot(step["name"])
-        self.need(now == self.kept, f"{step['name']} changed the saved profile: {differences(before or {}, json.loads(now or b'{}'))}")
+        self.need(now == self.kept, f"The saved profile changed: {differences(before or {}, json.loads(now or b'{}'))}")
         self.reported = self.reported or "reports" in step
-        check_beside(self.home, self.reported, step["name"])
-        self.need(self.process.poll() is None, f"The app ended during {step['name']}.")
+        self.checked(check_beside, self.home, self.reported, "after the step")
+        self.alive()
+
+    def wait(self, done):
+        deadline = time.monotonic() + PATIENCE
+        while not done() and self.process.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.1)
 
     def close(self):
         """Ask the window to close, as its close button would; the app must end by itself."""
+        self.at = f"run {self.starts}, closing"
+        self.alive()
         self.ear.ask_to_close()
         self.ear.close()
         try:
@@ -163,10 +201,10 @@ class Packaged:
     def run(self, steps):
         try:
             self.start()
-            for step in steps:
-                self.take(step)
+            for number, step in enumerate(steps, 1):
+                self.take(number, step)
             self.close()
-            check_beside(self.home, self.reported, "closing")
+            self.checked(check_beside, self.home, self.reported, "after closing")
         finally:
             if self.process.poll() is None:
                 self.process.kill()

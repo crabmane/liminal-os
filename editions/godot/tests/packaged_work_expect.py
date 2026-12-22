@@ -104,11 +104,20 @@ def differences(want, found):
 
 
 def beside(home):
-    """Every file in the data folder but the profile, its lease and what the engine keeps for itself."""
-    folder = home / "godot" / "app_userdata" / "LIMINAL OS Godot"
+    """Every file and every empty folder under the run's one data, config and cache folder, but the
+    profile, its lease, and what the engine and the graphics driver keep for themselves."""
+    folder = ("godot", "app_userdata", "LIMINAL OS Godot")
     own = {PROFILE, PROFILE + ".writer", "logs", "shader_cache"}
-    return {str(path.relative_to(folder)): path.read_text(encoding="utf-8")
-            for path in sorted(folder.rglob("*")) if path.is_file() and path.relative_to(folder).parts[0] not in own}
+    left = {}
+    for path in sorted(home.rglob("*")):
+        parts = path.relative_to(home).parts
+        if parts[0].startswith("mesa_shader_cache") or parts == folder or (parts[:3] == folder and parts[3] in own):
+            continue
+        if path.is_file():
+            left["/".join(parts)] = path.read_bytes().decode("utf-8", errors="replace")
+        elif not any(path.iterdir()):
+            left["/".join(parts) + "/"] = ""
+    return left
 
 
 def check_beside(home, reported, when):
@@ -116,7 +125,7 @@ def check_beside(home, reported, when):
     if not reported:
         assert not files, f"{when}: files beside the profile: {sorted(files)}"
         return
-    assert len(files) == 1 and re.fullmatch(r"afterhours-report-[0-9a-f]{24}/operations-report\.json", *files), \
+    assert len(files) == 1 and re.fullmatch(r"godot/app_userdata/LIMINAL OS Godot/afterhours-report-[0-9a-f]{24}/operations-report\.json", *files), \
         f"{when}: not one saved report beside the profile: {sorted(files)}"
     text, = files.values()
     assert text == report(), f"{when}: the saved report is not the expected one: {text}"
