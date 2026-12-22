@@ -18,7 +18,6 @@ var scale_factor: float
 var text_marks: Array = []
 ## The plate each district's name is on.
 var tags := {}
-var _light: GradientTexture2D
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(540, 400)
@@ -121,21 +120,8 @@ func _sky(brush: RefCounted) -> void:
 		brush.draw_line(offset + Vector2(i - 9, (i + 9) * .5) * step, offset + Vector2(i + 9, (i - 9) * .5) * step, Color("#aab4ff", .055), 1)
 		brush.draw_line(offset + Vector2(i - 9, (-i - 9) * .5) * step, offset + Vector2(i + 9, (-i + 9) * .5) * step, Color("#aab4ff", .055), 1)
 
-## A soft round light, flattened like everything that lies on the floor.
 func _glow(at: Vector2, radius: float, color: Color, strength: float) -> void:
-	if low_effects: return
-	if _light == null:
-		var fade := Gradient.new()
-		fade.set_color(0, Color.WHITE)
-		fade.set_color(1, Color(1, 1, 1, 0))
-		_light = GradientTexture2D.new()
-		_light.gradient = fade
-		_light.fill = GradientTexture2D.FILL_RADIAL
-		_light.fill_from = Vector2(.5, .5)
-		_light.fill_to = Vector2(1, .5)
-		_light.width = 128
-		_light.height = 128
-	draw_texture_rect(_light, Rect2(at - Vector2(radius, radius * .6), Vector2(radius * 2, radius * 1.2)), false, Color(color, strength))
+	if not low_effects: Art.glow(self, at, radius, color, strength)
 
 func _walkway(brush: RefCounted, a: Vector2, b: Vector2) -> void:
 	brush.draw_line(a + Vector2(0, 5), b + Vector2(0, 5), Color("#15172f"), 10)
