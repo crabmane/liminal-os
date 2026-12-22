@@ -4,8 +4,9 @@ The furnished example a person can fill in, at three sizes, then the smallest ma
 one with thick walls, and twelve maps made by dice, which keep to the format and nothing else. In
 each: the whole room is in view above its name, one frame is cheap, nothing moves by itself, a click
 leads to every place a way leads to and to no other, whoever stands there can be seen, and the
-arrow keys, Enter on the exit and Escape do what they say. Each of the eight pieces shows where the
-map has it and looks like no other, and no colour makes floor and wall alike or glaring. Tall walls
+arrow keys, Enter on the exit or a door and Escape do what they say. Each of the eight pieces, a
+notice and a door, open and shut, shows where the map has it and looks like no other, a door in the
+back wall stands in it, and no colour makes floor and wall alike or glaring. Tall walls
 stand only at the back, the exit stays plain among as many lamps as fit, and a name of piled letters
 is not drawn over the room. It says nothing about beauty, other window systems or a hands-on look.
 No model, no network, no shell and no user file.

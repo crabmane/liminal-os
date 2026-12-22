@@ -12,7 +12,8 @@ catalog this build cannot validate is not listed, not loaded and not replaced, a
 says so. Then both packages and the room are removed. Last, the example bundle is filled in,
 reviewed and installed, its furnished room is walked by keys, by its buttons and by real clicks, stands in front of
 the mall floor or a train and gives them back when it is left, and only the approved bundle and the
-boarded train are saved.
+boarded train are saved. A second room is installed behind the example's door, which is shut before
+and after, and gone through both ways.
 No model, no network, no shell and no user file.
 """
 import json
@@ -129,7 +130,11 @@ def main():
         # The example bundle, its furnished room walked by keys, and one train boarded: nothing else is saved.
         walked = desktop("furnished")
         assert list(walked["world_packages"]) == list(walked["world_layouts"]) == ["community-rain-glass"], walked["world_packages"]
-        assert json.loads(walked["world_layouts"]["community-rain-glass"])["schema"] == 2
+        assert json.loads(walked["world_layouts"]["community-rain-glass"])["schema"] == 3
+        # Through its door into a second room and back; that room is removed again and nothing else changes.
+        # The train boarded above may arrive meanwhile, so the journey is left out of the comparison.
+        after = desktop("doors")
+        assert {**after, "multiverse": 0} == {**walked, "multiverse": 0}, "going through doors changed the profile"
     print("GODOT_COMMUNITY_CATALOG_OK")
 
 

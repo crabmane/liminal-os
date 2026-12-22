@@ -16,20 +16,51 @@ const EXAMPLE := """{
     "dependencies": {}
   },
   "layout": {
-    "schema": 2,
+    "schema": 3,
     "id": "community-rain-glass",
     "version": 1,
     "rows": [
       "############",
-      "#PK.KL..WWW#",
+      "#PK1KL..WWW#",
       "#S....R.WWW#",
-      "#..TB.R...P#",
+      "#..TB.R..aP#",
       "#..B..R....#",
       "#P....R.CC.#",
       "##.######..#",
       "#L..B......E",
       "############"
-    ]
+    ],
+    "doors": {"1": "community-night-kiosk"},
+    "notices": {"a": "Rain is collected here. Please do not ask from where."}
+  }
+}"""
+## The room behind its door.
+const NEXT_DOOR := """{
+  "schema": 1,
+  "manifest": {
+    "schema": 1,
+    "id": "community-night-kiosk",
+    "title": "Night Kiosk",
+    "version": 1,
+    "description": "A small shop that keeps its lamp on.",
+    "accent": "#B58AC9",
+    "dependencies": {}
+  },
+  "layout": {
+    "schema": 3,
+    "id": "community-night-kiosk",
+    "version": 1,
+    "rows": [
+      "#########",
+      "#1.K.L.P#",
+      "#..R....#",
+      "#B.R.TB.#",
+      "#..R..a.#",
+      "#S......E",
+      "#########"
+    ],
+    "doors": {"1": "community-rain-glass"},
+    "notices": {"a": "Back in five minutes. This sign is older than the shop."}
   }
 }"""
 
@@ -56,9 +87,9 @@ func preview(raw: String) -> Dictionary:
 	var layout_raw := JSON.stringify(input.layout)
 	var room := Layout.parse_layout(layout_raw,manifest)
 	if room.is_empty():
-		return {"error":"The layout must match the manifest ID and version and have a reachable exit."}
+		return {"error":"The layout must match the manifest ID and version and have a reachable exit." + Layout.hint(input.layout)}
 	var current: Variant = _profile.state.world_layouts.get(manifest.id)
-	return {"manifest":manifest,"rows":room.rows,"layout":layout_raw,"action":manifest_preview.action,
+	return {"manifest":manifest,"rows":room.rows,"doors":room.doors,"notices":room.notices,"layout":layout_raw,"action":manifest_preview.action,
 		"replaces_layout":current != null,
 		"proof":JSON.stringify(["world-bundle-v1",raw,manifest_preview.fingerprint,current]).sha256_text()}
 
@@ -71,7 +102,8 @@ func export_room(id: String) -> String:
 	var room := Layout.parse_layout(raw,manifest)
 	if room.is_empty(): return ""
 	var layout := {"id":manifest.id,"version":manifest.version,"rows":room.rows}
-	if room.schema == 2: layout["schema"] = 2
+	if room.schema > 1: layout["schema"] = room.schema
+	if room.schema == 3: layout.merge({"doors":room.doors,"notices":room.notices})
 	var packet := JSON.stringify({"schema":1,"manifest":manifest,"layout":layout})
 	return packet if packet.to_utf8_buffer().size() <= LIMIT else ""
 
