@@ -626,7 +626,8 @@ func _afterhours_usage() -> void:
 func _afterhours_report() -> void:
 	_clear_details()
 	title.text = "AFTERHOURS · Measured Operations Report"
-	info.text = "Counts from this local profile, as saved now. No task title, name, prompt or answer is included. Nothing is sent anywhere."
+	info.text = "Counts from this local profile, as %s. No task title, name, prompt or answer is included. Nothing is sent anywhere." % (
+		"this window read it when it started; another window may have changed it since" if profile.read_only else "saved now")
 	var report: Dictionary = afterhours.operations_report(core.usage)
 	if report.has("error"):
 		features.add_child(_label(report.error))
@@ -638,11 +639,12 @@ func _afterhours_report() -> void:
 		features.add_child(_label(str(afterhours.departments()[id]),18))
 		features.add_child(_label("Linked work: %d done · %d queued · %d running · %d failed · %d cancelled" % [
 			work.done,work.queued,work.running,work.failed,work.cancelled]))
-		features.add_child(_label("Handoffs: %d sent · %d received · %d waiting for receipt" % [
-			row.handoffs.sent,row.handoffs.received,row.handoffs.waiting_for_receipt]))
+		var changed := "" if row.handoffs.waiting_source_changed == 0 else " (%d of them: source changed or unlinked)" % row.handoffs.waiting_source_changed
+		features.add_child(_label("Handoffs: %d sent · %d received · %d waiting for receipt%s" % [
+			row.handoffs.sent,row.handoffs.received,row.handoffs.waiting_for_receipt,changed]))
 		_measured_labels(row.completed_model_tasks)
-	features.add_child(_label("In no department",18))
-	_measured_labels(report.completed_model_tasks_in_no_department)
+	features.add_child(_label("Not linked to a department",18))
+	_measured_labels(report.completed_model_tasks_not_linked)
 	features.add_child(_label("All provider requests, chats included",18))
 	var requests: Dictionary = report.provider_requests
 	if requests.providers.is_empty(): features.add_child(_label("None recorded."))
@@ -651,7 +653,7 @@ func _afterhours_report() -> void:
 		var row: Dictionary = requests.providers[provider]
 		features.add_child(_label("%s: %d attempts · %d input / %d output tokens reported · %d without a token report" % [
 			Providers.INFO[provider].label,row.attempts,row.input,row.output,row.without_token_report]))
-	features.add_child(_label("The task figures and the request figures cover different work and dates. Do not subtract one from the other."))
+	features.add_child(_label(requests.coverage))
 	features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
 	var payload := JSON.stringify(report,"  ")
 	features.add_child(_label("Exactly what a saved file holds",18))

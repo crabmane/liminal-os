@@ -127,19 +127,21 @@ func linked_usage(department: String) -> Dictionary:
 ## The task figures and the ledger cover different things and are never subtracted: the ledger
 ## keeps seven UTC dates and counts chats and failed requests, tasks stay until the board is full.
 func operations_report(usage: RefCounted) -> Dictionary:
+	if not _profile.load_error.is_empty(): return _failure(_profile.load_error)
 	if unreadable(): return _failure(UNREADABLE)
 	if _workbench.unreadable: return _failure(Workbench.UNREADABLE)
-	if usage.unreadable(): return _failure("The saved usage record uses a format this build cannot read, so no report can be made from it.")
+	if not usage.whole(): return _failure("The saved usage record uses a format this build cannot read, so no report can be made from it.")
 	var linked := {}
-	var report := {"version":1,"scope":"whole local profile, as saved now","departments":{}}
+	var report := {"version":1,"scope":"whole local profile","departments":{}}
 	for department: String in DEPARTMENTS:
 		var work := metrics(department)
 		var inbox: int = work.inbox
 		work.erase("inbox")
-		var passed := {"sent":0,"received":0,"waiting_for_receipt":inbox}
+		var passed := {"sent":0,"received":0,"waiting_for_receipt":inbox,"waiting_source_changed":0}
 		for row: Dictionary in handoffs(department):
 			if row.source == department: passed.sent += 1
 			elif row.state == "received": passed.received += 1
+			elif not row.current: passed.waiting_source_changed += 1
 		var measured := linked_usage(department)
 		for key: String in ["version","scope","department"]: measured.erase(key)
 		report.departments[department] = {"linked_work":work,"handoffs":passed,"completed_model_tasks":measured}
@@ -147,7 +149,7 @@ func operations_report(usage: RefCounted) -> Dictionary:
 	var loose: Array[Dictionary] = []
 	for job: Dictionary in _workbench.tasks():
 		if not linked.has(int(job.id)): loose.append(job)
-	report.completed_model_tasks_in_no_department = _measured(loose)
+	report.completed_model_tasks_not_linked = _measured(loose)
 	var ledger: Dictionary = usage.retained_report()
 	var providers := {}
 	for provider: String in ledger.providers:
@@ -156,7 +158,7 @@ func operations_report(usage: RefCounted) -> Dictionary:
 			providers[provider] = {"attempts":row.attempts,"without_token_report":row.attempts - row.reported,
 				"input":row.input,"output":row.output}
 	report.provider_requests = {"utc_dates":ledger.days.map(func(day: Dictionary) -> String: return day.utc_day),
-		"providers":providers}
+		"providers":providers,"coverage":"At most the last seven recorded UTC dates, chats and failed requests included. Task figures have no date limit, so do not subtract one from the other."}
 	report.expenses = "unavailable: this app sees token counts, not prices or bills"
 	return report
 

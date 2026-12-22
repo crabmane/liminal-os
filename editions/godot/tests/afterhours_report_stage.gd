@@ -13,7 +13,7 @@ const SAVE_REPORT := "Save this report locally as JSON"
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var core := root.get_node_or_null("LiminalCore")
-	if core == null or args.size() < 2 or args[0] != "--afterhours-report-stage" or core.profile.read_only:
+	if core == null or args.size() < 2 or args[0] != "--afterhours-report-stage" or (core.profile.read_only and args[1] != "broken"):
 		printerr("AFTERHOURS report stage needs a stage name and must own the profile.")
 		quit(2)
 		return
@@ -28,8 +28,10 @@ func _run() -> void:
 		"send": ok = _hand_over(station)
 		"receive": ok = _acknowledge(station)
 		"report": ok = _report(station) and _save(station)
+		"changed": ok = _changed(station)
+		"read_only": ok = _read_only(station,core)
 		"stale": ok = _stale(station)
-		"refused": ok = _refused(station)
+		"refused", "broken": ok = _refused(station)
 	if ok: print("AFTERHOURS_REPORT_OK:" + args[1])
 	else: printerr("AFTERHOURS report stage failed: ", args, " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
@@ -126,6 +128,17 @@ func _stale(station: Node) -> bool:
 	if not _report(station) or not station.afterhours.unlink_task("research",1).get("ok",false): return false
 	if not _press(station,SAVE_REPORT) or station.status.text != "The records changed. Review a fresh report.": return false
 	return station.afterhours.link_task("research",1).get("ok",false)
+
+# A pending handoff whose task was unlinked can no longer be acknowledged; the report says so.
+func _changed(station: Node) -> bool:
+	return (station.afterhours.unlink_task("research",1).get("ok",false) and _report(station)
+		and station.afterhours.link_task("research",1).get("ok",false))
+
+# As in a second window, which holds what it read when it started and cannot save.
+func _read_only(station: Node, core: Node) -> bool:
+	core.profile.read_only = true
+	return (_report(station) and "read it when it started" in station.info.text and not "saved now" in station.info.text
+		and not _press(station,SAVE_REPORT))
 
 # A record this build cannot read whole: the report says which and offers nothing to save.
 func _refused(station: Node) -> bool:
