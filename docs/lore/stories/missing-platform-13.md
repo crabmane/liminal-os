@@ -2,12 +2,13 @@
 title: The missing Platform 13
 type: story
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 sources:
   - code: docs/dream-colony/WORLD_DESIGN.md
   - code: src/core/casebook.js
   - code: src/core/crew-life.js
-verified_at: 278cb11
+  - code: docs/multiverse/briefs/001-platform-13-service-concourse.md
+verified_at: ee7cf9e
 ---
 
 # The missing Platform 13
@@ -60,13 +61,18 @@ map as a quiet garden reached with the ticket. Either way the direct train still
 Nothing on main says who the woman in the paper crown is, who "we" are, or why thirteen
 years. Treat any answer as new lore to be decided by the project owner, not as fact.
 
-## Proposed, not on main
+## Proposed lore, now on main: the Service Concourse
 
-Environment Brief 001, the Platform 13 Service Concourse, is draft
-[PR 143](https://github.com/crabmane/liminal-os/pull/143). It proposes an optional place in
-the 2D Godot edition on the approach from 12 Hypernet. It is proposed lore: it adds no case
-step, ticket, train, unlock or save, and nothing above depends on it. Until it merges it is
-not a source for this wiki.
+Environment Brief 001, the Platform 13 Service Concourse, merged with
+[PR 143](https://github.com/crabmane/liminal-os/pull/143) on 2026-12-22. Its code and data
+are on main: an optional place in the 2D Godot edition, opened from 12 Hypernet
+(`docs/multiverse/briefs/001-platform-13-service-concourse.md:13`).
+
+Its lore is still proposed. The brief's own status line reads "proposed environment, not
+shipped canon" (`docs/multiverse/briefs/001-platform-13-service-concourse.md:3`), and reading the place opens no case, issues no ticket, unlocks
+nothing and saves nothing (`docs/multiverse/briefs/001-platform-13-service-concourse.md:44`).
+
+Nothing above depends on it. Whether it becomes settled story is the project owner's call.
 
 ## Traps
 
@@ -85,5 +91,6 @@ not a source for this wiki.
 > from logs and permissions (`docs/dream-colony/WORLD_DESIGN.md:40`). The ticket must never
 > unlock a real tool or setting.
 
-> ⚠️ The Service Concourse is proposed until PR 143 merges. Do not move it into the
-> sections above, and do not cite its files from a page on main.
+> ⚠️ The Service Concourse is on main, and its lore is still proposed, not canon
+> (`docs/multiverse/briefs/001-platform-13-service-concourse.md:3`). Do not move it into the case sections above or build a case beat on it until
+> the project owner says it is settled story.
