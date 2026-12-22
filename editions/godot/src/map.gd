@@ -30,9 +30,11 @@ func _notification(what: int) -> void:
 
 ## The map in words. It is used with the pointer; the list of districts beside it does the same.
 func _tell() -> void:
-	var shown := layers.keys().filter(func(name: String) -> bool: return layers[name])
+	var shown := PackedStringArray(["districts", "gates"])
+	for name: String in layers:
+		if layers[name]: shown.append(name)
 	var d: Dictionary = atlas.districts.get(selected, {})
-	Spoken.tell(self, "Colony map. Nothing chosen" if d.is_empty() else "Colony map. Chosen: %s %s" % [d.n, d.name], "A drawing of the twelve districts of the colony. Shown: %s. The list of districts beside the map chooses the same places." % (", ".join(PackedStringArray(shown)) if shown else "districts only"))
+	Spoken.tell(self, "Colony map. Nothing chosen" if d.is_empty() else "Colony map. Chosen: %s %s" % [d.n, d.name], "A drawing of the twelve districts of the colony. Shown: %s. The list of districts beside the map chooses the same places." % ", ".join(shown))
 
 func point(at: Array) -> Vector2:
 	return (offset + Vector2(float(at[0]), float(at[1])) * scale_factor).round()

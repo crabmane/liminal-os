@@ -57,7 +57,7 @@ func _tell() -> void:
 	var says := "%s is %s." % [label, Spoken.way(focus, stand(near))]
 	var id := in_reach(focus)
 	if not id.is_empty(): says = "Enter goes back to the mall." if id == "return" else "Enter reads the sign: %s." % data.interactions[id].label
-	Spoken.tell(self, heard if not heard.is_empty() else "%s. %s %s" % [zone_at(focus).name, says, Spoken.ways(self, focus)], HELP)
+	Spoken.tell(self, "%s %s" % [heard if not heard.is_empty() else "%s. %s" % [zone_at(focus).name, says], Spoken.ways(self, focus)], HELP)
 
 func _away(id: String) -> int:
 	var by := (stand(id) - focus).abs()

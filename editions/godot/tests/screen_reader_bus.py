@@ -13,6 +13,8 @@ import time
 
 ROOT = "/org/a11y/atspi/accessible/root"
 ACCESSIBLE = "org.a11y.atspi.Accessible"
+TEXT = "org.a11y.atspi.Text"
+TEXT_FIELD = 79
 PROPERTIES = "org.freedesktop.DBus.Properties"
 NUMBERS = {"y": ("B", 1), "b": ("I", 4), "n": ("h", 2), "q": ("H", 2), "i": ("i", 4), "u": ("I", 4), "x": ("q", 8), "t": ("Q", 8), "d": ("d", 8)}
 
@@ -186,7 +188,8 @@ class Desktop:
         raise AssertionError(f"no answer to {member} within 10 seconds")
 
     def tree(self):
-        """Everything the application offers a screen reader: role number, name, description, states.
+        """Everything the application offers a screen reader: role number, name, description,
+        states, and what stands in a text field.
 
         It is read node by node, so it is read again from the top when a part leaves while it is read.
         """
@@ -203,7 +206,11 @@ class Desktop:
         rows = [{"role": self.call(name, path, ACCESSIBLE, "GetRole"),
                  "name": self.call(name, path, PROPERTIES, "Get", "ss", ACCESSIBLE, "Name"),
                  "more": self.call(name, path, PROPERTIES, "Get", "ss", ACCESSIBLE, "Description"),
+                 "text": "",
                  "can_focus": bool(low >> 11 & 1), "focused": bool(low >> 12 & 1)}]
+        if rows[0]["role"] == TEXT_FIELD:
+            count = self.call(name, path, PROPERTIES, "Get", "ss", TEXT, "CharacterCount")
+            rows[0]["text"] = self.call(name, path, TEXT, "GetText", "ii", 0, count)
         for child_name, child_path in self.call(name, path, ACCESSIBLE, "GetChildren"):
             rows += self.branch(child_name, child_path)
         return rows

@@ -230,9 +230,17 @@ func _layout() -> void:
 	var profile_label := "Read-only: another instance owns this profile or a writer lock remains." if profile.read_only else "Godot preview · Own local profile"
 	if not profile.load_error.is_empty(): profile_label = profile.load_error
 	status = _label(profile_label,14)
+	features.child_entered_tree.connect(_say_input)
 	# What an action led to is written here, so a screen reader says it when it changes.
 	status.accessibility_live = AccessibilityServer.LIVE_POLITE
 	base.add_child(status)
+
+## What the engine leaves unsaid about an input. The list of a picker is a menu of its own and gets
+## the picker's name. The engine gives a screen reader the rows of a wrapped text in the wrong order,
+## so where one is running a text runs on to the side.
+func _say_input(node: Node) -> void:
+	if node is OptionButton: node.get_popup().accessibility_name = node.accessibility_name
+	if node is TextEdit and AccessibilityServer.is_supported() and DisplayServer.accessibility_screen_reader_active() == 1: node.wrap_mode = TextEdit.LINE_WRAPPING_NONE
 
 func _tick_world() -> void:
 	if multiverse == null or world_window == null: return
@@ -258,6 +266,10 @@ func _tick_world() -> void:
 			world_window.second = second
 			world_window.queue_redraw()
 		last_world_second = second
+	var arrivals := PackedStringArray()
+	for id: String in update.get("arrived",[]):
+		arrivals.append("%s arrived at %s." % [multiverse.rider_label(id),world_registry.world(multiverse.visitor(id).world).get("name",multiverse.visitor(id).world)])
+	if not arrivals.is_empty(): status.text = " ".join(arrivals)
 	if showing_world and not update.get("arrived",[]).is_empty():
 		_world_panel()
 	if showing_world and is_instance_valid(world_clock):
@@ -986,8 +998,11 @@ func _concourse_used(id: String) -> void:
 		for control: Node in features.get_children():
 			if control is Button and control.text == Concourse.ENTRY: control.grab_focus()
 		return
+	var before: String = concourse_view.heard
+	var words: String = ". ".join(concourse_view.read(id,atlas)).replace("\n",", ")
 	concourse_view.go(id)
-	concourse_view.heard = ". ".join(concourse_view.read(id,atlas)).replace("\n",", ")
+	# Words that do not change are not spoken, and a sign may be read twice.
+	concourse_view.heard = "Again: " + words if before == words else words
 	_concourse(id)
 
 func _leave_concourse() -> void:
@@ -1057,11 +1072,14 @@ func _ride(to: String) -> void:
 	ride_epoch += 1
 	var ticket := ride_epoch
 	for stop: String in path:
-		if ticket != ride_epoch: return
+		if ticket != ride_epoch: break
 		map.train = stop
 		map.queue_redraw()
+		# The stops pass faster than they can be said. Only the arrival is spoken.
+		status.accessibility_live = AccessibilityServer.LIVE_OFF
 		status.text = "Transit · " + str(atlas.districts[stop].name)
 		await get_tree().create_timer(0.26).timeout
+	status.accessibility_live = AccessibilityServer.LIVE_POLITE
 	if ticket == ride_epoch:
 		_select(to)
 		status.text = "Arrived at " + str(atlas.districts[to].name)

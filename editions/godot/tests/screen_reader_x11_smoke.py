@@ -2,10 +2,11 @@
 
 The desktop runs on a real X11 display beside a private message bus on which this check answers as an
 accessibility desktop (tests/screen_reader_bus.py). On every screen of the contrast check it reads the
-whole tree the application offers and compares it with what can be seen there: every caption and text
-is in it, everything that takes the keyboard has a name, and the painted view says what it shows.
-Then real keys walk the mall floor and the concourse, and what the application asks to have spoken is
-compared with where the walker went. It also reads the source: every input made there must be given a
+whole tree the application offers and compares it with what can be seen there: every caption, every
+text and what stands in the text boxes is in it, everything that takes the keyboard has a name, and
+everything painted says what it shows. A train across the colony and one to a world are ridden, and
+real keys walk the mall floor and the concourse; what the application asks to have spoken then is
+compared word for word. It also reads the source: every input made there must be given a
 name or a placeholder, because screens that hold saved work are not opened here.
 
 It does not run a screen reader, so it says nothing about how any of them pronounces, orders or
@@ -29,7 +30,10 @@ from screen_reader_bus import Desktop
 PROJECT = Path(__file__).resolve().parents[1]
 INPUTS = "OptionButton|LineEdit|TextEdit|SpinBox|HSlider"
 IMAGE, SCROLL_BAR, REGION = 27, 48, 110
-ROOMS = "Atrium, Storefront, Arcade QA, Customer Service, Greenhouse, Archive, Transit, Residences, Passage Gate"
+ROOMS = {"atrium": "Atrium", "shop": "Storefront", "arcade": "Arcade QA", "outbox": "Customer Service", "garden": "Greenhouse",
+         "archive": "Archive", "transit": "Transit", "residence": "Residences", "passage": "Passage Gate"}
+CONCOURSE = {"concourse": "Access corridor. Back to the mall is 2 left. ", "concourse > Read the directory": "Directory · districts 01 to 12. 01  The Nexus, 02  Infinite Mall, ",
+             "concourse > Read the maintenance sign": "Maintenance sign. SERVICE ACCESS — PLATFORM 13 →. The arrow points along the service bend "}
 DISTRICTS = {1: "The Nexus", 2: "Infinite Mall", 3: "Engineering District", 4: "The Archive", 5: "The Observatory", 6: "Industrial District",
              7: "Residential District", 8: "Botanical District", 9: "Midnight District", 10: "The Dreamscape", 11: "Backrooms Sandbox", 12: "Hypernet Transit Hub"}
 SCENES = {"eternal-transit": ("ETERNAL TRANSIT", "saloon"), "somnia": ("SOMNIA", "islands"), "afterhours": ("AFTERHOURS", "office"),
@@ -54,12 +58,21 @@ def unnamed_inputs(folder):
             rest = rest[:following.start()] if following else rest
             wanted = [rf"\b{name}\.accessibility_name = \S"]
             if kind in ("LineEdit", "TextEdit"):
-                wanted = [rf"\b{name}\.(?:accessibility_name|placeholder_text) = \S"]
+                wanted = [rf"\b{name}\.(?:accessibility_name = \S|placeholder_text = \")"]
             if kind == "SpinBox":
                 wanted.append(rf"\b{name}\.get_line_edit\(\)\.accessibility_name = \S")
             if not all(re.search(one, rest) for one in wanted):
                 bad.append(f"{path.name}:{text.count(chr(10), 0, match.start()) + 1} {name} ({kind})")
     return bad
+
+
+def deck_words(rows):
+    """The open tiles of a deck, row by row, worked out from the drawn rows apart from the application."""
+    lines = []
+    for row in rows:
+        runs = [(run.start() + 1, run.end()) for run in re.finditer("1+", row)]
+        lines.append(", ".join(str(a) if a == b else f"{a} to {b}" for a, b in runs) or "none")
+    return "; ".join(lines)
 
 
 def judge(seen, rows):
@@ -75,26 +88,37 @@ def judge(seen, rows):
         # The engine marks the scroll bar inside a long text so, though no key leads to it.
         if row["can_focus"] and row["role"] != SCROLL_BAR and not re.search(r"\w", row["name"]):
             wrong.append(f"takes the keyboard without a name: role {row['role']}")
+    for name, text in seen["texts"].items():
+        if text not in [row["text"] for row in rows if row["name"] == name]:
+            wrong.append(f"what stands in '{name}' is told differently or not at all")
+    wrong += [f"the list of '{text}' has no name" for text in seen["silent"]]
     views = [row for row in rows if row["role"] in (IMAGE, REGION)]
-    if len(views) != 1:
-        return wrong + [f"{len(views)} painted views told, not one"]
+    if len(views) != seen["painted"] or not views:
+        return wrong + [f"{len(views)} painted views told, not {seen['painted']}"]
+    if seen["deck"]:
+        words = deck_words(seen["deck"])
+        if views[1]["name"] != "Picture: the deck from above" or not views[1]["more"].endswith(f": {words}."):
+            wrong.append(f"the deck says: {views[1]['more']}, not {words}")
     view = views[0]
     if seen["view"] == "map.gd":
         number = int(screen[-2:]) if screen.startswith("district 0") or re.fullmatch(r"district 1\d", screen) else 1 if screen.startswith(("map", "district picker")) else 0
         if not re.fullmatch(r"Colony map\. Chosen: \d\d [\w ]+", view["name"]) or (number and view["name"] != f"Colony map. Chosen: {number:02d} {DISTRICTS[number]}"):
             wrong.append(f"the map says: {view['name']}")
-        if "Shown: Walkways, Transit, Hidden rooms." not in view["more"]:
+        shown = "Shown: districts, gates." if screen == "map without layers" else "Shown: districts, gates, Walkways, Transit, Hidden rooms."
+        if shown not in view["more"]:
             wrong.append(f"the map does not say what is shown: {view['more']}")
     elif seen["view"] == "floor.gd":
-        if not view["name"].startswith("Mall floor. ") or f"Rooms: {ROOMS}." not in view["more"] or not view["can_focus"]:
+        if not view["name"].startswith("Mall floor. ") or f"Rooms: {', '.join(ROOMS.values())}." not in view["more"] or not view["can_focus"]:
             wrong.append(f"the floor says: {view['name']} / {view['more']}")
-        if screen.startswith("room ") and ". Enter opens it. Open: " not in view["name"]:
+        if screen.startswith("room ") and not view["name"].startswith(f"Mall floor. {ROOMS[screen[5:]]}. Enter opens it. Open: "):
             wrong.append(f"the floor does not say the room was reached: {view['name']}")
+        if screen == "a tile no way leads to" and view["name"] != "Mall floor. No way leads to the place that was clicked. Passage Gate. Enter opens it. Open: left, right.":
+            wrong.append(f"the floor says of a tile that cannot be reached: {view['name']}")
     elif seen["view"] == "concourse.gd":
-        if "Escape goes back to the mall." not in view["more"] or not view["can_focus"]:
+        if "Escape goes back to the mall." not in view["more"] or not view["can_focus"] or not view["name"].startswith(CONCOURSE.get(screen, "Access corridor. ")):
             wrong.append(f"the concourse says: {view['name']} / {view['more']}")
     elif seen["view"] == "world_window.gd":
-        sign, thing = SCENES[screen.split()[2].rstrip(",")]
+        sign, thing = SCENES[screen.split()[2].rstrip(",") if screen.startswith("painted scene") else "eternal-transit"]
         if not view["name"].startswith("Picture: " + sign) or thing not in view["more"]:
             wrong.append(f"the picture says: {view['name']} / {view['more']}")
         if sign == "SOMNIA" and "Rooms of the outpost: Greenhouse, Workshop, Observatory, Quarters." not in view["more"]:
@@ -126,7 +150,7 @@ def inside(godot, out, keep):
     log = (out / "stage.log").open("w", encoding="utf-8")
     app = subprocess.Popen([godot, "--path", str(PROJECT), "--display-driver", "x11", "--audio-driver", "Dummy",
                             "--script", "res://tests/screen_reader_x11_stage.gd", "--", "--screen-reader-stage", str(out)], stdout=log, stderr=subprocess.STDOUT)
-    told, wrong, until = {}, [], time.monotonic() + 100
+    told, wrong, early, until = {}, [], set(), time.monotonic() + 200
     try:
         while app.poll() is None and time.monotonic() < until:
             desktop.listen(.01)
@@ -143,11 +167,21 @@ def inside(godot, out, keep):
             while (faults := judge(seen, rows := desktop.tree())) and time.monotonic() < settled:
                 desktop.listen(.05)
             told[screen] = rows
+            if screen == "mall floor":
+                early = set(desktop.spoken)
             wrong += [f"{screen}: {what}" for what in faults]
+            if screen.startswith("before "):
+                desktop.listen(.3)
+                desktop.spoken.clear()
+            if screen in TRAINS:
+                desktop.listen(.3)
+                # Two things said in one moment come in either order.
+                if sorted(desktop.spoken) != TRAINS[screen]:
+                    wrong.append(f"{screen}: heard {desktop.spoken}, not {TRAINS[screen]}")
             if screen.startswith("keys"):
                 if not any(row["role"] == REGION and row["focused"] for row in rows):
                     wrong.append(f"{screen}: the place opened does not hold the keyboard")
-                if screen == "keys on the mall floor" and not {"Lighting: Dusk", "03  Engineering District"} <= set(desktop.spoken):
+                if screen == "keys on the mall floor" and not {"Lighting: Dusk", "03  Engineering District"} <= early:
                     wrong.append("the line that reports an action and the heading of a panel are not spoken when they change")
                 wrong += [f"{screen}: {what}" for what in walk(desktop, KEYS[screen])]
             (out / "ask").unlink()
@@ -178,11 +212,17 @@ KEYS = {
         ("Right", "Access corridor. Back to the mall is 3 left. Open: left, right, up, down."),
         ("Right", "Access corridor. Directory · 01 to 12 is 1 right and 2 up. Open: left, right, up, down."),
         ("Up", "Access corridor. Enter reads the sign: Directory · 01 to 12. Open: left, right, up, down."),
-        ("Return", "Directory · districts 01 to 12. " + ", ".join(f"{number:02d}  {name}" for number, name in DISTRICTS.items()) + ". The list ends at 12."),
+        ("Return", "Directory · districts 01 to 12. " + ", ".join(f"{number:02d}  {name}" for number, name in DISTRICTS.items()) + ". The list ends at 12. Open: left, right, down."),
+        ("Return", "Again: Directory · districts 01 to 12. " + ", ".join(f"{number:02d}  {name}" for number, name in DISTRICTS.items()) + ". The list ends at 12. Open: left, right, down."),
         ("Left", "Access corridor. Enter reads the sign: Directory · 01 to 12. Open: left, right, down."),
         ("Escape", "12  Hypernet Transit Hub")],
 }
-SCREENS = 68
+# What is spoken on a ride: where it ended, and not each stop that went by.
+TRAINS = {
+    "after a colony train": ["07  Residential District", "Arrived at Residential District"],
+    "after a world train": ["You arrived at ETERNAL TRANSIT."],
+}
+SCREENS = 75
 
 
 def main():
@@ -200,7 +240,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="liminal-spoken-") as tmp:
         env = {**os.environ, "HOME": tmp, **{key: tmp for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")}}
         run = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x860x24", "dbus-run-session", "--", sys.executable, str(Path(__file__).resolve()),
-                              "--inside", str(Path(found).resolve()), tmp, keep], env=env, capture_output=True, text=True, timeout=150)
+                              "--inside", str(Path(found).resolve()), tmp, keep], env=env, capture_output=True, text=True, timeout=260)
     assert run.returncode == 0, run.stdout + run.stderr
     print(run.stdout.strip().splitlines()[-1])
 

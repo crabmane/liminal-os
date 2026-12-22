@@ -28,24 +28,28 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	Spoken.role(self, what, AccessibilityServer.ROLE_REGION)
 
-## Where the walker is going, in words: the room there, or the nearest one and the way to it.
+## Where the walker is going, in words: the room there, or the nearest one and the way to it. A few
+## tiles can be chosen but not walked to; then it is told from where the walker stays.
 func _tell() -> void:
+	var lost := focus != tile and path(focus).is_empty()
+	var from := tile if lost else focus
 	var rooms := PackedStringArray()
 	var near := ""
 	for key: String in atlas.data.rooms:
 		var room: Dictionary = atlas.data.rooms[key]
 		rooms.append(room.label)
-		if near.is_empty() or _away(key) < _away(near): near = key
+		if near.is_empty() or _away(key, from) < _away(near, from): near = key
 	var label: String = atlas.data.rooms[near].label
-	var says := "%s. Enter opens it." % label if _away(near) == 0 else "%s is %s." % [label, Spoken.way(focus, _at(near))]
+	var says := "%s. Enter opens it." % label if _away(near, from) == 0 else "%s is %s." % [label, Spoken.way(from, _at(near))]
+	if lost: says = "No way leads to the place that was clicked. " + says
 	Spoken.tell(self, "Mall floor. %s %s" % [says, Spoken.ways(self, focus)],
 		"Walk with the arrow keys. Enter opens the room you stand at. Rooms: %s." % ", ".join(rooms))
 
 func _at(key: String) -> Vector2i:
 	return Vector2i(int(atlas.data.rooms[key].at[0]), int(atlas.data.rooms[key].at[1]))
 
-func _away(key: String) -> int:
-	var by := (_at(key) - focus).abs()
+func _away(key: String, from: Vector2i) -> int:
+	var by := (_at(key) - from).abs()
 	return by.x + by.y
 
 func open(q: Vector2i) -> bool:
@@ -167,6 +171,7 @@ func move(goal: Vector2i) -> void:
 	var steps := path(goal)
 	walk += 1
 	var route := walk
+	queue_redraw()
 	for step: Vector2i in steps:
 		if route != walk: return
 		tile = step
