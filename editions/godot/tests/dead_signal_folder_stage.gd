@@ -22,12 +22,19 @@ const SEEK_GO := "Open the listed files and look for this word"
 const SEEK_AGAIN := "Look for another word"
 const SEEK_SHOW := "Open the listed files again and show the lines that hold it"
 const SEEK_NUMBERS := "Open the listed files again and show line numbers only"
+const SEEK_GO_WORD := "Open the listed files and look for it as a whole word"
+const SEEK_WHOLE := "Open the listed files again and count whole words only"
+const SEEK_ANY := "Open the listed files again and count it anywhere in a line"
+const LINES_WHOLE := "Open the listed files again and show whole-word lines only"
+const LINES_ANY := "Open the listed files again and show lines that hold it anywhere"
+const WORD_KINDS := "Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 8 KiB. Upper and lower case count as the same, and a place counts only where the typed characters are not part of a longer word of letters, digits and underscores."
+const LINES_HOW_WORD := "\nShown: each line without the spaces and control characters at its ends, a tab as one space, and a character that could start or reorder a row as a middle dot. A line over 120 characters is cut to the 120 around the first place it holds the typed characters as a whole word, and says which those are."
 const LINES_TITLE := "DEAD SIGNAL · Whole Folder Search Lines"
 const LINES_ONLY := " The lines are on this screen only, until it closes: none is kept or saved."
 const LINES_HOW := "\nShown: each line without the spaces and control characters at its ends, a tab as one space, and a character that could start or reorder a row as a middle dot. A line over 120 characters is cut to the 120 around the first place it holds the typed characters, and says which those are."
 const LINES_PAST := "Found and not shown, past the 64 lines one screen shows:\n"
 const SEEK_BOX := "Word to look for"
-const SEEK_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, with upper and lower case taken as the same. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
+const SEEK_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, as you choose, with upper and lower case taken as the same. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
 const SEEK_KINDS := "Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 8 KiB. Upper and lower case count as the same, and the typed characters may be anywhere in a line."
 const SEEK_HITS := "Lines that hold it, by file, with line numbers in brackets:\n"
 const SEEK_KEPT := " No line of a file is shown or kept."
@@ -113,6 +120,8 @@ func _run() -> void:
 		"lines_site": ok = _lines_site(station,path)
 		"lines_edges": ok = _lines_edges(station,path)
 		"lines_changed": ok = _lines_changed(station,path)
+		"word_site": ok = _word_site(station,path)
+		"word_edges": ok = _word_edges(station,path)
 	if ok: print("DEAD_SIGNAL_FOLDER_OK:" + args[1])
 	else: printerr("Dead signal folder stage failed: %s at %s · %s · %s · %s" % [args[1],station.title.text,station.status.text,str(_labels(station)),str(_buttons(station))])
 	quit(0 if ok else 1)
@@ -516,7 +525,7 @@ func _search_site(station: Node, folder: String) -> bool:
 	# A phrase no line holds: the same files are read or named as not read, and no folder has a button.
 	if not _seek(station,folder,"zebra crossing") or not _found(station,folder,"No line holds \"zebra crossing\" in " + read + SEEK_KEPT,notes,[],unread,[]): return false
 	# Another word is asked for from the result, in an empty box.
-	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,ASK_BACK]: return false
+	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,ASK_BACK]: return false
 	_line(station).text = "marker_15 leaf"
 	if not _press(station,SEEK_GO) or not _found(station,folder,"\"marker_15 leaf\" is on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["sub/deeper/leaf.md: 1 line (1)"],unread,["sub/deeper"]): return false
 	if not _press(station,"List sub/deeper on its own") or not _listing(station,folder.path_join("sub/deeper"),["leaf.md"],DEEPER,[],TAIL,"sub"): return false
@@ -580,7 +589,7 @@ func _search_refused(station: Node, work: String) -> bool:
 	for word: String in [""," ","a"," b "]:
 		_line(station).text = word
 		station.status.text = ""
-		if not _press(station,SEEK_GO) or station.status.text != SEEK_WORD or station.title.text != SEEK_ASK or _labels(station) != [site] or _buttons(station) != [SEEK_GO,ASK_BACK]: return false
+		if not _press(station,SEEK_GO) or station.status.text != SEEK_WORD or station.title.text != SEEK_ASK or _labels(station) != [site] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,ASK_BACK]: return false
 	if not _press(station,ASK_BACK) or not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
 	var hidden := "Choose one non-hidden folder."
 	var refusals := {"field site":hidden,"res://src":hidden,"user://":hidden,work.path_join(".cache"):hidden,
@@ -590,7 +599,7 @@ func _search_refused(station: Node, work: String) -> bool:
 		if not _pick(station,CHOOSE,path) or station.title.text != CHOSEN or not _press(station,SEEK) or station.title.text != SEEK_ASK: return false
 		_line(station).text = "needle"
 		station.status.text = ""
-		if not _press(station,SEEK_GO) or station.status.text != refusals[path] or station.title.text != SEEK_ASK or _buttons(station) != [SEEK_GO,ASK_BACK]: return false
+		if not _press(station,SEEK_GO) or station.status.text != refusals[path] or station.title.text != SEEK_ASK or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,ASK_BACK]: return false
 		if not _press(station,ASK_BACK) or not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
 	return true
 
@@ -612,7 +621,7 @@ func _lines_site(station: Node, folder: String) -> bool:
 		if not _found(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,hits,unread,own) or not _press(station,SEEK_SHOW): return false
 		if not _shown(station,folder,said + " All 5 are shown below." + LINES_ONLY + SEEK_OPEN,notes,files,[],unread,own): return false
 		if round == 0 and not _press(station,SEEK_NUMBERS): return false
-	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,ASK_BACK]: return false
+	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,ASK_BACK]: return false
 	# Typed in upper case: the one line is shown as the file holds it, and said in the singular.
 	_line(station).text = "marker_15 LEAF"
 	said = "\"marker_15 LEAF\" is on 1 line, in 1 of " + read
@@ -701,38 +710,158 @@ func _lines_changed(station: Node, work: String) -> bool:
 	if DirAccess.remove_absolute(folder.path_join("one.md")) != OK or not _press(station,SEEK_SHOW): return false
 	return _found(station,folder,"No line holds \"pin\" in the 1 file read in 1 folder." + SEEK_KEPT,NONE,[],[],[])
 
+# One more button on the ask looks for the word only where it is not part of a longer one. The
+# screen says which way it counted, one more press counts the other way with the same word in the
+# same files, lines stay up where lines were up, and a word that may not be used opens nothing.
+func _word_site(station: Node, work: String) -> bool:
+	var folder := work.path_join("seek")
+	var notes := "\n2 listed files were not read. The reasons are beside their names." + ALL + "\nLeft out: 0 links, 1 other name."
+	var read := "the 5 files read in 2 folders."
+	var skipped := ["huge.txt: This file is larger than the 8 KiB review limit.","nul.md: Choose a small UTF-8 text file."]
+	var any := ["Mixed.md: 2 lines (1, 3)","long.gd: 12 lines (first 8: 1, 2, 3, 4, 5, 6, 7, 8)","part.txt: 1 line (1)","low/deep.py: 1 line (2)"]
+	var whole := [any[0],any[1],any[3]]
+	var own := ["","low"]
+	var said := "\"needle\" is a whole word on 15 lines, in 3 of " + read
+	var said_any := "\"needle\" is on 16 lines, in 4 of " + read
+	# "needless to say" holds the letters and not the word: one line and one file fewer.
+	if not _seek(station,folder,"needle",true): return false
+	for round in 2:
+		if not _found(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,whole,skipped,own,TAIL,true) or not _press(station,SEEK_ANY): return false
+		if not _found(station,folder,said_any + SEEK_KEPT + SEEK_OPEN,notes,any,skipped,own) or not _press(station,SEEK_WHOLE): return false
+	# The lines come up the way the counts were made, and stay up when the other way is asked for.
+	var mixed := "Mixed.md: 2 lines\nline 1: Needle first\nline 3: NEEDLE and needle again"
+	var long := PackedStringArray(["long.gd: 12 lines, the first 8 shown"])
+	for number in range(1,9): long.append("line %d: # needle %d" % [number,number])
+	var deep := "low/deep.py: 1 line\nline 2: # the needle is low"
+	var files := [mixed,"\n".join(long),deep]
+	var files_any := [mixed,"\n".join(long),"part.txt: 1 line\nline 1: needless to say",deep]
+	var part := " %d of them are shown below: at most 8 from one file and 64 in all."
+	if not _found(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,whole,skipped,own,TAIL,true) or not _press(station,SEEK_SHOW): return false
+	for round in 2:
+		if not _shown(station,folder,said + part % 11 + LINES_ONLY + SEEK_OPEN,notes,files,[],skipped,own,0,TAIL,true) or not _press(station,LINES_ANY): return false
+		if not _shown(station,folder,said_any + part % 12 + LINES_ONLY + SEEK_OPEN,notes,files_any,[],skipped,own) or not _press(station,LINES_WHOLE): return false
+	# Line numbers only keeps the way of counting.
+	if not _shown(station,folder,said + part % 11 + LINES_ONLY + SEEK_OPEN,notes,files,[],skipped,own,0,TAIL,true) or not _press(station,SEEK_NUMBERS): return false
+	if not _found(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,whole,skipped,own,TAIL,true): return false
+	# Another word starts from an empty box with both ways offered. A word that stands alone on no
+	# line says so, and is one press from the lines that hold its letters.
+	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,ASK_BACK]: return false
+	_line(station).text = " NE "
+	var none := "No line holds \"NE\" as a whole word in " + read + SEEK_KEPT
+	for round in 2:
+		if not _press(station,SEEK_GO_WORD if round == 0 else SEEK_WHOLE) or not _found(station,folder,none,notes,[],skipped,[],TAIL,true): return false
+		if not _press(station,SEEK_ANY) or not _found(station,folder,"\"NE\" is on 16 lines, in 4 of " + read + SEEK_KEPT + SEEK_OPEN,notes,any,skipped,own): return false
+	# A phrase counts where neither of its ends is inside a longer word: "needle 1" and not "needle 10".
+	if not _seek(station,folder,"needle 1",true) or not _found(station,folder,"\"needle 1\" is a whole word on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["long.gd: 1 line (1)"],skipped,[""],TAIL,true): return false
+	if not _press(station,SEEK_ANY) or not _found(station,folder,"\"needle 1\" is on 4 lines, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["long.gd: 4 lines (1, 10, 11, 12)"],skipped,[""]): return false
+	if not _seek(station,folder,"The Needle",true) or not _found(station,folder,"\"The Needle\" is a whole word on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["low/deep.py: 1 line (2)"],skipped,["low"],TAIL,true): return false
+	# A word that may not be used opens nothing by this button either, and the ask stays up.
+	if not _seek_ask(station,folder): return false
+	for word: String in [""," ","a"," b "]:
+		_line(station).text = word
+		station.status.text = ""
+		if not _press(station,SEEK_GO_WORD) or station.status.text != SEEK_WORD or station.title.text != SEEK_ASK or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,ASK_BACK]: return false
+	var words := {"":SEEK_WORD,"a":SEEK_WORD,"x".repeat(41):SEEK_WORD,"two\nlines":SEEK_LINE}
+	for word: String in words:
+		if not _refusal(ScopedText.search_selected_tree(folder,word,false,true),words[word]) or not _refusal(ScopedText.search_selected_tree(folder,word,true,true),words[word]): return false
+	if not _refusal(ScopedText.search_selected_tree(work.path_join("missing"),"needle",false,true),CLOSED) or not _refusal(ScopedText.search_selected_tree(work.path_join(".cache"),"needle",true,true),"Choose one non-hidden folder."): return false
+	# Where no file could be read there is nothing to count the other way, and no button for it.
+	folder = work.path_join("mixed")
+	notes = "\n2 listed files were not read. The reasons are beside their names.\n1 folder could not be listed. The reason is beside its name.\nLeft out: 1 link, 0 other names."
+	return _seek(station,folder,"needle",true) and _found(station,folder,"No file was read in 2 folders, so nothing was looked for." + SEEK_KEPT,notes,[],["top.gd: " + EMPTY,"big: " + OVER_NAMES,"ok/x.gd: " + EMPTY],[],TAIL,true)
+
+# What a whole word is, one line at a time and then on the screen. A place counts when no word
+# character touches a word character at either end of it: a letter or digit of any script, the
+# underscore, or a mark joined to one. A later place in the same line still counts, a word that
+# begins or ends with a mark is held to a word's edge only at its letter end, and a long line is
+# cut around the first place the word stands alone.
+func _word_edges(station: Node, work: String) -> bool:
+	var places := [["art","art",0],["the art.","art",4],["start","art",-1],["arts","art",-1],["art_2","art",-1],["art9","art",-1],["9art","art",-1],["_art","art",-1],
+		["art-house","art",0],["(art)","art",1],["start art","art",6],["cart art_ art","art",10],["\u00e9art","art",-1],["art\u00e9","art",-1],["art\u4e2d","art",-1],
+		["\u4e2d art \u4e2d","art",2],["cafe\u0301 art","art",6],["art\u0301","art",-1],["art\u2019s","art",0],["art's","art",0],["art\U01F600","art",0],["\U01F600art","art",1],
+		["f(x)","f(",0],["of(x)","f(",-1],["y = f(x)","f(",4],["of(f(x))","f(",3],["a.md",".md",1],["a.mdx",".md",-1],["a.mdx a.md",".md",7],["a--b","--",1],
+		["the needle is","the needle",0],["bathe needle","the needle",-1],["the needles","the needle",-1],["ar","art",-1],["","art",-1],["art","",-1],
+		# A place that counts may overlap one that does not: the look goes on from the next character, not from past the whole place.
+		["ba-a-a","a-a",3],["21.1.1","1.1",3],["v21.1.1 and 1.1","1.1",4]]
+	for place: Array in places:
+		if ScopedText.whole_word_at(place[0],place[1]) != place[2]: return false
+	for code: int in [0x30,0x39,0x41,0x5A,0x61,0x7A,0x5F,0xE9,0x3A3,0x5D0,0x661,0x4E2D,0x301]:
+		if not ScopedText.word_character(code): return false
+	for code: int in [9,10,0x20,0x27,0x28,0x2D,0x2E,0x2F,0x3A,0x40,0x5B,0x60,0x7B,0x7F,0xA0,0x2019,0x2028,0x1F600]:
+		if ScopedText.word_character(code): return false
+	# The cut of a long line is around the first place the word stands alone, not where its letters first are.
+	var wide := "pinned " + "q".repeat(200) + " PIN " + "r".repeat(100)
+	var alone := ScopedText.found_line(wide,"pin",true)
+	var first := ScopedText.found_line(wide,"pin")
+	if alone.text != "q".repeat(29) + " PIN " + "r".repeat(86) or alone.first != 179 or alone.last != 298 or alone.of != 312 or alone.swapped != 0: return false
+	if first.text != "pinned " + "q".repeat(113) or first.first != 1 or first.last != 120 or first.of != 312: return false
+	# The search says which way it counted, and counts one line once however many places it holds.
+	var folder := work.path_join("word")
+	var counted := ScopedText.search_selected_tree(folder,"ART",false,true)
+	var plain := ScopedText.search_selected_tree(folder,"ART")
+	if counted.has("error") or counted.as_word != true or counted.lines != 11 or counted.matched != 3 or counted.read != 4 or counted.has("shown"): return false
+	if plain.has("error") or plain.as_word != false or plain.lines != 16 or plain.matched != 3 or plain.read != 4: return false
+	var lines := ScopedText.search_selected_tree(folder,"art",true,true)
+	if lines.has("error") or lines.as_word != true or lines.shown != 11 or lines.rows[0].hits[2].shown[1].number != 4 or lines.rows[0].hits[2].shown[1].text != "cafe\u0301 art": return false
+	var read := "the 4 files read in 2 folders."
+	var hits := ["edges.md: 4 lines (1, 2, 4, 5)","later.txt: 4 lines (1, 2, 4, 5)","scripts.md: 3 lines (3, 4, 6)"]
+	var hits_any := ["edges.md: 5 lines (1, 2, 3, 4, 5)","later.txt: 5 lines (1, 2, 3, 4, 5)","scripts.md: 6 lines (1, 2, 3, 4, 5, 6)"]
+	var said := "\"art\" is a whole word on 11 lines, in 3 of " + read
+	var said_any := "\"art\" is on 16 lines, in 3 of " + read
+	if not _seek(station,folder,"art",true) or not _found(station,folder,said + SEEK_KEPT + SEEK_OPEN,ALL,hits,[],[""],TAIL,true): return false
+	if not _press(station,SEEK_ANY) or not _found(station,folder,said_any + SEEK_KEPT + SEEK_OPEN,ALL,hits_any,[],[""]): return false
+	if not _press(station,SEEK_WHOLE) or not _found(station,folder,said + SEEK_KEPT + SEEK_OPEN,ALL,hits,[],[""],TAIL,true) or not _press(station,SEEK_SHOW): return false
+	var files := ["edges.md: 4 lines\nline 1: art\nline 2: The art.\nline 4: art-house (art)\nline 5: ART",
+		"later.txt: 4 lines\nline 1: cart art\nline 2: artful, smart: art!\nline 4: art's own\nline 5, characters 129 to 248 of 312: " + "z".repeat(29) + " art " + "y".repeat(86),
+		"scripts.md: 3 lines\nline 3: \u4e2d art \u4e2d\nline 4: cafe\u0301 art\nline 6: art\u2019s"]
+	var files_any := ["edges.md: 5 lines\nline 1: art\nline 2: The art.\nline 3: start art_2 arts art9 9art\nline 4: art-house (art)\nline 5: ART",
+		"later.txt: 5 lines\nline 1: cart art\nline 2: artful, smart: art!\nline 3: partial\nline 4: art's own\nline 5, characters 1 to 120 of 312: partly " + "z".repeat(113),
+		"scripts.md: 6 lines\nline 1: \u00e9art art\u00e9\nline 2: art\u4e2d\nline 3: \u4e2d art \u4e2d\nline 4: cafe\u0301 art\nline 5: art\u0301\nline 6: art\u2019s"]
+	if not _shown(station,folder,said + " All 11 are shown below." + LINES_ONLY + SEEK_OPEN,ALL,files,[],[],[""],0,TAIL,true) or not _press(station,LINES_ANY): return false
+	if not _shown(station,folder,said_any + " All 16 are shown below." + LINES_ONLY + SEEK_OPEN,ALL,files_any,[],[],[""]) or not _press(station,LINES_WHOLE): return false
+	if not _shown(station,folder,said + " All 11 are shown below." + LINES_ONLY + SEEK_OPEN,ALL,files,[],[],[""],0,TAIL,true): return false
+	# A word that begins or ends with a mark: "f(" is in "f(x)" and not in "of(x)", ".md" is in "a.md" and not in "a.mdx".
+	if not _seek(station,folder,"f(",true) or not _found(station,folder,"\"f(\" is a whole word on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,ALL,["low/code.py: 1 line (1)"],[],["low"],TAIL,true): return false
+	if not _press(station,SEEK_ANY) or not _found(station,folder,"\"f(\" is on 2 lines, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,ALL,["low/code.py: 2 lines (1, 2)"],[],["low"]): return false
+	said = "\".MD\" is a whole word on 1 line, in 1 of " + read
+	if not _seek(station,folder,".MD",true) or not _found(station,folder,said + SEEK_KEPT + SEEK_OPEN,ALL,["low/code.py: 1 line (3)"],[],["low"],TAIL,true) or not _press(station,SEEK_SHOW): return false
+	if not _shown(station,folder,said + " It is shown below." + LINES_ONLY + SEEK_OPEN,ALL,["low/code.py: 1 line\nline 3: open('a.md')"],[],[],["low"],0,TAIL,true) or not _press(station,LINES_ANY): return false
+	return _shown(station,folder,"\".MD\" is on 2 lines, in 1 of " + read + " Both are shown below." + LINES_ONLY + SEEK_OPEN,ALL,["low/code.py: 2 lines\nline 3: open('a.md')\nline 4: open('a.mdx')"],[],[],["low"])
+
 # From the terminal to the search ask of one chosen folder: the chooser, then the ask, checked whole.
 func _seek_ask(station: Node, folder: String) -> bool:
 	if folder.is_empty() or not _terminal(station) or not _pick(station,CHOOSE,folder) or station.title.text != CHOSEN or not _press(station,SEEK): return false
 	var box := _line(station)
 	if box == null or box.text != "" or box.placeholder_text != SEEK_BOX or box.accessibility_name != SEEK_BOX or box.max_length != 40: return false
-	return station.title.text == SEEK_ASK and station.info.text == SEEK_HELP and _labels(station) == [folder] and _buttons(station) == [SEEK_GO,ASK_BACK]
+	return station.title.text == SEEK_ASK and station.info.text == SEEK_HELP and _labels(station) == [folder] and _buttons(station) == [SEEK_GO,SEEK_GO_WORD,ASK_BACK]
 
-# The same, then the typed word and the one press.
-func _seek(station: Node, folder: String, word: String) -> bool:
+# The same, then the typed word and the one press: anywhere in a line, or as a whole word.
+func _seek(station: Node, folder: String, word: String, as_word: bool = false) -> bool:
 	if not _seek_ask(station,folder): return false
 	_line(station).text = word
-	return _press(station,SEEK_GO)
+	return _press(station,SEEK_GO_WORD if as_word else SEEK_GO)
 
 # The search screen, whole: its title, its counts, the folder, what was read and held back, the
 # matches by file, what was not read and why, one button for each folder with a match and, when a
 # line was found, the one that shows the lines, with nothing else that could be pressed and no box
-# left on the screen.
-func _found(station: Node, here: String, info: String, notes: String, hits: Array, unread: Array, own: Array, tail: Array = TAIL) -> bool:
-	var labels: Array = [here,SEEK_KINDS + notes]
+# left on the screen. One more button counts the other way: whole words only where a line was found
+# anywhere, and anywhere in a line wherever a file was read as whole words.
+func _found(station: Node, here: String, info: String, notes: String, hits: Array, unread: Array, own: Array, tail: Array = TAIL, as_word: bool = false) -> bool:
+	var labels: Array = [here,(WORD_KINDS if as_word else SEEK_KINDS) + notes]
+	var other: Array = ([] if info.begins_with("No file was read") else [SEEK_ANY]) if as_word else ([] if hits.is_empty() else [SEEK_WHOLE])
 	if not hits.is_empty(): labels.append(SEEK_HITS + "\n".join(PackedStringArray(hits)))
 	if not unread.is_empty(): labels.append("Not read:\n" + "\n".join(PackedStringArray(unread)))
 	var want: Array = []
 	for inside: String in own: want.append(OWN if inside.is_empty() else "List %s on its own" % inside)
-	return station.title.text == SEEK_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + ([] if hits.is_empty() else [SEEK_SHOW]) + [SEEK_AGAIN] + tail and _line(station) == null
+	return station.title.text == SEEK_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + ([] if hits.is_empty() else [SEEK_SHOW]) + other + [SEEK_AGAIN] + tail and _line(station) == null
 
 # The lines screen, whole: its title, its counts, the folder, what was read, held back and changed
 # for showing, one label for each file with a shown line, the files past the limit, what was not
 # read, and one button for each folder with a match, with nothing else that could be pressed.
-func _shown(station: Node, here: String, info: String, notes: String, files: Array, past: Array, unread: Array, own: Array, dots: int = 0, tail: Array = TAIL) -> bool:
-	var how := LINES_HOW
+func _shown(station: Node, here: String, info: String, notes: String, files: Array, past: Array, unread: Array, own: Array, dots: int = 0, tail: Array = TAIL, as_word: bool = false) -> bool:
+	var how := LINES_HOW_WORD if as_word else LINES_HOW
 	if dots > 0: how += "\n1 character is shown as a middle dot." if dots == 1 else "\n%d characters are shown as a middle dot." % dots
-	var labels: Array = [here,SEEK_KINDS + notes + how] + files
+	var labels: Array = [here,(WORD_KINDS if as_word else SEEK_KINDS) + notes + how] + files
 	if not past.is_empty(): labels.append(LINES_PAST + "\n".join(PackedStringArray(past)))
 	if not unread.is_empty(): labels.append("Not read:\n" + "\n".join(PackedStringArray(unread)))
 	# No shown line is said anywhere else: the status line holds none of them.
@@ -741,7 +870,7 @@ func _shown(station: Node, here: String, info: String, notes: String, files: Arr
 			if station.status.text.contains(row) or station.status.text.contains(row.get_slice(": ",1)): return false
 	var want: Array = []
 	for inside: String in own: want.append(OWN if inside.is_empty() else "List %s on its own" % inside)
-	return station.title.text == LINES_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + [SEEK_NUMBERS,SEEK_AGAIN] + tail and _line(station) == null
+	return station.title.text == LINES_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + [SEEK_NUMBERS,LINES_ANY if as_word else LINES_WHOLE,SEEK_AGAIN] + tail and _line(station) == null
 
 # From the terminal to the whole listing of one chosen folder: the chooser, the ask, the one press.
 func _walk(station: Node, folder: String) -> bool:

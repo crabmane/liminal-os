@@ -114,11 +114,12 @@ static func list_selected_tree(path: String) -> Dictionary:
 # after a confirmation of its own that says what one press opens. Each named file is opened through
 # read_listed_source, so every rule of a single read holds: no link at any step, no hidden name, no
 # name with a backslash, at most 8 KiB, UTF-8 text only. A match is the typed characters anywhere in
-# a line, with upper and lower case taken as the same. A word that may not be used opens nothing.
+# a line, with upper and lower case taken as the same, or, when as_word is asked for, only where
+# whole_word_at finds them: not part of a longer word. A word that may not be used opens nothing.
 # What comes back is names, counts and line numbers, and a line of a file only when show is asked
 # for: then the first found lines of each file come back too, each through found_line, at most
 # SEARCH_LINES_KEPT from one file and SEARCH_LINES_SHOWN in all. Nothing is kept.
-static func search_selected_tree(path: String, word: String, show: bool = false) -> Dictionary:
+static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false) -> Dictionary:
 	var sought := word.strip_edges()
 	if sought.contains("\n") or sought.contains("\r"): return {"error":"Type the word on one line. Nothing was opened."}
 	if sought.length() < SEARCH_WORD_MIN or sought.length() > SEARCH_WORD_MAX:
@@ -151,12 +152,13 @@ static func search_selected_tree(path: String, word: String, show: bool = false)
 			var number := 0
 			for line: String in str(file.text).split("\n"):
 				number += 1
-				if not line.to_lower().contains(needle): continue
+				var lowered := line.to_lower()
+				if (whole_word_at(lowered,needle) if as_word else lowered.find(needle)) < 0: continue
 				count += 1
 				if at.size() >= SEARCH_LINES_KEPT: continue
 				at.append(number)
 				if not show or shown >= SEARCH_LINES_SHOWN: continue
-				var piece := found_line(line,needle)
+				var piece := found_line(line,needle,as_word)
 				piece.number = number
 				texts.append(piece)
 				shown += 1
@@ -169,6 +171,7 @@ static func search_selected_tree(path: String, word: String, show: bool = false)
 		rows.append({"inside":row.inside,"hits":hits,"unread":skipped})
 	walked.rows = rows
 	walked.word = sought
+	walked.as_word = as_word
 	walked.read = read
 	walked.matched = matched
 	walked.lines = lines
@@ -181,10 +184,12 @@ static func search_selected_tree(path: String, word: String, show: bool = false)
 # reorder one (a control character, a line or paragraph separator, a direction mark) as a middle
 # dot, so that no line of a file can pass for a row of the screen's own. A line longer than
 # SEARCH_LINE_SHOWN characters is cut to that many around the first place it holds the word, which
-# is always whole inside the cut. needle is the word in lower case, as the search holds it.
-static func found_line(line: String, needle: String) -> Dictionary:
+# is always whole inside the cut. needle is the word in lower case, as the search holds it. With
+# as_word that place is the first where the word is not part of a longer one.
+static func found_line(line: String, needle: String, as_word: bool = false) -> Dictionary:
 	var whole := line.strip_edges()
-	var at := maxi(whole.to_lower().find(needle),0)
+	var lowered := whole.to_lower()
+	var at := maxi(whole_word_at(lowered,needle) if as_word else lowered.find(needle),0)
 	var first := clampi(at - SEARCH_LINE_LEAD,0,maxi(whole.length() - SEARCH_LINE_SHOWN,0))
 	var cut := whole.substr(first,SEARCH_LINE_SHOWN)
 	var text := ""
@@ -202,6 +207,27 @@ static func found_line(line: String, needle: String) -> Dictionary:
 # of its own, and the file is still a file of its own: not a link, at any step. A hidden name was
 # never on a list, so it is not read. Its name comes back as its path below the chosen folder,
 # which is the label a review would give it.
+# The first place in a line, already in lower case, where needle is not part of a longer word, or
+# -1. A place counts when no word character touches a word character at either end of it: where
+# the needle starts with one, none comes just before the place, and where it ends with one, none
+# comes just after. So "art" is found in "the art." and "art-house" and not in "start", "arts" or
+# "art_2", and "f(" is found in "f(x)" and not in "of(x)". Later places in the same line are tried.
+static func whole_word_at(lowered: String, needle: String) -> int:
+	if needle.is_empty(): return -1
+	var opens := word_character(needle.unicode_at(0))
+	var closes := word_character(needle.unicode_at(needle.length() - 1))
+	var at := lowered.find(needle)
+	while at >= 0:
+		var end := at + needle.length()
+		if not (opens and at > 0 and word_character(lowered.unicode_at(at - 1))) and not (closes and end < lowered.length() and word_character(lowered.unicode_at(end))): return at
+		at = lowered.find(needle,at + 1)
+	return -1
+
+# A character a word can hold: a letter or a digit of any script, the underscore, or a mark that
+# joins to one. It is the engine's own test for a character inside a Unicode identifier.
+static func word_character(code: int) -> bool:
+	return ("_" + String.chr(code)).is_valid_unicode_identifier()
+
 static func read_listed_source(path: String, inside: String, name: String) -> Dictionary:
 	var folder := _below(path,inside)
 	if folder.is_empty() or name.is_empty() or name.begins_with(".") or name.contains("/") or name.contains("\\"): return {"error":"This file could not be opened."}

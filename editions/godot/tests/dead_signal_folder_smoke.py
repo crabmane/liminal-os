@@ -240,6 +240,13 @@ def main():
         (seek / ".needle.gd").write_text("# needle hidden\n")
         (seek / "low" / "deep.py").write_bytes(b"x = 1\r\n# the needle is low\r\n")
         (seek / "low" / "skip.json").write_text('{"needle": 1}\n')
+        # Lines that hold "art" as a word, inside a longer word, beside other scripts and marks, and far along a long line.
+        word = work / "word"
+        (word / "low").mkdir(parents=True)
+        (word / "edges.md").write_text("art\nThe art.\nstart art_2 arts art9 9art\nart-house (art)\nART\n")
+        (word / "later.txt").write_text("cart art\nartful, smart: art!\npartial\nart's own\npartly " + "z" * 150 + " art " + "y" * 150 + "\n")
+        (word / "scripts.md").write_text("\u00e9art art\u00e9\nart\u4e2d\n\u4e2d art \u4e2d\ncafe\u0301 art\nart\u0301\nart\u2019s\n", encoding="utf-8")
+        (word / "low" / "code.py").write_text("y = f(x)\nz = of(x)\nopen('a.md')\nopen('a.mdx')\n")
         # One file that is read beside one that is not, with nothing below them.
         # Lines a second press shows: ones to cut, ones holding characters that could start or reorder
         # a row, a file with more found lines than one file shows, and CRLF line ends.
@@ -280,7 +287,8 @@ def main():
                        "d8": links[8], "d9": links[9], "turn": turn, "turnin": turn / "in",
                        "turndeep": turn / "in" / "deep", "past": past, "fifth": work / "f300" / "p5",
                        "seek": seek, "seeklow": seek / "low", "lone": lone, "shown": shown, "shownlow": shown / "low",
-                       "flood": flood, "floodunder": flood / "under", "fade": fade, "fade2": fade2})
+                       "flood": flood, "floodunder": flood / "under", "fade": fade, "fade2": fade2,
+                       "word": word, "wordlow": word / "low"})
         nothing = {"opened": set(), "read": set()}
 
         def profiles():
@@ -404,7 +412,8 @@ def main():
             assert names() == profile, sorted(set(names()) ^ set(profile))
             for held in home.rglob("*"):
                 if held.is_file():
-                    for trace in (b"FOLDER_MARKER_15", b"wire the door", b"pin with tab", b"pin also", b"pin b1 1", b"field site", str(work).encode()):
+                    for trace in (b"FOLDER_MARKER_15", b"wire the door", b"pin with tab", b"pin also", b"pin b1 1", b"field site", b"needless to say",
+                                  b"the needle is low", b"art-house (art)", b"artful, smart", b"open('a.md", str(work).encode()):
                         assert trace not in held.read_bytes(), (held.name, trace)
 
         desktop("lines_site", site, opened={"", "sub", "pkg.gd", *SOURCES},
@@ -422,6 +431,14 @@ def main():
         # Files that went away between the presses are not opened again; nothing shown is written anywhere.
         desktop("lines_changed", work, inside={"fade": {"", "also.md", "gone.md"}, "fade2": {"", "keep.md", "one.md"}})
         assert not fade.exists() and sorted(path.name for path in fade2.iterdir()) == ["keep.md"]
+        unsaved()
+        watch.seen()
+        # By whole word the same files are opened and no more: one press counts the other way, lines stay up, nothing is written.
+        seeking = {"seek": {"", "low", "Mixed.md", "huge.txt", "long.gd", "nul.md", "part.txt", "quiet.md"}, "seeklow": {"", "deep.py"}}
+        desktop("word_site", work, inside=seeking)
+        unsaved()
+        watch.seen()
+        desktop("word_edges", work, inside={"word": {"", "low", "edges.md", "later.txt", "scripts.md"}, "wordlow": {"", "code.py"}})
         unsaved()
         watch.seen()
 
