@@ -7,8 +7,7 @@ const { findExecutable } = require('../core/staff');
 const os = require('node:os');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
-const { Harness, PRIORITIES, readGodotCard } = require('./index');
-const CREW_FILE_LIMIT = 64 * 1024;
+const { Harness, PRIORITIES, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
 const providers = require('./providers');
 const { ensureToken } = require('./auth');
@@ -108,23 +107,6 @@ function whole(raw, label) {
   return Number(raw);
 }
 // One chosen crew file, read once: a regular file (never a link), small, and strict UTF-8.
-function crewFile(file) {
-  let info;
-  try { info = fs.lstatSync(file); } catch (e) { if (e.code === 'ENOENT') throw Error(`${file} was not found.`); throw e; }
-  if (!info.isFile()) throw Error(`${file} is not a regular file, so it was not read.`);
-  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
-  try {
-    const st = fs.fstatSync(fd);
-    if (!st.isFile()) throw Error(`${file} is not a regular file, so it was not read.`);
-    if (st.size > CREW_FILE_LIMIT) throw Error(`${file} is larger than the 64 KiB a crew file can be.`);
-    const bytes = Buffer.alloc(CREW_FILE_LIMIT + 1);
-    let n = 0;
-    for (let got; n < bytes.length && (got = fs.readSync(fd, bytes, n, bytes.length - n, null)) > 0;) n += got;
-    if (n > CREW_FILE_LIMIT) throw Error(`${file} is larger than the 64 KiB a crew file can be.`);
-    try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, n)); }
-    catch { throw Error('Not a supported Godot crew file.'); }
-  } finally { fs.closeSync(fd); }
-}
 // --on-worker any|<name> runs the model on a worker machine (Relay Tower) instead of here.
 function providerFrom(o, h = null) {
   const local = localProvider(o);
@@ -654,7 +636,7 @@ async function main(argv, out = console.log) {
         }
         if (sub === 'import') {
           if (!o.from) throw Error('Use: agent import --from F [--agent N] [--profession P] --provider K');
-          const rows = readGodotCard(crewFile(o.from)).identities;
+          const rows = readGodotCard(readCrewFile(o.from)).identities;
           if (rows.length > 1 && o.agent === undefined)
             throw Error(`This file holds ${rows.length} travelers (${rows.map(r => r.name).join(', ')}). Choose one with --agent N.`);
           const row = o.agent === undefined ? rows[0] : byName(rows, o.agent, 'traveler in this file');

@@ -401,8 +401,27 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
 - Refused, with nothing written: a file that is not a regular file of at most 64 KiB in strict
   UTF-8, any other shape, a file written by this edition, a name over 40 characters, an ID on
   staff, an ID that was let go, and an ID that appears anywhere else in the world's records
-  (`Harness.knowsId`). Nothing in the window calls it and it reads no key.
+  (`Harness.knowsId`). Nothing in the window calls it and it reads no key. (The next
+  section adds a window screen that calls it.)
 - `test/identity-import.test.js` (6 tests). `npm run check`: 394 tests, 393 pass, 1 skipped;
   rehearse ok. The Godot side, the cross-edition rehearsal, negative checks and limits are in
   `docs/multiverse/DEVELOPMENT_STATUS.md` under "A traveler made in this edition, taken into an
   Electron world under the same ID".
+
+### A traveler taken in from the Godot edition, from the window
+
+- Scope: Command Mode gains a section under "Add agent", "Take in a traveler from the Godot
+  edition". The person chooses a crew file in the system's file dialog; the main process reads it
+  once with `readCrewFile` and `readGodotCard` (the reader `agent import --from` uses) and holds
+  the travelers in memory under a ticket tied to the active world. The window is shown the file's
+  base name, each traveler's ID and name, and why this world would refuse any of them; it sends
+  back only the ticket, one ID from that file, a profession and a provider.
+  `Harness.adoptIdentity` is unchanged.
+- Four allowlisted actions in `src/harness/desktop.js`: `harnessIdentityOpen` (no arguments),
+  `harnessIdentityHeld`, `harnessIdentityImport`, `harnessIdentityClose`. None takes a path.
+- `test/identity-window.test.js` (7 tests) and `test/identity-ui.test.mjs` (1 test); three new
+  checks in `scripts/accept-ui.js` with only the dialog stood in for. `npm run check`: 402 tests,
+  401 pass, 1 skipped; rehearse ok. `accept:ui` could not run where this was built (no Electron
+  binary), so its new checks first run on the hosted acceptance jobs. The deliberate breaks and
+  the limits are in `docs/multiverse/DEVELOPMENT_STATUS.md` under "A window screen for taking a
+  Godot traveler into an Electron world".

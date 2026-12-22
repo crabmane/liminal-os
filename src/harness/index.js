@@ -52,6 +52,26 @@ function readGodotCard(text) {
   }
   return { exportedAt: at, identities: rows.map(r => ({ id: r.id, name: r.name })) };
 }
+const CREW_FILE_LIMIT = 64 * 1024;
+// Reads a crew file's text from disk: a regular file only, never through a link, never past
+// 64 KiB. `label` is what a refusal calls the file; the window passes its base name.
+function readCrewFile(file, label = file) {
+  let info;
+  try { info = fs.lstatSync(file); } catch (e) { if (e.code === 'ENOENT') throw Error(`${label} was not found.`); throw e; }
+  if (!info.isFile()) throw Error(`${label} is not a regular file, so it was not read.`);
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  try {
+    const st = fs.fstatSync(fd);
+    if (!st.isFile()) throw Error(`${label} is not a regular file, so it was not read.`);
+    if (st.size > CREW_FILE_LIMIT) throw Error(`${label} is larger than the 64 KiB a crew file can be.`);
+    const bytes = Buffer.alloc(CREW_FILE_LIMIT + 1);
+    let n = 0;
+    for (let got; n < bytes.length && (got = fs.readSync(fd, bytes, n, bytes.length - n, null)) > 0;) n += got;
+    if (n > CREW_FILE_LIMIT) throw Error(`${label} is larger than the 64 KiB a crew file can be.`);
+    try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, n)); }
+    catch { throw Error(NOT_A_CARD); }
+  } finally { fs.closeSync(fd); }
+}
 // The one place an agent row is written. `id` and `origin` never come from a caller's input.
 function insertAgent(h, input, id, origin) {
   const name = cleanName(input.name, 'agent', 40);
@@ -164,14 +184,23 @@ class Harness {
   // permission, memory or history comes with them. An ID this world has seen before is refused.
   adoptIdentity(row, input) {
     if (!row || typeof row !== 'object' || !input || typeof input !== 'object') throw Error('Invalid agent.');
+    const refusal = this.identityRefusal(row);
+    if (refusal) throw Error(refusal);
+    return insertAgent(this, { name: row.name, profession: input.profession, provider: input.provider }, row.id, 'godot');
+  }
+  // Why this world would not take a traveler in, as one sentence, or null when it would. It
+  // reads and writes nothing else, so a screen can say it before anyone presses a button.
+  identityRefusal(row) {
+    if (!row || typeof row !== 'object') return 'Invalid agent.';
     const { id, name } = row;
-    if (typeof id !== 'string' || !CARD_ID.test(id) || !godotName(name)) throw Error(NOT_A_CARD);
-    if (name.length > 40) throw Error(`"${name}" is longer than the 40 characters an agent name can have here. Rename the traveler in the Godot edition and export again.`);
+    if (typeof id !== 'string' || !CARD_ID.test(id) || !godotName(name)) return NOT_A_CARD;
+    if (name.length > 40) return `"${name}" is longer than the 40 characters an agent name can have here. Rename the traveler in the Godot edition and export again.`;
     const known = this.get('SELECT name, fired_at FROM agents WHERE id=?', id);
-    if (known) throw Error(known.fired_at == null ? `This traveler is already on staff here as ${known.name}.`
-      : `${known.name} was let go from this world under this ID. Rehire them in HR instead.`);
-    if (this.knowsId(id)) throw Error('This world already holds records under that ID, so the traveler was not added.');
-    return insertAgent(this, { name, profession: input.profession, provider: input.provider }, id, 'godot');
+    if (known) return known.fired_at == null ? `This traveler is already on staff here as ${known.name}.`
+      : `${known.name} was let go from this world under this ID. Rehire them in HR instead.`;
+    if (this.knowsId(id)) return 'This world already holds records under that ID, so the traveler was not added.';
+    if (this.get('SELECT 1 FROM agents WHERE lower(name)=lower(?)', name)) return 'An agent with that name already exists.';
+    return null;
   }
   // True when this ID appears anywhere in the world's records, in any table.
   knowsId(id) {
@@ -544,4 +573,4 @@ class Harness {
   }
 }
 
-module.exports = { Harness, cleanName, slug, budget, BUDGET, MAX_DEPTH, MAX_CHILDREN, PRIORITIES, BOARD, IDENTITY_FORMAT, readGodotCard };
+module.exports = { Harness, cleanName, slug, budget, BUDGET, MAX_DEPTH, MAX_CHILDREN, PRIORITIES, BOARD, IDENTITY_FORMAT, readGodotCard, readCrewFile };
