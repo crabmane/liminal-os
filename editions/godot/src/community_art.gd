@@ -13,6 +13,8 @@ var ground_color: Color
 var wall_color: Color
 var tint: Color
 var _tall := {}
+## The marks of doors that lead nowhere yet.
+var shut := []
 
 ## The room's own colour is mixed into quiet ones, so that no map is glaring or black.
 func dress(map: Array, accent: Color) -> void:
@@ -61,6 +63,15 @@ func cell(q: Vector2i) -> void:
 			_square(q,.28,Color("#c98f4a"))
 			for i in 2: canvas.draw_polyline(PackedVector2Array([p(a - .35 + i * .4,b - .4),p(a + i * .4,b),p(a - .35 + i * .4,b + .4)]),Color("#fff6dc"),maxf(1.5,s * .07))
 
+		"1","2","3","4":
+			var closed: bool = kind in shut
+			_square(q,.08,Color("#8b90ad") if closed else Color("#c9f1ff"))
+			_square(q,.28,Color("#4b4f6c") if closed else Color("#2f7f9e"))
+			# Two short bars where it is shut, else a step to go up.
+			for i in 2:
+				if closed: beam(p(a - .4,b - .3 + i * .6),p(a + .4,b - .3 + i * .6),Color("#a9aecb"),.1)
+				else: canvas.draw_polyline(PackedVector2Array([p(a - .45 + i * .3,b + .45),p(a - .45 + i * .3,b - .45 + i * .3),p(a + .45,b - .45 + i * .3)]),Color("#eafaff"),maxf(1.5,s * .07))
+
 ## A line along the sides of a tile where the same kind of tile does not go on.
 func _rim(q: Vector2i, kind: String, color: Color) -> void:
 	var a := q.x * 2.0
@@ -71,7 +82,7 @@ func _rim(q: Vector2i, kind: String, color: Color) -> void:
 ## Light on a tile from the lamps on and around it. However many there are, the floor is not washed
 ## out, and the exit, which has to be found, keeps its own colours.
 func lamplight(q: Vector2i) -> void:
-	if letter(q) in ["#","E"]: return
+	if letter(q) in ["#","E"] or Layout.DOORS.contains(letter(q)): return
 	var light := 0.0
 	for y in range(-1,2):
 		for x in range(-1,2):
@@ -122,6 +133,12 @@ func piece(q: Vector2i) -> void:
 					var tall := .24 + .04 * ((i * 2 + row) % 3)
 					quad(p(left,b + .42,z + tall),p(left + .18,b + .42,z + tall),p(left + .18,b + .42,z),p(left,b + .42,z),[AMBER,ROSE,CYAN,LILAC,Color("#e8dcc0")][(i + row * 2) % 5].darkened(.15))
 		"C": prop(q.x,q.y,"parcels")
+		"1","2","3","4": _doorway(q,letter(q) in shut)
+		"a","b","c","d","e","f":
+			for x: float in [-.55,.45]: block(a + x,b - .05,a + x + .1,b + .05,0,.55,Color("#4a4f7c"))
+			block(a - .7,b - .08,a + .7,b + .08,.5,1.25,WOOD.darkened(.35))
+			quad(p(a - .58,b + .09,1.16),p(a + .58,b + .09,1.16),p(a + .58,b + .09,.6),p(a - .58,b + .09,.6),Color("#f3ead2"))
+			for i in 3: beam(p(a - .42,b + .1,1.04 - i * .15),p(a + [.42,.3,.1][i],b + .1,1.04 - i * .15),Color("#5d5873"),.05)
 
 ## The thickness of the floor along its near edges, where the map ends.
 func skirt(q: Vector2i) -> void:
@@ -130,3 +147,24 @@ func skirt(q: Vector2i) -> void:
 	var color := wall_color if letter(q) == "#" else ground_color
 	if q.y == rows.size() - 1: quad(p(a - 1,b + 1),p(a + 1,b + 1),p(a + 1,b + 1,-.5),p(a - 1,b + 1,-.5),color.darkened(.45))
 	if q.x == rows[q.y].length() - 1: quad(p(a + 1,b + 1),p(a + 1,b - 1),p(a + 1,b - 1,-.5),p(a + 1,b + 1,-.5),color.darkened(.62))
+
+## A door stands in the tall wall behind its tile, or in the opening when its tile is a gap in that
+## wall. Where there is no tall wall, the mat on the floor is the way.
+func _doorway(q: Vector2i, closed: bool) -> void:
+	var a := q.x * 2.0
+	var b := q.y * 2.0
+	var frame := Color("#8b90ad") if closed else Color("#c9f1ff")
+	var leaf := Color("#3c4060") if closed else Color("#2f7f9e")
+	if q.x > 0 and (_opening(q,Vector2i.LEFT) if q.y == 0 else _tall.has(q + Vector2i.UP)):
+		quad(p(a - .7,b - 1,1.5),p(a + .7,b - 1,1.5),p(a + .7,b - 1),p(a - .7,b - 1),frame)
+		quad(p(a - .55,b - 1,1.36),p(a + .55,b - 1,1.36),p(a + .55,b - 1),p(a - .55,b - 1),leaf)
+		canvas.draw_circle(p(a + .35,b - 1,.65),maxf(1.5,s * .06),AMBER)
+	elif _opening(q,Vector2i.UP) if q.x == 0 else _tall.has(q + Vector2i.LEFT):
+		quad(p(a - 1,b + .7,1.5),p(a - 1,b - .7,1.5),p(a - 1,b - .7),p(a - 1,b + .7),frame.darkened(.12))
+		quad(p(a - 1,b + .55,1.36),p(a - 1,b - .55,1.36),p(a - 1,b - .55),p(a - 1,b + .55),leaf.darkened(.12))
+		canvas.draw_circle(p(a - 1,b + .35,.65),maxf(1.5,s * .06),AMBER)
+
+## Whether a gap in a back wall, which may hold several doors, begins at a tall wall.
+func _opening(q: Vector2i, along: Vector2i) -> bool:
+	while Layout.DOORS.contains(letter(q)): q += along
+	return _tall.has(q)

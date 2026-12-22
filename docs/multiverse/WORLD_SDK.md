@@ -28,7 +28,7 @@ In World Directory select **Community world manifests**. Paste a JSON manifest, 
 
 Only these seven keys are accepted. IDs are lowercase `community-` slugs with a 48-character maximum, independent of built-in destinations. Versions are positive integers, with updates requiring an increase. Dependencies map installed community IDs to minimum versions (up to six). The catalog rejects missing dependencies and cycles and blocks removing dependencies still in use. Each manifest is at most 4 KiB and each profile holds at most 20. There are no asset paths, URLs, scripts, native libraries or new capabilities. Install means registering metadata in your profile; it does not make a new destination traversable. Arbitrary scenes and executable extensions remain unsupported. A separate bounded tile layout, described below, can be loaded for a registered package.
 
-## Local community tile room (layout schemas 1 and 2)
+## Local community tile room (layout schemas 1 to 3)
 
 For an installed package, choose **Review tile layout** and paste this separate JSON document:
 
@@ -51,9 +51,18 @@ A layout with a fourth key, `"schema": 2`, may also place furniture, one letter 
 
 Everything else stands in the way, and the exit must still be reachable. The pieces belong to this build: a map can choose and place them, and cannot bring one, name a file or change how one behaves. The review counts them before anything is saved. Any other letter, schema or key is refused. A layout without furniture needs no schema and stays as it was. An older build refuses a schema 2 layout: it does not offer the room and leaves the saved text alone.
 
+### Doors and notices (layout schema 3)
+
+With `"schema": 3` a layout has two more keys, `doors` and `notices`, both required even when empty (`{}`), and may be up to 2400 bytes long. The map marks the place and the key says the rest:
+
+- `1` to `4` are doors. `"doors": {"1": "community-night-kiosk"}` gives the ID of the package whose room lies behind. A door is walked on, and has to be reachable. It cannot lead to its own room, to a world, a file or an address. The other room does not have to be installed, and naming it here is not a dependency, so two rooms may lead to each other. Until that package and its room are installed the door is drawn shut and says so. **Go through the door** or Enter on it leads on; whoever comes through arrives at the door that leads back, if there is one, and otherwise at the start.
+- `a` to `f` are notices. `"notices": {"a": "Rain is collected here."}` gives the words, up to 160 bytes of plain text on one line. It has at least one letter or digit and one space at a time: an ordinary one, a no-break space or the full-width space. Refused are line breaks, `<`, `>`, `://`, double quotation marks and what looks like them (`"`, `“`, `”`, two apostrophes together; `«` and `»` are fine), characters that cannot be seen or that turn the writing direction, and piles of accents. Beside the map and in the review a notice has a bar down its side that no text of the application has, so that whatever it says can be told from the application's own voice. A notice stands in the way and is read from any of the four tiles beside it, always introduced as what a notice says.
+
+Each mark is used once in the map and has exactly one entry; a mark without an entry or an entry without a mark is refused. The review tells where every door leads, with the package ID, and prints every notice before anything is saved.
+
 ## Install or update a manifest and tile map together (bundle schema 1)
 
-In the Community Catalog choose **Install or update a manifest + tile bundle**. Paste a JSON object with exactly three keys. **Fill in an example bundle** puts this one, a furnished room, in the field:
+In the Community Catalog choose **Install or update a manifest + tile bundle**. Paste a JSON object with exactly three keys. **Fill in an example bundle** puts this one, a furnished room, in the field, and **Fill in the room next door** the one behind its door:
 
 ```json
 {
@@ -68,20 +77,22 @@ In the Community Catalog choose **Install or update a manifest + tile bundle**. 
     "dependencies": {}
   },
   "layout": {
-    "schema": 2,
+    "schema": 3,
     "id": "community-rain-glass",
     "version": 1,
     "rows": [
       "############",
-      "#PK.KL..WWW#",
+      "#PK1KL..WWW#",
       "#S....R.WWW#",
-      "#..TB.R...P#",
+      "#..TB.R..aP#",
       "#..B..R....#",
       "#P....R.CC.#",
       "##.######..#",
       "#L..B......E",
       "############"
-    ]
+    ],
+    "doors": {"1": "community-night-kiosk"},
+    "notices": {"a": "Rain is collected here. Please do not ask from where."}
   }
 }
 ```
