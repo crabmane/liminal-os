@@ -632,7 +632,7 @@ One Debian 13 x64 run (Godot 4.8 headless): the mall averaged 4.2% of one core a
 
 ### Godot low-effects preset
 
-Atrium → Comfort and display → Effects toggles Full (default) and Low. Low hides the stars, glows and floor tiles of the colony map and the cloud bands in SOMNIA; it does not change signs, paths, motion, time or task execution. The source pointer rehearsal toggles both ways, verifies both renderers receive the setting, then reopens a disposable profile without rewriting it. Local headless Linux passed (53 verified clicks). It does not measure the visual or performance improvement on hardware, and Electron's Balanced preset and broader effects coverage remain open.
+Atrium → Comfort and display → Effects toggles Full (default) and Low. Low hides the stars, glows and floor tiles of the colony map, the stars and pools of light of the mall floor and the cloud bands in SOMNIA; it does not change signs, paths, motion, time or task execution. The source pointer rehearsal toggles both ways, verifies both renderers receive the setting, then reopens a disposable profile without rewriting it. Local headless Linux passed (53 verified clicks). It does not measure the visual or performance improvement on hardware, and Electron's Balanced preset and broader effects coverage remain open.
 
 ### Copy one Electron colony memory into Godot Archive
 
@@ -1037,7 +1037,7 @@ The tool panel sits on a card. Buttons, fields, menus, check boxes and scroll ba
 
 `tests/colony_map_x11_smoke.py` draws the map on a real X11 display at three sizes. It checks that no name leaves the map, overlaps another or covers a building, a gate or a door, that every building differs from the others and from an empty plate with all colours made equal, that the map gives each district its own, that plates to their tips, buildings and names answer a click and the open sky does not, that low effects leave a plain sky, that the choice, the train, each layer, each light and the effects setting change the picture, that the ring round the choice is closed, that a frame stays within 80 drawing calls, and that the map holds still. `tests/contrast_x11_smoke.py` still finds every text on its 66 screens above the WCAG 1.4.3 minimum with its limits unchanged; it now counts the smoothed edge of letters as part of them.
 
-Limits. Software drawing on Linux X11, looked at in screenshots, not on hardware or by other people. The mall floor, the concourse and the seven painted worlds keep their art. Electron and the 3D preview are unchanged.
+Limits. Software drawing on Linux X11, looked at in screenshots, not on hardware or by other people. The concourse and the seven painted worlds keep their art. Electron and the 3D preview are unchanged.
 
 ### A train boarded, cancelled and ridden in the packaged Linux app with real X11 keys
 
@@ -1050,6 +1050,16 @@ After each of the ten steps that should save nothing the profile file must be un
 Outside the repository the packaged run was tried against a stand-in for the app, the X server, xdotool and the clock together: the clean run passed and each of 29 planted faults stopped it. That says nothing about the real app. The hosted runs on the real packages are recorded in pull request 166.
 
 Limits. Hosted Linux x64 and ARM64 with a virtual display; no pointer, screen reader, installer or signature, and no person rides. Only the traveler called You is moved; June, Kit and Moss must stay where they are. The first boarding creates the profile file, so its other parts have nothing to be compared with. The three keys from a boarding to its cancellation have twelve seconds between them; a runner too slow for that would fail the cancellation step, which says how long it took. Packaged Windows and macOS are not covered, and none of this is a hands-on install.
+
+### The mall floor, furnished
+
+The walkable floor behind **Local floor** was a bare board of coloured tiles. It now has back walls with tall windows, low cut-away edges with doorways in front, a tint for each room and something on every tile that cannot be walked on: shop fronts with lit windows, a clothes rail, a till and shelves in the Storefront; cabinets in the Arcade; file drawers in the Archive; ferns in the Greenhouse; an escalator, benches, two blossom trees and a round fountain with a directory post in the Atrium; a ticket gate, a lift and a timetable at Transit; a desk and parcels at Customer Service; four small homes at the Residences; and an arch on a step outside the Passage Gate. The furniture follows the Electron mall, which fills the same tiles. The walker is a small person. `src/floor_art.gd` draws all of it by code.
+
+Only the picture changed. The tiles that can be walked on, the rooms, what each opens and the keys are as they were, and the Greenhouse and the Passage Gate do nothing new. Six free tiles behind the arcade fronts and the ticket gate, and the front corner behind two of the homes, could never be walked to and still cannot. The signs hang on the walls and beside the floor. None covers the middle of a tile one can walk on, where five did before, and none hides the walker; a line leads from the Atrium's and Customer Service's signs to their places. Screens, windows, water and the timetable are decoration and show nothing real. The picture is made again only when the walker moves or something on it changes, and a frame at rest takes about 32 drawing calls.
+
+`tests/mall_floor_x11_smoke.py` draws the floor on a real X11 display at three sizes. It checks that furniture is listed for exactly the closed tiles, that the floor and its signs stay in view without overlapping, that each sign hangs by something of its own room or has an unbroken line to it, covers the middle of no walkable tile and at most a quarter of any, and opens its room, that a click on the middle or near an edge of each tile leads there, except the few places near an edge where a sign hangs, and one beside the floor does nothing, that the pools of light end where the room does, and that a frame stays within 80 drawing calls. On every tile that can be reached the walker must be visible: at least nine tenths of them in the open and where a room is entered, at least four tenths behind something tall. At one size each thing is left out of the picture once, and what changes must be on its tile; the ground of closed tiles must be darker; and no two kinds of thing may look alike. Low effects must leave a plain night, and the floor must hold still for a second and a half with motion allowed.
+
+Limits. As for the map: software drawing on Linux X11 and screenshots, no hardware and no other viewers.
 
 ### A SOMNIA outpost planned and its follow-up run in the packaged Linux app with real X11 keys
 
