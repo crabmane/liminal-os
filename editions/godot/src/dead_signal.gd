@@ -1,10 +1,15 @@
 extends RefCounted
-## Review one selected Archive note or one user-pasted source snapshot, offline.
+## Review one selected Archive note, or one or several snapshots the person chose, offline.
+## A report holds counts, line numbers, labels and hashes, never the reviewed text.
 
 const NOTE_LIMIT := 32768
 const LONG_LINE_LIMIT := 100
 const PATH_LIMIT := 160
 const METRICS := ["line_count", "headings", "todos", "fixmes", "long_lines", "assignment_lines"]
+
+const LOCATED := ["headings", "todos", "fixmes", "long_lines", "assignment_lines"]
+const LINES_KEPT := 40
+const SET_LIMIT := 8
 
 var _profile: RefCounted
 var _todo := RegEx.create_from_string("(?i)\\bTODO\\b")
@@ -19,7 +24,7 @@ func preview(note_title: String) -> Dictionary:
 	var source := _selected(note_title)
 	if not source.ok: return source
 	return {"ok":true, "note":note_title, "fingerprint":_fingerprint(note_title, source.body),
-		"scope":"One Archive note. Count Markdown heading lines, TODO/FIXME markers, lines over 100 characters, and assignment-like lines. Save the counts and UTC time only."}
+		"scope":"One Archive note. Count Markdown heading lines, TODO/FIXME markers, lines over 100 characters, and assignment-like lines. Save the counts, their line numbers and UTC time only."}
 
 func run(note_title: String, fingerprint: String) -> Dictionary:
 	var source := _selected(note_title)
@@ -56,19 +61,52 @@ func run_source(label: String, body: String, fingerprint: String) -> Dictionary:
 	report.source_sha256 = reviewed.sha256
 	return _save_report(report)
 
+## Several snapshots, each looked at and gathered by the person, approved together.
+func preview_set(files: Array) -> Dictionary:
+	if files.is_empty() or files.size() > SET_LIMIT: return _failure("Gather one to %d files." % SET_LIMIT)
+	var seen := {}
+	var parts := ["dead-signal-set-v1"]
+	for file: Dictionary in files:
+		var reviewed := preview_source(file.label,file.body)
+		if not reviewed.ok: return reviewed
+		if seen.has(reviewed.label): return _failure("Two files have the label %s. Give each its own." % reviewed.label)
+		seen[reviewed.label] = true
+		parts.append([reviewed.label,reviewed.sha256])
+	return {"ok":true, "fingerprint":JSON.stringify(parts).sha256_text()}
+
+func run_set(files: Array, fingerprint: String) -> Dictionary:
+	var reviewed := preview_set(files)
+	if not reviewed.ok: return reviewed
+	if fingerprint.is_empty() or fingerprint != reviewed.fingerprint:
+		return _failure("The gathered files changed. Review the set again.")
+	var report := {"utc":Time.get_datetime_string_from_system(true) + "Z", "files":[]}
+	for key: String in METRICS: report[key] = 0
+	for file: Dictionary in files:
+		var counted := _count(file.body)
+		counted.erase("utc")
+		counted.source_label = file.label
+		counted.source_sha256 = str(file.body).sha256_text()
+		for key: String in METRICS: report[key] += counted[key]
+		report.files.append(counted)
+	return _save_report(report)
+
 func _count(body: String) -> Dictionary:
 	var report := {"line_count":0, "headings":0, "todos":0, "fixmes":0, "long_lines":0,
 		"assignment_lines":0, "utc":Time.get_datetime_string_from_system(true) + "Z"}
+	var lines := {}
+	for key: String in LOCATED: lines[key] = []
 	if not body.is_empty():
 		for raw: String in body.split("\n"):
 			var line := raw.trim_suffix("\r")
 			var trimmed := line.strip_edges()
 			report.line_count += 1
-			report.todos += _todo.search_all(line).size()
-			report.fixmes += _fixme.search_all(line).size()
-			if _heading.search(trimmed) != null: report.headings += 1
-			if line.length() > LONG_LINE_LIMIT: report.long_lines += 1
-			if _assignment.search(trimmed) != null: report.assignment_lines += 1
+			var found := {"todos":_todo.search_all(line).size(), "fixmes":_fixme.search_all(line).size(),
+				"headings":int(_heading.search(trimmed) != null), "long_lines":int(line.length() > LONG_LINE_LIMIT),
+				"assignment_lines":int(_assignment.search(trimmed) != null)}
+			for key: String in LOCATED:
+				report[key] += found[key]
+				if found[key] > 0 and lines[key].size() < LINES_KEPT: lines[key].append(report.line_count)
+	report.lines = lines
 	return report
 
 func _save_report(report: Dictionary) -> Dictionary:
@@ -82,6 +120,31 @@ func latest() -> Dictionary:
 	var utc: Variant = stored.get("utc")
 	if not utc is String or utc.length() != 20 or not utc.ends_with("Z"): return {}
 	var report := {"utc":utc}
+	if not stored.has("files"):
+		var counted := _restore_counts(stored)
+		if counted.is_empty(): return {}
+		report.merge(counted)
+		return report
+	var files: Variant = stored.files
+	if not files is Array or files.is_empty() or files.size() > SET_LIMIT: return {}
+	var totals := {}
+	for key: String in METRICS: totals[key] = 0
+	report.files = []
+	for item: Variant in files:
+		if not item is Dictionary: return {}
+		var counted := _restore_counts(item)
+		if not counted.has("source_label") or not counted.has("lines"): return {}
+		for key: String in METRICS: totals[key] += counted[key]
+		report.files.append(counted)
+	for key: String in METRICS:
+		if stored.get(key) is not int and stored.get(key) is not float or stored[key] != totals[key]: return {}
+		report[key] = totals[key]
+	return report
+
+# One text's counts, with its label and hash if it had them, and the lines if this report is
+# new enough to say where. Empty when any part of it is not as this build writes it.
+func _restore_counts(stored: Dictionary) -> Dictionary:
+	var report := {}
 	for key: String in METRICS:
 		var value: Variant = stored.get(key)
 		if not (value is int or value is float): return {}
@@ -90,6 +153,16 @@ func latest() -> Dictionary:
 		report[key] = int(value)
 	for key: String in ["headings", "long_lines", "assignment_lines"]:
 		if report[key] > report.line_count: return {}
+	if stored.has("lines"):
+		var lines: Variant = stored.lines
+		if not lines is Dictionary or lines.size() != LOCATED.size(): return {}
+		report.lines = {}
+		for key: String in LOCATED:
+			var places: Variant = _restore_lines(lines.get(key),report[key],report.line_count)
+			if places == null: return {}
+			# One line can hold several TODOs, so those may be fewer. The others are one to a line.
+			if places.size() != mini(report[key],LINES_KEPT) and (key not in ["todos","fixmes"] or places.is_empty()): return {}
+			report.lines[key] = places
 	if stored.has("source_label") or stored.has("source_sha256"):
 		var label: Variant = stored.get("source_label")
 		var digest: Variant = stored.get("source_sha256")
@@ -100,6 +173,21 @@ func latest() -> Dictionary:
 		report.source_label = label
 		report.source_sha256 = digest
 	return report
+
+# Line numbers in order, each once, and no more of them than were counted. Null if not so.
+func _restore_lines(raw: Variant, counted: int, line_count: int) -> Variant:
+	if not raw is Array or raw.size() > mini(counted,LINES_KEPT): return null
+	var places: Array[int] = []
+	for value: Variant in raw:
+		if not (value is int or value is float) or not is_finite(float(value)) or floor(float(value)) != value: return null
+		if value < 1 or value > line_count or (not places.is_empty() and value <= places.back()): return null
+		places.append(int(value))
+	return places
+
+## The texts a report covers, one or several; none for a note, which has no label or hash.
+func covered(report: Dictionary) -> Array:
+	if report.has("files"): return report.files
+	return [report] if report.has("source_label") else []
 
 func _selected(note_title: String) -> Dictionary:
 	var notes: Variant = _profile.state.get("notes", {})
