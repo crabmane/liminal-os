@@ -97,6 +97,7 @@ jobs:
           python3 "$project/tests/crossroads_desktop_smoke.py" "$gd"
           python3 "$project/tests/abyssal_desktop_smoke.py" "$gd"
           python3 "$project/tests/abyssal_long_document_smoke.py" "$gd"
+          python3 "$project/tests/abyssal_document_parts_smoke.py" "$gd"
           python3 "$project/tests/clipboard_x11_smoke.py" "$gd"
           python3 "$project/tests/community_bundle_x11_smoke.py" "$gd"
           python3 "$project/tests/community_bundle_file_smoke.py" "$gd"

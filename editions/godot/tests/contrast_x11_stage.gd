@@ -182,6 +182,7 @@ func _visit_saved() -> void:
 	var checking: Array = terminal + [_check.bind(source.path_join("app.gd"))]
 	var document: Array = evidence + [station.abyssal_panel._review_selected.bind(station, chosen.path_join("tide.txt"))]
 	var importing: Array = document + ["Read selected source into preview", "Preview source import"]
+	var longer: Array = evidence + [station.abyssal_panel._review_selected.bind(station, chosen.path_join("almanac.txt")), "Read a longer file in parts"]
 	var crew_file: Array = directory + ["Manage local crew identities", station._confirm_read_crew_card.bind(chosen.path_join("crew.json"))]
 	var crew_list: Array = crew_file + ["Read this crew file"]
 	var bundle_file: Array = catalog + [station.world_packages_panel._bundle_file.bind(station, chosen.path_join("quiet.json"))]
@@ -243,6 +244,12 @@ func _visit_saved() -> void:
 		["ABYSSAL > confirm import", importing],
 		# The one screen that saves the document, then searches it for a word on more than ten lines.
 		["ABYSSAL > more lines match", importing + ["Save source locally", [0, "Imported tide.txt"], _typing.bind(0, "tide"), "Find source passages"]],
+		# A document too long for one note: the parts it was cut into, one part read, that part
+		# saved, and the archive while a file read again is still held with one part saved.
+		["ABYSSAL > parts of a longer file", longer],
+		["ABYSSAL > a part read", longer + ["^Review part 1 of "]],
+		["ABYSSAL > a part saved", longer + ["^Review part 1 of ", "Preview source import", "Save source locally"]],
+		["ABYSSAL archive > a file still held", longer + ["^Review part 2 of ", "Preview source import", "Save source locally", "Back to the Evidence Archive"]],
 		["POOLNET sanctuary", sanctuary],
 		["POOLNET > writing room", sanctuary + ["Open quiet writing room"]],
 		["Command Mode", board],

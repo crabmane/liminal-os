@@ -32,8 +32,8 @@ For each of those screens the saved text named below has to be among the texts m
 
 The same pass opens the screens a chosen file or folder leads to: DEAD SIGNAL's folder listing,
 its review of one listed file, a set gathered from the folder and the report of that set, a file
-checked against the report, ABYSSAL's review and import of a chosen document, an Electron crew
-file and a bundle file. This driver writes those files into its own temporary folder
+checked against the report, ABYSSAL's review and import of a chosen document, a longer document
+read in parts with one part read and saved, an Electron crew file and a bundle file. This driver writes those files into its own temporary folder
 (chosen_files below). The system's chooser is not operated: the stage opens each screen with the
 path the chooser would have handed over. Last, the stage puts three kinds of saved work this
 build cannot read into the profile it holds in memory, as another build or a hand edit could
@@ -85,6 +85,7 @@ SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker 
 # saved where the screen shows it, else the heading that tells the screen apart.
 READ_ONLY = ["AFTERHOURS > operations report", "DEAD SIGNAL > report preview", "DEAD SIGNAL > file read", "DEAD SIGNAL > approve snapshot",
              "DEAD SIGNAL > gathered file", "DEAD SIGNAL > set report preview", "ABYSSAL > file read", "ABYSSAL > confirm import",
+             "ABYSSAL > a part read",
              "CROSSROADS > canon export", "CROSSROADS > review a branch", "ABYSSAL > citation report",
              "community catalog > bundle export"]
 SAVED = [
@@ -150,11 +151,22 @@ SAVED = [
                                                "Joins the original's fictional cast: Mate Oro"]),
     ("ABYSSAL archive", ["Doors open at nine."]),
     ("ABYSSAL > citation report", ['"claims": {']),
-    ("ABYSSAL > chosen file", ["ABYSSAL · Review selected file", "Read selected source into preview", "Back without reading"]),
+    ("ABYSSAL > chosen file", ["ABYSSAL · Review selected file", "Read selected source into preview",
+                               "A longer file, up to 256 KiB, can be read once", "Read a longer file in parts", "Back without reading"]),
     ("ABYSSAL > file read", ["ABYSSAL · Import source", "Imported tide.txt", "Preview source import"]),
     ("ABYSSAL > confirm import", ["ABYSSAL · Confirm source import", "Review the exact text to be saved in the shared local Archive.",
                                   "Save source locally"]),
     ("ABYSSAL > more lines match", ["Line 1: ", "More lines match. Only the first 10 are listed; add words to narrow the search."]),
+    ("ABYSSAL > parts of a longer file", ["ABYSSAL · Parts of a longer file", "This file was read once and is held in memory only.",
+                                          "almanac.txt: 39500 bytes and 500 lines, in 2 parts cut at line ends.",
+                                          "Review part 1 of 2 (lines 1 to 414)", "Review part 2 of 2 (lines 415 to 500)",
+                                          "Let go of the held file", "Back to the Evidence Archive"]),
+    ("ABYSSAL > a part read", ["ABYSSAL · Import source", "Imported almanac.txt, part 1 of 2",
+                               "Part 1 of 2 of almanac.txt: lines 1 to 414 of the file. Line 1 of this note is line 1 of the file.",
+                               "Day 001: the lamp was lit at dusk"]),
+    ("ABYSSAL > a part saved", ["Part 1 of 2, lines 1 to 414, is saved as: Imported almanac.txt, part 1 of 2",
+                                "Review part 2 of 2 (lines 415 to 500)", "Source saved locally. Text matches do not verify claims."]),
+    ("ABYSSAL archive > a file still held", ["Return to the held file (1 of 2 parts saved)"]),
     ("POOLNET sanctuary", [" · stopped · "]),
     ("POOLNET > writing room", ["The pool lights hum at two in the morning."]),
     ("Command Mode", ["#1  Check the sample strings · done", "#2  Count the opening plan · done", "#3  Recheck after the count · queued"]),
@@ -210,6 +222,9 @@ def chosen_files(folder):
         "password = \"placeholder-value\"", "func tidy() -> void:", "\tOS.execute(\"ls\", [])",
         "var chart := \"http://example.org/chart\"", "verify=False", ""]), encoding="utf-8")
     (source / "notes.md").write_text("Tide tables are posted by the door.\nAsk the harbour office before noon.\n", encoding="utf-8")
+    # Longer than one Archive note may be, so it can only be read in parts.
+    (folder / "almanac.txt").write_text("".join("Day %03d: the lamp was lit at dusk and the tide was read from the harbour wall.\n" % day
+                                                 for day in range(1, 501)), encoding="utf-8")
     (folder / "tide.txt").write_text("".join("The tide turned at %d past the hour.\n" % minute for minute in range(1, 13)), encoding="utf-8")
     (folder / "crew.json").write_text(json.dumps({"format": "liminal-identity/1", "edition": "electron", "exportedAt": "2026-12-22T09:00:00.000Z", "identities": [
         {"id": "3f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", "name": "Ada", "profession": "Cartographer"},

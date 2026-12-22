@@ -5,6 +5,8 @@ const FOLDER_SCAN_LIMIT := 2000
 const FOLDER_LIST_LIMIT := 64
 const SUBFOLDER_LIST_LIMIT := 24
 const FOLDER_DEPTH_LIMIT := 8
+const DOCUMENT_PART_LIMIT := 32768
+const DOCUMENT_PARTS_LIMIT := 8
 
 # This function is only reached from an explicit file selection and an additional read confirmation.
 # It never follows paths from note content or provider output, and never walks a workspace by itself:
@@ -89,6 +91,39 @@ static func _below(path: String, inside: String) -> String:
 # One chosen document for the ABYSSAL Archive: as large as an Archive note may be, and no larger.
 static func read_selected_document(path: String) -> Dictionary:
 	return _read(path,["md","txt","json","csv"],32768,"This file is larger than the 32 KiB Archive limit.")
+
+# One chosen document longer than one Archive note may be, after its own explicit selection and a
+# separate confirmation. The file is read once, whole, up to eight notes' worth, and cut at line
+# ends into parts of at most 32 KiB each, in the file's own order. No line is cut, so a file with
+# a line longer than one note is refused. The parts put back together are the text that was read.
+static func read_selected_document_parts(path: String) -> Dictionary:
+	var whole := _read(path,["md","txt","json","csv"],DOCUMENT_PART_LIMIT * DOCUMENT_PARTS_LIMIT,"This file is larger than the 256 KiB limit for a file read in parts.")
+	if whole.has("error"): return whole
+	var rows: PackedStringArray = whole.text.split("\n")
+	var last := rows.size() - 1
+	var parts: Array[Dictionary] = []
+	var text := ""
+	var size := 0
+	var total := 0
+	var first := 1
+	var count := 0
+	for index: int in rows.size():
+		if index == last and rows[index].is_empty(): break
+		var row := rows[index] + ("\n" if index < last else "")
+		var bytes := row.to_utf8_buffer().size()
+		if bytes > DOCUMENT_PART_LIMIT:
+			return {"error":"A line of this file is longer than 32 KiB, so the file cannot be cut at line ends."}
+		if size + bytes > DOCUMENT_PART_LIMIT:
+			parts.append({"text":text,"first_line":first,"last_line":count,"bytes":size})
+			text = ""
+			size = 0
+			first = count + 1
+		text += row
+		size += bytes
+		total += bytes
+		count += 1
+	parts.append({"text":text,"first_line":first,"last_line":count,"bytes":size})
+	return {"name":whole.name,"sha256":whole.sha256,"bytes":total,"lines":count,"parts":parts}
 
 # One chosen community bundle: a .json file no larger than a pasted bundle may be.
 static func read_selected_bundle(path: String) -> Dictionary:
