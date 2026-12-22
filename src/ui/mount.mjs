@@ -1,18 +1,25 @@
-// Filling a part of the page with a section that takes a moment to make (it asks the main process
-// several things first). What the holder shows stays on screen until the new section is ready, so
-// a panel that redraws on every live event does not flash empty. While it waits, the old section
-// takes no clicks or focus: its buttons belong to a state that is being replaced. When two fills
-// overlap, only the one started last is shown.
 const turns=new WeakMap();
+// True while the keyboard is in a field inside el.
+export function typingIn(el,doc=globalThis.document){
+  const a=doc?.activeElement;
+  return !!a&&el.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+}
 // make() returns the section, or a promise of it; failed(err) returns what to show instead.
 // Resolves to true when the section was made, false when it could not be.
-export function fill(holder,make,failed){
+// Without inUse the redraw follows something the person did: the old section belongs to the state
+// before it and is inert until the new one shows. With inUse the redraw is one nobody asked for (a
+// live event): the old section stays usable while the new one is made, and when inUse() is true as
+// the new one arrives, the new one is set aside. An inert field drops a click and the typing after it
+// without a word, so a section is never frozen, or replaced, under someone who is typing in it.
+export function fill(holder,make,failed,inUse){
   const turn=(turns.get(holder)??0)+1;
   turns.set(holder,turn);
-  holder.inert=true;
+  if(!inUse)holder.inert=true;
   const latest=()=>turns.get(holder)===turn;
   const show=(section)=>{
     if(!latest())return;
+    // A holder that is still inert waits on an earlier redraw this one overtook: nobody can be using it.
+    if(inUse&&!holder.inert&&inUse())return;
     if(section&&holder.isConnected)holder.replaceChildren(section);
     holder.inert=false;
   };
