@@ -3,6 +3,35 @@ extends RefCounted
 const Registry := preload("res://src/world_packages.gd")
 const Layout := preload("res://src/community_layout.gd")
 const LIMIT := 6144
+## A furnished room to start from, also printed in docs/multiverse/WORLD_SDK.md.
+const EXAMPLE := """{
+  "schema": 1,
+  "manifest": {
+    "schema": 1,
+    "id": "community-rain-glass",
+    "title": "Rain Glass Pavilion",
+    "version": 1,
+    "description": "A quiet glass walkway beyond a closed food court.",
+    "accent": "#79AAB1",
+    "dependencies": {}
+  },
+  "layout": {
+    "schema": 2,
+    "id": "community-rain-glass",
+    "version": 1,
+    "rows": [
+      "############",
+      "#PK.KL..WWW#",
+      "#S....R.WWW#",
+      "#..TB.R...P#",
+      "#..B..R....#",
+      "#P....R.CC.#",
+      "##.######..#",
+      "#L..B......E",
+      "############"
+    ]
+  }
+}"""
 
 var _profile: RefCounted
 var _registry: RefCounted
@@ -41,8 +70,9 @@ func export_room(id: String) -> String:
 	if not raw is String: return ""
 	var room := Layout.parse_layout(raw,manifest)
 	if room.is_empty(): return ""
-	var packet := JSON.stringify({"schema":1,"manifest":manifest,
-		"layout":{"id":manifest.id,"version":manifest.version,"rows":room.rows}})
+	var layout := {"id":manifest.id,"version":manifest.version,"rows":room.rows}
+	if room.schema == 2: layout["schema"] = 2
+	var packet := JSON.stringify({"schema":1,"manifest":manifest,"layout":layout})
 	return packet if packet.to_utf8_buffer().size() <= LIMIT else ""
 
 func reviewed_export(id: String, previewed: String) -> String:

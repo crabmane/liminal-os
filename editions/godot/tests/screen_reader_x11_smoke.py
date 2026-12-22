@@ -29,6 +29,8 @@ from screen_reader_bus import Desktop
 
 PROJECT = Path(__file__).resolve().parents[1]
 INPUTS = "OptionButton|LineEdit|TextEdit|SpinBox|HSlider"
+ROOM_START = "Rain Glass Pavilion. The exit is 10 right and 5 down. Open: right, down. Up: a plant."
+FURNITURE = "Furniture: 1 table, 3 benches, 2 lamps, 3 plants, 2 bookcases, 2 stacks of crates, 6 tiles of still water, 4 tiles of rug."
 IMAGE, SCROLL_BAR, REGION = 27, 48, 110
 ROOMS = {"atrium": "Atrium", "shop": "Storefront", "arcade": "Arcade QA", "outbox": "Customer Service", "garden": "Greenhouse",
          "archive": "Archive", "transit": "Transit", "residence": "Residences", "passage": "Passage Gate"}
@@ -117,6 +119,9 @@ def judge(seen, rows):
     elif seen["view"] == "concourse.gd":
         if "Escape goes back to the mall." not in view["more"] or not view["can_focus"] or not view["name"].startswith(CONCOURSE.get(screen, "Access corridor. ")):
             wrong.append(f"the concourse says: {view['name']} / {view['more']}")
+    elif seen["view"] == "community_room.gd":
+        if view["name"] != ROOM_START or f"{FURNITURE} Walk with the arrow keys" not in view["more"] or not view["can_focus"]:
+            wrong.append(f"the community room says: {view['name']} / {view['more']}")
     elif seen["view"] == "world_window.gd":
         sign, thing = SCENES[screen.split()[2].rstrip(",") if screen.startswith("painted scene") else "eternal-transit"]
         if not view["name"].startswith("Picture: " + sign) or thing not in view["more"]:
@@ -216,6 +221,10 @@ KEYS = {
         ("Return", "Again: Directory · districts 01 to 12. " + ", ".join(f"{number:02d}  {name}" for number, name in DISTRICTS.items()) + ". The list ends at 12. Open: left, right, down."),
         ("Left", "Access corridor. Enter reads the sign: Directory · 01 to 12. Open: left, right, down."),
         ("Escape", "12  Hypernet Transit Hub")],
+    "keys in a community room": [
+        ("Right", "Rain Glass Pavilion. The exit is 9 right and 5 down. Open: left, right, down. Up: a bookcase."),
+        ("Right", "Rain Glass Pavilion. The exit is 8 right and 5 down. Open: left, right, up. Down: a table."),
+        ("Escape", "HYPERNET · Community Catalog")],
 }
 # What is spoken on a ride: where it ended, and not each stop that went by.
 TRAINS = {
@@ -223,7 +232,7 @@ TRAINS = {
     "after a world train": ["You arrived at ETERNAL TRANSIT."],
     "after two trains at once": ["01  The Nexus", "Arrived at The Nexus. June arrived at ETERNAL TRANSIT."],
 }
-SCREENS = 77
+SCREENS = 82
 
 
 def main():

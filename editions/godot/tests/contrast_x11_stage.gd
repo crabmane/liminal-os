@@ -119,6 +119,13 @@ func _visit() -> void:
 		if not _press(caption): return
 		await _look("concourse > " + caption)
 	if not _press("Back to Hypernet Hub"): return
+	# The example community room: filled in, reviewed, installed and entered as a person would.
+	station._world_panel()
+	for step: Array in [["Community world manifests", ""], ["Install or update a manifest + tile bundle", ""], ["Fill in an example bundle", "community > example filled in"],
+			["Validate and preview bundle", "community > bundle review"], ["Approve bundle install", "community > catalog with a room"], ["Enter Rain Glass Pavilion", "community > room"]]:
+		if not _press(step[0]): return
+		if not step[1].is_empty(): await _look(step[1])
+	if not _press("Back to Community Catalog"): return
 	# The painted scenes, with the decorative effects on and then low.
 	station._world_panel()
 	station.map.hide()

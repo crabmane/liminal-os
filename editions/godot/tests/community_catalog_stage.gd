@@ -32,7 +32,8 @@ func _run() -> void:
 		"rejected": ok = _rejected(station)
 		"depend": ok = _depend(station)
 		"update": ok = _update(station)
-		"enter": ok = _enter(station)
+		"enter": ok = await _enter(station)
+		"furnished": ok = await _furnished(station)
 		"malformed": ok = _malformed(station)
 		"remove": ok = _remove(station)
 	if ok: print("COMMUNITY_CATALOG_OK:" + args[1])
@@ -140,7 +141,61 @@ func _enter(station: Node) -> bool:
 	if station.title.text != "HYPERNET · Lantern Arcade" or not _shows(station,"Tile 2, 2 · Exit 5, 2"): return false
 	for expected: String in ["Tile 3, 2 · Exit 5, 2","Tile 4, 2 · Exit 5, 2","Tile 5, 2 · Exit 5, 2 · Exit reached"]:
 		if not _press(station,"Move East") or not _shows(station,expected): return false
-	return not _press(station,"Move East") and _press(station,"Back to Community Catalog") and station.title.text == CATALOG
+	return (not _press(station,"Move East") and station.room_view.visible and not station.map.visible
+		and _press(station,"Back to Community Catalog") and station.title.text == CATALOG
+		and not station.room_view.visible and station.map.visible)
+
+# The example bundle is filled in, reviewed and installed; its room is walked by keys and by the
+# buttons, stands in front of whatever was shown and gives it back, and is gone with its panel.
+func _furnished(station: Node) -> bool:
+	station.room_view.reduce_motion = true
+	if not _open(station) or not _press(station,"Install or update a manifest + tile bundle") or not _press(station,"Fill in an example bundle"): return false
+	if not _press(station,"Validate and preview bundle") or station.title.text != "HYPERNET · Review Bundle": return false
+	const FURNITURE := "Furniture: 1 table, 3 benches, 2 lamps, 3 plants, 2 bookcases, 2 stacks of crates, 6 tiles of still water, 4 tiles of rug."
+	if not _shows(station,FURNITURE) or not _press(station,"Approve bundle install") or station.status.text != "Bundle saved to the local catalog.": return false
+	# From the mall floor, by keys: the first is stopped by a plant, the last leaves by the exit.
+	station.floor_button.pressed.emit()
+	if not station.floor_view.visible or not _press(station,"Enter Rain Glass Pavilion"): return false
+	var room: Control = station.room_view
+	if not room.visible or station.floor_view.visible or not room.has_focus() or not _shows(station,"Tile 2, 3 · Exit 12, 8") or not _shows(station,FURNITURE): return false
+	await _keys([KEY_UP])
+	if room.tile != Vector2i(1,2): return false
+	await _keys([KEY_RIGHT,KEY_RIGHT,KEY_DOWN])
+	if room.tile != Vector2i(3,2) or _press(station,"Move South") or not _press(station,"Move East") or room.tile != Vector2i(4,2): return false
+	room.grab_focus()
+	await _keys([KEY_RIGHT,KEY_DOWN,KEY_DOWN,KEY_DOWN,KEY_RIGHT,KEY_RIGHT,KEY_UP,KEY_RIGHT,KEY_RIGHT,KEY_RIGHT,KEY_DOWN,KEY_DOWN,KEY_DOWN,KEY_ENTER])
+	if room.tile != Vector2i(10,7) or not room.visible: return false
+	await _keys([KEY_RIGHT])
+	if not _shows(station,"Tile 12, 8 · Exit 12, 8 · Exit reached"): return false
+	await _keys([KEY_ENTER])
+	if room.visible or not station.floor_view.visible or station.title.text != CATALOG or station.floor_button.text != "Colony map": return false
+	if root.gui_get_focus_owner() == null or root.gui_get_focus_owner().text != "Enter Rain Glass Pavilion": return false
+	# Escape, the button above and any other panel leave it too, each time to what was there before.
+	for way: String in ["escape","button","directory","district"]:
+		if not _press(station,"Enter Rain Glass Pavilion") or room.tile != Vector2i(1,2) or not room.visible: return false
+		match way:
+			"escape": await _keys([KEY_ESCAPE])
+			"button": station.floor_button.pressed.emit()
+			"directory": station._world_panel()
+			"district": station._select("nexus")
+		if room.visible or not station.floor_view.visible or not _open(station): return false
+	# On a train the room is still there to walk, and the world is back behind it when it is left.
+	if not station.multiverse.board("you","eternal-transit",Time.get_unix_time_from_system(),Time.get_ticks_msec()).get("ok",false): return false
+	station._tick_world()
+	if not station.world_window.visible or not _press(station,"Enter Rain Glass Pavilion"): return false
+	station._tick_world()
+	if not room.visible or station.world_window.visible: return false
+	await _keys([KEY_ESCAPE])
+	return not room.visible and station.world_window.visible and not station.map.visible and not station.floor_view.visible and station.floor_button.disabled
+
+func _keys(codes: Array) -> void:
+	for code: Key in codes:
+		for down: bool in [true,false]:
+			var press := InputEventKey.new()
+			press.keycode = code
+			press.pressed = down
+			root.push_input(press)
+		await process_frame
 
 # Opened on a saved catalog this build cannot validate. Report what the screen shows, then try to
 # install a manifest and a bundle whatever it shows.
