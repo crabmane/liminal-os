@@ -93,6 +93,10 @@ func _ready() -> void:
 	crew_chat.changed.connect(_chat_changed)
 	core.job_settled.connect(_model_done)
 	for name: String in CrewChat.ROLES: portraits[name] = Portraits.draw(name)
+	# Tab and Shift+Tab leave a text box, as they leave every other control. Left alone, the engine
+	# types a tab into the box, or does nothing in a read-only one, and the keyboard cannot reach
+	# what comes after it. A box that keeps typed tabs says so and gives its own way out.
+	get_tree().node_added.connect(_free_tab_key)
 	_layout()
 	_select("nexus")
 	_set_time()
@@ -107,6 +111,9 @@ func _ready() -> void:
 		_smoke.call_deferred()
 	elif "--crew-http-smoke" in OS.get_cmdline_user_args():
 		_crew_http_smoke.call_deferred()
+
+func _free_tab_key(node: Node) -> void:
+	if node is TextEdit and not node.has_meta("types_tabs"): node.tab_input_mode = false
 
 func _notification(what: int) -> void:
 	if poolnet_panel != null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]:

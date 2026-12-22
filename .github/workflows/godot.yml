@@ -106,6 +106,7 @@ jobs:
           "$gd" --headless --path "$project" --script res://tests/concourse_smoke.gd
           python3 "$project/tests/concourse_desktop_smoke.py" "$gd"
           python3 "$project/tests/packaged_keys_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_clipboard_source_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
