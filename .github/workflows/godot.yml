@@ -291,57 +291,36 @@ jobs:
           esac
           "$python_cmd" editions/godot/tests/packaged_start_smoke.py "$launcher"
 
-      - name: Drive the packaged Linux x64 app with real X11 keys
-        if: matrix.package == 'linux-x64'
+      - name: Drive the packaged Linux app with real X11 keys
+        if: matrix.package == 'linux-x64' || matrix.package == 'linux-arm64'
         shell: bash
         run: |
           set -euo pipefail
+          case "$PACKAGE" in
+            linux-x64) launcher=extracted/LiminalOS.x86_64; libs=x86_64-linux-gnu; pictures="imagemagick-7.q16 imagemagick-7-common libmagickcore-7.q16-10 libmagickwand-7.q16-10" ;;
+            # The ARM64 runner's system release packages ImageMagick differently. Its run keeps no pictures.
+            linux-arm64) launcher=extracted/LiminalOS.arm64; libs=aarch64-linux-gnu; pictures="" ;;
+          esac
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
-          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 imagemagick-7.q16 imagemagick-7-common libmagickcore-7.q16-10 libmagickwand-7.q16-10 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
-          for tool in import convert; do ln -s "$tool-im7.q16" "$deps/root/usr/bin/$tool"; done
+          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 $pictures && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
           export PATH="$deps/root/usr/bin:$PATH"
-          export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          command -v xvfb-run xdotool import convert
-          # Pictures of the screen after each step, for a person reading the run. The test does not read them.
-          export LIMINAL_KEYS_SHOTS="$RUNNER_TEMP/packaged-keys-shots"
-          mkdir -p "$LIMINAL_KEYS_SHOTS"
-          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py extracted/LiminalOS.x86_64
+          export LD_LIBRARY_PATH="$deps/root/usr/lib/$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          command -v xvfb-run xdotool
+          if [[ -n "$pictures" ]]; then
+            for tool in import convert; do ln -s "$tool-im7.q16" "$deps/root/usr/bin/$tool"; done
+            command -v import convert
+            # Pictures of the screen after each step, for a person reading the run. The test does not read them.
+            export LIMINAL_KEYS_SHOTS="$RUNNER_TEMP/packaged-keys-shots"
+            mkdir -p "$LIMINAL_KEYS_SHOTS"
+          fi
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: packaged-keys-shots
           path: ${{ runner.temp }}/packaged-keys-shots/*.png
-          if-no-files-found: warn
-          retention-days: 7
-      - name: Drive the packaged Linux ARM64 app with real X11 keys
-        if: matrix.package == 'linux-arm64'
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = aarch64
-          # The ARM64 runner image may carry no virtual screen, key tool or picture tool. Install the
-          # distribution's own, with the libraries the app opens for its window, only when one is missing.
-          missing=""
-          for tool in xvfb-run xdotool import convert; do command -v "$tool" >/dev/null || missing="$missing $tool"; done
-          if [ -n "$missing" ]; then
-            echo "Installing, missing:$missing"
-            sudo timeout 120 apt-get update
-            sudo timeout 240 apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick \
-              libgl1 libegl1 libxcursor1 libxinerama1 libxrandr2 libxi6 libxext6 libxrender1 libxkbcommon0 libfontconfig1
-          fi
-          command -v xvfb-run xdotool import convert
-          # Pictures of the screen after each step, for a person reading the run. The test does not read them.
-          export LIMINAL_KEYS_SHOTS="$RUNNER_TEMP/packaged-keys-shots-linux-arm64"
-          mkdir -p "$LIMINAL_KEYS_SHOTS"
-          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py extracted/LiminalOS.arm64
-      - name: Keep the packaged Linux ARM64 keyboard rehearsal's screen pictures
-        if: always() && matrix.package == 'linux-arm64'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: packaged-keys-shots-linux-arm64
-          path: ${{ runner.temp }}/packaged-keys-shots-linux-arm64/*.png
           if-no-files-found: warn
           retention-days: 7
       - name: Drive the packaged Windows x64 app with real keys
