@@ -29,7 +29,7 @@ jobs:
       - run: npm test
       - run: npm run rehearse
       - name: Install the pinned Electron runtime
-        run: node node_modules/electron/install.js
+        run: node scripts/install-electron.js
       - name: M1 acceptance through the real app window
         run: npm run accept:ui
       # The window run above answers Save As with a stand-in; this one works the real Windows dialog.
