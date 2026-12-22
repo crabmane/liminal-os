@@ -9,6 +9,7 @@ import { hrPanel } from './hr-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
 import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
+import { fill } from './mount.mjs';
 import { crewPanel, jobLine } from './crew-panel.mjs';
 import { casePanel, startScene } from './case-panel.mjs';
 import { routineFor } from './crew-routines.mjs';
@@ -770,6 +771,8 @@ function closeOverlay(){
   else go('atrium');
 }
 let keysWanted=false;
+// The section on screen, kept while the same panel redraws.
+let shown=null;
 function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
@@ -808,10 +811,9 @@ function mountSection(holder,id){
       }),true));
     return;
   }
-  Promise.resolve().then(()=>modules[id](ctx)).then(section=>{
-    if(holder.isConnected && section)holder.replaceChildren(section);
-    if(id==='settings'&&keysWanted){keysWanted=false;$('keyboard-help')?.focus();}
-  }).catch(err=>{if(holder.isConnected) holder.replaceChildren(text(err.message));});
+  void fill(holder,()=>modules[id](ctx),(err)=>text(err.message)).then((made)=>{
+    if(made&&id==='settings'&&keysWanted){keysWanted=false;$('keyboard-help')?.focus();}
+  });
 }
 async function shareInbox(host,projectId){
   host.append(node('h3','Cross-world evidence'),text('Only counts, status, and source receipt provenance can be imported into this project. No patch or raw files.',true));
@@ -861,7 +863,12 @@ function render(){
   const content=[];
   if(overlay){
     const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display'};
-    const holder=node('section');
+    // A panel that is already open keeps its section on screen while the next one is made, so a
+    // live event does not flash it empty. The World Directory and Maintenance build themselves in
+    // place, so they start from an empty holder.
+    const kept=shown?.overlay===overlay&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
+    const holder=kept?shown.holder:node('section');
+    shown={overlay,holder};
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const back=button(mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium',closeOverlay);
     panel.replaceChildren(title(captions[overlay]),row(back),holder);
