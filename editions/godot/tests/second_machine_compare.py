@@ -9,6 +9,9 @@ When an archive differs, the two are compared member by member, to say whether t
 inside differ or only the compressed bytes do: the packers compress with this machine's own
 compression library, and another version of it may compress the same file differently.
 
+With --pinned and pairs of a download and its SHA-512, the script only checks those downloads,
+on systems that have no sha512sum.
+
 FIRST_MACHINE holds what the export job reported about itself with --describe. This machine
 must report another system release, or the run shows nothing about a second machine.
 
@@ -20,8 +23,13 @@ including whether it had to put the signed list in name order. A member that is 
 and differs is printed line by line after SECOND_MACHINE_DIFF. These are for a person reading
 a run; the test compares checksums only.
 
-This is one more hosted machine, on the same day, with the same editor and templates. It says
-nothing about a machine outside the hosted runners, signing or notarization.
+The same script runs on a hosted Mac and a hosted Windows machine, each with the official editor
+for that system and the same export templates. There it also prints, as SECOND_MACHINE_CHECKOUT,
+how many project files this machine's checkout holds with other line endings than the commit:
+a checkout may rewrite line endings, so the export is always made from the committed bytes.
+
+These are hosted machines, on the same day, with the same templates. They say nothing about a
+machine outside the hosted runners, signing or notarization.
 """
 import difflib
 import hashlib
@@ -47,13 +55,21 @@ MAC = "LIMINAL-OS-Godot-macos.zip"
 ARCHIVES = [row[3] for row in FLAT] + [MAC]
 
 
-def describe():
-    system = platform.platform()
-    release = Path("/etc/os-release")
+def system_name(release=Path("/etc/os-release")):
+    """This system's name and release, as a person would say it."""
     if release.is_file():
         for line in release.read_text(encoding="utf-8").splitlines():
             if line.startswith("PRETTY_NAME="):
-                system = line.split("=", 1)[1].strip().strip('"')
+                return line.split("=", 1)[1].strip().strip('"')
+    if platform.system() == "Darwin" and platform.mac_ver()[0]:
+        return "macOS " + platform.mac_ver()[0]
+    if platform.system() == "Windows":
+        return " ".join(part for part in ("Windows", platform.release(), platform.version()) if part)
+    return platform.platform()
+
+
+def describe():
+    system = system_name()
     return {"system": system, "processor": platform.machine(), "python": platform.python_version(), "compression library": zlib.ZLIB_RUNTIME_VERSION,
             "temporary folder": temporary()}
 
@@ -69,6 +85,42 @@ def temporary():
             if len(parts) >= 3 and (folder == Path(parts[1]) or Path(parts[1]) in folder.parents) and len(parts[1]) > best:
                 kind, best = parts[2], len(parts[1])
     return f"{folder} on {kind}"
+
+
+def pinned(pairs):
+    """Check each download against the SHA-512 it is pinned to, and stop at the first that is something else."""
+    for name, expected in pairs:
+        with open(name, "rb") as stream:
+            found = hashlib.file_digest(stream, "sha512").hexdigest()
+        if found != expected:
+            raise SystemExit(f"{Path(name).name} is not the pinned download.")
+        print(f"{Path(name).name}: the pinned download")
+
+
+def committed(repo, folder, into):
+    """Copy the committed files of one folder into an empty place, byte for byte.
+
+    git archive rewrites line endings the way a checkout would, so the two settings that do it
+    are switched off for this one command: the copy must hold what the commit holds.
+    """
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    packed = subprocess.run(["git", "-C", str(repo), "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=tar", "HEAD", folder],
+                            capture_output=True, timeout=120, check=True, env=env).stdout
+    with tarfile.open(fileobj=io.BytesIO(packed)) as archive:
+        archive.extractall(into, filter="data")
+
+
+def other_endings(listing):
+    """From `git ls-files --eol`: how many files there are, and how many the checkout holds with other line endings."""
+    files = other = 0
+    for line in listing.splitlines():
+        parts = line.split()
+        if len(parts) < 3 or not parts[0].startswith("i/") or not parts[1].startswith("w/"):
+            continue
+        files += 1
+        if parts[0][2:] in ("lf", "crlf", "mixed") and parts[1][2:] in ("lf", "crlf", "mixed") and parts[0][2:] != parts[1][2:]:
+            other += 1
+    return {"files": files, "with other line endings in this checkout": other}
 
 
 def digest(data):
@@ -130,8 +182,11 @@ def main():
     if sys.argv[1:] == ["--describe"]:
         print(json.dumps(describe(), sort_keys=True))
         return
+    if len(sys.argv) >= 4 and sys.argv[1] == "--pinned" and len(sys.argv) % 2 == 0:
+        pinned(zip(sys.argv[2::2], sys.argv[3::2]))
+        return
     if len(sys.argv) != 3 or not Path(sys.argv[1]).is_file() or not Path(sys.argv[2]).is_dir():
-        raise SystemExit("Give the editor and the folder of the first machine's archives, or --describe.")
+        raise SystemExit("Give the editor and the folder of the first machine's archives, --describe, or --pinned with each download and its SHA-512.")
     editor = [str(Path(sys.argv[1]).resolve()), "--headless", "--path"]
     published = Path(sys.argv[2])
     here = describe()
@@ -145,13 +200,12 @@ def main():
         assert result.returncode == 0, f"{args} exited with {result.returncode}\n{result.stdout[-4000:]}{result.stderr[-4000:]}"
         return result.stdout
 
-    with tempfile.TemporaryDirectory(prefix="liminal-second-machine-") as tmp:
+    print("SECOND_MACHINE_CHECKOUT:" + json.dumps(other_endings(run(["git", "-C", str(REPO), "ls-files", "--eol", "editions/godot"])), sort_keys=True))
+    # Windows can refuse to remove a folder a moment after a program in it has ended; that must not hide the result.
+    with tempfile.TemporaryDirectory(prefix="liminal-second-machine-", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         # Only the committed files: no import cache and nothing an earlier step left.
-        packed = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", "HEAD", "editions/godot"],
-                                capture_output=True, timeout=120, check=True).stdout
-        with tarfile.open(fileobj=io.BytesIO(packed)) as archive:
-            archive.extractall(tmp / "copy", filter="data")
+        committed(REPO, "editions/godot", tmp / "copy")
         project = tmp / "copy" / "editions" / "godot"
         out = tmp / "out"
         run(editor + [str(project), "--editor", "--import"])

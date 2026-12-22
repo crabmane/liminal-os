@@ -247,6 +247,77 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_second_machine_compare.py
           python3 "$project/tests/second_machine_compare.py" "$RUNNER_TEMP/godot" previews
 
+  other-system:
+    needs: export
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            editor: macos.x86_64.zip
+            editor_sha512: 17bfb243272f764d2b29e3748f102ea9a4115b8f2dd40d88b951415b996d158b70dd79f9df3236bab06084ae06123e5374b098a4f84e6b070904f17c9e9eb5f8
+          - runner: windows-latest
+            editor: win64.exe.zip
+            editor_sha512: 77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a
+    # The export job and the second machine are both hosted Linux. These two export the same commit with the official
+    # editor for another system, an Intel Mac and Windows, and must get the four archives the export job published.
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      GODOT_RELEASE: 4.8-stable
+      EDITOR_KIND: ${{ matrix.editor }}
+      EDITOR_SHA512: ${{ matrix.editor_sha512 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download and verify the official editor for this system and the export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == Windows ]]; then python_cmd=python; else python_cmd=python3; fi
+          cd "$RUNNER_TEMP"
+          editor="Godot_v$GODOT_RELEASE"_"$EDITOR_KIND"
+          templates="Godot_v$GODOT_RELEASE"_export_templates.tpz
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE"
+          curl --fail --location --retry 3 --max-time 360 -o "$editor" "$base/$editor"
+          curl --fail --location --retry 3 --max-time 360 -o "$templates" "$base/$templates"
+          "$python_cmd" "$GITHUB_WORKSPACE/editions/godot/tests/second_machine_compare.py" --pinned \
+            "$editor" "$EDITOR_SHA512" \
+            "$templates" '1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307'
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            "$python_cmd" -m zipfile -e "$editor" .
+            "$python_cmd" -m zipfile -e "$templates" .
+            store="$(cygpath -u "$APPDATA")/Godot/export_templates"
+            gd="$(cygpath -m "$RUNNER_TEMP")/Godot_v$GODOT_RELEASE"_win64_console.exe
+          else
+            unzip -q "$editor"
+            unzip -q "$templates"
+            store="$HOME/Library/Application Support/Godot/export_templates"
+            apps=("$RUNNER_TEMP"/*.app)
+            gd="${apps[0]}/Contents/MacOS/Godot"
+          fi
+          mkdir -p "$store"
+          mv templates "$store/4.8.stable"
+          "$gd" --version
+          printf 'GODOT_EDITOR=%s\n' "$gd" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ env.PREVIEW_ARTIFACT }}
+          path: previews
+      - name: Export this commit here and compare the archives with the first machine's
+        shell: bash
+        env:
+          EXPECTED_MANIFEST_SHA256: ${{ needs.export.outputs.manifest_sha256 }}
+          FIRST_MACHINE: ${{ needs.export.outputs.machine }}
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == Windows ]]; then python_cmd=python; else python_cmd=python3; fi
+          project="$GITHUB_WORKSPACE/editions/godot"
+          "$python_cmd" "$project/tests/verify_godot_release.py" previews --manifest-sha256 "$EXPECTED_MANIFEST_SHA256"
+          "$python_cmd" -m unittest discover -s "$project/tests" -p test_second_machine_compare.py
+          "$python_cmd" "$project/tests/second_machine_compare.py" "$GODOT_EDITOR" previews
+
   packaged-smoke:
     needs: export
     strategy:
