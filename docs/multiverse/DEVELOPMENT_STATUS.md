@@ -1037,7 +1037,7 @@ The tool panel sits on a card. Buttons, fields, menus, check boxes and scroll ba
 
 `tests/colony_map_x11_smoke.py` draws the map on a real X11 display at three sizes. It checks that no name leaves the map, overlaps another or covers a building, a gate or a door, that every building differs from the others and from an empty plate with all colours made equal, that the map gives each district its own, that plates to their tips, buildings and names answer a click and the open sky does not, that low effects leave a plain sky, that the choice, the train, each layer, each light and the effects setting change the picture, that the ring round the choice is closed, that a frame stays within 80 drawing calls, and that the map holds still. `tests/contrast_x11_smoke.py` still finds every text on its 66 screens above the WCAG 1.4.3 minimum with its limits unchanged; it now counts the smoothed edge of letters as part of them.
 
-Limits. Software drawing on Linux X11, looked at in screenshots, not on hardware or by other people. The concourse and the seven painted worlds keep their art. Electron and the 3D preview are unchanged.
+Limits. Software drawing on Linux X11, looked at in screenshots, not on hardware or by other people. The concourse keeps its art. Electron and the 3D preview are unchanged.
 
 ### A train boarded, cancelled and ridden in the packaged Linux app with real X11 keys
 
@@ -1161,7 +1161,17 @@ Each POOLNET state at rest used under a twentieth of what the mall used in the s
 
 Limits. What the system says the process used, and nothing about what was drawn: frames cannot be counted from outside the packaged app, so a room that draws often but cheaply would pass, and the source measurement remains the one that counts frames. One process a run, six seconds a state. Software drawing on a hosted runner's virtual display with no graphics card, where most of the mall's cost is drawing; on a computer with a graphics card the share saved is unknown. Half is a wide mark, chosen before any packaged reading was seen. The sound is never played. The packaged Windows and macOS apps, a battery and a Raspberry Pi are not measured, and none of this is a hands-on install.
 
-Next actionable step, taken in the section below: the same reading in the packaged Windows app. Real keys on the Mac, CROSSROADS writing by keys, ABYSSAL, DEAD SIGNAL, the clipboard and Tab in text boxes are in another session's open draft (pull request 152) and are left to it. What is left of the release baseline is the owner's, unchanged: hands-on installs on each system, signing and notarization, and the threat review.
+Next actionable step, taken below, in the section on the packaged Windows x64 app: the same reading in the packaged Windows app. Real keys on the Mac, CROSSROADS writing by keys, ABYSSAL, DEAD SIGNAL, the clipboard and Tab in text boxes are in another session's open draft (pull request 152) and are left to it. What is left of the release baseline is the owner's, unchanged: hands-on installs on each system, signing and notarization, and the threat review.
+
+### The seven worlds, painted again
+
+The pictures of the worlds the train goes to were flat drawings of a few boxes, stretched to the shape of the window. Six are now rooms or places in the isometric style of the map: a glazed saloon with seats and a desk for ETERNAL TRANSIT, an office at midnight for AFTERHOURS, a hall of equipment racks with one old terminal for DEAD SIGNAL, a closed depot under a low sun for CROSSROADS, an archive reading room under the sea for ABYSSAL and a tiled pool hall for POOLNET. SOMNIA keeps its three islands, now with a glasshouse, a two-story house and a lookout. All are original and drawn by code in `src/world_art.gd`. They are enlarged evenly, so nothing is stretched, and a frame takes two or three drawing calls.
+
+The old pictures lit four screens in AFTERHOURS and 28 rack lights and six lines of text in DEAD SIGNAL, and lines on three consoles in ABYSSAL. The green screens of AFTERHOURS and DEAD SIGNAL stay, as the project owner decided: four plain screens that are alike, six lines on the terminal and a light on each shelf of the racks. They are decoration. They never change and stand for no agent, task or session. The consoles of ABYSSAL are gone. On a ride only what is outside ETERNAL TRANSIT's window moves, one step a second as before and not at all with Reduce motion. The step comes from how long the program has been running, not from the ride, so it does not show how far the ride has come; the panel's countdown does. The list in SOMNIA is still the real outpost, and shows each room's whole name where it used to stop after 13 letters. None of the new details is lore.
+
+`tests/worlds_x11_smoke.py` draws the pictures on a real X11 display at three sizes. It checks that each world has a picture unlike the others with its exact name whole on a plate, that each room stands whole in the window, that nothing moves except what is outside the train's window on a ride, that low effects take away SOMNIA's clouds and nothing else, that every room of six generated outposts is listed by its whole name in its place, that the four screens of AFTERHOURS are lit, plain and alike, that DEAD SIGNAL's terminal has its six lines and its racks their lights, and that the sun of CROSSROADS is round.
+
+Limits. As for the map: software drawing on Linux X11 and screenshots, no hardware and no other viewers. Electron and the 3D preview are unchanged.
 
 ### What POOLNET costs at rest in the packaged Windows x64 app
 
