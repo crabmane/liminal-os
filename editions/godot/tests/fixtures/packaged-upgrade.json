@@ -1,0 +1,751 @@
+{
+ "about": "What packaged_upgrade.py hands from app to app. 'earlier' was filled by the code of the commit the earlier package is exported from: its built-in smoke run, then a chat turn, a model default, two community rooms, the Greenhouse colony, one outpost day and one wing nook through its own stores. 'current' is what only this version writes. Everything in it is made up.",
+ "current": {
+  "crew_chat": {
+   "Kit": [
+    {
+     "answer": "A reply that was stopped",
+     "at": "2026-12-22T10:00:00",
+     "cut_short": true,
+     "model": "fixture-only:local",
+     "prompt": "Go on.",
+     "provider": "ollama"
+    }
+   ]
+  },
+  "notes": {
+   "Colored log": "\u001b[31mred\u001b[0m"
+  }
+ },
+ "earlier": {
+  "abyssal": {
+   "next_id": 4.0,
+   "rows": [
+    {
+     "assessment": "confirmed_in_source",
+     "claim": "tide log verified",
+     "digest": "d892593e56efba3a8b9b61e10cfab857285c065c4b3d976948cd05036832e947",
+     "id": 1.0,
+     "line": 2.0,
+     "note": "Tide report fixture",
+     "utc": "2026-12-22T22:42:16Z"
+    },
+    {
+     "assessment": "inferred",
+     "claim": "The station was staffed",
+     "digest": "d892593e56efba3a8b9b61e10cfab857285c065c4b3d976948cd05036832e947",
+     "id": 2.0,
+     "line": 2.0,
+     "note": "Tide report fixture",
+     "utc": "2026-12-22T22:42:16Z"
+    },
+    {
+     "assessment": "unknown",
+     "claim": "Fixture interpretation; unverified.",
+     "digest": "e4aaf42e0d699c8a89b2e21b6a58520e0469072f48ce1befc762e68a948ee4a0",
+     "id": 3.0,
+     "line": 0.0,
+     "note": "Review sample",
+     "utc": "2026-12-22T22:42:16Z"
+    }
+   ]
+  },
+  "afterhours": {
+   "assignments": {
+    "June": "creative",
+    "Kit": "engineering",
+    "Moss": "operations"
+   },
+   "briefs": {
+    "research": "Keep local notes."
+   },
+   "handoffs": {
+    "1": {
+     "destination": "engineering",
+     "received_utc": "2026-12-22T22:42:16",
+     "revision": "2e690f98d42a8b9544c6abade5c4a0f5a5317f5692c2918d0a483090fada1411",
+     "source": "research",
+     "state": "received",
+     "title": "Count an Archive note"
+    },
+    "8": {
+     "destination": "engineering",
+     "followup": 9.0,
+     "received_utc": "2026-12-22T22:42:16",
+     "revision": "29e0afbb0b3e220aeafdf5f6031c04532de4f6592e83852dabe9522fa2007540",
+     "source": "operations",
+     "state": "received",
+     "title": "Operations handoff source"
+    }
+   },
+   "links": [
+    8.0,
+    9.0
+   ]
+  },
+  "agent_defaults": {
+   "June": {
+    "model": "fixture-only:local",
+    "provider": "ollama"
+   }
+  },
+  "agent_policy": {
+   "audit": [
+    {
+     "agent": "June",
+     "enabled": false,
+     "permission": "ollama",
+     "utc": "2026-12-22T22:42:16"
+    },
+    {
+     "agent": "Moss",
+     "enabled": false,
+     "permission": "archive_context",
+     "utc": "2026-12-22T22:42:16"
+    },
+    {
+     "agent": "crew-ff9ff0bceb20892b1fe12be95cc68672",
+     "enabled": true,
+     "permission": "offline_fixture",
+     "utc": "2026-12-22T22:42:16"
+    },
+    {
+     "agent": "crew-ff9ff0bceb20892b1fe12be95cc68672",
+     "enabled": false,
+     "permission": "offline_fixture",
+     "utc": "2026-12-22T22:42:16"
+    },
+    {
+     "agent": "crew-ff9ff0bceb20892b1fe12be95cc68672",
+     "enabled": true,
+     "permission": "offline_fixture",
+     "utc": "2026-12-22T22:42:16"
+    }
+   ],
+   "rules": {
+    "June": {
+     "archive_context": true,
+     "claude": true,
+     "lmstudio": false,
+     "local_model": true,
+     "local_worker": true,
+     "offline_fixture": true,
+     "ollama": false,
+     "openai": true
+    },
+    "Moss": {
+     "archive_context": false,
+     "claude": true,
+     "lmstudio": false,
+     "local_model": true,
+     "local_worker": true,
+     "offline_fixture": true,
+     "ollama": true,
+     "openai": true
+    },
+    "crew-ff9ff0bceb20892b1fe12be95cc68672": {
+     "archive_context": false,
+     "claude": false,
+     "lmstudio": false,
+     "local_model": false,
+     "local_worker": false,
+     "offline_fixture": true,
+     "ollama": false,
+     "openai": false
+    }
+   }
+  },
+  "bays": {
+   "E:0": "Freight test bay"
+  },
+  "colony_sim": {
+   "at": 1797979600.21476,
+   "crew": {
+    "june": {
+     "duty": "job",
+     "energy": 80.0,
+     "job": "auto",
+     "mood": 60.0,
+     "social": 60.0
+    },
+    "kit": {
+     "duty": "job",
+     "energy": 80.0,
+     "job": "auto",
+     "mood": 60.0,
+     "social": 60.0
+    },
+    "moss": {
+     "duty": "job",
+     "energy": 80.0,
+     "job": "auto",
+     "mood": 60.0,
+     "social": 60.0
+    }
+   },
+   "events": [],
+   "stock": {
+    "parts": 6.0,
+    "power": 40.0,
+    "rations": 40.0
+   },
+   "tick": 0,
+   "version": 1
+  },
+  "crew_chat": {
+   "June": [
+    {
+     "answer": "Two notes and a sample.",
+     "at": "2026-12-20T10:00:00",
+     "model": "fixture-only:local",
+     "prompt": "What is open?",
+     "provider": "ollama"
+    }
+   ]
+  },
+  "crew_memory": {
+   "June": [],
+   "crew-ff9ff0bceb20892b1fe12be95cc68672": [
+    {
+     "at": "2026-12-22T22:42:16",
+     "kind": "Reference",
+     "proof": "d78ee9ebf769425fe8d2fc7ffc8bdb1776b431ed0f7631c6d91dee0d1a3f489b",
+     "title": "Custom memory fixture"
+    }
+   ]
+  },
+  "crossroads": {
+   "universes": [
+    {
+     "characters": [
+      {
+       "id": 1.0,
+       "name": "Mira"
+      }
+     ],
+     "entries": [
+      {
+       "canon": [
+        {
+         "body": "On the platform.",
+         "characters": [
+          1.0
+         ],
+         "revision": 1.0,
+         "title": "Approved scene"
+        }
+       ],
+       "draft": {},
+       "id": 1.0
+      }
+     ],
+     "id": 1.0,
+     "title": "Smoke fiction"
+    },
+    {
+     "characters": [
+      {
+       "id": 1.0,
+       "name": "Mira"
+      }
+     ],
+     "entries": [
+      {
+       "canon": [
+        {
+         "body": "On the platform.",
+         "characters": [
+          1.0
+         ],
+         "revision": 1.0,
+         "title": "Approved scene"
+        }
+       ],
+       "draft": {},
+       "id": 1.0
+      }
+     ],
+     "id": 2.0,
+     "origin": {
+      "entries": [
+       {
+        "at": 1.0,
+        "entry": 1.0,
+        "home": 1.0,
+        "home_at": 1.0
+       }
+      ],
+      "universe": 1.0
+     },
+     "title": "Alternate platform"
+    }
+   ],
+   "version": 1.0
+  },
+  "custom_crew": {
+   "members": [
+    {
+     "id": "crew-ff9ff0bceb20892b1fe12be95cc68672",
+     "name": "River Again"
+    },
+    {
+     "id": "crew-b83ceb5b971702997db220a7c85cd8a4",
+     "name": "River"
+    }
+   ],
+   "version": 1.0
+  },
+  "dead_signal": {
+   "assignment_lines": 0.0,
+   "fixmes": 0.0,
+   "headings": 1.0,
+   "line_count": 2.0,
+   "lines": {
+    "assignment_lines": [],
+    "fixmes": [],
+    "headings": [
+     1.0
+    ],
+    "long_lines": [],
+    "todos": [
+     1.0
+    ]
+   },
+   "long_lines": 0.0,
+   "source_label": "src/selected.gd",
+   "source_sha256": "246b3ec5023e05cbcc6e2a4f4c1e23feeafdc4ea1b067184fef50b82e748b760",
+   "todos": 1.0,
+   "utc": "2026-12-22T22:42:16Z"
+  },
+  "lighting": "Dusk",
+  "low_effects": false,
+  "model_usage": {
+   "caps": {
+    "claude": 0.0,
+    "openai": 1.0
+   },
+   "days": {
+    "2026-12-16": {
+     "openai": {
+      "attempts": 1.0,
+      "input": 12.0,
+      "output": 3.0,
+      "reported": 1.0
+     }
+    },
+    "2026-12-17": {
+     "openai": {
+      "attempts": 1.0,
+      "input": 0.0,
+      "output": 0.0,
+      "reported": 0.0
+     }
+    }
+   }
+  },
+  "multiverse": {
+   "log": [
+    {
+     "at": 100.0,
+     "name": "departed",
+     "rider": "you",
+     "world": "mall"
+    },
+    {
+     "at": 101.0,
+     "name": "departed",
+     "rider": "june",
+     "world": "mall"
+    },
+    {
+     "at": 112.0,
+     "name": "arrived",
+     "rider": "you",
+     "world": "eternal-transit"
+    },
+    {
+     "at": 113.0,
+     "name": "arrived",
+     "rider": "june",
+     "world": "eternal-transit"
+    },
+    {
+     "at": 400.0,
+     "name": "departed",
+     "rider": "crew-ff9ff0bceb20892b1fe12be95cc68672",
+     "world": "mall"
+    },
+    {
+     "at": 412.0,
+     "name": "arrived",
+     "rider": "crew-ff9ff0bceb20892b1fe12be95cc68672",
+     "world": "eternal-transit"
+    }
+   ],
+   "schema": 1.0,
+   "sites": {},
+   "visitors": {
+    "crew-b83ceb5b971702997db220a7c85cd8a4": {
+     "ride": {},
+     "world": "mall"
+    },
+    "crew-ff9ff0bceb20892b1fe12be95cc68672": {
+     "ride": {},
+     "world": "mall"
+    },
+    "june": {
+     "ride": {},
+     "world": "mall"
+    },
+    "kit": {
+     "ride": {},
+     "world": "mall"
+    },
+    "moss": {
+     "ride": {},
+     "world": "mall"
+    },
+    "you": {
+     "ride": {},
+     "world": "mall"
+    }
+   }
+  },
+  "notes": {
+   "Abyssal smoke source": "Synthetic passage.",
+   "Crew memory fixture": "Version two.",
+   "Custom memory fixture": "Changed after review.",
+   "Review sample": "# Heading\nTODO draft\nDEMO_FLAG=fixture",
+   "Smoke note": "Two real words",
+   "Tide report fixture": "Heading\nLocal tide log verified.\nSurrounding context is private."
+  },
+  "poolnet": {
+   "active": {},
+   "history": [
+    {
+     "duration_seconds": 60.0,
+     "elapsed_seconds": 0.0,
+     "ended_at": 1797979336.0,
+     "outcome": "stopped",
+     "started_at": 1797979336.0
+    }
+   ],
+   "version": 1.0
+  },
+  "poolnet_audio": {
+   "level": 42.0
+  },
+  "poolnet_desk": {
+   "draft": "Quiet room smoke draft",
+   "minutes": 25.0,
+   "show_history": true
+  },
+  "rail_desks": {
+   "june": {
+    "mode": "Research desk",
+    "notes": "Keep this note across trips.",
+    "task": 1.0
+   },
+   "you": {
+    "destination": "abyssal"
+   }
+  },
+  "reading_size": 125,
+  "receipt": {
+   "approval": "7d47838e6e0304698f3e37c62e6bb73374cfa338b540c5bfba7b583d4c10bf4d",
+   "at": "2026-12-22T22:42:16",
+   "draft": "[Opening guide](docs/opening.md)",
+   "draft_passed": true,
+   "kind": "Scoped offline fixture (not AI)",
+   "original": "[Opening guide](docs/missing.md)",
+   "original_passed": false
+  },
+  "reduce_motion": false,
+  "somnia": {
+   "assignments": {
+    "june": "4af40efe4ed53e4c40224968-studio",
+    "kit": "4af40efe4ed53e4c40224968-lookout"
+   },
+   "seed": "mint skylight",
+   "version": 1.0
+  },
+  "somnia_life": {
+   "day": 1,
+   "gathered": "tea",
+   "quiet": [],
+   "seed": "mint skylight",
+   "stock": {
+    "oil": 5,
+    "tea": 6,
+    "thread": 4
+   },
+   "version": 1
+  },
+  "strong_focus": true,
+  "version": 1.0,
+  "wing_nooks": {
+   "seeds": {
+    "after-hours": {
+     "0,1": "plant"
+    }
+   },
+   "version": 1
+  },
+  "workbench": {
+   "events": [
+    {
+     "action": "queued",
+     "id": 1.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "queued",
+     "id": 2.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "completed",
+     "id": 1.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "dispatch paused",
+     "id": 0.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "dispatch resumed",
+     "id": 0.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "completed",
+     "id": 2.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "queued",
+     "id": 3.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "cancelled",
+     "id": 3.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "queued",
+     "id": 4.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "model dispatch started",
+     "id": 4.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "queued",
+     "id": 5.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "queued",
+     "id": 6.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "completed",
+     "id": 6.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "queued",
+     "id": 7.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "queued",
+     "id": 8.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "completed",
+     "id": 8.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "queued",
+     "id": 9.0,
+     "time": "2026-12-22T22:42:16"
+    },
+    {
+     "action": "failed",
+     "id": 4.0,
+     "time": "2026-12-22T22:42:16"
+    }
+   ],
+   "next": 10.0,
+   "paused": false,
+   "tasks": [
+    {
+     "after": 0.0,
+     "crew": "June",
+     "id": 1.0,
+     "memory_ref": {},
+     "note": "Smoke note",
+     "recipe": "note",
+     "result": {
+      "characters": 14.0,
+      "input_sha256": "041b45eb9d61730ecbe628e33214fa3ac8556a69418de5a67cb0dcdcf65f1642",
+      "note": "Smoke note",
+      "words": 3.0
+     },
+     "state": "done",
+     "title": "Count an Archive note"
+    },
+    {
+     "after": 1.0,
+     "crew": "Kit",
+     "id": 2.0,
+     "memory_ref": {},
+     "note": "",
+     "recipe": "fixture",
+     "result": {
+      "approval": "7d47838e6e0304698f3e37c62e6bb73374cfa338b540c5bfba7b583d4c10bf4d",
+      "at": "2026-12-22T22:42:16",
+      "draft": "[Opening guide](docs/opening.md)",
+      "draft_passed": true,
+      "kind": "Scoped offline fixture (not AI)",
+      "original": "[Opening guide](docs/missing.md)",
+      "original_passed": false
+     },
+     "state": "done",
+     "title": "Run a check after the note"
+    },
+    {
+     "after": 0.0,
+     "crew": "Moss",
+     "id": 3.0,
+     "memory_ref": {},
+     "note": "",
+     "recipe": "fixture",
+     "result": {},
+     "state": "cancelled",
+     "title": "Cancel me"
+    },
+    {
+     "after": 0.0,
+     "crew": "Moss",
+     "id": 4.0,
+     "memory_ref": {},
+     "note": "Smoke note",
+     "recipe": "model",
+     "result": {
+      "error": "Interrupted by app close. No automatic retry."
+     },
+     "state": "failed",
+     "title": "Model note review"
+    },
+    {
+     "after": 0.0,
+     "crew": "June",
+     "id": 5.0,
+     "memory_ref": {
+      "kind": "Decision",
+      "proof": "9e3e84de87125de1323b85ff44b07772d0edd7758b7e185982b1456fefae9011"
+     },
+     "note": "Crew memory fixture",
+     "recipe": "model",
+     "result": {},
+     "state": "queued",
+     "title": "Review the selected memory"
+    },
+    {
+     "after": 0.0,
+     "crew": "crew-ff9ff0bceb20892b1fe12be95cc68672",
+     "id": 6.0,
+     "memory_ref": {},
+     "note": "",
+     "recipe": "fixture",
+     "result": {
+      "approval": "7d47838e6e0304698f3e37c62e6bb73374cfa338b540c5bfba7b583d4c10bf4d",
+      "at": "2026-12-22T22:42:16",
+      "draft": "[Opening guide](docs/opening.md)",
+      "draft_passed": true,
+      "kind": "Scoped offline fixture (not AI)",
+      "original": "[Opening guide](docs/missing.md)",
+      "original_passed": false
+     },
+     "state": "done",
+     "title": "Run bundled check"
+    },
+    {
+     "after": 0.0,
+     "crew": "Kit",
+     "id": 7.0,
+     "memory_ref": {},
+     "note": "",
+     "recipe": "fixture",
+     "result": {},
+     "state": "queued",
+     "title": "Stage the bundled check"
+    },
+    {
+     "after": 0.0,
+     "crew": "Moss",
+     "id": 8.0,
+     "memory_ref": {},
+     "note": "",
+     "recipe": "fixture",
+     "result": {
+      "approval": "7d47838e6e0304698f3e37c62e6bb73374cfa338b540c5bfba7b583d4c10bf4d",
+      "at": "2026-12-22T22:42:16",
+      "draft": "[Opening guide](docs/opening.md)",
+      "draft_passed": true,
+      "kind": "Scoped offline fixture (not AI)",
+      "original": "[Opening guide](docs/missing.md)",
+      "original_passed": false
+     },
+     "state": "done",
+     "title": "Operations handoff source"
+    },
+    {
+     "after": 8.0,
+     "crew": "Kit",
+     "id": 9.0,
+     "memory_ref": {},
+     "note": "",
+     "recipe": "fixture",
+     "result": {},
+     "state": "queued",
+     "title": "Arcade follow-up for #8"
+    }
+   ]
+  },
+  "worker_handoff": {},
+  "world_layouts": {
+   "community-night-kiosk": "{\"doors\":{\"1\":\"community-rain-glass\"},\"id\":\"community-night-kiosk\",\"notices\":{\"a\":\"Back in five minutes. This sign is older than the shop.\"},\"rows\":[\"#########\",\"#1.K.L.P#\",\"#..R....#\",\"#B.R.TB.#\",\"#..R..a.#\",\"#S......E\",\"#########\"],\"schema\":3.0,\"version\":1.0}",
+   "community-rain-glass": "{\"doors\":{\"1\":\"community-night-kiosk\"},\"id\":\"community-rain-glass\",\"notices\":{\"a\":\"Rain is collected here. Please do not ask from where.\"},\"rows\":[\"############\",\"#PK1KL..WWW#\",\"#S....R.WWW#\",\"#..TB.R..aP#\",\"#..B..R....#\",\"#P....R.CC.#\",\"##.######..#\",\"#L..B......E\",\"############\"],\"schema\":3.0,\"version\":1.0}"
+  },
+  "world_packages": {
+   "community-night-kiosk": {
+    "accent": "#b58ac9",
+    "dependencies": {},
+    "description": "A small shop that keeps its lamp on.",
+    "id": "community-night-kiosk",
+    "schema": 1,
+    "title": "Night Kiosk",
+    "version": 1
+   },
+   "community-rain-glass": {
+    "accent": "#79aab1",
+    "dependencies": {},
+    "description": "A quiet glass walkway beyond a closed food court.",
+    "id": "community-rain-glass",
+    "schema": 1,
+    "title": "Rain Glass Pavilion",
+    "version": 1
+   }
+  }
+ }
+}
