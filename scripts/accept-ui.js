@@ -799,13 +799,37 @@ let app;
     waiting: document.querySelector('[data-crew^="h:"][data-agent-state="approval"]')?.getAttribute('data-status') ?? null,
     roster: document.getElementById('crew-roster').innerText }));
   const writtenEarly = fs.existsSync(logFile);
+  // From here every change to the panel is watched. Each live event redraws Command Mode, and its
+  // section has to stay on screen while the next one is made: a panel that empties for a moment
+  // flashes, and a look that falls in that moment finds nothing (this step once failed that way).
+  await p.evaluate(() => {
+    const panel = document.getElementById('panel'), seen = window.__commandRedraws = { redraws: 0, empty: 0 };
+    const watch = new MutationObserver((changes) => {
+      if (changes.some((c) => c.target === panel)) seen.redraws++;
+      if (!panel.querySelector('.command-mode')) seen.empty++;
+    });
+    watch.observe(panel, { childList: true, subtree: true });
+    seen.stop = () => watch.disconnect();
+  });
   await click(p, 'Approve this write').catch(() => {});
-  await p.waitForFunction(() => /Start a log · Kit · done/.test(document.getElementById('panel').innerText), null, { timeout: 15000 }).catch(() => {});
-  const after = await p.evaluate(() => document.getElementById('panel').innerText);
-  check('Command Mode runs a labelled scripted agent through a write approval', asked && before.agents === 3 && before.waiting === 'review' &&
+  // The task's line and the activity list are waited for and read in one look at the panel.
+  const after = await p.waitForFunction(() => {
+    const said = document.getElementById('panel').innerText;
+    return /Start a log · Kit · done/.test(said) && /scripted step \(not AI\)/.test(said) ? said : false;
+  }, null, { timeout: 15000 }).then((said) => said.jsonValue(), () => p.evaluate(() => document.getElementById('panel').innerText));
+  const wrote = asked && before.agents === 3 && before.waiting === 'review' &&
     /scripted, not AI/.test(before.roster) && !writtenEarly && /Start a log · Kit · done/.test(after) && /scripted step \(not AI\)/.test(after) &&
-    /scripted demo \(not AI\)/.test(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : ''),
-    { asked, ...before, writtenEarly, written: fs.existsSync(logFile) });
+    /scripted demo \(not AI\)/.test(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '');
+  check('Command Mode runs a labelled scripted agent through a write approval', wrote,
+    { asked, ...before, writtenEarly, written: fs.existsSync(logFile), panel: wrote ? undefined : after });
+  // The last live events of the task are followed by one more redraw a quarter of a second later.
+  await p.waitForTimeout(700);
+  const redrawn = await p.evaluate(() => {
+    const seen = window.__commandRedraws;
+    seen.stop(); delete window.__commandRedraws;
+    return { redraws: seen.redraws, empty: seen.empty };
+  });
+  check('Command Mode keeps its section on screen while live events redraw it', redrawn.redraws > 0 && redrawn.empty === 0, redrawn);
   await shot(p, 'accept-2d-command-mode');
   // On a small screen (hosted Windows is 1024x768) the colonist bar once ran under the console,
   // hiding colonists' buttons, and the header pushed the page sideways.
