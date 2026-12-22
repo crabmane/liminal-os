@@ -41,8 +41,8 @@ func _tell() -> void:
 		if near.is_empty() or _away(key, from) < _away(near, from): near = key
 	var label: String = atlas.data.rooms[near].label
 	var says := "%s. Enter opens it." % label if _away(near, from) == 0 else "%s is %s." % [label, Spoken.way(from, _at(near))]
-	if lost: says = "No way leads to the place that was clicked. " + says
-	Spoken.tell(self, "Mall floor. %s %s" % [says, Spoken.ways(self, focus)],
+	if lost: says = "No way leads to the chosen place. " + says
+	Spoken.tell(self, "Mall floor. %s %s" % [says, "Only a click leads on." if lost else Spoken.ways(self, focus)],
 		"Walk with the arrow keys. Enter opens the room you stand at. Rooms: %s." % ", ".join(rooms))
 
 func _at(key: String) -> Vector2i:

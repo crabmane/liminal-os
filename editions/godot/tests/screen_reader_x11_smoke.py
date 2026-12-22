@@ -112,7 +112,7 @@ def judge(seen, rows):
             wrong.append(f"the floor says: {view['name']} / {view['more']}")
         if screen.startswith("room ") and not view["name"].startswith(f"Mall floor. {ROOMS[screen[5:]]}. Enter opens it. Open: "):
             wrong.append(f"the floor does not say the room was reached: {view['name']}")
-        if screen == "a tile no way leads to" and view["name"] != "Mall floor. No way leads to the place that was clicked. Passage Gate. Enter opens it. Open: left, right.":
+        if screen == "a tile no way leads to" and view["name"] != "Mall floor. No way leads to the chosen place. Passage Gate. Enter opens it. Only a click leads on.":
             wrong.append(f"the floor says of a tile that cannot be reached: {view['name']}")
     elif seen["view"] == "concourse.gd":
         if "Escape goes back to the mall." not in view["more"] or not view["can_focus"] or not view["name"].startswith(CONCOURSE.get(screen, "Access corridor. ")):
@@ -221,8 +221,9 @@ KEYS = {
 TRAINS = {
     "after a colony train": ["07  Residential District", "Arrived at Residential District"],
     "after a world train": ["You arrived at ETERNAL TRANSIT."],
+    "after two trains at once": ["01  The Nexus", "Arrived at The Nexus. June arrived at ETERNAL TRANSIT."],
 }
-SCREENS = 75
+SCREENS = 77
 
 
 def main():

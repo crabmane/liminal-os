@@ -41,9 +41,18 @@ func _run() -> void:
 		await create_timer(.2).timeout
 	await _look("after a world train")
 	if not station.multiverse.board("you", "mall", Time.get_unix_time_from_system(), Time.get_ticks_msec()).get("ok", false): problem = "no train back"
+	await create_timer(2.0).timeout
+	if not station.multiverse.board("june", "eternal-transit", Time.get_unix_time_from_system(), Time.get_ticks_msec()).get("ok", false): problem = "no train for June"
 	while not station.multiverse.visitor("you").ride.is_empty():
 		station._tick_world()
 		await create_timer(.2).timeout
+	await _look("before two trains at once")
+	while station.multiverse.remaining("june", Time.get_unix_time_from_system(), Time.get_ticks_msec()) > .3: await process_frame
+	station._ride("nexus")
+	for tick in 15:
+		await create_timer(.2).timeout
+		station._tick_world()
+	await _look("after two trains at once")
 	station._select("nexus")
 	station.floor_button.pressed.emit()
 	await _look("keys on the mall floor")

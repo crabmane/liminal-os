@@ -72,6 +72,8 @@ var features: VBoxContainer
 var directory: OptionButton
 var selected := "nexus"
 var ride_epoch := 0
+## Who arrived at a world and has not been reported yet.
+var arrivals := PackedStringArray()
 var wing := {}
 var block := 0
 var smoke: bool
@@ -266,10 +268,12 @@ func _tick_world() -> void:
 			world_window.second = second
 			world_window.queue_redraw()
 		last_world_second = second
-	var arrivals := PackedStringArray()
 	for id: String in update.get("arrived",[]):
 		arrivals.append("%s arrived at %s." % [multiverse.rider_label(id),world_registry.world(multiverse.visitor(id).world).get("name",multiverse.visitor(id).world)])
-	if not arrivals.is_empty(): status.text = " ".join(arrivals)
+	# The stops of a ride across the colony pass over the line; news waits until it is over.
+	if not arrivals.is_empty() and status.accessibility_live != AccessibilityServer.LIVE_OFF:
+		status.text = " ".join(arrivals)
+		arrivals.clear()
 	if showing_world and not update.get("arrived",[]).is_empty():
 		_world_panel()
 	if showing_world and is_instance_valid(world_clock):
@@ -1082,7 +1086,8 @@ func _ride(to: String) -> void:
 	status.accessibility_live = AccessibilityServer.LIVE_POLITE
 	if ticket == ride_epoch:
 		_select(to)
-		status.text = "Arrived at " + str(atlas.districts[to].name)
+		status.text = ". ".join(PackedStringArray(["Arrived at " + str(atlas.districts[to].name)]) + arrivals)
+		arrivals.clear()
 
 func _settings() -> void:
 	_clear_details()
