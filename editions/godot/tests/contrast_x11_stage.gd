@@ -143,6 +143,8 @@ func _press(caption: String) -> bool:
 
 func _frame() -> Image:
 	for frame in 3: await process_frame
+	# POOLNET draws a frame only when something changed. Ask for the one waited for here.
+	station.queue_redraw()
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
