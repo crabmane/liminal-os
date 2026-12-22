@@ -148,6 +148,7 @@ async function waitMoved(p, from, ms = 2000) {
 let app;
 (async () => {
   await new Promise((ready) => sink.listen(0, '127.0.0.1', ready));
+  const launchedAt = Date.now();
   app = await launch();
   // Which app started. A packaged build is not told, so a run that ended up on other sources than
   // the package's own copy must not count as a run of it.
@@ -170,9 +171,42 @@ let app;
       return shown === sample.toLocaleTimeString([], options) && document.documentElement.dataset.lighting === light;
     }) && shown;
   };
-  const timeOk = await p.waitForFunction(visibleLocalClock, null, { polling: 50, timeout: 10000 });
-  const nextClock = await p.waitForFunction(visibleLocalClock, await timeOk.jsonValue(), { polling: 50, timeout: 10000 });
-  check('The station clock matches the device time, advances without input, and defaults to local lighting', Boolean(await nextClock.jsonValue()));
+  // What the page shows when a clock wait runs out. The wait's own error says only that it timed
+  // out, which cannot tell a page that never started from a clock that is wrong or has stopped.
+  const clockFace = () => ({
+    clock: document.getElementById('station-clock-value')?.textContent ?? null,
+    device: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    hour: new Date().getHours(), lighting: document.documentElement.dataset.lighting ?? null,
+    map: document.getElementById('mall-map')?.dataset.mode ?? null, ready: document.readyState,
+    visible: document.visibilityState, focused: document.hasFocus(), page: location.pathname.split('/').pop(),
+  });
+  const lookAtClock = async () => {
+    let timer;
+    const late = new Promise((answer) => { timer = setTimeout(() => answer({ page: 'gave no answer in 3 s' }), 3000); });
+    const asked = p.evaluate(clockFace);
+    asked.catch(() => {}); // An answer that comes after the 3 s, or never, is not waited for.
+    try { return await Promise.race([asked, late]); }
+    catch (e) { return { page: String(e?.message ?? e).split('\n')[0] }; }
+    finally { clearTimeout(timer); }
+  };
+  let nextClock, firstClockMs = null;
+  try {
+    const timeOk = await p.waitForFunction(visibleLocalClock, null, { polling: 50, timeout: 10000 });
+    firstClockMs = Date.now() - launchedAt;
+    nextClock = await p.waitForFunction(visibleLocalClock, await timeOk.jsonValue(), { polling: 50, timeout: 10000 });
+  } catch (e) {
+    // Three looks a second apart: a clock that runs but is wrong differs from one that has stopped.
+    const looks = [];
+    for (let i = 0; i < 3; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 1000));
+      looks.push(await lookAtClock());
+    }
+    console.log('CLOCK_WAIT_SEEN ' + JSON.stringify({ sinceLaunchMs: Date.now() - launchedAt, firstClockMs, looks, pageErrors: errors }));
+    throw e;
+  }
+  // firstClockMs: from just before the app was started to the first right clock, for a person
+  // reading the run to see how near the 10 s limit a start came. Nothing compares it.
+  check('The station clock matches the device time, advances without input, and defaults to local lighting', Boolean(await nextClock.jsonValue()), { firstClockMs });
   // The colony map (second colony-sim rework): the app opens on the whole Dream Colony, twelve
   // districts around the Nexus. Every district label has to be in the part of the map nothing
   // covers and has to be the thing a click there hits; the local floor's cursor is not on screen.
@@ -802,13 +836,17 @@ let app;
   // From here every change to the panel is watched. Each live event redraws Command Mode, and its
   // section has to stay on screen while the next one is made: a panel that empties for a moment
   // flashes, and a look that falls in that moment finds nothing (this step once failed that way).
+  // Nor may a live event freeze the section (inert): a frozen field drops a click and the typing
+  // after it without a word, which once left the Engineering Lab's Program at its default. Only the
+  // redraw that follows the approval, the one action taken here, may freeze it.
   await p.evaluate(() => {
-    const panel = document.getElementById('panel'), seen = window.__commandRedraws = { redraws: 0, empty: 0 };
+    const panel = document.getElementById('panel'), seen = window.__commandRedraws = { redraws: 0, empty: 0, frozen: 0 };
     const watch = new MutationObserver((changes) => {
       if (changes.some((c) => c.target === panel)) seen.redraws++;
       if (!panel.querySelector('.command-mode')) seen.empty++;
+      seen.frozen += changes.filter((c) => c.type === 'attributes' && c.oldValue === null && c.target.inert).length;
     });
-    watch.observe(panel, { childList: true, subtree: true });
+    watch.observe(panel, { childList: true, subtree: true, attributeFilter: ['inert'], attributeOldValue: true });
     seen.stop = () => watch.disconnect();
   });
   await click(p, 'Approve this write').catch(() => {});
@@ -827,9 +865,10 @@ let app;
   const redrawn = await p.evaluate(() => {
     const seen = window.__commandRedraws;
     seen.stop(); delete window.__commandRedraws;
-    return { redraws: seen.redraws, empty: seen.empty };
+    return { redraws: seen.redraws, empty: seen.empty, frozen: seen.frozen };
   });
   check('Command Mode keeps its section on screen while live events redraw it', redrawn.redraws > 0 && redrawn.empty === 0, redrawn);
+  check('Command Mode stays usable while live events redraw it', redrawn.frozen <= 1, redrawn);
   await shot(p, 'accept-2d-command-mode');
   // On a small screen (hosted Windows is 1024x768) the colonist bar once ran under the console,
   // hiding colonists' buttons, and the header pushed the page sideways.
@@ -840,6 +879,22 @@ let app;
   });
   check('The colonist bar stops at the console and the page does not scroll sideways', fit.deskLeft !== null && fit.barRight <= fit.deskLeft &&
     fit.sideways <= 0, fit);
+
+  // Every action leaves the keyboard on the panel's heading, and a live event then redraws the open
+  // panel. The heading has to keep the keyboard through that. A department made and removed again is
+  // two live events and leaves nothing behind.
+  const headingKept = await p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId, section = () => document.querySelector('#panel .command-mode');
+    document.querySelector('#panel h2').focus();
+    const first = document.activeElement?.tagName ?? null;
+    section().dataset.before = '1';
+    const made = await window.mall.scopedCall(w, 'harnessDepartmentCreate', { name: 'Passing through' });
+    await window.mall.scopedCall(w, 'harnessDepartmentRemove', made.id);
+    for (let i = 0; i < 100 && section()?.dataset.before; i++) await new Promise((r) => setTimeout(r, 100));
+    const on = document.activeElement;
+    return { first, redrawn: !!section() && !section().dataset.before, on: on?.tagName ?? null, heading: !!on && on === document.querySelector('#panel h2') };
+  }).catch((e) => ({ error: String(e) }));
+  check('The panel’s heading keeps the keyboard when a live event redraws the panel', headingKept.first === 'H2' && headingKept.redrawn && headingKept.heading, headingKept);
 
   // M5 management: a department, Kit in it, the task board filtered to it and the usage table.
   await p.fill('[aria-label="New department name"]', 'Builders', { timeout: 5000 }).catch(() => {});
@@ -1076,6 +1131,9 @@ let app;
   // story. After the review the pair can be saved as a suggestion, and the home scene and its
   // decoration (simulation) are offered. Checked again after the relaunch.
   await click(p, 'Back to Atrium').catch(() => {});
+  // June's row holds the keyboard while her task starts. The live events redraw the roster, and her
+  // row, a new element by then, has to hold the keyboard still.
+  await p.evaluate(() => { const row = document.querySelector('#crew-roster [aria-label="Inspect June"]'); row.dataset.before = '1'; row.focus(); }).catch(() => {});
   const crewSetup = await p.evaluate(async () => {
     const w = (await window.mall.call('summary')).worldId, call = (...a) => window.mall.scopedCall(w, ...a);
     const s = await call('harnessState'), id = (name) => s.agents.find((a) => a.name === name)?.id;
@@ -1096,6 +1154,12 @@ let app;
   }, agentId).catch(() => false);
   await p.waitForFunction(async (id) => (await window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessState')).approvals.some((a) => a.agentId === id),
     crewSetup.june, { timeout: 20000 }).catch(() => {});
+  await p.waitForFunction(() => !document.querySelector('#crew-roster [data-before]'), null, { timeout: 10000 }).catch(() => {});
+  const rowKept = await p.evaluate(() => {
+    const on = document.activeElement;
+    return { on: on?.getAttribute?.('aria-label') ?? on?.tagName ?? null, redrawn: !document.querySelector('#crew-roster [data-before]'), state: on?.dataset?.status ?? null };
+  }).catch((e) => ({ error: String(e) }));
+  check('A roster row keeps the keyboard when live events redraw the roster', rowKept.on === 'Inspect June' && rowKept.redrawn, rowKept);
   // An update from the main process redraws the roster, and a redrawn row is a new element: Enter
   // sent to the old one opens nothing. So Enter is pressed on the row as it is now, again if the
   // card has not opened, and the card is read in the step that finds it. `presses` is reported.

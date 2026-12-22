@@ -3,6 +3,7 @@ extends Control
 const Atlas = preload("res://src/atlas.gd")
 const Map = preload("res://src/map.gd")
 const Floor = preload("res://src/floor.gd")
+const Concourse = preload("res://src/concourse.gd")
 const RailDesk = preload("res://src/rail_desk.gd")
 const Profile = preload("res://src/profile.gd")
 const Demo = preload("res://src/demo_check.gd")
@@ -59,6 +60,7 @@ var viewed_task := 0
 var portraits := {}
 var map: Control
 var floor_view: Control
+var concourse_view: Control
 var time_label: Label
 var title: Label
 var info: Label
@@ -148,6 +150,9 @@ func _layout() -> void:
 	bar.add_child(local)
 	local.pressed.connect(func() -> void:
 		if world_window.visible: return
+		if concourse_view.visible:
+			_select("hypernet")
+			return
 		floor_view.visible = not floor_view.visible
 		map.visible = not floor_view.visible
 		local.text = "Colony map" if floor_view.visible else "Local floor"
@@ -171,6 +176,12 @@ func _layout() -> void:
 	floor_view.room_opened.connect(_open_room)
 	floor_view.hide()
 	left.add_child(floor_view)
+	concourse_view = Concourse.new()
+	concourse_view.reduce_motion = profile.state.reduce_motion
+	concourse_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	concourse_view.used.connect(_concourse_used)
+	concourse_view.hide()
+	left.add_child(concourse_view)
 	world_window = WorldWindow.new()
 	_apply_effects()
 	world_window.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -220,6 +231,7 @@ func _tick_world() -> void:
 		world_window.visible = outside
 		map.visible = not outside
 		floor_view.hide()
+		concourse_view.hide()
 		floor_button.disabled = outside
 		floor_button.text = "Local floor"
 	if outside:
@@ -584,6 +596,7 @@ func _afterhours_floor() -> void:
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.tooltip_text = button.text
 	_btn("View recorded provider usage", _afterhours_usage)
+	_btn("Measured operations report", _afterhours_report)
 	_btn("HR Department", _hr_department)
 	_btn("Assign crew to departments",_assign_departments)
 	_btn("Back to World Directory",_world_panel)
@@ -609,6 +622,61 @@ func _afterhours_usage() -> void:
 					features.add_child(_label(_provider_usage_text(provider,day.providers[provider])))
 		features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
 	_btn("Back to Operations Floor", _afterhours_floor)
+
+func _afterhours_report() -> void:
+	_clear_details()
+	title.text = "AFTERHOURS · Measured Operations Report"
+	info.text = "Counts from this local profile, as %s. No task title, name, prompt or answer is included. Nothing is sent anywhere." % (
+		"this window read it when it started; another window may have changed it since" if profile.read_only else "saved now")
+	var report: Dictionary = afterhours.operations_report(core.usage)
+	if report.has("error"):
+		features.add_child(_label(report.error))
+		_btn("Back to Operations Floor", _afterhours_floor)
+		return
+	for id: String in report.departments:
+		var row: Dictionary = report.departments[id]
+		var work: Dictionary = row.linked_work
+		features.add_child(_label(str(afterhours.departments()[id]),18))
+		features.add_child(_label("Linked work: %d done · %d queued · %d running · %d failed · %d cancelled" % [
+			work.done,work.queued,work.running,work.failed,work.cancelled]))
+		var changed := "" if row.handoffs.waiting_source_changed == 0 else " (%d of them: source changed or unlinked)" % row.handoffs.waiting_source_changed
+		features.add_child(_label("Handoffs: %d sent · %d received · %d waiting for receipt%s" % [
+			row.handoffs.sent,row.handoffs.received,row.handoffs.waiting_for_receipt,changed]))
+		_measured_labels(row.completed_model_tasks)
+	features.add_child(_label("Not linked to a department",18))
+	_measured_labels(report.completed_model_tasks_not_linked)
+	features.add_child(_label("All provider requests, chats included",18))
+	var requests: Dictionary = report.provider_requests
+	if requests.providers.is_empty(): features.add_child(_label("None recorded."))
+	else: features.add_child(_label("%d UTC dates kept · %s to %s" % [requests.utc_dates.size(),requests.utc_dates[0],requests.utc_dates.back()]))
+	for provider: String in requests.providers:
+		var row: Dictionary = requests.providers[provider]
+		features.add_child(_label("%s: %d attempts · %d input / %d output tokens reported · %d without a token report" % [
+			Providers.INFO[provider].label,row.attempts,row.input,row.output,row.without_token_report]))
+	features.add_child(_label(requests.coverage))
+	features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
+	var payload := JSON.stringify(report,"  ")
+	features.add_child(_label("Exactly what a saved file holds",18))
+	var preview := TextEdit.new()
+	preview.editable = false
+	preview.custom_minimum_size.y = 192
+	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	preview.accessibility_name = "Report as it would be saved"
+	preview.text = payload
+	features.add_child(preview)
+	var save := _btn("Save this report locally as JSON",func() -> void:
+		var result: Dictionary = afterhours.save_report(payload,core.usage)
+		status.text = result.get("error","Operations report saved locally.")
+		if result.ok: info.text = "Saved to: " + str(result.path))
+	save.disabled = profile.read_only or not profile.load_error.is_empty()
+	_btn("Back to Operations Floor", _afterhours_floor)
+
+func _measured_labels(row: Dictionary) -> void:
+	features.add_child(_label("Completed model tasks: %d · %d with token counts · %d without" % [row.completed,row.with_usage,row.without_usage]))
+	for provider: String in row.providers:
+		var part: Dictionary = row.providers[provider]
+		features.add_child(_label("%s: %d tasks · %d input / %d output tokens reported" % [
+			Providers.INFO[provider].label,part.tasks,part.input,part.output]))
 
 func _provider_usage_text(provider: String, row: Dictionary) -> String:
 	return "%s: %d attempts · %d input / %d output tokens reported · %d missing token reports" % [
@@ -789,6 +857,7 @@ func _somnia() -> void:
 		_btn(sites[id], _site_entry.bind(id,sites[id]))
 	_btn("Open outpost planner", somnia_panel.open.bind(self))
 	_btn("Review crew collaboration", somnia_panel.collaboration.bind(self))
+	_btn("Made-up outpost life", somnia_panel.daily_life.bind(self))
 	_btn("Back to World Directory", _world_panel)
 
 func _site_entry(id: String, display_name: String) -> void:
@@ -850,7 +919,46 @@ func _set_time() -> void:
 		map.phase = light
 		map.queue_redraw()
 
+## Platform 13 · Service Concourse: a proposed, optional place to walk, reached from 12 Hypernet.
+## It writes nothing to the profile and starts no case; `reading` is the sign whose text to show.
+func _concourse(reading: String = "") -> void:
+	if world_window.visible: return
+	if selected != "hypernet": _select("hypernet")
+	if not concourse_view.visible:
+		concourse_view.reset()
+		concourse_view.show()
+		map.hide()
+		floor_view.hide()
+		floor_button.text = "Colony map"
+	title.text = str(concourse_view.data.name)
+	info.text = Concourse.NOTE
+	_clear_details()
+	var lines: PackedStringArray = concourse_view.read(reading, atlas)
+	for i: int in lines.size():
+		features.add_child(_label(lines[i], 19 if i == 0 else 15))
+	_btn("Read the directory", _concourse_used.bind("directory"))
+	_btn("Read the maintenance sign", _concourse_used.bind("sign"))
+	_btn("Back to Hypernet Hub", _concourse_used.bind("return"))
+	features.add_child(_label(Concourse.HELP, 13))
+	concourse_view.grab_focus()
+
+func _concourse_used(id: String) -> void:
+	if id == "return":
+		_select("hypernet")
+		for control: Node in features.get_children():
+			if control is Button and control.text == Concourse.ENTRY: control.grab_focus()
+		return
+	concourse_view.go(id)
+	_concourse(id)
+
+func _leave_concourse() -> void:
+	if not concourse_view.visible: return
+	concourse_view.hide()
+	map.visible = not world_window.visible
+	floor_button.text = "Local floor"
+
 func _select(id: String) -> void:
+	_leave_concourse()
 	ride_epoch += 1
 	selected = id
 	wing = {}
@@ -868,7 +976,9 @@ func _select(id: String) -> void:
 			_btn("Comfort and display", _settings)
 			_btn("Offline sample check (not AI)", _sample)
 		"archive": _btn("Open local Archive", _archive)
-		"hypernet": _btn("World Directory · Eternal Transit", _world_panel)
+		"hypernet":
+			_btn("World Directory · Eternal Transit", _world_panel)
+			_btn(Concourse.ENTRY, _concourse)
 		"residential":
 			_btn("HR Department", _hr_department)
 			_btn("Crew chat · June, Kit, and Moss", _crew_roster)
@@ -933,6 +1043,7 @@ func _settings() -> void:
 		_write("reduce_motion","",not profile.state.reduce_motion,"Motion preference saved.")
 		motion.text = _motion_caption()
 		floor_view.reduce_motion = profile.state.reduce_motion
+		concourse_view.reduce_motion = profile.state.reduce_motion
 		_tick_world())
 	features.add_child(_label("Effects",19))
 	var effects := Button.new()

@@ -16,6 +16,7 @@ func _init(profile: RefCounted) -> void:
 
 func open(ui: Control) -> void:
 	ui._clear_details()
+	_draw_only_changes(true)
 	clock_label = null
 	finish_button = null
 	stop_button = null
@@ -76,9 +77,16 @@ func hide_view() -> void:
 		_unsaved = _capture_unsaved.call()
 		_capture_unsaved = Callable()
 	stop_ambience()
+	_draw_only_changes(false)
 	if is_instance_valid(clock_timer): clock_timer.stop()
 	clock_timer = null
 	clock_label = null
+
+## The engine draws the whole window every frame, changed or not. While a POOLNET screen is
+## open it draws only when something on screen changed, so a room at rest is also a rest for
+## the machine. Every other screen draws as before.
+func _draw_only_changes(quiet: bool) -> void:
+	OS.low_processor_usage_mode = quiet
 
 func focus_changed(focused: bool) -> void:
 	if focused:
@@ -101,6 +109,7 @@ func tick() -> void:
 
 func writing_room(ui: Control) -> void:
 	ui._clear_details()
+	_draw_only_changes(true)
 	finish_button = null
 	stop_button = null
 	ui.title.text = "POOLNET · Quiet Writing Room"
@@ -163,6 +172,7 @@ func writing_room(ui: Control) -> void:
 
 func _confirm_discard(ui: Control) -> void:
 	ui._clear_details()
+	_draw_only_changes(true)
 	ui.title.text = "POOLNET · Discard unsaved edits?"
 	ui.info.text = "Only edits from this app session will be removed. The last saved draft and focus preferences will stay."
 	ui._btn("Keep unsaved edits",writing_room.bind(ui)).grab_focus()

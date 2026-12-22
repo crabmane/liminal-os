@@ -1,0 +1,59 @@
+{
+  "id": "platform-13-service-concourse",
+  "name": "Platform 13 · Service Concourse",
+  "status": "proposed",
+  "cell_m": 1,
+  "grid_m": 2,
+  "palette": {
+    "ceramic": "#B8B3A4",
+    "concrete": "#777B78",
+    "steel": "#586D65",
+    "fluorescent": "#D2CBB1",
+    "tactile": "#A79859",
+    "shadow": "#202628"
+  },
+  "zones": [
+    {"id": "access_corridor", "name": "Access corridor", "rect": [1, 0, 12, 4], "ceiling_m": 2.8},
+    {"id": "service_bend", "name": "Service bend", "rect": [13, 0, 3, 6], "ceiling_m": 2.8},
+    {"id": "platform_overlook", "name": "Platform overlook", "rect": [0, 6, 16, 6], "ceiling_m": 3.6}
+  ],
+  "void": [0, 12, 16, 3],
+  "entry": [3, 2],
+  "walls": [
+    {"asset": "dw_wall_concrete_2m", "a": [1, 0], "b": [13, 0], "h": 2.8},
+    {"asset": "dw_wall_concrete_2m", "a": [13, 0], "b": [16, 0], "h": 2.8},
+    {"asset": "dw_wall_concrete_2m", "a": [1, 0], "b": [1, 4], "h": 2.8},
+    {"asset": "dw_wall_tile_2m", "a": [0, 6], "b": [13, 6], "h": 3.6},
+    {"asset": "dw_wall_tile_2m", "a": [0, 6], "b": [0, 12], "h": 3.6}
+  ],
+  "props": [
+    {"asset": "dw_floor_2m", "zones": ["access_corridor", "service_bend", "platform_overlook"]},
+    {"asset": "dw_ceiling_2m", "note": "Cut away. Only its edge is drawn, along the top of each wall."},
+    {"asset": "dw_tactile_2m", "rect": [0, 11, 16, 1]},
+    {"asset": "dw_rail_segment_2m", "rect": [0, 12, 16, 3]},
+    {"asset": "dw_fluorescent_01", "a": [2, 0], "b": [4, 0], "h": 2.8},
+    {"asset": "dw_fluorescent_01", "a": [8, 0], "b": [10, 0], "h": 2.8},
+    {"asset": "dw_fluorescent_01", "a": [2, 6], "b": [4, 6], "h": 3.6},
+    {"asset": "dw_fluorescent_01", "a": [8, 6], "b": [10, 6], "h": 3.6},
+    {"asset": "dw_doorway_01", "a": [1, 1], "b": [1, 3]},
+    {"asset": "dw_directory_01", "a": [5, 0], "b": [7, 0]},
+    {"asset": "dw_utility_box_01", "a": [11, 0], "b": [12, 0]},
+    {"asset": "dw_sign_service_01", "a": [13.5, 0], "b": [15.5, 0]},
+    {"asset": "dw_shutter_01", "a": [0, 8], "b": [0, 10]},
+    {"asset": "dw_column_01", "at": [0, 6], "h": 3.6},
+    {"asset": "dw_column_01", "at": [4, 6], "h": 3.6},
+    {"asset": "dw_column_01", "at": [8, 6], "h": 3.6},
+    {"asset": "dw_column_01", "at": [12, 6], "h": 3.6},
+    {"asset": "dw_bench_01", "a": [5, 6], "b": [7, 6]},
+    {"asset": "dw_bench_01", "a": [10, 6], "b": [12, 6]},
+    {"asset": "dw_railing_2m", "a": [0, 12], "b": [16, 12]}
+  ],
+  "interactions": {
+    "return": {"label": "← Back to the mall", "stand": [1, 2], "tag": [1, 2], "lift": 3.2},
+    "directory": {"label": "Directory · 01 to 12", "stand": [6, 0], "tag": [6, 0], "lift": 3.2},
+    "sign": {"label": "SERVICE ACCESS — PLATFORM 13 →", "stand": [14, 0], "tag": [14.5, 0], "lift": 3.2}
+  },
+  "captions": [
+    {"label": "Maintenance shutter · closed", "tag": [0, 9], "lift": 4.0}
+  ]
+}

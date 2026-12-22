@@ -44,3 +44,13 @@ python3 editions/godot/tests/poolnet_idle_sample.py godot
 ```
 
 The three disposable profiles represent the mall, the Quiet Writing Room with no focus session, and the World Directory after leaving a running session. Sampling is headless at 60 FPS. CPU is user plus system CPU time divided by elapsed time (100% is one core). RSS includes shared resident pages; the reported peak is the largest 200 ms sample, not a continuous maximum. This is not a graphics, acoustic, battery or physical Raspberry Pi benchmark. Compare only like environments and rerun before drawing conclusions. See the [multiverse status](multiverse/DEVELOPMENT_STATUS.md#poolnet-headless-idle-resource-baseline) for baseline values.
+
+## Godot POOLNET while it is drawn
+
+From the repository root on Linux, with Godot 4.8 and Xvfb installed (about a minute and a half):
+
+```sh
+python3 editions/godot/tests/poolnet_load_sample.py godot
+```
+
+It prints frames a second, processor time (the application and the software drawing threads apart) and resident memory for the mall, the World Directory and each POOLNET state, as the middle of three runs with the lowest and highest. Drawing is done in software, so the drawing column says nothing about a computer with a graphics card. Values and limits are in the [multiverse status](multiverse/DEVELOPMENT_STATUS.md#poolnet-measured-while-it-is-drawn-and-a-room-at-rest-that-rests).
