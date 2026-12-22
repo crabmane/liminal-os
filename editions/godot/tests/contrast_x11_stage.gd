@@ -110,6 +110,14 @@ func _visit() -> void:
 		station._select(pick[0])
 		if not _press(pick[1]): return
 		await _look("district tool > " + pick[1])
+	# The proposed service concourse behind the Hypernet hub: as opened, then with each sign read.
+	station._select("hypernet")
+	if not _press("Service concourse · Platform 13 approach (optional)"): return
+	await _look("concourse")
+	for caption: String in ["Read the directory", "Read the maintenance sign"]:
+		if not _press(caption): return
+		await _look("concourse > " + caption)
+	if not _press("Back to Hypernet Hub"): return
 	# The painted scenes, with the decorative effects on and then low.
 	station._world_panel()
 	station.map.hide()

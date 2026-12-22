@@ -53,7 +53,7 @@ SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //
          "CROSSROADS  //  STORY DEPOT", "ABYSSAL  //  EVIDENCE ARCHIVE", "POOLNET  //  FOCUS SANCTUARY"]
 OUTPOST = ["Greenhouse", "Workshop", "Observatory", "Quarters"]
 SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
-           "World Directory": 1, "directory >": 14, "district tool >": 5, "painted scene": 14}
+           "World Directory": 1, "directory >": 14, "district tool >": 5, "concourse": 3, "painted scene": 14}
 
 
 def luminance(color):
@@ -167,6 +167,10 @@ def main():
     for low in ("", ", low effects"):
         for view, sign in zip(("eternal-transit", "somnia", "afterhours", "dead-signal", "crossroads", "abyssal", "poolnet"), SIGNS):
             assert painted(f"painted scene {view}{low}") == sorted([sign] + (OUTPOST if view == "somnia" else [])), (view, low)
+    concourse = json.loads((PROJECT / "data" / "concourse.json").read_text(encoding="utf-8"))
+    tags = sorted(str(entry["label"]) for entry in concourse["captions"] + list(concourse["interactions"].values()))
+    for screen in ("concourse", "concourse > Read the directory", "concourse > Read the maintenance sign"):
+        assert len(tags) >= 4 and painted(screen) == tags, (screen, painted(screen))
     kinds = {row["kind"] for row in rows}
     assert {"painted", "Label", "Button", "OptionButton", "CheckButton", "LineEdit", "TextEdit", "PopupMenu"} <= kinds, kinds
     assert {"", "pressed", "focus", "placeholder"} <= {row["state"] for row in rows}
