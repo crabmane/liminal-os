@@ -20,8 +20,10 @@ func open(ui: Control) -> void:
 		ui.features.add_child(ui._label("The saved community catalog uses a format this build cannot read. Nothing from it is listed or loaded, and nothing will be saved over it."))
 	for row: Dictionary in store.installed():
 		ui.features.add_child(ui._label("%s · version %d\n%s" % [row.title,row.version,row.description],17))
-		ui._btn("Review tile layout: " + str(row.id),_edit_room.bind(ui,row))
 		var room: Dictionary = layouts.load_room(str(row.id))
+		if room.is_empty() and layouts.saved(str(row.id)):
+			ui.features.add_child(ui._label("This build cannot read the tile room saved for %s, so it is not offered. Approving a new layout replaces it." % row.title))
+		ui._btn("Review tile layout: " + str(row.id),_edit_room.bind(ui,row))
 		if not room.is_empty():
 			ui._btn("Enter " + str(row.title),_show_room.bind(ui,room,room.start))
 			ui._btn("Preview bundle export: " + str(row.id),_bundle_export.bind(ui,str(row.id)))
@@ -140,6 +142,7 @@ func _edit_room(ui: Control, row: Dictionary) -> void:
 			return
 		ui._clear_details()
 		ui.features.add_child(ui._label("Save this exact grid for " + str(row.title)))
+		if layouts.saved(str(row.id)): ui.features.add_child(ui._label("This replaces the existing tile layout."))
 		ui.features.add_child(ui._label("\n".join(preview.rows)))
 		ui._btn("Approve and save layout",func() -> void:
 			var result: Dictionary = layouts.save(row.id,raw,preview.proof)

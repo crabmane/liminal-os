@@ -13,6 +13,8 @@ const NEEDS := "Requires installed compatible packages and no dependency cycle."
 const BAD_GRID := "Invalid or unreachable layout for this installed package version."
 const INVALID := "Installed package registry is invalid."
 const UNRESOLVED := "Installed package dependency graph is invalid."
+const UNREADABLE := "This build cannot read the tile room saved for Lantern Arcade, so it is not offered. Approving a new layout replaces it."
+const REPLACES := "This replaces the existing tile layout."
 const NOTICE := "The saved community catalog uses a format this build cannot read. Nothing from it is listed or loaded, and nothing will be saved over it."
 
 func _initialize() -> void:
@@ -36,6 +38,9 @@ func _run() -> void:
 		"enter": ok = _enter(station)
 		"malformed": ok = _malformed(station,INVALID)
 		"unresolved": ok = _malformed(station,UNRESOLVED)
+		"unreadable": ok = _unreadable(station)
+		"replace": ok = _replace(station)
+		"stray": ok = _stray(station)
 		"remove": ok = _remove(station)
 	if ok: print("COMMUNITY_CATALOG_OK:" + args[1])
 	else: printerr("Community catalog stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
@@ -166,6 +171,55 @@ func _malformed(station: Node, refusal: String) -> bool:
 	print("COMMUNITY_CATALOG_SEEN:" + JSON.stringify(seen))
 	return (seen.notice and seen.listed == 0 and not seen.room and seen.manifest and seen.manifest_status == refusal
 		and seen.bundle and seen.bundle_status == refusal)
+
+# The catalog is as saved, but the first package's room was rewritten into something this build
+# cannot read. Report what the catalog shows for it; nothing is pressed.
+func _unreadable(station: Node) -> bool:
+	if not _open(station): return false
+	var seen := {"notice": _shows(station,UNREADABLE) and _unread(station) == 1, "catalog": _shows(station,NOTICE), "listed": _listed(station).size(),
+		"room": _button(station,"Enter Lantern Arcade"), "export": _button(station,"Preview bundle export: " + LANTERN),
+		"review": _button(station,"Review tile layout: " + LANTERN)}
+	print("COMMUNITY_CATALOG_SEEN:" + JSON.stringify(seen))
+	return seen.notice and not seen.catalog and seen.listed == 2 and not seen.room and not seen.export and seen.review
+
+# The same unreadable room, replaced. A first layout for the other package does not say that it
+# replaces anything. A layout for this package says so before the approval, then the room is
+# offered and the notice is gone. A second layout for it says so again.
+func _replace(station: Node) -> bool:
+	if not _open(station) or not _shows(station,UNREADABLE) or _unread(station) != 1: return false
+	var first := JSON.stringify({"id":ANNEX,"version":1,"rows":["#####","#S.E#","#####"]})
+	if not _previewed(station,ANNEX,first) or _shows(station,REPLACES) or not _press(station,"Back without saving"): return false
+	if station.title.text != CATALOG or not _shows(station,UNREADABLE) or _button(station,"Enter Lantern Annex"): return false
+	for rows: Array in [["######","#S..E#","######"],["#####","#S.E#","#####"]]:
+		station.status.text = ""
+		if not _previewed(station,LANTERN,_grid(2,rows)) or not _shows(station,REPLACES): return false
+		if not _press(station,"Approve and save layout") or station.status.text != "Local layout saved.": return false
+		if station.title.text != CATALOG or _unread(station) != 0: return false
+		if not _button(station,"Enter Lantern Arcade") or not _button(station,"Preview bundle export: " + LANTERN): return false
+	return true
+
+# A room is saved under an ID that no listed package has. Nothing on the catalog names it, and
+# the listed package's own room is still offered.
+func _stray(station: Node) -> bool:
+	if not _open(station) or _unread(station) != 0 or _shows(station,NOTICE) or _listed(station).size() != 2: return false
+	for control: Node in station.features.get_children():
+		if (control is Button or control is Label) and "community-stray" in control.text: return false
+	return _button(station,"Enter Lantern Arcade") and not _button(station,"Enter Lantern Annex")
+
+# How many packages the catalog says have a saved room this build cannot read.
+func _unread(station: Node) -> int:
+	var count := 0
+	for control: Node in station.features.get_children():
+		if control is Label and control.text.begins_with("This build cannot read the tile room saved for "): count += 1
+	return count
+
+# Paste a tile layout for a package and stop on the screen that asks for the approval.
+func _previewed(station: Node, id: String, raw: String) -> bool:
+	if not _press(station,"Review tile layout: " + id): return false
+	var field := _text(station)
+	if field == null: return false
+	field.text = raw
+	return _press(station,"Preview this grid") and _button(station,"Approve and save layout")
 
 # With the saved catalog put back: remove the dependent package, then the first one and its room.
 func _remove(station: Node) -> bool:

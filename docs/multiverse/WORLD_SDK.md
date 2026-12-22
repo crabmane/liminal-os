@@ -38,6 +38,8 @@ For an installed package, choose **Review tile layout** and paste this separate 
 
 Only `id`, `version`, and `rows` are accepted. ID and version must match an installed manifest. The grid must be rectangular, between 3 and 12 columns and 3 and 10 rows, under 960 UTF-8 bytes with the JSON wrapper. Use only `#` (wall), `.` (floor), `S` (one start) and `E` (one exit). The exit must be reachable through orthogonal moves. Preview the exact grid and approve, then select **Enter**. The bundled renderer draws the room; walls block movement, and reaching the exit is reported in text. Movement is temporary and separate from world travel, tasks and permissions. Removing or updating the package discards its layout and requires new approval. No assets, scripts, external URLs, or executable content can be loaded.
 
+A saved room is checked against these rules every time the catalog opens. One that no longer passes (saved for another version of its package, larger than the limits, holding another character or key, cut short, or not text at all) is not offered and not loaded, and the catalog says so beside its package: "This build cannot read the tile room saved for <title>, so it is not offered. Approving a new layout replaces it." Opening the catalog leaves the saved room as it is. When a package already has a saved room, readable or not, the approval screen says "This replaces the existing tile layout." before the approval. A room saved under an ID that no installed package has is not listed.
+
 ## Install or update a manifest and tile map together (bundle schema 1)
 
 In the Community Catalog choose **Install or update a manifest + tile bundle**. Paste a JSON object with exactly three keys:

@@ -10,8 +10,9 @@ higher version updates the first package and drops the layout approved for the o
 Only the package with an approved layout has a room, and walking it saves nothing. A saved
 catalog this build cannot validate is not listed, not loaded and not replaced, and the screen
 says so; that includes one whose entries are each fine but whose requirements no longer hold
-(a required package missing, too old, or requiring the first one back). Last, both packages
-and the room are removed.
+(a required package missing, too old, or requiring the first one back). A saved room this
+build cannot read is not offered and the catalog says so beside its package; replacing it is
+said on the approval screen first. Last, both packages and the room are removed.
 No model, no network, no shell and no user file.
 """
 import json
@@ -125,6 +126,52 @@ def main():
         malformed({LANTERN: {**newer, "dependencies": {ANNEX: 1}}, ANNEX: annex},
                   "A saved catalog whose two packages require each other", "unresolved")
         assert not problems, "; ".join(problems)
+
+        # The catalog is fine, but the room saved for one package is not one this build can read.
+        good = third["world_layouts"][LANTERN]
+        grid = json.loads(good)
+
+        def unreadable(room, what):
+            profile.write_text(json.dumps({**third, "world_layouts": {LANTERN: room}}))
+            before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
+            passed, logs, output = run("unreadable")
+            seen, = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith("COMMUNITY_CATALOG_SEEN:")]
+            found = []
+            if seen["room"] or seen["export"]:
+                found.append("was offered as a room")
+            if not seen["notice"]:
+                found.append("was left out without the catalog saying that it could not be read")
+            if seen["listed"] != 2 or not seen["review"] or seen["catalog"]:
+                found.append("took its package or the whole catalog with it")
+            if profile.read_bytes() != before or profile.stat().st_mtime_ns != stamp:
+                found.append("was replaced by opening the catalog")
+            if found:
+                problems.append(f"{what} {' and '.join(found)} {seen}")
+            elif not passed:
+                problems.append(f"{what}: the desktop stage failed. {output}")
+
+        unreadable(json.dumps({**grid, "version": 1}), "A saved room for an earlier version of its package")
+        unreadable(json.dumps({**grid, "rows": ["#" * 13, "#S" + "." * 9 + "E#", "#" * 13]}),
+                   "A saved room wider than this build allows")
+        unreadable(json.dumps({**grid, "rows": ["######", "#S~.E#", "######"]}),
+                   "A saved room with a tile this build does not know")
+        unreadable(json.dumps({**grid, "rows": ["#######", "#S.#.E#", "#######"]}),
+                   "A saved room whose exit cannot be reached")
+        unreadable(json.dumps({**grid, "script": "res://addons/run.gd"}), "A saved room carrying a script field")
+        unreadable(good[:-9], "A saved room cut off before its end")
+        unreadable(grid, "A saved room stored as an object instead of text")
+        assert not problems, "; ".join(problems)
+
+        profile.write_text(json.dumps({**third, "world_layouts": {LANTERN: good[:-9]}}))
+        replaced = desktop("replace")
+        assert json.loads(replaced["world_layouts"][LANTERN]) == {"id": LANTERN, "version": 2, "rows": ["#####", "#S.E#", "#####"]}
+        assert list(replaced["world_layouts"]) == [LANTERN] and replaced["world_packages"] == third["world_packages"]
+        assert without(replaced) == without(third)
+
+        # A room saved under an ID no listed package has is not offered, and opening the catalog leaves it.
+        stray = json.dumps({"id": "community-stray", "version": 1, "rows": ["#####", "#S.E#", "#####"]})
+        profile.write_text(json.dumps({**third, "world_layouts": {**third["world_layouts"], "community-stray": stray}}))
+        unchanged("stray")
 
         profile.write_text(json.dumps(third))
         last = desktop("remove")
