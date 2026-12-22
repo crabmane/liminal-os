@@ -111,6 +111,7 @@ jobs:
           "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"
           "$gd" --headless --path "$project" --export-release "macOS" "$out/macos/LIMINAL-OS-Godot-macos.zip"
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_preview.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
@@ -309,6 +310,23 @@ jobs:
         with:
           name: packaged-keys-shots
           path: ${{ runner.temp }}/packaged-keys-shots/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Drive the packaged Windows x64 app with real keys
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The rehearsal sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_keys_windows.py extracted/LiminalOS.exe
+      - name: Keep the packaged Windows keyboard rehearsal's screen pictures
+        if: always() && matrix.package == 'windows-x64'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: packaged-keys-shots-windows
+          path: ${{ runner.temp }}/packaged-keys-shots-windows/*.png
           if-no-files-found: warn
           retention-days: 7
       - name: Exercise the standalone 3D Windows preview
