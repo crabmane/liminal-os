@@ -125,7 +125,10 @@ jobs:
           "$gd" --headless --path "$project" --export-release "macOS" "$out/macos/LIMINAL-OS-Godot-macos.zip"
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_preview.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_windows.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_work_windows.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_clock_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_ride_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_somnia_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_afterhours_expect.py
@@ -238,7 +241,8 @@ jobs:
             package: macos
             mac_arch: x86_64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 10
+    # The Windows entry carries five real-key journeys after its smoke test; the other four keep ten minutes.
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 15 || 10 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
@@ -332,6 +336,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_work_linux.py "$launcher"
           # Another journey on a data folder of its own: into POOLNET, a volume, two focus sessions and a draft.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_poolnet_linux.py "$launcher"
+          # The same first keys again on another data folder, held still in five states while processor time and memory are read from /proc.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_poolnet_rest.py "$launcher"
           # A fourth journey on a data folder of its own: a train boarded, cancelled, boarded again and ridden, twice over a restart.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_ride_linux.py "$launcher"
           # A fifth journey on a data folder of its own: a SOMNIA seed, two room plans from their lists, and a follow-up task queued, then run after a restart.
@@ -355,6 +361,24 @@ jobs:
           # Pictures of the screen after each step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_keys_windows.py extracted/LiminalOS.exe
+      - name: Carry the work, SOMNIA and AFTERHOURS journeys through the packaged Windows x64 app with real keys
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The journeys send real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_work_windows.py extracted/LiminalOS.exe
+      - name: Use POOLNET and ride a train in the packaged Windows x64 app with real keys
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The journeys send real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_clock_windows.py extracted/LiminalOS.exe
       - name: Keep the packaged Windows keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'windows-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
