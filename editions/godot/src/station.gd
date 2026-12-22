@@ -857,6 +857,7 @@ func _somnia() -> void:
 		_btn(sites[id], _site_entry.bind(id,sites[id]))
 	_btn("Open outpost planner", somnia_panel.open.bind(self))
 	_btn("Review crew collaboration", somnia_panel.collaboration.bind(self))
+	_btn("Made-up outpost life", somnia_panel.daily_life.bind(self))
 	_btn("Back to World Directory", _world_panel)
 
 func _site_entry(id: String, display_name: String) -> void:
