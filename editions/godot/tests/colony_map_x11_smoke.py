@@ -2,7 +2,7 @@
 
 At the smallest size the desktop allows, near the default size and in a large window: every
 district has its own building, no name leaves the map, lies over another name or covers a
-building, a click on a plate or its building picks that district and a click on the sky picks
+building, a click on a plate, its building or its name picks that district and one on the sky picks
 none, each switch and light changes the picture, low effects make it plainer, and the map holds
 still. It says nothing about beauty, other window systems or a hands-on look.
 No model, no network, no shell and no user file.

@@ -16,6 +16,8 @@ var offset: Vector2
 var scale_factor: float
 ## The names painted by the last draw, for the contrast check.
 var text_marks: Array = []
+## The plate each district's name is on.
+var tags := {}
 var _light: GradientTexture2D
 
 func _ready() -> void:
@@ -31,6 +33,7 @@ func half_width(d: Dictionary) -> float:
 
 func _draw() -> void:
 	text_marks.clear()
+	tags.clear()
 	if atlas == null:
 		return
 	scale_factor = minf(size.x / 846.0, size.y / 622.0)
@@ -155,7 +158,9 @@ func _name(d: Dictionary) -> void:
 	tag.border_color = Color("#fff2b9") if selected == d.id else color.darkened(.45)
 	tag.set_border_width_all(1)
 	tag.set_corner_radius_all(4)
-	draw_style_box(tag, Rect2(place - Vector2(7, 0), Vector2(ceilf(width) + 14, letters + 6 if small else 19)))
+	var margin := 4 if small else 7
+	tags[d.id] = Rect2(place - Vector2(margin, 0), Vector2(ceilf(width) + margin * 2, letters + 6 if small else 19))
+	draw_style_box(tag, tags[d.id])
 	PaintedText.paint(self, text_marks, place + Vector2(0, letters + (1 if small else 2)), name, letters, color)
 
 func _train(brush: RefCounted, at: Vector2) -> void:
@@ -164,17 +169,25 @@ func _train(brush: RefCounted, at: Vector2) -> void:
 	for x: int in 4: brush.draw_rect(Rect2(at + Vector2(-11 + x * 6, -8), Vector2(4, 3)), Color("#40507c"))
 	brush.draw_rect(Rect2(at + Vector2(-14, -3), Vector2(28, 1)), Color("#d8794f"))
 
-func _gui_input(event: InputEvent) -> void:
-	if atlas == null or not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
-		return
+## The district whose plate, building or name is at this place, or none.
+func district_at(place: Vector2) -> String:
 	var closest := ""
 	var distance := INF
 	for d: Dictionary in atlas.data.districts:
-		# The plate and the building on it, which rises above the plate's middle.
-		var delta: float = event.position.distance_to(point(d.at) - Vector2(0, half_width(d) * .25))
-		if delta < minf(distance, half_width(d)):
-			distance = delta
+		var at := point(d.at)
+		var s := half_width(d)
+		var plate := PackedVector2Array([at - Vector2(s, 0), at - Vector2(0, s / 2), at + Vector2(s, 0), at + Vector2(s, s * .24), at + Vector2(0, s * .8), at + Vector2(-s, s * .24)])
+		var body := at - Vector2(0, s * .4)
+		var hit: bool = tags.get(d.id, Rect2()).has_point(place) or Geometry2D.is_point_in_polygon(place, plate) or place.distance_to(body) < s * .8
+		if hit and place.distance_to(at) < distance:
+			distance = place.distance_to(at)
 			closest = d.id
+	return closest
+
+func _gui_input(event: InputEvent) -> void:
+	if atlas == null or not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var closest := district_at(event.position)
 	if not closest.is_empty():
 		district_selected.emit(closest)
 		accept_event()
