@@ -31,6 +31,7 @@ func open(ui: Control) -> void:
 		for agent: String in store.crew_ids():
 			var label := _crew_label(ui,agent)
 			var choices := OptionButton.new()
+			choices.accessibility_name = "Room plan for " + label
 			choices.add_item("No room")
 			for room: Dictionary in rooms:
 				choices.add_item(str(room.title) + " · " + _bay(room))

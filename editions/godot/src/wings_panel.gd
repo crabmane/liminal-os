@@ -2,6 +2,7 @@ extends RefCounted
 ## The Passage Gate screen for the generated wings. Opening it and walking save nothing.
 
 const Store = preload("res://src/wings.gd")
+const Spoken = preload("res://src/spoken.gd")
 const HEADING := "Generated wings · the open station past the gate"
 const NOTE := "Each wing is a 7 by 7 deck drawn from the station's seed, the same deck the Electron edition draws for it. Walking saves nothing: only Save wing nook writes. The walkable map, bulk furnishing, buildings, the Crew Neighborhood and other seeds are still in the Electron edition."
 const SAVE := "Save wing nook"
@@ -21,7 +22,26 @@ class Deck extends Control:
 		custom_minimum_size = Vector2(CELL * 7.0,CELL * 7.0)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	func _notification(what: int) -> void:
+		Spoken.role(self,what,AccessibilityServer.ROLE_IMAGE)
+
+	## The deck in words: which tiles of each row are open, counted from the west.
+	func _tell() -> void:
+		var lines := PackedStringArray()
+		for row: String in wing.get("rows",PackedStringArray()):
+			var runs := PackedStringArray()
+			var x := 0
+			while x < row.length():
+				var from := x
+				while x < row.length() and row[x] == "1": x += 1
+				if x - from == 1: runs.append(str(x))
+				elif x > from: runs.append("%d to %d" % [from + 1,x])
+				x += 1
+			lines.append(", ".join(runs) if not runs.is_empty() else "none")
+		Spoken.tell(self,"Picture: the deck from above","Open tiles in each row from north to south, counted from the west: %s." % "; ".join(lines))
+
 	func _draw() -> void:
+		_tell()
 		var rows: PackedStringArray = wing.get("rows",PackedStringArray())
 		var theme: Dictionary = wing.get("theme",{})
 		draw_rect(Rect2(0.0,0.0,CELL * 7.0,CELL * 7.0),Color(str(theme.get("wall","#3a3a42"))))
@@ -81,6 +101,7 @@ func open(ui: Control, refocus: bool = false, prefer: String = "") -> void:
 func _nook(ui: Control, wing: Dictionary) -> void:
 	ui.features.add_child(ui._label("Nook · %s" % Store.ITEMS[wing.item]))
 	var choices := OptionButton.new()
+	choices.accessibility_name = "Furnishing for this wing's nook"
 	choices.tooltip_text = "Furnishing for this wing's nook"
 	var items: Array = Store.ITEMS.keys()
 	for item: String in items:

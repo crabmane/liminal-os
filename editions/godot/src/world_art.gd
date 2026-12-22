@@ -17,6 +17,16 @@ const SIGNS := {
 	"abyssal":[Rect2(116,352,328,36),Vector2(136,377),"ABYSSAL  //  EVIDENCE ARCHIVE",19,"#9deded","#142638"],
 	"poolnet":[Rect2(119,352,322,36),Vector2(137,376),"POOLNET  //  FOCUS SANCTUARY",18,"#d7f9ef","#24535a"],
 }
+## Each picture in a sentence, for a screen reader. It is scenery: none of it stands for work.
+const SEEN := {
+	"eternal-transit":"A drawing of a long saloon at night, with a row of seats, a desk with a lamp and a city outside the windows.",
+	"somnia":"A drawing of three islands floating in a violet sky, with a glasshouse, a two-story house and a lookout.",
+	"afterhours":"A drawing of an empty office at midnight, with four desks, their screens lit green, and a city outside the windows.",
+	"dead-signal":"A drawing of a dark hall of equipment racks with small green lights and one large old terminal on a desk.",
+	"crossroads":"A drawing of a small depot with lit windows at dusk, under a low sun, and a doorway that stands alone.",
+	"abyssal":"A drawing of a reading room under the sea, with rows of drawers and a table with a lamp.",
+	"poolnet":"A drawing of a quiet tiled hall with four columns, a still pool and a bench.",
+}
 ## The middle and half the width of a picture on the sheet: outdoors, and of a room, which has to
 ## fit between the top of the sheet and the plate.
 const OPEN := [Vector2(280,225),230.0]

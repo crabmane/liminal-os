@@ -48,6 +48,7 @@ func open(ui: Control, refocus: bool = false) -> void:
 		if member.duty == "job": doing += " (%s)" % Store.JOBS[Store.job_of(member.id,member.job)]
 		ui.features.add_child(ui._label("%s · %s · %s · Energy %d · Mood %d · Social %d" % [member.name,member.role,doing,roundi(float(member.energy)),roundi(float(member.mood)),roundi(float(member.social))]))
 		var choices := OptionButton.new()
+		choices.accessibility_name = "Colony job for " + str(member.name)
 		choices.tooltip_text = "Colony job for " + str(member.name)
 		var jobs: Array = Store.JOBS.keys()
 		for job: String in jobs:
