@@ -23,8 +23,9 @@ no sound is played or listened for: the Play button is never pressed. Linux only
 screen reader, installer or signature is exercised.
 
 The key listener, the close request and the reasons for sending each key by its keycode are
-those of packaged_keys_linux.py, which this imports. Each press the X server delivers to the
-app's window must be the fixture's key, in order, with no Shift, Control, Alt or Super held;
+those of packaged_keys_linux.py, and the listener's ear on the app's inner windows is that of
+packaged_work_linux.py; this imports both. Each press the X server delivers to the app's
+windows must be the fixture's key, in order, with no Shift, Control, Alt or Super held;
 otherwise the step fails as "not delivered as named", which is a fault of the rehearsal and
 not of the app. When a step fails, the delivered keys of every step are printed as
 PACKAGED_POOLNET_DELIVERED lines: + is a press, - a release, then keycode/modifiers.
@@ -46,6 +47,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from packaged_keys_linux import HELD, PROFILE, SETTLE, TITLE, Listener
+from packaged_work_linux import Ear
 import packaged_poolnet_expect as expect
 
 SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
@@ -146,7 +148,9 @@ def main():
             if not window:
                 fail("The packaged app showed no window or took no writer lease.", process)
             tool("windowfocus", "--sync", window)
-            ears["now"] = Listener(window)
+            # While the writing room's page is edited the engine gives the keyboard to a small
+            # window of its own inside the app's window, so the listener hears that one too.
+            ears["now"] = Ear(window)
             time.sleep(SETTLE)
             shot("started")
             return process
