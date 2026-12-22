@@ -117,6 +117,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_preview.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_macos.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_clipboard.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
@@ -293,7 +294,7 @@ jobs:
           esac
           "$python_cmd" editions/godot/tests/packaged_start_smoke.py "$launcher"
 
-      - name: Drive the packaged Linux app with real X11 keys
+      - name: Drive the packaged Linux app with real X11 keys, then copy from it
         if: matrix.package == 'linux-x64' || matrix.package == 'linux-arm64'
         shell: bash
         run: |
@@ -317,6 +318,8 @@ jobs:
             mkdir -p "$LIMINAL_KEYS_SHOTS"
           fi
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py "$launcher"
+          # The Copy buttons, reached and pressed with real keys; the clipboard is read by a second X client.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_clipboard.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -342,6 +345,14 @@ jobs:
           path: ${{ runner.temp }}/packaged-keys-shots-windows/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Copy from the packaged Windows x64 app with real keys
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        timeout-minutes: 10
+        env:
+          # The rehearsal sends real keys to the runner's own desktop and empties its clipboard.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+        run: python editions/godot/tests/packaged_clipboard.py extracted/LiminalOS.exe
       - name: Drive the packaged macOS app with real keys
         if: matrix.package == 'macos'
         shell: bash
@@ -366,6 +377,20 @@ jobs:
           path: ${{ runner.temp }}/packaged-keys-shots-macos-${{ matrix.mac_arch }}/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Copy from the packaged macOS app with real keys
+        if: matrix.package == 'macos'
+        shell: bash
+        timeout-minutes: 10
+        env:
+          # The rehearsal sends real keys to the runner's own desktop and empties its clipboard.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$MAC_ARCH"
+          app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
+          test -n "$app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          python3 editions/godot/tests/packaged_clipboard.py "$app/Contents/MacOS/$executable"
       - name: Exercise the standalone 3D Windows preview
         if: matrix.package == 'windows-x64'
         shell: bash
