@@ -53,7 +53,7 @@ SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //
          "CROSSROADS  //  STORY DEPOT", "ABYSSAL  //  EVIDENCE ARCHIVE", "POOLNET  //  FOCUS SANCTUARY"]
 OUTPOST = ["Greenhouse", "Workshop", "Observatory", "Quarters"]
 SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
-           "World Directory": 1, "directory >": 15, "district tool >": 5, "concourse": 3, "painted scene": 14}
+           "World Directory": 1, "directory >": 16, "district tool >": 5, "concourse": 3, "painted scene": 14}
 
 
 def luminance(color):

@@ -25,6 +25,10 @@ func layout() -> Dictionary:
 	var data := _snapshot()
 	return {} if data.is_empty() else _generate(data.seed)
 
+## The outpost of a saved seed, taken exactly as written; empty when this build would refuse it.
+func layout_of(seed: String) -> Dictionary:
+	return _generate(seed) if _valid_seed(seed) else {}
+
 func preview(seed: String) -> Dictionary:
 	seed = seed.strip_edges()
 	if not _valid_seed(seed): return _failure("Enter a single-line seed up to 80 UTF-8 bytes.")
