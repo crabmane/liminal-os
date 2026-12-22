@@ -16,6 +16,10 @@ const SIGNS := {
 	"abyssal":[Rect2(116,352,328,36),Vector2(136,377),"ABYSSAL  //  EVIDENCE ARCHIVE",19,"#9deded","#142638"],
 	"poolnet":[Rect2(119,352,322,36),Vector2(137,376),"POOLNET  //  FOCUS SANCTUARY",18,"#d7f9ef","#24535a"],
 }
+## The middle and half the width of a picture on the sheet: outdoors, and of a room, which has to
+## fit between the top of the sheet and the plate.
+const OPEN := [Vector2(280,225),230.0]
+const ROOM := [Vector2(280,233),214.0]
 ## The colour behind each picture, at the top and at the bottom of the window.
 const BEHIND := {
 	"eternal-transit":["#171a30","#2a2843"],"somnia":["#9a7aa8","#c9afcb"],"afterhours":["#12162a","#232439"],
@@ -92,8 +96,8 @@ func tower(side: int, at_x: float, wide: float, pane: Rect2, tall: float, color:
 			on_wall(side,x,x + wide * .2,pane.position.y + .025 + row * .06,pane.position.y + .05 + row * .06,lamp)
 
 func seat(x: float, y: float, color: Color) -> void:
-	block(x - .1,y - .02,x + .1,y + .16,.05,.14,color)
 	block(x - .1,y - .06,x + .1,y - .02,.05,.34,color.lightened(.06))
+	block(x - .1,y - .02,x + .1,y + .16,.05,.14,color)
 
 ## A chair that stands with its back to the viewer.
 func chair(x: float, y: float, color: Color) -> void:
@@ -115,8 +119,8 @@ func lamp_on(x: float, y: float, z: float, color: Color, metal: Color) -> void:
 	canvas.draw_colored_polygon(PackedVector2Array([p(x,y,z + .27) + Vector2(-s * .022,0),p(x,y,z + .27) + Vector2(s * .022,0),p(x,y,z + .15) + Vector2(s * .06,0),p(x,y,z + .15) + Vector2(-s * .06,0)]),color)
 
 ## One long glazed saloon. It is the waiting room and the carriage alike, so it shows no train and
-## no platform. Only what is outside moves, one step a second while a ride is on, and it repeats:
-## nothing out there marks how far the ride has come.
+## no platform. Only what is outside moves, one step a second while a ride is on. The step comes
+## from how long the program has been running, so nothing out there marks how far the ride has come.
 func eternal_transit(moving: bool, second: int) -> void:
 	far = Vector2(1.3,.7)
 	var step := second if moving else 0
@@ -166,8 +170,8 @@ func eternal_transit(moving: bool, second: int) -> void:
 func _island(at_x: float, at_y: float, size: float) -> RefCounted:
 	var art: RefCounted = get_script().new(canvas,at + (Vector2(at_x,at_y) - Vector2(280,225)) * s / 230.0,size * s / 230.0)
 	var deep: float = art.s
-	# Below the lawn the rock narrows in three steps.
-	for step: Array in [[1.0,.0,.26,"#645b94"],[.74,.26,.52,"#574f86"],[.42,.52,.86,"#4c4577"]]:
+	# Below the lawn the rock narrows in three steps. Each hides the top of the one below it.
+	for step: Array in [[.42,.52,.86,"#4c4577"],[.74,.26,.52,"#574f86"],[1.0,.0,.26,"#645b94"]]:
 		var r: float = step[0]
 		var top := Vector2(0,deep * step[1])
 		var low := Vector2(0,deep * step[2])
@@ -199,8 +203,8 @@ func somnia(plain: bool, view: Rect2) -> void:
 	garden.block(-.46,-.36,.46,.16,.12,.42,Color("#9fd9cf"))
 	garden.gable(-.5,-.4,.5,.2,.42,.34,Color("#c5f0e6"))
 	for i in 4: garden.beam(garden.p(-.46 + i * .3,.16,.12),garden.p(-.46 + i * .3,.16,.42),Color("#eafff8"),.03)
-	garden.tree(.7,-.2,.5,.5,trunk.lightened(.1))
-	garden.tree(-.6,.6,.52,.55,trunk)
+	garden.tree(.7,-.2,.34,.4,trunk.lightened(.1))
+	garden.tree(-.6,.6,.34,.4,trunk)
 	garden._post(.55,.62)
 	var stacks := _island(283,122,76)
 	stacks.quad(stacks.p(-.12,.3),stacks.p(.12,.3),stacks.p(.12,1),stacks.p(-.12,1),Color("#e3d3bd"))
@@ -296,15 +300,15 @@ func dead_signal() -> void:
 		for row in 2:
 			for i in 8:
 				var tone := Color("#1b2d37") if row == 1 else Color("#14252d")
-				on_wall(side,-.98 + i * .25 + row * .05,-.78 + i * .25 + row * .05,0,1.0 - row * .08,tone if side == 0 else tone.darkened(.2))
+				on_wall(side,-.98 + i * .25 + row * .05,minf(1.0,-.78 + i * .25 + row * .05),0,1.0 - row * .08,tone if side == 0 else tone.darkened(.2))
 	coping(1.06,Color("#24414a"))
 	ground_floor(Color("#1f363c"),Color("#1b3036"),Color("#142529"),8,8)
+	pool(.05,.62,.8,.42,Color("#8bdbad"),.34)
 	for i in 6: _rack(-.74 + i * .3,-.86,0)
 	for i in 5: _rack(-.86,-.44 + i * .3,1)
 	# An empty frame, waiting for nothing.
 	for corner: Array in [[.62,-.42],[.86,-.42],[.62,-.2],[.86,-.2]]: beam(p(corner[0],corner[1]),p(corner[0],corner[1],.72),Color("#3c5562"),.014)
 	for z: float in [.02,.72]: canvas.draw_polyline(PackedVector2Array([p(.62,-.42,z),p(.86,-.42,z),p(.86,-.2,z),p(.62,-.2,z),p(.62,-.42,z)]),Color("#4a6674"),maxf(1.0,s * .012))
-	pool(.05,.62,.8,.42,Color("#8bdbad"),.34)
 	# A loose cable that ends on the floor.
 	var cable := PackedVector2Array()
 	for i in 22:
@@ -356,7 +360,7 @@ func crossroads(view: Rect2) -> void:
 		# Counted from the middle, so that the skyline is the same in every window.
 		var each := ceili(view.size.x / wide / 2) + 1
 		for i: int in range(-each,each):
-			var tall := (20 + posmod(floori(i / 2.0) * 43,37) if depth == 0 else 8 + posmod(floori(i / 3.0) * 31,27)) * k
+			var tall := (20 + posmod(floori(i / 2.0) * 43 + 18,37) if depth == 0 else 8 + posmod(floori(i / 3.0) * 31 + 12,27)) * k
 			canvas.draw_rect(Rect2(at.x + i * wide,horizon - tall,wide + 1,tall),Color("#6d4059") if depth == 0 else Color("#513454"))
 	shade(Vector2(view.position.x,horizon),Vector2(view.end.x,horizon),view.end,Vector2(view.position.x,view.end.y),Color("#5d3c50"),Color("#33213a"))
 	# Two worn tracks cross in front of the depot and fade out whichever way they go.
@@ -481,7 +485,7 @@ func poolnet() -> void:
 	for i in 9: beam(p(-.42 + i * .12,-.42,.03),p(-.42 + i * .12,-.42,-.1),Color("#6fa59f"),.003)
 	for i in 8: beam(p(-.42,-.42 + i * .12,.03),p(-.42,-.42 + i * .12,-.1),Color("#5f958f"),.003)
 	# Reflections, as they lie in one moment.
-	for x: float in [-.2,.42]: shade(p(x,-.42,-.1),p(x + .14,-.42,-.1),p(x + .14,-.42,-.42),p(x,-.42,-.42),Color("#6cc0b1",.4),Color("#6cc0b1",0))
+	for x: float in [-.2,.16]: shade(p(x,-.42,-.1),p(x + .14,-.42,-.1),p(x + .14,-.42,-.42),p(x,-.42,-.42),Color("#6cc0b1",.4),Color("#6cc0b1",0))
 	for i in 15:
 		var x := -.24 + (i * 37 % 84) / 100.0
 		var y := -.1 + (i * 53 % 68) / 100.0

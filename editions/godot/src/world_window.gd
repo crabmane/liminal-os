@@ -29,7 +29,8 @@ func _draw() -> void:
 	var corner := (size - SHEET * scale_factor) / 2.0
 	var whole := Rect2(Vector2.ZERO,size)
 	var brush := Brush.new(self)
-	var art := Art.new(brush,corner + Vector2(280,225) * scale_factor,230 * scale_factor)
+	var place: Array = Art.OPEN if id in ["somnia","crossroads"] else Art.ROOM
+	var art := Art.new(brush,corner + place[0] * scale_factor,place[1] * scale_factor)
 	art.shade(Vector2.ZERO,Vector2(size.x,0),size,Vector2(0,size.y),Color(Art.BEHIND[id][0]),Color(Art.BEHIND[id][1]))
 	match id:
 		"eternal-transit": art.eternal_transit(moving,second)

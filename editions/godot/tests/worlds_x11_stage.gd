@@ -59,6 +59,14 @@ func _measure(extent: Vector2, out: String) -> String:
 			for y: int in range(0, int(extent.y), 3):
 				for x: int in [1, 3, int(extent.x) - 4, int(extent.x) - 2]:
 					if full.get_pixel(x, y) != full.get_pixel(0, y): return "%s: something reaches the edge at (%d, %d)" % [where, x, y]
+			for y: int in [0, 1, int(board.position.y) - 2]:
+				for x in int(extent.x):
+					if full.get_pixel(x, y) != full.get_pixel(0, y): return "%s: the room is cut off at (%d, %d)" % [where, x, y]
+			var drawn := 0
+			for y: int in range(0, int(board.position.y) - 2, 4):
+				for x: int in range(0, int(extent.x), 4):
+					if full.get_pixel(x, y) != full.get_pixel(0, y): drawn += 1
+			if drawn * 16 < extent.x * extent.y / 5: return "%s: no picture" % where
 		# Nothing moves by itself, and nothing follows the clock unless a ride is on.
 		scene.second = 9
 		await create_timer(.3).timeout
@@ -71,6 +79,12 @@ func _measure(extent: Vector2, out: String) -> String:
 		if view != "somnia" and low.get_data() != full.get_data(): return "%s changes with low effects" % where
 		if view == "somnia":
 			if low.get_data() == full.get_data(): return "%s keeps its clouds with low effects" % where
+			# Behind the islands a cloud is one of two colours; in front of them it is a veil in one band.
+			var veil := _on_sheet(scene, Rect2(0, 232, 560, 44))
+			for y: int in range(0, int(extent.y), 2):
+				for x: int in range(0, int(extent.x), 2):
+					if low.get_pixel(x, y) == full.get_pixel(x, y) or (y >= veil.position.y and y <= veil.end.y): continue
+					if full.get_pixel(x, y).to_html(false) not in ["bda5cc", "cbb3d7"]: return "%s: low effects take more than clouds, at (%d, %d)" % [where, x, y]
 			for box: Rect2 in [board, _on_sheet(scene, Rect2(94, 318, 372, 72))]:
 				var inside := Rect2i(box.grow(-2))
 				if low.get_region(inside).get_data() != full.get_region(inside).get_data(): return "%s: low effects change the words" % where
@@ -102,6 +116,9 @@ func _ride(scene: Control, still: Image) -> String:
 				if not Geometry2D.is_point_in_polygon(Vector2(x, y), pane): return "a ride moves something inside, at (%d, %d)" % [x, y]
 		if changed < 40: return "a ride stands still at step %d" % step
 		before = after
+	scene.low_effects = true
+	if (await _picture(scene)).get_data() != before.get_data(): return "low effects change a ride"
+	scene.low_effects = false
 	await create_timer(1.1).timeout
 	if (await _picture(scene)).get_data() != before.get_data(): return "a ride moves between its steps"
 	scene.moving = false
@@ -141,11 +158,18 @@ func _quiet(scene: Control, pictures: Dictionary) -> String:
 	var screens: Array[float] = []
 	for y: float in [-.42, .42]:
 		for x: float in [-.44, .42]:
-			for off: Vector2 in [Vector2(-.08, .41), Vector2(-.05, .4), Vector2(.08, .32), Vector2(.05, .36)]:
-				screens.append(office.get_pixelv(art.p(x + off.x, y - .049, off.y)).get_luminance())
+			for i in 21:
+				for j in 26: screens.append(office.get_pixelv(art.p(x - .085 + i * .0085, y - .049, .32 + j * .0038)).get_luminance())
 	# The tubes over the desks reach a little further over one than over another.
-	if screens.max() > .22 or screens.max() - screens.min() > .02: return "the screens of AFTERHOURS show %s" % [screens]
+	if screens.max() > .22 or screens.max() - screens.min() > .02: return "the screens of AFTERHOURS show light from %.2f to %.2f" % [screens.min(), screens.max()]
 	var hall: Image = pictures["dead-signal"]
+	# On its glass there is the glow and the cursor, and no line of text.
+	for i in 55:
+		for j in 42:
+			var spot := Vector2(-.15 + i * .01, .43 + j * .01)
+			if Rect2(-.11, .715, .08, .095).has_point(spot): continue
+			var light := hall.get_pixelv(art.p(spot.x, .265, spot.y)).get_luminance()
+			if light > .5: return "the terminal of DEAD SIGNAL shows something at %s" % spot
 	# The terminal and the desk it stands on.
 	var terminal := PackedVector2Array()
 	for x: float in [-.44, .7]:
@@ -169,7 +193,7 @@ func _quiet(scene: Control, pictures: Dictionary) -> String:
 
 func _art(scene: Control, far: Vector2) -> RefCounted:
 	var k := minf(scene.size.x / 560.0, scene.size.y / 400.0)
-	var art: RefCounted = Art.new(null, (scene.size - Vector2(560, 400) * k) / 2.0 + Vector2(280, 225) * k, 230 * k)
+	var art: RefCounted = Art.new(null, (scene.size - Vector2(560, 400) * k) / 2.0 + Art.ROOM[0] * k, Art.ROOM[1] * k)
 	art.far = far
 	return art
 
