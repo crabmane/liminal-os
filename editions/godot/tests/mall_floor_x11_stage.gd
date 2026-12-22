@@ -94,6 +94,11 @@ func _measure(extent: Vector2, out: String) -> String:
 				least = away
 				nearest = prop[3]
 		if nearest not in BELONGS[key]: return "the sign of %s hangs by a %s %s" % [key, nearest, where]
+		if Art.LEADS.has(key):
+			var foot := Vector2i(Art.LEADS[key].round())
+			for other: String in signs:
+				var at: Array = ground.atlas.data.rooms[other].at
+				if other != key and foot == Vector2i(int(at[0]), int(at[1])): return "the line of %s ends in %s %s" % [key, other, where]
 		opened = ""
 		_click(ground, signs[key].get_center())
 		if opened != key: return "the sign of %s opens '%s' %s" % [key, opened, where]
@@ -106,6 +111,9 @@ func _measure(extent: Vector2, out: String) -> String:
 			# Every tile that can be walked on takes a click on its middle and near each edge.
 			for key: String in signs:
 				if signs[key].has_point(middle): return "the sign of %s hangs over tile %s %s" % [key, at, where]
+				var covered := 0
+				for i in 81: covered += int(signs[key].has_point(ground.point(Vector2(at) + Vector2(i % 9 - 4, i / 9 - 4) / 9.0)))
+				if covered > 20: return "the sign of %s covers %d of 81 places on tile %s %s" % [key, covered, at, where]
 			# A few tiles behind the shops and the ticket gate can be chosen but not walked to.
 			var goal: Vector2i = at if at == ground.tile or not ground.path(at).is_empty() else ground.tile
 			reached += int(goal == at)
@@ -154,11 +162,48 @@ func _measure(extent: Vector2, out: String) -> String:
 		if _flat(full, corner): return "the full night is empty at %s %s" % [corner, where]
 	ground.low_effects = false
 	if (await _picture(ground)).get_data() != full.get_data(): return "the floor does not come back as it was " + where
+	var outside := await _lines_and_light(ground)
+	if not outside.is_empty(): return outside + " " + where
 	if extent == SIZES[1]:
 		var problem := await _stands(ground)
 		if not problem.is_empty(): return problem + " " + where
 	ground.queue_free()
 	return ""
+
+# A line runs unbroken from its sign to its place, and the pools of light end where the room does.
+func _lines_and_light(ground: Control) -> String:
+	ground.tile = Vector2i(5, 8)
+	var full := await _picture(ground)
+	var leads: Dictionary = Art.LEADS
+	Art.LEADS = {}
+	var plain := await _picture(ground)
+	Art.LEADS = leads
+	for key: String in leads:
+		var plate: Rect2 = ground.labels[key]
+		var to: Vector2 = ground.point(leads[key])
+		var x := roundi(clampf(to.x, plate.position.x + 9, plate.end.x - 9))
+		for y in range(roundi(to.y), int(plate.position.y) - 1):
+			var drawn := false
+			for beside: int in [-1, 0, 1]: drawn = drawn or full.get_pixel(x + beside, y) != plain.get_pixel(x + beside, y)
+			if not drawn: return "the line of %s is broken at %d" % [key, y]
+	var lights: Array = Art.LIGHTS
+	Art.LIGHTS = []
+	var dark := await _picture(ground)
+	Art.LIGHTS = lights
+	var art := Art.new(null, ground.origin, ground.sx)
+	# The arch stands outside the low front edge, so nothing of the edge crosses its far post.
+	var post := full.get_pixelv(art.p(23.53, 15.27, 2.0))
+	for height: float in [.2, .4, .6, .8, 1.0, 1.5]:
+		if full.get_pixelv(art.p(23.53, 15.27, height)) != post: return "something crosses the arch's post at %.1f" % height
+	var room := PackedVector2Array([art.p(23, 23), art.p(-1, 23), art.p(-1, 23, 2.1), art.p(-1, -1, 2.1), art.p(23, -1, 2.1), art.p(23, -1)])
+	var around: PackedVector2Array = Geometry2D.offset_polygon(room, 2.0)[0]
+	var lit := 0
+	for y in range(0, int(ground.size.y), 2):
+		for x in range(0, int(ground.size.x), 2):
+			if full.get_pixel(x, y) == dark.get_pixel(x, y): continue
+			lit += 1
+			if not Geometry2D.is_point_in_polygon(Vector2(x, y), around): return "light falls outside the room at (%d, %d)" % [x, y]
+	return "" if lit > 2000 else "the lights change only %d places" % lit
 
 # On the floor as it is drawn, each thing stands on its tile, and the ground of tiles that cannot
 # be walked on is darker. Each thing is left out once: what changes in the picture is that thing.

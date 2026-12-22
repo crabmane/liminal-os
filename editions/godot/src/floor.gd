@@ -70,10 +70,6 @@ func _draw() -> void:
 	brush.flush()
 	if not low_effects: art.lights(self)
 	_hang_signs()
-	for key: String in Art.LEADS:
-		var to := point(Art.LEADS[key])
-		var plate: Rect2 = labels[key]
-		art.lead(Vector2(clampf(to.x, plate.position.x + 9, plate.end.x - 9), plate.position.y + 2), to, Color(atlas.data.rooms[key].color))
 	if open(focus): art.marker(focus)
 	# From the back to the front, the walker among them.
 	var walked := false
@@ -81,9 +77,16 @@ func _draw() -> void:
 		if not walked and prop[0] > tile.x + tile.y:
 			_walker(art)
 			walked = true
-		art.prop(prop[1], prop[2], prop[3])
+		if prop[3] != "arch": art.prop(prop[1], prop[2], prop[3])
 	if not walked: _walker(art)
+	# Outside the floor, before its low front edges: the arch, and the lines from two of the signs.
 	art.front_edges()
+	for prop: Array in Art.ORDER:
+		if prop[3] == "arch": art.prop(prop[1], prop[2], prop[3])
+	for key: String in Art.LEADS:
+		var to := point(Art.LEADS[key])
+		var plate: Rect2 = labels[key]
+		art.lead(Vector2(clampf(to.x, plate.position.x + 9, plate.end.x - 9), plate.position.y + 2), to, Color(atlas.data.rooms[key].color))
 	brush.draw_polyline(PackedVector2Array([Vector2.ONE, Vector2(size.x - 1, 1), size - Vector2.ONE, Vector2(1, size.y - 1), Vector2.ONE]), Color("#30345f"), 2)
 	brush.flush()
 	for key: String in atlas.data.rooms:

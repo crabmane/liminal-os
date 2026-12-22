@@ -25,15 +25,15 @@ const PROPS := [
 	[7,10,"home"],[8,10,"bench"],[9,10,"home"],[10,10,"fern"],[11,10,"home"],[10,11,"home"],
 ]
 const FOUNTAIN := [Vector2i(5,6),Vector2i(6,6),Vector2i(5,7),Vector2i(6,7)]
-## Where the signs hang: on the walls, over things and beside the floor, so that none covers a tile
+## Where the signs hang: on the walls and beside the floor, so that none covers the middle of a tile
 ## one can walk on or hides whoever stands there.
-const SIGNS := {"arcade":Vector2(8.75,-.25),"archive":Vector2(5.5,-.75),"garden":Vector2(-2,6.5),"shop":Vector2(1,2),"atrium":Vector2(6.25,13.25),"residence":Vector2(9.5,13.25),"passage":Vector2(12.75,9.25),"transit":Vector2(12,4),"outbox":Vector2(12.75,12)}
+const SIGNS := {"arcade":Vector2(8.5,-.75),"archive":Vector2(5.5,-.75),"garden":Vector2(-2,6.5),"shop":Vector2(-1.5,-.75),"atrium":Vector2(6.25,13.25),"residence":Vector2(9.5,13.25),"passage":Vector2(12.75,9.25),"transit":Vector2(12.5,3.5),"outbox":Vector2(12.75,12)}
 ## Two signs find no room by the things they name. A line leads from each to this place.
-const LEADS := {"atrium":Vector2(3,9.7),"outbox":Vector2(10.7,8.5)}
+static var LEADS := {"atrium":Vector2(3.1,9.6),"outbox":Vector2(10.42,8.12)}
 ## Doorways in the low front edges: along the lower left at these x, along the lower right at these y.
 const DOORS_LEFT := [1,8]
 const DOORS_RIGHT := [8]
-const LIGHTS := [[5.5,6.5,4.6,"#ffcf9e"],[2.6,2.8,2.6,"#f08cc8"],[9,2.6,2.8,"#8f7bff"],[9.4,7.8,2.3,"#7fe6f2"],[11,4.4,2.4,"#8fb8ff"],[11,8,2.2,"#ffc070"],[5.4,1.4,2.2,"#ffc070"],[.7,7,2.4,"#8ff0b0"],[8.8,10.6,2.8,"#ffb4be"],[3,8.6,1.8,"#a9c4ff"]]
+static var LIGHTS := [[5.5,6.5,4.6,"#ffcf9e"],[2.6,2.8,2.6,"#f08cc8"],[9,2.6,2.8,"#8f7bff"],[9.4,7.8,2.3,"#7fe6f2"],[11,4.4,2.4,"#8fb8ff"],[11,8,2.2,"#ffc070"],[5.4,1.4,2.2,"#ffc070"],[.7,7,2.4,"#8ff0b0"],[8.8,10.6,2.8,"#ffb4be"],[3,8.6,1.8,"#a9c4ff"]]
 
 ## PROPS with the depth each is drawn at, from the back to the front.
 static var ORDER: Array = _order()
