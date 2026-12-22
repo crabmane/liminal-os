@@ -25,7 +25,7 @@ packaged_somnia_source_smoke.py checks the same fixture on the source scene, whe
 The app, its starts, its keys and its closing are packaged_work_linux.py's, which this
 extends; how keys are delivered and heard is told in packaged_keys_linux.py. Linux x64 and
 ARM64. No pointer, model, screen reader, installer or signature is exercised, and the note
-box of a field site is not written in: Tab does not yet leave a text box.
+box of a field site is not written in; an open draft about Tab in text boxes has that.
 
 When LIMINAL_KEYS_SHOTS names a folder and ImageMagick's import is on the path, a picture of
 the screen is kept there after each saving step and at a failure, for a person reading the
