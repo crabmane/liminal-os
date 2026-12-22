@@ -40,7 +40,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run rehearse
-      - run: node node_modules/electron/install.js
+      - name: Install the pinned Electron runtime
+        run: node scripts/install-electron.js
       - name: Build the ad-hoc-signed app and validate the archive
         run: node scripts/package-macos.js
       - name: Exercise the extracted macOS app through its window

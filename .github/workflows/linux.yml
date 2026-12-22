@@ -43,7 +43,7 @@ jobs:
       - run: npm test
       - run: npm run rehearse
       - name: Install the pinned Electron runtime
-        run: node node_modules/electron/install.js
+        run: node scripts/install-electron.js
       - name: Install the system libraries Electron and the virtual display need, where missing
         run: |
           missing=$(ldd node_modules/electron/dist/electron | grep 'not found' || true)

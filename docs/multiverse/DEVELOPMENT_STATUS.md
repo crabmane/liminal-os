@@ -943,6 +943,16 @@ ABYSSAL and this report save through one function, `src/local_report.gd`, taken 
 
 Limits. The provider is a fixture: no model ran, and nothing shows that a real provider's counts are right. Source scene on Linux x64, built-in crew, one provider. No packaged app, screen reader or billing service is involved.
 
+### Electron: the runtime download is tried up to three times
+
+Seen once. On commit `4f1f134` the hosted job `acceptance (macos-15-intel, x64)` stopped at `node node_modules/electron/install.js` with `TypeError: fetch failed`: the download of the pinned Electron runtime, before any acceptance step had started. That commit changed a document only, and the same step passed when the job was run again. Each of the three Electron workflows made that download once.
+
+Changed. `scripts/install-electron.js` runs the same installer and, when it fails, runs it again after 10 seconds and once more after 20. It prints one `ELECTRON_INSTALL_FAILED` line for each failed try, with the try and the installer's status. A download that fails three times still fails the step, with the installer's own status. `linux.yml`, `macos.yml` and `windows.yml` call the script in place of the installer. Nothing else in the workflows changed: no check, no time limit, and no step is skipped or allowed to fail.
+
+Shown. `test/install-electron.test.js` (seven tests) stands in for the installer: one try when it works; three tries with waits of 10 and 20 seconds when it fails twice; the last status and no wait after the third failure; an installer that could not start counted as a failure; and the script started as a program against a stand-in installer in a copy of the file layout, leaving with 0 or with the installer's status. `test/ci-workflows.test.js` fails if a workflow calls the installer directly again. The tests failed as expected on nine deliberately broken copies of the script (one try only, a wait after the last try, 0 after three failures, no status counted as success, the same wait each time, nothing printed, the status not passed on, another file run in place of the installer, and never run as a program) and on a workflow put back to the direct call.
+
+Not shown: a real failed download followed by one that works on a hosted runner. A network failure cannot be made to order there, so the hosted runs of this change show only the usual case, where the first try works.
+
 ### SOMNIA made-up outpost life
 
 The Field Station now opens **Made-up outpost life**: a story about the outpost the planner shows. Each of its six rooms has one daily routine that uses or makes one of three supplies, moon tea, lamp oil and fog thread. The person gathers one supply and lets one day pass; the rooms act in an order set by the seed and the day, and a room whose supply has run out has a quiet day and loses nothing. No day passes on its own and looking saves nothing.

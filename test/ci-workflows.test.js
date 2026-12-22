@@ -41,3 +41,14 @@ test('the Windows job works the real Save As dialog in the packaged build, after
   assert.equal(development.length, 1, 'the Save As run against the development build is gone');
   assert.match(development[0], /\n +LIMINAL_NATIVE_STRICT: '1'/, 'the development run is not strict');
 });
+
+// The Electron runtime is downloaded once per job. One hosted run stopped at that download before
+// any check had started, so each job now goes through scripts/install-electron.js, which tries
+// again. A job that calls the installer directly would be back to one try.
+test('each Electron job downloads the runtime through the script that tries again', () => {
+  for (const name of ['linux.yml', 'macos.yml', 'windows.yml']) {
+    const text = fs.readFileSync(path.join(folder, name), 'utf8').replace(/\r\n/g, '\n');
+    assert.equal(text.split('\n').filter((line) => /^ +run: node scripts\/install-electron\.js$/.test(line)).length, 1, name + ' does not download the runtime through the script, once');
+    assert.doesNotMatch(text, /node_modules\/electron\/install\.js/, name + ' calls the installer directly');
+  }
+});
