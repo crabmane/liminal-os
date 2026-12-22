@@ -1,5 +1,7 @@
 extends Control
 
+const PaintedText = preload("res://src/painted_text.gd")
+
 signal district_selected(id: String)
 
 var atlas: RefCounted
@@ -10,6 +12,8 @@ var phase := "Night"
 var layers := {"Walkways": true, "Transit": true, "Service deck": false, "Hidden rooms": true}
 var offset: Vector2
 var scale_factor: float
+## The names painted by the last draw, for the contrast check.
+var text_marks: Array = []
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(540, 400)
@@ -20,6 +24,7 @@ func point(at: Array) -> Vector2:
 	return (offset + Vector2(float(at[0]), float(at[1])) * scale_factor).round()
 
 func _draw() -> void:
+	text_marks.clear()
 	if atlas == null:
 		return
 	scale_factor = minf(size.x / 890.0, size.y / 600.0)
@@ -76,7 +81,7 @@ func _draw() -> void:
 		var width := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		var p := at + Vector2(-width/2, s/2 + 11)
 		draw_rect(Rect2(p - Vector2(3, 0), Vector2(width + 6, 15)), Color("#101328"))
-		draw_string(font, p + Vector2(0, 11), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, color)
+		PaintedText.paint(self, text_marks, p + Vector2(0, 11), name, 11, color)
 	if atlas.districts.has(train):
 		draw_rect(Rect2(point(atlas.districts[train].at) + Vector2(-7, -25), Vector2(14, 7)), Color("#fff6ad"))
 

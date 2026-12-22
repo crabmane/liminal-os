@@ -1,0 +1,195 @@
+"""Measure the contrast of every text the desktop scene draws, in the frames it really drew.
+
+The headless desktop draws nothing, so this starts its own X server (Xvfb) behind a one-time
+access cookie and runs one desktop process on the real X11 display driver. The stage script
+(tests/contrast_x11_stage.gd) opens a fixed list of screens and takes two frames of each: one
+as drawn, one with every text colour made transparent and nothing else changed. The pixels
+that differ are the text. For each text the stage reports the colour the application asked
+for, the size it is drawn at, and the colours of the second frame under those pixels.
+
+This driver then does the arithmetic of WCAG 2.2 success criterion 1.4.3 itself and fails if:
+
+- any text has less contrast than 4.5 to 1 with any colour behind any pixel of it, or less
+  than 3 to 1 for text drawn 24 pixels or larger (the default font is treated as not bold);
+- the frame disagrees with the colour the application asked for, so the number would be about
+  a colour that is not on screen;
+- a text on screen changed no pixel, or pixels changed that belong to no text the stage reads,
+  or a control is on screen that the stage cannot read (the stage stops on the last two);
+- a screen, a painted sign or a district name expected below is missing from the measurements;
+- src paints text anywhere but through src/painted_text.gd, which is what lets the stage find it.
+
+Text on a disabled control is exempt in WCAG; it is measured and counted, not judged.
+
+Limits: the source scene on Linux X11, software rendering, one window size (the default
+1060 by 680, where text is drawn at about nine tenths of its nominal size), standard reading
+size, and the screens listed in the stage: first-level screens of a new profile with no saved
+work. Pointer-over and held-down states, tooltips, the native file dialogs, text selection,
+focus outlines and other non-text contrast are not measured. The painted world scenes are
+shown by setting the view, not by riding there. It says nothing about a screen reader, colour
+vision, the packaged applications, Windows or macOS.
+No model, no network, no shell and no user file.
+
+Usage: contrast_x11_smoke.py [godot] [folder]. With a folder, the measurements and one
+screenshot of each screen are left there.
+"""
+import json
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import subprocess
+import sys
+import tempfile
+
+PROJECT = Path(__file__).resolve().parents[1]
+NORMAL, LARGE, LARGE_FROM = 4.5, 3.0, 24.0
+# The text's most solid pixels must get at least this far from the background to the colour
+# asked for, and lie within this many steps of 1/255 of the straight blend between the two.
+REACH, OFF = 0.9, 4.0
+DISTRICTS = 12
+ROOMS = ["Atrium", "Storefront", "Arcade QA", "Customer Service", "Greenhouse", "Archive", "Transit", "Residences", "Passage Gate"]
+SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //  OPERATIONS FLOOR", "DEAD SIGNAL  //  LOCAL REVIEW",
+         "CROSSROADS  //  STORY DEPOT", "ABYSSAL  //  EVIDENCE ARCHIVE", "POOLNET  //  FOCUS SANCTUARY"]
+OUTPOST = ["Greenhouse", "Workshop", "Observatory", "Quarters"]
+SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
+           "World Directory": 1, "directory >": 14, "district tool >": 5, "painted scene": 14}
+
+
+def luminance(color):
+    """Relative luminance of an sRGB colour given as three numbers from 0 to 1 (WCAG 2.2)."""
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in color]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def ratio(one, other):
+    lighter, darker = sorted((luminance(one), luminance(other)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def rgb(code):
+    return [int(code[at:at + 2], 16) / 255 for at in (0, 2, 4)]
+
+
+def judge(row):
+    """The lowest contrast of one text against what is behind it, and what it has to reach."""
+    assert row["pixels"] > 0 and row["behind"], f"no pixel of this text is on screen: {row}"
+    assert row["reach"] >= REACH and 0 <= row["off"] <= OFF, f"the frame is not in the colour the application asked for: {row}"
+    *ink, alpha = row["ink"]
+    lowest = min(ratio([i * alpha + g * (1 - alpha) for i, g in zip(ink, rgb(ground))], rgb(ground)) for ground, pixels in row["behind"])
+    return lowest, LARGE if row["px"] >= LARGE_FROM else NORMAL
+
+
+def private_display(folder):
+    """Start an X server that only holders of a fresh cookie can reach. Returns it and its name."""
+    xvfb = shutil.which("Xvfb")
+    if not xvfb:
+        raise SystemExit("Xvfb not found. This check only ever runs on its own virtual display.")
+    cookie = folder / "xauthority"
+    field = lambda data: len(data).to_bytes(2, "big") + data
+    cookie.write_bytes((65535).to_bytes(2, "big") + field(b"") + field(b"") + field(b"MIT-MAGIC-COOKIE-1") + field(os.urandom(16)))
+    cookie.chmod(0o600)
+    reader, writer = os.pipe()
+    server = subprocess.Popen([xvfb, "-displayfd", str(writer), "-screen", "0", "1280x800x24", "-nolisten", "tcp", "-auth", str(cookie)],
+                              pass_fds=[writer], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    os.close(writer)
+    try:
+        if not select.select([reader], [], [], 20)[0]:
+            raise SystemExit("The private X server did not start within twenty seconds.")
+        number = os.read(reader, 16).strip()
+        if not number.isdigit():
+            raise SystemExit("The private X server did not start.")
+    except BaseException:
+        server.kill()
+        raise
+    finally:
+        os.close(reader)
+    return server, ":" + number.decode(), cookie
+
+
+def main():
+    if sys.platform != "linux":
+        raise SystemExit("This source check requires Linux XDG isolation and X11.")
+    found = shutil.which(sys.argv[1] if len(sys.argv) > 1 else "godot")
+    if not found or len(sys.argv) > 3:
+        raise SystemExit("Godot executable not found. Usage: contrast_x11_smoke.py [godot] [folder]")
+    godot = [str(Path(found).resolve()), "--path", str(PROJECT), "--audio-driver", "Dummy"]
+
+    # The arithmetic first, against pairs whose answers are published.
+    assert round(ratio(rgb("000000"), rgb("ffffff")), 2) == 21.0
+    assert round(ratio(rgb("767676"), rgb("ffffff")), 2) == 4.54 and round(ratio(rgb("777777"), rgb("ffffff")), 2) == 4.48
+    assert round(ratio(rgb("ff0000"), rgb("ffffff")), 2) == 4.0 and ratio(rgb("123456"), rgb("123456")) == 1.0
+
+    # The stage finds painted text through one function. Nothing else in src may paint text.
+    painters = {path.name: len(re.findall(r"\bdraw_(?:multiline_)?(?:string|char)(?:_outline)?\(", path.read_text(encoding="utf-8")))
+                for path in sorted((PROJECT / "src").glob("*.gd"))}
+    assert {name: count for name, count in painters.items() if count} == {"painted_text.gd": 1}, painters
+
+    with tempfile.TemporaryDirectory(prefix="liminal-contrast-x11-") as tmp:
+        tmp = Path(tmp)
+        home = tmp / "home"
+        home.mkdir()
+        kept = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 else None
+        out = kept or tmp / "out"
+        out.mkdir(parents=True, exist_ok=True)
+        env = {key: value for key, value in os.environ.items() if key not in ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY")}
+        env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        server, display, cookie = private_display(tmp)
+        try:
+            stage = subprocess.run(godot + ["--display-driver", "x11", "--script", "res://tests/contrast_x11_stage.gd", "--",
+                                            "--contrast-stage", str(out)] + (["--shots"] if kept else []),
+                                   env=dict(env, DISPLAY=display, XAUTHORITY=str(cookie), LIBGL_ALWAYS_SOFTWARE="1"),
+                                   capture_output=True, text=True, timeout=600)
+        finally:
+            server.terminate()
+            server.wait(timeout=20)
+        output = stage.stdout + stage.stderr
+        logs = output.splitlines()
+        assert stage.returncode == 0 and any(line.startswith("CONTRAST_STAGE_OK:") for line in logs), output
+        assert not any(line.startswith("SCRIPT ERROR") for line in logs), output
+        measured = json.loads((out / "contrast.json").read_text(encoding="utf-8"))
+
+    rows, screens = measured["rows"], measured["screens"]
+    assert measured["window"] == [1060, 680], measured["window"]
+    names = [screen["name"] for screen in screens]
+    assert len(set(names)) == len(names) == sum(SCREENS.values()) and all(screen["texts"] > 0 for screen in screens), screens
+    groups = [max((group for group in SCREENS if (name + " ").startswith(group + " ") or name.startswith(group + ",")), key=len) for name in names]
+    assert {group: groups.count(group) for group in SCREENS} == SCREENS, groups
+    assert sum(screen["texts"] for screen in screens) == len(rows)
+
+    # What must have been measured, whatever else was.
+    def painted(screen):
+        return sorted(row["text"] for row in rows if row["kind"] == "painted" and row["screen"] == screen)
+    for light in ("Dawn", "Day", "Dusk", "Night"):
+        names = painted(f"map, {light} light")
+        assert len(names) == len(set(names)) == DISTRICTS, names
+    assert painted("mall floor") == sorted(ROOMS), painted("mall floor")
+    for low in ("", ", low effects"):
+        for view, sign in zip(("eternal-transit", "somnia", "afterhours", "dead-signal", "crossroads", "abyssal", "poolnet"), SIGNS):
+            assert painted(f"painted scene {view}{low}") == sorted([sign] + (OUTPOST if view == "somnia" else [])), (view, low)
+    kinds = {row["kind"] for row in rows}
+    assert {"painted", "Label", "Button", "OptionButton", "CheckButton", "LineEdit", "TextEdit", "PopupMenu"} <= kinds, kinds
+    assert {"", "pressed", "focus", "placeholder"} <= {row["state"] for row in rows}
+    picker = [row for row in rows if row["kind"] == "PopupMenu"]
+    assert len(picker) == DISTRICTS and [row["state"] for row in picker].count("focus") == 1, picker
+
+    short, exempt, judged = [], [], []
+    for row in rows:
+        lowest, needed = judge(row)
+        if row["state"] == "disabled":
+            exempt.append(lowest)
+        else:
+            judged.append((lowest / needed, lowest, needed, row))
+            if lowest < needed:
+                short.append(f"{lowest:.2f} to 1, needs {needed}: '{row['text']}' ({row['kind']}, {row['px']} px) on '{row['screen']}' over {row['behind']}")
+    assert not short, "%d of %d texts fall short:\n%s" % (len(short), len(judged), "\n".join(short))
+    margin, lowest, needed, row = min(judged, key=lambda entry: entry[0])
+    print("Contrast: %d texts on %d screens meet WCAG 1.4.3; the closest is %.2f to 1 where %s is needed ('%s' on '%s')."
+          % (len(judged), len(screens), lowest, needed, row["text"], row["screen"]))
+    print("Contrast: %d texts on disabled controls are exempt and were not judged%s."
+          % (len(exempt), "; the lowest is %.2f to 1" % min(exempt) if exempt else ""))
+    print("GODOT_CONTRAST_X11_OK")
+
+
+if __name__ == "__main__":
+    main()
