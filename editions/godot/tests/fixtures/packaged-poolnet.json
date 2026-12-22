@@ -1,0 +1,49 @@
+{
+  "about": "One keyboard journey into POOLNET, checked twice: by packaged_poolnet_source_smoke.py on the source scene, where the focus can be read, and by packaged_poolnet_linux.py on the packaged app with real X11 keys, where only the saved profile can. Key names are xdotool's; a step with type presses one key for each letter. focus is where the keyboard focus rests after the step. saved names one of states: the watched part of the profile expected on disk after the step, null meaning no profile file yet. In states, time stands for a clock reading taken during the run and elapsed for the seconds between a session's two readings. saves names the one part a step writes; a step without it must write nothing.",
+  "watched": ["poolnet", "poolnet_desk", "poolnet_audio"],
+  "states": {
+    "none": null,
+    "volume": {"poolnet": {}, "poolnet_desk": {}, "poolnet_audio": {"level": 42}},
+    "running": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": []}, "poolnet_desk": {}, "poolnet_audio": {"level": 42}},
+    "draft": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": []}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 42}},
+    "ended": {"poolnet": {"version": 1, "active": {}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 42}},
+    "louder": {"poolnet": {"version": 1, "active": {}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 45}},
+    "second": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 45}},
+    "longer": {"poolnet": {"version": 1, "active": {"started_at": "time", "duration_seconds": 1500}, "history": [{"started_at": "time", "duration_seconds": 1500, "ended_at": "time", "elapsed_seconds": "elapsed", "outcome": "stopped"}]}, "poolnet_desk": {"draft": "tide pool dusk", "minutes": 25, "show_history": true}, "poolnet_audio": {"level": 45}}
+  },
+  "first": [
+    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "saved": "none"},
+    {"name": "on to the POOLNET door", "key": "Tab", "times": 9, "focus": "POOLNET focus sanctuary", "saved": "none"},
+    {"name": "open the sanctuary", "key": "Return", "times": 1, "focus": "Open quiet writing room", "saved": "none"},
+    {"name": "on to the ventilation volume", "key": "Tab", "times": 1, "focus": "HSlider", "saved": "none"},
+    {"name": "raise the volume by 12", "key": "Right", "times": 12, "focus": "HSlider", "saved": "none"},
+    {"name": "on to saving the volume", "key": "Tab", "times": 2, "focus": "Save ventilation volume", "saved": "none"},
+    {"name": "save the volume", "key": "Return", "times": 1, "focus": "Save ventilation volume", "saved": "volume", "saves": "poolnet_audio"},
+    {"name": "on to the start button", "key": "Tab", "times": 2, "focus": "Start quiet focus session", "saved": "volume"},
+    {"name": "start a focus session", "key": "Return", "times": 1, "focus": "Open quiet writing room", "saved": "running", "saves": "poolnet"},
+    {"name": "open the writing room", "key": "Return", "times": 1, "focus": "TextEdit", "saved": "running"},
+    {"name": "write a draft", "type": "tide pool", "focus": "TextEdit", "saved": "running"},
+    {"name": "leave the page for Save", "key": "Escape", "times": 1, "focus": "Save draft and preferences", "saved": "running"},
+    {"name": "save the draft", "key": "Return", "times": 1, "focus": "Save draft and preferences", "saved": "draft", "saves": "poolnet_desk"},
+    {"name": "on to the way back", "key": "Tab", "times": 1, "focus": "Back to Focus Sanctuary", "saved": "draft"},
+    {"name": "back to the sanctuary", "key": "Return", "times": 1, "focus": "Open quiet writing room", "saved": "draft"},
+    {"name": "on to ending early", "key": "Tab", "times": 5, "focus": "End early and record elapsed time", "saved": "draft"},
+    {"name": "end the session early", "key": "Return", "times": 1, "focus": "Open quiet writing room", "saved": "ended", "saves": "poolnet"}
+  ],
+  "restart": [
+    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "saved": "ended"},
+    {"name": "on to the POOLNET door", "key": "Tab", "times": 9, "focus": "POOLNET focus sanctuary", "saved": "ended"},
+    {"name": "open the sanctuary", "key": "Return", "times": 1, "focus": "Open quiet writing room", "saved": "ended"},
+    {"name": "on to the ventilation volume", "key": "Tab", "times": 1, "focus": "HSlider", "saved": "ended"},
+    {"name": "raise the saved volume by 3", "key": "Right", "times": 3, "focus": "HSlider", "saved": "ended"},
+    {"name": "on to saving the volume", "key": "Tab", "times": 2, "focus": "Save ventilation volume", "saved": "ended"},
+    {"name": "save the volume", "key": "Return", "times": 1, "focus": "Save ventilation volume", "saved": "louder", "saves": "poolnet_audio"},
+    {"name": "on to the start button", "key": "Tab", "times": 2, "focus": "Start quiet focus session", "saved": "louder"},
+    {"name": "start a second session", "key": "Return", "times": 1, "focus": "Open quiet writing room", "saved": "second", "saves": "poolnet"},
+    {"name": "open the writing room", "key": "Return", "times": 1, "focus": "TextEdit", "saved": "second"},
+    {"name": "to the end of the saved draft", "key": "End", "times": 1, "focus": "TextEdit", "saved": "second"},
+    {"name": "write on", "type": " dusk", "focus": "TextEdit", "saved": "second"},
+    {"name": "leave the page for Save", "key": "Escape", "times": 1, "focus": "Save draft and preferences", "saved": "second"},
+    {"name": "save the longer draft", "key": "Return", "times": 1, "focus": "Save draft and preferences", "saved": "longer", "saves": "poolnet_desk"}
+  ]
+}
