@@ -20,7 +20,9 @@ packaged_crew_expect.py, packaged_staff_expect.py), so a
 step may change its own part and nothing else, and a step that saves nothing must leave the
 file byte for byte. The work journey's report must be one file with exactly the expected
 text. Each start and each close must leave the profile as it was, each close must end the
-app by itself with its writer lease released, and the app's log must hold no error.
+app by itself with its writer lease released, and the app's log must hold no error. The
+staff journey's last step sends no key: the app must save a ride's arrival by itself, and
+is given twice the ride to do it. Here a waiting step cannot show that no key arrived.
 
 The app is given one folder for its data (APPDATA) and another for caches (LOCALAPPDATA).
 In the first, no file may appear beside the profile but that report, by the rule the Linux
@@ -90,7 +92,9 @@ def letter_key(letter):
 
 
 def strokes(step):
-    """The step's presses in order, each as (virtual key, released) pairs in the order sent."""
+    """The step's presses in order, each as (virtual key, released) pairs in the order sent; none for a step that only waits."""
+    if "wait" in step:
+        return []
     if step["key"] != "type":
         return [base.presses(step["key"])] * step["times"]
     text = step["text"]
@@ -139,7 +143,7 @@ def told_staff(_desk, end):
 # Each journey: its rule and fixture, how many of its steps save, and what its last line tells.
 # packaged_clock_windows.py adds two more things to its own: the desk that takes its steps, and its runs.
 JOURNEYS = {"work": (work, 8, told_work), "somnia": (somnia, 8, told_somnia), "afterhours": (afterhours, 10, told_afterhours),
-            "crew": (crew, 12, told_crew), "staff": (staff, 12, told_staff)}
+            "crew": (crew, 12, told_crew)}
 
 
 def refusal(system, switch, arguments, offset, table=None):
@@ -409,6 +413,17 @@ class Desk:
             if self.process and self.process.poll() is None:
                 self.process.kill()
                 self.process.wait(timeout=30)
+
+
+class Office(Desk):
+    """The staff journey's desk. Its last step sends no key: the app saves a ride's arrival by itself, and is given twice the ride to do it."""
+
+    def take(self, number, step):
+        self.patience = 2 * self.rule.RIDE_SECONDS if "wait" in step else Desk.patience
+        super().take(number, step)
+
+
+JOURNEYS["staff"] = (staff, 14, told_staff, Office, ("first", "restart", ""))
 
 
 def carry(app, word, desktop, table=None):
