@@ -13,6 +13,7 @@ const UNCHECKED := "This report was saved before a set of files was checked agai
 const NAMES := {"headings":"Headings", "todos":"TODO", "fixmes":"FIXME", "long_lines":"Long lines", "assignment_lines":"Assignment-like lines"}
 
 const FOLDER_HELP := "No folder has been read. List only the names of the source files and subfolders directly inside the selected folder. No file is opened, no link is followed, and a subfolder is entered only when you ask for its listing. Each file you then open is read and shown on its own before anything is counted."
+const TREE_HELP := "Nothing has been read. List the names of the source files in the selected folder and in every folder below it, in one step: at most 64 folders, 256 file names and 8 folders down. No file is opened, no link is followed and hidden names are not looked at. A file is read only later, on its own, from the listing of its own folder."
 
 var store: RefCounted
 var gathered: Array[Dictionary] = []
@@ -126,7 +127,61 @@ func folder(ui: Control, path: String) -> void:
 	ui.info.text = FOLDER_HELP
 	ui.features.add_child(ui._label(path))
 	ui._btn("List this folder's source files",listing.bind(ui,path))
+	ui._btn("List every folder below it in one step",tree_ask.bind(ui,path))
 	ui._btn("Back without listing",ui._dead_signal_terminal)
+
+## The wider listing is asked for on a screen of its own, which says how far it goes. Nothing is
+## looked at here either.
+func tree_ask(ui: Control, path: String) -> void:
+	ui._clear_details()
+	ui.title.text = "DEAD SIGNAL · List whole folder"
+	ui.info.text = TREE_HELP
+	ui.features.add_child(ui._label(path))
+	ui._btn("List the names in this folder and below",tree.bind(ui,path))
+	ui._btn("Back to the selected folder",folder.bind(ui,path))
+
+## The selected folder and the folders below it, by name, in one step. A folder that cannot be
+## listed is not held, and the screen that asked stays up with the reason.
+func tree(ui: Control, path: String) -> void:
+	var walked := ScopedText.list_selected_tree(path)
+	if walked.has("error"):
+		ui.status.text = walked.error
+		return
+	folder_path = path
+	folder_inside = ""
+	var rows: Array = walked.rows
+	var lines := PackedStringArray()
+	var entered := 0
+	for row: Dictionary in rows:
+		var where := "Selected folder" if str(row.inside).is_empty() else str(row.inside)
+		if row.has("error"): lines.append("%s: %s" % [where,row.error])
+		else:
+			entered += 1
+			lines.append("%s: %s" % [where,"no source file" if row.files.is_empty() else ", ".join(row.files)])
+	var count := "%d folder%s" % [entered,"" if entered == 1 else "s"]
+	ui._clear_details()
+	ui.title.text = "DEAD SIGNAL · Whole Folder Listing"
+	ui.info.text = "No gd, js, ts, py, md or txt file was found in %s. Nothing has been opened." % count if walked.files == 0 else "%d source file%s in %s listed by name, in one step. Nothing has been opened. List a folder on its own to open a file from it." % [walked.files,"" if walked.files == 1 else "s",count]
+	ui.features.add_child(ui._label(path))
+	var notes := PackedStringArray(["Listed: gd, js, ts, py, md and txt files in the selected folder and the folders below it, nearest first. Hidden names are not looked at."])
+	var waits: int = walked.not_entered
+	if walked.stopped == "folders": notes.append("Stopped at %d folders: %d more folder%s found and not entered." % [ScopedText.TREE_FOLDER_LIMIT,waits," was" if waits == 1 else "s were"])
+	if walked.stopped == "files": notes.append("Stopped at %d file names: %d more folder%s found and not entered." % [ScopedText.TREE_FILE_LIMIT,waits," was" if waits == 1 else "s were"])
+	if walked.past_offer > 0: notes.append("%d subfolder%s beyond the %d a listing offers %s not entered." % [walked.past_offer,"" if walked.past_offer == 1 else "s",ScopedText.SUBFOLDER_LIST_LIMIT,"was" if walked.past_offer == 1 else "were"])
+	if walked.too_deep > 0: notes.append("%d subfolder%s more than %d folders down %s not entered." % [walked.too_deep,"" if walked.too_deep == 1 else "s",ScopedText.FOLDER_DEPTH_LIMIT,"was" if walked.too_deep == 1 else "were"])
+	if entered < rows.size(): notes.append("%d folder%s could not be listed. The reason is beside its name." % [rows.size() - entered,"" if rows.size() - entered == 1 else "s"])
+	if walked.stopped.is_empty() and walked.past_offer + walked.too_deep == 0 and entered == rows.size(): notes.append("No subfolder was offered, so only the selected folder is listed." if rows.size() == 1 else "Every subfolder these listings offer was entered.")
+	var out: Dictionary = walked.left_out
+	if out.links + out.other > 0:
+		notes.append("Left out: %d link%s, %d other name%s." % [out.links,"" if out.links == 1 else "s",out.other,"" if out.other == 1 else "s"])
+	if walked.more > 0: notes.append("%d more source file%s in these folders than the names listed here: a folder lists %d names and the whole listing %d." % [walked.more," is" if walked.more == 1 else "s are",ScopedText.FOLDER_LIST_LIMIT,ScopedText.TREE_FILE_LIMIT])
+	ui.features.add_child(ui._label("\n".join(notes)))
+	ui.features.add_child(ui._label("\n".join(lines)))
+	for row: Dictionary in rows:
+		if row.has("error"): continue
+		if str(row.inside).is_empty(): ui._btn("List the selected folder on its own",listing.bind(ui))
+		else: ui._btn("List %s on its own" % row.inside,step.bind(ui,str(row.inside)))
+	_tail(ui)
 
 ## The names are read again each time this opens. A folder that can no longer be listed is forgotten;
 ## a subfolder that can no longer be listed gives way to the selected folder, and the screen says so.
@@ -198,6 +253,10 @@ func _listed(ui: Control, listed: Dictionary) -> void:
 	if not inside.is_empty():
 		var up := inside.get_base_dir()
 		ui._btn("Back up to %s" % (_root() if up.is_empty() else up.get_file()),step.bind(ui,up))
+	_tail(ui)
+
+# The ways on from a listing: the review set if one is open, forgetting the folder, and the way back.
+func _tail(ui: Control) -> void:
 	if not gathered.is_empty(): ui._btn("Continue the review set (%d gathered)" % gathered.size(),open_set.bind(ui))
 	ui._btn("Forget this folder",func() -> void:
 		folder_path = ""

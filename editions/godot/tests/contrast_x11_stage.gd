@@ -207,6 +207,8 @@ func _visit_saved() -> void:
 		["DEAD SIGNAL terminal", terminal],
 		["DEAD SIGNAL > report preview", terminal + ["Preview report for copying"]],
 		["DEAD SIGNAL > chosen folder", folder],
+		["DEAD SIGNAL > whole folder asked", folder + ["List every folder below it in one step"]],
+		["DEAD SIGNAL > whole folder listing", folder + ["List every folder below it in one step", "List the names in this folder and below"]],
 		# A subfolder first: listing the selected folder afresh, in the entry after it, is what leaves it.
 		["DEAD SIGNAL > subfolder listing", folder + ["List this folder's source files", "List subfolder vendor"]],
 		["DEAD SIGNAL > folder listing", folder + ["List this folder's source files"]],

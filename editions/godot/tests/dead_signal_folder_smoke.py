@@ -7,7 +7,9 @@ names, and a file and a folder whose names hold a backslash and spell a way out.
 below it, one of them named like a source file. The real desktop scene then lists it, steps into
 its subfolders by name, opens files from the lists and counts three of them twice over, one
 engine process per stage. A chain of nine folders shows where stepping stops, and folders swapped
-for links to the outside show that a step and a read each check again.
+for links to the outside show that a step and a read each check again. One press also lists a
+chosen folder with every folder below it, by name: the same folders, the same things left alone,
+and each limit of that press seen from both sides of its edge.
 
 What was opened is not taken from the app. The kernel is asked, through inotify watches on the
 folder, on the folders inside it and on the folders its links point into, which names were opened
@@ -42,7 +44,7 @@ INNER = "# FOLDER_MARKER_15 inner\n"
 LEAF = "# FOLDER_MARKER_15 leaf\n"
 PKG = "# FOLDER_MARKER_15 pkg\nvar kept = 1\n"
 # Folders nothing may ever open: outside the chosen folder, hidden, past the depth limit or named with a backslash.
-SILENT = {"outside", "far", "fardeep", "hidden", "secret", "slashdir", "d9"}
+SILENT = {"outside", "far", "fardeep", "hidden", "secret", "slashdir", "d9", "past", "fifth"}
 SOURCES = {"README.TXT": README.encode(), "app.gd": APP.encode(), "big.py": b"# pad\n" * 2000, "empty.md": b"",
            "my notes.md": SPACED.encode(), "notes.md": NOTES.encode(), "tool.py": b"limit = 3\n", "zero.txt": b"ok\x00ok\n"}
 OTHERS = ("data.json", "image.png", "Makefile", "notes.md.bak", ".env", ".hidden.gd")
@@ -195,6 +197,33 @@ def main():
         (turn / "side").mkdir()
         for name in ("top.gd", "in/x.gd", "in/deep/y.gd", "side/s.gd"):
             (turn / name).write_text("extends Node\n")
+        # For the whole-folder listing, each of its limits with a folder on either side of the edge:
+        # 64 folders and 65, then 256 file names, 257 and a fifth folder of 64 that is never reached.
+        for name, last in (("f64", 12), ("f65", 13)):
+            (work / name).mkdir()
+            (work / name / "top.gd").write_bytes(b"")
+            for parent, count in (("a", 24), ("b", 24), ("c", last)):
+                for number in range(count):
+                    (work / name / parent / f"x{number:02d}").mkdir(parents=True)
+        past = work / "f65" / "c" / "x12"
+        (past / "past.gd").write_text("# FOLDER_MARKER_15 past\n")
+        for name, top, folders in (("f256", False, 4), ("f257", True, 4), ("f300", False, 5)):
+            (work / name).mkdir()
+            if top:
+                (work / name / "top.gd").write_bytes(b"")
+            for folder in range(1, folders + 1):
+                (work / name / f"p{folder}").mkdir()
+                for number in range(64):
+                    (work / name / f"p{folder}" / f"s{number:02d}.gd").write_bytes(b"")
+        # One subfolder too crowded to list beside one that lists, which holds a link to a folder outside.
+        mixed = work / "mixed"
+        (mixed / "big").mkdir(parents=True)
+        (mixed / "ok").mkdir()
+        for number in range(2001):
+            (mixed / "big" / f"n{number:04d}.dat").write_bytes(b"")
+        (mixed / "top.gd").write_bytes(b"")
+        (mixed / "ok" / "x.gd").write_bytes(b"")
+        (mixed / "ok" / "away").symlink_to(outside / "dir", target_is_directory=True)
         untouched = tree(site)
 
         env = {**os.environ, "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home), "XDG_CACHE_HOME": str(home)}
@@ -202,7 +231,7 @@ def main():
                        "secret": site / "sub" / ".secret", "slashdir": slashdir, "outside": outside,
                        "far": outside / "dir", "fardeep": outside / "dir" / "deep", "hidden": hidden,
                        "d8": links[8], "d9": links[9], "turn": turn, "turnin": turn / "in",
-                       "turndeep": turn / "in" / "deep"})
+                       "turndeep": turn / "in" / "deep", "past": past, "fifth": work / "f300" / "p5"})
         nothing = {"opened": set(), "read": set()}
 
         def profiles():
@@ -278,6 +307,23 @@ def main():
                 inside={"sub": {"", "inner.gd", "deeper"}, "deeper": {"", "leaf.md"}, "pkg": {"", "inner.gd"}})
         report([part("sub/inner.gd", INNER), part("sub/deeper/leaf.md", LEAF), part("pkg.gd/inner.gd", PKG)])
         assert tree(site) == untouched, "A step, a read or a count below changed the folder."
+        watch.seen()
+
+        # Asked for the whole folder, the app shows what one press would do and opens nothing.
+        desktop("tree_asked", site)
+        # That one press opens the chosen folder and the three folders below it, once each, and no
+        # file in them. The hidden folder, the backslash one and the folder a link points to are
+        # never opened. One file is then opened, from the listing of its own folder.
+        desktop("tree", site, opened={"", "sub", "pkg.gd", "app.gd"}, inside={"sub": {"", "deeper"}, "deeper": {""}, "pkg": {""}})
+        assert tree(site) == untouched, "A whole-folder listing changed the folder."
+        watch.seen()
+        # Eight folders down is opened by the same press and the ninth is not.
+        desktop("tree_deep", work / "chain", inside={"d8": {""}})
+        # At the limits, the 65th folder and the fifth folder of 64 names are never opened, and
+        # neither is the folder outside that a link one folder down points to.
+        desktop("tree_edges", work)
+        # A place that is not one plain folder is refused, and nothing watched is opened.
+        desktop("tree_refused", work)
         watch.seen()
 
         # A subfolder that goes away gives way to the folder above it; a held folder that goes away is forgotten.

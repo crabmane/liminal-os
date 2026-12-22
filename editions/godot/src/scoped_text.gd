@@ -5,12 +5,16 @@ const FOLDER_SCAN_LIMIT := 2000
 const FOLDER_LIST_LIMIT := 64
 const SUBFOLDER_LIST_LIMIT := 24
 const FOLDER_DEPTH_LIMIT := 8
+const TREE_FOLDER_LIMIT := 64
+const TREE_FILE_LIMIT := 256
 const DOCUMENT_PART_LIMIT := 32768
 const DOCUMENT_PARTS_LIMIT := 8
 
 # This function is only reached from an explicit file selection and an additional read confirmation.
-# It never follows paths from note content or provider output, and never walks a workspace by itself:
-# the one listing here, list_selected_folder, is names only, one folder at a time, each asked for.
+# It never follows paths from note content or provider output, and never walks a workspace by itself.
+# The two listings here are names only: list_selected_folder is one folder at a time, each asked
+# for, and list_selected_tree is one chosen folder with the folders below it, asked for on a
+# screen of its own and held to fixed limits.
 static func read_selected(path: String) -> Dictionary:
 	return _read(path,["md","txt","json","csv"])
 
@@ -55,6 +59,48 @@ static func list_selected_folder(path: String, inside: String = "") -> Dictionar
 	return {"files":names.slice(0,FOLDER_LIST_LIMIT),"more":maxi(0,names.size() - FOLDER_LIST_LIMIT),
 		"folders":folders.slice(0,offered),"more_folders":0 if deepest else maxi(0,folders.size() - offered),
 		"too_deep":folders.size() if deepest else 0,"left_out":left_out}
+
+# A chosen folder and the folders below it, in one step, after a confirmation of its own that says
+# how far it goes. It is list_selected_folder asked once for each folder, nearest first, so every
+# rule there holds here: names only, no file opened, no link followed, hidden names not looked at,
+# a name with a backslash never entered. It stops at 64 folders or 256 file names, enters only the
+# 24 subfolders a listing would offer, and goes 8 folders down and no further. Whatever it did not
+# enter or name is counted, so the result says where it is not whole.
+static func list_selected_tree(path: String) -> Dictionary:
+	var top := list_selected_folder(path)
+	if top.has("error"): return top
+	var rows: Array[Dictionary] = []
+	var waiting := PackedStringArray([""])
+	var left_out := {"links":0,"other":0}
+	var named := 0
+	var more := 0
+	var past_offer := 0
+	var too_deep := 0
+	var stopped := ""
+	var at := 0
+	while at < waiting.size():
+		if rows.size() >= TREE_FOLDER_LIMIT: stopped = "folders"
+		elif named >= TREE_FILE_LIMIT: stopped = "files"
+		if not stopped.is_empty(): break
+		var inside := waiting[at]
+		at += 1
+		var listed: Dictionary = top if inside.is_empty() else list_selected_folder(path,inside)
+		if listed.has("error"):
+			rows.append({"inside":inside,"error":listed.error})
+			continue
+		var files: PackedStringArray = listed.files
+		var cut := maxi(0,files.size() - (TREE_FILE_LIMIT - named))
+		if cut > 0: files = files.slice(0,TREE_FILE_LIMIT - named)
+		named += files.size()
+		more += listed.more + cut
+		past_offer += listed.more_folders
+		too_deep += listed.too_deep
+		left_out.links += listed.left_out.links
+		left_out.other += listed.left_out.other
+		rows.append({"inside":inside,"files":files})
+		for name: String in listed.folders: waiting.append(name if inside.is_empty() else "%s/%s" % [inside,name])
+	return {"rows":rows,"files":named,"more":more,"left_out":left_out,"past_offer":past_offer,"too_deep":too_deep,
+		"stopped":stopped,"not_entered":waiting.size() - at}
 
 # A file taken from such a list is read only while every folder on the way to it is still a folder
 # of its own, and the file is still a file of its own: not a link, at any step. A hidden name was

@@ -38,6 +38,17 @@ const DEEPER := KINDS + "\nThis is the subfolder sub/deeper of the selected fold
 const CLOSED := "This folder could not be opened."
 const UNREAD := "This file could not be opened."
 const TAIL := ["Forget this folder","Back to Local Review"]
+const WHOLE := "List every folder below it in one step"
+const ASK := "DEAD SIGNAL · List whole folder"
+const TREE := "DEAD SIGNAL · Whole Folder Listing"
+const WALK := "List the names in this folder and below"
+const ASK_BACK := "Back to the selected folder"
+const OWN := "List the selected folder on its own"
+const TREE_HELP := "Nothing has been read. List the names of the source files in the selected folder and in every folder below it, in one step: at most 64 folders, 256 file names and 8 folders down. No file is opened, no link is followed and hidden names are not looked at. A file is read only later, on its own, from the listing of its own folder."
+const TREE_KINDS := "Listed: gd, js, ts, py, md and txt files in the selected folder and the folders below it, nearest first. Hidden names are not looked at."
+const ALL := "\nEvery subfolder these listings offer was entered."
+const NONE := "\nNo subfolder was offered, so only the selected folder is listed."
+const OVER_NAMES := "This folder holds more than 2,000 names. Choose a smaller folder."
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -69,6 +80,11 @@ func _run() -> void:
 		"deep": ok = _deep(station,path)
 		"turned": ok = _turned(station,path,other)
 		"forgotten": ok = _forgotten(station)
+		"tree_asked": ok = _tree_asked(station,path)
+		"tree": ok = _tree_site(station,path)
+		"tree_deep": ok = _tree_deep(station,path)
+		"tree_edges": ok = _tree_edges(station,path)
+		"tree_refused": ok = _tree_refused(station,path)
 	if ok: print("DEAD_SIGNAL_FOLDER_OK:" + args[1])
 	else: printerr("Dead signal folder stage failed: %s at %s · %s · %s · %s" % [args[1],station.title.text,station.status.text,str(_labels(station)),str(_buttons(station))])
 	quit(0 if ok else 1)
@@ -78,7 +94,7 @@ func _chosen(station: Node, folder: String) -> bool:
 	if folder.is_empty() or not _terminal(station) or not _press(station,CHOOSE) or _chooser(station) == null: return false
 	_chooser(station).canceled.emit()
 	if station.title.text != REVIEW or not _pick(station,CHOOSE,folder + "/"): return false
-	if station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder] or _buttons(station) != [LIST,"Back without listing"]: return false
+	if station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder] or _buttons(station) != [LIST,WHOLE,"Back without listing"]: return false
 	if not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
 	return _pick(station,CHOOSE,folder) and station.title.text == CHOSEN and _labels(station) == [folder]
 
@@ -93,7 +109,7 @@ func _listed(station: Node, folder: String) -> bool:
 	if station.title.text != REVIEW or _mentions(station,"List "): return false
 	# Some choosers give a folder with a slash at its end.
 	if not _pick(station,CHOOSE,folder + "/"): return false
-	if station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder] or _buttons(station) != [LIST,"Back without listing"]: return false
+	if station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder] or _buttons(station) != [LIST,WHOLE,"Back without listing"]: return false
 	if not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
 	if not _pick(station,CHOOSE,folder) or not _press(station,LIST) or not _listing(station,folder,NAMES,SITE): return false
 	if not _press(station,"Back to Local Review") or station.title.text != REVIEW: return false
@@ -329,6 +345,134 @@ func _turned(station: Node, turn: String, outside: String) -> bool:
 	if not _press(station,READ) or station.status.text != UNREAD or station.title.text != FILE: return false
 	if not _press(station,BACK) or station.status.text != "in/deep: " + CLOSED + " This is the selected folder instead.": return false
 	return _listing(station,turn,["top.gd"],KINDS + ONE + "\nLeft out: 2 links, 0 other names.",["was"])
+
+# Asking for the whole folder is a screen of its own: it says what one press will do and lists
+# nothing. Both ways back leave the folder as it was, and it is not held. The driver checks that
+# nothing at all was opened.
+func _tree_asked(station: Node, folder: String) -> bool:
+	if folder.is_empty() or not _terminal(station) or not _pick(station,CHOOSE,folder): return false
+	if station.title.text != CHOSEN or _buttons(station) != [LIST,WHOLE,"Back without listing"] or not _press(station,WHOLE): return false
+	if station.title.text != ASK or station.info.text != TREE_HELP or _labels(station) != [folder] or _buttons(station) != [WALK,ASK_BACK]: return false
+	if not _press(station,ASK_BACK) or station.title.text != CHOSEN or station.info.text != HELP or _labels(station) != [folder]: return false
+	if not _press(station,WHOLE) or station.title.text != ASK or not _press(station,ASK_BACK): return false
+	return _press(station,"Back without listing") and station.title.text == REVIEW and not _mentions(station,"List ")
+
+# One press lists the chosen folder and the three folders below it, names only, and says what was
+# left out of all four. Each folder then has a button to its own ordinary listing, which is where a
+# file is opened. The folder is held as after any listing, and a review set is offered from here too.
+func _tree_site(station: Node, folder: String) -> bool:
+	var again := "List %s again" % folder.get_file()
+	var notes := ALL + "\nLeft out: 4 links, 8 other names."
+	var lines := ["Selected folder: " + ", ".join(PackedStringArray(NAMES)),"pkg.gd: inner.gd","sub: inner.gd","sub/deeper: leaf.md"]
+	var own := ["","pkg.gd","sub","sub/deeper"]
+	if not _walk(station,folder) or not _tree(station,folder,11,4,notes,lines,own): return false
+	if not _press(station,"Back to Local Review") or station.title.text != REVIEW: return false
+	var at := _buttons(station)
+	if at.find(again) != at.find(CHOOSE) + 1 or at.find(CHOOSE) < 1: return false
+	if not _walk(station,folder) or not _press(station,"List sub/deeper on its own"): return false
+	if not _listing(station,folder.path_join("sub/deeper"),["leaf.md"],DEEPER,[],TAIL,"sub"): return false
+	if not _walk(station,folder) or not _press(station,OWN) or not _listing(station,folder,NAMES,SITE): return false
+	if not _walk(station,folder) or not _press(station,"List pkg.gd on its own"): return false
+	if not _listing(station,folder.path_join("pkg.gd"),["inner.gd"],KINDS + INSIDE % "pkg.gd",[],TAIL,folder.get_file()): return false
+	# One file taken from the selected folder's own listing: the whole listing then offers the set.
+	if not _press(station,"Back up to %s" % folder.get_file()) or not _listing(station,folder,NAMES,SITE): return false
+	if not _take(station,"app.gd","app.gd") or station.title.text != SET: return false
+	if not _pick(station,"Add files from one folder",folder) or station.title.text != CHOSEN or not _press(station,WHOLE) or not _press(station,WALK): return false
+	if not _tree(station,folder,11,4,notes,lines,own,["Continue the review set (1 gathered)"] + TAIL): return false
+	# Forgetting the folder from here keeps what was gathered and holds no folder.
+	station.status.text = ""
+	if not _press(station,"Forget this folder") or station.title.text != REVIEW or station.status.text != "Forgot the folder. Nothing in it was changed.": return false
+	return not _mentions(station,"List ") and _button(station,"Continue the review set (1 gathered)")
+
+# Eight folders down is listed by the same press. The ninth is counted and not entered.
+func _tree_deep(station: Node, folder: String) -> bool:
+	var lines := ["Selected folder: top.gd"]
+	var own := [""]
+	var inside := ""
+	for number in range(1,9):
+		inside = "d%d" % number if inside.is_empty() else "%s/d%d" % [inside,number]
+		lines.append("%s: f%d.gd" % [inside,number])
+		own.append(inside)
+	return _walk(station,folder) and _tree(station,folder,9,9,"\n1 subfolder more than 8 folders down was not entered.",lines,own)
+
+# Each limit of the one press, from both sides of its edge: 64 folders, the 24 subfolders one
+# listing offers, 256 file names and the 64 names one folder lists. Then a folder with no source
+# file anywhere, and one whose subfolder cannot be listed: that one says why beside its name, has no
+# button, and the rest is still listed. A link to a folder outside, one folder down, is counted and
+# not entered.
+func _tree_edges(station: Node, work: String) -> bool:
+	if work.is_empty(): return false
+	var names: Array = []
+	for number in 64: names.append("s%02d.gd" % number)
+	var all := ", ".join(PackedStringArray(names))
+	for name: String in ["f64","f65"]:
+		var lines := ["Selected folder: top.gd","a: no source file","b: no source file","c: no source file"]
+		var own := ["","a","b","c"]
+		for parent: String in ["a","b","c"]:
+			for number in (12 if parent == "c" else 24):
+				lines.append("%s/x%02d: no source file" % [parent,number])
+				own.append("%s/x%02d" % [parent,number])
+		var notes := ALL if name == "f64" else "\nStopped at 64 folders: 1 more folder was found and not entered."
+		if not _walk(station,work.path_join(name)) or not _tree(station,work.path_join(name),1,64,notes,lines,own): return false
+	var past := {24:ALL,25:"\n1 subfolder beyond the 24 a listing offers was not entered.",27:"\n3 subfolders beyond the 24 a listing offers were not entered."}
+	for count: int in past:
+		var lines := ["Selected folder: top.gd"]
+		var own := [""]
+		for number in 24:
+			lines.append("w%02d: no source file" % number)
+			own.append("w%02d" % number)
+		var folder := work.path_join("wide%d" % count)
+		if not _walk(station,folder) or not _tree(station,folder,1,25,past[count],lines,own): return false
+	var three := ["p1: " + all,"p2: " + all,"p3: " + all]
+	var five := ["","p1","p2","p3","p4"]
+	var more := "\n%s in these folders than the names listed here: a folder lists 64 names and the whole listing 256."
+	var folder := work.path_join("f256")
+	if not _walk(station,folder) or not _tree(station,folder,256,5,ALL,["Selected folder: no source file"] + three + ["p4: " + all],five): return false
+	folder = work.path_join("f257")
+	var short := ", ".join(PackedStringArray(names.slice(0,63)))
+	if not _walk(station,folder) or not _tree(station,folder,256,5,ALL + more % "1 more source file is",["Selected folder: top.gd"] + three + ["p4: " + short],five): return false
+	folder = work.path_join("f300")
+	var stopped := "\nStopped at 256 file names: 1 more folder was found and not entered."
+	if not _walk(station,folder) or not _tree(station,folder,256,5,stopped,["Selected folder: no source file"] + three + ["p4: " + all],five): return false
+	folder = work.path_join("most")
+	if not _walk(station,folder) or not _tree(station,folder,64,1,NONE + more % "3 more source files are",["Selected folder: " + all],[""]): return false
+	folder = work.path_join("bare")
+	if not _walk(station,folder) or not _tree(station,folder,0,2,ALL + "\nLeft out: 1 link, 1 other name.",["Selected folder: no source file","sub: no source file"],["","sub"]): return false
+	folder = work.path_join("mixed")
+	var unlisted := "\n1 folder could not be listed. The reason is beside its name.\nLeft out: 1 link, 0 other names."
+	return _walk(station,folder) and _tree(station,folder,2,2,unlisted,["Selected folder: top.gd","big: " + OVER_NAMES,"ok: x.gd"],["","ok"])
+
+# What is not one plain folder is refused by the whole listing too, with the same reason. The ask
+# stays on screen and no folder is held.
+func _tree_refused(station: Node, work: String) -> bool:
+	if work.is_empty() or not _terminal(station): return false
+	var hidden := "Choose one non-hidden folder."
+	var refusals := {"field site":hidden,"res://src":hidden,"user://":hidden,work.path_join(".cache"):hidden,
+		work.path_join("missing"):CLOSED,work.path_join("field site/app.gd"):CLOSED,work.path_join("crowded"):OVER_NAMES}
+	for path: String in refusals:
+		if not _refusal(ScopedText.list_selected_tree(path),refusals[path]): return false
+		if not _pick(station,CHOOSE,path) or station.title.text != CHOSEN or not _press(station,WHOLE) or station.title.text != ASK: return false
+		station.status.text = ""
+		if not _press(station,WALK) or station.status.text != refusals[path] or station.title.text != ASK or _buttons(station) != [WALK,ASK_BACK]: return false
+		if not _press(station,ASK_BACK) or not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
+	return true
+
+# From the terminal to the whole listing of one chosen folder: the chooser, the ask, the one press.
+func _walk(station: Node, folder: String) -> bool:
+	if folder.is_empty() or not _terminal(station) or not _pick(station,CHOOSE,folder) or station.title.text != CHOSEN or not _press(station,WHOLE): return false
+	if station.title.text != ASK or station.info.text != TREE_HELP or _labels(station) != [folder] or _buttons(station) != [WALK,ASK_BACK]: return false
+	return _press(station,WALK)
+
+# The whole-listing screen, whole: its title, its counts, the folder, what was and was not entered,
+# one line for each folder in order, and one button for each folder that was listed, with nothing
+# else that could be pressed.
+func _tree(station: Node, here: String, files: int, folders: int, notes: String, lines: Array, own: Array, tail: Array = TAIL) -> bool:
+	var count := "%d folder%s" % [folders,"" if folders == 1 else "s"]
+	var info := "No gd, js, ts, py, md or txt file was found in %s. Nothing has been opened." % count
+	if files > 0: info = "%d source file%s in %s listed by name, in one step. Nothing has been opened. List a folder on its own to open a file from it." % [files,"" if files == 1 else "s",count]
+	var want: Array = []
+	for inside: String in own: want.append(OWN if inside.is_empty() else "List %s on its own" % inside)
+	return station.title.text == TREE and station.info.text == info and _labels(station) == [here,TREE_KINDS + notes,"\n".join(PackedStringArray(lines))] and _buttons(station) == want + tail
 
 func _refusal(result: Dictionary, text: String) -> bool:
 	return result.size() == 1 and result.get("error") == text

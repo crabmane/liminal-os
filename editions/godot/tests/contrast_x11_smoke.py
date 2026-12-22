@@ -31,6 +31,7 @@ original and the reviews that bring an entry home, the task board, crew memory a
 For each of those screens the saved text named below has to be among the texts measured.
 
 The same pass opens the screens a chosen file or folder leads to: DEAD SIGNAL's folder listing,
+the question before a whole folder is listed and that listing,
 its review of one listed file, a set gathered from the folder and the report of that set, a file
 checked against the report, ABYSSAL's review and import of a chosen document, a longer document
 read in parts with one part read and saved, an Electron crew file and a bundle file. This driver writes those files into its own temporary folder
@@ -109,7 +110,13 @@ SAVED = [
                                          "Handoffs: 0 sent · 0 received · 1 waiting for receipt"]),
     ("DEAD SIGNAL terminal", ["Source label: src/app.gd"]),
     ("DEAD SIGNAL > report preview", ['"assignment_lines": 0,']),
-    ("DEAD SIGNAL > chosen folder", ["DEAD SIGNAL · Review selected folder", "No folder has been read.", "List this folder's source files"]),
+    ("DEAD SIGNAL > chosen folder", ["DEAD SIGNAL · Review selected folder", "No folder has been read.", "List this folder's source files", "List every folder below it in one step"]),
+    ("DEAD SIGNAL > whole folder asked", ["DEAD SIGNAL · List whole folder", "at most 64 folders, 256 file names and 8 folders down",
+                                          "List the names in this folder and below", "Back to the selected folder"]),
+    ("DEAD SIGNAL > whole folder listing", ["3 source files in 2 folders listed by name, in one step. Nothing has been opened.",
+                                            "Every subfolder these listings offer was entered.", "Left out: 0 links, 1 other name.",
+                                            "Selected folder: app.gd, notes.md", "vendor: kept.gd",
+                                            "List the selected folder on its own", "List vendor on its own"]),
     ("DEAD SIGNAL > subfolder listing", ["1 source file listed by name. Nothing has been opened.", "This is the subfolder vendor of the selected folder.",
                                          "Open kept.gd for review", "Back up to src"]),
     ("DEAD SIGNAL > folder listing", ["2 source files listed by name. Nothing has been opened.",
