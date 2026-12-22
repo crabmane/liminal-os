@@ -451,12 +451,16 @@ func _confirm_travel_cancel(rider_id: String, started: float) -> void:
 	_clear_details()
 	title.text = "ETERNAL TRANSIT · Cancel journey"
 	info.text = "The traveler stays at the departure stop. Existing tasks and permissions are unchanged."
-	_btn("Confirm journey cancellation",func() -> void:
+	var confirm := _btn("Confirm journey cancellation",func() -> void:
 		var result: Dictionary = multiverse.cancel(rider_id,started,Time.get_unix_time_from_system(),Time.get_ticks_msec())
 		status.text = result.get("error","Journey cancelled; departure stop retained.")
 		_tick_world()
 		_world_panel())
 	_btn("Keep journey",_world_panel)
+	# The ticket button that opened this screen is gone, so the keyboard would rest on nothing
+	# and Tab would start again from the top bar, eight presses from here, while the train
+	# runs. Rest it on this screen's first button, as the shared panels do. That presses nothing.
+	confirm.grab_focus()
 
 func _dead_signal_terminal() -> void:
 	_clear_details()
