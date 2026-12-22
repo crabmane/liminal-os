@@ -105,6 +105,7 @@ jobs:
           python3 "$project/tests/colony_map_x11_smoke.py" "$gd"
           python3 "$project/tests/mall_floor_x11_smoke.py" "$gd"
           python3 "$project/tests/worlds_x11_smoke.py" "$gd"
+          python3 "$project/tests/concourse_x11_smoke.py" "$gd"
           python3 "$project/tests/electron_memory_smoke.py" "$gd"
           python3 "$project/tests/crew_card_smoke.py" "$gd"
           python3 "$project/tests/crew_card_export_smoke.py" "$gd"

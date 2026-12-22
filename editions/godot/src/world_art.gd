@@ -1,6 +1,7 @@
 extends "res://src/colony_art.gd"
-## Original isometric art for the seven worlds the train goes to: six rooms with their two near
-## walls cut away, and the islands of SOMNIA. Painted by code, through one brush.
+## Original isometric art for the seven worlds the train goes to: five rooms with their two near
+## walls cut away, the open ground of CROSSROADS and the islands of SOMNIA. Painted by code,
+## through one brush.
 ##
 ## Here s is half the width of a room of two by two, x and y are measured from its middle and z is
 ## up. None of these pictures knows anything about work, crew or sessions: no lit screen, light or

@@ -49,11 +49,11 @@
     {"asset": "dw_railing_2m", "a": [0, 12], "b": [16, 12]}
   ],
   "interactions": {
-    "return": {"label": "← Back to the mall", "stand": [1, 2], "tag": [1, 2], "lift": 3.2},
-    "directory": {"label": "Directory · 01 to 12", "stand": [6, 0], "tag": [6, 0], "lift": 3.2},
-    "sign": {"label": "SERVICE ACCESS — PLATFORM 13 →", "stand": [14, 0], "tag": [14.5, 0], "lift": 3.2}
+    "return": {"label": "← Back to the mall", "stand": [1, 2], "tag": [1, 2], "lift": 2.3},
+    "directory": {"label": "Directory · 01 to 12", "stand": [6, 0], "tag": [6, 0], "lift": 2.1},
+    "sign": {"label": "SERVICE ACCESS — PLATFORM 13 →", "stand": [14, 0], "tag": [14.5, 0], "lift": 2.0}
   },
   "captions": [
-    {"label": "Maintenance shutter · closed", "tag": [0, 9], "lift": 4.0}
+    {"label": "Maintenance shutter · closed", "tag": [0, 9], "lift": 2.7}
   ]
 }
