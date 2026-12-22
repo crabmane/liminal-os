@@ -12,7 +12,9 @@ This driver then does the arithmetic of WCAG 2.2 success criterion 1.4.3 itself 
 - any text has less contrast than 4.5 to 1 with any colour behind any pixel of it, or less
   than 3 to 1 for text drawn 24 pixels or larger (the default font is treated as not bold);
 - the frame disagrees with the colour the application asked for, so the number would be about
-  a colour that is not on screen;
+  a colour that is not on screen: a text off the straight blend between its background and its
+  colour stops the check, and a text that stops short of its colour is judged at the colour it
+  reaches (a disabled one, which is not judged, stops the check instead);
 - a text on screen changed no pixel, or pixels changed that belong to no text the stage reads,
   or a control is on screen that the stage cannot read (the stage stops on the last two);
 - a screen, a painted sign or a district name expected below is missing from the measurements;
@@ -53,8 +55,12 @@ import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1]
 NORMAL, LARGE, LARGE_FROM = 4.5, 3.0, 24.0
-# The text's most solid pixels must get at least this far from the background to the colour
-# asked for, and lie within this many steps of 1/255 of the straight blend between the two.
+# The text's most solid pixels lie within OFF steps of 1/255 of the straight blend between the
+# background and the colour asked for. Where they get at least REACH of the way along it, the text
+# is in the colour asked for and is judged at that colour. Thin strokes that the smoothing of
+# glyphs spreads over two pixels can stop short of it: such a text is judged at the colour it does
+# reach, which has less contrast, never more, and is counted in the result. The stage measures
+# OFF on the pixels past half way, so a text that never gets half way stops the check.
 REACH, OFF = 0.9, 4.0
 DISTRICTS = 12
 ROOMS = ["Atrium", "Storefront", "Arcade QA", "Customer Service", "Greenhouse", "Archive", "Transit", "Residences", "Passage Gate"]
@@ -154,12 +160,18 @@ def rgb(code):
 
 
 def judge(row):
-    """The lowest contrast of one text against what is behind it, and what it has to reach."""
+    """The lowest contrast of one text against what is behind it, what it has to reach, and how
+    far towards the colour asked for it is judged: 1.0, or the text's reach where it stops short."""
     assert row["pixels"] > 0 and row["behind"], f"no pixel of this text is on screen: {row}"
-    assert row["reach"] >= REACH and 0 <= row["off"] <= OFF, f"the frame is not in the colour the application asked for: {row}"
+    wrong = f"the frame is not in the colour the application asked for: {row}"
+    assert row["reach"] > 0 and 0 <= row["off"] <= OFF, wrong
+    reached = 1.0 if row["reach"] >= REACH else row["reach"]
+    # A disabled text is exempt from the ratio, so nothing else would notice one that is not as asked.
+    assert reached == 1.0 or row["state"] != "disabled", wrong
     *ink, alpha = row["ink"]
-    lowest = min(ratio([i * alpha + g * (1 - alpha) for i, g in zip(ink, rgb(ground))], rgb(ground)) for ground, pixels in row["behind"])
-    return lowest, LARGE if row["px"] >= LARGE_FROM else NORMAL
+    part = alpha * reached
+    lowest = min(ratio([i * part + g * (1 - part) for i, g in zip(ink, rgb(ground))], rgb(ground)) for ground, pixels in row["behind"])
+    return lowest, LARGE if row["px"] >= LARGE_FROM else NORMAL, reached
 
 
 def private_display(folder):
@@ -294,9 +306,11 @@ def main():
     assert {screen["name"] for screen in kept_screens if screen.get("rewrapped")} <= {"saved > community catalog > bundle export"}, kept_screens
 
     for what, rows, screens in (("", rows, screens), (" with saved work", kept_rows, kept_screens)):
-        short, exempt, judged = [], [], []
+        short, exempt, judged, faint = [], [], [], []
         for row in rows:
-            lowest, needed = judge(row)
+            lowest, needed, reached = judge(row)
+            if reached < 1:
+                faint.append((reached, lowest, needed, row))
             if row["state"] == "disabled":
                 exempt.append(lowest)
             else:
@@ -309,6 +323,10 @@ def main():
               % (len(judged), len(screens), what, lowest, needed, row["text"], row["screen"]))
         print("Contrast: %d texts on disabled controls%s are exempt and were not judged%s."
               % (len(exempt), what, "; the lowest is %.2f to 1" % min(exempt) if exempt else ""))
+        if faint:
+            reached, lowest, needed, row = min(faint, key=lambda entry: entry[0])
+            print("Contrast: %d of those texts%s stop short of the colour asked for and were judged at the colour they reach; the faintest gets %.3f of the way and has %.2f to 1 where %s is needed ('%s', %s, on '%s')."
+                  % (len(faint), what, reached, lowest, needed, row["text"], row["kind"], row["screen"]))
     print("GODOT_CONTRAST_X11_OK")
 
 
