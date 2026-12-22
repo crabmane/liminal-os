@@ -30,3 +30,14 @@ Append-only. Newest entries at the bottom.
   source-to-page table, and the note that the plugin's hooks do not see this wiki.
 - The Platform 13 Service Concourse (draft PR 143) is recorded as Proposed on
   [[missing-platform-13]] only.
+
+## [2026-12-22] sync | Service Concourse merged
+
+- PR 143 merged on 2026-12-22, so the entry above that calls the concourse "draft PR 143"
+  and "Proposed" is out of date. Its code, data and brief are on main.
+- [[missing-platform-13]]: the section "Proposed, not on main" is now "Proposed lore, now on
+  main: the Service Concourse". It cites the brief and stays out of the case sections, because
+  the brief itself says "proposed environment, not shipped canon". Canon stays the project
+  owner's call.
+- The page was re-checked at `ee7cf9e`. Its three earlier sources are unchanged since
+  `278cb11`.
