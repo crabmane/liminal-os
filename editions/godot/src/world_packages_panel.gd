@@ -3,6 +3,7 @@ extends RefCounted
 const Registry = preload("res://src/world_packages.gd")
 const Layout = preload("res://src/community_layout.gd")
 const Bundle = preload("res://src/world_bundle.gd")
+const ScopedText = preload("res://src/scoped_text.gd")
 var bundles: RefCounted
 var layouts: RefCounted
 var store: RefCounted
@@ -84,7 +85,40 @@ func _bundle_input(ui: Control) -> void:
 			ui.status.text = checked.error
 			return
 		_bundle_review(ui,raw,checked))
+	ui._btn("Choose a bundle file",_bundle_pick.bind(ui))
 	ui._btn("Back to Community Catalog",open.bind(ui))
+
+func _bundle_pick(ui: Control) -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Community bundle, up to 6 KiB"])
+	chooser.use_native_dialog = true
+	ui.add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_bundle_file(ui,path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+# Choosing a file reads nothing. It is read once, at this press, and the text read then is the
+# text that is reviewed and, on approval, installed.
+func _bundle_file(ui: Control, path: String) -> void:
+	ui._clear_details()
+	ui.title.text = "HYPERNET · Bundle File"
+	ui.info.text = "No file has been read. Continue to read only this selected .json file, up to 6 KiB. Nothing is installed before approval."
+	ui.features.add_child(ui._label(path))
+	ui._btn("Read this bundle file",func() -> void:
+		var source := ScopedText.read_selected_bundle(path)
+		if source.has("error"):
+			ui.status.text = source.error
+			return
+		var checked: Dictionary = bundles.preview(source.text)
+		if checked.has("error"):
+			ui.status.text = checked.error
+			return
+		_bundle_review(ui,source.text,checked))
+	ui._btn("Back without reading",_bundle_input.bind(ui))
 
 func _bundle_review(ui: Control, raw: String, checked: Dictionary) -> void:
 	ui._clear_details()
