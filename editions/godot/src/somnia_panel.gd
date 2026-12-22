@@ -102,33 +102,42 @@ func collaboration(ui: Control) -> void:
 	ui._btn("Back to Field Station", ui._somnia)
 
 
-## A made-up day at the outpost. `focus` is the button just used, so the keyboard stays on it.
-func daily_life(ui: Control, focus: String = "") -> void:
+## A made-up day at the outpost. `used` is the button just pressed, so the keyboard stays there.
+const REPLACE := "Replace it with this outpost's first day"
+
+func daily_life(ui: Control, used: String = "") -> void:
 	ui._clear_details()
 	ui.title.text = "SOMNIA · Outpost Life (made up)"
 	ui.info.text = "A story about this outpost, not a record of work. No crew member, task, clock or model is behind it, and nothing here counts toward your projects. A day passes only when you ask."
+	var locked: bool = ui.profile.read_only
 	var today: Dictionary = life.view()
+	if today.ok and locked:
+		ui.features.add_child(ui._label("Read-only: this window read the routine when it started; another window may have changed it since."))
 	if not today.ok:
 		ui.features.add_child(ui._label(today.error))
 	elif not str(today.elsewhere).is_empty():
 		ui.features.add_child(ui._label("The saved routine belongs to the outpost “%s”, day %d. Starting one here replaces it." % [today.elsewhere,today.day]))
-		ui._btn("Replace it with this outpost's first day",func() -> void:
+		ui._btn(REPLACE,func() -> void:
 			ui.status.text = life.start_here().get("error","A new made-up routine is saved for this outpost.")
-			daily_life(ui))
+			daily_life(ui,REPLACE)).disabled = locked
 	else:
 		ui.features.add_child(ui._label("Day %d" % today.day if today.day > 0 else "Before the first day",18))
 		for supply: String in Life.SUPPLIES:
 			ui.features.add_child(ui._label("%s: %d of %d" % [Life.SUPPLIES[supply],today.stock[supply],Life.FULL]))
-		if today.day > 0:
-			ui.features.add_child(ui._label("Gathered that morning: %s." % str(Life.SUPPLIES[today.gathered]).to_lower()))
-		for room: Dictionary in today.rooms:
-			ui.features.add_child(ui._label("%s · %s" % [room.title,room.line]))
 		for supply: String in Life.SUPPLIES:
 			var caption := "Gather %s and let a day pass" % str(Life.SUPPLIES[supply]).to_lower()
 			var button: Button = ui._btn(caption,func() -> void:
 				ui.status.text = life.pass_day(supply).get("error","A made-up day passed. No real work changed.")
 				daily_life(ui,caption))
-			if caption == focus: button.grab_focus.call_deferred()
+			button.disabled = locked
+			if caption == used or used == REPLACE:
+				used = ""
+				# After the page is laid out, so that it scrolls to where the button really is.
+				ui.get_tree().process_frame.connect(button.grab_focus,CONNECT_ONE_SHOT)
+		if today.day > 0:
+			ui.features.add_child(ui._label("Gathered that morning: %s." % str(Life.SUPPLIES[today.gathered]).to_lower()))
+		for room: Dictionary in today.rooms:
+			ui.features.add_child(ui._label("%s · %s" % [room.title,room.line]))
 	ui._btn("Back to Field Station",ui._somnia)
 
 func _candidates(ui: Control, source_id: int, recipe: String) -> Array[Dictionary]:

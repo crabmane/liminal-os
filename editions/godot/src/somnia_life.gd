@@ -1,8 +1,8 @@
 extends RefCounted
 ## Made-up daily life for the SOMNIA outpost: a routine for each room and three supplies.
-## It is a story with numbers. It is handed no task board, permission or model, asks the
-## planner only for rooms, saves only its own section, and names nobody. Nothing passes on
-## its own: a day passes only when asked, and looking saves nothing.
+## It is a story with numbers. It asks the planner only for rooms, reads and writes only its
+## own section of the profile, uses no task board, permission or model, and names nobody.
+## Nothing passes on its own: a day passes only when asked, and looking saves nothing.
 
 const SECTION := "somnia_life"
 const START := 3
@@ -36,6 +36,7 @@ func _init(profile: RefCounted, outpost: RefCounted) -> void:
 ## The routine as saved, or a first day not saved yet. `elsewhere` names the seed of another
 ## outpost the saved routine belongs to. Saves nothing.
 func view() -> Dictionary:
+	if not _profile.load_error.is_empty(): return _failure(_profile.load_error)
 	var layout: Dictionary = _outpost.layout()
 	if layout.is_empty(): return _failure(NO_OUTPOST)
 	var data := _snapshot(layout.seed)
@@ -107,10 +108,10 @@ func _snapshot(here: String) -> Dictionary:
 	var gathered: Variant = raw.get("gathered")
 	if not stored is Dictionary or stored.size() != SUPPLIES.size() or not quiet is Array or not gathered is String: return {}
 	if gathered != "" and not SUPPLIES.has(gathered) or (gathered == "") != (int(raw.day) == 0): return {}
-	var planned: Dictionary = _outpost.preview(raw.seed)
-	if not planned.get("ok",false) or planned.layout.seed != raw.seed: return {}
+	var planned: Dictionary = _outpost.layout_of(raw.seed)
+	if planned.is_empty(): return {}
 	var using: Array[String] = []
-	for room: Dictionary in planned.layout.rooms:
+	for room: Dictionary in planned.rooms:
 		if ROUTINES[room.type].has("uses"): using.append(room.type)
 	var data := {"version":1, "seed":raw.seed, "day":int(raw.day), "gathered":gathered, "stock":{}, "quiet":[]}
 	for supply: String in SUPPLIES:

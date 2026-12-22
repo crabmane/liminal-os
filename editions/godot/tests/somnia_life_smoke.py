@@ -5,8 +5,10 @@ department, a second one queued behind it, and two planned rooms. Every step is 
 desktop process that opens the made-up outpost life and presses its buttons.
 
 The driver works out each day itself: the rooms' order from the seed and the day, what they
-use and make, and which go without. Screen and saved record must match it, line for line.
-Each day may change its own section of the profile and nothing else; the task board, the
+use and make, and which go without. The whole page, buttons included, and the saved record
+must match it. One step uses real key and pointer events and watches the page for a second
+after each, so a day or a task that came later on its own would show.
+Each day may change its own section of the profile, and add no file; the task board, the
 collaboration board and the AFTERHOURS report read in the same process stay as they were.
 Then a real task is run, and the made-up day stays as it was. A listener on the model
 address must hear nothing. Another outpost does not inherit the routine and replaces it only
@@ -25,7 +27,7 @@ import sys
 import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1]
-SEED, OTHER = "glass tide", "second light"
+SEED, OTHER = "glass tide", "night shift"  # Between them, all eight kinds of room.
 SUPPLIES = {"tea": "Moon tea", "oil": "Lamp oil", "thread": "Fog thread"}
 USES = {"housing": "tea", "commons": "tea", "archive": "oil", "lab": "oil", "studio": "thread"}
 MAKES = {"greenhouse": "tea", "workshop": "oil", "lookout": "thread"}
@@ -37,6 +39,10 @@ LINES = {"housing": "The beds are aired and the kettle is filled.",
          "studio": "Another hand's width of the long tapestry is woven.",
          "workshop": "Lamp oil is pressed and strained.",
          "lookout": "Fog is combed from the railings and wound into thread."}
+GATHER = [f"[Gather {name.lower()} and let a day pass]" for name in SUPPLIES.values()]
+BACK = "[Back to Field Station]"
+REPLACE = "[Replace it with this outpost's first day]"
+READ_ONLY = "Read-only: this window read the routine when it started; another window may have changed it since."
 INFO = ("A story about this outpost, not a record of work. No crew member, task, clock or model is behind it, "
         "and nothing here counts toward your projects. A day passes only when you ask.")
 
@@ -69,12 +75,12 @@ def after(life, gather, types):
 
 def screen(life, rooms):
     lines = [f"Day {life['day']}" if life["day"] else "Before the first day"]
-    lines += [f"{name}: {life['stock'][key]} of 12" for key, name in SUPPLIES.items()]
+    lines += [f"{name}: {life['stock'][key]} of 12" for key, name in SUPPLIES.items()] + GATHER
     if life["day"]:
         lines.append(f"Gathered that morning: {SUPPLIES[life['gathered']].lower()}.")
         lines += [f"{rooms[kind]} · " + (f"Quiet today: no {SUPPLIES[USES[kind]].lower()}." if kind in life["quiet"] else LINES[kind])
                   for kind in order(life["seed"], life["day"], rooms)]
-    return lines
+    return lines + [BACK]
 
 
 def main():
@@ -104,17 +110,23 @@ def main():
         def read():
             return json.loads(profile.read_bytes())
 
+        def files():
+            """Everything beside the profile, except the engine's own logs."""
+            return sorted(str(path) for path in profile.parent.rglob("*") if path.relative_to(profile.parent).parts[0] != "logs")
+
         def step(section, *stage):
-            """Run one stage; only this section of the profile may change."""
-            before = read()
+            """Run one stage; only this section of the profile may change, and no file may appear."""
+            before, beside = read(), files()
             seen, now = desktop(*stage), read()
+            assert files() == beside, set(files()) ^ set(beside)
             assert now.pop(section) != before.pop(section), stage
             assert now == before, stage
             return seen
 
         def unchanged(*stage):
-            before, stamp = profile.read_bytes(), profile.stat().st_mtime_ns
+            before, stamp, beside = profile.read_bytes(), profile.stat().st_mtime_ns, files()
             seen = desktop(*stage)
+            assert files() == beside, set(files()) ^ set(beside)
             assert profile.read_bytes() == before and profile.stat().st_mtime_ns == stamp, f"{stage[0]} changed the profile"
             return seen
 
@@ -141,7 +153,15 @@ def main():
             assert seen["lines"] == screen(life, rooms), seen["lines"]
             assert seen["project"] == project, "A made-up day changed what a project screen says"
         assert quiet and full, "The days did not reach an empty and a full supply"
+        # Two more by key and by pointer, with the page watched for a second after each.
+        life = after(after(life, "oil", rooms), "tea", rooms)
+        seen = step("somnia_life", "input")
+        assert read()["somnia_life"] == life, (read()["somnia_life"], life)
+        assert seen["lines"] == screen(life, rooms) and seen["project"] == project, seen
         assert unchanged("look")["lines"] == screen(life, rooms)
+
+        # A window that cannot write says so and offers no day.
+        assert unchanged("read_only")["lines"] == [READ_ONLY, *(line + " (off)" if line in GATHER else line for line in screen(life, rooms))]
 
         # A real task runs. The made-up day does not move with it.
         seen = step("workbench", "work")
@@ -150,22 +170,30 @@ def main():
 
         # Another outpost: the routine is named as the other one's, and replaced only when asked.
         seen = step("somnia", "move", OTHER)
-        assert seen["lines"] == [f"The saved routine belongs to the outpost “{SEED}”, day {life['day']}. Starting one here replaces it."]
+        assert seen["lines"] == [f"The saved routine belongs to the outpost “{SEED}”, day {life['day']}. Starting one here replaces it.", REPLACE, BACK]
+        kinds = set(rooms)
         rooms = {room["type"]: room["title"] for room in seen["layout"]["rooms"]}
-        assert seen["layout"]["seed"] == OTHER and read()["somnia_life"] == life
+        assert seen["layout"]["seed"] == OTHER and read()["somnia_life"] == life and kinds | set(rooms) == set(LINES)
         assert step("somnia_life", "replace")["lines"] == screen(fresh(OTHER), rooms)
         life = after(fresh(OTHER), "oil", rooms)
         assert step("somnia_life", "day", "lamp oil")["lines"] == screen(life, rooms) and read()["somnia_life"] == life
 
-        # A nearly full supply takes no more than it can hold.
+        # A nearly full supply takes no more than it can hold. No room here makes this one.
         stored = read()
-        stored["somnia_life"]["stock"]["oil"] = life["stock"]["oil"] = 11
+        stored["somnia_life"]["stock"]["thread"] = life["stock"]["thread"] = 11
         profile.write_text(json.dumps(stored))
-        life = after(life, "oil", rooms)
-        assert step("somnia_life", "day", "lamp oil")["lines"] == screen(life, rooms) and read()["somnia_life"] == life
+        life = after(life, "thread", rooms)
+        assert step("somnia_life", "day", "fog thread")["lines"] == screen(life, rooms) and read()["somnia_life"] == life
 
-        # Records another build or a hand edit could leave: refused whole, and left as saved.
+        # The last day this build counts.
         good = profile.read_bytes()
+        stored = json.loads(good)
+        stored["somnia_life"]["day"] = 9999
+        profile.write_text(json.dumps(stored))
+        assert unchanged("full")["lines"] == screen({**life, "day": 9999}, rooms)
+
+        # Records another build or a hand edit could leave: refused whole, and left as saved
+        # even when a day or a new start is asked for directly.
         makers = [kind for kind in rooms if kind in MAKES]
         for change in ({"version": 2}, {"mood": 5}, {"day": 1.5}, {"day": 0}, {"day": 10000}, {"gathered": "coal"}, {"seed": "a\nb"},
                        {"stock": {"tea": 3, "oil": 3}}, {"stock": {**life["stock"], "tea": 13}}, {"stock": {**life["stock"], "tea": "3"}},
@@ -173,7 +201,15 @@ def main():
             stored = json.loads(good)
             stored["somnia_life"].update(change)
             profile.write_text(json.dumps(stored))
-            assert unchanged("refused")["lines"] == ["The saved outpost life uses a format this build cannot read. Nothing was changed."], change
+            assert unchanged("refused")["lines"] == ["The saved outpost life uses a format this build cannot read. Nothing was changed.", BACK], change
+        profile.write_text(json.dumps({**json.loads(good), "lighting": "Noon"}))
+        assert unchanged("broken")["lines"] == ["Local profile contains an invalid lighting setting. The app will not write it.", BACK]
+        # A seed the planner keeps with a space at its edge gives a day that can be read back.
+        edge = " " + SEED
+        profile.write_text(json.dumps({**json.loads(good), "somnia": {"version": 1, "seed": edge, "assignments": {}}, "somnia_life": {}}))
+        seen = step("somnia_life", "day", "moon tea")
+        assert seen["lines"] == screen(after(fresh(edge), "tea", (edged := {room["type"]: room["title"] for room in seen["layout"]["rooms"]})), edged), seen["lines"]
+
         profile.write_bytes(good)
         assert unchanged("look")["lines"] == screen(life, rooms)
 
@@ -183,7 +219,7 @@ def main():
             pass
         else:
             raise AssertionError("Something called the model address")
-    print("GODOT_SOMNIA_LIFE_OK " + json.dumps({"days": 9, "quiet_rooms": quiet, "stock": life["stock"]}))
+    print("GODOT_SOMNIA_LIFE_OK " + json.dumps({"days": 11, "quiet_rooms": quiet, "stock": life["stock"]}))
 
 
 if __name__ == "__main__":
