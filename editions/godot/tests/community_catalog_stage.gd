@@ -5,6 +5,7 @@ extends SceneTree
 
 const Station = preload("res://Main.tscn")
 const Bundle = preload("res://src/world_bundle.gd")
+const Layout = preload("res://src/community_layout.gd")
 const CATALOG := "HYPERNET · Community Catalog"
 const LANTERN := "community-lantern"
 const ANNEX := "community-lantern-annex"
@@ -35,6 +36,7 @@ func _run() -> void:
 		"update": ok = _update(station)
 		"enter": ok = await _enter(station)
 		"furnished": ok = await _furnished(station)
+		"doors": ok = await _doors(station)
 		"malformed": ok = _malformed(station)
 		"remove": ok = _remove(station)
 	if ok: print("COMMUNITY_CATALOG_OK:" + args[1])
@@ -229,6 +231,41 @@ func _furnished(station: Node) -> bool:
 	if not room.visible or station.world_window.visible: return false
 	await _keys([KEY_ESCAPE])
 	return not room.visible and station.world_window.visible and not station.map.visible and not station.floor_view.visible and station.floor_button.disabled
+
+# The room behind the example's door is not there at first: the door is shut and says so. It is
+# installed, and the door leads there and back, by the button and by Enter; what a notice says is
+# read from beside it. Without its package the door is shut again.
+func _doors(station: Node) -> bool:
+	const SHUT := "Shut: community-night-kiosk, which has no room here"
+	const NOTICE := "A notice says: “%s”"
+	var room: Control = station.room_view
+	room.reduce_motion = true
+	if not _open(station) or not _press(station,"Enter Rain Glass Pavilion") or not _shows(station,"No notice beside you."): return false
+	await _keys([KEY_RIGHT,KEY_RIGHT,KEY_UP,KEY_ENTER])
+	if room.tile != Vector2i(3,1) or _find(station,SHUT) == null or not _find(station,SHUT).disabled: return false
+	await _keys([KEY_ESCAPE])
+	if not _press(station,"Install or update a manifest + tile bundle") or not _press(station,"Fill in the room next door") or not _press(station,"Validate and preview bundle"): return false
+	if not _shows(station,"Door 1 leads to Rain Glass Pavilion.\nNotice a says: “Back in five minutes. This sign is older than the shop.”") or not _press(station,"Approve bundle install"): return false
+	if not station.world_window.visible or not _press(station,"Enter Rain Glass Pavilion") or not _find(station,"Go through a door").disabled: return false
+	await _keys([KEY_RIGHT,KEY_RIGHT,KEY_UP])
+	if not _press(station,"Go through to Night Kiosk") or station.title.text != "HYPERNET · Night Kiosk" or room.tile != Vector2i(1,1) or not room.has_focus() or not _shows(station,"Tile 2, 2 · Exit 9, 6"): return false
+	await _keys([KEY_ENTER])
+	if station.title.text != "HYPERNET · Rain Glass Pavilion" or room.tile != Vector2i(3,1) or not room.visible: return false
+	await _keys([KEY_ENTER,KEY_DOWN,KEY_DOWN])
+	if station.title.text != "HYPERNET · Night Kiosk" or room.tile != Vector2i(1,2): return false
+	for q: Vector2i in Layout.path(room.room.rows,room.tile,Vector2i(5,4)): room.move(q)
+	if room.tile != Vector2i(5,4) or not _shows(station,NOTICE % "Back in five minutes. This sign is older than the shop."): return false
+	# Leaving the second room gives back the train that was there before the first, with its own button ready.
+	await _keys([KEY_ESCAPE])
+	if room.visible or not station.world_window.visible or root.gui_get_focus_owner().text != "Enter Night Kiosk": return false
+	if not station.world_packages_panel.store.remove("community-night-kiosk").get("ok",false) or not _open(station) or not _press(station,"Enter Rain Glass Pavilion"): return false
+	await _keys([KEY_RIGHT,KEY_RIGHT,KEY_UP,KEY_ENTER])
+	return room.visible and station.title.text == "HYPERNET · Rain Glass Pavilion" and _find(station,SHUT) != null and _find(station,SHUT).disabled
+
+func _find(station: Node, caption: String) -> Button:
+	for control: Node in station.features.get_children():
+		if control is Button and control.text == caption: return control
+	return null
 
 func _until(done: Callable) -> bool:
 	for i in 200:

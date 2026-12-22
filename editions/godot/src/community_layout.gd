@@ -3,10 +3,16 @@ extends RefCounted
 
 const Registry = preload("res://src/world_packages.gd")
 const LIMIT := 960
+## A schema 3 map has words of its own, so it may be longer.
+const LONG := 2400
 ## The pieces a schema 2 map may place, one letter each. All of them are part of this build.
 const KIT := {"T":"a table","B":"a bench","L":"a lamp","P":"a plant","K":"a bookcase","C":"some crates","W":"still water","R":"a rug"}
 ## What is walked on. Everything else in a map stands in the way.
-const FLOOR := ".SER"
+const FLOOR := ".SER1234"
+## Schema 3: doors to other rooms, and notices to read. The map marks the place and says the rest beside it.
+const DOORS := "1234"
+const NOTICES := "abcdef"
+const NOTICE_LIMIT := 160
 const DIRECTIONS := [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]
 var _profile: RefCounted
 var _catalog: RefCounted
@@ -16,13 +22,18 @@ func _init(profile: RefCounted) -> void:
 	_catalog = Registry.new(profile)
 
 static func parse_layout(raw: String, manifest: Dictionary) -> Dictionary:
-	if manifest.is_empty() or raw.length() > LIMIT or raw.to_utf8_buffer().size() > LIMIT: return {}
+	if manifest.is_empty() or raw.length() > LONG or raw.to_utf8_buffer().size() > LONG: return {}
 	var value: Variant = JSON.parse_string(raw)
 	if not value is Dictionary: return {}
-	# Schema 1 is written without a schema and knows no furniture. An older build refuses schema 2.
-	var furnished: bool = value.has("schema")
-	if furnished and (not (value.schema is int or value.schema is float) or value.schema != 2): return {}
-	if value.size() != (4 if furnished else 3) or value.get("id") != manifest.id or value.get("version") != manifest.version:
+	# Schema 1 is written without a schema and knows no furniture; schema 2 knows no doors or notices.
+	# An older build refuses what it does not know.
+	var schema := 1
+	if value.has("schema"):
+		if not (value.schema is int or value.schema is float) or (value.schema != 2 and value.schema != 3): return {}
+		schema = int(value.schema)
+	if schema < 3 and raw.to_utf8_buffer().size() > LIMIT: return {}
+	if schema == 3 and not (value.get("doors") is Dictionary and value.get("notices") is Dictionary): return {}
+	if value.size() != [3,4,6][schema - 1] or value.get("id") != manifest.id or value.get("version") != manifest.version:
 		return {}
 	if not (value.version is int or value.version is float): return {}
 	if not value.get("rows") is Array or value.rows.size() < 3 or value.rows.size() > 10:
@@ -30,6 +41,7 @@ static func parse_layout(raw: String, manifest: Dictionary) -> Dictionary:
 	var wide := 0
 	var start := Vector2i(-1,-1)
 	var exit := Vector2i(-1,-1)
+	var marks := {}
 	for y: int in value.rows.size():
 		var row: Variant = value.rows[y]
 		if not row is String or row.length() < 3 or row.length() > 12: return {}
@@ -45,7 +57,8 @@ static func parse_layout(raw: String, manifest: Dictionary) -> Dictionary:
 					exit = Vector2i(x,y)
 				"#",".": pass
 				_:
-					if not furnished or not KIT.has(row[x]): return {}
+					if schema == 3 and (DOORS + NOTICES).contains(row[x]) and not marks.has(row[x]): marks[row[x]] = Vector2i(x,y)
+					elif schema == 1 or not KIT.has(row[x]): return {}
 	if start.x < 0 or exit.x < 0: return {}
 	var reachable := {start:true}
 	var pending: Array[Vector2i] = [start]
@@ -57,7 +70,53 @@ static func parse_layout(raw: String, manifest: Dictionary) -> Dictionary:
 				reachable[next] = true
 				pending.append(next)
 	if not reachable.has(exit): return {}
-	return {"rows":value.rows.duplicate(),"start":start,"exit":exit,"wide":wide,"manifest":manifest,"schema":2 if furnished else 1}
+	var doors := {}
+	var notices := {}
+	if schema == 3:
+		doors = value.doors.duplicate()
+		notices = value.notices.duplicate()
+		# Each mark in the map has its entry and each entry its mark, and all of them can be used.
+		if doors.size() + notices.size() != marks.size(): return {}
+		for mark: Variant in doors:
+			if not mark is String or not DOORS.contains(mark) or not reachable.has(marks.get(mark)): return {}
+			if not Registry.new(null)._id(doors[mark]) or doors[mark] == manifest.id: return {}
+		for mark: Variant in notices:
+			if not mark is String or not NOTICES.contains(mark) or not marks.has(mark) or not _readable(notices[mark]): return {}
+			if not DIRECTIONS.any(func(delta: Vector2i) -> bool: return reachable.has(marks[mark] + delta)): return {}
+	return {"rows":value.rows.duplicate(),"start":start,"exit":exit,"wide":wide,"manifest":manifest,"schema":schema,
+		"doors":doors,"notices":notices,"marks":marks}
+
+## One line of plain words: none that turn the writing direction, and no letters piled up.
+static func _readable(words: Variant) -> bool:
+	if not Registry.new(null)._display(words,NOTICE_LIMIT): return false
+	var odd := RegEx.create_from_string("[\\x{0080}-\\x{009F}\\x{2028}-\\x{202E}\\x{2066}-\\x{2069}]|\\p{M}{4}")
+	return odd.search(words) == null
+
+## The door at a place, as its mark, or nothing.
+static func door(room: Dictionary, q: Vector2i) -> String:
+	var mark := letter(room.rows,q)
+	return mark if room.get("doors",{}).has(mark) else ""
+
+## The words of the notices that can be read from a place: those on the four tiles beside it.
+static func read(room: Dictionary, q: Vector2i) -> PackedStringArray:
+	var words := PackedStringArray()
+	for delta: Vector2i in DIRECTIONS:
+		var mark := letter(room.rows,q + delta)
+		if room.get("notices",{}).has(mark): words.append(room.notices[mark])
+	return words
+
+## The doors and notices of a map in words, for whoever has to approve it. known gives the title of
+## a room that is there, by its ID.
+static func words(room: Dictionary, known: Callable) -> String:
+	var lines := PackedStringArray()
+	for mark: String in DOORS:
+		if room.doors.has(mark): lines.append("Door %s leads to %s." % [mark,where(room.doors[mark],known.call(room.doors[mark]))])
+	for mark: String in NOTICES:
+		if room.notices.has(mark): lines.append("Notice %s says: “%s”" % [mark,room.notices[mark]])
+	return "\n".join(lines)
+
+static func where(id: String, title: String) -> String:
+	return "%s, which has no room here" % id if title.is_empty() else title
 
 static func step(rows: Array, from: Vector2i, delta: Vector2i) -> Vector2i:
 	if delta not in DIRECTIONS: return from

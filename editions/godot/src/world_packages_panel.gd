@@ -10,6 +10,9 @@ var store: RefCounted
 ## The line that says where the walker is, and the four buttons, while a room is open.
 var here: Label
 var ways := {}
+## The button for the door someone stands on, and the words of the notices beside them.
+var gate: Button
+var said: Label
 
 func _init(profile: RefCounted) -> void:
 	store = Registry.new(profile)
@@ -91,6 +94,9 @@ func _bundle_input(ui: Control) -> void:
 	ui._btn("Fill in an example bundle",func() -> void:
 		paste.text = Bundle.EXAMPLE
 		ui.status.text = "Example filled in. Nothing is installed; validate it to review it.")
+	ui._btn("Fill in the room next door",func() -> void:
+		paste.text = Bundle.NEXT_DOOR
+		ui.status.text = "The room behind the example's door filled in. Nothing is installed; validate it to review it.")
 	ui._btn("Back to Community Catalog",open.bind(ui))
 
 func _bundle_review(ui: Control, raw: String, checked: Dictionary) -> void:
@@ -102,7 +108,7 @@ func _bundle_review(ui: Control, raw: String, checked: Dictionary) -> void:
 	ui.features.add_child(ui._label("Minimum dependencies: " + JSON.stringify(row.dependencies)))
 	if checked.replaces_layout: ui.features.add_child(ui._label("This replaces the existing tile layout."))
 	ui.features.add_child(ui._label("\n".join(checked.rows)))
-	ui.features.add_child(ui._label(Layout.furniture(checked.rows)))
+	_contents(ui,checked)
 	ui._btn("Approve bundle " + str(checked.action),func() -> void:
 		var result: Dictionary = bundles.apply(raw,checked.proof)
 		ui.status.text = result.get("error","Bundle saved to the local catalog.")
@@ -137,7 +143,7 @@ func _remove(ui: Control, row: Dictionary) -> void:
 func _edit_room(ui: Control, row: Dictionary) -> void:
 	ui._clear_details()
 	ui.title.text = "HYPERNET · Review a tile layout"
-	ui.info.text = "Paste a rectangular JSON tile map for this package. Use # wall, . floor, S start, E exit. With \"schema\":2 also " + KEY + ". No scripts or asset paths."
+	ui.info.text = "Paste a rectangular JSON tile map for this package. Use # wall, . floor, S start, E exit. With \"schema\":2 also " + KEY + ". \"schema\":3 adds doors 1 to 4 and notices a to f, with \"doors\" and \"notices\" beside the rows. No scripts or asset paths."
 	var text := TextEdit.new()
 	text.accessibility_name = "Tile layout as JSON"
 	text.custom_minimum_size.y = 120
@@ -152,7 +158,7 @@ func _edit_room(ui: Control, row: Dictionary) -> void:
 		ui._clear_details()
 		ui.features.add_child(ui._label("Save this exact grid for " + str(row.title)))
 		ui.features.add_child(ui._label("\n".join(preview.rows)))
-		ui.features.add_child(ui._label(Layout.furniture(preview.rows)))
+		_contents(ui,preview)
 		ui._btn("Approve and save layout",func() -> void:
 			var result: Dictionary = layouts.save(row.id,raw,preview.proof)
 			ui.status.text = result.get("error","Local layout saved.")
@@ -160,7 +166,33 @@ func _edit_room(ui: Control, row: Dictionary) -> void:
 		ui._btn("Back without saving",open.bind(ui)))
 	ui._btn("Back to Community Catalog",open.bind(ui))
 
-func _show_room(ui: Control, room: Dictionary) -> void:
+## What a map holds, for whoever has to approve it: its pieces, where its doors lead and every word.
+func _contents(ui: Control, room: Dictionary) -> void:
+	ui.features.add_child(ui._label(Layout.furniture(room.rows)))
+	var words := Layout.words(room,_title)
+	if not words.is_empty(): ui.features.add_child(ui._label(words))
+
+## The title of an installed room that can be entered, or nothing.
+func _title(id: String) -> String:
+	var room: Dictionary = layouts.load_room(id)
+	return "" if room.is_empty() else str(room.manifest.title)
+
+## Through a door into the room behind it, which is read again from the catalog.
+func through(ui: Control, id: String) -> void:
+	var room: Dictionary = layouts.load_room(id)
+	if room.is_empty():
+		ui.status.text = "There is no room behind this door."
+		return
+	_show_room(ui,room,str(ui.room_view.room.manifest.id))
+
+## from is the room someone comes from through a door. They arrive at the door that leads back, if
+## there is one, and otherwise at the start.
+func _show_room(ui: Control, room: Dictionary, from := "") -> void:
+	var at := Vector2i(-1,-1)
+	var titles := {}
+	for mark: String in room.doors:
+		if room.doors[mark] == from and at.x < 0: at = room.marks[mark]
+		if not _title(room.doors[mark]).is_empty(): titles[room.doors[mark]] = _title(room.doors[mark])
 	ui._clear_details()
 	ui.title.text = "HYPERNET · " + str(room.manifest.title)
 	ui.info.text = "Local community tile room. It does not change travel, crew permissions, or tasks."
@@ -171,10 +203,13 @@ func _show_room(ui: Control, room: Dictionary) -> void:
 		{"name":"South","step":Vector2i.DOWN},{"name":"West","step":Vector2i.LEFT}]:
 		ways[direction.step] = ui._btn("Move " + str(direction.name),func() -> void:
 			ui.room_view.move(Layout.step(room.rows,ui.room_view.focus,direction.step)))
+	gate = ui._btn("",ui.room_view.go) if not room.doors.is_empty() else null
 	ui._btn("Back to Community Catalog",ui._room_left)
+	said = ui._label("") if not room.notices.is_empty() else null
+	if said != null: ui.features.add_child(said)
 	ui.features.add_child(ui._label(Layout.furniture(room.rows)))
 	ui.features.add_child(ui._label(ui.CommunityRoom.HELP,13))
-	ui.enter_room(room)
+	ui.enter_room(room,at,titles)
 	walked(ui)
 
 ## Say where the walker is and which of the four buttons lead on.
@@ -185,3 +220,10 @@ func walked(ui: Control) -> void:
 	here.text = "Tile %d, %d · Exit %d, %d%s" % [position.x + 1,position.y + 1,
 		room.exit.x + 1,room.exit.y + 1," · Exit reached" if position == room.exit else ""]
 	for way: Vector2i in ways: ways[way].disabled = not Layout.passable(room.rows,ui.room_view.focus + way)
+	if is_instance_valid(gate):
+		var mark := Layout.door(room,position)
+		gate.disabled = mark.is_empty() or not ui.room_view.leads(mark)
+		gate.text = "Go through a door" if mark.is_empty() else ("Go through to " if not gate.disabled else "Shut: ") + ui.room_view._behind(mark)
+	if is_instance_valid(said):
+		var words := Layout.read(room,position)
+		said.text = "No notice beside you." if words.is_empty() else "A notice says: “" + "”\nA notice says: “".join(words) + "”"

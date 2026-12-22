@@ -4,15 +4,18 @@ extends Control
 
 signal left
 signal walked
+## Someone went through the door to the room with this ID.
+signal through(id: String)
 
 const PaintedText = preload("res://src/painted_text.gd")
 const Brush = preload("res://src/brush.gd")
 const Art = preload("res://src/community_art.gd")
 const Layout = preload("res://src/community_layout.gd")
 const Spoken = preload("res://src/spoken.gd")
-const HELP := "Walk with the arrow keys or the pointer. Enter on the exit, or Escape anywhere, goes back to the Community Catalog."
+const HELP := "Walk with the arrow keys or the pointer. Enter on the exit, or Escape anywhere, goes back to the Community Catalog. Enter on a door goes through it."
 
 var room := {}
+var titles := {}
 var tile: Vector2i
 var focus: Vector2i
 var walk := 0
@@ -32,11 +35,13 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	Spoken.role(self,what,AccessibilityServer.ROLE_REGION)
 
-## Show a room that has passed the layout check, with the walker at its start.
-func enter(shown: Dictionary) -> void:
+## Show a room that has passed the layout check, with the walker at its start or at a door.
+## titles names the rooms behind its doors that can be entered, by ID.
+func enter(shown: Dictionary, at := Vector2i(-1,-1), behind := {}) -> void:
 	room = shown
+	titles = behind
 	walk += 1
-	tile = shown.start
+	tile = shown.start if at.x < 0 else at
 	focus = tile
 	queue_redraw()
 
@@ -46,12 +51,28 @@ func open(q: Vector2i) -> bool:
 ## Where the walker is going, in words: the exit, the open ways and what stands in the others.
 func _tell() -> void:
 	var says := "The exit. Enter leaves." if focus == room.exit else "The exit is %s." % Spoken.way(focus,room.exit)
+	var mark := Layout.door(room,focus)
+	if not mark.is_empty(): says = "A door to %s.%s %s" % [_behind(mark)," Enter goes through." if leads(mark) else "",says]
+	for words: String in Layout.read(room,focus): says += " A notice says: “%s”" % words
 	var beside := PackedStringArray()
 	for way: Vector2i in Spoken.KEYS:
 		var piece: String = Layout.KIT.get(Layout.letter(room.rows,focus + way),"")
+		mark = Layout.door(room,focus + way)
+		if not mark.is_empty(): piece = "a door to " + _behind(mark)
 		if not piece.is_empty(): beside.append("%s: %s." % [str(Spoken.KEYS[way]).capitalize(),piece])
 	Spoken.tell(self," ".join(PackedStringArray([str(room.manifest.title) + ".",says,Spoken.ways(self,focus)]) + beside),
 		"A community room. %s %s" % [Layout.furniture(room.rows),HELP])
+
+func leads(mark: String) -> bool:
+	return titles.has(room.doors.get(mark,""))
+
+func _behind(mark: String) -> String:
+	return Layout.where(room.doors[mark],titles.get(room.doors[mark],""))
+
+## Through the door the walker stands on, if it leads anywhere.
+func go() -> void:
+	var mark := Layout.door(room,tile)
+	if not mark.is_empty() and leads(mark): through.emit(room.doors[mark])
 
 func _draw() -> void:
 	text_marks.clear()
@@ -66,6 +87,7 @@ func _draw() -> void:
 	var brush := Brush.new(self)
 	var art := Art.new(brush,origin,sx)
 	art.dress(rows,Color.html(room.manifest.accent))
+	art.shut = room.get("doors",{}).keys().filter(func(mark: String) -> bool: return not leads(mark))
 	art.night(size,low_effects)
 	# The name comes before the room, so that no letters, however tall, can be drawn over it.
 	var font := get_theme_default_font()
@@ -108,6 +130,7 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.keycode in [KEY_ENTER,KEY_KP_ENTER]:
 			accept_event()
 			if tile == room.exit: left.emit()
+			else: go()
 
 ## Escape leaves wherever the keyboard is, also on a Move button, unless something else took it.
 func _unhandled_key_input(event: InputEvent) -> void:
