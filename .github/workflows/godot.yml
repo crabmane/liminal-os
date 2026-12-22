@@ -313,6 +313,35 @@ jobs:
           path: ${{ runner.temp }}/packaged-keys-shots/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Drive the packaged Linux ARM64 app with real X11 keys
+        if: matrix.package == 'linux-arm64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          # The ARM64 runner image may carry no virtual screen, key tool or picture tool. Install the
+          # distribution's own, with the libraries the app opens for its window, only when one is missing.
+          missing=""
+          for tool in xvfb-run xdotool import convert; do command -v "$tool" >/dev/null || missing="$missing $tool"; done
+          if [ -n "$missing" ]; then
+            echo "Installing, missing:$missing"
+            sudo timeout 120 apt-get update
+            sudo timeout 240 apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick \
+              libgl1 libegl1 libxcursor1 libxinerama1 libxrandr2 libxi6 libxext6 libxrender1 libxkbcommon0 libfontconfig1
+          fi
+          command -v xvfb-run xdotool import convert
+          # Pictures of the screen after each step, for a person reading the run. The test does not read them.
+          export LIMINAL_KEYS_SHOTS="$RUNNER_TEMP/packaged-keys-shots-linux-arm64"
+          mkdir -p "$LIMINAL_KEYS_SHOTS"
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py extracted/LiminalOS.arm64
+      - name: Keep the packaged Linux ARM64 keyboard rehearsal's screen pictures
+        if: always() && matrix.package == 'linux-arm64'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: packaged-keys-shots-linux-arm64
+          path: ${{ runner.temp }}/packaged-keys-shots-linux-arm64/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Drive the packaged Windows x64 app with real keys
         if: matrix.package == 'windows-x64'
         shell: bash
