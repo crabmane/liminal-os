@@ -81,6 +81,7 @@ jobs:
           python3 "$project/tests/transit_restart_smoke.py" "$gd"
           python3 "$project/tests/transit_desktop_smoke.py" "$gd"
           python3 "$project/tests/afterhours_desktop_smoke.py" "$gd"
+          python3 "$project/tests/afterhours_report_smoke.py" "$gd"
           python3 "$project/tests/somnia_desktop_smoke.py" "$gd"
           python3 "$project/tests/travel_record_guard_smoke.py" "$gd"
           python3 "$project/tests/task_board_guard_smoke.py" "$gd"

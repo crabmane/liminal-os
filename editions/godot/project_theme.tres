@@ -2,3 +2,4 @@
 
 [resource]
 PopupMenu/colors/font_hover_color = Color(1, 1, 1, 1)
+TextEdit/colors/font_readonly_color = Color(0.875, 0.875, 0.875, 0.75)

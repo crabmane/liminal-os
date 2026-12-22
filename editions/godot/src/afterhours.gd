@@ -4,6 +4,7 @@ extends RefCounted
 const Workbench = preload("res://src/workbench.gd")
 const CustomCrew = preload("res://src/custom_crew.gd")
 const Providers = preload("res://src/providers.gd")
+const LocalReport = preload("res://src/local_report.gd")
 const DEPARTMENTS := {
 	"operations":"Operations", "engineering":"Engineering", "research":"Research", "creative":"Creative",
 }
@@ -114,11 +115,61 @@ func metrics(department: String) -> Dictionary:
 ## Project current task links onto measured, completed Workbench results.
 ## Moving a crew member moves their links; this is not historical attribution.
 func linked_usage(department: String) -> Dictionary:
-	var report := {"version":1,"scope":"current_linked_completed_model_tasks","department":department,
-		"completed":0,"with_usage":0,"without_usage":0,"providers":{}}
 	if not DEPARTMENTS.has(department): return {}
-	for linked: Dictionary in tasks(department):
-		var job: Dictionary = _workbench.task(int(linked.id))
+	var report := {"version":1,"scope":"current_linked_completed_model_tasks","department":department}
+	var jobs: Array[Dictionary] = []
+	for linked: Dictionary in tasks(department): jobs.append(_workbench.task(int(linked.id)))
+	report.merge(_measured(jobs))
+	return report
+
+## Everything this profile measured, side by side: each department's linked work, completed model
+## tasks linked to none, and the provider ledger. Counts only: no title, name, prompt or answer.
+## The task figures and the ledger cover different things and are never subtracted: the ledger
+## keeps seven UTC dates and counts chats and failed requests, tasks stay until the board is full.
+func operations_report(usage: RefCounted) -> Dictionary:
+	if unreadable(): return _failure(UNREADABLE)
+	if _workbench.unreadable: return _failure(Workbench.UNREADABLE)
+	if usage.unreadable(): return _failure("The saved usage record uses a format this build cannot read, so no report can be made from it.")
+	var linked := {}
+	var report := {"version":1,"scope":"whole local profile, as saved now","departments":{}}
+	for department: String in DEPARTMENTS:
+		var work := metrics(department)
+		var inbox: int = work.inbox
+		work.erase("inbox")
+		var passed := {"sent":0,"received":0,"waiting_for_receipt":inbox}
+		for row: Dictionary in handoffs(department):
+			if row.source == department: passed.sent += 1
+			elif row.state == "received": passed.received += 1
+		var measured := linked_usage(department)
+		for key: String in ["version","scope","department"]: measured.erase(key)
+		report.departments[department] = {"linked_work":work,"handoffs":passed,"completed_model_tasks":measured}
+		for row: Dictionary in tasks(department): linked[int(row.id)] = true
+	var loose: Array[Dictionary] = []
+	for job: Dictionary in _workbench.tasks():
+		if not linked.has(int(job.id)): loose.append(job)
+	report.completed_model_tasks_in_no_department = _measured(loose)
+	var ledger: Dictionary = usage.retained_report()
+	var providers := {}
+	for provider: String in ledger.providers:
+		var row: Dictionary = ledger.providers[provider]
+		if row.attempts > 0:
+			providers[provider] = {"attempts":row.attempts,"without_token_report":row.attempts - row.reported,
+				"input":row.input,"output":row.output}
+	report.provider_requests = {"utc_dates":ledger.days.map(func(day: Dictionary) -> String: return day.utc_day),
+		"providers":providers}
+	report.expenses = "unavailable: this app sees token counts, not prices or bills"
+	return report
+
+## Save only the report the user just reviewed.
+func save_report(reviewed: String, usage: RefCounted) -> Dictionary:
+	var current := operations_report(usage)
+	if current.has("error"): return current
+	if JSON.stringify(current,"  ") != reviewed: return _failure("The records changed. Review a fresh report.")
+	return LocalReport.save(_profile,"afterhours-report-","operations-report.json",reviewed)
+
+func _measured(jobs: Array[Dictionary]) -> Dictionary:
+	var report := {"completed":0,"with_usage":0,"without_usage":0,"providers":{}}
+	for job: Dictionary in jobs:
 		if job.get("state") != "done" or job.get("recipe") not in Workbench.MODEL_RECIPES: continue
 		report.completed += 1
 		var result: Dictionary = job.result
