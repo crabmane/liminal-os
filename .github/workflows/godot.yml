@@ -112,6 +112,7 @@ jobs:
           python3 "$project/tests/packaged_keys_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_poolnet_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_ride_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_somnia_source_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
@@ -122,6 +123,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_ride_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_somnia_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
@@ -327,6 +329,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_poolnet_linux.py "$launcher"
           # A fourth journey on a data folder of its own: a train boarded, cancelled, boarded again and ridden, twice over a restart.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_ride_linux.py "$launcher"
+          # A fifth journey on a data folder of its own: a SOMNIA seed, two room plans from their lists, and a follow-up task queued, then run after a restart.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_somnia_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
