@@ -115,6 +115,7 @@ jobs:
           python3 "$project/tests/packaged_ride_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_somnia_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_afterhours_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_crew_source_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
@@ -131,6 +132,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_ride_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_somnia_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_afterhours_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_crew_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
@@ -240,8 +242,9 @@ jobs:
             package: macos
             mac_arch: x86_64
     runs-on: ${{ matrix.runner }}
-    # The Windows entry carries five real-key journeys and one measurement after its smoke test; the other four keep ten minutes.
-    timeout-minutes: ${{ matrix.package == 'windows-x64' && 15 || 10 }}
+    # The Windows entry carries six real-key journeys and one measurement after its smoke test, and the two Linux entries
+    # seven and one, which took about six and a half minutes of ten before the seventh; the two macOS entries keep ten minutes.
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 15 || startsWith(matrix.package, 'linux') && 12 || 10 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
@@ -343,6 +346,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_somnia_linux.py "$launcher"
           # A sixth journey on a data folder of its own: an AFTERHOURS handoff blocked by a moved crew member, withdrawn, sent again, acknowledged and followed up.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_afterhours_linux.py "$launcher"
+          # A seventh journey on a data folder of its own: a crew member made, allowed the offline sample, put to work, handed over, renamed and refused.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_crew_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -360,7 +365,7 @@ jobs:
           # Pictures of the screen after each step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_keys_windows.py extracted/LiminalOS.exe
-      - name: Carry the work, SOMNIA and AFTERHOURS journeys through the packaged Windows x64 app with real keys
+      - name: Carry the work, SOMNIA, AFTERHOURS and crew journeys through the packaged Windows x64 app with real keys
         if: matrix.package == 'windows-x64'
         shell: bash
         env:

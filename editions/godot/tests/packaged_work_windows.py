@@ -1,19 +1,21 @@
-"""Carry the work, SOMNIA and AFTERHOURS journeys through the packaged Windows app with real keys.
+"""Carry the work, SOMNIA, AFTERHOURS and crew journeys through the packaged Windows app with real keys.
 
 The first argument is the packaged app's own executable. Any further arguments name the
-journeys to run: work, somnia, afterhours; with none named, all three run, each on a data
+journeys to run: work, somnia, afterhours, crew; with none named, all four run, each on a data
 folder of its own. Run only on a disposable Windows desktop whose clock is set to UTC, with
 LIMINAL_DISPOSABLE_DESKTOP=1: the keys are real, and Windows gives them to whichever window
 has the keyboard. The app is started as shipped, in a window; nothing names a script.
 
-The keys are those of fixtures/packaged-work.json, packaged-somnia.json and
-packaged-afterhours.json, the lists packaged_work_linux.py, packaged_somnia_linux.py and
-packaged_afterhours_linux.py press on Linux, and what each journey does is told there. Each
+The keys are those of fixtures/packaged-work.json, packaged-somnia.json,
+packaged-afterhours.json and packaged-crew.json, the lists packaged_work_linux.py,
+packaged_somnia_linux.py, packaged_afterhours_linux.py and packaged_crew_linux.py press on
+Linux, and what each journey does is told there. Each
 has a first run, a second run that can only do its part from what the first one saved, and a
 third run that is opened and closed with no key.
 
 After every step the whole saved profile must be what the journey's own rule works out
-(packaged_work_expect.py, packaged_somnia_expect.py, packaged_afterhours_expect.py), so a
+(packaged_work_expect.py, packaged_somnia_expect.py, packaged_afterhours_expect.py,
+packaged_crew_expect.py), so a
 step may change its own part and nothing else, and a step that saves nothing must leave the
 file byte for byte. The work journey's report must be one file with exactly the expected
 text. Each start and each close must leave the profile as it was, each close must end the
@@ -43,7 +45,7 @@ app. Unlike the Linux runs, nothing here listens on the app's window: that the a
 a key is shown only by what it then saved. The window is asked to close with WM_CLOSE, the
 message its close button leads to.
 
-The keyboard focus and the screen cannot be read from outside the app; the three
+The keyboard focus and the screen cannot be read from outside the app; the four
 *_source_smoke.py files check the same fixtures on the source scene, where they can.
 Windows x64 only. No pointer, model, screen reader, installer or signature is exercised.
 
@@ -66,6 +68,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import packaged_afterhours_expect as afterhours
+import packaged_crew_expect as crew
 import packaged_keys_windows as base
 import packaged_somnia_expect as somnia
 import packaged_work_expect as work
@@ -123,9 +126,14 @@ def told_afterhours(_desk, end):
     return {"handoff": "creative to engineering", "tasks": len(board["tasks"]), "finished": 2}
 
 
+def told_crew(_desk, end):
+    return crew.told(end)
+
+
 # Each journey: its rule and fixture, how many of its steps save, and what its last line tells.
 # packaged_clock_windows.py adds two more things to its own: the desk that takes its steps, and its runs.
-JOURNEYS = {"work": (work, 8, told_work), "somnia": (somnia, 8, told_somnia), "afterhours": (afterhours, 10, told_afterhours)}
+JOURNEYS = {"work": (work, 8, told_work), "somnia": (somnia, 8, told_somnia), "afterhours": (afterhours, 10, told_afterhours),
+            "crew": (crew, 12, told_crew)}
 
 
 def refusal(system, switch, arguments, offset, table=None):
