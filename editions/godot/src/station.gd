@@ -472,6 +472,11 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 		features.add_child(_label("These are local text counts, not vulnerabilities or verified secrets. The report stores no source text."))
 		if latest.has("source_label"):
 			features.add_child(_label("Source label: %s\nSnapshot SHA-256: %s" % [latest.source_label, latest.source_sha256]))
+			if latest.has("checks"):
+				var rows := PackedStringArray(["Four fixed text patterns, checked one line at a time. A line number is a place for a person to read, not a confirmed problem, and no match is not proof that the source is safe."])
+				for id: String in DeadSignal.CHECKS:
+					rows.append("%s: %s" % [DeadSignal.CHECK_NAMES[id],_dead_signal_lines(latest.checks[id])])
+				features.add_child(_label("\n".join(rows)))
 			_btn("Preview report for copying",_dead_signal_export.bind(latest))
 	var titles: Array = profile.state.notes.keys()
 	titles.sort()
@@ -488,6 +493,16 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 	_btn("Choose one local source file",_dead_signal_pick_source)
 	_btn("Open shared Archive",_archive)
 	_btn("Back to World Directory",_world_panel)
+
+func _dead_signal_lines(entry: Dictionary) -> String:
+	var count: int = entry.count
+	if count == 0: return "none"
+	var shown := PackedStringArray()
+	for number: int in entry.lines.slice(0,12): shown.append(str(number))
+	var text := ("line " if count == 1 else "lines ") + ", ".join(shown)
+	if count > shown.size(): text += " and %d more" % (count - shown.size())
+	if count > entry.lines.size(): text += " (the report lists the first %d)" % entry.lines.size()
+	return text
 
 func _dead_signal_pick_source() -> void:
 	var chooser := FileDialog.new()
@@ -542,7 +557,7 @@ func _dead_signal_source(label: String = "", body: String = "", captured: bool =
 func _dead_signal_confirm(label: String, body: String, preview: Dictionary, captured: bool) -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Approve Snapshot"
-	info.text = "Review exactly this text. Counting saves only the source label, snapshot hash, UTC time, and counts."
+	info.text = "Review exactly this text. Approving saves only the source label, snapshot hash, UTC time, counts, and the line numbers that four fixed text patterns match. No source text is saved."
 	features.add_child(_label("Source label: %s\nSnapshot SHA-256: %s" % [label,preview.sha256]))
 	var shown := TextEdit.new()
 	shown.custom_minimum_size = Vector2(0,180)
@@ -571,6 +586,11 @@ func _dead_signal_export(report: Dictionary) -> void:
 	_btn("Copy exact report",func() -> void:
 		DisplayServer.clipboard_set(payload)
 		status.text = "Copied the redacted report to the local clipboard.")
+	var save := _btn("Save this report as a local file",func() -> void:
+		var result: Dictionary = dead_signal.save_report(payload)
+		status.text = result.get("error","Saved the redacted report as a local file.")
+		if result.ok: info.text = "The file holds only the displayed report. Saved to: " + str(result.path))
+	save.disabled = profile.read_only or not profile.load_error.is_empty()
 	_btn("Back to Local Review",_dead_signal_terminal)
 
 func _review_dead_signal(note: String, candidate: Dictionary) -> void:
@@ -2308,6 +2328,21 @@ func _smoke() -> void:
 	ok = ok and selected_receipt.get("todos") == 1 and FileAccess.get_file_as_string(selected_source) == "# replacement"
 	var raw_profile := FileAccess.get_file_as_string(profile.path)
 	ok = ok and not raw_profile.contains(selected_source) and not raw_profile.contains("synthetic_review_only")
+	ok = ok and selected_receipt.get("check_set") == DeadSignal.CHECK_SET and selected_receipt.get("checks",{}).size() == 4
+	for id: String in DeadSignal.CHECKS: ok = ok and selected_receipt.get("checks",{}).get(id) == {"count":0,"lines":[]}
+	var marked_source := "api_key = \"synthetic-marked-value\"\nrun = eval(text)\nsite = \"http://example.com\"\nfetch(site, verify=False)\nfound = pattern.exec(text)\nhome = \"http://localhost:8080\""
+	var marked_preview: Dictionary = dead_signal.preview_source("src/marked.py",marked_source)
+	var marked: Dictionary = dead_signal.run_source("src/marked.py",marked_source,marked_preview.get("fingerprint","")).get("report",{})
+	ok = ok and marked.get("checks") == {"credential_like":{"count":1,"lines":[1]},"runs_commands":{"count":1,"lines":[2]},
+		"plain_http":{"count":1,"lines":[3]},"tls_off":{"count":1,"lines":[4]}}
+	ok = ok and DeadSignal.new(Profile.new(profile.path)).latest() == marked
+	ok = ok and not FileAccess.get_file_as_string(profile.path).contains("synthetic-marked-value")
+	_dead_signal_terminal()
+	var marked_rows := ""
+	for control: Node in features.get_children():
+		if control is Label and control.text.begins_with("Four fixed text patterns"): marked_rows = control.text
+	ok = ok and marked_rows.contains("A secret-like name given a quoted value: line 1") and marked_rows.contains("Turns off certificate checking: line 4")
+	ok = ok and not marked_rows.contains("synthetic-marked-value")
 	DirAccess.remove_absolute(selected_source)
 	ok = ok and world_registry.route("mall","crossroads") == ["mall","eternal-transit","crossroads"]
 	ok = ok and restored.board("you","eternal-transit",206.0).get("ok",false)
