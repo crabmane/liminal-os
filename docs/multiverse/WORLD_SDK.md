@@ -28,7 +28,7 @@ In World Directory select **Community world manifests**. Paste a JSON manifest, 
 
 Only these seven keys are accepted. IDs are lowercase `community-` slugs with a 48-character maximum, independent of built-in destinations. Versions are positive integers, with updates requiring an increase. Dependencies map installed community IDs to minimum versions (up to six). The catalog rejects missing dependencies and cycles and blocks removing dependencies still in use. Each manifest is at most 4 KiB and each profile holds at most 20. There are no asset paths, URLs, scripts, native libraries or new capabilities. Install means registering metadata in your profile; it does not make a new destination traversable. Arbitrary scenes and executable extensions remain unsupported. A separate bounded tile layout, described below, can be loaded for a registered package.
 
-## Local community tile room (v1)
+## Local community tile room (layout schemas 1 and 2)
 
 For an installed package, choose **Review tile layout** and paste this separate JSON document:
 
@@ -36,11 +36,24 @@ For an installed package, choose **Review tile layout** and paste this separate 
 {"id":"community-quiet","version":1,"rows":["#####","#S.E#","#####"]}
 ```
 
-Only `id`, `version`, and `rows` are accepted. ID and version must match an installed manifest. The grid must be rectangular, between 3 and 12 columns and 3 and 10 rows, under 960 UTF-8 bytes with the JSON wrapper. Use only `#` (wall), `.` (floor), `S` (one start) and `E` (one exit). The exit must be reachable through orthogonal moves. Preview the exact grid and approve, then select **Enter**. The bundled renderer draws the room; walls block movement, and reaching the exit is reported in text. Movement is temporary and separate from world travel, tasks and permissions. Removing or updating the package discards its layout and requires new approval. No assets, scripts, external URLs, or executable content can be loaded.
+Only `id`, `version`, and `rows` are accepted. ID and version must match an installed manifest. The grid must be rectangular, between 3 and 12 columns and 3 and 10 rows, under 960 UTF-8 bytes with the JSON wrapper. Use only `#` (wall), `.` (floor), `S` (one start) and `E` (one exit). The exit must be reachable through orthogonal moves. Preview the exact grid and approve, then select **Enter**. The room is drawn in the main view with the pieces of this build, in the manifest's accent colour mixed into quieter ones. Walk with the arrow keys, the pointer or the four **Move** buttons; walls block movement, and reaching the exit is reported in text. Enter on the exit, Escape or **Leave room** goes back to the catalog. Movement is temporary and separate from world travel, tasks and permissions. Removing or updating the package discards its layout and requires new approval. No assets, scripts, external URLs, or executable content can be loaded.
+
+### Furniture (layout schema 2)
+
+A layout with a fourth key, `"schema": 2`, may also place furniture, one letter a tile:
+
+| Letter | Piece | Letter | Piece |
+| --- | --- | --- | --- |
+| `T` | table | `K` | bookcase |
+| `B` | bench | `C` | crates |
+| `L` | lamp, which lights the tiles around it | `W` | still water |
+| `P` | plant | `R` | rug, the only piece that is walked on |
+
+Everything else stands in the way, and the exit must still be reachable. The pieces belong to this build: a map can choose and place them, and cannot bring one, name a file or change how one behaves. The review counts them before anything is saved. Any other letter, schema or key is refused. A layout without furniture needs no schema and stays as it was. An older build refuses a schema 2 layout: it does not offer the room and leaves the saved text alone.
 
 ## Install or update a manifest and tile map together (bundle schema 1)
 
-In the Community Catalog choose **Install or update a manifest + tile bundle**. Paste a JSON object with exactly three keys:
+In the Community Catalog choose **Install or update a manifest + tile bundle**. Paste a JSON object with exactly three keys. **Fill in an example bundle** puts this one, a furnished room, in the field:
 
 ```json
 {
@@ -55,9 +68,20 @@ In the Community Catalog choose **Install or update a manifest + tile bundle**. 
     "dependencies": {}
   },
   "layout": {
+    "schema": 2,
     "id": "community-rain-glass",
     "version": 1,
-    "rows": ["########", "#S..#..#", "###.#E.#", "#......#", "########"]
+    "rows": [
+      "############",
+      "#PK.KL..WWW#",
+      "#S....R.WWW#",
+      "#..TB.R...P#",
+      "#..B..R....#",
+      "#P....R.CC.#",
+      "##.######..#",
+      "#L..B......E",
+      "############"
+    ]
   }
 }
 ```

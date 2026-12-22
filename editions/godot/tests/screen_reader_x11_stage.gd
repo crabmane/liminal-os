@@ -1,7 +1,7 @@
 extends "res://tests/contrast_x11_stage.gd"
 ## The screens of the contrast check once more, for tests/screen_reader_x11_smoke.py. On each one the
 ## stage writes down what can be seen and waits while the check asks the application, from outside,
-## what it tells a screen reader. Then it opens the two walkable places and waits while the check
+## what it tells a screen reader. Then it opens the three walkable places and waits while the check
 ## presses real keys there. It judges nothing.
 
 func _run() -> void:
@@ -68,6 +68,8 @@ func _run() -> void:
 	station.floor_button.pressed.emit()
 	station._select("hypernet")
 	if _press(station.Concourse.ENTRY): await _look("keys in the concourse")
+	station._world_panel()
+	if _press("Community world manifests") and _press("Enter Rain Glass Pavilion"): await _look("keys in a community room")
 	if problem.is_empty(): print("SCREEN_READER_STAGE_OK")
 	else: printerr("Screen reader stage failed: ", problem)
 	quit(0 if problem.is_empty() else 1)
@@ -89,7 +91,7 @@ func _look(screen: String) -> void:
 # Lists that are shut cannot be asked about from outside, so whether they have a name is looked up here.
 func _note(node: Node, here: Dictionary) -> void:
 	if node is CanvasItem and not node.is_visible_in_tree(): return
-	if node in [station.map, station.floor_view, station.concourse_view, station.world_window]: here.view = node.get_script().resource_path.get_file()
+	if node in [station.map, station.floor_view, station.concourse_view, station.room_view, station.world_window]: here.view = node.get_script().resource_path.get_file()
 	if node is Button and not node.text.strip_edges().is_empty(): here.buttons.append(node.text)
 	if node is Label and not node.text.strip_edges().is_empty() and node != station.time_label: here.labels.append(node.text)
 	if node is TextEdit and not node.text.is_empty(): here.texts[node.accessibility_name] = node.text

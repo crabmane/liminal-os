@@ -9,7 +9,10 @@ A second package that requires the first then installs and blocks the first one'
 higher version updates the first package and drops the layout approved for the old version.
 Only the package with an approved layout has a room, and walking it saves nothing. A saved
 catalog this build cannot validate is not listed, not loaded and not replaced, and the screen
-says so. Last, both packages and the room are removed.
+says so. Then both packages and the room are removed. Last, the example bundle is filled in,
+reviewed and installed, its furnished room is walked by keys, by its buttons and by real clicks, stands in front of
+the mall floor or a train and gives them back when it is left, and only the approved bundle and the
+boarded train are saved.
 No model, no network, no shell and no user file.
 """
 import json
@@ -122,6 +125,11 @@ def main():
         last = desktop("remove")
         assert last["world_packages"] == {} and last["world_layouts"] == {}, (last["world_packages"], last["world_layouts"])
         assert without(last) == without(first)
+
+        # The example bundle, its furnished room walked by keys, and one train boarded: nothing else is saved.
+        walked = desktop("furnished")
+        assert list(walked["world_packages"]) == list(walked["world_layouts"]) == ["community-rain-glass"], walked["world_packages"]
+        assert json.loads(walked["world_layouts"]["community-rain-glass"])["schema"] == 2
     print("GODOT_COMMUNITY_CATALOG_OK")
 
 
