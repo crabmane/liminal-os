@@ -20,17 +20,25 @@ This driver then does the arithmetic of WCAG 2.2 success criterion 1.4.3 itself 
 
 Text on a disabled control is exempt in WCAG; it is measured and counted, not judged.
 
+It does this twice. The first pass is a new profile with no saved work, on the screens listed in
+the stage. Then tests/contrast_x11_fill.gd saves work into a second profile through the screens'
+own fields and buttons, and the stage run with --saved measures the screens that show that work
+(SAVED below): the saved note, the journey, the carriage desk, the field journal, the operations
+floor, the report, canon, citation and bundle previews, the task board, crew memory and the rest.
+For each of those screens the saved text named below has to be among the texts measured.
+
 Limits: the source scene on Linux X11, software rendering, one window size (the default
 1060 by 680, where text is drawn at about nine tenths of its nominal size), standard reading
-size, and the screens listed in the stage: first-level screens of a new profile with no saved
-work. Pointer-over and held-down states, tooltips, the native file dialogs, text selection,
-focus outlines and other non-text contrast are not measured. The painted world scenes are
-shown by setting the view, not by riding there. It says nothing about a screen reader, colour
-vision, the packaged applications, Windows or macOS.
+size, and the screens listed in the stage. The saved work is one small set made for this check:
+long lists, long names and every other saved state are not covered. Pointer-over and held-down
+states, tooltips, the native file dialogs, text selection, focus outlines and other non-text
+contrast are not measured. The painted world scenes are shown by setting the view, not by riding
+there. It says nothing about a screen reader, colour vision, the packaged applications, Windows
+or macOS.
 No model, no network, no shell and no user file.
 
 Usage: contrast_x11_smoke.py [godot] [folder]. With a folder, the measurements and one
-screenshot of each screen are left there.
+screenshot of each screen are left there, the saved-work pass under saved/.
 """
 import json
 import os
@@ -54,6 +62,60 @@ SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //
 OUTPOST = ["Greenhouse", "Workshop", "Observatory", "Quarters"]
 SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
            "World Directory": 1, "directory >": 14, "district tool >": 5, "concourse": 3, "painted scene": 14}
+
+# The screens of the saved-work pass, in order, each with text it must show: the work the fill
+# saved where the screen shows it, else the heading that tells the screen apart.
+READ_ONLY = ["DEAD SIGNAL > report preview", "CROSSROADS > canon export", "ABYSSAL > citation report", "community catalog > bundle export"]
+SAVED = [
+    ("Shared Archive", ["Opening plan"]),
+    ("Shared Archive > the saved note", ["# Opening plan Doors open at nine."]),
+    ("World Directory", ["June · At ETERNAL TRANSIT", "Planned route: LIMINAL OS → ETERNAL TRANSIT → SOMNIA"]),
+    ("World Directory > Journey log", ["June departed · LIMINAL OS", "June arrived · ETERNAL TRANSIT"]),
+    ("World Directory > Plan a destination", ["Save an itinerary for You."]),
+    ("World Directory > June chosen", ["At ETERNAL TRANSIT"]),
+    ("carriage desk", ["Platform 4, window seat.", "#1 · Check the sample strings · done"]),
+    ("SOMNIA > East Gardens", ["Moss bloom along the east wall, about two metres."]),
+    ("SOMNIA > outpost planner", ["Active seed: harbor-17"]),
+    ("SOMNIA > crew collaboration", ["#1 June · Cloud Commons · done"]),
+    ("AFTERHOURS floor", ["Creative · 1 tracked · June"]),
+    ("AFTERHOURS > Creative", ["Signs for the east entrance are due on Friday."]),
+    ("AFTERHOURS > Research", ["#1 Check the sample strings · Creative → Research"]),
+    ("AFTERHOURS > assign crew", ["Wren · ", "Sable · "]),
+    ("AFTERHOURS > HR Department", ["Wren · "]),
+    ("DEAD SIGNAL terminal", ["Source label: src/app.gd"]),
+    ("DEAD SIGNAL > report preview", ['"assignment_lines": 0,']),
+    ("CROSSROADS depot", ["Harbor Lights"]),
+    ("CROSSROADS > universe", ["canon · r1 · The lamp room", "draft · r1 · The night ferry"]),
+    ("CROSSROADS > canon entry", ["The lamp is lit at dusk by whoever holds the brass key."]),
+    ("CROSSROADS > draft entry", ["The last ferry leaves when the lamp is lit."]),
+    ("CROSSROADS > character knowledge", ["Knowledge: Captain Ines", "canon · r1 · The lamp room"]),
+    ("CROSSROADS > canon export", ['"canon": [']),
+    ("ABYSSAL archive", ["Doors open at nine."]),
+    ("ABYSSAL > citation report", ['"claims": {']),
+    ("POOLNET sanctuary", [" · stopped · "]),
+    ("POOLNET > writing room", ["The pool lights hum at two in the morning."]),
+    ("Command Mode", ["#1  Check the sample strings · done", "#2  Count the opening plan · done", "#3  Recheck after the count · queued"]),
+    ("Command Mode > task 1", ["Check the sample strings"]),
+    ("Command Mode > task 2", ["Opening plan 18 words"]),
+    ("Command Mode > task 3", ["Requires task #1 to finish."]),
+    ("Command Mode > activity", ["Task #1 completed", "Task #3 queued"]),
+    ("Command Mode > new task", ["Queue a Workbench task"]),
+    ("Command Mode > usage limits", ["Ollama · local: 0/7 attempts"]),
+    ("Crew Quarters", ["Wren", "Sable"]),
+    ("Crew Memory", ["June · 1 references"]),
+    ("Crew Memory > June", ["Decision: Opening plan (current)"]),
+    ("Crew Memory > June > reference", ["# Opening plan Doors open at nine."]),
+    ("crew identities", ["Wren", "Sable"]),
+    ("community catalog", ["Quiet Room · version 1"]),
+    ("community catalog > room", ["HYPERNET · Quiet Room"]),
+    ("community catalog > tile layout", ["community-quiet"]),
+    ("community catalog > bundle export", ['"id":"community-quiet"']),
+    ("latest receipt", ["Latest saved receipt"]),
+    ("colony simulation", ["June · Archivist · at their job (Hydroponics)"]),
+    ("furnished wing nook", ["Nook · Settee", "Furnished nooks · 1 in this seed"]),
+] + [("district %02d" % number, []) for number in range(1, DISTRICTS + 1)] + [("painted scene somnia", [])]
+# What the saved outpost paints under the SOMNIA sign: six rooms, each name cut to thirteen letters.
+SAVED_OUTPOST = 6
 
 
 def luminance(color):
@@ -127,27 +189,36 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="liminal-contrast-x11-") as tmp:
         tmp = Path(tmp)
-        home = tmp / "home"
-        home.mkdir()
         kept = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 else None
         out = kept or tmp / "out"
-        out.mkdir(parents=True, exist_ok=True)
         env = {key: value for key, value in os.environ.items() if key not in ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY")}
-        env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
         server, display, cookie = private_display(tmp)
+
+        def run(home, script, *arguments):
+            """One desktop process on the private display, with its own profile folder."""
+            (tmp / home).mkdir(exist_ok=True)
+            own = dict(env, DISPLAY=display, XAUTHORITY=str(cookie), LIBGL_ALWAYS_SOFTWARE="1")
+            own.update({key: str(tmp / home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+            done = subprocess.run(godot + ["--display-driver", "x11", "--script", "res://tests/" + script, "--"] + list(arguments),
+                                  env=own, capture_output=True, text=True, timeout=600)
+            output = done.stdout + done.stderr
+            assert done.returncode == 0 and not any(line.startswith("SCRIPT ERROR") for line in output.splitlines()), output
+            return output.splitlines(), output
+
+        def measure(home, folder, *arguments):
+            folder.mkdir(parents=True, exist_ok=True)
+            logs, output = run(home, "contrast_x11_stage.gd", "--contrast-stage", str(folder), *arguments, *(["--shots"] if kept else []))
+            assert any(line.startswith("CONTRAST_STAGE_OK:") for line in logs), output
+            return json.loads((folder / "contrast.json").read_text(encoding="utf-8"))
+
         try:
-            stage = subprocess.run(godot + ["--display-driver", "x11", "--script", "res://tests/contrast_x11_stage.gd", "--",
-                                            "--contrast-stage", str(out)] + (["--shots"] if kept else []),
-                                   env=dict(env, DISPLAY=display, XAUTHORITY=str(cookie), LIBGL_ALWAYS_SOFTWARE="1"),
-                                   capture_output=True, text=True, timeout=600)
+            measured = measure("home", out)
+            logs, output = run("saved-home", "contrast_x11_fill.gd", "--contrast-fill")
+            assert "CONTRAST_FILL_OK" in logs, output
+            saved = measure("saved-home", out / "saved", "--saved")
         finally:
             server.terminate()
             server.wait(timeout=20)
-        output = stage.stdout + stage.stderr
-        logs = output.splitlines()
-        assert stage.returncode == 0 and any(line.startswith("CONTRAST_STAGE_OK:") for line in logs), output
-        assert not any(line.startswith("SCRIPT ERROR") for line in logs), output
-        measured = json.loads((out / "contrast.json").read_text(encoding="utf-8"))
 
     rows, screens = measured["rows"], measured["screens"]
     assert measured["window"] == [1060, 680], measured["window"]
@@ -156,9 +227,10 @@ def main():
     groups = [max((group for group in SCREENS if (name + " ").startswith(group + " ") or name.startswith(group + ",")), key=len) for name in names]
     assert {group: groups.count(group) for group in SCREENS} == SCREENS, groups
     assert sum(screen["texts"] for screen in screens) == len(rows)
+    assert not [screen["name"] for screen in screens if screen.get("rewrapped")], screens
 
     # What must have been measured, whatever else was.
-    def painted(screen):
+    def painted(screen, rows=rows):
         return sorted(row["text"] for row in rows if row["kind"] == "painted" and row["screen"] == screen)
     for light in ("Dawn", "Day", "Dusk", "Night"):
         names = painted(f"map, {light} light")
@@ -177,21 +249,39 @@ def main():
     picker = [row for row in rows if row["kind"] == "PopupMenu"]
     assert len(picker) == DISTRICTS and [row["state"] for row in picker].count("focus") == 1, picker
 
-    short, exempt, judged = [], [], []
-    for row in rows:
-        lowest, needed = judge(row)
-        if row["state"] == "disabled":
-            exempt.append(lowest)
-        else:
-            judged.append((lowest / needed, lowest, needed, row))
-            if lowest < needed:
-                short.append(f"{lowest:.2f} to 1, needs {needed}: '{row['text']}' ({row['kind']}, {row['px']} px) on '{row['screen']}' over {row['behind']}")
-    assert not short, "%d of %d texts fall short:\n%s" % (len(short), len(judged), "\n".join(short))
-    margin, lowest, needed, row = min(judged, key=lambda entry: entry[0])
-    print("Contrast: %d texts on %d screens meet WCAG 1.4.3; the closest is %.2f to 1 where %s is needed ('%s' on '%s')."
-          % (len(judged), len(screens), lowest, needed, row["text"], row["screen"]))
-    print("Contrast: %d texts on disabled controls are exempt and were not judged%s."
-          % (len(exempt), "; the lowest is %.2f to 1" % min(exempt) if exempt else ""))
+    # The same for the screens that show saved work: every one of them, in order, with that work on it.
+    kept_rows, kept_screens = saved["rows"], saved["screens"]
+    assert saved["window"] == [1060, 680], saved["window"]
+    assert [screen["name"] for screen in kept_screens] == ["saved > " + name for name, texts in SAVED], [screen["name"] for screen in kept_screens]
+    assert all(screen["texts"] > 0 for screen in kept_screens) and sum(screen["texts"] for screen in kept_screens) == len(kept_rows)
+    for name, texts in SAVED:
+        shown = [row["text"] for row in kept_rows if row["screen"] == "saved > " + name]
+        missing = [text for text in texts if not any(text in line for line in shown)]
+        assert not missing, f"'{name}' does not show {missing}; it shows {shown}"
+    outpost = painted("saved > painted scene somnia", kept_rows)
+    assert len(outpost) == len(set(outpost)) == SAVED_OUTPOST + 1 and SIGNS[1] in outpost and not set(outpost) & set(OUTPOST), outpost
+    quoted = {row["screen"] for row in kept_rows if row["state"] == "read-only"}
+    assert quoted == {"saved > " + name for name in READ_ONLY}, quoted
+    # A wrapped read-only text that gains a scroll bar wraps once more on the first change of
+    # theme. The stage measures from there and says so; only the long bundle text may do it.
+    assert {screen["name"] for screen in kept_screens if screen.get("rewrapped")} <= {"saved > community catalog > bundle export"}, kept_screens
+
+    for what, rows, screens in (("", rows, screens), (" with saved work", kept_rows, kept_screens)):
+        short, exempt, judged = [], [], []
+        for row in rows:
+            lowest, needed = judge(row)
+            if row["state"] == "disabled":
+                exempt.append(lowest)
+            else:
+                judged.append((lowest / needed, lowest, needed, row))
+                if lowest < needed:
+                    short.append(f"{lowest:.2f} to 1, needs {needed}: '{row['text']}' ({row['kind']}, {row['px']} px) on '{row['screen']}' over {row['behind']}")
+        assert not short, "%d of %d texts fall short:\n%s" % (len(short), len(judged), "\n".join(short))
+        margin, lowest, needed, row = min(judged, key=lambda entry: entry[0])
+        print("Contrast: %d texts on %d screens%s meet WCAG 1.4.3; the closest is %.2f to 1 where %s is needed ('%s' on '%s')."
+              % (len(judged), len(screens), what, lowest, needed, row["text"], row["screen"]))
+        print("Contrast: %d texts on disabled controls%s are exempt and were not judged%s."
+              % (len(exempt), what, "; the lowest is %.2f to 1" % min(exempt) if exempt else ""))
     print("GODOT_CONTRAST_X11_OK")
 
 

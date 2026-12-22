@@ -11,6 +11,9 @@ extends SceneTree
 ## world scenes are shown by setting the world window's view, not by riding there; the
 ## journeys have their own rehearsals. The one-second clock is held so the two frames of a
 ## screen differ only in their text. No colour or font the application uses is changed.
+##
+## With --saved it reads a profile that tests/contrast_x11_fill.gd filled, and looks at the
+## screens that show that saved work instead.
 
 const Station = preload("res://Main.tscn")
 const PaintedText = preload("res://src/painted_text.gd")
@@ -24,6 +27,7 @@ var blank := Theme.new()
 var out := ""
 var shots := false
 var only := ""
+var saved := false
 var rows: Array = []
 var screens: Array = []
 var seen := {}
@@ -41,6 +45,11 @@ func _run() -> void:
 		return
 	out = args[1]
 	shots = "--shots" in args
+	saved = "--saved" in args
+	if saved == core.profile.state.notes.is_empty():
+		printerr("Contrast stage: --saved needs the filled profile, and the first pass needs a new one.")
+		quit(2)
+		return
 	if "--only" in args: only = args[args.find("--only") + 1]
 	if DisplayServer.get_name() != "X11":
 		printerr("Contrast stage: the display server is %s, not X11" % DisplayServer.get_name())
@@ -59,7 +68,8 @@ func _run() -> void:
 	for frame in 6: await process_frame
 	for child: Node in station.get_children():
 		if child is Timer: child.stop()
-	await _visit()
+	if saved: await _visit_saved()
+	else: await _visit()
 	var ok := problem.is_empty() and not rows.is_empty() and PaintedText.ink and root.theme == null
 	if ok:
 		var file := FileAccess.open(out.path_join("contrast.json"), FileAccess.WRITE)
@@ -133,6 +143,128 @@ func _visit() -> void:
 				{"x": 2, "y": 0, "title": "Observatory"}, {"x": 0, "y": 1, "title": "Quarters"}]}
 			await _look("painted scene %s%s" % [view, ", low effects" if low else ""])
 
+# The screens that show the work tests/contrast_x11_fill.gd saved, in order. Each is opened by
+# a list of steps: a function of the application to call, a caption to press ("^" before it
+# presses the first button that starts with it, "~" the first that holds it), or a picker's
+# position and the line to choose in it.
+func _visit_saved() -> void:
+	if not await _arrivals(): return
+	# Every screen is reached the way a person reaches it: the World Directory or a district
+	# first, then the buttons on the way.
+	var directory: Array = [station._world_panel]
+	var archive: Array = directory + ["Shared Archive"]
+	var somnia: Array = directory + ["SOMNIA field journal"]
+	var floor: Array = directory + ["AFTERHOURS operations floor"]
+	var terminal: Array = directory + ["DEAD SIGNAL local review terminal"]
+	var universe: Array = directory + ["CROSSROADS story depot", "Harbor Lights"]
+	var evidence: Array = directory + ["ABYSSAL evidence archive"]
+	var sanctuary: Array = directory + ["POOLNET focus sanctuary"]
+	var board: Array = directory + ["Shared Command Mode"]
+	var quarters: Array = directory + ["Shared Crew Quarters"]
+	var memory: Array = quarters + ["Crew Memory", "^June · "]
+	var catalog: Array = directory + ["Community world manifests"]
+	var plan: Array = [
+		["Shared Archive", archive],
+		["Shared Archive > the saved note", archive + ["Opening plan"]],
+		["World Directory", directory],
+		["World Directory > Journey log", directory + ["Journey log"]],
+		["World Directory > Plan a destination", directory + ["Plan a destination"]],
+		["World Directory > June chosen", directory + [[0, "June"]]],
+		["carriage desk", directory + [[0, "You"], "Open ETERNAL TRANSIT carriage desk"]],
+		["SOMNIA > East Gardens", somnia + ["East Gardens"]],
+		["SOMNIA > outpost planner", somnia + ["Open outpost planner"]],
+		["SOMNIA > crew collaboration", somnia + ["Review crew collaboration"]],
+		["AFTERHOURS floor", floor],
+		["AFTERHOURS > Creative", floor + ["^Creative · "]],
+		["AFTERHOURS > Research", floor + ["^Research · "]],
+		["AFTERHOURS > assign crew", floor + ["Assign crew to departments"]],
+		["AFTERHOURS > HR Department", floor + ["HR Department"]],
+		["DEAD SIGNAL terminal", terminal],
+		["DEAD SIGNAL > report preview", terminal + ["Preview report for copying"]],
+		["CROSSROADS depot", directory + ["CROSSROADS story depot"]],
+		["CROSSROADS > universe", universe],
+		["CROSSROADS > canon entry", universe + ["~The lamp room"]],
+		["CROSSROADS > draft entry", universe + ["~The night ferry"]],
+		["CROSSROADS > character knowledge", universe + ["Knowledge: Captain Ines"]],
+		["CROSSROADS > canon export", universe + ["Preview current canon export"]],
+		["ABYSSAL archive", evidence],
+		["ABYSSAL > citation report", evidence + ["Preview citation report"]],
+		["POOLNET sanctuary", sanctuary],
+		["POOLNET > writing room", sanctuary + ["Open quiet writing room"]],
+		["Command Mode", board],
+		["Command Mode > task 1", board + ["^#1  "]],
+		["Command Mode > task 2", board + ["^#2  "]],
+		["Command Mode > task 3", board + ["^#3  "]],
+		["Command Mode > activity", board + ["Open activity log"]],
+		["Command Mode > new task", board + ["Queue a new task"]],
+		["Command Mode > usage limits", board + ["Usage and request limits"]],
+		["Crew Quarters", quarters],
+		["Crew Memory", quarters + ["Crew Memory"]],
+		["Crew Memory > June", memory],
+		["Crew Memory > June > reference", memory + ["^Decision: Opening plan"]],
+		["crew identities", directory + ["Manage local crew identities"]],
+		["community catalog", catalog],
+		["community catalog > room", catalog + ["Enter Quiet Room"]],
+		["community catalog > tile layout", catalog + ["Review tile layout: community-quiet"]],
+		["community catalog > bundle export", catalog + ["Preview bundle export: community-quiet"]],
+		["latest receipt", [station._select.bind("mall"), "Open latest receipt"]],
+		["colony simulation", [station._select.bind("botanical"), "Colony simulation"]],
+		["furnished wing nook", [station._select.bind("backrooms"), "Generated wings", "^Walk "]]]
+	for d: Dictionary in station.atlas.data.districts:
+		plan.append(["district " + d.n, [station._select.bind(d.id)]])
+	for screen: Array in plan:
+		for step: Variant in screen[1]:
+			if not _step(step): return
+		await _look("saved > " + screen[0])
+		if not problem.is_empty(): return
+	# The painted SOMNIA scene with the outpost that was saved, not a sample one.
+	station._world_panel()
+	station.map.hide()
+	station.floor_view.hide()
+	station.world_window.show()
+	station.world_window.view = "somnia"
+	station.world_window.moving = false
+	station.world_window.outpost = station.somnia_panel.store.layout()
+	await _look("saved > painted scene somnia")
+
+# A ride takes twelve seconds, and the profile this pass reads was filled moments ago with June
+# on a train. Wait for every ride to arrive, so each screen is the same on every run.
+func _arrivals() -> bool:
+	for attempt in 100:
+		station._tick_world()
+		var riding := false
+		for id: String in station.multiverse.rider_ids():
+			if not station.multiverse.visitor(id).ride.is_empty(): riding = true
+		if not riding: return true
+		await create_timer(0.25).timeout
+	problem = "a train ride did not arrive in twenty-five seconds"
+	return false
+
+func _step(step: Variant) -> bool:
+	if step is Callable:
+		step.call()
+		return true
+	if step is Array:
+		var pickers: Array = station.features.get_children().filter(func(control: Node) -> bool: return control is OptionButton)
+		if step[0] < pickers.size():
+			var picker: OptionButton = pickers[step[0]]
+			for index: int in picker.item_count:
+				if picker.get_item_text(index) == step[1]:
+					picker.select(index)
+					picker.item_selected.emit(index)
+					return true
+		problem = "no line '%s' in picker %d under '%s'" % [step[1], step[0], station.title.text]
+		return false
+	var caption: String = step
+	if caption[0] != "^" and caption[0] != "~": return _press(caption)
+	for control: Node in station.features.get_children():
+		if control is Button and not (control is OptionButton) and not control.disabled and (
+				control.text.begins_with(caption.substr(1)) if caption[0] == "^" else control.text.contains(caption.substr(1))):
+			control.pressed.emit()
+			return true
+	problem = "no enabled button fits '%s' under '%s'" % [caption, station.title.text]
+	return false
+
 func _press(caption: String) -> bool:
 	for control: Node in station.features.get_children():
 		if control is Button and not control.disabled and control.text == caption:
@@ -166,6 +298,7 @@ func _look(screen: String) -> void:
 	var count := 0
 	var missed := 0
 	var page := 0
+	var rewrapped := false
 	while true:
 		_repaint(station)
 		# Wait until the frame has not changed for a quarter of a second (the walker on the mall
@@ -182,6 +315,15 @@ func _look(screen: String) -> void:
 		var second := await _frame()
 		_ink(true)
 		var third := await _frame()
+		if still and third.get_data() != first.get_data():
+			# A wrapped text area that gained a scroll bar wraps again on the first change of theme
+			# after it opens, and then stays as it is. Measure once more from there, and say so.
+			first = third
+			_ink(false)
+			second = await _frame()
+			_ink(true)
+			third = await _frame()
+			rewrapped = true
 		if not still or third.get_data() != first.get_data():
 			problem = "'%s' did not hold still while it was measured" % screen
 			return
@@ -235,7 +377,9 @@ func _look(screen: String) -> void:
 		scroll.scroll_vertical = mini(last, scroll.scroll_vertical + int(bar.page) - 60)
 		page += 1
 	if missed > 0: problem = "%d texts on '%s' never came fully on screen" % [missed, screen]
-	screens.append({"name": screen, "texts": count})
+	var entry := {"name": screen, "texts": count}
+	if rewrapped: entry.rewrapped = true
+	screens.append(entry)
 
 # Every visible text below this node: what it says, the colour and size the application
 # asked for, and the part of the window it is drawn in, in the frame's own pixels.
@@ -342,7 +486,11 @@ func _lines(found: Array, text: PackedByteArray, wide: int) -> Array:
 	return result
 
 func _add(found: Array, node: Node, kind: String, words: String, state: String, px: float, color: Color, box: Rect2, clip: Rect2) -> void:
-	var inside := Rect2i(box.intersection(clip).grow(1.0)).intersection(Rect2i(Vector2i.ZERO, root.size))
+	# Whole pixels that cover the box and one more on each side. Its edges can fall between
+	# pixels, and cutting both corners down would leave the last column of a glyph outside.
+	var grown := box.intersection(clip).grow(1.0)
+	var corner := Vector2i(grown.position.floor())
+	var inside := Rect2i(corner, Vector2i(grown.end.ceil()) - corner).intersection(Rect2i(Vector2i.ZERO, root.size))
 	found.append({"id": node.get_instance_id(), "kind": kind, "text": words.replace("\n", " ").substr(0, 70), "state": state,
 		"px": snappedf(px, 0.01), "ink": [color.r, color.g, color.b, color.a],
 		"box": [inside.position.x, inside.position.y, inside.size.x, inside.size.y],
