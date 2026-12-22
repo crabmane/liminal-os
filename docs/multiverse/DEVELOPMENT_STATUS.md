@@ -879,6 +879,18 @@ The parts that need no desktop have 12 unit tests in `tests/test_packaged_keys_w
 
 This is one journey on one hosted Windows x64 runner. That a key arrived is shown only by what the app then saved; the keyboard focus is read on the source scene by `tests/packaged_keys_source_smoke.py`, as before. It does not cover macOS or Linux ARM64, a pointer, a screen reader, an installer or a signature, and no person has pressed these keys on an installed copy.
 
+### Electron: the first clock wait ran out once on Windows, and now says what it saw
+
+On `ffc393d` (pull request 150, which changes no Electron file) the hosted `windows-x64` job failed at the first wait for the station clock in `scripts/accept-ui.js`: "page.waitForFunction: Timeout 10000ms exceeded", and nothing else. The same files had passed on main, and the job passed on its one re-run.
+
+What that log can say: the failure came 11.6 seconds after the script started, where a passing Windows run prints the clock's line after 2.5. So the app's window opened promptly, and for 10 seconds the page did not show a clock that matched the device with the local lighting. Whether the page had not started, the clock was wrong, or it had stopped, the log cannot say. The cause is not known.
+
+Changed, in the acceptance script only. When either clock wait runs out, the run now looks at the page three times a second apart and prints one `CLOCK_WAIT_SEEN` line: the clock's text, the device's time and hour, the lighting, whether the map is up, the document's state and any page errors. A page that gives no answer in 3 seconds is reported as that. The run then fails with the same error as before. The passing line also carries `firstClockMs`, the time from just before the app was started to the first right clock, so a person reading runs can see how near the 10 second limit a start comes. No time limit changed, and nothing is retried.
+
+Shown. With a fault planted for one commit (`6840e0c`: the wait was made to ask for a lighting that never comes), all five hosted Electron jobs (Linux x64 and ARM64, Windows x64, macOS on Apple Silicon and Intel) failed at that wait and printed the line, for example `{"clock":"02:19:25 AM","device":"02:19:25 AM","hour":2,"lighting":"night","map":"colony","ready":"complete","visible":"visible","focused":true,"page":"index.html"}`, with the clock a second further on at each look. The next commit removed the planted fault. The three ways the line can read (the page answers, gives no answer, or the look fails) were also run against a stand-in page outside the repository.
+
+Not shown: why the Windows run failed. The next time it happens, the line says which of the three it was.
+
 ### The packaged Linux ARM64 app driven with real X11 keys
 
 The ledger named real keys on the packaged Linux ARM64 app as open. The Linux ARM64 `packaged-smoke` job now runs `tests/packaged_keys_linux.py`, unchanged, against the ARM64 archive that job extracted, on the hosted ARM64 runner: the app is the ARM64 build, run on an ARM64 processor, and nothing is emulated. The journey, the list (`tests/fixtures/packaged-keys.json`) and every check are those of the x64 run above.
