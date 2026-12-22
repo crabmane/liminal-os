@@ -596,6 +596,7 @@ func _afterhours_floor() -> void:
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.tooltip_text = button.text
 	_btn("View recorded provider usage", _afterhours_usage)
+	_btn("Measured operations report", _afterhours_report)
 	_btn("HR Department", _hr_department)
 	_btn("Assign crew to departments",_assign_departments)
 	_btn("Back to World Directory",_world_panel)
@@ -621,6 +622,61 @@ func _afterhours_usage() -> void:
 					features.add_child(_label(_provider_usage_text(provider,day.providers[provider])))
 		features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
 	_btn("Back to Operations Floor", _afterhours_floor)
+
+func _afterhours_report() -> void:
+	_clear_details()
+	title.text = "AFTERHOURS · Measured Operations Report"
+	info.text = "Counts from this local profile, as %s. No task title, name, prompt or answer is included. Nothing is sent anywhere." % (
+		"this window read it when it started; another window may have changed it since" if profile.read_only else "saved now")
+	var report: Dictionary = afterhours.operations_report(core.usage)
+	if report.has("error"):
+		features.add_child(_label(report.error))
+		_btn("Back to Operations Floor", _afterhours_floor)
+		return
+	for id: String in report.departments:
+		var row: Dictionary = report.departments[id]
+		var work: Dictionary = row.linked_work
+		features.add_child(_label(str(afterhours.departments()[id]),18))
+		features.add_child(_label("Linked work: %d done · %d queued · %d running · %d failed · %d cancelled" % [
+			work.done,work.queued,work.running,work.failed,work.cancelled]))
+		var changed := "" if row.handoffs.waiting_source_changed == 0 else " (%d of them: source changed or unlinked)" % row.handoffs.waiting_source_changed
+		features.add_child(_label("Handoffs: %d sent · %d received · %d waiting for receipt%s" % [
+			row.handoffs.sent,row.handoffs.received,row.handoffs.waiting_for_receipt,changed]))
+		_measured_labels(row.completed_model_tasks)
+	features.add_child(_label("Not linked to a department",18))
+	_measured_labels(report.completed_model_tasks_not_linked)
+	features.add_child(_label("All provider requests, chats included",18))
+	var requests: Dictionary = report.provider_requests
+	if requests.providers.is_empty(): features.add_child(_label("None recorded."))
+	else: features.add_child(_label("%d UTC dates kept · %s to %s" % [requests.utc_dates.size(),requests.utc_dates[0],requests.utc_dates.back()]))
+	for provider: String in requests.providers:
+		var row: Dictionary = requests.providers[provider]
+		features.add_child(_label("%s: %d attempts · %d input / %d output tokens reported · %d without a token report" % [
+			Providers.INFO[provider].label,row.attempts,row.input,row.output,row.without_token_report]))
+	features.add_child(_label(requests.coverage))
+	features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
+	var payload := JSON.stringify(report,"  ")
+	features.add_child(_label("Exactly what a saved file holds",18))
+	var preview := TextEdit.new()
+	preview.editable = false
+	preview.custom_minimum_size.y = 192
+	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	preview.accessibility_name = "Report as it would be saved"
+	preview.text = payload
+	features.add_child(preview)
+	var save := _btn("Save this report locally as JSON",func() -> void:
+		var result: Dictionary = afterhours.save_report(payload,core.usage)
+		status.text = result.get("error","Operations report saved locally.")
+		if result.ok: info.text = "Saved to: " + str(result.path))
+	save.disabled = profile.read_only or not profile.load_error.is_empty()
+	_btn("Back to Operations Floor", _afterhours_floor)
+
+func _measured_labels(row: Dictionary) -> void:
+	features.add_child(_label("Completed model tasks: %d · %d with token counts · %d without" % [row.completed,row.with_usage,row.without_usage]))
+	for provider: String in row.providers:
+		var part: Dictionary = row.providers[provider]
+		features.add_child(_label("%s: %d tasks · %d input / %d output tokens reported" % [
+			Providers.INFO[provider].label,part.tasks,part.input,part.output]))
 
 func _provider_usage_text(provider: String, row: Dictionary) -> String:
 	return "%s: %d attempts · %d input / %d output tokens reported · %d missing token reports" % [

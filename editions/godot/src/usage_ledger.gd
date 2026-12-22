@@ -20,6 +20,23 @@ func unreadable() -> bool:
 	var saved: Dictionary = profile.state.model_usage
 	return not saved.is_empty() and (not saved.get("caps") is Dictionary or not saved.get("days") is Dictionary)
 
+## True only when the totals below leave nothing out: every saved date, provider and count is one
+## this build reads as it stands. The totals skip or zero the rest, so a report checks this first.
+func whole() -> bool:
+	if unreadable(): return false
+	var days: Dictionary = _copy().days
+	if days.size() > 7: return false
+	for day: Variant in days:
+		if not day is String or not _calendar_day(day) or not days[day] is Dictionary: return false
+		for provider: Variant in days[day]:
+			var row: Variant = days[day][provider]
+			if not DEFAULTS.has(provider) or not row is Dictionary: return false
+			var read := _record(row)
+			if row.size() != read.size(): return false
+			for key: String in read:
+				if not (row.get(key) is int or row.get(key) is float) or row[key] != read[key]: return false
+	return true
+
 func limit(provider: String) -> int:
 	if not DEFAULTS.has(provider) or unreadable(): return 0
 	var caps: Variant = profile.state.model_usage.get("caps")
