@@ -3,7 +3,9 @@ extends "res://tests/packaged_keys_stage.gd"
 ## process for each list. After each step the focus, the screen's title, the status line and
 ## the saved profile are printed for the driver, which checks them. "count:<list>" takes the
 ## same journey but presses each Tab stretch until the focus named by the fixture is reached and
-## prints how many presses that took, so a changed screen shows its new counts.
+## prints how many presses that took, so a changed screen shows its new counts. A step with
+## "wait" sends no key: the stage waits for the profile file to change, which the app does by
+## itself when a ride is due.
 ## packaged_afterhours_stage.gd is this stage with another word, and so another fixture.
 
 # The journey's word: it names the fixture, the argument and the lines printed.
@@ -24,8 +26,15 @@ func _run() -> void:
 	root.add_child(station)
 	await process_frame
 	for step: Dictionary in plan[list]:
-		var times := int(step.times)
-		if args[1].begins_with("count:") and step.key.ends_with("Tab"):
+		var times := int(step.get("times",0))
+		if step.has("wait"):
+			# The app saves an arrival by itself once the ride is due; give it twice the ride.
+			var before := _raw()
+			var tries := 0
+			while _raw() == before and tries < 96:
+				await create_timer(0.25).timeout
+				tries += 1
+		elif args[1].begins_with("count:") and step.key.ends_with("Tab"):
 			times = 0
 			while times == 0 or (_where(station) != step.focus and times < 90):
 				_key(station,step.key)
@@ -45,6 +54,10 @@ func _run() -> void:
 			"status":station.status.text, "saved":saved}))
 	print(tag + "STAGE_OK:" + args[1])
 	quit(0)
+
+# The profile file as it is on disk; empty where there is none.
+func _raw() -> String:
+	return FileAccess.get_file_as_string(PROFILE) if FileAccess.file_exists(PROFILE) else ""
 
 # The base stage's keys, and Down for a picker's open list.
 func _key(station: Node, name: String) -> void:

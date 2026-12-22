@@ -55,7 +55,7 @@ def journey(engine, count, fixture=FIXTURE, after=after, word="somnia", shown=("
             assert passed and not any(line.startswith("SCRIPT ERROR") for line in logs), result.stdout + result.stderr
             assert [step["name"] for step in steps] == [step["name"] for step in fixture[part]]
             for step, got in zip(fixture[part], steps):
-                presses += step["times"]
+                presses += step.get("times", 0)  # A step that waits has none.
                 for field in ("focus", "title", "status"):
                     assert got[field] == step[field], (part, step["name"], field, got[field], step[field])
                 saved = got["saved"]
