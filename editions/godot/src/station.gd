@@ -18,6 +18,7 @@ const Usage = preload("res://src/usage_ledger.gd")
 const CrewMemory = preload("res://src/crew_memory.gd")
 const Afterhours = preload("res://src/afterhours.gd")
 const DeadSignal = preload("res://src/dead_signal.gd")
+const DeadSignalPanel = preload("res://src/dead_signal_panel.gd")
 const CrossroadsPanel = preload("res://src/crossroads_panel.gd")
 const AbyssalPanel = preload("res://src/abyssal_panel.gd")
 const PoolnetPanel = preload("res://src/poolnet_panel.gd")
@@ -34,6 +35,7 @@ var world_registry := WorldRegistry.new()
 var multiverse: RefCounted
 var afterhours: RefCounted
 var dead_signal: RefCounted
+var dead_signal_panel: RefCounted
 var crossroads_panel: RefCounted
 var abyssal_panel: RefCounted
 var poolnet_panel: RefCounted
@@ -82,6 +84,7 @@ func _ready() -> void:
 	workbench = core.workbench
 	afterhours = Afterhours.new(profile,workbench)
 	dead_signal = DeadSignal.new(profile)
+	dead_signal_panel = DeadSignalPanel.new(profile,dead_signal)
 	crossroads_panel = CrossroadsPanel.new(profile)
 	abyssal_panel = AbyssalPanel.new(profile)
 	poolnet_panel = PoolnetPanel.new(profile)
@@ -470,6 +473,8 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 			[latest.get("line_count",0),latest.get("headings",0),latest.get("long_lines",0),
 			latest.get("todos",0),latest.get("fixmes",0),latest.get("assignment_lines",0)]))
 		features.add_child(_label("These are local text counts, not vulnerabilities or verified secrets. The report stores no source text."))
+		if latest.has("files"): dead_signal_panel.files(self,latest)
+		else: dead_signal_panel.places(self,latest)
 		if latest.has("source_label"):
 			features.add_child(_label("Source label: %s\nSnapshot SHA-256: %s" % [latest.source_label, latest.source_sha256]))
 			if latest.has("checks"):
@@ -477,7 +482,9 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 				for id: String in DeadSignal.CHECKS:
 					rows.append("%s: %s" % [DeadSignal.CHECK_NAMES[id],_dead_signal_lines(latest.checks[id])])
 				features.add_child(_label("\n".join(rows)))
+		if not dead_signal.covered(latest).is_empty():
 			_btn("Preview report for copying",_dead_signal_export.bind(latest))
+			_btn("Check a file against this report",_dead_signal_pick_source.bind(true))
 	var titles: Array = profile.state.notes.keys()
 	titles.sort()
 	if not titles.is_empty():
@@ -491,6 +498,8 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 			else: status.text = candidate.get("error","Could not preview the note."))
 	_btn("Review pasted source snapshot",_dead_signal_source)
 	_btn("Choose one local source file",_dead_signal_pick_source)
+	if not dead_signal_panel.gathered.is_empty():
+		_btn("Continue the review set (%d gathered)" % dead_signal_panel.gathered.size(),dead_signal_panel.open_set.bind(self))
 	_btn("Open shared Archive",_archive)
 	_btn("Back to World Directory",_world_panel)
 
@@ -504,7 +513,7 @@ func _dead_signal_lines(entry: Dictionary) -> String:
 	if count > entry.lines.size(): text += " (the report lists the first %d)" % entry.lines.size()
 	return text
 
-func _dead_signal_pick_source() -> void:
+func _dead_signal_pick_source(check: bool = false) -> void:
 	var chooser := FileDialog.new()
 	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	chooser.access = FileDialog.ACCESS_FILESYSTEM
@@ -513,7 +522,8 @@ func _dead_signal_pick_source() -> void:
 	add_child(chooser)
 	chooser.file_selected.connect(func(path: String) -> void:
 		chooser.queue_free()
-		_dead_signal_review_file(path))
+		if check: dead_signal_panel.check_file(self,path,dead_signal.latest())
+		else: _dead_signal_review_file(path))
 	chooser.canceled.connect(chooser.queue_free)
 	chooser.popup_centered_ratio(.68)
 
@@ -557,7 +567,7 @@ func _dead_signal_source(label: String = "", body: String = "", captured: bool =
 func _dead_signal_confirm(label: String, body: String, preview: Dictionary, captured: bool) -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Approve Snapshot"
-	info.text = "Review exactly this text. Approving saves only the source label, snapshot hash, UTC time, counts, and the line numbers that four fixed text patterns match. No source text is saved."
+	info.text = "Review exactly this text. Approving saves only the source label, snapshot hash, UTC time, counts and their line numbers, and the line numbers that four fixed text patterns match. No source text is saved."
 	features.add_child(_label("Source label: %s\nSnapshot SHA-256: %s" % [label,preview.sha256]))
 	var shown := TextEdit.new()
 	shown.custom_minimum_size = Vector2(0,180)
@@ -569,13 +579,14 @@ func _dead_signal_confirm(label: String, body: String, preview: Dictionary, capt
 		var result: Dictionary = dead_signal.run_source(label,body,preview.fingerprint)
 		status.text = result.get("error","Saved a redacted local source report.")
 		if result.get("ok",false): _dead_signal_terminal())
+	_btn("Add to a review of several files",dead_signal_panel.gather.bind(self,label,body))
 	_btn("Return to draft",_dead_signal_source.bind(label,body,captured))
 	_btn("Cancel and discard paste",_dead_signal_terminal)
 
 func _dead_signal_export(report: Dictionary) -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Report Preview"
-	info.text = "The clipboard will contain only the displayed report. Nothing is uploaded."
+	info.text = "Copying or saving gives exactly the displayed report. Nothing is uploaded."
 	var payload := JSON.stringify(report,"  ")
 	var shown := TextEdit.new()
 	shown.custom_minimum_size = Vector2(0,200)
@@ -586,11 +597,7 @@ func _dead_signal_export(report: Dictionary) -> void:
 	_btn("Copy exact report",func() -> void:
 		DisplayServer.clipboard_set(payload)
 		status.text = "Copied the redacted report to the local clipboard.")
-	var save := _btn("Save this report as a local file",func() -> void:
-		var result: Dictionary = dead_signal.save_report(payload)
-		status.text = result.get("error","Saved the redacted report as a local file.")
-		if result.ok: info.text = "The file holds only the displayed report. Saved to: " + str(result.path))
-	save.disabled = profile.read_only or not profile.load_error.is_empty()
+	_btn("Save this report locally as JSON",dead_signal_panel.save_report.bind(self,report,payload))
 	_btn("Back to Local Review",_dead_signal_terminal)
 
 func _review_dead_signal(note: String, candidate: Dictionary) -> void:
