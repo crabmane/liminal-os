@@ -130,6 +130,9 @@ func history(agent: String) -> Array:
 	return result
 
 static func decode(result: int, code: int, payload: PackedByteArray, provider: String = "ollama") -> Dictionary:
+	if result == HTTPRequest.RESULT_BODY_SIZE_LIMIT_EXCEEDED:
+		# The transport stops at the limit, so a reply over it never arrives as a payload to measure.
+		return {"error":"The response exceeded the size limit."}
 	if result != HTTPRequest.RESULT_SUCCESS:
 		return {"error":"The model request failed, was redirected, or timed out."}
 	if code != 200:
