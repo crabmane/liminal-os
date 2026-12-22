@@ -804,9 +804,15 @@ On the commit with the fix (`22bdb8c`) all five hosted Electron jobs passed, and
 
 What this does not show. That the one Intel Mac failure had this cause and no other: the empty moment is shown, and the step's timing fits it, but that run's panel was not recorded. A person using the keyboard inside an open panel still loses their place when a live event replaces the section; nothing here changes that, and no check covers it. The other panels that redraw on live events share the same code path, but only Command Mode is watched by a check.
 
+### Platform 13 service concourse (proposed environment, Godot isometric)
+
+Environment Brief 001 is built as an optional place in `editions/godot` only, reached from 12 Hypernet Transit Hub. It is proposed lore, not shipped canon, and is documented apart from the canon in `docs/multiverse/briefs/001-platform-13-service-concourse.md`. Three zones (corridor 4 by 12 m, bend 3 by 6 m, overlook 6 by 16 m; 162 walkable square metres) come from `data/concourse.json`; the railway void is closed to the walker and to the pointer, and the maintenance shutter stays closed with nothing behind it. The directory lists districts 01 to 12 and the maintenance sign names Platform 13 in plain text. `tests/concourse_smoke.gd` checks the blockout, the kit and the clue; `tests/concourse_desktop_smoke.py` walks there and back by keyboard alone on a never-saved profile (no profile file is created) and by pointer alone on a saved one (no byte changes), and checks the World Directory, a shared tool and the district picker while the concourse is open.
+
+Not done, and not claimed: the fourteen `dw_*` pieces are drawn by code from their ids, as the rest of this edition is, not imported Blender or PSX sprites; the Godot edition has no Casebook, so the ticket trigger is unchanged only because nothing here touches it; performance is one software-drawn reading on a hosted Linux container and is unmeasured on a Raspberry Pi; no person has walked it, and no screen reader was tried. Electron and `editions/godot-3d` are untouched.
+
 ### Electron: the keyboard lost its place on every live event
 
-Two sections above name this as not shown: a live event rebuilds the roster and the open panel, and whatever held the keyboard is a new element afterwards. It is shown now, and two of the three places are fixed.
+Two earlier sections name this as not shown: a live event rebuilds the roster and the open panel, and whatever held the keyboard is a new element afterwards. It is shown now, and two of the three places are fixed.
 
 Shown. `scripts/accept-ui.js` gained two checks. On the commit that added only the checks (`e7c65ba`), the hosted `linux-arm64` run failed both, with the keyboard on the page's body each time: "The panel’s heading keeps the keyboard when a live event redraws the panel" read `{"first":"H2","redrawn":true,"on":"BODY","heading":false}`, and "A roster row keeps the keyboard when live events redraw the roster" read `{"on":"BODY","redrawn":true,"state":null}`. Every action leaves the keyboard on the panel's heading, so the first of these is what a person using the keyboard met after pressing almost anything in Command Mode while an agent was at work.
 
