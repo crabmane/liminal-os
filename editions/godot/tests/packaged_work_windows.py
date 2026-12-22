@@ -77,15 +77,30 @@ LETTERS = "abcdefghijklmnopqrstuvwxyz"
 NOT_SENT = "Not sent as named, a fault of the rehearsal and not of the app: "
 
 
+def letter_key(letter):
+    """One small letter as its own key, pressed and released. A letter's virtual key is its capital's code."""
+    if len(letter) != 1 or letter not in LETTERS:
+        raise ValueError(f"The Windows rehearsal types small letters only, one press each: {letter!r}")
+    return [(ord(letter) - 32, False), (ord(letter) - 32, True)]
+
+
 def strokes(step):
     """The step's presses in order, each as (virtual key, released) pairs in the order sent."""
     if step["key"] != "type":
         return [base.presses(step["key"])] * step["times"]
     text = step["text"]
-    if len(text) != step["times"] or any(letter not in LETTERS for letter in text):
+    if len(text) != step["times"]:
         raise ValueError(f"The Windows rehearsal types small letters only, one press each: {step}")
-    # A letter's virtual key is its capital's code.
-    return [[(ord(letter) - 32, False), (ord(letter) - 32, True)] for letter in text]
+    return [letter_key(letter) for letter in text]
+
+
+def named(step):
+    """A step's keys in a few words, for a message."""
+    if "wait" in step:
+        return f"no key, waiting for the {step['wait']}"
+    if "type" in step or step["key"] == "type":
+        return f"typed {step.get('type', step.get('text'))!r}"
+    return f"{step['times']} x {step['key']}"
 
 
 def told_work(desk, _end):
@@ -109,16 +124,17 @@ def told_afterhours(_desk, end):
 
 
 # Each journey: its rule and fixture, how many of its steps save, and what its last line tells.
+# packaged_clock_windows.py adds two more things to its own: the desk that takes its steps, and its runs.
 JOURNEYS = {"work": (work, 8, told_work), "somnia": (somnia, 8, told_somnia), "afterhours": (afterhours, 10, told_afterhours)}
 
 
-def refusal(system, switch, arguments, offset):
+def refusal(system, switch, arguments, offset, table=None):
     """Why this run may not start, or None. Real keys go to whatever has the keyboard, so the desktop must be named disposable."""
-    words = arguments[1:]
+    words, table = arguments[1:], table or JOURNEYS
     if (system != "nt" or switch != "1" or not arguments or not Path(arguments[0]).is_file()
-            or any(word not in JOURNEYS for word in words) or len(set(words)) != len(words)):
+            or any(word not in table for word in words) or len(set(words)) != len(words)):
         return ("Run on a disposable Windows desktop: set LIMINAL_DISPOSABLE_DESKTOP=1, give the packaged app's executable, "
-                "and after it any of: " + " ".join(JOURNEYS) + ".")
+                "and after it any of: " + " ".join(table) + ".")
     if offset:
         return ("Set the disposable desktop's clock to UTC. The app writes some of its times as the desktop's local time, "
                 "and the expected profile reads them as UTC.")
@@ -206,6 +222,11 @@ class Desk:
         self.kept = None  # The profile's bytes after the last step; None while there is no file.
         self.reported = False
         self.sent = []
+
+    @staticmethod
+    def presses(_rule, step):
+        """The step's presses; a desk for another kind of fixture names them its own way."""
+        return strokes(step)
 
     def saved(self):
         files = list(self.data.rglob(work.PROFILE))
@@ -310,7 +331,7 @@ class Desk:
         self.need(self.settled() == self.kept, "Starting the app changed the saved profile.")
 
     def send(self, step):
-        for events in strokes(step):
+        for events in self.presses(self.rule, step):
             self.alive()
             self.forward()
             held = self.desktop.held()
@@ -318,7 +339,7 @@ class Desk:
             self.need(self.desktop.press(events), NOT_SENT + "Windows refused the key.")
             self.keys += 1
             time.sleep(self.gap)
-        self.sent.append(f"run {self.starts}, {step['name']}: {step['times']} x {step['key']}; keyboard then with {self.desktop.front()!r}")
+        self.sent.append(f"run {self.starts}, {step['name']}: {named(step)}; keyboard then with {self.desktop.front()!r}")
         self.need(self.desktop.with_app(self.process), NOT_SENT + "the keyboard left the app's windows.")
         self.alive()
 
@@ -376,14 +397,16 @@ class Desk:
                 self.process.wait(timeout=30)
 
 
-def carry(app, word, desktop):
+def carry(app, word, desktop, table=None):
     """One journey from an empty pair of folders to its last line."""
-    rule, saves, told = JOURNEYS[word]
+    rule, saves, told, *own = (table or JOURNEYS)[word]
+    # Unless the journey says otherwise: this file's desk, and a third run that is closed with no key.
+    kind, parts = own or (Desk, ("first", "restart", ""))
     tmp = tempfile.mkdtemp(prefix=f"liminal-packaged-{word}-")
     try:
-        desk = Desk(app, Path(tmp), word, rule, desktop)
-        for steps in (rule.FIXTURE["first"], rule.FIXTURE["restart"], []):
-            desk.run(steps)
+        desk = kind(app, Path(tmp), word, rule, desktop)
+        for part in parts:
+            desk.run(rule.FIXTURE[part] if part else [])
         text = desk.logged()
         assert "ERROR:" not in text, f"{word}: the app reported errors: {text[-3000:]}"
         assert desk.saves == saves == sum("saves" in step for part in ("first", "restart") for step in rule.FIXTURE[part]), desk.saves
@@ -402,24 +425,29 @@ def carry(app, word, desktop):
     return line
 
 
-def main():
-    stopped = refusal(os.name, os.environ.get("LIMINAL_DISPOSABLE_DESKTOP"), sys.argv[1:], time.localtime().tm_gmtoff)
+def main(table=None, offset=None):
+    """Run the named journeys of a table, this file's unless another is given. `offset` is the desktop
+    clock's distance from UTC in seconds, read from the desktop unless the caller's journeys do not mind it."""
+    table = table or JOURNEYS
+    stopped = refusal(os.name, os.environ.get("LIMINAL_DISPOSABLE_DESKTOP"), sys.argv[1:],
+                      time.localtime().tm_gmtoff if offset is None else offset, table)
     if stopped:
         raise SystemExit(stopped)
     # Step names and window titles are not all ASCII, and a Windows console may not be able to say them.
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
-    words = sys.argv[2:] or list(JOURNEYS)
+    words = sys.argv[2:] or list(table)
     for word in words:
+        rule, _saves, _told, *own = table[word]
         for part in ("first", "restart"):
-            for step in JOURNEYS[word][0].FIXTURE[part]:
-                strokes(step)  # A key this run cannot press stops it before the app starts.
+            for step in rule.FIXTURE[part]:
+                (own[0] if own else Desk).presses(rule, step)  # A key this run cannot press stops it before the app starts.
     desktop = Windows()
     desktop.prepare()
     if SHOTS:
         Path(SHOTS).mkdir(parents=True, exist_ok=True)
     app = str(Path(sys.argv[1]).resolve())
     for word in words:
-        carry(app, word, desktop)
+        carry(app, word, desktop, table)
 
 
 if __name__ == "__main__":
