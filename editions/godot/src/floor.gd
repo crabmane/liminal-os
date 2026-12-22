@@ -1,5 +1,7 @@
 extends Control
 
+const PaintedText = preload("res://src/painted_text.gd")
+
 signal room_opened(id: String)
 var atlas: RefCounted
 var tile := Vector2i(5, 8)
@@ -10,6 +12,8 @@ var labels := {}
 var sx := 25.0
 var sy := 13.0
 var origin: Vector2
+## The labels painted by the last draw, for the contrast check.
+var text_marks: Array = []
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
@@ -43,6 +47,7 @@ func path(goal: Vector2i) -> Array[Vector2i]:
 	return []
 
 func _draw() -> void:
+	text_marks.clear()
 	if atlas == null: return
 	var scale_factor := minf(size.x / 650.0, size.y / 420.0)
 	sx = 25.0 * scale_factor
@@ -70,7 +75,7 @@ func _draw() -> void:
 		var w := font.get_string_size(r.label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x + 8
 		labels[key] = Rect2(p,Vector2(w,16))
 		draw_rect(labels[key],Color("#17182c"))
-		draw_string(font,p+Vector2(4,12),r.label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color(r.color))
+		PaintedText.paint(self,text_marks,p+Vector2(4,12),r.label,12,Color(r.color))
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

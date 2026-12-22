@@ -1,19 +1,26 @@
 extends Control
 
+const PaintedText = preload("res://src/painted_text.gd")
+
 var view := "eternal-transit"
 var moving := false
 var low_effects := false
 var second := 0
 var outpost: Dictionary = {}
+## The scene is drawn on a 560 by 400 sheet stretched to the window.
+var model := Vector2.ONE
+## The signs painted by the last draw, for the contrast check.
+var text_marks: Array = []
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(540,400)
 	clip_contents = true
 
 func _draw() -> void:
+	text_marks.clear()
 	var ground := Color("#242842") if view == "eternal-transit" else (Color("#171d31") if view == "afterhours" else Color("#a886b0"))
 	draw_rect(Rect2(Vector2.ZERO,size),ground)
-	var model := size / Vector2(560, 400)
+	model = size / Vector2(560, 400)
 	draw_set_transform(Vector2.ZERO, 0.0, model)
 	if view == "eternal-transit":
 		_station()
@@ -48,8 +55,7 @@ func _station() -> void:
 	for i: int in range(15):
 		draw_line(Vector2(270+(i-7)*20,270),Vector2((i-1)*46,400),Color("#504362"),1)
 	draw_rect(Rect2(189,284,182,29),Color("#161a30"))
-	draw_string(get_theme_default_font(),Vector2(203,303),"ETERNAL TRANSIT  //  13",
-		HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#ffdca3"))
+	_sign(Vector2(203,303),"ETERNAL TRANSIT  //  13",14,Color("#ffdca3"))
 	if moving:
 		draw_rect(Rect2(92+posmod(second*19,343),249,24,9),Color("#fdd191"))
 
@@ -66,16 +72,16 @@ func _colony() -> void:
 		draw_rect(Rect2(at-Vector2(16,26),Vector2(32,25)),Color("#e8d4ba"))
 		draw_colored_polygon(PackedVector2Array([at-Vector2(21,26),at-Vector2(0,42),at+Vector2(21,-26)]),Color("#795d9c"))
 		draw_rect(Rect2(at-Vector2(4,14),Vector2(8,9)),Color("#656689"))
-	draw_string(get_theme_default_font(),Vector2(168,303),"SOMNIA  //  FIELD STATION",
-		HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#f5e9fa"))
+	draw_rect(Rect2(154,278,275,35),Color("#49436a"))
+	_sign(Vector2(168,303),"SOMNIA  //  FIELD STATION",19,Color("#f5e9fa"))
 
 	if not outpost.is_empty():
 		draw_rect(Rect2(134,315,292,70),Color("#49436a"))
 		for room: Dictionary in outpost.get("rooms",[]):
 			var x := 146 + 91*int(room.x)
 			var y := 321 + 31*int(room.y)
-			draw_rect(Rect2(x,y,82,26),Color("#6e758c"))
-			draw_string(get_theme_default_font(),Vector2(x+4,y+17),str(room.title).substr(0,13),HORIZONTAL_ALIGNMENT_LEFT,74,11,Color("#f1f8e9"))
+			draw_rect(Rect2(x,y,82,26),Color("#626980"))
+			_sign(Vector2(x+4,y+17),str(room.title).substr(0,13),11,Color("#f1f8e9"),74)
 
 func _afterhours() -> void:
 	draw_rect(Rect2(54,39,452,230),Color("#282840"))
@@ -100,8 +106,7 @@ func _afterhours() -> void:
 		draw_rect(Rect2(x+23,255,13,11),Color("#a0c0a3"))
 		draw_rect(Rect2(x+57,278,15,2),Color("#eecbad"))
 	draw_rect(Rect2(105,331,350,36),Color("#1f2233"))
-	draw_string(get_theme_default_font(),Vector2(127,355),"AFTERHOURS  //  OPERATIONS FLOOR",
-		HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#f4c09c"))
+	_sign(Vector2(127,355),"AFTERHOURS  //  OPERATIONS FLOOR",19,Color("#f4c09c"))
 
 func _network_room() -> void:
 	draw_rect(Rect2(0,0,560,400),Color("#101e27"))
@@ -119,8 +124,7 @@ func _network_room() -> void:
 	for row: int in range(6):
 		draw_rect(Rect2(213,231+row*9,38+(row*17)%92,2),Color("#78caa3"))
 	draw_rect(Rect2(145,342,272,34),Color("#15252e"))
-	draw_string(get_theme_default_font(),Vector2(163,365),"DEAD SIGNAL  //  LOCAL REVIEW",
-		HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("#a4e3bc"))
+	_sign(Vector2(163,365),"DEAD SIGNAL  //  LOCAL REVIEW",18,Color("#a4e3bc"))
 
 func _crossroads() -> void:
 	draw_rect(Rect2(0,0,560,400),Color("#241a38"))
@@ -144,7 +148,7 @@ func _crossroads() -> void:
 		var y := 187 + posmod(i*47,100)
 		draw_rect(Rect2(x,y,3,3),Color("#bc84b7"))
 	draw_rect(Rect2(112,330,340,41),Color("#301f34"))
-	draw_string(get_theme_default_font(),Vector2(137,355),"CROSSROADS  //  STORY DEPOT",HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#f5c68e"))
+	_sign(Vector2(137,355),"CROSSROADS  //  STORY DEPOT",19,Color("#f5c68e"))
 
 func _abyssal() -> void:
 	draw_rect(Rect2(0,0,560,400),Color("#102c43"))
@@ -161,7 +165,7 @@ func _abyssal() -> void:
 		draw_rect(Rect2(x+19,214,47,3),Color("#80e8db"))
 		draw_rect(Rect2(x+19,223,26,3),Color("#4b98a3"))
 	draw_rect(Rect2(113,334,334,39),Color("#142638"))
-	draw_string(get_theme_default_font(),Vector2(137,360),"ABYSSAL  //  EVIDENCE ARCHIVE",HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("#9deded"))
+	_sign(Vector2(137,360),"ABYSSAL  //  EVIDENCE ARCHIVE",19,Color("#9deded"))
 
 func _poolnet() -> void:
 	draw_rect(Rect2(0,0,560,400),Color("#b6dcd0"))
@@ -179,5 +183,8 @@ func _poolnet() -> void:
 		var y := 217 + posmod(i*33,87)
 		var x := 156 + posmod(i*127,249)
 		draw_rect(Rect2(x,y,11+posmod(i*23,27),2),Color("#73caba"))
-	draw_rect(Rect2(123,341,310,37),Color("#2f656b"))
-	draw_string(get_theme_default_font(),Vector2(149,365),"POOLNET  //  FOCUS SANCTUARY",HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("#d7f9ef"))
+	draw_rect(Rect2(123,341,337,37),Color("#2f656b"))
+	_sign(Vector2(149,365),"POOLNET  //  FOCUS SANCTUARY",18,Color("#d7f9ef"))
+
+func _sign(at: Vector2, words: String, font_size: int, color: Color, width := -1.0) -> void:
+	PaintedText.paint(self,text_marks,at,words,font_size,color,width,model)

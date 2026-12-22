@@ -7,6 +7,8 @@ extends Control
 
 signal used(id: String)
 
+const PaintedText = preload("res://src/painted_text.gd")
+
 const ENTRY := "Service concourse · Platform 13 approach (optional)"
 const NOTE := "A proposed environment, not shipped canon: a service approach behind the Hypernet hub. It is optional. It starts no case, gives no ticket, needs no train, unlocks nothing and saves nothing. The story The missing Platform 13 still starts only at the ticket booth in 12 Hypernet, in the Electron edition's Casebook."
 const HELP := "Walk with the arrow keys or the pointer. Enter, or the pointer on a sign, reads it. Escape goes back to the mall."
@@ -24,6 +26,8 @@ var tags := {}
 var sx := 14.0
 var sy := 7.0
 var origin: Vector2
+## What _draw painted as text, for tests/contrast_x11_smoke.py.
+var text_marks: Array = []
 
 func _init() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/concourse.json"))
@@ -137,10 +141,11 @@ func _tag(id: String, caption: String, at: Vector2, color: Color) -> void:
 	var plate := Rect2(p, Vector2(width, 18))
 	draw_rect(plate, Color("#12161a"))
 	draw_rect(plate, color, false, 1)
-	draw_string(font, p + Vector2(5, 13), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, color)
+	PaintedText.paint(self, text_marks, p + Vector2(5, 13), caption, 12, color)
 	if not id.is_empty(): tags[id] = plate
 
 func _draw() -> void:
+	text_marks.clear()
 	var k := minf(size.x / 470.0, size.y / 285.0)
 	sx = 14.0 * k
 	sy = 7.0 * k

@@ -1,0 +1,389 @@
+extends SceneTree
+## Contrast measurement stage. It needs a real display server, because it reads the frames
+## the application drew. It opens one screen after another in the real desktop scene and
+## takes two frames of each: one as drawn, and one with every text colour made transparent
+## and nothing else changed. The pixels that differ are the text. For each text it writes
+## down the colour the application asked for, the size it is drawn at, the colours found in
+## the second frame under those pixels, and how well the first frame agrees with the colour
+## asked for. It judges nothing: tests/contrast_x11_smoke.py does the arithmetic and decides.
+##
+## Screens are opened with the application's own functions and buttons. The seven painted
+## world scenes are shown by setting the world window's view, not by riding there; the
+## journeys have their own rehearsals. The one-second clock is held so the two frames of a
+## screen differ only in their text. No colour or font the application uses is changed.
+
+const Station = preload("res://Main.tscn")
+const PaintedText = preload("res://src/painted_text.gd")
+const LIGHTS := ["Dawn", "Day", "Dusk", "Night"]
+const VIEWS := ["eternal-transit", "somnia", "afterhours", "dead-signal", "crossroads", "abyssal", "poolnet"]
+## Controls that carry no text of their own. Anything not here and not read below stops the run.
+const SILENT := ["Control", "HSlider", "HScrollBar", "VScrollBar", "ColorRect", "SpinBox", "Panel", "TextureRect"]
+
+var station: Node
+var blank := Theme.new()
+var out := ""
+var shots := false
+var only := ""
+var rows: Array = []
+var screens: Array = []
+var seen := {}
+var problem := ""
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var core := root.get_node_or_null("LiminalCore")
+	if core == null or args.size() < 2 or args[0] != "--contrast-stage" or core.profile.read_only:
+		printerr("Contrast stage needs an output folder and must own the profile.")
+		quit(2)
+		return
+	out = args[1]
+	shots = "--shots" in args
+	if "--only" in args: only = args[args.find("--only") + 1]
+	if DisplayServer.get_name() != "X11":
+		printerr("Contrast stage: the display server is %s, not X11" % DisplayServer.get_name())
+		quit(2)
+		return
+	# Every text colour the default theme knows, set to nothing. Sizes and fonts are untouched,
+	# so the layout of the second frame is the layout of the first.
+	var theme := ThemeDB.get_default_theme()
+	for type: String in theme.get_color_type_list():
+		for color: String in theme.get_color_list(type):
+			if color.begins_with("font_") or color in ["default_color", "title_color"]:
+				blank.set_color(color, type, Color(0, 0, 0, 0))
+	station = Station.instantiate()
+	root.add_child(station)
+	Input.warp_mouse(Vector2(3, 3))
+	for frame in 6: await process_frame
+	for child: Node in station.get_children():
+		if child is Timer: child.stop()
+	await _visit()
+	var ok := problem.is_empty() and not rows.is_empty() and PaintedText.ink and root.theme == null
+	if ok:
+		var file := FileAccess.open(out.path_join("contrast.json"), FileAccess.WRITE)
+		ok = file != null
+		if ok:
+			file.store_string(JSON.stringify({"window": [root.size.x, root.size.y], "screens": screens, "rows": rows}))
+			file.close()
+	if ok: print("CONTRAST_STAGE_OK:%d screens, %d texts" % [screens.size(), rows.size()])
+	else: printerr("Contrast stage failed: ", problem)
+	quit(0 if ok else 1)
+
+# Every screen this check looks at, in order. A caption that is not on screen stops the run.
+func _visit() -> void:
+	for light: String in LIGHTS:
+		station._select("nexus")
+		station._settings()
+		if light == LIGHTS[0]: await _look("comfort and display")
+		if not _press(light): return
+		station._select("nexus")
+		await _look("map, %s light" % light)
+	for d: Dictionary in station.atlas.data.districts:
+		if d.id == "nexus": continue
+		station._select(d.id)
+		await _look("district " + d.n)
+	station._select("nexus")
+	station.directory.show_popup()
+	await _look("district picker open")
+	station.directory.get_popup().hide()
+	station.floor_button.pressed.emit()
+	await _look("mall floor")
+	for id: String in station.atlas.data.rooms:
+		station._open_room(id)
+		await _look("room " + id)
+	station.floor_button.pressed.emit()
+	for path: Array in [
+			["Plan a destination"], ["Open ETERNAL TRANSIT carriage desk"], ["SOMNIA field journal"],
+			["SOMNIA field journal", "Open outpost planner"], ["AFTERHOURS operations floor"],
+			["DEAD SIGNAL local review terminal"], ["CROSSROADS story depot"], ["ABYSSAL evidence archive"],
+			["POOLNET focus sanctuary"], ["Shared Command Mode"], ["Shared Crew Quarters"],
+			["Manage local crew identities"], ["Community world manifests"], ["Shared Archive"]]:
+		station._world_panel()
+		if path == ["Plan a destination"]: await _look("World Directory")
+		for caption: String in path:
+			if not _press(caption): return
+		await _look("directory > " + " > ".join(path))
+	for pick: Array in [["nexus", "Offline sample check (not AI)"], ["residential", "HR Department"],
+			["mall", "Open latest receipt"], ["botanical", "Colony simulation"], ["backrooms", "Generated wings"]]:
+		station._select(pick[0])
+		if not _press(pick[1]): return
+		await _look("district tool > " + pick[1])
+	# The proposed service concourse behind the Hypernet hub: as opened, then with each sign read.
+	station._select("hypernet")
+	if not _press("Service concourse · Platform 13 approach (optional)"): return
+	await _look("concourse")
+	for caption: String in ["Read the directory", "Read the maintenance sign"]:
+		if not _press(caption): return
+		await _look("concourse > " + caption)
+	if not _press("Back to Hypernet Hub"): return
+	# The painted scenes, with the decorative effects on and then low.
+	station._world_panel()
+	station.map.hide()
+	station.floor_view.hide()
+	station.world_window.show()
+	for low: bool in [false, true]:
+		station.world_window.low_effects = low
+		for view: String in VIEWS:
+			station.world_window.view = view
+			station.world_window.moving = false
+			station.world_window.outpost = {} if view != "somnia" else {"rooms": [
+				{"x": 0, "y": 0, "title": "Greenhouse"}, {"x": 1, "y": 0, "title": "Workshop"},
+				{"x": 2, "y": 0, "title": "Observatory"}, {"x": 0, "y": 1, "title": "Quarters"}]}
+			await _look("painted scene %s%s" % [view, ", low effects" if low else ""])
+
+func _press(caption: String) -> bool:
+	for control: Node in station.features.get_children():
+		if control is Button and not control.disabled and control.text == caption:
+			control.pressed.emit()
+			return true
+	problem = "no enabled button says '%s' under '%s'" % [caption, station.title.text]
+	return false
+
+func _frame() -> Image:
+	for frame in 3: await process_frame
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+func _ink(on: bool) -> void:
+	root.theme = null if on else blank
+	PaintedText.ink = on
+	_repaint(station)
+
+func _repaint(node: Node) -> void:
+	if node is CanvasItem: node.queue_redraw()
+	for child: Node in node.get_children(): _repaint(child)
+
+# Measure every text that is whole on screen. The side panel is scrolled a page at a time
+# until everything in it has been on screen once.
+func _look(screen: String) -> void:
+	if not problem.is_empty() or (not only.is_empty() and not screen.contains(only)): return
+	var scroll := station.features.get_parent() as ScrollContainer
+	scroll.scroll_vertical = 0
+	var count := 0
+	var missed := 0
+	var page := 0
+	while true:
+		_repaint(station)
+		# Wait until the frame has not changed for a quarter of a second (the walker on the mall
+		# floor takes a step every 75 ms), so nothing but the text differs below.
+		var first := await _frame()
+		var began := Time.get_ticks_msec()
+		var since := began
+		while Time.get_ticks_msec() - since < 250 and Time.get_ticks_msec() - began < 8000:
+			var again := await _frame()
+			if again.get_data() != first.get_data(): since = Time.get_ticks_msec()
+			first = again
+		var still := Time.get_ticks_msec() - since >= 250
+		_ink(false)
+		var second := await _frame()
+		_ink(true)
+		var third := await _frame()
+		if not still or third.get_data() != first.get_data():
+			problem = "'%s' did not hold still while it was measured" % screen
+			return
+		if shots and page == 0:
+			var name := "%02d %s" % [screens.size() + 1, screen.replace(">", "-").replace(",", "")]
+			first.save_png(out.path_join(name + ".png"))
+		var wide := first.get_width()
+		var a := first.get_data()
+		var b := second.get_data()
+		# One byte per pixel: 1 where the two frames differ, which is where text is.
+		var text := PackedByteArray()
+		text.resize(wide * first.get_height())
+		for y in first.get_height():
+			var row := y * wide * 4
+			if a.slice(row, row + wide * 4) == b.slice(row, row + wide * 4): continue
+			for x in wide:
+				if a.decode_u32(row + x * 4) != b.decode_u32(row + x * 4): text[y * wide + x] = 1
+		var found: Array = []
+		_texts(station, found)
+		if not problem.is_empty(): return
+		found = _lines(found, text, wide)
+		if not problem.is_empty(): return
+		missed = 0
+		for item: Dictionary in found:
+			var key := "%s|%d|%s|%s" % [screen, item.id, item.state, item.text]
+			if seen.has(key) or item.has("under"): continue
+			if not item.whole:
+				missed += 1
+				continue
+			seen[key] = true
+			var row := item.duplicate()
+			_measure(row, Rect2i(item.box[0], item.box[1], item.box[2], item.box[3]), a, b, text, wide)
+			row.screen = screen
+			rows.append(row)
+			count += 1
+		for item: Dictionary in found:
+			for y in range(item.box[1], item.box[1] + item.box[3]):
+				for x in range(item.box[0], item.box[0] + item.box[2]): text[y * wide + x] = 0
+		# Whatever still differs belongs to no text this stage knows of.
+		var stray := text.count(1)
+		if stray > 0:
+			var at := text.find(1)
+			problem = "%d pixels of text on '%s' belong to nothing this check reads, first at %d,%d" % [stray, screen, at % wide, at / wide]
+			if shots:
+				first.save_png(out.path_join("unread first.png"))
+				second.save_png(out.path_join("unread second.png"))
+			return
+		var bar := scroll.get_v_scroll_bar()
+		var last := int(bar.max_value - bar.page)
+		if missed == 0 or scroll.scroll_vertical >= last: break
+		scroll.scroll_vertical = mini(last, scroll.scroll_vertical + int(bar.page) - 60)
+		page += 1
+	if missed > 0: problem = "%d texts on '%s' never came fully on screen" % [missed, screen]
+	screens.append({"name": screen, "texts": count})
+
+# Every visible text below this node: what it says, the colour and size the application
+# asked for, and the part of the window it is drawn in, in the frame's own pixels.
+func _texts(node: Node, found: Array) -> void:
+	if node is CanvasItem and not node.visible: return
+	if node is Window and not node.visible: return
+	if node is PopupMenu:
+		# The menu paints its own lines, and the engine does not say where each one is. This
+		# records the whole menu with its lines in order; _lines finds each line in the frame.
+		var lines: Array = []
+		for index in node.item_count:
+			if node.is_item_separator(index) or node.get_item_text(index).strip_edges().is_empty(): continue
+			var state := "disabled" if node.is_item_disabled(index) else ("focus" if index == node.get_focused_item() else "")
+			var color: Color = node.get_theme_color({"disabled": "font_disabled_color", "focus": "font_hover_color", "": "font_color"}[state])
+			lines.append({"text": node.get_item_text(index), "state": state, "ink": [color.r, color.g, color.b, color.a]})
+		var frame: Transform2D = root.get_final_transform()
+		_add(found, node, "PopupMenu", "", "", node.get_theme_font_size("font_size") * frame.get_scale().y,
+			node.get_theme_color("font_color"), frame * Rect2(node.position, node.size), Rect2(Vector2.ZERO, Vector2(root.size)))
+		found[-1].lines = lines
+		return
+	elif node is Control:
+		var tint := Color.WHITE
+		var up: Node = node
+		while up is CanvasItem:
+			tint *= up.modulate * up.self_modulate if up == node else up.modulate
+			up = up.get_parent()
+		var to_frame: Transform2D = node.get_viewport_transform() * node.get_global_transform()
+		var grow := absf(to_frame.y.y)
+		var clip := Rect2(Vector2.ZERO, Vector2(root.size))
+		up = node.get_parent()
+		while up is Control:
+			if up.clip_contents or up is ScrollContainer:
+				clip = clip.intersection(up.get_viewport_transform() * up.get_global_rect())
+			up = up.get_parent()
+		var color := ""
+		var words := ""
+		var state := ""
+		if node.get("text_marks") is Array:
+			for mark: Dictionary in node.text_marks:
+				_add(found, node, "painted", mark.text, "", mark.size * mark.grow * grow, mark.color * tint, to_frame * mark.rect, clip)
+		elif node is Label:
+			color = "font_color"
+			words = node.text
+		elif node is BaseButton:
+			words = node.text
+			match node.get_draw_mode():
+				BaseButton.DRAW_DISABLED: state = "disabled"
+				BaseButton.DRAW_PRESSED: state = "pressed"
+				BaseButton.DRAW_HOVER: state = "hover"
+				BaseButton.DRAW_HOVER_PRESSED: state = "hover_pressed"
+				_: state = "focus" if node.has_focus() else ""
+			color = "font_color" if state.is_empty() else "font_%s_color" % state
+		elif node is LineEdit or node is TextEdit:
+			words = node.text
+			state = "" if node.editable else "read-only"
+			color = "font_color" if node.editable else ("font_uneditable_color" if node is LineEdit else "font_readonly_color")
+			if words.is_empty():
+				words = node.placeholder_text
+				color = "font_placeholder_color"
+				state = "placeholder"
+		elif not (node is Container or node.get_class() in SILENT):
+			problem = "a %s is on screen under '%s' and this check cannot read its text" % [node.get_class(), station.title.text]
+			return
+		if not words.strip_edges().is_empty():
+			_add(found, node, node.get_class(), words, state, node.get_theme_font_size("font_size") * grow,
+				node.get_theme_color(color) * tint, to_frame * Rect2(Vector2.ZERO, node.size), clip)
+	for child: Node in node.get_children(true):
+		_texts(child, found)
+
+# An open menu becomes one text for each of its lines: the rows of the frame in which its
+# text is, taken from the top, must fall into exactly as many bands as it has lines. Texts
+# the menu lies over are marked, so that they are not measured through it.
+func _lines(found: Array, text: PackedByteArray, wide: int) -> Array:
+	var result: Array = []
+	var menus: Array[Rect2i] = []
+	for item: Dictionary in found:
+		if not item.has("lines"):
+			result.append(item)
+			continue
+		var box := Rect2i(item.box[0], item.box[1], item.box[2], item.box[3])
+		menus.append(box)
+		# The menu's panel is a pixel or two smaller than its window, and a text under the menu
+		# can show in that rim. The menu's own text keeps further from its edge than this.
+		box = box.grow(-3)
+		var bands: Array = []
+		var open := -1
+		for y in range(box.position.y, box.end.y + 1):
+			var inked := y < box.end.y and text.slice(y * wide + box.position.x, y * wide + box.end.x).has(1)
+			if inked and open < 0: open = y
+			elif not inked and open >= 0:
+				bands.append([open, y])
+				open = -1
+		if bands.size() != item.lines.size():
+			problem = "an open menu has %d lines of text but %d are in the frame" % [item.lines.size(), bands.size()]
+			return result
+		for index in bands.size():
+			var line: Dictionary = item.lines[index]
+			result.append({"id": item.id, "kind": "PopupMenu", "text": line.text.substr(0, 70), "state": line.state, "px": item.px,
+				"ink": line.ink, "box": [box.position.x, bands[index][0], box.size.x, bands[index][1] - bands[index][0]], "whole": item.whole})
+	for item: Dictionary in result:
+		if item.kind == "PopupMenu": continue
+		for menu in menus:
+			if menu.intersects(Rect2i(item.box[0], item.box[1], item.box[2], item.box[3])): item.under = true
+	return result
+
+func _add(found: Array, node: Node, kind: String, words: String, state: String, px: float, color: Color, box: Rect2, clip: Rect2) -> void:
+	var inside := Rect2i(box.intersection(clip).grow(1.0)).intersection(Rect2i(Vector2i.ZERO, root.size))
+	found.append({"id": node.get_instance_id(), "kind": kind, "text": words.replace("\n", " ").substr(0, 70), "state": state,
+		"px": snappedf(px, 0.01), "ink": [color.r, color.g, color.b, color.a],
+		"box": [inside.position.x, inside.position.y, inside.size.x, inside.size.y],
+		"whole": inside.size.x >= 4 and inside.size.y >= 4 and clip.grow(1.0).encloses(box)})
+
+# One text. pixels: how many of the first frame's pixels in its box are text. behind: every
+# colour the second frame holds under them, commonest first, each with its number of pixels.
+# reach: how far the text's most solid pixels get from what is behind them to the colour
+# asked for (1 is all the way). off: how far, in steps of 1/255, the text's solid pixels lie
+# from the straight blend of those two colours; drawn in the colour asked for, they lie on it.
+func _measure(item: Dictionary, box: Rect2i, a: PackedByteArray, b: PackedByteArray, text: PackedByteArray, wide: int) -> void:
+	var ink := Color(item.ink[0], item.ink[1], item.ink[2], item.ink[3])
+	var counts := {}
+	var along := PackedFloat32Array()
+	var off := PackedFloat32Array()
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			if text[y * wide + x] == 0: continue
+			var at := (y * wide + x) * 4
+			var key := b[at] << 16 | b[at + 1] << 8 | b[at + 2]
+			counts[key] = counts.get(key, 0) + 1
+			var ground := Vector3(b[at], b[at + 1], b[at + 2])
+			var full := ground.lerp(Vector3(ink.r, ink.g, ink.b) * 255.0, ink.a)
+			var line := full - ground
+			if line.length_squared() < 1.0: continue
+			var step := Vector3(a[at], a[at + 1], a[at + 2]) - ground
+			var t := step.dot(line) / line.length_squared()
+			along.append(t)
+			if t >= 0.5: off.append((step - line * t).length())
+	var pixels := 0
+	for key: int in counts: pixels += counts[key]
+	var order := counts.keys()
+	order.sort_custom(func(p: int, q: int) -> bool: return counts[p] > counts[q] or (counts[p] == counts[q] and p < q))
+	var behind: Array = []
+	for key: int in order:
+		behind.append([Color8(key >> 16, key >> 8 & 255, key & 255).to_html(false), counts[key]])
+	along.sort()
+	off.sort()
+	item.pixels = pixels
+	item.behind = behind
+	item.reach = snappedf(along[maxi(0, along.size() - 3)], 0.001) if along.size() > 0 else 0.0
+	item.off = snappedf(off[off.size() / 2], 0.01) if off.size() > 0 else -1.0
+	item.erase("id")
+	item.erase("whole")
