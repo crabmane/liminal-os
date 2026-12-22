@@ -223,7 +223,8 @@ KEYS = {
         ("Escape", "12  Hypernet Transit Hub")],
     "keys in a community room": [
         ("Right", "Rain Glass Pavilion. The exit is 9 right and 5 down. Open: left, right, down. Up: a bookcase."),
-        ("Right", "Rain Glass Pavilion. The exit is 8 right and 5 down. Open: left, right, up. Down: a table."),
+        ("Right", "Rain Glass Pavilion. The exit is 8 right and 5 down. Open: left, right, up. Up: a door to community-night-kiosk, which has no room here. Down: a table."),
+        ("Up", "Rain Glass Pavilion. A door to community-night-kiosk, which has no room here. The exit is 8 right and 6 down. Open: down. Left: a bookcase. Right: a bookcase."),
         ("Escape", "HYPERNET · Community Catalog")],
 }
 # What is spoken on a ride: where it ended, and not each stop that went by.

@@ -42,7 +42,12 @@ func _run() -> void:
 
 func _room(rows: Array, accent: String, title: String) -> Dictionary:
 	var manifest := {"id":"community-test","version":1,"title":title,"accent":accent}
-	return Layout.parse_layout(JSON.stringify({"schema":2,"id":"community-test","version":1,"rows":rows}),manifest)
+	var layout := {"schema":2,"id":"community-test","version":1,"rows":rows}
+	var map := "".join(PackedStringArray(rows))
+	for mark: String in Layout.DOORS + Layout.NOTICES:
+		if map.contains(mark): layout.merge({"schema":3,"doors":{},"notices":{}},layout.schema == 2)
+		if map.contains(mark): layout["doors" if Layout.DOORS.contains(mark) else "notices"][mark] = "community-behind-" + mark if Layout.DOORS.contains(mark) else "Words."
+	return Layout.parse_layout(JSON.stringify(layout),manifest)
 
 func _large() -> Array:
 	var rows := []
@@ -60,7 +65,7 @@ func _diced(die: int) -> Array:
 			var row := ""
 			for x in wide: row += ".....###TBLPKCWR"[dice.randi_range(0,15)]
 			rows.append(row)
-		for mark: String in ["S","E"]:
+		for mark: String in ["1","2","a","b","S","E"]:
 			var y := dice.randi_range(0,rows.size() - 1)
 			var x := dice.randi_range(0,wide - 1)
 			rows[y] = rows[y].substr(0,x) + mark + rows[y].substr(x + 1)
@@ -126,6 +131,18 @@ func _measure(room: Dictionary, extent: Vector2, out: String) -> String:
 		if view.tile != step: return "a key does not lead to %s %s" % [step,where]
 	_key(view,KEY_ENTER)
 	if left != 1: return "Enter on the exit does not leave " + where
+	# A door leads on when there is a room behind it, and only there.
+	var gone_to := []
+	view.through.connect(func(id: String) -> void: gone_to.append(id))
+	for mark: String in room.doors:
+		for titles: Dictionary in [{},{room.doors[mark]:"Behind"}]:
+			view.enter(room,room.marks[mark],titles)
+			_key(view,KEY_ENTER)
+			if gone_to != ([] if titles.is_empty() else [room.doors[mark]]): return "Enter on door %s with %s leads to %s %s" % [mark,titles,gone_to,where]
+		gone_to.clear()
+	view.enter(room,Vector2i(-1,-1),{"community-behind-1":"Behind"})
+	_key(view,KEY_ENTER)
+	if not gone_to.is_empty() or left != 1: return "Enter on the start leads on " + where
 	var escape := InputEventKey.new()
 	escape.keycode = KEY_ESCAPE
 	escape.pressed = true
@@ -144,10 +161,10 @@ func _kit() -> String:
 	var bare := await _picture(view)
 	var art := Art.new(null,view.origin,view.sx)
 	var shapes := {}
-	for letter: String in Layout.KIT:
+	for letter: String in Layout.KIT.keys() + ["a","1","1 open"]:
 		var rows := plain.duplicate()
-		rows[3] = "#.." + letter + "..#"
-		view.enter(_room(rows,"#79aab1","Kit"))
+		rows[3] = "#.." + letter[0] + "..#"
+		view.enter(_room(rows,"#79aab1","Kit"),Vector2i(-1,-1),{"community-behind-1":"Behind"} if letter == "1 open" else {})
 		var with := await _picture(view)
 		var changed := 0
 		# A lamp lights the eight tiles round it as well.
@@ -164,6 +181,21 @@ func _kit() -> String:
 		for other: String in shapes:
 			if shapes[other] == print_of: return "'%s' looks like '%s'" % [letter,other]
 		shapes[letter] = print_of
+	# The door in the wall: behind its tile, or in the opening when the tile is a gap in the wall. Its
+	# leaf is dark when it is shut and coloured when it is open, on the side it is approached from.
+	for place: Array in [[Vector2i(4,0),Vector2(0,-1)],[Vector2i(0,4),Vector2(-1,0)],[Vector2i(3,1),Vector2(0,-1)],[Vector2i(1,3),Vector2(-1,0)],[Vector2i(3,0),Vector2(0,-1)],[Vector2i(0,3),Vector2(-1,0)]]:
+		var rows := plain.duplicate()
+		rows[place[0].y] = rows[place[0].y].substr(0,place[0].x) + "1" + rows[place[0].y].substr(place[0].x + 1)
+		# The first two are the second of two doors side by side.
+		if place[0] == Vector2i(4,0): rows[0] = "###21##"
+		if place[0] == Vector2i(0,4): rows[3] = "2" + rows[3].substr(1)
+		var room := _room(rows,"#79aab1","Kit")
+		var middle: Vector2 = Vector2(place[0]) * 2 + place[1]
+		var leaf: Array[Color] = []
+		for titles: Dictionary in [{},{"community-behind-1":"Behind"}]:
+			view.enter(room,Vector2i(-1,-1),titles)
+			leaf.append((await _picture(view)).get_pixelv(Vector2i(art.p(middle.x,middle.y,.95))))
+		if leaf[0].s > .5 or leaf[1].s < .6 or leaf[1].v < leaf[0].v + .1: return "the door at %s is %s when shut and %s when open" % [place[0],leaf[0],leaf[1]]
 	view.free()
 	return ""
 

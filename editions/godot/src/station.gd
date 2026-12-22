@@ -201,6 +201,7 @@ func _layout() -> void:
 	room_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	room_view.left.connect(_room_left)
 	room_view.walked.connect(func() -> void: world_packages_panel.walked(self))
+	room_view.through.connect(func(id: String) -> void: world_packages_panel.through(self,id))
 	room_view.hide()
 	left.add_child(room_view)
 	world_window = WorldWindow.new()
@@ -1027,13 +1028,13 @@ func _concourse_used(id: String) -> void:
 
 ## Put an approved community room in front of whatever is shown. Its panel is on the right; when
 ## that is replaced by any other panel the room is gone too.
-func enter_room(room: Dictionary) -> void:
+func enter_room(room: Dictionary, at := Vector2i(-1,-1), titles := {}) -> void:
 	for view: Control in [map,floor_view,concourse_view,world_window]:
 		if view.visible: behind_room = view
 		view.hide()
 	floor_button.disabled = false
 	floor_button.text = "Leave room"
-	room_view.enter(room)
+	room_view.enter(room,at,titles)
 	room_view.show()
 	room_view.grab_focus()
 
