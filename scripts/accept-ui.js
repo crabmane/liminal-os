@@ -148,6 +148,7 @@ async function waitMoved(p, from, ms = 2000) {
 let app;
 (async () => {
   await new Promise((ready) => sink.listen(0, '127.0.0.1', ready));
+  const launchedAt = Date.now();
   app = await launch();
   // Which app started. A packaged build is not told, so a run that ended up on other sources than
   // the package's own copy must not count as a run of it.
@@ -167,12 +168,46 @@ let app;
       const sample = new Date(now - lag);
       const hour = sample.getHours();
       const light = hour < 6 || hour >= 20 ? 'night' : hour < 7 ? 'dawn' : hour < 18 ? 'day' : 'dusk';
-      return shown === sample.toLocaleTimeString([], options) && document.documentElement.dataset.lighting === light;
+      // PLANTED FAULT, removed in the next commit: this is never true, so the wait runs out and shows what it prints.
+      return shown === sample.toLocaleTimeString([], options) && document.documentElement.dataset.lighting === light + ' planted';
     }) && shown;
   };
-  const timeOk = await p.waitForFunction(visibleLocalClock, null, { polling: 50, timeout: 10000 });
-  const nextClock = await p.waitForFunction(visibleLocalClock, await timeOk.jsonValue(), { polling: 50, timeout: 10000 });
-  check('The station clock matches the device time, advances without input, and defaults to local lighting', Boolean(await nextClock.jsonValue()));
+  // What the page shows when a clock wait runs out. The wait's own error says only that it timed
+  // out, which cannot tell a page that never started from a clock that is wrong or has stopped.
+  const clockFace = () => ({
+    clock: document.getElementById('station-clock-value')?.textContent ?? null,
+    device: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    hour: new Date().getHours(), lighting: document.documentElement.dataset.lighting ?? null,
+    map: document.getElementById('mall-map')?.dataset.mode ?? null, ready: document.readyState,
+    visible: document.visibilityState, focused: document.hasFocus(), page: location.pathname.split('/').pop(),
+  });
+  const lookAtClock = async () => {
+    let timer;
+    const late = new Promise((answer) => { timer = setTimeout(() => answer({ page: 'gave no answer in 3 s' }), 3000); });
+    const asked = p.evaluate(clockFace);
+    asked.catch(() => {}); // An answer that comes after the 3 s, or never, is not waited for.
+    try { return await Promise.race([asked, late]); }
+    catch (e) { return { page: String(e?.message ?? e).split('\n')[0] }; }
+    finally { clearTimeout(timer); }
+  };
+  let nextClock, firstClockMs = null;
+  try {
+    const timeOk = await p.waitForFunction(visibleLocalClock, null, { polling: 50, timeout: 10000 });
+    firstClockMs = Date.now() - launchedAt;
+    nextClock = await p.waitForFunction(visibleLocalClock, await timeOk.jsonValue(), { polling: 50, timeout: 10000 });
+  } catch (e) {
+    // Three looks a second apart: a clock that runs but is wrong differs from one that has stopped.
+    const looks = [];
+    for (let i = 0; i < 3; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 1000));
+      looks.push(await lookAtClock());
+    }
+    console.log('CLOCK_WAIT_SEEN ' + JSON.stringify({ sinceLaunchMs: Date.now() - launchedAt, firstClockMs, looks, pageErrors: errors }));
+    throw e;
+  }
+  // firstClockMs: from just before the app was started to the first right clock, for a person
+  // reading the run to see how near the 10 s limit a start came. Nothing compares it.
+  check('The station clock matches the device time, advances without input, and defaults to local lighting', Boolean(await nextClock.jsonValue()), { firstClockMs });
   // The colony map (second colony-sim rework): the app opens on the whole Dream Colony, twelve
   // districts around the Nexus. Every district label has to be in the part of the map nothing
   // covers and has to be the thing a click there hits; the local floor's cursor is not on screen.
