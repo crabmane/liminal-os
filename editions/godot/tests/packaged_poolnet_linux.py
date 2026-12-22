@@ -26,6 +26,8 @@ The key listener, the close request and the reasons for sending each key by its 
 those of packaged_keys_linux.py, and the listener's ear on the app's inner windows is that of
 packaged_work_linux.py; this imports both. Each press the X server delivers to the app's
 windows must be the fixture's key, in order, with no Shift, Control, Alt or Super held;
+that holds for Escape too, which alone is given to xdotool by name because its keycode, 9,
+would be read as the 9 key;
 otherwise the step fails as "not delivered as named", which is a fault of the rehearsal and
 not of the app. When a step fails, the delivered keys of every step are printed as
 PACKAGED_POOLNET_DELIVERED lines: + is a press, - a release, then keycode/modifiers.
@@ -166,11 +168,12 @@ def main():
 
         def journey(process, steps, before):
             for step in steps:
-                # Each key by its keycode, so xdotool adds no modifier of its own.
+                # Each key by its keycode, so xdotool adds no modifier of its own. The listener checks either way.
                 names = expect.keys(step)
                 codes = [ears["now"].code(name) for name in names]
                 assert all(codes), f"{step['name']}: this keyboard has no key for one of {names}."
-                tool("key", "--clearmodifiers", "--delay", "120", *[str(code) for code in codes])
+                # Escape goes by its name: its keycode is 9, and xdotool reads a bare digit as that digit's key.
+                tool("key", "--clearmodifiers", "--delay", "120", *[name if code < 10 else str(code) for name, code in zip(names, codes)])
                 counts["keys"] += len(codes)
                 seen = ears["now"].read()
                 delivered.append((step["name"], seen))
