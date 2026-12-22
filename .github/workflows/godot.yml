@@ -93,6 +93,7 @@ jobs:
           python3 "$project/tests/saved_rows_guard_smoke.py" "$gd"
           python3 "$project/tests/community_catalog_smoke.py" "$gd"
           python3 "$project/tests/dead_signal_desktop_smoke.py" "$gd"
+          python3 "$project/tests/dead_signal_folder_smoke.py" "$gd"
           python3 "$project/tests/crossroads_desktop_smoke.py" "$gd"
           python3 "$project/tests/abyssal_desktop_smoke.py" "$gd"
           python3 "$project/tests/abyssal_long_document_smoke.py" "$gd"

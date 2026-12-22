@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""DEAD SIGNAL takes files from one chosen folder, and reads only the ones a person opens.
+
+A folder is built with source files and with everything a listing must leave alone: a subfolder,
+a folder named like a source file, links to a file and to a folder outside it, a link to nothing,
+a named pipe, other kinds of file and hidden names. The real desktop scene then lists it, opens
+files from the list and counts three of them, one engine process per stage.
+
+What was opened is not taken from the app. The kernel is asked, through inotify watches on the
+folder, on the folders inside it and on the folder its links point into, which names were opened
+or read while each stage ran. The saved report is compared with counts made here from the same
+text, and the saved profile is searched for the folder's path.
+
+The system's folder chooser has no window headless, so its answer is given for it.
+"""
+import ctypes
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+PROJECT = Path(__file__).resolve().parents[1]
+CHECK_SET = "dead-signal-defensive-v1"
+KINDS = ("headings", "todos", "fixmes", "long_lines", "assignment_lines")
+OPENED, READ, OVERFLOWED = 0x20, 0x1, 0x4000
+
+APP = "extends Node\n# TODO FOLDER_MARKER_15 wire the door\nvar speed = 4\n"
+NOTES = "# Notes\nFIXME later\n"
+README = "Read me first.\n"
+SPACED = "# FOLDER_MARKER_15 spaced\n"
+SOURCES = {"README.TXT": README.encode(), "app.gd": APP.encode(), "big.py": b"# pad\n" * 2000, "empty.md": b"",
+           "my notes.md": SPACED.encode(), "notes.md": NOTES.encode(), "tool.py": b"limit = 3\n", "zero.txt": b"ok\x00ok\n"}
+OTHERS = ("data.json", "image.png", "Makefile", "notes.md.bak", ".env", ".hidden.gd")
+
+
+def checks(credential_like=(), runs_commands=(), plain_http=(), tls_off=()):
+    found = {"credential_like": credential_like, "runs_commands": runs_commands,
+             "plain_http": plain_http, "tls_off": tls_off}
+    return {name: {"count": len(lines), "lines": list(lines)} for name, lines in found.items()}
+
+
+def counted(text):
+    found = {kind: [] for kind in KINDS}
+    lines = text.split("\n")
+    for number, line in enumerate(lines, 1):
+        line = line.removesuffix("\r")
+        found["headings"] += [number] * bool(re.match(r"#{1,6}[ \t]+\S", line.strip()))
+        found["todos"] += [number] * len(re.findall(r"\btodo\b", line, re.I))
+        found["fixmes"] += [number] * len(re.findall(r"\bfixme\b", line, re.I))
+        found["long_lines"] += [number] * (len(line) > 100)
+        found["assignment_lines"] += [number] * bool(re.match(r"(export[ \t]+)?[A-Za-z_]\w*[ \t]*=", line.strip(), re.A))
+    return {"line_count": len(lines), **{kind: len(where) for kind, where in found.items()},
+            "lines": {kind: sorted(set(where))[:40] for kind, where in found.items()}}
+
+
+def part(label, text):
+    return {**counted(text), "source_label": label, "source_sha256": hashlib.sha256(text.encode()).hexdigest(),
+            "check_set": CHECK_SET, "checks": checks()}
+
+
+def whole(parts):
+    return {"files": parts, **{key: sum(part[key] for part in parts) for key in ("line_count", *KINDS)}}
+
+
+class Watch:
+    """Which names the kernel saw opened or read in each watched folder. "" is the folder itself."""
+
+    def __init__(self, folders):
+        self.libc = ctypes.CDLL(None, use_errno=True)
+        self.queue = self.libc.inotify_init1(os.O_NONBLOCK)
+        assert self.queue >= 0, os.strerror(ctypes.get_errno())
+        self.folders = {}
+        for name, folder in folders.items():
+            watch = self.libc.inotify_add_watch(self.queue, os.fsencode(folder), OPENED | READ)
+            assert watch >= 0, (name, os.strerror(ctypes.get_errno()))
+            self.folders[watch] = name
+
+    def seen(self):
+        found = {name: {"opened": set(), "read": set()} for name in self.folders.values()}
+        while True:
+            try:
+                events = os.read(self.queue, 1 << 16)
+            except BlockingIOError:
+                return found
+            at = 0
+            while at < len(events):
+                watch, mask, _, size = struct.unpack_from("iIII", events, at)
+                name = events[at + 16:at + 16 + size].rstrip(b"\0").decode()
+                at += 16 + size
+                assert not mask & OVERFLOWED, "The kernel dropped events, so this run shows nothing."
+                if mask & OPENED:
+                    found[self.folders[watch]]["opened"].add(name)
+                if mask & READ:
+                    found[self.folders[watch]]["read"].add(name)
+
+
+def tree(folder):
+    """Every name under a folder with its kind, size, time and link target, without opening a file."""
+    rows = []
+    for path in sorted(folder.rglob("*")):
+        about = path.lstat()
+        rows.append((str(path.relative_to(folder)), about.st_mode, about.st_size, about.st_mtime_ns,
+                     os.readlink(path) if path.is_symlink() else ""))
+    return rows
+
+
+def main():
+    if sys.platform != "linux":
+        raise SystemExit("This folder rehearsal requires Linux XDG isolation and inotify.")
+    godot = shutil.which(sys.argv[1] if len(sys.argv) == 2 else "godot")
+    if not godot:
+        raise SystemExit("Godot was not found.")
+    stage_script = [godot, "--headless", "--path", str(PROJECT), "--script", "res://tests/dead_signal_folder_stage.gd",
+                    "--", "--dead-signal-folder-stage"]
+    with tempfile.TemporaryDirectory(prefix="liminal-dead-signal-folder-") as temp:
+        home, work = Path(temp) / "home", Path(temp) / "work"
+        site, outside = work / "field site", work / "outside"
+        home.mkdir()
+        (outside / "dir").mkdir(parents=True)
+        (outside / "secret.gd").write_text("# FOLDER_MARKER_15 outside\n")
+        (outside / "dir" / "far.gd").write_text("# FOLDER_MARKER_15 far\n")
+        site.mkdir()
+        for name, body in SOURCES.items():
+            (site / name).write_bytes(body)
+        for name in OTHERS:
+            (site / name).write_bytes(b"# FOLDER_MARKER_15 other\n")
+        for name in ("sub", "pkg.gd"):
+            (site / name).mkdir()
+            (site / name / "inner.gd").write_text("# FOLDER_MARKER_15 inner\n")
+        (site / "link.gd").symlink_to(outside / "secret.gd")
+        (site / "linkdir").symlink_to(outside / "dir", target_is_directory=True)
+        (site / "dangling.md").symlink_to(site / "nowhere.md")
+        os.mkfifo(site / "pipe.gd")
+        hidden = work / ".cache"
+        hidden.mkdir()
+        (hidden / "inner.gd").write_text("# FOLDER_MARKER_15 hidden\n")
+        for name, sources, others in (("crowded", 0, 2001), ("crowd", 0, 1998), ("many", 64, 0), ("more", 65, 0), ("most", 67, 0)):
+            (work / name).mkdir()
+            for number in range(sources):
+                (work / name / f"s{number:02d}.gd").write_bytes(b"")
+            for number in range(others):
+                (work / name / f"n{number:04d}.dat").write_bytes(b"")
+        for name in ("a.gd", "b.gd"):
+            (work / "crowd" / name).write_bytes(b"")
+        (work / "bare" / "sub").mkdir(parents=True)
+        (work / "bare" / "link.gd").symlink_to(outside / "secret.gd")
+        (work / "bare" / "data.json").write_bytes(b"{}\n")
+        (work / "gone").mkdir()
+        (work / "gone" / "only.gd").write_text("extends Node\n")
+        untouched = tree(site)
+
+        env = {**os.environ, "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home), "XDG_CACHE_HOME": str(home)}
+        watch = Watch({"site": site, "sub": site / "sub", "pkg": site / "pkg.gd", "outside": outside,
+                       "far": outside / "dir", "hidden": hidden})
+        nothing = {"opened": set(), "read": set()}
+
+        def profiles():
+            return {str(path.relative_to(home)): path.read_bytes() for path in sorted(home.rglob("colony-v1.json*"))}
+
+        def desktop(stage, *paths, opened=frozenset(), saves=False):
+            """Run one stage, then hold the kernel's account of it against what the stage pressed."""
+            before = profiles()
+            run = subprocess.run([*stage_script, stage, *map(str, paths)], env=env, capture_output=True, text=True, timeout=90)
+            logs = run.stdout + run.stderr
+            assert run.returncode == 0 and f"DEAD_SIGNAL_FOLDER_OK:{stage}" in run.stdout, logs[-3000:]
+            assert not any(line.startswith("SCRIPT ERROR") for line in logs.splitlines()), logs[-3000:]
+            seen = watch.seen()
+            for folder in ("sub", "pkg", "outside", "far", "hidden"):
+                assert seen[folder] == nothing, (stage, folder, seen[folder])
+            assert seen["site"]["opened"] == set(opened), (stage, seen["site"])
+            assert seen["site"]["read"] <= set(opened), (stage, seen["site"])
+            assert saves or profiles() == before, stage
+            return seen["site"]
+
+        # Choosing a folder opens nothing, the folder included.
+        desktop("chosen", site)
+        # Listing, and listing again, opens the folder and no name in it.
+        desktop("listed", site, opened={""})
+        # A hidden folder, a missing one and a file are never opened as folders; the limits hold at their edges.
+        desktop("refused", work)
+        # Asking to read a listed file reads nothing.
+        desktop("opened", site, opened={""})
+        # Pressing read opens that one file, and only then. The four pressed here are the four opened.
+        read = desktop("read", site, opened={"", "big.py", "zero.txt", "empty.md", "my notes.md"})
+        assert "my notes.md" in read["read"], read
+        assert profiles() == {}, "Nothing may be saved before an approval."
+
+        # Three files taken from the list, each shown first, counted by one approval.
+        desktop("count", site, opened={"", "app.gd", "notes.md", "README.TXT"}, saves=True)
+        profile, = home.rglob("colony-v1.json")
+        assert not list(home.rglob("colony-v1.json.*")), "A lock or a part-written profile was left behind."
+        stored = dict(json.loads(profile.read_bytes())["dead_signal"])
+        utc = stored.pop("utc")
+        assert len(utc) == 20 and utc.endswith("Z"), utc
+        assert stored == whole([part("app.gd", APP), part("docs/notes.md", NOTES), part("README.TXT", README)]), stored
+        # The report holds no source text, and nothing the app wrote says where the folder is.
+        for kept in home.rglob("*"):
+            if kept.is_file():
+                for trace in (b"FOLDER_MARKER_15", b"field site", str(work).encode()):
+                    assert trace not in kept.read_bytes(), (kept.name, trace)
+
+        # After a restart the report is shown and the folder is not held: nothing in it is touched.
+        desktop("forgotten")
+        assert tree(site) == untouched, "A listing, a read or a count changed the folder."
+        watch.seen()
+
+        # A held folder that goes away is forgotten.
+        desktop("vanished", work / "gone")
+        assert not (work / "gone").exists()
+        # A listed file swapped for a link to a file outside is not followed, and a removed one is not read.
+        desktop("swapped", site, outside, opened={""})
+        assert (site / "tool.py").is_symlink() and not (site / "notes.md").exists()
+    print("GODOT_DEAD_SIGNAL_FOLDER_OK")
+
+
+if __name__ == "__main__":
+    main()

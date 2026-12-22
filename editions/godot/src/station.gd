@@ -560,6 +560,7 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 			else: status.text = candidate.get("error","Could not preview the note."))
 	_btn("Review pasted source snapshot",_dead_signal_source)
 	_btn("Choose one local source file",_dead_signal_pick_source)
+	dead_signal_panel.folder_buttons(self,"Choose one folder of source files")
 	if not dead_signal_panel.gathered.is_empty():
 		_btn("Continue the review set (%d gathered)" % dead_signal_panel.gathered.size(),dead_signal_panel.open_set.bind(self))
 	_btn("Open shared Archive",_archive)
@@ -589,16 +590,18 @@ func _dead_signal_pick_source(check: bool = false) -> void:
 	chooser.canceled.connect(chooser.queue_free)
 	chooser.popup_centered_ratio(.68)
 
-func _dead_signal_review_file(path: String) -> void:
+## listed: the file was opened from a folder listing, and is read only while it is not a link.
+func _dead_signal_review_file(path: String, listed: bool = false) -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Review selected source file"
 	info.text = "No file has been read. Read only the selected file (up to 8 KiB) into this local preview. Use a pasted, sanitized snapshot instead if it contains sensitive text."
 	features.add_child(_label(path))
 	_btn("Read selected file for local review",func() -> void:
-		var result := ScopedText.read_selected_source(path)
+		var result := ScopedText.read_listed_source(path) if listed else ScopedText.read_selected_source(path)
 		if result.has("error"): status.text = result.error
 		else: _dead_signal_source(result.name,result.text,true))
-	_btn("Back without reading",_dead_signal_terminal)
+	if listed: _btn("Back to the folder listing",dead_signal_panel.listing.bind(self))
+	else: _btn("Back without reading",_dead_signal_terminal)
 
 func _dead_signal_source(label: String = "", body: String = "", captured: bool = false) -> void:
 	_clear_details()

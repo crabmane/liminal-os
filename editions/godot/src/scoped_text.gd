@@ -1,12 +1,51 @@
 extends RefCounted
 
+const SOURCE := ["gd","js","ts","py","md","txt"]
+const FOLDER_SCAN_LIMIT := 2000
+const FOLDER_LIST_LIMIT := 64
+
 # This function is only reached from an explicit file selection and an additional read confirmation.
-# It never follows paths from note content or provider output, and never enumerates a workspace.
+# It never follows paths from note content or provider output, and never walks a workspace: the one
+# listing here, list_selected_folder, is names only, one folder deep, and has its own confirmation.
 static func read_selected(path: String) -> Dictionary:
 	return _read(path,["md","txt","json","csv"])
 
 static func read_selected_source(path: String) -> Dictionary:
-	return _read(path,["gd","js","ts","py","md","txt"])
+	return _read(path,SOURCE)
+
+# One folder, after its own explicit selection and a separate confirmation: the names of the source
+# files directly inside it, and nothing else. No file is opened, no subfolder is entered, no link is
+# followed and hidden names are not looked at. A name on the list is read only by read_listed_source.
+static func list_selected_folder(path: String) -> Dictionary:
+	if not path.is_absolute_path() or path.contains("://") or path.get_file().begins_with("."):
+		return {"error":"Choose one non-hidden folder."}
+	var dir := DirAccess.open(path)
+	if dir == null: return {"error":"This folder could not be opened."}
+	var names := PackedStringArray()
+	var left_out := {"folders":0,"links":0,"other":0}
+	var seen := 0
+	dir.list_dir_begin()
+	var name := dir.get_next()
+	while not name.is_empty():
+		seen += 1
+		if seen > FOLDER_SCAN_LIMIT:
+			dir.list_dir_end()
+			return {"error":"This folder holds more than 2,000 names. Choose a smaller folder."}
+		var full := path.path_join(name)
+		if dir.is_link(full): left_out.links += 1
+		elif dir.current_is_dir(): left_out.folders += 1
+		elif name.get_extension().to_lower() not in SOURCE or not FileAccess.file_exists(full): left_out.other += 1
+		else: names.append(name)
+		name = dir.get_next()
+	dir.list_dir_end()
+	names.sort()
+	return {"files":names.slice(0,FOLDER_LIST_LIMIT),"more":maxi(0,names.size() - FOLDER_LIST_LIMIT),"left_out":left_out}
+
+# A name taken from that list is read only while it is still a file of its own, not a link.
+static func read_listed_source(path: String) -> Dictionary:
+	var dir := DirAccess.open(path.get_base_dir())
+	if dir == null or dir.is_link(path) or not FileAccess.file_exists(path): return {"error":"This file could not be opened."}
+	return _read(path,SOURCE)
 
 # One chosen document for the ABYSSAL Archive: as large as an Archive note may be, and no larger.
 static func read_selected_document(path: String) -> Dictionary:

@@ -1,7 +1,9 @@
 extends RefCounted
-## DEAD SIGNAL screens for a review of several files, for where each thing was counted, and for
-## checking a file against a report. Gathered text is held in memory only, until it is counted,
-## discarded or the window closes.
+## DEAD SIGNAL screens for a review of several files, for where each thing was counted, for
+## checking a file against a report, and for taking files from one chosen folder. Gathered text is
+## held in memory only, until it is counted, discarded or the window closes. A chosen folder is
+## held the same way, as a path: its listing is names only, and nothing in it is opened until a
+## person opens one listed file and presses read.
 
 const Store = preload("res://src/dead_signal.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
@@ -10,8 +12,12 @@ const CHECKED := "Each file was checked against four fixed text patterns, one li
 const UNCHECKED := "This report was saved before a set of files was checked against the four fixed text patterns. Review the files again to check them."
 const NAMES := {"headings":"Headings", "todos":"TODO", "fixmes":"FIXME", "long_lines":"Long lines", "assignment_lines":"Assignment-like lines"}
 
+const FOLDER_HELP := "No folder has been read. List only the names of the source files directly inside the selected folder. No file is opened, no subfolder is entered and no link is followed. Each file you then open is read and shown on its own before anything is counted."
+
 var store: RefCounted
 var gathered: Array[Dictionary] = []
+## The one folder whose names may be listed again. Held in memory only, never saved.
+var folder_path := ""
 var _profile: RefCounted
 
 func _init(profile: RefCounted, dead_signal: RefCounted) -> void:
@@ -71,6 +77,7 @@ func open_set(ui: Control, focus: String = "") -> void:
 	if gathered.size() < Store.SET_LIMIT:
 		ui._btn("Add a pasted snapshot",ui._dead_signal_source)
 		ui._btn("Add a local source file",ui._dead_signal_pick_source)
+		folder_buttons(ui,"Add files from one folder")
 	var reviewed: Dictionary = store.preview_set(gathered)
 	if reviewed.ok:
 		ui._btn("Approve these exact files and count (%d)" % gathered.size(),func() -> void:
@@ -87,6 +94,68 @@ func open_set(ui: Control, focus: String = "") -> void:
 	for control: Node in ui.features.get_children():
 		# After the page is laid out, so that it scrolls to where the button really is.
 		if control is Button and control.text == focus: ui.get_tree().process_frame.connect(control.grab_focus,CONNECT_ONE_SHOT)
+
+## The way into a folder, and back to the one already listed.
+func folder_buttons(ui: Control, choose: String) -> void:
+	ui._btn(choose,pick_folder.bind(ui))
+	if not folder_path.is_empty(): ui._btn("List %s again" % (folder_path if folder_path.get_file().is_empty() else folder_path.get_file()),listing.bind(ui))
+
+func pick_folder(ui: Control) -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.use_native_dialog = true
+	ui.add_child(chooser)
+	chooser.dir_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		folder(ui,path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+## A folder was chosen. Nothing in it is looked at until the listing is asked for here.
+func folder(ui: Control, path: String) -> void:
+	while path.length() > 1 and path.ends_with("/"): path = path.left(-1)
+	ui._clear_details()
+	ui.title.text = "DEAD SIGNAL · Review selected folder"
+	ui.info.text = FOLDER_HELP
+	ui.features.add_child(ui._label(path))
+	ui._btn("List this folder's source files",listing.bind(ui,path))
+	ui._btn("Back without listing",ui._dead_signal_terminal)
+
+## The names are read again each time this opens. A folder that can no longer be listed is forgotten.
+func listing(ui: Control, path: String = "") -> void:
+	var chosen := folder_path if path.is_empty() else path
+	var listed := ScopedText.list_selected_folder(chosen)
+	if listed.has("error"):
+		ui.status.text = listed.error
+		if path.is_empty():
+			folder_path = ""
+			ui.status.text += " The folder was forgotten."
+			ui._dead_signal_terminal()
+		return
+	folder_path = chosen
+	var files: PackedStringArray = listed.files
+	ui._clear_details()
+	ui.title.text = "DEAD SIGNAL · Folder Listing"
+	ui.info.text = "No gd, js, ts, py, md or txt file is directly inside this folder. Nothing has been opened." if files.is_empty() else "%d source file%s listed by name. Nothing has been opened. Open one to read it (up to 8 KiB) and see its text before anything is counted." % [files.size(),"" if files.size() == 1 else "s"]
+	ui.features.add_child(ui._label(chosen))
+	var rows := PackedStringArray(["Listed: gd, js, ts, py, md and txt files directly inside this folder. Hidden names are not looked at."])
+	var out: Dictionary = listed.left_out
+	if out.folders + out.links + out.other > 0:
+		rows.append("Left out: %d subfolder%s, %d link%s, %d other name%s." % [out.folders,"" if out.folders == 1 else "s",out.links,"" if out.links == 1 else "s",out.other,"" if out.other == 1 else "s"])
+	if listed.more > 0: rows.append("%d more source file%s here than the %d listed. Move the ones you need to a smaller folder, or choose them one at a time." % [listed.more," is" if listed.more == 1 else "s are",ScopedText.FOLDER_LIST_LIMIT])
+	var held := PackedStringArray()
+	for file: Dictionary in gathered:
+		if str(file.label) in files: held.append(str(file.label))
+	if not held.is_empty(): rows.append("In the review set under the same name: %s." % ", ".join(held))
+	ui.features.add_child(ui._label("\n".join(rows)))
+	for name: String in files: ui._btn("Open %s for review" % name,ui._dead_signal_review_file.bind(chosen.path_join(name),true))
+	if not gathered.is_empty(): ui._btn("Continue the review set (%d gathered)" % gathered.size(),open_set.bind(ui))
+	ui._btn("Forget this folder",func() -> void:
+		folder_path = ""
+		ui.status.text = "Forgot the folder. Nothing in it was changed."
+		ui._dead_signal_terminal())
+	ui._btn("Back to Local Review",ui._dead_signal_terminal)
 
 func _look(ui: Control, index: int) -> void:
 	ui._clear_details()
