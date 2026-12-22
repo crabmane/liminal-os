@@ -1,4 +1,4 @@
-"""Hire a sub-agent, allow and run their offline sample, send them to the train and back, fire and rehire them, in the packaged Linux app with real X11 keys.
+"""Hire a sub-agent, allow and run their offline sample, send them to the train and back, fire and rehire them, and let them ride to the next stop, in the packaged Linux app with real X11 keys.
 
 The argument is the packaged app's own executable. Run inside a disposable X11 server
 (xvfb-run) with xdotool on the path. The app is started as shipped, in a window, with a data
@@ -12,8 +12,10 @@ sub-agent is chosen in the World Directory's list of riders, boards the train to
 TRANSIT, and the ride is cancelled; and the HR Department's review of the staff file is
 opened and the firing confirmed. The window is asked to close. A second run opens the
 review again and confirms the rehire; queues a third task with the same three Down presses;
-allows the sample again; and queues a fourth the same way. A third run is opened and closed
-with no key.
+allows the sample again; queues a fourth the same way; and chooses the sub-agent among the
+riders and boards the train once more. Then no key is sent, and the app must save the
+arrival at ETERNAL TRANSIT by itself, no sooner than twelve seconds after that boarding. A
+third run is opened and closed with no key: it starts with the sub-agent at that stop.
 
 After every step the whole saved profile must be what packaged_staff_expect.py works out, so
 a step may change its own part and nothing else, and a step that saves nothing must leave
@@ -28,8 +30,10 @@ task stays cancelled. That is seen from outside as well. Three Down presses in t
 list reached the sub-agent before the firing; after the rehire the same presses come round
 to June, the list's first name, because the sub-agent is not on it, and the task is saved as
 June's. Once the sample is allowed again the same presses reach the sub-agent, under the
-identity they were hired with. No other file may appear beside the profile. Each start and
-each close must leave the profile as it was.
+identity they were hired with. The arrival must add one line to the travel log and move the
+sub-agent to the stop their ticket named, with everyone else where they were and nothing
+else in the profile changed; while it is waited for, no key may reach the app. No other
+file may appear beside the profile. Each start and each close must leave the profile as it was.
 
 The keyboard focus and the screen cannot be read from outside the app:
 packaged_staff_source_smoke.py checks the same fixture on the source scene, where they can.
@@ -37,8 +41,8 @@ The app, its starts, its keys and its closing are packaged_work_linux.py's, thro
 packaged_somnia_linux.py's steps, which this gives its own rule; how keys are delivered and
 heard is told in packaged_keys_linux.py. Linux x64 and ARM64. No pointer, model, screen
 reader, installer or signature is exercised; the sub-agent gets no chat, no model task, no
-worker run and no memory, the ride is cancelled and not ridden to its end, and a task is
-never running when the staff file is reviewed.
+worker run and no memory, rides one stop and no further, and a task is never running when
+the staff file is reviewed.
 
 When LIMINAL_KEYS_SHOTS names a folder and ImageMagick's import is on the path, a picture of
 the screen is kept there after each saving step and at a failure, for a person reading the
@@ -50,9 +54,10 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from packaged_staff_expect import FIXTURE, after, told
+from packaged_staff_expect import FIXTURE, RIDE_SECONDS, after, told
 from packaged_keys_linux import Listener
 from packaged_somnia_linux import Outpost
 
@@ -63,6 +68,25 @@ class Office(Outpost):
     """The SOMNIA rehearsal's steps, held to this journey's rule."""
     after = staticmethod(after)
     word = "staff"
+    waiting = False  # Whether the step in hand sends no key and waits for the app to save by itself.
+
+    def send(self, step):
+        self.waiting = "wait" in step
+        if self.waiting:
+            self.ear.read()  # Whatever was heard before the wait began belongs to the steps before it.
+        else:
+            super().send(step)
+
+    def wait(self, done):
+        """A key's saving is given the usual time. An arrival is given twice the ride, and no key may reach the app meanwhile."""
+        if not self.waiting:
+            super().wait(done)
+            return
+        deadline = time.monotonic() + 2 * RIDE_SECONDS
+        while not done() and self.process.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.1)
+        heard = self.ear.read()
+        self.need(not heard, f"A key reached the app while none was sent, a fault of the rehearsal and not of the app: {heard}")
 
 
 def main():
@@ -78,7 +102,7 @@ def main():
         desk.close()
         text = packaged.log.read_text(encoding="utf-8", errors="replace")
         assert "ERROR:" not in text, f"The app reported errors: {text[-3000:]}"
-        assert packaged.saves == SAVES == 12, packaged.saves
+        assert packaged.saves == SAVES == 14, packaged.saves
         end = json.loads(packaged.kept)
     print("GODOT_PACKAGED_STAFF_OK " + json.dumps({"keys": packaged.keys, "saves": packaged.saves, "starts": 3, **told(end)}))
 

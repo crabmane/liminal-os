@@ -1260,6 +1260,32 @@ Those two runs took the Windows POOLNET reading a third and fourth time. The mal
 
 Seen while reading the screens, and left as it is: firing takes a sub-agent's permissions away without a line in the permissions change log, though turning one switch off by hand writes a line; and a fired sub-agent still appears in the World Directory's riders' list.
 
-Limits. Hosted runners and a virtual display or a runner's desktop, not a person. One sub-agent, one name of small letters, one lead, the bundled offline sample only. The ride is cancelled, not ridden to its stop. No task is running when the sub-agent is fired. The sub-agent gets no chat, no model task, no worker run and no memory. The packaged macOS app is not covered, and none of this is a hands-on install.
+Limits. Hosted runners and a virtual display or a runner's desktop, not a person. One sub-agent, one name of small letters, one lead, the bundled offline sample only. In those runs the ride was cancelled, not ridden to its stop; the section below adds a ride that arrives. No task is running when the sub-agent is fired. The sub-agent gets no chat, no model task, no worker run and no memory. The packaged macOS app is not covered, and none of this is a hands-on install.
 
 Next actionable step: ABYSSAL's document and export rehearsal is in another session's open draft (pull request 152), with real keys on the Mac, and is left to it. What is left of the release baseline is the owner's, unchanged: hands-on installs on each system, signing and notarization, and the threat review.
+
+### A sub-agent's train ride, ridden to its stop in the packaged apps
+
+The journey of the section above cancelled the sub-agent's only ride. An arrival is the one thing in that journey's part of the app that no key does: the app's own clock saves it when the ride is due. On main that was checked in a packaged app for You alone, never for someone hired. The staff journey now ends with it.
+
+`tests/fixtures/packaged-staff.json` has seven more steps at the end of its second run, after the fourth sample is queued: 118 steps, 310 key presses and 14 saves in all. The World Directory is opened, the sub-agent is chosen from the riders' list with Enter, four Down presses and Enter, and boards for ETERNAL TRANSIT, with the same keys as the first boarding. Then the last step sends no key. The app must save the arrival by itself. The third run, opened and closed with no key, starts with the sub-agent at that stop and must leave the profile as it found it.
+
+What `tests/packaged_staff_expect.py` now holds those two steps to:
+
+- The second boarding is for a sub-agent who has been fired and rehired and has the sample allowed again, standing at the mall with the first ride's two lines in the travel log. It adds one line and a ride due twelve seconds later, and nobody else moves. Its time may not be earlier than the cancellation before it.
+- The arrival is saved no sooner than the ride was due and no more than ten seconds after. It puts the sub-agent at the stop the ticket named, leaves You, June, Kit and Moss at the mall, adds one line to the log, and changes nothing else in the profile: the four tasks, the permissions and the staff file are as they were.
+- The finished journey must end with the sub-agent at ETERNAL TRANSIT and a log of exactly four lines: departed, cancelled, departed, arrived.
+
+The rule refuses an arrival for anyone not riding, for the first ride, before the train is due, or long after it; and a second boarding before the rehire, without the permission, or while a ride is under way.
+
+How a step that waits is carried. On the source scene the stage waits for the profile file to change, for up to twice the ride, and the focus, title and status line are then read as after any step: the riders' list must still show the sub-agent and the status line must be unchanged. `tests/packaged_staff_linux.py` sends nothing, gives the app twice the ride, and fails if any key reached the app's windows meanwhile. `tests/packaged_work_windows.py` gives the staff journey a desk of its own that allows the same time; on Windows a waiting step cannot show that no key arrived. The source stage change is in `tests/packaged_somnia_stage.gd`, which the SOMNIA, AFTERHOURS, crew and staff journeys share; only a step that says wait takes the new path.
+
+The rule and the fixture have 43 unit tests in `tests/test_packaged_staff_expect.py`, and 20 faults planted one at a time in the new lines of the rule each fail them. Two more unit tests in `tests/test_packaged_work_windows.py` cover the Windows desk's waiting step. All 219 Python unit tests in `tests/` pass.
+
+This adds about fifteen seconds to the source check and to each of the three packaged runs, inside the jobs' present limits.
+
+Not yet run on a hosted runner at the commit that adds this section. The focus and status line after the arrival are read from the screens' code, not from a run. The pull request says how the first hosted run fared.
+
+Limits. Hosted runners and a virtual display or a runner's desktop, not a person. One ride of one stop; the sub-agent does not ride on from ETERNAL TRANSIT or come home. No task is running when the sub-agent is fired, because a task is only ever running during a model request, and that waits on another session's draft (pull request 152) and on the owner's consent for anything live. A fired sub-agent can still board; whether that should be so is the owner's call and is left as it is. The packaged macOS app is not covered, and none of this is a hands-on install.
+
+Next actionable step: what is left of the release baseline is the owner's, unchanged: hands-on installs on each system, signing and notarization, and the threat review.

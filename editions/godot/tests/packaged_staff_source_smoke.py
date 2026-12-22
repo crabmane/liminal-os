@@ -8,8 +8,9 @@ Enter, three Down presses and Enter, and it is approved and run; a second sample
 the sub-agent is chosen in the World Directory's list of riders, boards a train and the ride
 is cancelled; and the HR Department fires the sub-agent. After the restart: the sub-agent is
 rehired; a third task is queued with the same three Down presses, which now come round to
-the list's first name; the sample is allowed again; and a fourth task is queued, the same
-keys reaching the sub-agent once more. packaged_staff_linux.py and packaged_work_windows.py
+the list's first name; the sample is allowed again; a fourth task is queued, the same
+keys reaching the sub-agent once more; and the sub-agent boards the train again, no key is
+pressed, and the app saves the arrival at ETERNAL TRANSIT by itself when the ride is due. packaged_staff_linux.py and packaged_work_windows.py
 send the same keys to the packaged apps, where only the data folder can be read. Here every
 step must also leave the keyboard focus, the screen's title and the status line where the
 fixture says, so the list of leads is seen to show Kit, the list of riders the sub-agent,
@@ -52,7 +53,7 @@ def main():
         print("The journey did not go as the fixture says. What each step needs now, on a data folder of its own:")
         journey(engine, True, **ours)
         raise
-    assert saves == SAVES == 12, saves
+    assert saves == SAVES == 14, saves
     print("GODOT_PACKAGED_STAFF_SOURCE_OK " + json.dumps({"presses": presses, "saves": saves, **told(now)}))
 
 

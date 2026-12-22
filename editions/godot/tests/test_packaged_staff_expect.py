@@ -8,8 +8,13 @@ import packaged_work_expect as work
 
 WHO = "crew-" + "0123456789abcdef" * 2
 MARKS = {"fire": "crew-" + "1" * 32, "rehire": "crew-" + "2" * 32}
-ORDER = ["hire", "allow", "queue", "run", "queue again", "board", "stay", "fire", "rehire", "queue round", "allow again", "queue last"]
-TIMED = ("allow", "queue", "run", "queue again", "board", "stay", "fire", "queue round", "allow again", "queue last")
+ORDER = ["hire", "allow", "queue", "run", "queue again", "board", "stay", "fire", "rehire", "queue round", "allow again", "queue last",
+         "board again", "arrive"]
+TIMED = ("allow", "queue", "run", "queue again", "board", "stay", "fire", "queue round", "allow again", "queue last", "board again", "arrive")
+# When each saving happens in a made-up run, in seconds before now: the second boarding a ride's length
+# before its arrival, and everything else well before that.
+WHEN = {"board again": 12.5, "arrive": 0.2}
+EARLIER = 25.0
 
 
 def stamp(at=None):
@@ -25,9 +30,9 @@ def app(effect, profile, who=WHO, at=None, mark=None, due=expect.RIDE_SECONDS):
         found["custom_crew"] = {"version": 1, "members": [{"id": who, "name": "anything"}]}
     elif effect in ("allow", "allow again"):
         found["agent_policy"].setdefault("audit", []).append({"utc": stamp(at)})
-    elif effect == "board":
+    elif effect in ("board", "board again"):
         found["multiverse"] = {"visitors": {who: {"ride": {"started": now, "arrives": now + due}}}}
-    elif effect == "stay":
+    elif effect in ("stay", "arrive"):
         found["multiverse"]["log"].append({"at": now})
     else:
         if effect in MARKS:
@@ -42,9 +47,9 @@ def app(effect, profile, who=WHO, at=None, mark=None, due=expect.RIDE_SECONDS):
 
 def go(*effects, profile=None):
     """The profile after each of `effects` in turn."""
-    since = time.time() - 5
+    now = time.time()
     for effect in effects:
-        profile = expect.after(effect, profile, app(effect, profile), since)
+        profile = expect.after(effect, profile, app(effect, profile, at=now - WHEN.get(effect, EARLIER)), now - 30)
     return profile
 
 
@@ -60,8 +65,11 @@ class Fixture(unittest.TestCase):
         self.assertEqual([step["saves"] for step in self.steps() if "saves" in step], ORDER)
         self.assertEqual([step["saves"] for step in expect.FIXTURE["restart"] if "saves" in step][0], "rehire")
 
+    def keyed(self):
+        return [step for step in self.steps() if "wait" not in step]
+
     def test_every_key_is_one_the_rehearsals_can_send(self):
-        for step in self.steps():
+        for step in self.keyed():
             self.assertIn(step["key"], ("F6", "Tab", "shift+Tab", "Return", "Down", "type"), step["name"])
             self.assertGreaterEqual(step["times"], 1, step["name"])
             if step["key"] == "type":
@@ -69,7 +77,7 @@ class Fixture(unittest.TestCase):
                 self.assertEqual(len(step["text"]), step["times"], step["name"])
 
     def test_the_typed_words_are_the_rules_words(self):
-        typed = [step["text"] for step in self.steps() if step["key"] == "type"]
+        typed = [step["text"] for step in self.keyed() if step["key"] == "type"]
         self.assertEqual(typed, [expect.NAME, *expect.TITLES])
 
     def test_no_step_names_the_sub_agents_identity(self):
@@ -77,7 +85,7 @@ class Fixture(unittest.TestCase):
             self.assertNotRegex(step["focus"], r"[0-9a-f]{8}", step["name"])
 
     def test_opening_a_list_and_moving_in_it_save_nothing(self):
-        for step in self.steps():
+        for step in self.keyed():
             if step["key"] in ("Down", "type") or step["focus"].startswith(("lead: ", "crew: ")):
                 self.assertNotIn("saves", step, step["name"])
 
@@ -112,11 +120,32 @@ class Fixture(unittest.TestCase):
         self.assertEqual([(step["key"], step["times"]) for step in between], [("Tab", 1), ("Return", 1), ("Return", 1)])
         self.assertEqual(between[1]["focus"], "Confirm journey cancellation")
 
-    def test_the_sub_agent_is_the_rider_from_the_choosing_to_the_restart(self):
-        rows = expect.FIXTURE["first"]
-        chosen = [step["name"] for step in rows].index("choose the sub-agent")
-        self.assertTrue(all(step["focus"] != "picker" for step in rows[chosen:]))
-        self.assertTrue(all(not step["focus"].startswith("picker:") for step in rows[:chosen] + expect.FIXTURE["restart"]))
+    def test_the_sub_agent_is_the_rider_from_each_choosing_to_the_end_of_its_run(self):
+        for part in ("first", "restart"):
+            rows = expect.FIXTURE[part]
+            chosen = [step["name"] for step in rows].index("choose the sub-agent")
+            self.assertEqual(rows[chosen]["focus"], "picker: wren")
+            self.assertTrue(all(step["focus"] != "picker" for step in rows[chosen:]), part)
+            # Before that, and so after the restart, the list of riders shows You.
+            self.assertTrue(all(not step["focus"].startswith("picker:") for step in rows[:chosen]), part)
+
+    def test_the_two_boardings_take_the_same_keys(self):
+        def keys(part, last):
+            rows = expect.FIXTURE[part]
+            end = [step.get("saves") for step in rows].index(last)
+            return [(step["key"], step["times"], step["focus"]) for step in rows[end - 5:end + 1]]
+        self.assertEqual(keys("first", "board"), keys("restart", "board again"))
+        self.assertEqual(keys("first", "board")[0], ("F6", 1, "picker"))
+
+    def test_the_arrival_is_waited_for_with_no_key_and_ends_the_journey(self):
+        waits = [step for step in self.steps() if "wait" in step]
+        self.assertEqual(waits, [expect.FIXTURE["restart"][-1]])
+        last, = waits
+        self.assertEqual((last["wait"], last["saves"]), ("arrival", "arrive"))
+        self.assertTrue("key" not in last and "times" not in last and "text" not in last, last)
+        self.assertEqual(expect.FIXTURE["restart"][-2]["saves"], "board again")
+        # The riders' list still shows the sub-agent, and nothing told the person anything new.
+        self.assertEqual((last["focus"], last["status"]), (expect.FIXTURE["restart"][-2]["focus"], expect.FIXTURE["restart"][-2]["status"]))
 
     def test_no_step_enters_a_text_box_of_many_lines(self):
         for step in self.steps():
@@ -235,6 +264,81 @@ class After(unittest.TestCase):
             with self.assertRaises(AssertionError, msg=at):
                 expect.after("stay", before, app("stay", before, at=at), time.time() - 60)
 
+    def test_the_second_boarding_adds_a_ride_and_one_line_to_the_record_it_found(self):
+        before = upto("board again")
+        want = go("board again", profile=before)
+        travel, was = want["multiverse"], before["multiverse"]
+        ride = travel["visitors"][WHO]["ride"]
+        self.assertEqual((travel["visitors"][WHO]["world"], ride["to"]), ("mall", "eternal-transit"))
+        self.assertAlmostEqual(ride["arrives"] - ride["started"], 12.0, places=2)
+        self.assertEqual(travel["log"], was["log"] + [{"rider": WHO, "name": "departed", "world": "mall", "at": ride["started"]}])
+        self.assertEqual({rider: place for rider, place in travel["visitors"].items() if rider != WHO},
+                         {rider: place for rider, place in was["visitors"].items() if rider != WHO})
+        self.assertEqual(list(work.differences(before, want)), ["multiverse"])
+
+    def test_the_second_boarding_is_refused_out_of_its_turn(self):
+        now = time.time()
+        for early in ("stay", "fire", "rehire", "allow again"):
+            # While the first ride is under way, off staff, and on staff again without the permission.
+            before = upto(early)
+            with self.assertRaises(AssertionError, msg=early):
+                expect.after("board again", before, app("board again", before, at=now - 12.5), now - 30)
+        with self.assertRaises(AssertionError):
+            go("board again", profile=upto("arrive"))
+        before = upto("board again")
+        for found in (app("board again", before, due=11.0), app("board again", before, at=now - 26.0)):
+            # Due at another time; boarded before the first ride's cancellation was saved.
+            with self.assertRaises(AssertionError):
+                expect.after("board again", before, found, now - 30)
+
+    def test_an_arrival_moves_the_rider_to_the_tickets_stop_and_adds_one_line(self):
+        before = upto("arrive")
+        want = go("arrive", profile=before)
+        travel, was = want["multiverse"], before["multiverse"]
+        self.assertEqual(travel["visitors"][WHO], {"world": "eternal-transit", "ride": {}})
+        self.assertEqual(travel["log"][:-1], was["log"])
+        last = travel["log"][-1]
+        self.assertEqual((last["rider"], last["name"], last["world"]), (WHO, "arrived", "eternal-transit"))
+        self.assertTrue(all(travel["visitors"][rider] == {"world": "mall", "ride": {}} for rider in expect.RIDERS))
+        self.assertEqual(list(work.differences(before, want)), ["multiverse"])
+        self.assertEqual(want["workbench"], before["workbench"])
+        with self.assertRaises(AssertionError):
+            go("arrive", profile=want)
+
+    def test_an_arrival_before_the_train_is_due_or_long_after_is_refused(self):
+        before = upto("arrive")
+        left = before["multiverse"]["visitors"][WHO]["ride"]["started"]
+        now = time.time()
+        for rode in (0.0, 6.0, 11.8, 22.5):
+            with self.assertRaises(AssertionError, msg=rode):
+                expect.after("arrive", before, app("arrive", before, at=left + rode), now - 60)
+        for rode in (11.95, 12.0, 12.4):
+            expect.after("arrive", before, app("arrive", before, at=left + rode), now - 60)
+        # A ride boarded longer ago, so that a late arrival is still in the past: ten seconds late is the most.
+        long_ago = copy.deepcopy(before)
+        ride = long_ago["multiverse"]["visitors"][WHO]["ride"]
+        ride.update(started=now - 40, arrives=now - 28)
+        long_ago["multiverse"]["log"][-1]["at"] = now - 40
+        for line in long_ago["multiverse"]["log"][:-1]:
+            line["at"] = now - 50
+        expect.after("arrive", long_ago, app("arrive", long_ago, at=now - 40 + 21.9), now - 60)
+        with self.assertRaises(AssertionError):
+            expect.after("arrive", long_ago, app("arrive", long_ago, at=now - 40 + 22.5), now - 60)
+
+    def test_only_the_second_ride_arrives(self):
+        nowhere = upto("board")
+        with self.assertRaises((AssertionError, LookupError)):
+            expect.after("arrive", nowhere, nowhere, time.time() - 60)
+        # The first ride, a ride's length after it was boarded: it is cancelled in this journey, never ridden out.
+        first = upto("stay")
+        left = first["multiverse"]["visitors"][WHO]["ride"]["started"]
+        with self.assertRaises(AssertionError):
+            expect.after("arrive", first, app("arrive", first, at=left + 12.0), time.time() - 60)
+        # At the mall after the rehire, before the second boarding.
+        waiting = upto("board again")
+        with self.assertRaises(AssertionError):
+            expect.after("arrive", waiting, app("arrive", waiting), time.time() - 60)
+
     def test_a_firing_does_three_things_in_one_save_and_no_fourth(self):
         before = upto("fire")
         want = go("fire", profile=before)
@@ -337,7 +441,8 @@ class After(unittest.TestCase):
 
     def test_the_finished_journey_is_told_in_a_few_words(self):
         end = go(*ORDER)
-        self.assertEqual(expect.told(end), {"sub_agent": "wren", "lead": "Kit", "tasks": 4, "finished": 1, "cancelled": 1, "queued": 2, "rides_cancelled": 1})
+        self.assertEqual(expect.told(end), {"sub_agent": "wren", "lead": "Kit", "tasks": 4, "finished": 1, "cancelled": 1, "queued": 2,
+                                            "rides_cancelled": 1, "rides_finished": 1, "at": "eternal-transit"})
 
     def test_another_end_is_not_told_as_good(self):
         def spoil(change):
@@ -353,7 +458,11 @@ class After(unittest.TestCase):
             lambda end: end["workbench"]["tasks"][2].update(crew=WHO),
             lambda end: end["workbench"]["tasks"][1].update(state="queued"),
             lambda end: end["multiverse"]["log"].pop(),
-            lambda end: end["multiverse"]["visitors"][WHO].update(world="eternal-transit"),
+            lambda end: end["multiverse"]["visitors"][WHO].update(world="mall"),
+            lambda end: end["multiverse"]["visitors"][WHO].update(ride={"to": "mall"}),
+            lambda end: end["multiverse"]["visitors"]["kit"].update(world="eternal-transit"),
+            lambda end: end["multiverse"]["log"][-1].update(world="mall"),
+            lambda end: end["multiverse"]["log"][-1].update(name="cancelled"),
         ]
         for number, change in enumerate(spoiled):
             with self.assertRaises(AssertionError, msg=number):
