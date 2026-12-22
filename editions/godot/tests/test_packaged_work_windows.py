@@ -184,8 +184,8 @@ class PackagedWorkWindows(unittest.TestCase):
             carried(fault)
         return str(wrong.exception)
 
-    def test_every_key_of_the_three_journeys_can_be_pressed(self):
-        for word in ("work", "somnia", "afterhours"):
+    def test_every_key_of_the_five_journeys_can_be_pressed(self):
+        for word in ("work", "somnia", "afterhours", "crew", "staff"):
             fixture = journeys.JOURNEYS[word][0].FIXTURE
             for step in fixture["first"] + fixture["restart"]:
                 presses = journeys.strokes(step)
@@ -195,7 +195,7 @@ class PackagedWorkWindows(unittest.TestCase):
                     self.assertEqual(sorted(code for code, up in events if not up), sorted(code for code, up in events if up), step)
 
     def test_each_journey_expects_as_many_saves_as_its_fixture_names(self):
-        for word in ("work", "somnia", "afterhours"):
+        for word in ("work", "somnia", "afterhours", "crew", "staff"):
             rule, saves, _ = journeys.JOURNEYS[word]
             self.assertEqual(saves, sum("saves" in step for part in ("first", "restart") for step in rule.FIXTURE[part]), word)
 
