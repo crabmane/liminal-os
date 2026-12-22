@@ -4,9 +4,18 @@ const Registry = preload("res://src/world_packages.gd")
 const Layout = preload("res://src/community_layout.gd")
 const Bundle = preload("res://src/world_bundle.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
+const KEY := "T table, B bench, L lamp, P plant, K bookcase, C crates, W still water, R rug"
 var bundles: RefCounted
 var layouts: RefCounted
 var store: RefCounted
+## The line that says where the walker is, and the four buttons, while a room is open.
+var here: Label
+var ways := {}
+## The button for the door someone stands on, where it leads, and the notices beside them.
+var gate: Button
+var beyond: Label
+var said: Array[Label] = []
+var quiet: Label
 
 func _init(profile: RefCounted) -> void:
 	store = Registry.new(profile)
@@ -26,7 +35,8 @@ func open(ui: Control) -> void:
 			ui.features.add_child(ui._label("This build cannot read the tile room saved for %s, so it is not offered. Approving a new layout replaces it." % row.title))
 		ui._btn("Review tile layout: " + str(row.id),_edit_room.bind(ui,row))
 		if not room.is_empty():
-			ui._btn("Enter " + str(row.title),_show_room.bind(ui,room,room.start))
+			# Two packages may have the same title, so the button knows its room by the ID.
+			ui._btn("Enter " + str(row.title),_show_room.bind(ui,room)).set_meta("enters",str(row.id))
 			ui._btn("Preview bundle export: " + str(row.id),_bundle_export.bind(ui,str(row.id)))
 		ui._btn("Review removal: " + str(row.id),_remove.bind(ui,row))
 	var paste := TextEdit.new()
@@ -75,6 +85,7 @@ func _bundle_input(ui: Control) -> void:
 	var paste := TextEdit.new()
 	paste.custom_minimum_size.y = 160
 	paste.accessibility_name = "Community bundle JSON"
+	paste.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	paste.placeholder_text = "Paste a schema 1 bundle up to 6 KiB."
 	ui.features.add_child(paste)
 	paste.grab_focus()
@@ -85,6 +96,12 @@ func _bundle_input(ui: Control) -> void:
 			ui.status.text = checked.error
 			return
 		_bundle_review(ui,raw,checked))
+	ui._btn("Fill in an example bundle",func() -> void:
+		paste.text = Bundle.EXAMPLE
+		ui.status.text = "Example filled in. Nothing is installed; validate it to review it.")
+	ui._btn("Fill in the room next door",func() -> void:
+		paste.text = Bundle.NEXT_DOOR
+		ui.status.text = "The room behind the example's door filled in. Nothing is installed; validate it to review it.")
 	ui._btn("Choose a bundle file",_bundle_pick.bind(ui))
 	ui._btn("Back to Community Catalog",open.bind(ui))
 
@@ -129,6 +146,7 @@ func _bundle_review(ui: Control, raw: String, checked: Dictionary) -> void:
 	ui.features.add_child(ui._label("Minimum dependencies: " + JSON.stringify(row.dependencies)))
 	if checked.replaces_layout: ui.features.add_child(ui._label("This replaces the existing tile layout."))
 	ui.features.add_child(ui._label("\n".join(checked.rows)))
+	_contents(ui,checked)
 	ui._btn("Approve bundle " + str(checked.action),func() -> void:
 		var result: Dictionary = bundles.apply(raw,checked.proof)
 		ui.status.text = result.get("error","Bundle saved to the local catalog.")
@@ -163,7 +181,7 @@ func _remove(ui: Control, row: Dictionary) -> void:
 func _edit_room(ui: Control, row: Dictionary) -> void:
 	ui._clear_details()
 	ui.title.text = "HYPERNET · Review a tile layout"
-	ui.info.text = "Paste a rectangular JSON tile map for this package. Use # wall, . floor, S start, E exit. No scripts or asset paths."
+	ui.info.text = "Paste a rectangular JSON tile map for this package. Use # wall, . floor, S start, E exit. With \"schema\":2 also " + KEY + ". \"schema\":3 adds doors 1 to 4 and notices a to f, with \"doors\" and \"notices\" beside the rows. No scripts or asset paths."
 	var text := TextEdit.new()
 	text.accessibility_name = "Tile layout as JSON"
 	text.custom_minimum_size.y = 120
@@ -179,6 +197,7 @@ func _edit_room(ui: Control, row: Dictionary) -> void:
 		ui.features.add_child(ui._label("Save this exact grid for " + str(row.title)))
 		if layouts.saved(str(row.id)): ui.features.add_child(ui._label("This replaces the existing tile layout."))
 		ui.features.add_child(ui._label("\n".join(preview.rows)))
+		_contents(ui,preview)
 		ui._btn("Approve and save layout",func() -> void:
 			var result: Dictionary = layouts.save(row.id,raw,preview.proof)
 			ui.status.text = result.get("error","Local layout saved.")
@@ -186,27 +205,91 @@ func _edit_room(ui: Control, row: Dictionary) -> void:
 		ui._btn("Back without saving",open.bind(ui)))
 	ui._btn("Back to Community Catalog",open.bind(ui))
 
-func _show_room(ui: Control, room: Dictionary, position: Vector2i) -> void:
+## What a map holds, for whoever has to approve it: its pieces, where its doors lead and every word.
+func _contents(ui: Control, room: Dictionary) -> void:
+	ui.features.add_child(ui._label(Layout.furniture(room.rows)))
+	for line: String in Layout.words(room,_title): _read(ui,line,line.begins_with("Notice "))
+
+## A text that takes the keyboard, so that Tab brings all of it into view however long the panel is.
+## A notice has a bar down its side, which no text of the application has, for all of its length.
+func _read(ui: Control, words: String, notice: bool) -> Label:
+	var label: Label = ui._label(words)
+	label.focus_mode = Control.FOCUS_ALL
+	if notice:
+		var bar := StyleBoxFlat.new()
+		bar.draw_center = false
+		bar.border_color = Color("#b9a8e8")
+		bar.border_width_left = 3
+		bar.content_margin_left = 12
+		label.add_theme_stylebox_override("normal",bar)
+		# A label with the keyboard shows only its frame, so the frame has the bar too.
+		var frame: StyleBoxFlat = bar.duplicate()
+		frame.border_color = Color.WHITE
+		frame.set_border_width_all(2)
+		frame.border_width_left = 6
+		label.add_theme_stylebox_override("focus",frame)
+	ui.features.add_child(label)
+	return label
+
+## The title of an installed room that can be entered, or nothing.
+func _title(id: String) -> String:
+	var room: Dictionary = layouts.load_room(id)
+	return "" if room.is_empty() else str(room.manifest.title)
+
+## Through a door into the room behind it, which is read again from the catalog.
+func through(ui: Control, id: String) -> void:
+	var room: Dictionary = layouts.load_room(id)
+	if room.is_empty():
+		ui.status.text = "There is no room behind this door."
+		return
+	_show_room(ui,room,str(ui.room_view.room.manifest.id))
+
+## from is the room someone comes from through a door. They arrive at the door that leads back, if
+## there is one, and otherwise at the start.
+func _show_room(ui: Control, room: Dictionary, from := "") -> void:
+	var titles := {}
+	for mark: String in room.doors:
+		if not _title(room.doors[mark]).is_empty(): titles[room.doors[mark]] = _title(room.doors[mark])
 	ui._clear_details()
 	ui.title.text = "HYPERNET · " + str(room.manifest.title)
 	ui.info.text = "Local community tile room. It does not change travel, crew permissions, or tasks."
-	var grid := GridContainer.new()
-	grid.columns = room.wide
-	ui.features.add_child(grid)
-	var accent := Color.html(room.manifest.accent)
-	for y: int in room.rows.size():
-		for x: int in room.wide:
-			var cell := ColorRect.new()
-			cell.custom_minimum_size = Vector2(18,18)
-			var point := Vector2i(x,y)
-			var kind: String = room.rows[y][x]
-			cell.color = Color.WHITE if point == position else (accent if kind == "E" else (
-				Color("#1a1f2b") if kind == "#" else accent.darkened(.7)))
-			grid.add_child(cell)
-	ui.features.add_child(ui._label("Tile %d, %d · Exit %d, %d%s" % [position.x + 1,position.y + 1,
-		room.exit.x + 1,room.exit.y + 1," · Exit reached" if position == room.exit else ""]))
+	here = ui._label("")
+	ui.features.add_child(here)
+	ways = {}
 	for direction: Dictionary in [{"name":"North","step":Vector2i.UP},{"name":"East","step":Vector2i.RIGHT},
 		{"name":"South","step":Vector2i.DOWN},{"name":"West","step":Vector2i.LEFT}]:
-		var next := Layout.step(room.rows,position,direction.step)
-		ui._btn("Move " + str(direction.name),_show_room.bind(ui,room,next)).disabled = next == position
-	ui._btn("Back to Community Catalog",open.bind(ui))
+		ways[direction.step] = ui._btn("Move " + str(direction.name),func() -> void:
+			ui.room_view.move(Layout.step(room.rows,ui.room_view.focus,direction.step)))
+	gate = ui._btn("Go through the door",ui.room_view.go) if not room.doors.is_empty() else null
+	if gate != null:
+		beyond = ui._label("")
+		ui.features.add_child(beyond)
+	ui._btn("Back to Community Catalog",ui._room_left)
+	said = []
+	if not room.notices.is_empty():
+		quiet = ui._label("No notice beside you.")
+		ui.features.add_child(quiet)
+		for i in 4: said.append(_read(ui,"",true))
+	ui.features.add_child(ui._label(Layout.furniture(room.rows)))
+	ui.features.add_child(ui._label(ui.CommunityRoom.HELP,13))
+	ui.enter_room(room,Layout.arrival(room,from),titles)
+	walked(ui)
+
+## Say where the walker is and which of the four buttons lead on.
+func walked(ui: Control) -> void:
+	if not is_instance_valid(here) or not ui.room_view.visible: return
+	var room: Dictionary = ui.room_view.room
+	var position: Vector2i = ui.room_view.tile
+	here.text = "Tile %d, %d · Exit %d, %d%s" % [position.x + 1,position.y + 1,
+		room.exit.x + 1,room.exit.y + 1," · Exit reached" if position == room.exit else ""]
+	for way: Vector2i in ways: ways[way].disabled = not Layout.passable(room.rows,ui.room_view.focus + way)
+	# Where a door leads stands in a line of its own, which wraps. The button keeps its width.
+	if is_instance_valid(gate):
+		var mark := Layout.door(room,position)
+		gate.disabled = mark.is_empty() or not ui.room_view.leads(mark)
+		beyond.text = "No door here." if mark.is_empty() else "%s to %s." % ["A door" if ui.room_view.leads(mark) else "A shut door",ui.room_view._behind(mark)]
+	var words := Layout.read(room,position)
+	for i: int in said.size():
+		said[i].visible = i < words.size()
+		said[i].text = "A notice says: “%s”" % words[i] if i < words.size() else ""
+	if not said.is_empty(): quiet.visible = words.is_empty()

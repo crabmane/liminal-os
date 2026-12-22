@@ -31,6 +31,7 @@ const WingsPanel = preload("res://src/wings_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
+const CommunityRoom = preload("res://src/community_room.gd")
 const ToldScroll = preload("res://src/told_scroll.gd")
 
 var atlas := Atlas.new()
@@ -66,6 +67,9 @@ var portraits := {}
 var map: Control
 var floor_view: Control
 var concourse_view: Control
+var room_view: Control
+## What the community room stands in front of.
+var behind_room: Control
 var time_label: Label
 var title: Label
 var info: Label
@@ -164,6 +168,9 @@ func _layout() -> void:
 	local.text = "Local floor"
 	bar.add_child(local)
 	local.pressed.connect(func() -> void:
+		if room_view.visible:
+			_room_left()
+			return
 		if world_window.visible: return
 		if concourse_view.visible:
 			_select("hypernet")
@@ -197,6 +204,15 @@ func _layout() -> void:
 	concourse_view.used.connect(_concourse_used)
 	concourse_view.hide()
 	left.add_child(concourse_view)
+	room_view = CommunityRoom.new()
+	room_view.reduce_motion = profile.state.reduce_motion
+	room_view.low_effects = profile.state.low_effects
+	room_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	room_view.left.connect(_room_left)
+	room_view.walked.connect(func() -> void: world_packages_panel.walked(self))
+	room_view.through.connect(func(id: String) -> void: world_packages_panel.through(self,id))
+	room_view.hide()
+	left.add_child(room_view)
 	world_window = WorldWindow.new()
 	_apply_effects()
 	world_window.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -260,7 +276,8 @@ func _tick_world() -> void:
 	var you: Dictionary = multiverse.visitor("you")
 	var riding: bool = not you.ride.is_empty()
 	var outside: bool = you.world != "mall" or riding
-	if outside != world_window.visible:
+	# A community room stays up until it is left, whatever train comes in meanwhile.
+	if outside != world_window.visible and not room_view.visible:
 		world_window.visible = outside
 		map.visible = not outside
 		floor_view.hide()
@@ -1115,7 +1132,37 @@ func _concourse_used(id: String) -> void:
 	concourse_view.heard = "Again: " + words if before == words else words
 	_concourse(id)
 
+## Put an approved community room in front of whatever is shown. Its panel is on the right; when
+## that is replaced by any other panel the room is gone too.
+func enter_room(room: Dictionary, at := Vector2i(-1,-1), titles := {}) -> void:
+	for view: Control in [map,floor_view,concourse_view,world_window]:
+		if view.visible: behind_room = view
+		view.hide()
+	floor_button.disabled = false
+	floor_button.text = "Leave room"
+	room_view.enter(room,at,titles)
+	room_view.show()
+	room_view.grab_focus()
+
+func _hide_room() -> void:
+	if room_view == null or not room_view.visible: return
+	room_view.hide()
+	var you: Dictionary = multiverse.visitor("you")
+	var outside: bool = you.world != "mall" or not you.ride.is_empty()
+	var view: Control = world_window if outside else (map if behind_room == world_window else behind_room)
+	view.show()
+	floor_button.disabled = outside
+	floor_button.text = "Local floor" if view in [map,world_window] else "Colony map"
+
+func _room_left() -> void:
+	var id := str(room_view.room.manifest.id)
+	world_packages_panel.open(self)
+	for control: Node in features.get_children():
+		if control.get_meta("enters","") == id: control.grab_focus()
+
 func _leave_concourse() -> void:
+	# A room opened from the concourse gives back the map: its place is taken by a district.
+	if behind_room == concourse_view: behind_room = map
 	if not concourse_view.visible: return
 	concourse_view.hide()
 	map.visible = not world_window.visible
@@ -1213,6 +1260,7 @@ func _settings() -> void:
 		motion.text = _motion_caption()
 		floor_view.reduce_motion = profile.state.reduce_motion
 		concourse_view.reduce_motion = profile.state.reduce_motion
+		room_view.reduce_motion = profile.state.reduce_motion
 		_tick_world())
 	features.add_child(_label("Effects",19))
 	var effects := Button.new()
@@ -1272,8 +1320,10 @@ func _effects_caption() -> String:
 func _apply_effects() -> void:
 	map.low_effects = profile.state.low_effects
 	world_window.low_effects = profile.state.low_effects
+	room_view.low_effects = profile.state.low_effects
 	floor_view.low_effects = profile.state.low_effects
 	floor_view.queue_redraw()
+	room_view.queue_redraw()
 	map.queue_redraw()
 	world_window.queue_redraw()
 
@@ -2069,6 +2119,7 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
 func _clear_details() -> void:
+	_hide_room()
 	if poolnet_panel != null: poolnet_panel.hide_view()
 	showing_world = false
 	world_clock = null
@@ -2744,7 +2795,7 @@ func _smoke() -> void:
 	var installed_room: Dictionary = world_packages_panel.layouts.load_room("community-fixture")
 	ok = ok and not installed_room.is_empty()
 	if not installed_room.is_empty():
-		world_packages_panel._show_room(self,installed_room,installed_room.start)
+		world_packages_panel._show_room(self,installed_room)
 		var moved := false
 		for control: Node in features.get_children():
 			if control is Button and control.text == "Move East":

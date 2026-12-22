@@ -56,7 +56,7 @@ def review(manifest, rows, replaces=False):
     kept = saved(manifest)
     return (["%s · %s · v%d\n%s\nColor: %s" % (kept["title"], kept["id"], kept["version"], kept["description"], kept["accent"]),
              "Minimum dependencies: " + json.dumps(kept["dependencies"], separators=(",", ":"))]
-            + (["This replaces the existing tile layout."] if replaces else []) + ["\n".join(rows)])
+            + (["This replaces the existing tile layout."] if replaces else []) + ["\n".join(rows), "No furniture."])
 
 
 def main():

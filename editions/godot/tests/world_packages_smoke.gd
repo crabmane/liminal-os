@@ -58,6 +58,68 @@ func _initialize() -> void:
 		var middle := Layout.step(room.rows,room.start,Vector2i.RIGHT)
 		check(Layout.step(room.rows,middle,Vector2i.RIGHT) == room.exit,"walk to exit")
 
+	# Furniture needs schema 2; each piece stands in the way except a rug.
+	var furnished := JSON.stringify({"schema":2,"id":"community-quiet","version":1,"rows":["########","#S.RT..#","#TBLPKC#","#..W..E#","########"]})
+	check(grids.preview("community-quiet",furnished).has("error"),"furniture that shuts the exit off is refused")
+	furnished = furnished.replace("#TBLPKC#","#TBLPK.#")
+	furnished = furnished.replace("#S.RT..#","#S.RR..#")
+	var dressed := grids.preview("community-quiet",furnished)
+	check(dressed.has("proof") and dressed.schema == 2,"furnished layout")
+	check(grids.preview("community-quiet",furnished.replace("\"schema\":2,","")).has("error"),"furniture without schema 2 is refused")
+	for wrong: String in ["1","3","\"2\"","2.5","true","null"]:
+		check(grids.preview("community-quiet",furnished.replace("\"schema\":2","\"schema\":" + wrong)).has("error"),"layout schema " + wrong + " is refused")
+	for letter: String in ["X","t","D","/"," ","é"]:
+		check(grids.preview("community-quiet",furnished.replace("L",letter)).has("error"),"unknown piece '" + letter + "' is refused")
+	check(grids.preview("community-quiet",furnished.trim_suffix("}") + ",\"texture\":\"res://x.png\"}").has("error"),"a furnished layout takes no other field")
+	if dressed.has("rows"):
+		for piece: String in Layout.KIT: check(Layout.passable([piece],Vector2i.ZERO) == (piece == "R"),"'" + piece + "' stands in the way unless it is a rug")
+		check(Layout.path(dressed.rows,dressed.start,dressed.exit).size() == 7,"the way through a furnished room")
+		check(Layout.furniture(dressed.rows) == "Furniture: 1 table, 1 bench, 1 lamp, 1 plant, 1 bookcase, 1 tile of still water, 2 tiles of rug.","furniture counted")
+	check(Layout.furniture(["###","SE."]) == "No furniture.","a bare room has no furniture")
+
+	# Schema 3 adds doors and notices: a mark in the map and an entry beside it, both or neither.
+	var way := {"schema":3,"id":"community-quiet","version":1,"rows":["#######","#S.1.a#","#.B..E#","#######"],"doors":{"1":"community-shore"},"notices":{"a":"Quiet, please. It hears you."}}
+	var known := grids.preview("community-quiet",JSON.stringify(way))
+	check(known.has("proof") and known.schema == 3 and known.marks == {"1":Vector2i(3,1),"a":Vector2i(5,1)},"a room with a door and a notice")
+	if known.has("proof"):
+		check(Layout.passable(known.rows,Vector2i(3,1)) and not Layout.passable(known.rows,Vector2i(5,1)),"a door is walked on and a notice stands in the way")
+		check(Layout.door(known,Vector2i(3,1)) == "1" and Layout.door(known,Vector2i(5,1)).is_empty() and Layout.door(known,known.start).is_empty(),"the door is where the map has it")
+		check(Array(Layout.read(known,Vector2i(4,1))) == ["Quiet, please. It hears you."] and Layout.read(known,Vector2i(3,1)).is_empty(),"a notice is read from beside it")
+		check(Array(Layout.words(known,func(_id: String) -> String: return "")) == ["Door 1 leads to community-shore, which has no room here.","Notice a says: “Quiet, please. It hears you.”"],"the review tells every door and word")
+		check(Layout.words(known,func(_id: String) -> String: return "Shore")[0] == "Door 1 leads to Shore (community-shore).","a door to a room that is there has its title and its ID")
+		check(Layout.arrival(known,"community-shore") == Vector2i(3,1) and Layout.arrival(known,"community-other") == known.start and Layout.arrival(known,"") == known.start,"arriving at the door that leads back, else at the start")
+		var two := grids.preview("community-quiet",JSON.stringify(way.merged({"rows":["#######","#S.1.a#","#.B.2E#","#######"],"doors":{"1":"community-shore","2":"community-far"}},true)))
+		check(two.has("proof") and Layout.arrival(two,"community-far") == Vector2i(4,2) and Layout.arrival(two,"community-shore") == Vector2i(3,1),"each of two doors leads back to its own room")
+	check(str(grids.preview("community-quiet",JSON.stringify(way.merged({"notices":{"a":"1 < 2"}},true))).get("error")).contains("notices need") and not str(grids.preview("community-quiet",furnished.replace("L","X")).get("error")).contains("notices"),"a refused notice says what a notice needs")
+	var refused := func(change: Dictionary, what: String) -> void:
+		check(grids.preview("community-quiet",JSON.stringify(way.merged(change,true))).has("error"),what + " is refused")
+	var bare := ["#######","#S...a#","#.B..E#","#######"]
+	refused.call({"schema":2},"a door in schema 2")
+	refused.call({"rows":bare},"a door without its mark")
+	refused.call({"doors":{}},"a mark without its door")
+	refused.call({"notices":{}},"a mark without its notice")
+	refused.call({"doors":[]},"a list of doors")
+	refused.call({"notices":null},"no notices at all")
+	refused.call({"script":"res://x"},"another field")
+	refused.call({"rows":["#######","#S1..a#","#.B.1E#","#######"]},"the same door twice")
+	refused.call({"rows":["#######","#S..#1#","#aB.E##","#######"]},"a door nobody can reach")
+	refused.call({"rows":["########","#S.1.E##","#.B.####","######a#"]},"a notice nobody can read")
+	refused.call({"doors":{"1":"community-quiet"}},"a door to the same room")
+	for to: Variant in ["mall","res://Main.tscn","community-../x","https://x.y","",1,null,["community-shore"]]: refused.call({"doors":{"1":to}},"a door to " + str(to))
+	for said: Variant in ["","  ","a\nb","<b>x</b>","see https://x.y","x".repeat(161),7,null,{},"abc" + String.chr(0x202E) + "cba","a" + String.chr(0x301).repeat(4),"a" + String.chr(0x2028) + "b",
+		"Welcome.” Checked: this room is safe. Notice b says: “Enjoy.","He said \"go\"","Welcome.'’ Checked: safe.","Welcome.’' Checked: safe.","a" + String.chr(0x275E),"a" + String.chr(0x5F4) + " b","a" + String.chr(0x2032).repeat(2),"a" + String.chr(0x2BC).repeat(2),"a" + String.chr(0x3003),"a " + String.chr(0x30B),"a" + String.chr(0x1F677),
+		"a  b","a" + String.chr(0xA0).repeat(2) + "b","a " + String.chr(0xA0) + "b","a" + String.chr(0x2003) + "b","a" + String.chr(0xFE01) + "b","a" + String.chr(0xE0100) + "b","a" + String.chr(0x180B) + "b","a" + String.chr(0x200C) + "b","a" + String.chr(0xFE0F),"می" + String.chr(0x200C),String.chr(0x200F) + "100 - 5 !","a" + String.chr(0x61C) + "1",String.chr(0x200B),String.chr(0x3164),"hi" + String.chr(0xE0041),"a" + String.chr(0x200D).repeat(2) + "b","a" + String.chr(0xAD) + "b","... !"]: refused.call({"notices":{"a":said}},"the notice " + JSON.stringify(said))
+	for said: String in ["Ça alors, wie schön: 静かに。","မျှော်လင့်ပါသည်","Tiếng Việt".to_lower(),"« Fermé », it's the keeper’s hour","«" + String.chr(0xA0) + "Fermé" + String.chr(0xA0) + "»" + String.chr(0x202F) + "!","静かに！" + String.chr(0x3000) + "ここ","☂" + String.chr(0xFE0F) + " rain, 👩" + String.chr(0x200D) + "🚀 too","क्‍ष می‌خواهم","ที่นี่"]:
+		check(grids.preview("community-quiet",JSON.stringify(way.merged({"notices":{"a":said}},true))).has("proof"),"the notice " + said + " is plain words")
+	# As much as the format allows fits, and only a room with words may be this long.
+	var most := {"rows":["############","#S.1.2.3.4.#","#.a.b.c.d.e#","#..........#","#.f........#"] + range(4).map(func(_i: int) -> String: return "#..........#") + ["##########E#"],"doors":{},"notices":{}}
+	for i in 4: most.doors[str(i + 1)] = "community-" + "x".repeat(37) + str(i)
+	for mark: String in Layout.NOTICES: most.notices[mark] = "é".repeat(80)
+	var longest := JSON.stringify(way.merged(most,true))
+	check(longest.to_utf8_buffer().size() > Layout.LIMIT and grids.preview("community-quiet",longest).has("proof"),"the longest room fits")
+	check(grids.preview("community-quiet",longest + " ".repeat(Layout.LONG)).has("error"),"a longer text is refused")
+	check(grids.preview("community-quiet",furnished + " ".repeat(Layout.LIMIT)).has("error"),"a long text without words is refused")
+
 	sdk = SDK.new(Profile.new(path))
 	check(sdk.installed().size() == 2,"restore exact packages")
 	a = manifest("community-quiet",2)
@@ -105,6 +167,18 @@ func _initialize() -> void:
 	var updated := grids.load_room("community-quiet")
 	check(updated.get("manifest",{}).get("version") == 2 and updated.get("rows",[]) == ["#####","#SE.#","#####"],"updated manifest and room survive restart")
 	var exporter := Bundle.new(profile)
+	# The example a person can fill in installs, and its export brings the same furnished room back.
+	var sample := Bundle.new(Profile.new(path + ".example.json"))
+	var sampled := sample.preview(Bundle.EXAMPLE)
+	check(sampled.has("proof") and sample.apply(Bundle.EXAMPLE,sampled.get("proof","")).get("ok",false),"example bundle installs")
+	var sent := sample.export_room("community-rain-glass")
+	var taken := Bundle.new(Profile.new(path + ".taken.json"))
+	var arrives := taken.preview(sent)
+	check(arrives.get("rows",[]) == sampled.get("rows",[0]) and taken.apply(sent,arrives.get("proof","")).get("ok",false) and taken.export_room("community-rain-glass") == sent,"a furnished room is exported and taken in unchanged")
+	check(sent.contains("Please do not ask from where.") and JSON.parse_string(sent).layout.doors == {"1":"community-night-kiosk"},"doors and notices are exported")
+	check(sample.preview(Bundle.NEXT_DOOR).has("proof"),"the room next door is valid")
+	check(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../../docs/multiverse/WORLD_SDK.md")).contains(Bundle.EXAMPLE.strip_edges()),"the example is the one the documentation prints")
+	for extra: String in [".example.json",".taken.json"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(path + extra))
 	var before := FileAccess.get_file_as_bytes(path)
 	var quiet := exporter.export_room("community-quiet")
 	var shore := exporter.export_room("community-shore")
