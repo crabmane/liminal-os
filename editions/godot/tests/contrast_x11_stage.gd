@@ -28,6 +28,7 @@ var out := ""
 var shots := false
 var only := ""
 var saved := false
+var chosen := ""
 var rows: Array = []
 var screens: Array = []
 var seen := {}
@@ -51,6 +52,11 @@ func _run() -> void:
 		quit(2)
 		return
 	if "--only" in args: only = args[args.find("--only") + 1]
+	if "--chosen" in args: chosen = args[args.find("--chosen") + 1]
+	if saved and chosen.is_empty():
+		printerr("Contrast stage: --saved needs --chosen and the folder of files the driver made.")
+		quit(2)
+		return
 	if DisplayServer.get_name() != "X11":
 		printerr("Contrast stage: the display server is %s, not X11" % DisplayServer.get_name())
 		quit(2)
@@ -166,6 +172,19 @@ func _visit_saved() -> void:
 	var quarters: Array = directory + ["Shared Crew Quarters"]
 	var memory: Array = quarters + ["Crew Memory", "^June · "]
 	var catalog: Array = directory + ["Community world manifests"]
+	# Files a person would pick in the system's chooser. The chooser is not operated: each screen
+	# it leads to is opened with the path it would have handed over, from the folder the driver made.
+	var source: String = chosen.path_join("src")
+	var folder: Array = terminal + [station.dead_signal_panel.folder.bind(station, source)]
+	var listed: Array = terminal + ["List src again", "Open app.gd for review"]
+	var gathering: Array = ["Read selected file for local review", "Preview source review", "Add to a review of several files"]
+	var gathered: Array = terminal + ["^Continue the review set"]
+	var checking: Array = terminal + [_check.bind(source.path_join("app.gd"))]
+	var document: Array = evidence + [station.abyssal_panel._review_selected.bind(station, chosen.path_join("tide.txt"))]
+	var importing: Array = document + ["Read selected source into preview", "Preview source import"]
+	var crew_file: Array = directory + ["Manage local crew identities", station._confirm_read_crew_card.bind(chosen.path_join("crew.json"))]
+	var crew_list: Array = crew_file + ["Read this crew file"]
+	var bundle_file: Array = catalog + [station.world_packages_panel._bundle_file.bind(station, chosen.path_join("quiet.json"))]
 	var plan: Array = [
 		["Shared Archive", archive],
 		["Shared Archive > the saved note", archive + ["Opening plan"]],
@@ -186,6 +205,20 @@ func _visit_saved() -> void:
 		["AFTERHOURS > operations report", floor + ["Measured operations report"]],
 		["DEAD SIGNAL terminal", terminal],
 		["DEAD SIGNAL > report preview", terminal + ["Preview report for copying"]],
+		["DEAD SIGNAL > chosen folder", folder],
+		["DEAD SIGNAL > folder listing", folder + ["List this folder's source files"]],
+		["DEAD SIGNAL > chosen file", listed],
+		["DEAD SIGNAL > file read", listed + ["Read selected file for local review"]],
+		["DEAD SIGNAL > approve snapshot", listed + ["Read selected file for local review", "Preview source review"]],
+		# The one screen that gathers: two files from the folder, one after the other.
+		["DEAD SIGNAL > review set", listed + gathering + ["List src again", "Open notes.md for review"] + gathering],
+		["DEAD SIGNAL > gathered file", gathered + ["Look at app.gd again"]],
+		["DEAD SIGNAL > folder listing, set open", terminal + ["List src again"]],
+		# The one screen that approves the set. It replaces the report of one source above.
+		["DEAD SIGNAL > set report", gathered + ["^Approve these exact files and count"]],
+		["DEAD SIGNAL > set report preview", terminal + ["Preview report for copying"]],
+		["DEAD SIGNAL > check a file", checking],
+		["DEAD SIGNAL > file compared", checking + ["Read selected file and compare"]],
 		["CROSSROADS depot", directory + ["CROSSROADS story depot"]],
 		["CROSSROADS > universe", universe],
 		["CROSSROADS > canon entry", universe + ["~The lamp room"]],
@@ -203,6 +236,11 @@ func _visit_saved() -> void:
 		["CROSSROADS > review return, new entry", compare + ["^new here · "]],
 		["ABYSSAL archive", evidence],
 		["ABYSSAL > citation report", evidence + ["Preview citation report"]],
+		["ABYSSAL > chosen file", document],
+		["ABYSSAL > file read", document + ["Read selected source into preview"]],
+		["ABYSSAL > confirm import", importing],
+		# The one screen that saves the document, then searches it for a word on more than ten lines.
+		["ABYSSAL > more lines match", importing + ["Save source locally", [0, "Imported tide.txt"], _typing.bind(0, "tide"), "Find source passages"]],
 		["POOLNET sanctuary", sanctuary],
 		["POOLNET > writing room", sanctuary + ["Open quiet writing room"]],
 		["Command Mode", board],
@@ -217,10 +255,18 @@ func _visit_saved() -> void:
 		["Crew Memory > June", memory],
 		["Crew Memory > June > reference", memory + ["^Decision: Opening plan"]],
 		["crew identities", directory + ["Manage local crew identities"]],
+		["crew identities > crew file", crew_file],
+		["crew identities > crew file list", crew_list],
+		["crew identities > review identity", crew_list + ["^Review Ada"]],
+		# The one screen that adds the traveler; the list after it names her as already here.
+		["crew identities > traveler added", crew_list + ["^Review Ada", "^Add Ada"]],
+		["crew identities > crew file list, one already here", crew_list],
 		["community catalog", catalog],
 		["community catalog > room", catalog + ["Enter Quiet Room"]],
 		["community catalog > tile layout", catalog + ["Review tile layout: community-quiet"]],
 		["community catalog > bundle export", catalog + ["Preview bundle export: community-quiet"]],
+		["community catalog > bundle file", bundle_file],
+		["community catalog > bundle file review", bundle_file + ["Read this bundle file"]],
 		["latest receipt", [station._select.bind("mall"), "Open latest receipt"]],
 		["colony simulation", [station._select.bind("botanical"), "Colony simulation"]],
 		["furnished wing nook", [station._select.bind("backrooms"), "Generated wings", "^Walk "]]]
@@ -231,6 +277,24 @@ func _visit_saved() -> void:
 			if not _step(step): return
 		await _look("saved > " + screen[0])
 		if not problem.is_empty(): return
+	# Saved work this build cannot read. No screen writes it, so it is put into the profile held in
+	# memory, the way another build or a hand edit could leave it on disk. Nothing is saved.
+	var state: Dictionary = root.get_node("LiminalCore").profile.state
+	var room: Dictionary = JSON.parse_string(state.world_layouts["community-quiet"])
+	room.version = 7
+	state.world_layouts["community-quiet"] = JSON.stringify(room)
+	for step: Variant in catalog:
+		if not _step(step): return
+	await _look("saved > community catalog, a room it cannot read")
+	state.world_packages = {"community-quiet-copy": state.world_packages["community-quiet"]}
+	for step: Variant in catalog:
+		if not _step(step): return
+	await _look("saved > community catalog it cannot read")
+	state.dead_signal = {"utc": "yesterday"}
+	for step: Variant in terminal:
+		if not _step(step): return
+	await _look("saved > DEAD SIGNAL terminal, a report it cannot read")
+	if not problem.is_empty(): return
 	# The painted SOMNIA scene with the outpost that was saved, not a sample one.
 	station._world_panel()
 	station.map.hide()
@@ -253,6 +317,10 @@ func _arrivals() -> bool:
 		await create_timer(0.25).timeout
 	problem = "a train ride did not arrive in twenty-five seconds"
 	return false
+
+# The screen "Check a file against this report" leads to once the chooser has handed a file over.
+func _check(path: String) -> void:
+	station.dead_signal_panel.check_file(station, path, station.dead_signal.latest())
 
 # A screen that opens only once a field holds a name: put the name in the field, as typing does.
 func _typing(index: int, copy: String) -> void:
@@ -528,6 +596,8 @@ func _add(found: Array, node: Node, kind: String, words: String, state: String, 
 		"whole": inside.size.x >= 4 and inside.size.y >= 4 and clip.grow(1.0).encloses(box),
 		# How far below the top of what clips it a text starts, when only its foot is cut off.
 		"cut": box.position.y - clip.position.y if box.position.y >= clip.position.y and box.end.y > clip.end.y + 1.0 else -1.0})
+	# A long text is shown to the reader cut short. The driver looks for its sentences in more of it.
+	if words.length() > 70: found[-1].said = words.replace("\n", " ").substr(0, 600)
 
 # One text. pixels: how many of the first frame's pixels in its box are text. behind: every
 # colour the second frame holds under them, commonest first, each with its number of pixels.

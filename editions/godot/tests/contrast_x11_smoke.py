@@ -30,14 +30,25 @@ floor, the report, canon, citation and bundle previews, a CROSSROADS branch comp
 original and the reviews that bring an entry home, the task board, crew memory and the rest.
 For each of those screens the saved text named below has to be among the texts measured.
 
+The same pass opens the screens a chosen file or folder leads to: DEAD SIGNAL's folder listing,
+its review of one listed file, a set gathered from the folder and the report of that set, a file
+checked against the report, ABYSSAL's review and import of a chosen document, an Electron crew
+file and a bundle file. This driver writes those files into its own temporary folder
+(chosen_files below). The system's chooser is not operated: the stage opens each screen with the
+path the chooser would have handed over. Last, the stage puts three kinds of saved work this
+build cannot read into the profile it holds in memory, as another build or a hand edit could
+leave them on disk, and measures the sentence each one shows. No screen can write those.
+
 Limits: the source scene on Linux X11, software rendering, one window size (the default
 1060 by 680, where text is drawn at about nine tenths of its nominal size), standard reading
 size, and the screens listed in the stage. The saved work is one small set made for this check:
 long lists, long names and every other saved state are not covered. Pointer-over and held-down
 states, tooltips, the native file dialogs, text selection, focus outlines and other non-text
-contrast are not measured. The painted world scenes are shown by setting the view, not by riding
-there. It says nothing about a screen reader, colour vision, the packaged applications, Windows
-or macOS.
+contrast are not measured. A long text is one measurement: its sentences share one colour, and
+the first 600 characters are kept to find them by. Text that a scroll bar covers is hidden, not
+measured; the theme draws both bars solid so that no text shows through one. The painted world
+scenes are shown by setting the view, not by riding there. It says nothing about a screen
+reader, colour vision, the packaged applications, Windows or macOS.
 No model, no network, no shell and no user file.
 
 Usage: contrast_x11_smoke.py [godot] [folder]. With a folder, the measurements and one
@@ -72,7 +83,9 @@ SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker 
 
 # The screens of the saved-work pass, in order, each with text it must show: the work the fill
 # saved where the screen shows it, else the heading that tells the screen apart.
-READ_ONLY = ["AFTERHOURS > operations report", "DEAD SIGNAL > report preview", "CROSSROADS > canon export", "CROSSROADS > review a branch", "ABYSSAL > citation report",
+READ_ONLY = ["AFTERHOURS > operations report", "DEAD SIGNAL > report preview", "DEAD SIGNAL > file read", "DEAD SIGNAL > approve snapshot",
+             "DEAD SIGNAL > gathered file", "DEAD SIGNAL > set report preview", "ABYSSAL > file read", "ABYSSAL > confirm import",
+             "CROSSROADS > canon export", "CROSSROADS > review a branch", "ABYSSAL > citation report",
              "community catalog > bundle export"]
 SAVED = [
     ("Shared Archive", ["Opening plan"]),
@@ -95,6 +108,22 @@ SAVED = [
                                          "Handoffs: 0 sent · 0 received · 1 waiting for receipt"]),
     ("DEAD SIGNAL terminal", ["Source label: src/app.gd"]),
     ("DEAD SIGNAL > report preview", ['"assignment_lines": 0,']),
+    ("DEAD SIGNAL > chosen folder", ["DEAD SIGNAL · Review selected folder", "No folder has been read.", "List this folder's source files"]),
+    ("DEAD SIGNAL > folder listing", ["2 source files listed by name. Nothing has been opened.", "Left out: 1 subfolder, 0 links, 1 other name.",
+                                      "Open app.gd for review", "Open notes.md for review"]),
+    ("DEAD SIGNAL > chosen file", ["DEAD SIGNAL · Review selected source file", "Read selected file for local review", "Back to the folder listing"]),
+    ("DEAD SIGNAL > file read", ["DEAD SIGNAL · Source Snapshot", "Preview source review"]),
+    ("DEAD SIGNAL > approve snapshot", ["DEAD SIGNAL · Approve Snapshot", "Source label: app.gd", "Add to a review of several files"]),
+    ("DEAD SIGNAL > review set", ["DEAD SIGNAL · Review Set", "2 of 8 files gathered.", "Leave out notes.md", "Approve these exact files and count (2)"]),
+    ("DEAD SIGNAL > gathered file", ["DEAD SIGNAL · Gathered File", "Back to the review set"]),
+    ("DEAD SIGNAL > folder listing, set open", ["In the review set under the same name: app.gd", "Continue the review set (2 gathered)"]),
+    ("DEAD SIGNAL > set report", ["Saved a redacted report of the gathered files.", "app.gd · 12 lines", "Headings · lines 1, 3, 4",
+                                  "A secret-like name given a quoted value: line 7", "notes.md · 3 lines", "Nothing counted here.",
+                                  "No line matches the four patterns."]),
+    ("DEAD SIGNAL > set report preview", ['"files": [']),
+    ("DEAD SIGNAL > check a file", ["DEAD SIGNAL · Check a File", "This file has not been read yet.", "Read selected file and compare"]),
+    ("DEAD SIGNAL > file compared", ["The file was read and compared with the last report. Nothing was saved.",
+                                     "The same text as when it was reviewed: app.gd."]),
     ("CROSSROADS depot", ["Harbor Lights"]),
     ("CROSSROADS > universe", ["canon · r1 · The lamp room", "draft · r1 · The night ferry"]),
     ("CROSSROADS > canon entry", ["The lamp is lit at dusk by whoever holds the brass key."]),
@@ -118,6 +147,11 @@ SAVED = [
                                                "Joins the original's fictional cast: Mate Oro"]),
     ("ABYSSAL archive", ["Doors open at nine."]),
     ("ABYSSAL > citation report", ['"claims": {']),
+    ("ABYSSAL > chosen file", ["ABYSSAL · Review selected file", "Read selected source into preview", "Back without reading"]),
+    ("ABYSSAL > file read", ["ABYSSAL · Import source", "Imported tide.txt", "Preview source import"]),
+    ("ABYSSAL > confirm import", ["ABYSSAL · Confirm source import", "Review the exact text to be saved in the shared local Archive.",
+                                  "Save source locally"]),
+    ("ABYSSAL > more lines match", ["Line 1: ", "More lines match. Only the first 10 are listed; add words to narrow the search."]),
     ("POOLNET sanctuary", [" · stopped · "]),
     ("POOLNET > writing room", ["The pool lights hum at two in the morning."]),
     ("Command Mode", ["#1  Check the sample strings · done", "#2  Count the opening plan · done", "#3  Recheck after the count · queued"]),
@@ -132,16 +166,57 @@ SAVED = [
     ("Crew Memory > June", ["Decision: Opening plan (current)"]),
     ("Crew Memory > June > reference", ["# Opening plan Doors open at nine."]),
     ("crew identities", ["Wren", "Sable"]),
+    ("crew identities > crew file", ["Crew Quarters · Electron Crew File", "Read this crew file", "Back without reading"]),
+    ("crew identities > crew file list", ["Review Ada (Cartographer)", "Review Bram (Signal Keeper)", "Back without adding"]),
+    ("crew identities > review identity", ["Name: Ada Profession in Electron: Cartographer (shown here, not saved)", "Add Ada as a local traveler",
+                                           "Back to the crew file"]),
+    ("crew identities > traveler added", ["Rename Ada", "Traveler added under its Electron ID. No permissions granted."]),
+    ("crew identities > crew file list, one already here", ["Ada (Cartographer) is already on this roster as Ada.", "Review Bram (Signal Keeper)"]),
     ("community catalog", ["Quiet Room · version 1"]),
     ("community catalog > room", ["HYPERNET · Quiet Room"]),
     ("community catalog > tile layout", ["community-quiet"]),
     ("community catalog > bundle export", ['"id":"community-quiet"']),
+    ("community catalog > bundle file", ["Read this bundle file", "Back without reading"]),
+    ("community catalog > bundle file review", ["Quiet Room · community-quiet · v2", "This replaces the existing tile layout.", "Approve bundle update",
+                                                "Cancel without saving"]),
     ("latest receipt", ["Latest saved receipt"]),
     ("colony simulation", ["June · Archivist · at their job (Hydroponics)"]),
     ("furnished wing nook", ["Nook · Settee", "Furnished nooks · 1 in this seed"]),
-] + [("district %02d" % number, []) for number in range(1, DISTRICTS + 1)] + [("painted scene somnia", [])]
+] + [("district %02d" % number, []) for number in range(1, DISTRICTS + 1)] + [
+    # Saved work this build cannot read, which the stage puts into the profile it holds in memory.
+    ("community catalog, a room it cannot read", ["This build cannot read the tile room saved for Quiet Room, so it is not offered. "
+                                                  "Approving a new layout replaces it."]),
+    ("community catalog it cannot read", ["The saved community catalog uses a format this build cannot read. Nothing from it is listed or loaded, "
+                                          "and nothing will be saved over it."]),
+    ("DEAD SIGNAL terminal, a report it cannot read", ["This build cannot read the last report, so it is not shown. The next review replaces it."]),
+    ("painted scene somnia", [])]
 # What the saved outpost paints under the SOMNIA sign: six rooms, each name cut to thirteen letters.
 SAVED_OUTPOST = 6
+
+
+def chosen_files(folder):
+    """The files a person would have picked in the system's chooser, made here so the screens that
+    read them can be measured. Nothing in them is real: the address and the quoted value are samples."""
+    source = folder / "src"
+    (source / "vendor").mkdir(parents=True)
+    (source / "vendor" / "kept.gd").write_text("extends Node\n", encoding="utf-8")
+    (source / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (source / "app.gd").write_text("\n".join([
+        "# Harbor lights", "extends Node", "# TODO wire the lamp timer", "# FIXME the bell rings twice", "speed = 4",
+        "var notice := \"" + "The lamp is lit at dusk by whoever holds the brass key. " * 2 + "\"",
+        "password = \"placeholder-value\"", "func tidy() -> void:", "\tOS.execute(\"ls\", [])",
+        "var chart := \"http://example.org/chart\"", "verify=False", ""]), encoding="utf-8")
+    (source / "notes.md").write_text("Tide tables are posted by the door.\nAsk the harbour office before noon.\n", encoding="utf-8")
+    (folder / "tide.txt").write_text("".join("The tide turned at %d past the hour.\n" % minute for minute in range(1, 13)), encoding="utf-8")
+    (folder / "crew.json").write_text(json.dumps({"format": "liminal-identity/1", "edition": "electron", "exportedAt": "2026-12-22T09:00:00.000Z", "identities": [
+        {"id": "3f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", "name": "Ada", "profession": "Cartographer"},
+        {"id": "7a9d0e2f-1b3c-4e5d-8f60-a1b2c3d4e5f6", "name": "Bram", "profession": "Signal Keeper"}]}), encoding="utf-8")
+    # A second version of the room the fill installed, so the review also says what it replaces.
+    (folder / "quiet.json").write_text(json.dumps({"schema": 1, "manifest": {
+        "schema": 1, "id": "community-quiet", "title": "Quiet Room", "description": "A local discovery, with a longer hall.",
+        "accent": "#AACCEF", "version": 2, "dependencies": {}}, "layout": {"id": "community-quiet", "version": 2, "rows": ["######", "#S..E#", "######"]}}),
+        encoding="utf-8")
+    return folder
 
 
 def luminance(color):
@@ -254,7 +329,7 @@ def main():
             measured = measure("home", out)
             logs, output = run("saved-home", "contrast_x11_fill.gd", "--contrast-fill")
             assert "CONTRAST_FILL_OK" in logs, output
-            saved = measure("saved-home", out / "saved", "--saved")
+            saved = measure("saved-home", out / "saved", "--saved", "--chosen", str(chosen_files(tmp / "chosen")))
         finally:
             server.terminate()
             server.wait(timeout=20)
@@ -294,7 +369,7 @@ def main():
     assert [screen["name"] for screen in kept_screens] == ["saved > " + name for name, texts in SAVED], [screen["name"] for screen in kept_screens]
     assert all(screen["texts"] > 0 for screen in kept_screens) and sum(screen["texts"] for screen in kept_screens) == len(kept_rows)
     for name, texts in SAVED:
-        shown = [row["text"] for row in kept_rows if row["screen"] == "saved > " + name]
+        shown = [row.get("said", row["text"]) for row in kept_rows if row["screen"] == "saved > " + name]
         missing = [text for text in texts if not any(text in line for line in shown)]
         assert not missing, f"'{name}' does not show {missing}; it shows {shown}"
     outpost = painted("saved > painted scene somnia", kept_rows)
