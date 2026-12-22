@@ -28,6 +28,8 @@ Commands
             [--key-env VAR] [--remote] [--script file.json]
             [--on-worker any|NAME]   K is ollama, openai-compatible, claude-code or scripted;
                                   --on-worker runs ollama, claude-code or scripted on a worker machine
+  agent list | agent export --out F [--agent N]
+                                  export writes who is on staff (ID, name, profession) and nothing else
   project add --name N
   task add --project N --agent N --title T --goal G [--max-steps n] [--max-tokens n]
             [--priority low|normal|high]
@@ -619,7 +621,16 @@ async function main(argv, out = console.log) {
       }
       case 'agent': {
         if (sub === 'list') { for (const a of h.agents()) out(`${a.id}  ${a.name} (${a.profession}) ${a.providerLabel}`); return 0; }
-        if (sub !== 'add') throw Error('Use: agent add … or agent list');
+        if (sub === 'export') {
+          if (!o.out) throw Error('Use: agent export --out F [--agent N]');
+          const card = h.identityCard(o.agent === undefined ? undefined : byName(h.agents(), o.agent, 'agent').id);
+          try { fs.writeFileSync(o.out, JSON.stringify(card, null, 2), { encoding: 'utf8', flag: 'wx', mode: 0o600 }); }
+          catch (e) { if (e.code === 'EEXIST') throw Error(`${o.out} already exists; choose a new file name.`); throw e; }
+          const n = card.identities.length;
+          out(`Exported ${n} ${n === 1 ? 'identity' : 'identities'} to ${o.out}. Identity only: no provider, permissions, memory or task history.`);
+          return 0;
+        }
+        if (sub !== 'add') throw Error('Use: agent add …, agent list or agent export --out F');
         const a = h.createAgent({ name: o.name, profession: o.profession, provider: providerFrom(o, h) });
         out(`Added ${a.name}, ${a.profession}, using ${a.providerLabel}.`);
         return 0;

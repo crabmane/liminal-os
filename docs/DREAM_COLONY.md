@@ -374,3 +374,17 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
   limits are in `docs/multiverse/DEVELOPMENT_STATUS.md` under "A colony world saved by an
   earlier build, opened by this one". A real install, upgrade and rollback on a machine is
   still owed.
+
+### Identity card for another edition (command line only)
+
+- Scope: `Harness.identityCard(agentId?)` and `agent export --out <file> [--agent <name>]` in
+  `src/harness/cli.js` write who is on staff as `liminal-identity/1`: exactly `id`, `name` and
+  `profession` per agent. No provider, endpoint, key variable name, model, avatar, permission,
+  memory or task history; fired agents are left out. The file is created new with mode 0600 and
+  an existing file is never overwritten. Nothing in the window calls it and it reads no key.
+- The Godot edition reads that file by hand in Crew Quarters and adds one reviewed identity
+  under the same ID with every permission closed; nothing comes back to this edition.
+- `test/identity-card.test.js` (4 tests). `npm run check`: 388 tests, 387 pass, 1 skipped;
+  rehearse ok. The Godot side, its rehearsal, negative checks and limits are in
+  `docs/multiverse/DEVELOPMENT_STATUS.md` under "A traveler hired in Electron, taken into this
+  edition under the same ID".

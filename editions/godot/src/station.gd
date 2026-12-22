@@ -13,6 +13,7 @@ const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
 const RecoveryCheck = preload("res://src/recovery_check.gd")
 const ElectronMemory = preload("res://src/electron_memory.gd")
+const CrewCard = preload("res://src/crew_card.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
 const CrewMemory = preload("res://src/crew_memory.gd")
@@ -452,7 +453,58 @@ func _custom_crew_panel() -> void:
 		var result: Dictionary = multiverse.roster.create(name_field.text)
 		status.text = result.get("error","Local traveler created at the mall. No permissions granted.")
 		if result.get("ok",false): _custom_crew_panel())
+	_btn("Read an Electron crew file",_pick_crew_card)
 	_btn("Back to World Directory",_world_panel)
+
+# A traveler from the Electron edition comes in by hand: one chosen file, read once at the
+# press below, one identity reviewed, one approval. Only the ID and the name are saved.
+func _pick_crew_card() -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Electron crew file"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_confirm_read_crew_card(path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+func _confirm_read_crew_card(path: String) -> void:
+	_clear_details()
+	title.text = "Crew Quarters · Electron Crew File"
+	info.text = "A crew file from the Electron edition names who is on staff there. Reading it saves nothing."
+	features.add_child(_label("Read this selected file?\n" + path))
+	_btn("Read this crew file",func() -> void:
+		var card := CrewCard.read_selected(path)
+		if card.has("error"):
+			status.text = card.error
+		else:
+			_crew_card_list(card.entries))
+	_btn("Back without reading",_custom_crew_panel)
+
+func _crew_card_list(entries: Array) -> void:
+	_clear_details()
+	title.text = "Crew Quarters · Electron Crew File"
+	info.text = "Choose one identity to review. Nothing is added until you approve it on the next screen."
+	for entry: Dictionary in entries:
+		if multiverse.roster.has(entry.id):
+			features.add_child(_label("%s (%s) is already on this roster as %s." % [entry.name,entry.profession,multiverse.rider_label(entry.id)]))
+		else:
+			_btn("Review %s (%s)" % [entry.name,entry.profession],_review_crew_card.bind(entry,entries))
+	_btn("Back without adding",_custom_crew_panel)
+
+func _review_crew_card(entry: Dictionary, entries: Array) -> void:
+	_clear_details()
+	title.text = "Crew Quarters · Review Identity"
+	info.text = "Approving adds one local traveler at the mall under the ID this identity has in Electron. It carries no model access, permissions, memory or task history, and nothing is sent to Electron."
+	features.add_child(_label("Name: %s\nProfession in Electron: %s (shown here, not saved)\nElectron ID: %s\nID in this edition: %s" % [entry.name,entry.profession,entry.electron_id,entry.id]))
+	_btn("Add %s as a local traveler" % entry.name,func() -> void:
+		var result: Dictionary = multiverse.roster.adopt(entry.id,entry.name)
+		status.text = result.get("error","Traveler added under its Electron ID. No permissions granted.")
+		if result.get("ok",false): _custom_crew_panel())
+	_btn("Back to the crew file",_crew_card_list.bind(entries))
 
 func _confirm_travel_cancel(rider_id: String, started: float) -> void:
 	_clear_details()

@@ -20,6 +20,7 @@ const { Crew } = require('./crew');
 const { HumanResources } = require('./hr');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
+const IDENTITY_FORMAT = 'liminal-identity/1';
 const GOAL_MAX = 4000;
 const MAX_DEPTH = 2;
 const MAX_CHILDREN = 3;
@@ -154,6 +155,15 @@ class Harness {
     return a;
   }
   agents() { return this.all('SELECT id FROM agents WHERE fired_at IS NULL ORDER BY created_at').map(r => this.agent(r.id)); }
+  // Who is on staff, or one of them, as a file another edition can take in by hand. Identity
+  // only: nothing here says what an agent may use, has done or remembers, and making it changes
+  // nothing in this world.
+  identityCard(agentId) {
+    const staff = agentId === undefined ? this.agents() : [this.activeAgent(agentId)];
+    if (!staff.length) throw Error('There is no agent on staff to export.');
+    return { format: IDENTITY_FORMAT, edition: 'electron', exportedAt: new Date(this.now()).toISOString(),
+      identities: staff.map(a => ({ id: a.id, name: a.name, profession: a.profession })) };
+  }
   agentState(agentId, state, taskId = null, reason) {
     const a = this.get('SELECT state FROM agents WHERE id=?', agentId);
     if (!a || a.state === state) return;
@@ -476,4 +486,4 @@ class Harness {
   }
 }
 
-module.exports = { Harness, cleanName, slug, budget, BUDGET, MAX_DEPTH, MAX_CHILDREN, PRIORITIES, BOARD };
+module.exports = { Harness, cleanName, slug, budget, BUDGET, MAX_DEPTH, MAX_CHILDREN, PRIORITIES, BOARD, IDENTITY_FORMAT };
