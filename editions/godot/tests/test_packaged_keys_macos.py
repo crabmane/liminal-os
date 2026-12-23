@@ -1,13 +1,82 @@
+import ctypes
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import packaged_keys_macos as keys
 
 FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-keys.json").read_text(encoding="utf-8"))
+
+
+# As much of macOS as `drawn` asks: a list of windows, each a few named values. An odd kind of value is told from another by its first number.
+WINDOWS = r"""
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+struct value { int kind; int64_t number; const char *text; double place[4]; };
+struct window { const char *names[4]; struct value *values[4]; };
+const char *kCGWindowOwnerPID = "pid", *kCGWindowLayer = "layer", *kCGWindowBounds = "bounds", *kCGWindowName = "name";
+int released;
+static struct value whose[] = {{1, 77}, {1, 78}}, layers[] = {{1, 0}, {1, 25}}, places[] = {{2, 0, 0, {5, 6, 1100, 740}}, {2, 0, 0, {0, 0, 30, 22}}},
+    titled = {3, 0, "LIMINAL \xe2\x88\x9e"};
+static struct window all[] = {
+    {{"pid", "layer", "bounds", "name"}, {&whose[0], &layers[0], &places[0], &titled}},
+    {{"pid", "layer", "bounds"}, {&whose[0], &layers[0], &places[1]}},
+    {{"pid", "layer", "bounds"}, {&whose[0], &layers[1], &places[0]}},
+    {{"pid", "layer", "bounds"}, {&whose[1], &layers[0], &places[0]}},
+    {{"pid", "layer"}, {&whose[0], &layers[0]}},
+};
+void *CGWindowListCopyWindowInfo(uint32_t which, uint32_t beside) { return which == 17 && !beside && !getenv("NO_WINDOWS") ? all : 0; }
+long CFArrayGetCount(void *list) { if (list != all) abort(); return 5; }
+void *CFArrayGetValueAtIndex(void *list, long at) { return (struct window *)list + at; }
+void *CFDictionaryGetValue(void *of, void *name) {
+    struct window *window = of;
+    for (int i = 0; i < 4; i++) if (window->names[i] && !strcmp(window->names[i], name)) return window->values[i];
+    return 0;
+}
+_Bool CFNumberGetValue(void *of, long kind, void *to) { struct value *v = of; if (v->kind != 1 || kind != 4) return 0; *(int64_t *)to = v->number; return 1; }
+_Bool CGRectMakeWithDictionaryRepresentation(void *of, void *to) { struct value *v = of; if (v->kind != 2) return 0; memcpy(to, v->place, 32); return 1; }
+_Bool CFStringGetCString(void *of, char *to, long room, uint32_t code) {
+    struct value *v = of;
+    if (v->kind != 3 || code != 0x08000100 || (long)strlen(v->text) >= room) return 0;
+    strcpy(to, v->text);
+    return 1;
+}
+void CFRelease(void *list) { released += list == all; }
+"""
+
+
+class Drawn(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        source, built = Path(folder.name) / "windows.c", Path(folder.name) / "windows.so"
+        source.write_text(WINDOWS, encoding="utf-8")
+        subprocess.run(["cc", "-shared", "-fPIC", "-o", str(built), str(source)], check=True)
+        cls.library = ctypes.CDLL(str(built))
+
+    def released(self):
+        return ctypes.c_int.in_dll(self.library, "released").value
+
+    def test_only_the_apps_own_ordinary_windows_are_told_with_their_size(self):
+        before = self.released()
+        self.assertEqual(keys.drawn(77, self.library, self.library), [("LIMINAL \u221e", 1100, 740), (None, 30, 22)])
+        self.assertEqual(keys.drawn(78, self.library, self.library), [(None, 1100, 740)])
+        self.assertEqual(keys.drawn(79, self.library, self.library), [])
+        self.assertEqual(self.released() - before, 3)
+
+    def test_no_list_is_no_window(self):
+        before = self.released()
+        with mock.patch.dict(os.environ, NO_WINDOWS="1"):
+            self.assertEqual(keys.drawn(77, self.library, self.library), [])
+        self.assertEqual(self.released(), before)
 
 
 class PackagedKeysMacOS(unittest.TestCase):
