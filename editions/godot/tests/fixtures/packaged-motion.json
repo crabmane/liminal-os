@@ -1,0 +1,123 @@
+{
+ "about": "One keyboard journey to the motion setting, on a computer that is set to reduce motion in the first run and is not in the second. What the first press saves tells what the app had heard from the computer. packaged_motion_source_smoke.py checks it on the source scene with a stand-in for the computer's setting, packaged_motion_windows.py in the packaged app with Windows' own.",
+ "first": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the floor button",
+   "key": "shift+Tab",
+   "times": 6,
+   "focus": "Local floor",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the floor",
+   "key": "Return",
+   "times": 1,
+   "focus": "floor",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the Atrium's comfort settings",
+   "key": "Return",
+   "times": 1,
+   "focus": "floor",
+   "title": "Atrium",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the motion setting",
+   "key": "Tab",
+   "times": 11,
+   "focus": "Reduce motion: On, from this computer",
+   "title": "Atrium",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "motion on in spite of the computer",
+   "key": "Return",
+   "times": 1,
+   "focus": "Reduce motion: Off",
+   "title": "Atrium",
+   "status": "Motion preference saved.",
+   "saves": "full motion"
+  },
+  {
+   "name": "follow the computer again",
+   "key": "Return",
+   "times": 1,
+   "focus": "Reduce motion: On, from this computer",
+   "title": "Atrium",
+   "status": "Motion preference saved.",
+   "saves": "follow"
+  }
+ ],
+ "restart": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the floor button",
+   "key": "shift+Tab",
+   "times": 6,
+   "focus": "Local floor",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the floor",
+   "key": "Return",
+   "times": 1,
+   "focus": "floor",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the Atrium's comfort settings",
+   "key": "Return",
+   "times": 1,
+   "focus": "floor",
+   "title": "Atrium",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the motion setting",
+   "key": "Tab",
+   "times": 11,
+   "focus": "Reduce motion: Off",
+   "title": "Atrium",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "less motion of one's own accord",
+   "key": "Return",
+   "times": 1,
+   "focus": "Reduce motion: On",
+   "title": "Atrium",
+   "status": "Motion preference saved.",
+   "saves": "less motion"
+  },
+  {
+   "name": "motion on again",
+   "key": "Return",
+   "times": 1,
+   "focus": "Reduce motion: Off",
+   "title": "Atrium",
+   "status": "Motion preference saved.",
+   "saves": "motion again"
+  }
+ ]
+}

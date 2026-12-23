@@ -147,7 +147,7 @@ jobs:
           python3 "$project/tests/packaged_several_source_smoke.py" "$gd"
           # Each of these prints what its page needs when it fails, so all of them run before the job stops.
           failed=""
-          for journey in folder brought rooms story; do
+          for journey in folder brought rooms story motion; do
             python3 "$project/tests/packaged_${journey}_source_smoke.py" "$gd" || failed="$failed $journey"
           done
           test -z "$failed" || { echo "These journeys failed:$failed"; exit 1; }
@@ -155,6 +155,7 @@ jobs:
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/hr_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --script res://tests/teams_smoke.gd -- --hr-smoke
+          "$gd" --headless --path "$project" --script res://tests/motion_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
           "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
           "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"
@@ -187,6 +188,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_brought_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_rooms_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_story_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_motion_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_saved_work_told.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
@@ -815,6 +817,15 @@ jobs:
           # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_story_windows.py extracted/LiminalOS.exe
+      - name: Follow Windows' own setting for less motion in the packaged Windows x64 app
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop and changes its animation setting for a while.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_motion_windows.py extracted/LiminalOS.exe
       - name: Measure what POOLNET costs at rest in the packaged Windows x64 app, beside the mall
         if: matrix.package == 'windows-x64'
         shell: bash

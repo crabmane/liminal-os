@@ -74,6 +74,9 @@ var map: Control
 var floor_view: Control
 var concourse_view: Control
 var room_view: Control
+var motion_button: Button
+## Whether the computer itself is set to reduce motion. Godot knows on Windows and macOS; elsewhere it answers no.
+var system_still := func() -> bool: return DisplayServer.accessibility_should_reduce_animation() == 1
 ## What the community room stands in front of.
 var behind_room: Control
 var time_label: Label
@@ -143,6 +146,8 @@ func _notification(what: int) -> void:
 		poolnet_panel.focus_changed(what == NOTIFICATION_APPLICATION_FOCUS_IN)
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):
 		_set_time()
+		# The computer's own setting can have changed while another app was in front.
+		_apply_motion()
 
 func _layout() -> void:
 	_apply_keyboard_focus()
@@ -204,19 +209,19 @@ func _layout() -> void:
 	left.add_child(map)
 	floor_view = Floor.new()
 	floor_view.atlas = atlas
-	floor_view.reduce_motion = profile.state.reduce_motion
+	floor_view.reduce_motion = still()
 	floor_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	floor_view.room_opened.connect(_open_room)
 	floor_view.hide()
 	left.add_child(floor_view)
 	concourse_view = Concourse.new()
-	concourse_view.reduce_motion = profile.state.reduce_motion
+	concourse_view.reduce_motion = still()
 	concourse_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	concourse_view.used.connect(_concourse_used)
 	concourse_view.hide()
 	left.add_child(concourse_view)
 	room_view = CommunityRoom.new()
-	room_view.reduce_motion = profile.state.reduce_motion
+	room_view.reduce_motion = still()
 	room_view.low_effects = profile.state.low_effects
 	room_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	room_view.left.connect(_room_left)
@@ -297,7 +302,7 @@ func _tick_world() -> void:
 		floor_button.text = "Local floor"
 	if outside:
 		var view: String = "eternal-transit" if riding else you.world
-		var second := 0 if profile.state.reduce_motion else floori(float(Time.get_ticks_msec()) / 1000.0)
+		var second := 0 if still() else floori(float(Time.get_ticks_msec()) / 1000.0)
 		if view != world_window.view or riding != world_window.moving or (riding and second != last_world_second):
 			world_window.view = view
 			if view == "somnia": world_window.outpost = somnia_panel.store.layout()
@@ -1262,18 +1267,12 @@ func _settings() -> void:
 			_write("lighting", "", mode, "Lighting: " + mode)
 			_set_time())
 	features.add_child(_label("Motion",19))
-	features.add_child(_label("Reduce motion skips the mall walking animation and keeps the ETERNAL TRANSIT scenery still. Journey times and arrivals are unchanged."))
-	var motion := Button.new()
-	motion.text = _motion_caption()
-	features.add_child(motion)
-	motion.disabled = profile.read_only or not profile.load_error.is_empty()
-	motion.pressed.connect(func() -> void:
-		_write("reduce_motion","",not profile.state.reduce_motion,"Motion preference saved.")
-		motion.text = _motion_caption()
-		floor_view.reduce_motion = profile.state.reduce_motion
-		concourse_view.reduce_motion = profile.state.reduce_motion
-		room_view.reduce_motion = profile.state.reduce_motion
-		_tick_world())
+	features.add_child(_label("Reduce motion skips the mall walking animation and keeps the ETERNAL TRANSIT scenery still. Journey times and arrivals are unchanged. Where Windows or macOS is set to reduce motion, it starts on here too, and you can turn it off."))
+	motion_button = Button.new()
+	motion_button.text = _motion_caption()
+	features.add_child(motion_button)
+	motion_button.disabled = profile.read_only or not profile.load_error.is_empty()
+	motion_button.pressed.connect(_switch_motion)
 	features.add_child(_label("Effects",19))
 	var effects := Button.new()
 	effects.text = _effects_caption()
@@ -1343,7 +1342,29 @@ func _reading_size_caption() -> String:
 	return "Current reading size: %d%%" % int(profile.state.reading_size)
 
 func _motion_caption() -> String:
-	return "Reduce motion: On" if profile.state.reduce_motion else "Reduce motion: Off"
+	if not still(): return "Reduce motion: Off"
+	return "Reduce motion: On" if profile.state.reduce_motion else "Reduce motion: On, from this computer"
+
+## Whether scenery and walks keep still: the person's own choice, else what the computer is set to.
+func still() -> bool:
+	if profile.state.get("full_motion",false): return false
+	return profile.state.reduce_motion or system_still.call()
+
+## `full_motion` is saved only by a person who wants motion on a computer set to reduce it.
+func _switch_motion() -> void:
+	var said := "Motion preference saved."
+	if still():
+		if profile.state.reduce_motion: _write("reduce_motion","",false,said)
+		if still(): _write("full_motion","",true,said)
+	else:
+		if profile.state.get("full_motion",false): _write("full_motion","",false,said)
+		if not still(): _write("reduce_motion","",true,said)
+	_apply_motion()
+	_tick_world()
+
+func _apply_motion() -> void:
+	for view: Control in [floor_view,concourse_view,room_view]: view.reduce_motion = still()
+	if is_instance_valid(motion_button): motion_button.text = _motion_caption()
 
 func _pick_recovery_copy() -> void:
 	var chooser := FileDialog.new()
