@@ -18,7 +18,7 @@ jobs:
           curl --fail --location --retry 3 --max-time 200 -o g.zip https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip
           python -m zipfile -e g.zip .; ls
           node "$GITHUB_WORKSPACE/probe/server.mjs" > server.log 2>&1 &
-          sleep 2
+          for i in $(seq 40); do grep -q listening server.log && break; sleep 1; done
           mkdir -p proj; echo 'config_version=5' > proj/project.godot; cp "$GITHUB_WORKSPACE/probe/p.gd" proj/
           timeout 60 ./Godot_v4.8-stable_win64_console.exe --headless --path proj --script res://p.gd 2>&1 | tee p.log || true
           cat server.log

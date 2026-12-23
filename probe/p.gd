@@ -4,8 +4,7 @@ func _frame(t: String) -> PackedByteArray:
 	var b := PackedByteArray(); b.resize(8); b.encode_u32(0,0); b.encode_u32(4,t.length()); b.append_array(t.to_utf8_buffer()); return b
 func _initialize() -> void:
 	print("EXISTS 0 ",FileAccess.file_exists(RAW+"0")," 7 ",FileAccess.file_exists(RAW+"7"))
-	print("DIR ",Array(DirAccess.get_files_at("\\\\?\\pipe\\")).filter(func(x): return "discord" in x)," err ",DirAccess.get_open_error())
-	print("DIR2 ",Array(DirAccess.get_files_at("//./pipe/")).filter(func(x): return "discord" in x)," err ",DirAccess.get_open_error())
+	OS.delay_msec(200)
 	var p := FileAccess.open("pipe://..\\discord-ipc-0",FileAccess.READ_WRITE)
 	print("PIPE open ",p," ",FileAccess.get_open_error())
 	if p != null:
