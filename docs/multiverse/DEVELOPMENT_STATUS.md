@@ -2511,6 +2511,7 @@ Until now the packaged Mac app had been driven with real keys only to choose a l
 - The keys are pressed by System Events, each only while the app is the frontmost process. End moves to the end of a document on a Mac, so the two steps that want the end of a line ask for it with Command and the right arrow.
 - The app's data must stay in Library/Application Support under a home folder made for the run, and no profile or report may be anywhere else in it.
 - A chooser is known by the app's own windows and sheets: one more than before is open, the same as before is closed. The path is typed into Go to the Folder, and Escape leaves a chooser without a file.
+- macOS once put its own question about finding devices on the local network over the app, minutes into two journeys, and took the keyboard with it. The question was for the rehearsal's Python and not for the app: the stand-in model's server looked up its own name when it started. It no longer does. A journey also brings the app back in front after such an interruption, says so in its log, and fails after the third.
 - The Intel Mac takes them all. Apple Silicon takes three of them, the work board, the ride and the source: the app is one file for both processors, and those runners are few.
 - `tests/test_packaged_journeys_macos.py` has its unit tests, with a made-up System Events and app.
 
