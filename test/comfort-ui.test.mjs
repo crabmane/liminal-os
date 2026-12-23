@@ -88,6 +88,7 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
     call: async (name, ...args) => {
       if (name === 'summary') return { worldId: 'w1', worldLabel: 'W', projects: [], receipts: [], jobs: [], paused: false, events: [] };
       if (name === 'displayGet') return view();
+      if (name === 'presenceGet') return { prefs: { on: false, world: false }, available: false, state: 'off', code: 0, preview: { plain: ['a'], world: ['b'] } };
       if (name === 'displaySet') { sets.push(args[0]); prefs = display.merge(prefs, args[0]); return view(); }
       throw Error('unexpected ' + name);
     },

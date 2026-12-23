@@ -3,7 +3,7 @@ const { app, BrowserWindow, ipcMain, session, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { Multiverse } = require('../core/multiverse');
+const { Multiverse, DEFAULT: DEFAULT_WORLD } = require('../core/multiverse');
 const { Workflows } = require('../core/workflows');
 const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
@@ -24,6 +24,7 @@ const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
 const { importSessionTranscript, transcriptProviderLabel } = require('../core/session-import');
 const display = require('../core/display');
+const { Presence } = require('../core/presence');
 const { renderStudioReleaseCard } = require('../core/studio-artifact');
 const { previewShare,commitShare,listShares } = require('../core/world-share');
 const {randomUUID}=require('node:crypto');
@@ -97,6 +98,8 @@ const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
   displayGet: () => displayView(),
+  presenceGet: () => presence.view(),
+  presenceSet: (change) => presence.set(change),
   displaySet: (change) => { shown = display.save(PROFILE, display.merge(shown, change)); applyScale(); return displayView(); },
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
@@ -117,11 +120,12 @@ const api = {
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();return worlds.switch(id);},
+  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
     chatAbort?.abort();sealedReceipts.clear();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
+    tellPresence();
     return next;
   },
   worldsRestore:(id)=>worlds.restore(id),
@@ -433,6 +437,9 @@ const api = {
 // The profile folder holds the worlds and this computer's comfort and display choices.
 const PROFILE = process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift');
 let shown = display.load(PROFILE);
+// Discord status, off until the user turns it on. It is told whether the world is the built-in one, never a name.
+let presence = null;
+const tellPresence = () => presence.world(worlds.activeId === DEFAULT_WORLD);
 // Drawing without the graphics card (the display choice, or LIMINAL_GPU=off for a board whose driver
 // Chromium cannot use, docs/RASPBERRY-PI.md) has to be set before the app is ready.
 const gpuByEnv = process.env.LIMINAL_GPU === 'off', gpuOff = gpuByEnv || shown.gpu === 'off';
@@ -442,6 +449,7 @@ const displayView = () => ({ prefs: shown, gpu: { drawing: !gpuOff, byEnv: gpuBy
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
   worlds = new Multiverse(PROFILE);
+  presence = new Presence(PROFILE, { builtIn: worlds.activeId === DEFAULT_WORLD });
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
   // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
   // cold start, outside the request filter below, so it is switched off before any window exists.
@@ -456,7 +464,7 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['displayGet','displaySet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['displayGet','displaySet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }
@@ -480,7 +488,10 @@ else app.whenReady().then(() => {
   win.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
 });
 app.on('window-all-closed', () => app.quit());
-app.on('will-quit', () => {
+app.on('will-quit', (event) => {
+  // Take the Discord status back first. The app quits again when Discord answers, or after a second.
+  if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
+  presence?.close();
   clearInterval(nightTimer);chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();

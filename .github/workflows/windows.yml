@@ -17,7 +17,7 @@ jobs:
   windows-x64:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -87,3 +87,30 @@ jobs:
           $code = $LASTEXITCODE
           Remove-Item Env:PSExecutionPolicyPreference
           if ($code -ne 0) { throw "The read-me's self-check command failed on a stock execution policy (exit $code)." }
+      # The folder that the steps above ran becomes one ZIP. Windows opens it, every file in the copy is
+      # checked again, and the release checks then make the folder twice from the same checkout: the ZIP
+      # of the tested folder has to be, byte for byte, the ZIP that both of those give.
+      - name: Release ZIP of the tested folder, opened by Windows, and made again with the same bytes
+        shell: pwsh
+        run: |
+          $package = (Get-ChildItem release -Directory | Select-Object -First 1).FullName
+          if (!$package) { throw 'The portable package was not created.' }
+          node scripts/release-check.js archive $package
+          if ($LASTEXITCODE -ne 0) { throw 'The release ZIP was not made.' }
+          $opened = Join-Path $env:RUNNER_TEMP 'release-zip'
+          Expand-Archive -LiteralPath "$package.zip" -DestinationPath $opened
+          node scripts/package-win.js --verify (Join-Path $opened (Split-Path $package -Leaf))
+          if ($LASTEXITCODE -ne 0) { throw 'The files out of the release ZIP are not the files that went in.' }
+          $report = node scripts/release-check.js | Out-String
+          $failed = $LASTEXITCODE
+          Write-Host $report
+          if ($failed -ne 0) { throw 'The release checks failed (versions, licences, or the package made twice).' }
+          $tested = (Get-FileHash -Algorithm SHA256 -LiteralPath "$package.zip").Hash.ToLower()
+          $again = ($report | ConvertFrom-Json).archiveSha256
+          if ($tested -ne $again) { throw "The ZIP of the tested folder ($tested) is not the ZIP that a fresh build gives ($again)." }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          path: release/*.zip
+          if-no-files-found: error
+          retention-days: 14

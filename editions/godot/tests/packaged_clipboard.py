@@ -407,6 +407,7 @@ class MacDesk(Desk):
     def __init__(self):
         import packaged_keys_macos as keys
         self.keys = keys
+        self.refusals = keys.Refusals()
 
     def environment(self, home):
         # The data folder follows the home folder on macOS.
@@ -414,7 +415,7 @@ class MacDesk(Desk):
 
     def window(self, process):
         names, error = self.keys.windows_of(process.pid)
-        if "assistive access" in error:
+        if self.refusals.last(error):
             raise Trouble(f"the Mac's owner has not allowed osascript to use the keyboard: {error}")
         return process.pid if names and TITLE in names else None
 

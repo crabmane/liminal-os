@@ -14,6 +14,7 @@
 const { _electron } = require('playwright-core');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { createEgressSink } = require('./egress-sink.js');
+const { standInDiscord } = require('./stand-in-discord.js');
 const { execFile, spawn } = require('child_process');
 const { once } = require('node:events');
 const net = require('net');
@@ -49,7 +50,7 @@ const scratch = { profile: prof, export: out, 'Electron data': chromium, 'worker
 const WORKER_CLI = path.join(TARGET.app, 'src', 'harness', 'worker-cli.js');
 const workerCommand = (args) => (PACKAGE && process.platform === 'linux' ? [path.join(PACKAGE, 'liminal-worker'), args] : [TARGET.exe, [WORKER_CLI, ...args]]);
 const workerEnv = () => { const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' }; delete env.ELECTRON_ENABLE_LOGGING; return env; };
-let worker = null, workerLog = '';
+let worker = null, workerLog = '', discord = null;
 const stopWorker = () => { if (worker && worker.exitCode === null && worker.signalCode === null) worker.kill('SIGTERM'); };
 const freePort = () => new Promise((ok, no) => { const s = net.createServer().on('error', no).listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 const failures = [];
@@ -63,12 +64,13 @@ const check = (name, ok, detail) => {
 // offline by design, so the list has to stay empty. It does not see the main process's own
 // Node sockets (the optional local model adapter, which the core tests hold to loopback).
 const { server: sink, egress } = createEgressSink();
-const launch = () => _electron.launch({
+// No Discord application ID unless a step gives one, whatever the shell has set.
+const launch = (env = {}) => _electron.launch({
   executablePath: TARGET.exe,
   args: ['--user-data-dir=' + chromium, '--proxy-server=http://127.0.0.1:' + sink.address().port,
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...TARGET.args],
   cwd: TARGET.cwd,
-  env: { ...process.env, LIMINAL_2D_PROFILE: prof },
+  env: { ...process.env, LIMINAL_DISCORD_APPLICATION_ID: '', LIMINAL_2D_PROFILE: prof, ...env },
 });
 // The full-relaunch case starts only after the old main process has released its
 // OS-held SQLite lock and listener. Closing the UI/transport alone is not that proof.
@@ -1331,6 +1333,9 @@ let app;
     return { ...document.documentElement.dataset, dpr: window.devicePixelRatio, deskFits: desk.left >= 0 && desk.right <= innerWidth + 1,
       motes: getComputedStyle(document.querySelector('[data-scenery="dust-motes"]') ?? document.body).display };
   });
+  const discordOff = await p.evaluate(() => ({ on: document.getElementById('discord-on')?.disabled, world: document.getElementById('discord-world')?.disabled, state: document.getElementById('discord-state')?.textContent }));
+  check('The Discord status is off, and this build cannot switch it on without an application ID',
+    discordOff.on === true && discordOff.world === true && discordOff.state === 'This build has no Discord application ID yet, so nothing can be shown and the switches are off.' && !fs.existsSync(path.join(prof, 'presence.json')), discordOff);
   let comfortFile = null;
   try { comfortFile = JSON.parse(fs.readFileSync(path.join(prof, 'display.json'), 'utf8')); } catch {}
   await p.keyboard.press('Escape');
@@ -1517,6 +1522,41 @@ let app;
   await app.close();
   stopWorker();
 
+  // Discord status, with a made-up application ID and a stand-in on the first name Discord would use. The
+  // stand-in is not Discord. If something already listens there, the step is left out and says so.
+  const { places } = require(path.join(TARGET.app, 'src', 'core', 'presence.js'));
+  discord = standInDiscord();
+  if (await discord.listen(places()[0]).then(() => true, () => false)) {
+    app = await launch({ LIMINAL_DISCORD_APPLICATION_ID: '123456789012345678' });
+    p = await app.firstWindow();
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+    const told = async (count) => { for (let i = 0; i < 100 && discord.activities().length < count; i++) await p.waitForTimeout(100); return discord.activities().length; };
+    const stateIs = (want) => p.waitForFunction((w) => document.getElementById('discord-state')?.textContent === w, want, { timeout: 10000 }).then(() => true, () => false);
+    await p.keyboard.press('?');
+    await p.waitForSelector('#discord-on', { timeout: 10000 }).catch(() => {});
+    const preview = await p.evaluate(() => Object.fromEntries(['plain', 'world'].map((id) => [id, [...document.querySelectorAll(`#discord-preview-${id} div`)].map((line) => line.textContent)])));
+    const quietBefore = discord.seen.length === 0 && await stateIs('Off. Nothing is sent to Discord.');
+    await p.check('#discord-on', { timeout: 5000 }).catch(() => {});
+    const shownPlain = await stateIs('Discord took the status and can show it now.');
+    await p.locator('[data-setting="discord"]').scrollIntoViewIfNeeded().catch(() => {});
+    await shot(p, 'accept-discord');
+    await p.check('#discord-world', { timeout: 5000 }).catch(() => {});
+    await told(2);
+    await p.evaluate(async () => { const made = await window.mall.call('worldsCreate', 'Private client work'); await window.mall.call('worldsSwitch', made.id); });
+    await told(3);
+    const texts = discord.activities().map((a) => a && ['Playing LIMINAL OS', a.details, a.state].filter(Boolean));
+    check('The Discord status sends exactly the two previewed texts, and never the name of a world somebody made',
+      quietBefore && shownPlain && JSON.stringify(preview) === JSON.stringify({ plain: ['Playing LIMINAL OS', 'Has the app open'], world: ['Playing LIMINAL OS', 'Has the app open', 'World: Closing Shift'] }) &&
+      JSON.stringify(texts) === JSON.stringify([preview.plain, preview.world, preview.plain]) && !JSON.stringify(discord.seen).includes('Private'), { quietBefore, shownPlain, preview, texts });
+    const quitAt = Date.now();
+    await app.close();
+    const [cleared, gone] = discord.seen.slice(-2);
+    check('Quitting takes the Discord status back before the connection ends',
+      cleared?.body?.cmd === 'SET_ACTIVITY' && !('activity' in cleared.body.args) && gone?.gone === true, { cleared, gone, quitMs: Date.now() - quitAt });
+  } else console.log('WARN the Discord status was not tried: something already listens on the name Discord uses here');
+  await discord.close().catch(() => {});
+
   check('No renderer errors', errors.length === 0, errors);
   check('Chromium tried no outbound request', egress.length === 0, [...new Set(egress)]);
   sink.close();
@@ -1526,6 +1566,7 @@ let app;
 })().catch(async (e) => {
   console.error('FAIL', e);
   stopWorker();
+  discord?.close().catch(() => {});
   // Close the app before removing its folders, or Windows keeps hold of them.
   await Promise.race([Promise.resolve(app?.close()).catch(() => {}), new Promise((done) => setTimeout(done, 10000))]);
   cleanup();

@@ -23,7 +23,7 @@ const UNSAVED := "Back without saving"
 const LET_GO := "Let go of the held file"
 const BACK := "Back to the Evidence Archive"
 const ONE_INFO := "No file has been read. Continue to read only this selected UTF-8 text file, up to 32 KiB. Nothing is sent to a model or saved yet."
-const LONGER := "A longer file, up to 256 KiB, can be read once and cut at line ends into parts of at most 32 KiB. Each part is reviewed and saved as its own Archive note."
+const LONGER := "A longer file, up to 2 MiB, can be read once and cut at line ends into parts of at most 32 KiB. Only a line longer than that is cut inside. Each part is reviewed and saved as its own Archive note."
 const HELD_INFO := "This file was read once and is held in memory only. It will not be read again. Each part becomes its own Archive note when you save it."
 const CAPTURED := "Review this captured text. Saving creates a new local Archive note; the original file will not be read again."
 const NO_SOURCE := "Create a source note in the shared Archive first."
@@ -31,8 +31,12 @@ const SAVED := "Source saved locally. Text matches do not verify claims."
 const CITED := "Local citation saved. No external verification performed."
 const LET_GO_DONE := "The held file was let go. Saved notes are unchanged."
 const OVER_ONE := "This file is larger than the 32 KiB Archive limit."
-const OVER_ALL := "This file is larger than the 256 KiB limit for a file read in parts."
-const LONG_LINE := "A line of this file is longer than 32 KiB, so the file cannot be cut at line ends."
+const OVER_ALL := "This file is larger than the 2 MiB limit for a file read in parts."
+const FOUND := "ABYSSAL · Found in the held file"
+const FOUND_INFO := "Only the text held in memory was searched. The file was not read again, and nothing is saved."
+const FIND_HELD := "Find in the held file"
+const BACK_PARTS := "Back to the parts"
+const ONE_LINE := "Enter one line of text within 240 bytes to find."
 const TAKEN := "Choose a new Archive title. Existing notes are not overwritten."
 const BLANK := "Paste nonempty plain text within 32 KiB."
 const NO_ROOM := "Could not save the source."
@@ -58,6 +62,7 @@ func _run() -> void:
 		"cite": ok = _cited(station,args[2])
 		"limits": ok = _limits(station,core,args[2])
 		"full": ok = _full(station,core,args[2])
+		"held": ok = _held(station,core,args[2])
 	if ok: print("ABYSSAL_PARTS_OK:" + args[1])
 	else: printerr("Document-parts stage failed: ", args[1], " at: ", failed, " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
@@ -144,7 +149,7 @@ func _cited(station: Node, path: String) -> bool:
 # A fresh profile, pointed at a folder of files this test made. What the reader takes and what
 # it refuses, at the sizes on either side of each limit, then the same through the screens.
 func _limits(station: Node, core: Node, folder: String) -> bool:
-	var plan := _plan(folder.path_join("plan.json"),["cuts","refused","unchanged"])
+	var plan := _plan(folder.path_join("plan.json"),["cuts","refused","unchanged","summaries","where","room"])
 	var panel: RefCounted = station.abyssal_panel
 	if not _need(not plan.is_empty(),"the plan"): return false
 	for name: String in plan.cuts:
@@ -153,16 +158,19 @@ func _limits(station: Node, core: Node, folder: String) -> bool:
 		if not _need(not read.has("error") and read.name == name and read.parts.size() == expected.size(),"the parts of " + name): return false
 		var whole := ""
 		var bytes := 0
+		var cuts := 0
 		for index: int in expected.size():
 			var part: Dictionary = read.parts[index]
 			var row: Array = expected[index]
 			var size: int = part.text.to_utf8_buffer().size()
 			if not _need(part.first_line == int(row[0]) and part.last_line == int(row[1]) and part.bytes == int(row[2]) and size == part.bytes and size <= 32768,"part %d of %s" % [index + 1,name]): return false
+			if not _need(part.inside == row[4],"where part %d of %s starts" % [index + 1,name]): return false
+			cuts += int(part.inside)
 			if not _need(part.text.sha256_text() == row[3],"the text of part %d of %s" % [index + 1,name]): return false
 			whole += part.text
 			bytes += size
 		var on_disk := FileAccess.get_file_as_bytes(folder.path_join(name))
-		if not _need(whole.to_utf8_buffer() == on_disk and read.bytes == bytes and read.sha256 == whole.sha256_text() and read.lines == int(expected[-1][1]),"the parts of %s put back together" % name): return false
+		if not _need(whole.to_utf8_buffer() == on_disk and read.bytes == bytes and read.sha256 == whole.sha256_text() and read.lines == int(expected[-1][1]) and read.cuts == cuts,"the parts of %s put back together" % name): return false
 	for name: String in plan.refused:
 		if not _need(ScopedText.read_selected_document_parts(folder.path_join(name)).get("error") == plan.refused[name],"refusing " + name): return false
 	if not _need(ScopedText.read_selected_document_parts("relative.txt").get("error") == UNSUPPORTED,"refusing a relative path"): return false
@@ -171,10 +179,9 @@ func _limits(station: Node, core: Node, folder: String) -> bool:
 	if not _need(ScopedText.read_selected(folder.path_join("small.txt")).get("error") == plan.unchanged,"the review reader's limit"): return false
 	# Through the screens: refusals leave nothing held and the screen where it was.
 	if not _need(_archive(station) and _shows(station,NO_SOURCE),"the archive"): return false
-	for name: String in ["over.txt","longline.txt"]:
-		panel._review_selected(station,folder.path_join(name))
-		station.status.text = ""
-		if not _need(_press(station,READ_PARTS) and station.status.text == plan.refused[name] and station.title.text == CHOSEN and panel.held.is_empty(),name + " refused on the screen"): return false
+	panel._review_selected(station,folder.path_join("over.txt"))
+	station.status.text = ""
+	if not _need(_press(station,READ_PARTS) and station.status.text == OVER_ALL and station.title.text == CHOSEN and panel.held.is_empty(),"a file over the limit refused on the screen"): return false
 	# A file that fits one note comes straight to the import screen as one piece.
 	panel._review_selected(station,folder.path_join("small.txt"))
 	if not _need(_press(station,READ_PARTS) and station.title.text == IMPORT and panel.held.is_empty() and _line(station).text == "Imported small.txt" and _labels(station).is_empty(),"a short file read as one piece"): return false
@@ -184,14 +191,20 @@ func _limits(station: Node, core: Node, folder: String) -> bool:
 	if not _need(_press(station,READ_PARTS) and station.title.text == PARTS and _press(station,"Review part 1 of 2 (lines 1 to 32768)"),"the blank part"): return false
 	station.status.text = ""
 	if not _need(_press(station,PREVIEW) and station.status.text == BLANK and station.title.text == IMPORT and _press(station,UNSAVED) and station.title.text == PARTS,"the blank part refused"): return false
+	# A file in more than eight parts can be searched, and the screen says that its parts may not all
+	# fit. A file in eight parts, further on, has neither.
+	for name: String in ["nine.txt","max.txt"]:
+		if not _need(_long(station,folder.path_join(name),plan.summaries[name],plan.room,plan.cuts[name].size()),"the parts screen of " + name): return false
 	# Another file read in parts takes the place of the one held.
+	for name: String in ["words.txt","between.txt"]:
+		if not _need(_saved_all(station,folder.path_join(name),plan.cuts[name].size(),plan.summaries[name],plan.where[name]),"a line cut inside, in " + name): return false
 	if not _need(_saved_all(station,folder.path_join("crlf.txt"),2),"both parts of crlf.txt saved"): return false
 	if not _need(_saved_all(station,folder.path_join("wide.txt"),3),"all parts of wide.txt saved"): return false
-	if not _need(_saved_all(station,folder.path_join("max.txt"),8),"all eight parts of max.txt saved"): return false
-	if not _need(panel.held.name == "max.txt" and core.profile.state.notes.size() == 13,"thirteen notes"): return false
+	if not _need(_saved_all(station,folder.path_join("eight.txt"),8,plan.summaries["eight.txt"]),"all eight parts of eight.txt saved"): return false
+	if not _need(panel.held.name == "eight.txt" and core.profile.state.notes.size() == 20,"twenty notes"): return false
 	# A saved note that no longer holds the part's text does not count as that part saved, and
 	# the title it was saved under stays taken.
-	var title := "Imported max.txt, part 3 of 8"
+	var title := "Imported eight.txt, part 3 of 8"
 	var notes: Dictionary = core.profile.state.notes.duplicate()
 	notes[title] = "changed elsewhere\n"
 	if not _need(core.profile.set_value("notes","",notes) == OK,"changing a saved note"): return false
@@ -203,10 +216,80 @@ func _limits(station: Node, core: Node, folder: String) -> bool:
 	if not _need(_captions(station) == [again,LET_GO,BACK] and _press(station,again) and station.title.text == IMPORT,"the changed part offered again"): return false
 	station.status.text = ""
 	if not _need(_press(station,PREVIEW) and station.status.text == TAKEN,"the taken title refused"): return false
-	_line(station).text = "max.txt, part 3 again"
+	_line(station).text = "eight.txt, part 3 again"
 	if not _need(_press(station,PREVIEW) and _press(station,KEEP) and station.status.text == SAVED and _captions(station) == [LET_GO,BACK],"the part saved under another title"): return false
 	if not _need(_press(station,BACK) and _button(station,"Return to the held file (8 of 8 parts saved)"),"eight of eight"): return false
-	return _need(core.profile.state.notes.size() == 14 and station.multiverse.ledger.log.is_empty(),"fourteen notes and an empty ledger")
+	return _need(core.profile.state.notes.size() == 21 and station.multiverse.ledger.log.is_empty(),"twenty-one notes and an empty ledger")
+
+# A fresh profile. A long document of this project is read once, replaced on disk and searched while
+# it is held; one part is saved from what was found. Then two made files, for what a search says of a
+# line cut inside, of Windows line ends and of a character nobody can see.
+func _held(station: Node, core: Node, path: String) -> bool:
+	var plan := _plan(path,["folder","other","room","searches","again","summaries","counts","open"])
+	var panel: RefCounted = station.abyssal_panel
+	if not _need(not plan.is_empty() and _archive(station),"the archive"): return false
+	for name: String in plan.summaries:
+		var file: String = plan.folder.path_join(name)
+		if not _need(_long(station,file,plan.summaries[name],plan.room,int(plan.counts[name])),"the parts screen of " + name): return false
+		if core.profile.state.notes.is_empty():
+			var replaced := FileAccess.open(file,FileAccess.WRITE)
+			if not _need(replaced != null,"replacing the file on disk"): return false
+			replaced.store_string(plan.other)
+			replaced.close()
+		station.status.text = ""
+		if not _need(_press(station,FIND_HELD) and station.status.text == ONE_LINE and station.title.text == PARTS,"an empty search refused"): return false
+		# The first search starts from the parts, and each later one from what the last one found.
+		for search: Dictionary in plan.searches[name]:
+			_line(station).text = search.typed
+			if not _need(_press(station,FIND_HELD) and _found(station,search,[]),"finding %s in %s" % [search.typed,name]): return false
+		if core.profile.state.notes.is_empty() and not _need(_from_search(station,core,plan,plan.searches[name]),"saving a part that was found"): return false
+		if not _need(_press(station,BACK_PARTS) and station.title.text == PARTS,"back to the parts of " + name): return false
+		# With the search left, a part that is opened and left goes back to all the parts.
+		var last := ""
+		for caption: String in _captions(station):
+			if caption.begins_with("Review part"): last = caption
+		if not _need(_press(station,last) and _press(station,UNSAVED) and station.title.text == PARTS,"leaving a part of " + name): return false
+	return _need(core.profile.state.notes.size() == 1 and station.multiverse.ledger.log.is_empty(),"one note and an empty ledger")
+
+func _from_search(station: Node, core: Node, plan: Dictionary, searches: Array) -> bool:
+	var part: Dictionary = plan.open
+	var search := {}
+	for row: Dictionary in searches:
+		if row.typed == plan.again: search = row
+	_line(station).text = plan.again
+	if search.is_empty() or not _press(station,FIND_HELD) or not _found(station,search,[]): return false
+	# Opened and left, from the review and from the confirmation: what was found is still there.
+	if not _opened(station,part) or not _press(station,UNSAVED) or not _found(station,search,[]): return false
+	if not _opened(station,part) or not _press(station,PREVIEW) or not _press(station,UNSAVED) or not _found(station,search,[]): return false
+	if not core.profile.state.notes.is_empty() or not _opened(station,part): return false
+	station.status.text = ""
+	if not _press(station,PREVIEW) or not _press(station,KEEP) or station.status.text != SAVED or not _found(station,search,[part]): return false
+	# The part shows as saved on the parts screen too, and the held file is counted in the Archive.
+	if not _press(station,BACK_PARTS) or not _shows(station,str(part.saved).replace(search.lines[-1],"") + part.title): return false
+	if not _press(station,BACK) or station.title.text != ARCHIVE or not _press(station,part.offer) or station.title.text != PARTS: return false
+	_line(station).text = plan.again
+	return _press(station,FIND_HELD) and _found(station,search,[part])
+
+# The screen of one search: what it says, a button for every part with a match that is not saved
+# yet, and the typed text ready to change.
+func _found(station: Node, search: Dictionary, saved: Array) -> bool:
+	var labels: Array = search.labels.duplicate()
+	var buttons: Array = search.buttons.duplicate()
+	for part: Dictionary in saved:
+		labels.append(str(part.saved) + str(part.title))
+		buttons.erase(part.button)
+	if station.title.text != FOUND or station.info.text != FOUND_INFO or _labels(station) != labels: return false
+	return _captions(station) == buttons + [FIND_HELD,BACK_PARTS] and _line(station).text == str(search.typed).strip_edges()
+
+# A file in more than eight parts: what its screen says, a search, and one button per part.
+func _long(station: Node, path: String, summary: String, room: String, count: int) -> bool:
+	station.abyssal_panel._review_selected(station,path)
+	if not _press(station,READ_PARTS) or station.title.text != PARTS or _labels(station) != [summary,room]: return false
+	var captions := _captions(station)
+	if captions.size() != count + 3 or captions[0] != FIND_HELD or captions.slice(-2) != [LET_GO,BACK]: return false
+	for index: int in count:
+		if not str(captions[index + 1]).begins_with("Review part %d of %d (" % [index + 1,count]): return false
+	return _line(station).text.is_empty() and _line(station).accessibility_name == "Text to find in the held file"
 
 # A fresh profile is filled with notes until one more of the largest size does not fit. A part
 # of that size then cannot be saved: the screen says so, nothing is written, and the part is
@@ -234,15 +317,17 @@ func _full(station: Node, core: Node, path: String) -> bool:
 	return _need(station.multiverse.ledger.log.is_empty(),"an empty ledger")
 
 # Read a file in parts through the screens and save every part under the offered title.
-func _saved_all(station: Node, path: String, count: int) -> bool:
+func _saved_all(station: Node, path: String, count: int, summary := "", where := []) -> bool:
 	station.abyssal_panel._review_selected(station,path)
 	if not _press(station,READ_PARTS) or station.title.text != PARTS or station.abyssal_panel.held.parts.size() != count: return false
+	if not summary.is_empty() and (_labels(station) != [summary] or _captions(station).size() != count + 2): return false
 	for index: int in count:
 		var caption := ""
 		for text: String in _captions(station):
 			if text.begins_with("Review part %d of %d " % [index + 1,count]): caption = text
 		if caption.is_empty() or not _press(station,caption) or station.title.text != IMPORT: return false
 		if _line(station).text != "Imported %s, part %d of %d" % [path.get_file(),index + 1,count]: return false
+		if not where.is_empty() and _labels(station) != [where[index]]: return false
 		station.status.text = ""
 		if not _press(station,PREVIEW) or not _press(station,KEEP) or station.status.text != SAVED or station.title.text != PARTS: return false
 	return _captions(station) == [LET_GO,BACK]
