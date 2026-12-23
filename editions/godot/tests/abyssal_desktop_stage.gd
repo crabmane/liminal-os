@@ -5,6 +5,7 @@ extends SceneTree
 ## on the command line; the read itself is still confirmed with the screen's own button.
 
 const Station = preload("res://Main.tscn")
+const ScopedText = preload("res://src/scoped_text.gd")
 const PUBLIC_NOTE := "NOAA National Ocean Service"
 const PUBLIC_QUOTE := "A tsunami is a series of waves"
 const PUBLIC_INFER := "A warning may need to account for more than one wave."
@@ -53,6 +54,9 @@ func _run() -> void:
 		"guarded": ok = _guarded(station)
 		"public-cite": ok = _public_cite(station,path)
 		"public-export": ok = _public_export(station)
+		"published-cite": ok = _published_cite(station,path)
+		"published-export": ok = _published_export(station,path)
+		"limit": ok = _limit(station,path)
 	if ok: print("ABYSSAL_DESKTOP_OK:" + args[1])
 	else: printerr("Abyssal desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
@@ -71,7 +75,7 @@ func _board(station: Node, here: String, next: String) -> bool:
 func _ingest(station: Node, path: String) -> bool:
 	if path.is_empty() or not _archive(station) or not _shows(station,NO_SOURCE) or _button(station,"Preview citation"): return false
 	var folder := path.get_base_dir()
-	var refusals := {"big.md":"This file is larger than the 8 KiB review limit.",
+	var refusals := {"big.md":"This file is larger than the 32 KiB Archive limit.",
 		".hidden.md":"Choose one non-hidden file with a supported text extension.",
 		"ledger.gd":"Choose one non-hidden file with a supported text extension.",
 		"missing.md":"This file could not be opened.",
@@ -218,9 +222,76 @@ func _public_cite(station: Node, path: String) -> bool:
 	return station.multiverse.ledger.log.is_empty()
 
 func _public_export(station: Node) -> bool:
+	return _exported(station,[PUBLIC_QUOTE],[PUBLIC_INFER],[PUBLIC_UNKNOWN])
+
+# A published document that nobody on this project wrote. Its name, what to look for in it and
+# what to claim about it come from a plan file that the driver derives from the document's own
+# bytes, so that nothing about the document is typed into this script.
+func _plan(path: String) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Dictionary and parsed.has_all(["source","note","finds","refusals","claims"]): return parsed
+	return {}
+
+# Read the file through the selected-file screens, search it, try what must be refused, then
+# save each claim from its own confirmation screen, which quotes the reviewed line.
+func _published_cite(station: Node, path: String) -> bool:
+	var plan := _plan(path)
+	if plan.is_empty() or not _public_archive(station): return false
+	station.abyssal_panel._review_selected(station,plan.source)
+	if not _press(station,"Read selected source into preview") or station.title.text != IMPORT: return false
+	_line(station).text = plan.note
+	if not _press(station,"Preview source import") or not _press(station,"Save source locally"): return false
+	if station.status.text != "Source saved locally. Text matches do not verify claims." or station.title.text != ARCHIVE: return false
+	for find: Array in plan.finds:
+		if not _find(station,find[0]) or not _shows(station,find[1]): return false
+	for refusal: Array in plan.refusals:
+		if not _cite(station,refusal[0],int(refusal[1]),int(refusal[2]),plan.note): return false
+		if station.status.text != refusal[3] or station.title.text != ARCHIVE: return false
+	for row: Array in plan.claims:
+		var line := int(row[2])
+		if not _cite(station,row[0],int(row[1]),line,plan.note) or station.title.text != CONFIRM: return false
+		if not _shows(station,"Claim: " + str(row[0])) or not _shows(station,"Archive note: " + str(plan.note)): return false
+		if not _shows(station,"Assessment: " + str(KINDS[int(row[1])])): return false
+		var quoted := _text(station)
+		if line == 0 and quoted != null: return false
+		if line > 0 and (not _shows(station,"Reviewed source line %d" % line) or quoted == null or quoted.editable or quoted.text != row[3]): return false
+		if not _save(station): return false
+	return station.multiverse.ledger.log.is_empty()
+
+# A fresh profile, pointed at three files in one folder. The Archive reader takes a file as
+# large as an Archive note may be, counted in bytes, and not one byte more; the two older
+# readers still stop at 8 KiB. The largest file is read, shown whole and saved.
+func _limit(station: Node, folder: String) -> bool:
+	if folder.is_empty() or not _public_archive(station) or not _shows(station,NO_SOURCE): return false
+	var small := "This file is larger than the 8 KiB review limit."
+	var nine := folder.path_join("nine.md")
+	if ScopedText.read_selected(nine).get("error") != small or ScopedText.read_selected_source(nine).get("error") != small: return false
+	if ScopedText.read_selected_document(nine).get("text","").to_utf8_buffer().size() != 9000: return false
+	station.abyssal_panel._review_selected(station,folder.path_join("over.txt"))
+	if station.info.text != "No file has been read. Continue to read only this selected UTF-8 text file, up to 32 KiB. Nothing is sent to a model or saved yet.": return false
+	station.status.text = ""
+	if not _press(station,"Read selected source into preview") or station.status.text != "This file is larger than the 32 KiB Archive limit.": return false
+	if station.title.text != "ABYSSAL · Review selected file" or not _press(station,"Back without reading") or not _shows(station,NO_SOURCE): return false
+	station.abyssal_panel._review_selected(station,folder.path_join("exact.txt"))
+	if not _press(station,"Read selected source into preview") or station.title.text != IMPORT: return false
+	var captured := _text(station)
+	if captured == null or captured.editable or captured.text.to_utf8_buffer().size() != 32768 or captured.text.length() >= 32768: return false
+	_line(station).text = "Limit"
+	if not _press(station,"Preview source import") or not _press(station,"Save source locally"): return false
+	return station.status.text == "Source saved locally. Text matches do not verify claims." and station.title.text == ARCHIVE
+
+func _published_export(station: Node, path: String) -> bool:
+	var plan := _plan(path)
+	if plan.is_empty(): return false
+	var groups := [[],[],[]]
+	for row: Array in plan.claims: groups[int(row[1])].append(row[0])
+	return _exported(station,groups[2],groups[1],groups[0])
+
+# The report keeps the three groups apart, refuses a stale review, and saves the reviewed text.
+func _exported(station: Node, confirmed: Array, inferred: Array, unknown: Array) -> bool:
 	if not _public_archive(station): return false
 	var report := _report(station)
-	if report.is_empty() or not _grouped(report,[PUBLIC_QUOTE],[PUBLIC_INFER],[PUBLIC_UNKNOWN],"current"): return false
+	if report.is_empty() or not _grouped(report,confirmed,inferred,unknown,"current"): return false
 	var payload := _text(station).text
 	var stale: Dictionary = station.abyssal_panel.store.save_report("{}")
 	if not stale.has("error"): return false

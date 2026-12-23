@@ -1471,6 +1471,49 @@ let app;
     hired?.name === 'Ren' && hired.profession === 'Oracle' && crew.agents.some(a => a.id === hired.leadId) && keptHire &&
     offStaff.formerAgents.some(a => a.id === chosenHire) && !offStaff.agents.some(a => a.id === chosenHire) &&
     rehired.agents.some(a => a.id === chosenHire) && !rehired.tasks.some(t => t.agentId === chosenHire));
+
+  // A traveler made in the Godot edition is taken in from its exported crew file. As with Save As
+  // above, only the system's file dialog is stood in for; the panel, the bridge and the harness are real.
+  const crewFile = path.join(out, 'godot-crew.json');
+  const wrenId = '0123abcd-4567-89ab-cdef-0123456789ab';
+  const crewText = JSON.stringify({ format: 'liminal-identity/1', edition: 'godot', exportedAt: '2026-12-22T14:00:00.000Z', identities: [{ id: wrenId, name: 'Wren' }] });
+  fs.writeFileSync(crewFile, crewText);
+  await app.evaluate(({ dialog }, f) => {
+    globalThis.__openCalls = [];
+    dialog.showOpenDialog = async (_w, o) => { globalThis.__openCalls.push(o); return { canceled: false, filePaths: [f] }; };
+  }, crewFile);
+  await p.locator('#command-open').click({ timeout: 5000 }).catch(() => {});
+  await p.locator('details.take-in > summary').click({ timeout: 5000 }).catch(() => {});
+  await click(p, 'Choose a Godot crew file…').catch(() => {});
+  await p.waitForSelector('details.take-in ul.travelers li', { timeout: 10000 }).catch(() => {});
+  const crewRows = await p.locator('details.take-in ul.travelers li').allTextContents().catch(() => []);
+  const crewHeldNote = await p.locator('#notice').textContent().catch(() => '');
+  await p.selectOption('details.take-in [aria-label="Traveler provider"]', 'scripted', { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(400);
+  await click(p, 'Take in Wren').catch(() => {});
+  await p.waitForSelector('[aria-label="Open Command Mode for Wren"]', { timeout: 10000 }).catch(() => {});
+  await p.waitForFunction(() => document.getElementById('notice')?.textContent.startsWith('Took in Wren') && document.querySelector('details.take-in')?.innerText.includes('already on staff here as Wren'), null, { timeout: 10000 }).catch(() => {});
+  const crewTookNote = await p.locator('#notice').textContent().catch(() => '');
+  const crewAfter = await hrState();
+  const crewTaken = crewAfter.agents.find(a => a.id === wrenId);
+  const crewOpenCalls = await app.evaluate(() => globalThis.__openCalls);
+  const crewSection = await p.locator('details.take-in').innerText().catch(() => '');
+  check('Command Mode takes a Godot traveler in from a chosen crew file under the same ID',
+    crewRows.length === 1 && crewRows[0] === `Wren · ID ${wrenId} · Can be taken in.` && crewHeldNote === 'godot-crew.json holds 1 traveler. They can be taken in.' &&
+    crewTaken?.name === 'Wren' && crewTaken.profession === 'Engineer' && crewTaken.scripted === true &&
+    crewTookNote.startsWith('Took in Wren from the Godot edition as Engineer, using ') && crewTookNote.includes(`Same ID: ${wrenId}.`) &&
+    crewTookNote.endsWith('Identity only: no permissions, memory or history came with them.') &&
+    crewSection.includes('This traveler is already on staff here as Wren.') && fs.readFileSync(crewFile, 'utf8') === crewText,
+    { crewRows, crewHeldNote, crewTookNote, crewTaken: crewTaken && { name: crewTaken.name, profession: crewTaken.profession, scripted: crewTaken.scripted } });
+  check('The crew file dialog is asked once, for one .json file, and the window is shown no folder',
+    crewOpenCalls.length === 1 && crewOpenCalls[0].title === 'Choose a Godot crew file' && crewOpenCalls[0].properties?.join() === 'openFile' && crewOpenCalls[0].filters?.some((f) => f.extensions.includes('json')) &&
+    crewSection.includes('Holding godot-crew.json') && !crewSection.includes(out), crewOpenCalls[0]);
+  await app.evaluate(({ dialog }) => { dialog.showOpenDialog = async () => ({ canceled: true, filePaths: [] }); });
+  await click(p, 'Put the crew file away').catch(() => {});
+  await click(p, 'Choose a Godot crew file…').catch(() => {});
+  await p.waitForFunction(() => document.getElementById('notice')?.textContent === 'No crew file was chosen.', null, { timeout: 10000 }).catch(() => {});
+  const crewCancelNote = await p.locator('#notice').textContent().catch(() => '');
+  check('A cancelled crew file dialog takes no one in', crewCancelNote === 'No crew file was chosen.' && (await hrState()).agents.length === crewAfter.agents.length, crewCancelNote);
   await app.close();
   stopWorker();
 

@@ -127,6 +127,8 @@ func writing_room(ui: Control) -> void:
 	ui.features.add_child(clock_label)
 	_sync_clock()
 	var editor := TextEdit.new()
+	# A draft keeps typed tabs. Escape, named on the screen, is the way out of it.
+	editor.set_meta("types_tabs",true)
 	editor.custom_minimum_size = Vector2(0,220)
 	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	editor.placeholder_text = "Write here. Save to keep up to 8,000 bytes on this device."
