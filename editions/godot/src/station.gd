@@ -1476,7 +1476,9 @@ func _teams() -> void:
 			features.add_child(_label(who + _task_counts(chart,member.id)))
 			for other: String in chart.teams:
 				if other == lead: continue
-				_btn("Move %s to %s’s team" % [who,other],_lead_review.bind(member,other)).disabled = profile.read_only
+				var move := _btn("Move to %s’s team" % other,_lead_review.bind(member,other))
+				move.accessibility_name = "Move %s to %s’s team" % [who,other]
+				move.disabled = profile.read_only
 	if not chart.independent.is_empty():
 		features.add_child(_label("Travelers without a lead",18))
 		for member: Dictionary in chart.independent: features.add_child(_label(_memory_name(member.id) + _task_counts(chart,member.id)))

@@ -26,7 +26,7 @@ func _need(what: bool, message: String) -> void:
 
 func _press(station: Node, caption: String) -> void:
 	for button in station.features.get_children():
-		if button is Button and button.text == caption and not button.disabled:
+		if button is Button and caption in [button.text,button.accessibility_name] and not button.disabled:
 			button.pressed.emit()
 			return
 	said.append("Missing action " + caption)
@@ -34,7 +34,8 @@ func _press(station: Node, caption: String) -> void:
 func _page(station: Node) -> PackedStringArray:
 	var lines := PackedStringArray()
 	for item in station.features.get_children():
-		if item is Label or item is Button: lines.append(item.text)
+		if item is Button and not item.accessibility_name.is_empty(): lines.append(item.accessibility_name)
+		elif item is Label or item is Button: lines.append(item.text)
 	return lines
 
 func _check(station: Node) -> void:
