@@ -121,7 +121,8 @@ def beside(home, root="godot"):
     return left
 
 
-def check_beside(home, reported, when, root="godot"):
+def check_beside(home, reported, when, root="godot", want=None):
+    """`want` is the text the one saved report must have; without it, that of this file's own journey."""
     files = beside(home, root)
     if not reported:
         assert not files, f"{when}: files beside the profile: {sorted(files)}"
@@ -129,4 +130,4 @@ def check_beside(home, reported, when, root="godot"):
     assert len(files) == 1 and re.fullmatch(re.escape(root) + r"/app_userdata/LIMINAL OS Godot/afterhours-report-[0-9a-f]{24}/operations-report\.json", *files), \
         f"{when}: not one saved report beside the profile: {sorted(files)}"
     text, = files.values()
-    assert text == report(), f"{when}: the saved report is not the expected one: {text}"
+    assert text == (want or report()), f"{when}: the saved report is not the expected one: {text}"

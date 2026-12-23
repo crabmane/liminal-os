@@ -72,7 +72,10 @@ class Ear(Listener):
 
 
 class Packaged:
-    """One data folder and the packaged app started on it, one start at a time."""
+    """One data folder and the packaged app started on it, one start at a time. Another journey
+    gives its own rule, its own word for the pictures and, if it saves a report, that report's text."""
+    after = staticmethod(after)
+    word = "work"
 
     def __init__(self, app, folder):
         self.app, self.home, self.log = app, folder / "home", folder / "app.log"
@@ -96,8 +99,8 @@ class Packaged:
     def shot(self, name):
         if SHOTS and shutil.which("import"):
             self.shots += 1
-            word = "".join(letter if letter.isalnum() else "-" for letter in name.lower())
-            subprocess.run(["import", "-window", "root", str(Path(SHOTS) / f"work-{self.shots:02d}-{word}.png")],
+            slug = "".join(letter if letter.isalnum() else "-" for letter in name.lower())
+            subprocess.run(["import", "-window", "root", str(Path(SHOTS) / f"{self.word}-{self.shots:02d}-{slug}.png")],
                            capture_output=True, timeout=30, check=False)
 
     def need(self, good, message):
@@ -156,6 +159,13 @@ class Packaged:
     def report_saved(self):
         return any(self.home.rglob("operations-report.json"))
 
+    def report(self):
+        """The text a saved report must have now; None for the one packaged_work_expect.py works out."""
+        return None
+
+    def beside(self, when):
+        self.checked(check_beside, self.home, self.reported, when, "godot", self.report())
+
     def take(self, number, step):
         self.at = f"run {self.starts}, step {number}, {step['name']}"
         since = time.time()
@@ -170,13 +180,13 @@ class Packaged:
         if "saves" in step:
             self.need(now != self.kept, "Nothing was saved.")
             found = json.loads(now)
-            want = self.checked(after, step["saves"], before, found, since)
+            want = self.checked(self.after, step["saves"], before, found, since)
             self.need(found == want, f"Something else was saved: {differences(want, found)}")
             self.kept, self.saves = now, self.saves + 1
             self.shot(step["name"])
         self.need(now == self.kept, f"The saved profile changed: {differences(before or {}, json.loads(now or b'{}'))}")
         self.reported = self.reported or "reports" in step
-        self.checked(check_beside, self.home, self.reported, "after the step")
+        self.beside("after the step")
         self.alive()
 
     def wait(self, done):
@@ -204,7 +214,7 @@ class Packaged:
             for number, step in enumerate(steps, 1):
                 self.take(number, step)
             self.close()
-            self.checked(check_beside, self.home, self.reported, "after closing")
+            self.beside("after closing")
         finally:
             if self.process.poll() is None:
                 self.process.kill()
