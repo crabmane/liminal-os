@@ -1520,12 +1520,13 @@ func _team_report() -> void:
 	features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
 	var payload := Exact.json(report,"  ")
 	features.add_child(_label("Exactly what a saved file holds",18))
+	_warn(payload)
 	var preview := TextEdit.new()
 	preview.editable = false
 	preview.custom_minimum_size.y = 192
 	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	preview.accessibility_name = "Report as it would be saved"
-	preview.text = payload
+	preview.text = Exact.shown(payload)
 	features.add_child(preview)
 	_btn("Save this report locally as JSON",func() -> void:
 		var result: Dictionary = team_report.save(payload)

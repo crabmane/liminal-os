@@ -42,7 +42,8 @@ func report() -> Dictionary:
 		for id: String in everyone: counted[id] = true
 	var others := {}
 	for job: Dictionary in _workbench.tasks():
-		if not counted.has(job.crew): others[job.crew] = true
+		for owner: String in [job.crew] + job.get("handed",[]):
+			if not counted.has(owner): others[owner] = true
 	return {"version":1,"scope":"whole local task board","teams":teams,
 		"in_no_team":_figures(others.keys()),"coverage":COVERAGE,
 		"expenses":"unavailable: this app sees token counts, not prices or bills"}

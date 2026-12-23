@@ -64,6 +64,7 @@ func _check(station: Node) -> void:
 	var ids := {}
 	for name: String in ["wren","sorrel","finch"]: ids[name] = roster.hire(name,"June").id
 	ids.linnet = roster.hire("linnet","Kit").id
+	ids.robin = roster.hire("robin","Kit").id
 	ids.rowan = roster.create("rowan").id
 	var who := {}
 	for name: String in ids: who[name] = "%s · %s" % [name,ids[name].right(8)]
@@ -88,11 +89,15 @@ func _check(station: Node) -> void:
 	board.cancel(board.add("TITLE_MARKER off","fixture","Moss").id)
 	_done(board,ids.rowan)
 	_done(board,ids.linnet)
+	# Handed down twice, by June and by wren; and one passed on by robin, who has no other and is fired below.
+	var twice: int = board.add("TITLE_MARKER twice","fixture","June").id
+	for to: String in [ids.wren,ids.sorrel]: _need(station.hand_down.confirm(twice,to,station.hand_down.review(twice).proof).get("ok",false),"A task was not handed down twice.")
+	board.hand_over(board.add("TITLE_MARKER gone","fixture",ids.robin).id,ids.robin,"Moss")
 	board.add("TITLE_MARKER left","fixture",ids.linnet)
-	_need(core.change_staff(core.review_staff(ids.linnet)).get("ok",false),"Linnet could not be fired.")
-	var june := _work({"done":1},1)
-	var wren := _work({"queued":1,"done":1},0,_model(1,1,100,10))
-	var sorrel := _work({"done":1,"failed":1},0,_model(1,0,0,0))
+	for gone: String in [ids.linnet,ids.robin]: _need(core.change_staff(core.review_staff(gone)).get("ok",false),"Somebody could not be fired.")
+	var june := _work({"done":1},2)
+	var wren := _work({"queued":1,"done":1},1,_model(1,1,100,10))
+	var sorrel := _work({"queued":1,"done":1,"failed":1},0,_model(1,0,0,0))
 	var finch := _work({"done":1},0,_model(1,1,30,3))
 	var nothing := _work({})
 	var before := JSON.stringify(core.profile.state)
@@ -101,30 +106,34 @@ func _check(station: Node) -> void:
 	var report: Dictionary = station.team_report.report()
 	var want := [
 		{"lead":"June","reports_to":"","lead_work":june,"members":[{"name":who.wren,"work":wren}],"people":4,
-			"whole_team":_work({"queued":1,"done":4,"failed":1},0,_model(3,2,130,13))},
+			"whole_team":_work({"queued":2,"done":4,"failed":1},0,_model(3,2,130,13))},
 		{"lead":"Kit","reports_to":"","lead_work":nothing,"members":[],"people":1,"whole_team":nothing},
-		{"lead":"Moss","reports_to":"","lead_work":_work({"cancelled":1}),"members":[],"people":1,"whole_team":_work({"cancelled":1})},
+		{"lead":"Moss","reports_to":"","lead_work":_work({"queued":1,"cancelled":1}),"members":[],"people":1,"whole_team":_work({"queued":1,"cancelled":1})},
 		{"lead":who.wren,"reports_to":"June","lead_work":wren,"members":[{"name":who.sorrel,"work":sorrel}],"people":3,
-			"whole_team":_work({"queued":1,"done":3,"failed":1},0,_model(3,2,130,13))},
+			"whole_team":_work({"queued":2,"done":3,"failed":1},0,_model(3,2,130,13))},
 		{"lead":who.sorrel,"reports_to":who.wren,"lead_work":sorrel,"members":[{"name":who.finch,"work":finch}],"people":2,
-			"whole_team":_work({"done":2,"failed":1},0,_model(2,1,30,3))}]
+			"whole_team":_work({"queued":1,"done":2,"failed":1},0,_model(2,1,30,3))}]
 	for index in want.size():
 		_need(index < report.teams.size() and _same(report.teams[index],want[index]),"A team is wrong: " + JSON.stringify(report.teams[index] if index < report.teams.size() else {}))
-	_need(report.teams.size() == want.size() and _same(report.in_no_team,_work({"done":2,"cancelled":1})),"Those in no team are wrong: " + JSON.stringify(report.in_no_team))
+	_need(report.teams.size() == want.size() and _same(report.in_no_team,_work({"done":2,"cancelled":1},1)),"Those in no team are wrong: " + JSON.stringify(report.in_no_team))
 	# The three original teams and the last row hold every task once.
 	var sum := 0
 	for row: Dictionary in [report.teams[0].whole_team,report.teams[1].whole_team,report.teams[2].whole_team,report.in_no_team]:
 		for state: String in row.tasks: sum += row.tasks[state]
 	_need(sum == board.tasks().size(),"The parts are %d tasks and the board has %d." % [sum,board.tasks().size()])
 	var page := _page(station)
-	for line: String in ["June, lead: 1 done, 1 handed to others",who.wren + ": 1 queued, 1 done","Ollama · local: 1 tasks · 100 input / 10 output tokens reported",
-			"Whole team, 4 people with everybody further down: 1 queued, 4 done, 1 failed","Completed model tasks: 3 · 2 with token counts · 1 without",
-			who.sorrel + " reports to " + who.wren + ".","Nobody reports to Kit.","Travelers and former staff: 2 done, 1 cancelled",report.coverage]:
+	for line: String in ["June, lead: 1 done, 2 handed to others",who.wren + ": 1 queued, 1 done, 1 handed to others","Ollama · local: 1 tasks · 100 input / 10 output tokens reported",
+			"Whole team, 4 people with everybody further down: 2 queued, 4 done, 1 failed","Completed model tasks: 3 · 2 with token counts · 1 without",
+			who.sorrel + " reports to " + who.wren + ".","Nobody reports to Kit.","Travelers and former staff: 2 done, 1 cancelled, 1 handed to others",
+			"Completed model tasks: 1 · 0 with token counts · 1 without","Actual expenses: unavailable. Check provider billing separately.",report.coverage]:
 		_need(line in page,"The page does not say: " + line + " in " + str(page))
 	# The saved file is the text on the page, in a new folder, and nothing private is in it.
+	_need("Names of your sub-agents are included; no task title, note, prompt or answer is. Nothing is sent anywhere." in station.info.text,"The page does not say what is in the report.")
 	var shown := ""
 	for item in station.features.get_children():
-		if item is TextEdit: shown = item.text
+		if item is TextEdit:
+			shown = item.text
+			_need(item.accessibility_name == "Report as it would be saved" and not item.editable,"The box has no name, or can be written in.")
 	_press(station,"Save this report locally as JSON")
 	_need(station.status.text == "Team report saved locally." and JSON.stringify(core.profile.state) == before,"Saving says: " + station.status.text)
 	var path: String = station.info.text.trim_prefix("Saved to: ")
@@ -140,6 +149,16 @@ func _check(station: Node) -> void:
 	for file: String in [path,second]:
 		DirAccess.remove_absolute(file)
 		DirAccess.remove_absolute(file.get_base_dir())
+	# A character that cannot be seen is written as its number on the page and kept in the file.
+	roster.rename(ids.finch,"fin\u200Bch")
+	station._team_report()
+	var warned := _page(station)
+	_need("This text has 1 character that cannot be seen. Here it is written as a number, like [U+200B]. The text itself keeps them." in warned,"Nothing is said of a character that cannot be seen: " + str(warned))
+	_press(station,"Save this report locally as JSON")
+	var odd: String = station.info.text.trim_prefix("Saved to: ")
+	_need("fin\u200Bch" in FileAccess.get_file_as_string(odd) and not "[U+200B]" in FileAccess.get_file_as_string(odd),"The file is not the report itself.")
+	DirAccess.remove_absolute(odd)
+	DirAccess.remove_absolute(odd.get_base_dir())
 	_closed(station)
 
 func _closed(station: Node) -> void:
