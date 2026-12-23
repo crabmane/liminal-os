@@ -14,6 +14,7 @@ answer can be read at leisure. Without it an answer comes after `delay` seconds.
 import http.server
 import json
 import socket
+import socketserver
 import sys
 import threading
 
@@ -33,7 +34,10 @@ class _Server(http.server.ThreadingHTTPServer):
     def server_bind(self):
         if sys.platform == "win32":
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        super().server_bind()
+        # HTTPServer would now look up this machine's own name. macOS takes that for a search of the local
+        # network, and minutes later asks the person about it, over whatever app is open.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 class StandIn:

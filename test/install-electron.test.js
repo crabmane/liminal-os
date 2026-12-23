@@ -33,25 +33,25 @@ test('a download that fails twice is tried a third time, after a longer wait eac
   assert.equal(seen.runs, 3);
   assert.deepEqual(seen.waits, [FIRST_WAIT, 2 * FIRST_WAIT]);
   assert.deepEqual(seen.said, [
-    'ELECTRON_INSTALL_FAILED {"try":1,"of":3,"status":1}',
-    'ELECTRON_INSTALL_FAILED {"try":2,"of":3,"status":7}',
+    'ELECTRON_INSTALL_FAILED {"try":1,"of":6,"status":1}',
+    'ELECTRON_INSTALL_FAILED {"try":2,"of":6,"status":7}',
   ]);
 });
 
 test('a download that keeps failing fails with the last status, and is not waited for after the last try', async () => {
-  const { seen, options } = standIn([1, 1, 9, 0]);
+  const { seen, options } = standIn([1, 1, 1, 1, 1, 9, 0]);
   assert.equal(await installElectron(options), 9);
   assert.equal(seen.runs, TRIES);
-  assert.equal(TRIES, 3);
-  assert.deepEqual(seen.waits, [FIRST_WAIT, 2 * FIRST_WAIT]);
-  assert.equal(seen.said.length, 3);
+  assert.equal(TRIES, 6);
+  assert.deepEqual(seen.waits, [1, 2, 4, 8, 16].map((times) => times * FIRST_WAIT));
+  assert.equal(seen.said.length, 6);
 });
 
 test('an installer that could not start, or was ended by a signal, counts as a failure', async () => {
   for (const none of [null, undefined]) {
-    const { seen, options } = standIn([none, none, none]);
+    const { seen, options } = standIn(Array(6).fill(none));
     assert.equal(await installElectron(options), 1);
-    assert.equal(seen.runs, 3);
+    assert.equal(seen.runs, 6);
   }
 });
 
@@ -87,11 +87,11 @@ test('started as a program, it runs the installer in node_modules once and leave
 test('started as a program, it tries a failed download again and leaves with 0 once one works', () => {
   const run = startProgram(2);
   assert.deepEqual({ status: run.status, runs: run.runs }, { status: 0, runs: 3 }, run.stderr);
-  assert.deepEqual(run.said, ['ELECTRON_INSTALL_FAILED {"try":1,"of":3,"status":3}', 'ELECTRON_INSTALL_FAILED {"try":2,"of":3,"status":3}']);
+  assert.deepEqual(run.said, ['ELECTRON_INSTALL_FAILED {"try":1,"of":6,"status":3}', 'ELECTRON_INSTALL_FAILED {"try":2,"of":6,"status":3}']);
 });
 
 test('started as a program, it leaves with the installer\'s own status when every try fails', () => {
   const run = startProgram(99);
-  assert.deepEqual({ status: run.status, runs: run.runs }, { status: 3, runs: 3 }, run.stderr);
-  assert.equal(run.said.length, 3);
+  assert.deepEqual({ status: run.status, runs: run.runs }, { status: 3, runs: 6 }, run.stderr);
+  assert.equal(run.said.length, 6);
 });
