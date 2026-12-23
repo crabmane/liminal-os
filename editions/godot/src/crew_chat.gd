@@ -13,6 +13,9 @@ const ROLES := {
 }
 const MODELS := "^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,79}$"
 const LIMIT := 5
+## How long a server on this computer may take to accept the connection, in seconds. One that runs does so
+## at once. Where none runs, Windows keeps the engine trying for its own half minute.
+const LOCAL_CONNECT := 5.0
 const UNREADABLE := "The saved chat of this crew member uses a format this build cannot read. Nothing was changed."
 var profile: RefCounted
 var usage_ledger: RefCounted
@@ -117,6 +120,8 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	if err != OK:
 		http.queue_free()
 		return {"error":"Could not start the model request: " + error_string(err)}
+	if Providers.here(provider):
+		get_tree().create_timer(LOCAL_CONNECT).timeout.connect(_unreached.bind(ticket,agent,outgoing))
 	if job == 0: unanswered.erase(agent)
 	_http = http
 	_job = job
@@ -126,6 +131,12 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 		"." if reply_wait == ReplyWait.DEFAULT else ", for at most %d minutes." % ReplyWait.minutes(reply_wait))
 	changed.emit()
 	return {"ok":true}
+
+# Nothing has been sent while the connection is still being made, so giving up then loses no reply.
+func _unreached(ticket: int, agent: String, outgoing: Dictionary) -> void:
+	if _http == null or _epoch != ticket or _http.get_http_client_status() != HTTPClient.STATUS_CONNECTING: return
+	_http.cancel_request()
+	_complete(HTTPRequest.RESULT_CANT_CONNECT,0,PackedStringArray(),PackedByteArray(),ticket,agent,outgoing)
 
 ## Whether the request under way is a Workbench task's and not a chat's.
 func on_task() -> bool: return _job > 0

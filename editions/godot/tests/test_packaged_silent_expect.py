@@ -2,6 +2,7 @@
 import copy
 import json
 from pathlib import Path
+import re
 import socket
 import tempfile
 import time
@@ -88,8 +89,14 @@ class Rule(unittest.TestCase):
 
     def test_the_seconds_tried_run_from_the_start_of_the_task_to_its_failure(self):
         rows = [{"action": "queued", "time": "2026-12-20T23:59:00"}, {"action": "model dispatch started", "time": "2026-12-20T23:59:45"},
-                {"action": "failed", "time": "2026-12-21T00:00:15"}]
-        self.assertEqual(expect.tried(rows), 30)
+                {"action": "failed", "time": "2026-12-20T23:59:51"}]
+        self.assertEqual(expect.tried(rows), 6)
+        rows[1]["time"], rows[2]["time"] = "2026-12-20T23:59:58", "2026-12-21T00:00:03"
+        self.assertEqual(expect.tried(rows), 5)
+        for wrong in ("2026-12-21T00:00:28", "2026-12-20T23:59:50"):
+            rows[2]["time"] = wrong
+            with self.assertRaises(AssertionError, msg=wrong):
+                expect.tried(rows)
 
     def test_a_lost_task_keeps_the_sentence_and_two_lines_of_history_and_no_counts(self):
         before = upto("lose the task")
@@ -183,14 +190,12 @@ class Steps(unittest.TestCase):
             desk.wait(lambda: True)
             slept.assert_called_once()
 
-    def test_only_the_steps_nothing_answers_are_given_longer_on_windows(self):
-        desk, given = object.__new__(windows.Unanswered), []
-        with mock.patch.object(windows.Quarters, "take", lambda self, _number, _step: given.append(self.patience)):
-            for step in ({"fails": "task"}, {"saves": "ask"}, {"fails": "message"}, {}):
-                desk.take(1, step)
-        usual = windows.Quarters.patience
-        self.assertEqual(given, [60, usual, 60, usual])
-        self.assertGreater(desk.silence, 30)  # The engine's own limit for a connection.
+    def test_windows_gets_no_longer_than_the_other_steps_and_longer_than_the_apps_own_limit(self):
+        source = (Path(expect.__file__).resolve().parents[1] / "src" / "crew_chat.gd").read_text(encoding="utf-8")
+        own = float(re.search(r"const LOCAL_CONNECT := ([\d.]+)", source)[1])
+        self.assertTrue(own < expect.LONGEST < windows.Quarters.patience)
+        self.assertTrue(expect.LONGEST < windows.Unanswered.silence < 30)
+        self.assertEqual(windows.Unanswered.patience, windows.Quarters.patience)
 
     def test_the_stand_in_is_not_there_until_its_step(self):
         model = StandIn(address=self.address)

@@ -71,6 +71,9 @@ def after(effect, before, found, since):
     return want
 
 
+LONGEST = 8  # Seconds an approval may take to say that nothing answered: the app's own five, and room for a slow machine.
+
+
 class Alone:
     """What this journey adds to a desk: an approval that nothing answers, and the model being started."""
     silence = 8  # Seconds given to a refused connection that leaves no trace on disk.
@@ -93,9 +96,10 @@ class Alone:
 
 
 def tried(events):
-    """How many seconds the app kept trying before it saved the task as failed, from its own two times."""
+    """How many seconds the app kept trying before it saved the task as failed, from its own two times. A person may not be left waiting."""
     start, end = (calendar.timegm(time.strptime(row["time"], "%Y-%m-%dT%H:%M:%S"))
                   for action in ("model dispatch started", "failed") for row in events if row["action"] == action)
+    assert 0 <= end - start <= LONGEST, f"The app tried for {end - start} seconds."
     return end - start
 
 

@@ -77,6 +77,7 @@ jobs:
           python3 "$project/tests/arcade_restart_smoke.py" "$gd"
           python3 "$project/tests/model_interrupt_smoke.py" "$gd"
           python3 "$project/tests/model_parity_smoke.py" "$gd"
+          python3 "$project/tests/model_unreached_smoke.py" "$gd"
           python3 "$project/tests/model_reply_guard_smoke.py" "$gd"
           python3 "$project/tests/recovery_restore_smoke.py" "$gd"
           python3 "$project/tests/profile_rollforward_smoke.py" "$gd"

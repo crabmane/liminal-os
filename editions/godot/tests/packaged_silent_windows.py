@@ -17,12 +17,8 @@ from packaged_traveler_windows import Quarters
 
 class Unanswered(silent.Alone, Quarters):
     """The traveler journey's desk, with no model until the journey starts one. A closed port is refused at
-    once elsewhere; here the engine goes on trying until its own limit for a connection, half a minute."""
-    silence = 45
-
-    def take(self, number, step):
-        self.patience = 60 if "fails" in step else Quarters.patience
-        super().take(number, step)
+    once elsewhere; here the engine would go on trying for half a minute, and the app gives up after its own five seconds."""
+    silence = 12
 
 
 JOURNEYS = {"silent": (silent, 6, lambda desk, end: silent.told(end, desk.model), Unanswered, ("first", "restart", ""))}
