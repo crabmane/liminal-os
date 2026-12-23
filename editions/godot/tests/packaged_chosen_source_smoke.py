@@ -31,7 +31,7 @@ def go(engine, count, rule, word, shown, **own):
         folder = rule.put(Path(tmp) / "files")
         os.environ["LIMINAL_CHOSEN_FILES"] = str(folder)
         ended = journey(engine, count, fixture=rule.FIXTURE, after=rule.after, word=word, shown=shown, **own)
-        assert count or not list(folder.iterdir()), sorted(folder.iterdir())
+        assert count or not chosen.left(folder), chosen.left(folder)
         return ended
 
 

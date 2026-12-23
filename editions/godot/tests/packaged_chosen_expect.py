@@ -35,6 +35,7 @@ FILES = {
     GONE: "Soon deleted.\n",
 }
 NOTE = "Imported " + KEPT
+FOLDER = "a folder"  # What a step asks for where a room wants a whole folder.
 SECTIONS = {"DEAD SIGNAL": ["gd", "js", "ts", "py", "md", "txt"], "ABYSSAL": ["md", "txt", "json", "csv"]}  # What each chooser may offer.
 
 
@@ -57,6 +58,11 @@ def remove(folder, step):
                 if not left:
                     raise
                 time.sleep(0.25)
+
+
+def left(folder):
+    """The files that are still there. A folder may stay: Windows keeps the one a chooser was last in."""
+    return sorted(path for path in folder.rglob("*") if not path.is_dir())
 
 
 def digest(text):

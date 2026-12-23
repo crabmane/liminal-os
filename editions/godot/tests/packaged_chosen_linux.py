@@ -41,11 +41,12 @@ ANSWERED = 1  # How long the app is given to show what it does with the answer, 
 
 
 def check(desk, room):
-    """The app must have asked the portal for its own window, one existing file, and the endings this room reads."""
+    """The app must have asked the portal for its own window and one existing file with the endings this room reads, or one folder."""
     asked = desk.portal.request(ASKED)
     desk.need(asked, "The app asked the desktop for no file chooser.")
     desk.need(asked["window"] == desk.own, f"The chooser was not asked for the app's window {desk.own}: {asked}")
-    desk.need(asked["one"] and asked["file"] and asked["endings"] == chosen.SECTIONS[room], f"The chooser was asked for something else: {asked}")
+    folder = room == chosen.FOLDER
+    desk.need(asked["one"] and asked["file"] != folder and asked["endings"] == ([] if folder else chosen.SECTIONS[room]), f"The chooser was asked for something else: {asked}")
 
 
 class Chosen(Packaged):
@@ -98,7 +99,7 @@ def main(kind=Chosen, expected=2):
         desk.close()
         text = packaged.log.read_text(encoding="utf-8", errors="replace")
         assert "ERROR:" not in text, f"The app reported errors: {text[-3000:]}"
-        assert packaged.saves == saves == expected and not list(packaged.files.iterdir()), (packaged.saves, sorted(packaged.files.iterdir()))
+        assert packaged.saves == saves == expected and not chosen.left(packaged.files), (packaged.saves, chosen.left(packaged.files))
         assert packaged.reported == any("reports" in step for part in ("first", "restart") for step in rule.FIXTURE[part]), "No report was saved."
         line = rule.told(json.loads(packaged.kept))
         assert (packaged.chosen, packaged.cancelled, len(portal.asked)) == (line["chosen"], line["cancelled"], line["chosen"] + line["cancelled"]), portal.asked

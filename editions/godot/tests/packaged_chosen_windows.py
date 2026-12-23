@@ -118,7 +118,7 @@ class Chooser(journeys.Desk):
 
 def told(desk, end):
     line = desk.rule.told(end)
-    assert (desk.chosen, desk.cancelled) == (line["chosen"], line["cancelled"]) and not list(desk.files.iterdir()), (desk.chosen, desk.cancelled, sorted(desk.files.iterdir()))
+    assert (desk.chosen, desk.cancelled) == (line["chosen"], line["cancelled"]) and not chosen.left(desk.files), (desk.chosen, desk.cancelled, chosen.left(desk.files))
     return line
 
 

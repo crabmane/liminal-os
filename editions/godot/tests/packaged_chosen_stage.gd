@@ -23,8 +23,9 @@ func _asked(step: Dictionary) -> void:
 	var chooser := _chooser()
 	if (chooser != null) != (step.has("asks") or step.key in ["choose","cancel"]):
 		_wrong = "no chooser is open" if chooser == null else "a chooser is open"
-	elif step.has("asks") and not (chooser.use_native_dialog and chooser.file_mode == FileDialog.FILE_MODE_OPEN_FILE and chooser.access == FileDialog.ACCESS_FILESYSTEM):
-		_wrong = "the system was not asked for one existing file"
+	elif step.has("asks") and not (chooser.use_native_dialog and chooser.file_mode == (FileDialog.FILE_MODE_OPEN_DIR if step.asks == "a folder" else FileDialog.FILE_MODE_OPEN_FILE) and chooser.access == FileDialog.ACCESS_FILESYSTEM):
+		_wrong = "the system was not asked for one existing file, or for one folder"
+	elif step.key == "choose" and chooser.file_mode == FileDialog.FILE_MODE_OPEN_DIR: chooser.dir_selected.emit(folder.path_join(step.file))
 	elif step.key == "choose": chooser.file_selected.emit(folder.path_join(step.file))
 	elif step.key == "cancel": chooser.canceled.emit()
 	for name: String in step.get("removes",[]):

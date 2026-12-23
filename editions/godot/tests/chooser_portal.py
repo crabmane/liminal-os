@@ -76,7 +76,7 @@ class Portal(Desktop):
             options = {name: value for name, value in options}
             path = "/org/freedesktop/portal/desktop/request/" + head[7].replace(".", "_").removeprefix(":") + "/" + options["handle_token"]
             self.asked.append({"window": window, "title": title, "one": not options.get("multiple"), "file": not options.get("directory"),
-                               "endings": extensions(options.get("filters", [])), "path": path, "to": head[7]})
+                               "endings": [] if options.get("directory") else extensions(options.get("filters", [])), "path": path, "to": head[7]})
             self.send(2, back, "o", [path])
             self.open = self.asked[-1]
         else:
