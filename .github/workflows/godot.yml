@@ -296,8 +296,12 @@ jobs:
           - runner: windows-latest
             editor: win64.exe.zip
             editor_sha512: 77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a
-    # The export job and the second machine are both hosted Linux. These two export the same commit with the official
-    # editor for another system, an Intel Mac and Windows, and must get the four archives the export job published.
+          - runner: ubuntu-24.04-arm
+            editor: linux.arm64.zip
+            editor_sha512: c137be7214ece88592209cb92d9b6e23c841941a2ddd919469232cff6acd284d9122cdec958bc791277da62b0520d828c370894601cbffc087054bcfa90a289c
+    # The export job and the second machine are both hosted Linux with an Intel or AMD processor. These export the same
+    # commit with the official editor for another system, an Intel Mac and Windows, or for another processor, Linux on
+    # ARM, and must get the four archives the export job published.
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     env:
@@ -327,6 +331,12 @@ jobs:
             "$python_cmd" -m zipfile -e "$templates" .
             store="$(cygpath -u "$APPDATA")/Godot/export_templates"
             gd="$(cygpath -m "$RUNNER_TEMP")/Godot_v$GODOT_RELEASE"_win64_console.exe
+          elif [[ "$RUNNER_OS" == Linux ]]; then
+            unzip -q "$editor"
+            unzip -q "$templates"
+            store="$HOME/.local/share/godot/export_templates"
+            gd="$RUNNER_TEMP/Godot_v$GODOT_RELEASE"_linux.arm64
+            chmod +x "$gd"
           else
             unzip -q "$editor"
             unzip -q "$templates"
