@@ -1219,6 +1219,8 @@ func _select(id: String) -> void:
 		"mall": _btn("Open latest receipt", _receipt)
 		"botanical": _btn("Colony simulation", colony_panel.open.bind(self,true))
 		"backrooms": _btn("Generated wings", wings_panel.open.bind(self,true))
+	var beyond: String = colony_panel.research.store.shortcut(id)
+	if not beyond.is_empty(): _btn("Take the garden shortcut to " + str(atlas.districts[beyond].name),_select.bind(beyond))
 	for gate: Dictionary in atlas.data.gates:
 		if gate.from == id:
 			_btn("Enter " + str(gate.name), _enter_wing.bind(gate))

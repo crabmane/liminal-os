@@ -3,7 +3,7 @@ extends RefCounted
 
 const Store = preload("res://src/research.gd")
 const HEADING := "Research Lab · fixed samples, not real work"
-const NOTE := "Four experiments on made-up samples. Read the evidence before you keep a result. Nothing here gives a permission, starts a model or changes a task, and no other tool in this edition uses what you keep."
+const NOTE := "Four experiments on made-up samples. Read the evidence before you keep a result. Nothing here gives a permission, starts a model or changes a task, and what you keep changes one thing here: with the transit layout kept, the Botanical District and Hypernet Transit Hub offer the garden shortcut to each other."
 const DONE := {"run":"Research evidence is ready.", "keep":"Kept this result.", "discard":"Unkept result discarded.", "roll_back":"Kept result rolled back."}
 
 var store: RefCounted

@@ -126,8 +126,27 @@ func _screen(station: Node) -> void:
 	_need(station.status.text == "Kept result rolled back." and profile.state.research_lab == {},"The rollback went wrong: " + str(profile.state.research_lab))
 	_press(station,"Back to the colony simulation")
 	_need(_reads(station)[0] == station.colony_panel.HEADING,"The way back is wrong: " + _reads(station)[0])
+	# The kept transit layout opens a shortcut between two districts, and goes with it.
+	var ways := {}
+	for id: String in ["botanical","hypernet","archive"]:
+		station._select(id)
+		ways[id] = _captions(station).filter(func(caption: String) -> bool: return caption.contains("shortcut"))
+	_need(ways == {"botanical":[], "hypernet":[], "archive":[]},"There is a shortcut already: " + str(ways))
+	var lab: RefCounted = station.colony_panel.research.store
+	_need(lab.run("transit").get("ok",false) and lab.shortcut("botanical").is_empty() and lab.keep("transit",_of(lab,"transit").report.id).get("ok",false),"The transit layout was not kept.")
+	before = _plain(profile.state)
+	station._select("archive")
+	_need(not _captions(station).any(func(caption: String) -> bool: return caption.contains("shortcut")),"The Archive has a shortcut.")
+	station._select("botanical")
+	_press(station,"Take the garden shortcut to " + str(station.atlas.districts.hypernet.name))
+	_need(station.selected == "hypernet","The shortcut leads to " + station.selected)
+	_press(station,"Take the garden shortcut to " + str(station.atlas.districts.botanical.name))
+	_need(station.selected == "botanical" and _plain(profile.state) == before,"The way back is wrong, or something was saved.")
+	_need(lab.roll_back("transit",_of(lab,"transit").kept.id).get("ok",false) and lab.shortcut("botanical").is_empty() and lab.shortcut("hypernet").is_empty(),"The shortcut outlived the kept layout.")
+	station.colony_panel.open(station)
 	# What cannot be read is told and left alone.
 	profile.state.research_lab = {"weather":{}}
+	_need(lab.shortcut("botanical").is_empty(),"There is a shortcut from research that cannot be read.")
 	_press(station,"Open the Research Lab")
 	_need(Research.UNREADABLE in _reads(station) and _captions(station) == ["Back to the colony simulation"] and profile.state.research_lab == {"weather":{}},"Unreadable research: " + str(_reads(station)))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile.path))

@@ -67,6 +67,12 @@ func view() -> Dictionary:
 		programs.append(program)
 	return {"ok":true, "programs":programs}
 
+## Where the garden shortcut leads from this district while the transit layout is kept, or nothing.
+func shortcut(district: String) -> String:
+	var rows: Variant = _rows()
+	if rows == null or not rows.get("transit",{}).has("kept"): return ""
+	return {"botanical":"hypernet", "hypernet":"botanical"}.get(district,"")
+
 ## Make a result. A kept one stays until it is rolled back or another is kept.
 func run(id: String) -> Dictionary:
 	return _change(id,func(row: Dictionary) -> bool:
