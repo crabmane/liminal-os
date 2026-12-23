@@ -1441,6 +1441,7 @@ func _hr_department() -> void:
 		if result.get("ok",false): _hr_department()).disabled = profile.read_only
 	_btn("Crew Permissions", _crew_permissions)
 	_btn("Command Mode · task board", _task_board)
+	_btn("Teams and leads",_teams)
 	var members: Array = multiverse.roster.members()
 	for active: bool in [true,false]:
 		var heading := "On staff" if active else "Former staff"
@@ -1457,7 +1458,6 @@ func _hr_department() -> void:
 	if unread.is_empty() and multiverse.roster.unreadable(): unread = "The stored crew roster could not be read. It is left as saved."
 	features.add_child(_label(unread if not unread.is_empty() else "%d of 16 custom crew files used, including travelers and former staff." % members.size()))
 	_btn("Back to district",_select.bind("residential"))
-	_btn("Teams and leads",_teams)
 
 func _teams() -> void:
 	var chart: Dictionary = core.organization()
