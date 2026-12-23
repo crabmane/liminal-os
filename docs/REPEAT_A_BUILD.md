@@ -45,5 +45,7 @@ On 2026-12-23, on a cloud machine that is not one of GitHub's hosted runners:
 | Godot archives for Linux x64, Linux ARM64, Windows x64 and macOS | `62ddd5c` on `main` | The same four checksums |
 | Main app, Linux x64 `.tar.gz` | `62ddd5c` on `main` | The same checksum |
 | Main app, Windows x64 `.zip` | the test merge of `898e126` | The same checksum, once the line ends that the hosted Windows checkout had rewritten were rewritten here too. The rewriting is stopped since then |
+| Main app, Windows x64 `.zip` | the test merge of `8504592` | The same checksum, from an ordinary checkout |
+| Main app, Linux ARM64 `.tar.gz`, first made on a hosted machine with an ARM processor | the test merge of `8504592` | The same checksum, from a machine with an Intel processor |
 
-A person has not done this on a computer of their own yet. Neither has a machine with an ARM processor, and the main app's Linux ARM64 package has not been repeated.
+A person has not done this on a computer of their own yet. The Godot archives have not been repeated on a machine with an ARM processor.
