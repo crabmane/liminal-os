@@ -70,6 +70,24 @@ func employment_change(id: String, revision: String) -> Dictionary:
 	if not _valid_id(row.revision) or row.revision == revision: return {}
 	return data
 
+## A roster in a layout this build cannot read. It is left as saved and nobody is listed from it.
+func unreadable() -> bool:
+	return _snapshot().is_empty()
+
+## Moves a sub-agent on staff to another lead. Only the staff file changes: the lead is a line on
+## it and grants nothing, so permissions, tasks, memory and records are not looked at.
+func change_lead(id: String, revision: String, lead: String) -> Dictionary:
+	if not lead in LEADS: return _error("Choose a lead from the original crew.")
+	var data := _snapshot()
+	var row := _find(data.get("members",[]),id)
+	if not row.has("lead") or not row.active: return _error("Only sub-agents on staff report to a lead.")
+	if row.revision != revision: return _error("The staff file changed. Review it again.")
+	if row.lead == lead: return _error("They already report to " + lead + ".")
+	row.lead = lead
+	row.revision = _new_id()
+	if not _valid_id(row.revision) or row.revision == revision: return _error("Could not update this staff file.")
+	return _store(data,{"ok":true})
+
 func _new_id() -> String:
 	return "crew-" + _crypto.generate_random_bytes(16).hex_encode()
 

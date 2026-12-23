@@ -67,7 +67,7 @@
     {"name": "open Crew Quarters", "key": "Return", "times": 1, "focus": "Crew Permissions", "title": "Multiverse World Directory", "status": "Journey cancelled; departure stop retained."},
     {"name": "to the HR Department", "key": "Tab", "times": 1, "focus": "HR Department", "title": "Multiverse World Directory", "status": "Journey cancelled; departure stop retained."},
     {"name": "open the HR Department", "key": "Return", "times": 1, "focus": "nothing", "title": "07  HR Department", "status": "Journey cancelled; departure stop retained."},
-    {"name": "back to the staff file's button", "key": "shift+Tab", "times": 2, "focus": "Fire sub-agent", "title": "07  HR Department", "status": "Journey cancelled; departure stop retained."},
+    {"name": "back to the staff file's button", "key": "shift+Tab", "times": 3, "focus": "Fire sub-agent", "title": "07  HR Department", "status": "Journey cancelled; departure stop retained."},
     {"name": "open the review", "key": "Return", "times": 1, "focus": "nothing", "title": "07  HR Department", "status": "Journey cancelled; departure stop retained."},
     {"name": "back to the confirmation", "key": "shift+Tab", "times": 1, "focus": "Confirm firing", "title": "07  HR Department", "status": "Journey cancelled; departure stop retained."},
     {"name": "confirm", "key": "Return", "times": 1, "focus": "nothing", "title": "07  HR Department", "status": "Sub-agent dismissed.", "saves": "fire"}
@@ -78,7 +78,7 @@
     {"name": "open Crew Quarters", "key": "Return", "times": 1, "focus": "Crew Permissions", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
     {"name": "to the HR Department", "key": "Tab", "times": 1, "focus": "HR Department", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
     {"name": "open the HR Department", "key": "Return", "times": 1, "focus": "nothing", "title": "07  HR Department", "status": "Godot preview · Own local profile"},
-    {"name": "back to the staff file's button", "key": "shift+Tab", "times": 2, "focus": "Rehire sub-agent", "title": "07  HR Department", "status": "Godot preview · Own local profile"},
+    {"name": "back to the staff file's button", "key": "shift+Tab", "times": 3, "focus": "Rehire sub-agent", "title": "07  HR Department", "status": "Godot preview · Own local profile"},
     {"name": "open the review", "key": "Return", "times": 1, "focus": "nothing", "title": "07  HR Department", "status": "Godot preview · Own local profile"},
     {"name": "back to the confirmation", "key": "shift+Tab", "times": 1, "focus": "Confirm rehire", "title": "07  HR Department", "status": "Godot preview · Own local profile"},
     {"name": "confirm", "key": "Return", "times": 1, "focus": "nothing", "title": "07  HR Department", "status": "Rehired. Local permissions are off.", "saves": "rehire"},
