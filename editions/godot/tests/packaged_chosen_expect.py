@@ -36,7 +36,8 @@ FILES = {
 }
 NOTE = "Imported " + KEPT
 FOLDER = "a folder"  # What a step asks for where a room wants a whole folder.
-SECTIONS = {"DEAD SIGNAL": ["gd", "js", "ts", "py", "md", "txt"], "ABYSSAL": ["md", "txt", "json", "csv"]}  # What each chooser may offer.
+SECTIONS = {"DEAD SIGNAL": ["gd", "js", "ts", "py", "md", "txt"], "ABYSSAL": ["md", "txt", "json", "csv"],
+            "Crew Quarters": ["json"], "HYPERNET": ["json"]}  # What each chooser may offer.
 
 
 def put(folder, files=FILES):
