@@ -90,28 +90,39 @@ class Chooser(journeys.Desk):
             self.keys += 1
             time.sleep(0.05)
 
+    def answer(self, path, name):
+        """Give the chooser this path, or send it away where there is none."""
+        self.hand(typed(path) if path else [])
+        time.sleep(0.5)  # The name box offers completions while a path is typed.
+        self.shot(name)
+        self.hand([base.presses("Return" if path else "Escape")])
+
+    def gone(self):
+        return not base.user32.IsWindow(ctypes.c_void_p(self.chooser))
+
+    def back(self):
+        """The app takes the keyboard back by itself; if it does not, a person would click it."""
+        main = lambda: base.GetForegroundWindow() == self.window
+        if not self.until(3, main):
+            self.need(self.until(self.closed, lambda: main() or self.desktop.bring(self.window, True)), "The app's main window did not get the keyboard back.")
+
     def send(self, step):
         self.need((self.chooser is not None) == (step["key"] in ("choose", "cancel")), "A chooser is open where none was asked for, or the other way round.")
         if self.chooser is None:
             super().send(step)
         else:
             path = str(self.files / step["file"]) if step["key"] == "choose" else None
-            self.hand(typed(path) if path else [])
-            time.sleep(0.5)  # The name box offers completions while a path is typed.
-            self.shot(step["name"])
-            self.hand([base.presses("Return" if path else "Escape")])
-            self.need(self.until(self.closed, lambda: not base.user32.IsWindow(ctypes.c_void_p(self.chooser))), "The chooser did not close.")
+            self.answer(path, step["name"])
+            self.need(self.until(self.closed, self.gone), "The chooser did not close.")
             self.chooser = None
-            back = lambda: base.GetForegroundWindow() == self.window
-            if not self.until(3, back):  # The app takes the keyboard back by itself; if it does not, a person would click it.
-                self.need(self.until(self.closed, lambda: back() or self.desktop.bring(self.window, True)), "The app's main window did not get the keyboard back.")
+            self.back()
             time.sleep(1)  # What the app does with the answer cannot be seen from outside.
             self.chosen += path is not None
             self.cancelled += path is None
             self.sent.append(f"run {self.starts}, {step['name']}: {path or 'Escape'}")
         if "asks" in step:
             self.chooser = self.until(self.showing, self.dialog)
-            self.need(self.chooser, "Windows showed no file chooser of the app's.")
+            self.need(self.chooser, "The system showed no file chooser of the app's.")
             time.sleep(1)  # The chooser fills itself and settles on its name box.
         self.rule.remove(self.files, step)
 

@@ -148,9 +148,10 @@ class Keys(unittest.TestCase):
 
 
 class Table(unittest.TestCase):
-    def test_every_windows_journey_without_a_chooser_is_here_with_its_own_rule(self):
-        self.assertEqual(list(mac.JOURNEYS), ["work", "somnia", "afterhours", "crew", "staff", "poolnet", "ride", "traveler", "handoff", "busy", "silent", "evidence"])
-        for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence):
+    def test_every_windows_journey_is_here_with_its_own_rule(self):
+        self.assertEqual(list(mac.JOURNEYS), ["work", "somnia", "afterhours", "crew", "staff", "poolnet", "ride", "traveler", "handoff", "busy", "silent", "evidence",
+                                               "chosen", "several", "folder", "brought"])
+        for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence, mac.chosen, mac.several, mac.folder, mac.brought):
             for word, (rule, saves, told, *_own) in module.JOURNEYS.items():
                 self.assertEqual(mac.JOURNEYS[word][:3], (rule, saves, told), word)
 
@@ -178,7 +179,7 @@ class Table(unittest.TestCase):
         self.assertIsNone(mac.refusal("darwin", "1", app, 0, mac.JOURNEYS))
         self.assertIsNone(mac.refusal("darwin", "1", [*app, "ride", "work"], 0, mac.JOURNEYS))
         for system, switch, arguments, offset in (("linux", "1", app, 0), ("darwin", None, app, 0), ("darwin", "1", [], 0), ("darwin", "1", ["missing"], 0),
-                                                  ("darwin", "1", [*app, "chosen"], 0), ("darwin", "1", [*app, "work", "work"], 0), ("darwin", "1", app, -21600)):
+                                                  ("darwin", "1", [*app, "copy"], 0), ("darwin", "1", [*app, "work", "work"], 0), ("darwin", "1", app, -21600)):
             self.assertTrue(mac.refusal(system, switch, arguments, offset, mac.JOURNEYS), (system, switch, arguments, offset))
 
 
@@ -207,6 +208,20 @@ class Carried(unittest.TestCase):
                 carried(fault)
             self.assertIn(words, str(wrong.exception))
 
+    def test_one_failed_journey_does_not_keep_the_others_from_running(self):
+        ran = []
+
+        def carry(_app, word, _desktop, _table):
+            ran.append(word)
+            assert word != "somnia", "made up"
+        said = io.StringIO()
+        with mock.patch.object(mac.journeys, "carry", carry), mock.patch.object(mac, "refusal", return_value=None), \
+                mock.patch.object(mac, "model", lambda _kind: contextlib.nullcontext()), mock.patch.object(sys, "argv", ["", "app", "work", "somnia", "ride"]), \
+                contextlib.redirect_stdout(said), self.assertRaises(SystemExit) as stopped:
+            mac.main()
+        self.assertEqual((ran, str(stopped.exception)), (["work", "somnia", "ride"], "These journeys failed: somnia"))
+        self.assertIn("PACKAGED_JOURNEY_FAILED somnia: made up", said.getvalue())
+
     def test_a_long_step_goes_out_in_parts(self):
         desk = object.__new__(mac.Desk)
         sent = []
@@ -215,6 +230,60 @@ class Carried(unittest.TestCase):
         desk.desktop = mock.Mock(held=lambda: [], press=lambda _window, commands, _gap: (sent.append(len(commands)), (7, len(commands), ""))[1])
         desk.send({"name": "type", "key": "type", "text": "a" * 95, "times": 95})
         self.assertEqual((sent, desk.keys), ([40, 40, 15], 95))
+
+
+class Choosing(unittest.TestCase):
+    """The four desks that work a chooser, with a made-up app that opens a sheet when asked and closes it at the last key."""
+
+    def desk(self, word, shows="AXStandardWindow 1; ", closes=True):
+        rest, desk = "AXStandardWindow 0; ", object.__new__(mac.JOURNEYS[word][3])
+        desk.rule = types.SimpleNamespace(remove=lambda *_: None)
+        desk.window, desk.keys, desk.sent, desk.starts, desk.at, desk.word, desk.shots = 7, 0, [], 1, "", word, 0
+        desk.chooser, desk.chosen, desk.cancelled, desk.files, desk.kept = None, 0, 0, Path("/tmp/files"), None
+        desk.showing = desk.closed = 0.2
+        desk.process = types.SimpleNamespace(poll=lambda: None)
+        desk.now, desk.pressed = rest, []
+
+        def press(_window, commands, _gap):
+            desk.pressed += commands
+            if desk.chooser is None:
+                desk.now = shows
+            elif closes and commands[-1] in ("key code 53", "key code 36") and len(commands) == 1:
+                desk.now = rest
+            return 7, len(commands), ""
+        desk.desktop = mock.Mock(held=lambda: [], press=press, windows=lambda _window: desk.now, with_app=lambda _process: True, front=lambda: (7, "app"))
+        desk.need = lambda good, message: self.assertTrue(good, message)
+        return desk
+
+    def send(self, desk, *steps):
+        with mock.patch.object(mac.chosen.time, "sleep"):
+            for step in steps:
+                desk.send({"times": 1, "name": step["key"], **step})
+
+    def test_a_path_goes_in_by_go_to_the_folder_and_escape_sends_the_chooser_away(self):
+        for word in ("chosen", "several", "folder", "brought"):
+            desk = self.desk(word)
+            self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": "harbor.py"}, {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "cancel"})
+            self.assertEqual(desk.pressed, ["key code 36", mac.GO_TO, 'keystroke "/tmp/files/harbor.py"', "key code 36", "key code 36", "key code 36", "key code 53"], word)
+            self.assertEqual((desk.chosen, desk.cancelled, desk.chooser), (1, 1, None), word)
+
+    def test_a_chooser_that_never_opens_or_never_closes_stops_the_run(self):
+        with self.assertRaisesRegex(AssertionError, "showed no file chooser"):
+            self.send(self.desk("chosen", shows="AXStandardWindow 0; "), {"key": "Return", "asks": "DEAD SIGNAL"})
+        with self.assertRaisesRegex(AssertionError, "did not close"):
+            self.send(self.desk("chosen", closes=False), {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "cancel"})
+
+    def test_a_path_that_would_end_the_script_is_refused(self):
+        desk = self.desk("chosen")
+        with self.assertRaisesRegex(AssertionError, "cannot be typed"):
+            self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": 'a" & "b'})
+
+    def test_windows_are_read_as_their_kind_and_their_sheets(self):
+        with mock.patch.object(keys, "osascript", return_value=(0, "AXStandardWindow 1; ", "")) as asked:
+            self.assertEqual(mac.Mac().windows(7), "AXStandardWindow 1; ")
+            self.assertIn("windows of (first process whose unix id is 7)", "\n".join(asked.call_args.args))
+        with mock.patch.object(keys, "osascript", return_value=(1, "", "no")):
+            self.assertIsNone(mac.Mac().windows(7))
 
 
 if __name__ == "__main__":
