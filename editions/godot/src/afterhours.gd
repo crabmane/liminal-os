@@ -120,7 +120,7 @@ func linked_usage(department: String) -> Dictionary:
 	var report := {"version":1,"scope":"current_linked_completed_model_tasks","department":department}
 	var jobs: Array[Dictionary] = []
 	for linked: Dictionary in tasks(department): jobs.append(_workbench.task(int(linked.id)))
-	report.merge(_measured(jobs))
+	report.merge(measured(jobs))
 	return report
 
 ## Everything this profile measured, side by side: each department's linked work, completed model
@@ -143,14 +143,14 @@ func operations_report(usage: RefCounted) -> Dictionary:
 			if row.source == department: passed.sent += 1
 			elif row.state == "received": passed.received += 1
 			elif not row.current: passed.waiting_source_changed += 1
-		var measured := linked_usage(department)
-		for key: String in ["version","scope","department"]: measured.erase(key)
-		report.departments[department] = {"linked_work":work,"handoffs":passed,"completed_model_tasks":measured}
+		var usage_here := linked_usage(department)
+		for key: String in ["version","scope","department"]: usage_here.erase(key)
+		report.departments[department] = {"linked_work":work,"handoffs":passed,"completed_model_tasks":usage_here}
 		for row: Dictionary in tasks(department): linked[int(row.id)] = true
 	var loose: Array[Dictionary] = []
 	for job: Dictionary in _workbench.tasks():
 		if not linked.has(int(job.id)): loose.append(job)
-	report.completed_model_tasks_not_linked = _measured(loose)
+	report.completed_model_tasks_not_linked = measured(loose)
 	var ledger: Dictionary = usage.retained_report()
 	var providers := {}
 	for provider: String in ledger.providers:
@@ -170,7 +170,8 @@ func save_report(reviewed: String, usage: RefCounted) -> Dictionary:
 	if Exact.json(current,"  ") != reviewed: return _failure("The records changed. Review a fresh report.")
 	return LocalReport.save(_profile,"afterhours-report-","operations-report.json",reviewed)
 
-func _measured(jobs: Array[Dictionary]) -> Dictionary:
+## Completed model tasks among these, with the token counts their replies came with.
+func measured(jobs: Array[Dictionary]) -> Dictionary:
 	var report := {"completed":0,"with_usage":0,"without_usage":0,"providers":{}}
 	for job: Dictionary in jobs:
 		if job.get("state") != "done" or job.get("recipe") not in Workbench.MODEL_RECIPES: continue
