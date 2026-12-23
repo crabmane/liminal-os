@@ -163,7 +163,6 @@ func _check(station: Node) -> void:
 	DirAccess.remove_absolute(odd)
 	DirAccess.remove_absolute(odd.get_base_dir())
 	_closed(station)
-	finished = true
 
 func _closed(station: Node) -> void:
 	var core: Node = station.core
@@ -185,6 +184,7 @@ func _closed(station: Node) -> void:
 	core.profile.load_error = "Local profile is not valid."
 	_refused(station,"the profile")
 	core.profile.load_error = ""
+	finished = true
 
 func _refused(station: Node, what: String) -> void:
 	station._team_report()
