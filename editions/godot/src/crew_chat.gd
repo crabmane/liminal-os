@@ -5,6 +5,7 @@ signal job_finished(id: int, reply: Dictionary)
 const Exact = preload("res://src/exact_text.gd")
 const Providers = preload("res://src/providers.gd")
 const Usage = preload("res://src/usage_ledger.gd")
+const ReplyWait = preload("res://src/reply_wait.gd")
 const ROLES := {
 	"June": "Archivist. Organize the supplied text and distinguish evidence from assumptions.",
 	"Kit": "Engineer. Explain practical approaches and call out limitations or tests.",
@@ -17,6 +18,8 @@ var profile: RefCounted
 var usage_ledger: RefCounted
 var permissions: RefCounted
 var running := ""
+## The reply limit, in seconds, of the request that is waiting now; 0 when none is.
+var waiting := 0
 var last := {}
 ## Turns whose reply came in but could not be saved, for each crew member, until they are or the app closes.
 var held := {}
@@ -76,8 +79,10 @@ static func _request(agent: String, model: String, prompt: String, consent: bool
 		"attachment":attachment,"fingerprint":(uri + "\n" + body).sha256_text()}
 
 func send(agent: String, model: String, prompt: String, consent: bool, expected: String,
-		provider: String = "ollama", attachment: String = "", job: int = 0) -> Dictionary:
+		provider: String = "ollama", attachment: String = "", job: int = 0,
+		reply_wait: int = ReplyWait.DEFAULT) -> Dictionary:
 	if _http != null: return {"error":"One crew request is already in progress."}
+	if not ReplyWait.allowed(reply_wait): return {"error":ReplyWait.REFUSED}
 	var outgoing := preview_chat(agent, model, prompt, consent, provider, attachment, job)
 	if outgoing.has("error"): return outgoing
 	if expected.is_empty() or expected != outgoing.fingerprint:
@@ -101,7 +106,7 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	outgoing.usage_day = day
 	var http := HTTPRequest.new()
 	http.max_redirects = 0
-	http.timeout = 120.0
+	http.timeout = float(reply_wait)
 	http.body_size_limit = 65536
 	http.accept_gzip = false
 	add_child(http)
@@ -116,7 +121,9 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	_http = http
 	_job = job
 	running = agent
-	last[agent] = "Waiting for " + str(Providers.INFO[provider].label) + "."
+	waiting = reply_wait
+	last[agent] = "Waiting for " + str(Providers.INFO[provider].label) + (
+		"." if reply_wait == ReplyWait.DEFAULT else ", for at most %d minutes." % ReplyWait.minutes(reply_wait))
 	changed.emit()
 	return {"ok":true}
 
@@ -131,6 +138,7 @@ func cancel() -> void:
 	_http.queue_free()
 	_http = null
 	running = ""
+	waiting = 0
 	_finish_job({"error":"Cancelled by user.","cancelled":true})
 	changed.emit()
 
@@ -149,6 +157,9 @@ func unreadable(agent: String) -> bool:
 	return not saved is Array or history(agent).size() != saved.size()
 
 static func decode(result: int, code: int, payload: PackedByteArray, provider: String = "ollama") -> Dictionary:
+	if result == HTTPRequest.RESULT_BODY_SIZE_LIMIT_EXCEEDED:
+		# The transport stops at the limit, so a reply over it never arrives as a payload to measure.
+		return {"error":"The response exceeded the size limit."}
 	if result != HTTPRequest.RESULT_SUCCESS:
 		if result in [HTTPRequest.RESULT_CANT_CONNECT,HTTPRequest.RESULT_CANT_RESOLVE]:
 			return {"error":Providers.silent(provider)}
@@ -179,6 +190,7 @@ func _complete(result: int, code: int, _headers: PackedStringArray, payload: Pac
 	_http.queue_free()
 	_http = null
 	running = ""
+	waiting = 0
 	var reply := decode(result, code, payload, outgoing.provider)
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and payload.size() <= 65536:
 		var counts := Providers.usage(outgoing.provider,JSON.parse_string(payload.get_string_from_utf8()))

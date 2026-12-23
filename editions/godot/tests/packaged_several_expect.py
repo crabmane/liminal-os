@@ -9,7 +9,7 @@ tide.md. After the report is saved, pier.py is written anew with one line more, 
 have worked on it. After the restart each file is chosen once more and compared with the report:
 tide.md is the text that was reviewed, pier.py is not, and gull.txt was never counted.
 
-The counts are packaged_chosen_expect.py's, worked out from the text. Neither the profile nor the
+The counts and matched lines are packaged_chosen_expect.py's, worked out from the text. Neither the profile nor the
 report may hold a line of a file or a path.
 """
 import copy
@@ -25,7 +25,7 @@ FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-s
 KIND = "dead-signal-report/source-review.json"
 CHANGED, SAME, LEFT = "pier.py", "tide.md", "gull.txt"
 FILES = {
-    CHANGED: "lamps = 3\n# TODO: count the lamps again\nprint(lamps)\n",
+    CHANGED: "lamps = 3\n# TODO: count the lamps again\nprint(lamps)\nchart = \"http://chart.example\"\n",
     SAME: "# Tide table\n\nHigh at noon. FIXME: which noon? TODO, todo.\n## Low\nMidnight, café time.\n",
     LEFT: "Gulls took the bread.\n",
 }
@@ -47,7 +47,7 @@ def remove(folder, step):
 
 def review():
     """What one approval of both files must save, but for its time."""
-    files = [{**chosen.counts(FILES[name]), "source_label": name, "source_sha256": chosen.digest(FILES[name])} for name in COUNTED]
+    files = [{**chosen.counts(FILES[name]), **chosen.checks(FILES[name]), "source_label": name, "source_sha256": chosen.digest(FILES[name])} for name in COUNTED]
     return {"files": files, **{total: sum(counted[total] for counted in files) for total in TOTALS}}
 
 
@@ -70,7 +70,7 @@ def report(profile):
 def told(end):
     """What the finished journey must have left, and the few words printed about it."""
     kept, saved = json.dumps(end, ensure_ascii=False), end["dead_signal"]
-    words = ["lamps", "Tide table", "noon", "Gulls", "/files", "\\files", LEFT]
+    words = ["lamps", "chart.example", "Tide table", "noon", "Gulls", "/files", "\\files", LEFT]
     assert not [word for word in words if word in kept], f"The profile kept words of a chosen file, a path, or the file that was left out: {kept}"
     steps = [step for part in ("first", "restart") for step in FIXTURE[part]]
     return {"counted": [row["source_label"] for row in saved["files"]], "lines_counted": int(saved["line_count"]), "todos": int(saved["todos"]),

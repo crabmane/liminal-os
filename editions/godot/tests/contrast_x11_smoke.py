@@ -12,7 +12,9 @@ This driver then does the arithmetic of WCAG 2.2 success criterion 1.4.3 itself 
 - any text has less contrast than 4.5 to 1 with any colour behind any pixel of it, or less
   than 3 to 1 for text drawn 24 pixels or larger (the default font is treated as not bold);
 - the frame disagrees with the colour the application asked for, so the number would be about
-  a colour that is not on screen;
+  a colour that is not on screen: a text off the straight blend between its background and its
+  colour stops the check, and a text that stops short of its colour is judged at the colour it
+  reaches (a disabled one, which is not judged, stops the check instead);
 - a text on screen changed no pixel, or pixels changed that belong to no text the stage reads,
   or a control is on screen that the stage cannot read (the stage stops on the last two);
 - a screen, a painted sign or a district name expected below is missing from the measurements;
@@ -20,17 +22,39 @@ This driver then does the arithmetic of WCAG 2.2 success criterion 1.4.3 itself 
 
 Text on a disabled control is exempt in WCAG; it is measured and counted, not judged.
 
+It does this twice. The first pass is a new profile with no saved work, on the screens listed in
+the stage. Then tests/contrast_x11_fill.gd saves work into a second profile through the screens'
+own fields and buttons, and the stage run with --saved measures the screens that show that work
+(SAVED below): the saved note, the journey, the carriage desk, the field journal, the operations
+floor, the report, canon, citation and bundle previews, a CROSSROADS branch compared with its
+original and the reviews that bring an entry home, the task board, crew memory and the rest.
+For each of those screens the saved text named below has to be among the texts measured.
+
+The same pass opens the screens a chosen file or folder leads to: DEAD SIGNAL's folder listing,
+the question before a whole folder is listed and that listing,
+the question before a word is looked for in every listed file and what that search found,
+its review of one listed file, a set gathered from the folder and the report of that set, a file
+checked against the report, ABYSSAL's review and import of a chosen document, a longer document
+read in parts with one part read and saved, an Electron crew file and a bundle file. This driver writes those files into its own temporary folder
+(chosen_files below). The system's chooser is not operated: the stage opens each screen with the
+path the chooser would have handed over. Last, the stage puts three kinds of saved work this
+build cannot read into the profile it holds in memory, as another build or a hand edit could
+leave them on disk, and measures the sentence each one shows. No screen can write those.
+
 Limits: the source scene on Linux X11, software rendering, one window size (the default
 1060 by 680, where text is drawn at about nine tenths of its nominal size), standard reading
-size, and the screens listed in the stage: first-level screens of a new profile with no saved
-work. Pointer-over and held-down states, tooltips, the native file dialogs, text selection,
-focus outlines and other non-text contrast are not measured. The painted world scenes are
-shown by setting the view, not by riding there. It says nothing about a screen reader, colour
-vision, the packaged applications, Windows or macOS.
+size, and the screens listed in the stage. The saved work is one small set made for this check:
+long lists, long names and every other saved state are not covered. Pointer-over and held-down
+states, tooltips, the native file dialogs, text selection, focus outlines and other non-text
+contrast are not measured. A long text is one measurement: its sentences share one colour, and
+the first 600 characters are kept to find them by. Text that a scroll bar covers is hidden, not
+measured; the theme draws both bars solid so that no text shows through one. The painted world
+scenes are shown by setting the view, not by riding there. It says nothing about a screen
+reader, colour vision, the packaged applications, Windows or macOS.
 No model, no network, no shell and no user file.
 
 Usage: contrast_x11_smoke.py [godot] [folder]. With a folder, the measurements and one
-screenshot of each screen are left there.
+screenshot of each screen are left there, the saved-work pass under saved/.
 """
 import json
 import os
@@ -44,8 +68,12 @@ import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1]
 NORMAL, LARGE, LARGE_FROM = 4.5, 3.0, 24.0
-# The text's most solid pixels must get at least this far from the background to the colour
-# asked for, and lie within this many steps of 1/255 of the straight blend between the two.
+# The text's most solid pixels lie within OFF steps of 1/255 of the straight blend between the
+# background and the colour asked for. Where they get at least REACH of the way along it, the text
+# is in the colour asked for and is judged at that colour. Thin strokes that the smoothing of
+# glyphs spreads over two pixels can stop short of it: such a text is judged at the colour it does
+# reach, which has less contrast, never more, and is counted in the result. The stage measures
+# OFF on the pixels past half way, so a text that never gets half way stops the check.
 REACH, OFF = 0.9, 4.0
 DISTRICTS = 12
 ROOMS = ["Atrium", "Storefront", "Arcade QA", "Customer Service", "Greenhouse", "Archive", "Transit", "Residences", "Passage Gate"]
@@ -54,6 +82,206 @@ SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //
 OUTPOST = ["Greenhouse", "Workshop", "Observatory", "Quarters"]
 SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
            "World Directory": 1, "directory >": 16, "district tool >": 5, "concourse": 3, "community >": 4, "painted scene": 14}
+
+# The screens of the saved-work pass, in order, each with text it must show: the work the fill
+# saved where the screen shows it, else the heading that tells the screen apart.
+READ_ONLY = ["AFTERHOURS > operations report", "DEAD SIGNAL > report preview", "DEAD SIGNAL > file read", "DEAD SIGNAL > approve snapshot",
+             "DEAD SIGNAL > gathered file", "DEAD SIGNAL > set report preview", "ABYSSAL > file read", "ABYSSAL > confirm import",
+             "ABYSSAL > a part read",
+             "CROSSROADS > canon export", "CROSSROADS > review a branch", "ABYSSAL > citation report",
+             "community catalog > bundle export"]
+SAVED = [
+    ("Shared Archive", ["Opening plan"]),
+    ("Shared Archive > the saved note", ["# Opening plan Doors open at nine."]),
+    ("World Directory", ["June · At ETERNAL TRANSIT", "Planned route: LIMINAL OS → ETERNAL TRANSIT → SOMNIA"]),
+    ("World Directory > Journey log", ["June departed · LIMINAL OS", "June arrived · ETERNAL TRANSIT"]),
+    ("World Directory > Plan a destination", ["Save an itinerary for You."]),
+    ("World Directory > June chosen", ["At ETERNAL TRANSIT"]),
+    ("carriage desk", ["Platform 4, window seat.", "#1 · Check the sample strings · done"]),
+    ("SOMNIA > East Gardens", ["Moss bloom along the east wall, about two metres."]),
+    ("SOMNIA > outpost planner", ["Active seed: harbor-17"]),
+    ("SOMNIA > crew collaboration", ["#1 June · Cloud Commons · done"]),
+    ("SOMNIA > outpost life", ["Day 1", "Gathered that morning: moon tea."]),
+    ("AFTERHOURS floor", ["Creative · 1 tracked · June"]),
+    ("AFTERHOURS > Creative", ["Signs for the east entrance are due on Friday."]),
+    ("AFTERHOURS > Research", ["#1 Check the sample strings · Creative → Research"]),
+    ("AFTERHOURS > assign crew", ["Wren · ", "Sable · "]),
+    ("AFTERHOURS > HR Department", ["Wren · "]),
+    ("AFTERHOURS > operations report", ["Linked work: 1 done · 0 queued · 0 running · 0 failed · 0 cancelled", "Handoffs: 1 sent · 0 received · 0 waiting for receipt",
+                                         "Handoffs: 0 sent · 0 received · 1 waiting for receipt"]),
+    ("DEAD SIGNAL terminal", ["Source label: src/app.gd"]),
+    ("DEAD SIGNAL > report preview", ['"assignment_lines": 0,']),
+    ("DEAD SIGNAL > chosen folder", ["DEAD SIGNAL · Review selected folder", "No folder has been read.", "List this folder's source files", "List every folder below it in one step",
+                                      "Look for a word in every listed file"]),
+    ("DEAD SIGNAL > whole folder asked", ["DEAD SIGNAL · List whole folder", "at most 64 folders, 256 file names and 8 folders down",
+                                          "List the names in this folder and below", "Back to the selected folder"]),
+    ("DEAD SIGNAL > whole folder listing", ["3 source files in 2 folders listed by name, in one step. Nothing has been opened.",
+                                            "Every subfolder these listings offer was entered.", "Left out: 0 links, 1 other name.",
+                                            "Selected folder: app.gd, notes.md", "vendor: kept.gd",
+                                            "List the selected folder on its own", "List vendor on its own"]),
+    ("DEAD SIGNAL > whole folder search asked", ["DEAD SIGNAL · Search whole folder", "Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count.",
+                                                 "as you choose", "Word to look for", "Second word, or leave empty", "Open the listed files and look for this word",
+                                                 "Open the listed files and look for it as a whole word",
+                                                 "Open the listed files and look for it as a pattern", "Back to the selected folder"]),
+    ("DEAD SIGNAL > whole folder search", ["DEAD SIGNAL · Whole Folder Search", '"lamp" is on 2 lines, in 1 of the 3 files read in 2 folders.',
+                                           "No line of a file is shown or kept.", "Every subfolder these listings offer was entered.",
+                                           "app.gd: 2 lines (3, 6)", "List the selected folder on its own",
+                                           "the typed characters may be anywhere in a line.", "Open the listed files again and show the lines that hold it",
+                                           "Open the listed files again and count whole words only", "Look for another word"]),
+    ("DEAD SIGNAL > whole folder search lines", ["DEAD SIGNAL · Whole Folder Search Lines", '"lamp" is on 2 lines, in 1 of the 3 files read in 2 folders. Both are shown below.',
+                                                 "none is kept or saved.", "A line over 120 characters is cut to the 120 around the first place", "app.gd: 2 lines",
+                                                 "line 3: # TODO wire the lamp timer", "line 6, characters 1 to 120 of 128: var notice :=",
+                                                 "Open the listed files again and show line numbers only",
+                                                 "Open the listed files again and show whole-word lines only", "Look for another word"]),
+    ("DEAD SIGNAL > whole folder search by word", ["DEAD SIGNAL · Whole Folder Search Lines",
+                                                   '"lamp" is a whole word on 2 lines, in 1 of the 3 files read in 2 folders. Both are shown below.',
+                                                   "a place counts only where the typed characters are not part of a longer word of letters, digits and underscores.",
+                                                   "Shown: each line without the spaces and control characters at its ends", "line 3: # TODO wire the lamp timer",
+                                                   "Open the listed files again and show line numbers only",
+                                                   "Open the listed files again and show lines that hold it anywhere", "Look for another word"]),
+    ("DEAD SIGNAL > whole folder search by pattern", ["DEAD SIGNAL · Whole Folder Search Lines",
+                                                      '"l?mp" matches as a pattern on 2 lines, in 1 of the 3 files read in 2 folders. Both are shown below.',
+                                                      "in the typed pattern a ? stands for exactly one character and a * for any run of characters or none",
+                                                      "Shown: each line without the spaces and control characters at its ends", "line 3: # TODO wire the lamp timer",
+                                                      "line 6, characters 1 to 120 of 128: var notice :=",
+                                                      "Open the listed files again and show line numbers only", "Look for another word"]),
+    ("DEAD SIGNAL > whole folder search for either of two words", ["DEAD SIGNAL · Whole Folder Search Lines",
+                                                                   '"lamp" or "tide" is on 3 lines, in 2 of the 3 files read in 2 folders. All 3 are shown below.',
+                                                                   "Either: a line counts when it holds either of the two, each looked for the same way, and once when it holds both.",
+                                                                   "Shown: each line without the spaces and control characters at its ends", "line 3: # TODO wire the lamp timer",
+                                                                   "notes.md: 1 line", "line 1: Tide tables are posted by the door.",
+                                                                   "Open the listed files again and show line numbers only",
+                                                                   "Open the listed files again and show whole-word lines only", "Look for another word"]),
+    ("DEAD SIGNAL > whole folder search at the end of a line", ["DEAD SIGNAL · Whole Folder Search Lines",
+                                                                  '"timer" is at the end of 1 line, in 1 of the 3 files read in 2 folders. It is shown below.',
+                                                                  "Where: only what is at the end of a line counts, once the spaces and control characters there are left out.",
+                                                                  "line 3: # TODO wire the lamp timer"]),
+    ("DEAD SIGNAL > subfolder listing", ["1 source file listed by name. Nothing has been opened.", "This is the subfolder vendor of the selected folder.",
+                                         "Open kept.gd for review", "Back up to src"]),
+    ("DEAD SIGNAL > folder listing", ["2 source files listed by name. Nothing has been opened.",
+                                      "1 subfolder is offered by name. This listing did not enter it.", "Left out: 0 links, 1 other name.",
+                                      "Open app.gd for review", "Open notes.md for review", "List subfolder vendor"]),
+    ("DEAD SIGNAL > chosen file", ["DEAD SIGNAL · Review selected source file", "Read selected file for local review", "Back to the folder listing"]),
+    ("DEAD SIGNAL > file read", ["DEAD SIGNAL · Source Snapshot", "Preview source review"]),
+    ("DEAD SIGNAL > approve snapshot", ["DEAD SIGNAL · Approve Snapshot", "Source label: app.gd", "Add to a review of several files"]),
+    ("DEAD SIGNAL > review set", ["DEAD SIGNAL · Review Set", "2 of 8 files gathered.", "Leave out notes.md", "Approve these exact files and count (2)"]),
+    ("DEAD SIGNAL > gathered file", ["DEAD SIGNAL · Gathered File", "Back to the review set"]),
+    ("DEAD SIGNAL > folder listing, set open", ["In the review set under the same name: app.gd", "Continue the review set (2 gathered)"]),
+    ("DEAD SIGNAL > set report", ["Saved a redacted report of the gathered files.", "app.gd · 12 lines", "Headings · lines 1, 3, 4",
+                                  "A secret-like name given a quoted value: line 7", "notes.md · 3 lines", "Nothing counted here.",
+                                  "No line matches the four patterns."]),
+    ("DEAD SIGNAL > set report preview", ['"files": [']),
+    ("DEAD SIGNAL > check a file", ["DEAD SIGNAL · Check a File", "This file has not been read yet.", "Read selected file and compare"]),
+    ("DEAD SIGNAL > file compared", ["The file was read and compared with the last report. Nothing was saved.",
+                                     "The same text as when it was reviewed: app.gd."]),
+    ("CROSSROADS depot", ["Harbor Lights"]),
+    ("CROSSROADS > universe", ["canon · r1 · The lamp room", "draft · r1 · The night ferry"]),
+    ("CROSSROADS > canon entry", ["The lamp is lit at dusk by whoever holds the brass key."]),
+    ("CROSSROADS > draft entry", ["The last ferry leaves when the lamp is lit."]),
+    ("CROSSROADS > character knowledge", ["Knowledge: Captain Ines", "canon · r1 · The lamp room"]),
+    ("CROSSROADS > canon export", ['"canon": [']),
+    ("CROSSROADS > previously shared revisions", ["r1 · The fog horn The horn sounds once for each boat still out.", "r1 · The harbor chart The chart marks the sandbar in red."]),
+    ("CROSSROADS > name a branch", ["Name the alternate timeline", "Preview canon branch"]),
+    ("CROSSROADS > review a branch", ["New universe: Ebb Tide", "Create this private branch"]),
+    ("CROSSROADS > branch", ["canon · r2 · The lamp room", "canon · r1 · The tide bell", "Knowledge: Mate Oro", "Compare with the original…"]),
+    ("CROSSROADS > branch > rewritten entry", ["The lamp is lit at dusk by the mate on watch.", "Prior approved revision 1 · The lamp room"]),
+    ("CROSSROADS > compare branch", ["Low Tide, branched from Harbor Lights", "changed here · r2 · The lamp room", "changed in both · r2 · The fog horn",
+                                     "new here · r1 · The tide bell", "The same in both · The brass key",
+                                     "Changed only in the original, now r2 there · r1 · The harbor chart", "Only in the original · r1 · The winter berth"]),
+    ("CROSSROADS > review return", ["Now in Harbor Lights", "r1 · The lamp room Fictional audience: Captain Ines", "After you approve",
+                                    "r2 · The lamp room Fictional audience: Captain Ines", "Approve and bring this entry home"]),
+    ("CROSSROADS > review return, changed in both", ["r2 · The fog horn Fictional audience: Captain Ines The horn sounds at", "r3 · The fog horn Fictional audience: Captain Ines",
+                                                     "Both universes changed this entry since they last agreed.",
+                                                     "The original's pending draft of this entry keeps its words"]),
+    ("CROSSROADS > review return, new entry", ["This entry is not there yet.", "r1 · The tide bell Fictional audience: Captain Ines, Mate Oro",
+                                               "Joins the original's fictional cast: Mate Oro"]),
+    ("ABYSSAL archive", ["Doors open at nine."]),
+    ("ABYSSAL > citation report", ['"claims": {']),
+    ("ABYSSAL > chosen file", ["ABYSSAL · Review selected file", "Read selected source into preview",
+                               "A longer file, up to 256 KiB, can be read once", "Read a longer file in parts", "Back without reading"]),
+    ("ABYSSAL > file read", ["ABYSSAL · Import source", "Imported tide.txt", "Preview source import"]),
+    ("ABYSSAL > confirm import", ["ABYSSAL · Confirm source import", "Review the exact text to be saved in the shared local Archive.",
+                                  "Save source locally"]),
+    ("ABYSSAL > more lines match", ["Line 1: ", "More lines match. Only the first 10 are listed; add words to narrow the search."]),
+    ("ABYSSAL > parts of a longer file", ["ABYSSAL · Parts of a longer file", "This file was read once and is held in memory only.",
+                                          "almanac.txt: 39500 bytes and 500 lines, in 2 parts cut at line ends.",
+                                          "Review part 1 of 2 (lines 1 to 414)", "Review part 2 of 2 (lines 415 to 500)",
+                                          "Let go of the held file", "Back to the Evidence Archive"]),
+    ("ABYSSAL > a part read", ["ABYSSAL · Import source", "Imported almanac.txt, part 1 of 2",
+                               "Part 1 of 2 of almanac.txt: lines 1 to 414 of the file. Line 1 of this note is line 1 of the file.",
+                               "Day 001: the lamp was lit at dusk"]),
+    ("ABYSSAL > a part saved", ["Part 1 of 2, lines 1 to 414, is saved as: Imported almanac.txt, part 1 of 2",
+                                "Review part 2 of 2 (lines 415 to 500)", "Source saved locally. Text matches do not verify claims."]),
+    ("ABYSSAL archive > a file still held", ["Return to the held file (1 of 2 parts saved)"]),
+    ("POOLNET sanctuary", [" · stopped · "]),
+    ("POOLNET > writing room", ["The pool lights hum at two in the morning."]),
+    ("Command Mode", ["#1  Check the sample strings · done", "#2  Count the opening plan · done", "#3  Recheck after the count · queued"]),
+    ("Command Mode > task 1", ["Check the sample strings"]),
+    ("Command Mode > task 2", ["Opening plan 18 words"]),
+    ("Command Mode > task 3", ["Requires task #1 to finish."]),
+    ("Command Mode > activity", ["Task #1 completed", "Task #3 queued"]),
+    ("Command Mode > new task", ["Queue a Workbench task"]),
+    ("Command Mode > usage limits", ["Ollama · local: 0/7 attempts"]),
+    ("Crew Quarters", ["Wren", "Sable"]),
+    ("Crew Memory", ["June · 1 references"]),
+    ("Crew Memory > June", ["Decision: Opening plan (current)"]),
+    ("Crew Memory > June > reference", ["# Opening plan Doors open at nine."]),
+    ("crew identities", ["Wren", "Sable"]),
+    ("crew identities > crew file", ["Crew Quarters · Electron Crew File", "Read this crew file", "Back without reading"]),
+    ("crew identities > crew file list", ["Review Ada (Cartographer)", "Review Bram (Signal Keeper)", "Back without adding"]),
+    ("crew identities > review identity", ["Name: Ada Profession in Electron: Cartographer (shown here, not saved)", "Add Ada as a local traveler",
+                                           "Back to the crew file"]),
+    ("crew identities > traveler added", ["Rename Ada", "Traveler added under its Electron ID. No permissions granted."]),
+    ("crew identities > crew file list, one already here", ["Ada (Cartographer) is already on this roster as Ada.", "Review Bram (Signal Keeper)"]),
+    ("community catalog", ["Quiet Room · version 1"]),
+    ("community catalog > room", ["HYPERNET · Quiet Room"]),
+    ("community catalog > tile layout", ["community-quiet"]),
+    ("community catalog > bundle export", ['"id":"community-quiet"']),
+    ("community catalog > bundle file", ["Read this bundle file", "Back without reading"]),
+    ("community catalog > bundle file review", ["Package community-quiet, version 2. Color:", "Title and description, as its author wrote them:",
+                                                "Quiet Room", "This replaces the existing tile layout.", "Approve bundle update",
+                                                "Cancel without saving"]),
+    ("latest receipt", ["Latest saved receipt"]),
+    ("colony simulation", ["June · Archivist · at their job (Hydroponics)"]),
+    ("furnished wing nook", ["Nook · Settee", "Furnished nooks · 1 in this seed"]),
+] + [("district %02d" % number, []) for number in range(1, DISTRICTS + 1)] + [
+    # Saved work this build cannot read, which the stage puts into the profile it holds in memory.
+    ("community catalog, a room it cannot read", ["This build cannot read the tile room saved for Quiet Room, so it is not offered. "
+                                                  "Approving a new layout replaces it."]),
+    ("community catalog it cannot read", ["The saved community catalog uses a format this build cannot read. Nothing from it is listed or loaded, "
+                                          "and nothing will be saved over it."]),
+    ("DEAD SIGNAL terminal, a report it cannot read", ["This build cannot read the last report, so it is not shown. The next review replaces it."]),
+    ("painted scene somnia", [])]
+# What the saved outpost paints under the SOMNIA sign: six rooms, each name cut to thirteen letters.
+SAVED_OUTPOST = 6
+
+
+def chosen_files(folder):
+    """The files a person would have picked in the system's chooser, made here so the screens that
+    read them can be measured. Nothing in them is real: the address and the quoted value are samples."""
+    source = folder / "src"
+    (source / "vendor").mkdir(parents=True)
+    (source / "vendor" / "kept.gd").write_text("extends Node\n", encoding="utf-8")
+    (source / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (source / "app.gd").write_text("\n".join([
+        "# Harbor lights", "extends Node", "# TODO wire the lamp timer", "# FIXME the bell rings twice", "speed = 4",
+        "var notice := \"" + "The lamp is lit at dusk by whoever holds the brass key. " * 2 + "\"",
+        "password = \"placeholder-value\"", "func tidy() -> void:", "\tOS.execute(\"ls\", [])",
+        "var chart := \"http://example.org/chart\"", "verify=False", ""]), encoding="utf-8")
+    (source / "notes.md").write_text("Tide tables are posted by the door.\nAsk the harbour office before noon.\n", encoding="utf-8")
+    # Longer than one Archive note may be, so it can only be read in parts.
+    (folder / "almanac.txt").write_text("".join("Day %03d: the lamp was lit at dusk and the tide was read from the harbour wall.\n" % day
+                                                 for day in range(1, 501)), encoding="utf-8")
+    (folder / "tide.txt").write_text("".join("The tide turned at %d past the hour.\n" % minute for minute in range(1, 13)), encoding="utf-8")
+    (folder / "crew.json").write_text(json.dumps({"format": "liminal-identity/1", "edition": "electron", "exportedAt": "2026-12-22T09:00:00.000Z", "identities": [
+        {"id": "3f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", "name": "Ada", "profession": "Cartographer"},
+        {"id": "7a9d0e2f-1b3c-4e5d-8f60-a1b2c3d4e5f6", "name": "Bram", "profession": "Signal Keeper"}]}), encoding="utf-8")
+    # A second version of the room the fill installed, so the review also says what it replaces.
+    (folder / "quiet.json").write_text(json.dumps({"schema": 1, "manifest": {
+        "schema": 1, "id": "community-quiet", "title": "Quiet Room", "description": "A local discovery, with a longer hall.",
+        "accent": "#AACCEF", "version": 2, "dependencies": {}}, "layout": {"id": "community-quiet", "version": 2, "rows": ["######", "#S..E#", "######"]}}),
+        encoding="utf-8")
+    return folder
 
 
 def luminance(color):
@@ -72,12 +300,18 @@ def rgb(code):
 
 
 def judge(row):
-    """The lowest contrast of one text against what is behind it, and what it has to reach."""
+    """The lowest contrast of one text against what is behind it, what it has to reach, and how
+    far towards the colour asked for it is judged: 1.0, or the text's reach where it stops short."""
     assert row["pixels"] > 0 and row["behind"], f"no pixel of this text is on screen: {row}"
-    assert row["reach"] >= REACH and 0 <= row["off"] <= OFF, f"the frame is not in the colour the application asked for: {row}"
+    wrong = f"the frame is not in the colour the application asked for: {row}"
+    assert row["reach"] > 0 and 0 <= row["off"] <= OFF, wrong
+    reached = 1.0 if row["reach"] >= REACH else row["reach"]
+    # A disabled text is exempt from the ratio, so nothing else would notice one that is not as asked.
+    assert reached == 1.0 or row["state"] != "disabled", wrong
     *ink, alpha = row["ink"]
-    lowest = min(ratio([i * alpha + g * (1 - alpha) for i, g in zip(ink, rgb(ground))], rgb(ground)) for ground, pixels in row["behind"])
-    return lowest, LARGE if row["px"] >= LARGE_FROM else NORMAL
+    part = alpha * reached
+    lowest = min(ratio([i * part + g * (1 - part) for i, g in zip(ink, rgb(ground))], rgb(ground)) for ground, pixels in row["behind"])
+    return lowest, LARGE if row["px"] >= LARGE_FROM else NORMAL, reached
 
 
 def private_display(folder):
@@ -134,27 +368,36 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="liminal-contrast-x11-") as tmp:
         tmp = Path(tmp)
-        home = tmp / "home"
-        home.mkdir()
         kept = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 else None
         out = kept or tmp / "out"
-        out.mkdir(parents=True, exist_ok=True)
         env = {key: value for key, value in os.environ.items() if key not in ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY")}
-        env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
         server, display, cookie = private_display(tmp)
+
+        def run(home, script, *arguments):
+            """One desktop process on the private display, with its own profile folder."""
+            (tmp / home).mkdir(exist_ok=True)
+            own = dict(env, DISPLAY=display, XAUTHORITY=str(cookie), LIBGL_ALWAYS_SOFTWARE="1")
+            own.update({key: str(tmp / home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+            done = subprocess.run(godot + ["--display-driver", "x11", "--script", "res://tests/" + script, "--"] + list(arguments),
+                                  env=own, capture_output=True, text=True, timeout=600)
+            output = done.stdout + done.stderr
+            assert done.returncode == 0 and not any(line.startswith("SCRIPT ERROR") for line in output.splitlines()), output
+            return output.splitlines(), output
+
+        def measure(home, folder, *arguments):
+            folder.mkdir(parents=True, exist_ok=True)
+            logs, output = run(home, "contrast_x11_stage.gd", "--contrast-stage", str(folder), *arguments, *(["--shots"] if kept else []))
+            assert any(line.startswith("CONTRAST_STAGE_OK:") for line in logs), output
+            return json.loads((folder / "contrast.json").read_text(encoding="utf-8"))
+
         try:
-            stage = subprocess.run(godot + ["--display-driver", "x11", "--script", "res://tests/contrast_x11_stage.gd", "--",
-                                            "--contrast-stage", str(out)] + (["--shots"] if kept else []),
-                                   env=dict(env, DISPLAY=display, XAUTHORITY=str(cookie), LIBGL_ALWAYS_SOFTWARE="1"),
-                                   capture_output=True, text=True, timeout=600)
+            measured = measure("home", out)
+            logs, output = run("saved-home", "contrast_x11_fill.gd", "--contrast-fill")
+            assert "CONTRAST_FILL_OK" in logs, output
+            saved = measure("saved-home", out / "saved", "--saved", "--chosen", str(chosen_files(tmp / "chosen")))
         finally:
             server.terminate()
             server.wait(timeout=20)
-        output = stage.stdout + stage.stderr
-        logs = output.splitlines()
-        assert stage.returncode == 0 and any(line.startswith("CONTRAST_STAGE_OK:") for line in logs), output
-        assert not any(line.startswith("SCRIPT ERROR") for line in logs), output
-        measured = json.loads((out / "contrast.json").read_text(encoding="utf-8"))
 
     rows, screens = measured["rows"], measured["screens"]
     assert measured["window"] == [1060, 680], measured["window"]
@@ -163,9 +406,10 @@ def main():
     groups = [max((group for group in SCREENS if (name + " ").startswith(group + " ") or name.startswith(group + ",")), key=len) for name in names]
     assert {group: groups.count(group) for group in SCREENS} == SCREENS, groups
     assert sum(screen["texts"] for screen in screens) == len(rows)
+    assert not [screen["name"] for screen in screens if screen.get("rewrapped")], screens
 
     # What must have been measured, whatever else was.
-    def painted(screen):
+    def painted(screen, rows=rows):
         return sorted(row["text"] for row in rows if row["kind"] == "painted" and row["screen"] == screen)
     for light in ("Dawn", "Day", "Dusk", "Night"):
         names = painted(f"map, {light} light")
@@ -184,21 +428,45 @@ def main():
     picker = [row for row in rows if row["kind"] == "PopupMenu"]
     assert len(picker) == DISTRICTS and [row["state"] for row in picker].count("focus") == 1, picker
 
-    short, exempt, judged = [], [], []
-    for row in rows:
-        lowest, needed = judge(row)
-        if row["state"] == "disabled":
-            exempt.append(lowest)
-        else:
-            judged.append((lowest / needed, lowest, needed, row))
-            if lowest < needed:
-                short.append(f"{lowest:.2f} to 1, needs {needed}: '{row['text']}' ({row['kind']}, {row['px']} px) on '{row['screen']}' over {row['behind']}")
-    assert not short, "%d of %d texts fall short:\n%s" % (len(short), len(judged), "\n".join(short))
-    margin, lowest, needed, row = min(judged, key=lambda entry: entry[0])
-    print("Contrast: %d texts on %d screens meet WCAG 1.4.3; the closest is %.2f to 1 where %s is needed ('%s' on '%s')."
-          % (len(judged), len(screens), lowest, needed, row["text"], row["screen"]))
-    print("Contrast: %d texts on disabled controls are exempt and were not judged%s."
-          % (len(exempt), "; the lowest is %.2f to 1" % min(exempt) if exempt else ""))
+    # The same for the screens that show saved work: every one of them, in order, with that work on it.
+    kept_rows, kept_screens = saved["rows"], saved["screens"]
+    assert saved["window"] == [1060, 680], saved["window"]
+    assert [screen["name"] for screen in kept_screens] == ["saved > " + name for name, texts in SAVED], [screen["name"] for screen in kept_screens]
+    assert all(screen["texts"] > 0 for screen in kept_screens) and sum(screen["texts"] for screen in kept_screens) == len(kept_rows)
+    for name, texts in SAVED:
+        shown = [row.get("said", row["text"]) for row in kept_rows if row["screen"] == "saved > " + name]
+        missing = [text for text in texts if not any(text in line for line in shown)]
+        assert not missing, f"'{name}' does not show {missing}; it shows {shown}"
+    outpost = painted("saved > painted scene somnia", kept_rows)
+    assert len(outpost) == len(set(outpost)) == SAVED_OUTPOST + 1 and SIGNS[1] in outpost and not set(outpost) & set(OUTPOST), outpost
+    quoted = {row["screen"] for row in kept_rows if row["state"] == "read-only"}
+    assert quoted == {"saved > " + name for name in READ_ONLY}, quoted
+    # A wrapped read-only text that gains a scroll bar wraps once more on the first change of
+    # theme. The stage measures from there and says so; only the long bundle text may do it.
+    assert {screen["name"] for screen in kept_screens if screen.get("rewrapped")} <= {"saved > community catalog > bundle export"}, kept_screens
+
+    for what, rows, screens in (("", rows, screens), (" with saved work", kept_rows, kept_screens)):
+        short, exempt, judged, faint = [], [], [], []
+        for row in rows:
+            lowest, needed, reached = judge(row)
+            if reached < 1:
+                faint.append((reached, lowest, needed, row))
+            if row["state"] == "disabled":
+                exempt.append(lowest)
+            else:
+                judged.append((lowest / needed, lowest, needed, row))
+                if lowest < needed:
+                    short.append(f"{lowest:.2f} to 1, needs {needed}: '{row['text']}' ({row['kind']}, {row['px']} px) on '{row['screen']}' over {row['behind']}")
+        assert not short, "%d of %d texts fall short:\n%s" % (len(short), len(judged), "\n".join(short))
+        margin, lowest, needed, row = min(judged, key=lambda entry: entry[0])
+        print("Contrast: %d texts on %d screens%s meet WCAG 1.4.3; the closest is %.2f to 1 where %s is needed ('%s' on '%s')."
+              % (len(judged), len(screens), what, lowest, needed, row["text"], row["screen"]))
+        print("Contrast: %d texts on disabled controls%s are exempt and were not judged%s."
+              % (len(exempt), what, "; the lowest is %.2f to 1" % min(exempt) if exempt else ""))
+        if faint:
+            reached, lowest, needed, row = min(faint, key=lambda entry: entry[0])
+            print("Contrast: %d of those texts%s stop short of the colour asked for and were judged at the colour they reach; the faintest gets %.3f of the way and has %.2f to 1 where %s is needed ('%s', %s, on '%s')."
+                  % (len(faint), what, reached, lowest, needed, row["text"], row["kind"], row["screen"]))
     print("GODOT_CONTRAST_X11_OK")
 
 

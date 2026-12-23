@@ -85,6 +85,11 @@ async function pickStaffTranscript(provider){
 const hub=new HarnessHub({
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
+  // The Godot crew file a traveler is taken in from is chosen in the system's own dialog; the hub reads it.
+  pickCrewFile:async()=>{
+    const selected=await dialog.showOpenDialog(win,{title:'Choose a Godot crew file',properties:['openFile'],filters:[{name:'Godot crew file',extensions:['json']}]});
+    return selected.canceled?null:selected.filePaths?.[0]??null;
+  },
 });
 const crewDesk=()=>crewActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().life);
 const caseDesk=()=>caseActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().casebook,tools().life);

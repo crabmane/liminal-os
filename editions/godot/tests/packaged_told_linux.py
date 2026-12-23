@@ -74,8 +74,6 @@ class Told(Packaged):
         while not (here := self.stands()) or here["name"] != caption:
             met.append(here["name"] if here else "nothing")
             self.need(len(met) <= REACH, f"Tab never came to '{caption}'. It met: {met}")
-            if here and here["lines"]:
-                self.press("ctrl+m")  # Otherwise a text box of several lines keeps Tab.
             self.move("Tab")
 
     def visit(self, stop):

@@ -61,7 +61,8 @@ class Fixture(unittest.TestCase):
         for page in shown:
             self.assertEqual(page[0], f"Lines: {review['line_count']} · headings: {review['headings']} · long lines: {review['long_lines']}")
             self.assertEqual(page[1], f"TODO: {review['todos']} · FIXME: {review['fixmes']} · assignment-like lines: {review['assignment_lines']}")
-            self.assertEqual([page[3], page[6]], [f"Snapshot SHA-256: {row['source_sha256']}" for row in review["files"]])
+            self.assertEqual([page[5], page[9]], ["Address that starts with http:// (not this computer): line 4", "No line matches the four patterns."])
+            self.assertEqual([page[3], page[7]], [f"Snapshot SHA-256: {row['source_sha256']}" for row in review["files"]])
 
     def test_every_key_is_one_both_rehearsals_can_send(self):
         for step in steps():
@@ -85,13 +86,14 @@ class Files(unittest.TestCase):
 
 class Rule(unittest.TestCase):
     def test_the_whole_journey_ends_as_told(self):
-        self.assertEqual(expect.told(end()), {"counted": ["pier.py", "tide.md"], "lines_counted": 10, "todos": 3, "left_out": 1, "same": 1,
+        self.assertEqual(expect.told(end()), {"counted": ["pier.py", "tide.md"], "lines_counted": 11, "todos": 3, "left_out": 1, "same": 1,
                                               "changed": 1, "not_reviewed": 1, "reports": 1, "chosen": 6, "cancelled": 0})
 
     def test_the_totals_are_the_two_files_counts(self):
         one, two = expect.review()["files"]
-        self.assertEqual((one["lines"]["todos"], one["lines"]["assignment_lines"], two["lines"]["headings"], two["todos"], two["fixmes"]), ([2], [1], [1, 4], 2, 1))
-        self.assertEqual([expect.review()[name] for name in expect.TOTALS], [10, 3, 3, 1, 0, 1])
+        self.assertEqual((one["lines"]["todos"], one["lines"]["assignment_lines"], two["lines"]["headings"], two["todos"], two["fixmes"]), ([2], [1, 4], [1, 4], 2, 1))
+        self.assertEqual((one["checks"]["plain_http"], sum(row["count"] for row in two["checks"].values())), ({"count": 1, "lines": [4]}, 0))
+        self.assertEqual([expect.review()[name] for name in expect.TOTALS], [11, 3, 3, 1, 0, 2])
 
     def test_only_the_count_from_nothing_is_a_saving(self):
         for effect, before in (("keep", None), ("count", copy.deepcopy(work.EMPTY))):
@@ -116,7 +118,7 @@ class Rule(unittest.TestCase):
         text = expect.report(profile)
         self.assertEqual(json.loads(text), {**expect.review(), "utc": TIME})
         self.assertFalse([word for word in ("noon", "lamps", "Gulls", "gull.txt", "/") if word in text])
-        self.assertTrue(text.startswith('{\n  "assignment_lines": 1,\n  "files": [\n    {\n      "assignment_lines": 1,'), text)
+        self.assertTrue(text.startswith('{\n  "assignment_lines": 2,\n  "files": [\n    {\n      "assignment_lines": 2,\n      "check_set": '), text)
 
     def test_the_report_is_the_apps_own_kind(self):
         prefix, name = expect.KIND.split("/")

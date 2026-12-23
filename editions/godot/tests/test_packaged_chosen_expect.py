@@ -1,6 +1,7 @@
 """packaged_chosen_expect.py, its fixture and the portal's stand-in, checked without the app."""
 import copy
 import hashlib
+import json
 from pathlib import Path
 import re
 import tempfile
@@ -64,10 +65,12 @@ class Fixture(unittest.TestCase):
 
     def test_the_count_on_the_page_is_the_count_worked_out(self):
         counted, names = expect.counts(expect.FILES["harbor.py"]), {"headings": "Headings", "todos": "TODO", "fixmes": "FIXME", "long_lines": "Long lines", "assignment_lines": "Assignment-like lines"}
+        matched = expect.checks(expect.FILES["harbor.py"])["checks"]
         page = [f"Lines: {counted['line_count']} · headings: {counted['headings']} · long lines: {counted['long_lines']}",
                 f"TODO: {counted['todos']} · FIXME: {counted['fixmes']} · assignment-like lines: {counted['assignment_lines']}",
                 "Source label: harbor.py\nSnapshot SHA-256: " + expect.digest(expect.FILES["harbor.py"]),
-                "\n".join(f"{label} · line{'s' * (len(counted['lines'][name]) > 1)} {', '.join(map(str, counted['lines'][name]))}" for name, label in names.items())]
+                "\n".join(f"{label} · line{'s' * (len(counted['lines'][name]) > 1)} {', '.join(map(str, counted['lines'][name]))}" for name, label in names.items()),
+                "Address that starts with http:// (not this computer): line " + ", ".join(map(str, matched["plain_http"]["lines"]))]
         self.assertEqual([step["shows"] for step in steps() if page[0] in step.get("shows", [])], [page, page])
 
     def test_every_key_is_one_both_rehearsals_can_send(self):
@@ -88,7 +91,7 @@ class Files(unittest.TestCase):
                 expect.remove(folder, {"removes": ["gone.txt"]})
 
     def test_only_the_long_one_is_past_the_limit_by_one_byte(self):
-        limit = int(re.search(r"get_length\(\) > (\d+)", (SOURCE / "scoped_text.gd").read_text(encoding="utf-8"))[1])
+        limit = int(re.search(r"func _read\(path: String, extensions: Array, limit := (\d+),", (SOURCE / "scoped_text.gd").read_text(encoding="utf-8"))[1])
         self.assertEqual([name for name, text in expect.FILES.items() if len(text.encode()) > limit], ["long.txt"])
         self.assertEqual(len(expect.FILES["long.txt"]), limit + 1)
 
@@ -96,21 +99,31 @@ class Files(unittest.TestCase):
         self.assertFalse(expect.FILES["letter.md"].isascii())
 
     def test_each_chooser_offers_what_its_room_reads(self):
-        reads = [re.findall(r'"([a-z]+)"', row) for row in re.findall(r"_read\(path,\[(.*)\]\)", (SOURCE / "scoped_text.gd").read_text(encoding="utf-8"))]
-        self.assertEqual([expect.SECTIONS["ABYSSAL"], expect.SECTIONS["DEAD SIGNAL"]], reads)
+        source = (SOURCE / "scoped_text.gd").read_text(encoding="utf-8")
+        for room, told in (("ABYSSAL", r"func read_selected_document\(.*\n\treturn _read\(path,\[(.*?)\]"), ("DEAD SIGNAL", r"const SOURCE := \[(.*?)\]")):
+            self.assertEqual(re.findall(r'"([a-z]+)"', re.search(told, source)[1]), expect.SECTIONS[room], room)
 
 
 class Rule(unittest.TestCase):
     def test_the_whole_journey_ends_as_told(self):
-        self.assertEqual(expect.told(go("count", "keep")), {"counted": "harbor.py", "lines_counted": 6, "kept_as_note": 1, "refused": 2, "chosen": 4, "cancelled": 1})
+        self.assertEqual(expect.told(go("count", "keep")), {"counted": "harbor.py", "lines_counted": 7, "kept_as_note": 1, "refused": 2, "chosen": 4, "cancelled": 1})
 
     def test_the_count_is_worked_out_line_by_line(self):
         counted = expect.counts(expect.FILES["harbor.py"])
-        self.assertEqual(counted["lines"], {"headings": [1, 3], "todos": [3], "fixmes": [4], "long_lines": [5], "assignment_lines": [2, 5]})
-        self.assertEqual((counted["line_count"], counted["todos"]), (6, 2))
+        self.assertEqual(counted["lines"], {"headings": [1, 3], "todos": [3], "fixmes": [4], "long_lines": [6], "assignment_lines": [2, 5, 6]})
+        self.assertEqual((counted["line_count"], counted["todos"]), (7, 2))
         saved = go("count")["dead_signal"]
+        self.assertEqual({name: row["lines"] for name, row in saved["checks"].items()}, {"credential_like": [], "runs_commands": [], "plain_http": [5], "tls_off": []})
         self.assertEqual((saved["source_label"], saved["source_sha256"]), ("harbor.py", hashlib.sha256(expect.FILES["harbor.py"].encode()).hexdigest()))
         self.assertEqual(expect.counts("todos\nfixme")["todos"], 0)
+
+    def test_the_four_patterns_are_told_apart(self):
+        text = 'api_key = "lantern"\nrun = eval(text)\nsite = "http://a.example"\nask(site, verify=False)\nhome = "http://localhost:80"\n'
+        self.assertEqual({name: row["lines"] for name, row in expect.checks(text)["checks"].items()},
+                         {"credential_like": [1], "runs_commands": [2], "plain_http": [3], "tls_off": [4]})
+        source = (SOURCE / "dead_signal.gd").read_text(encoding="utf-8")
+        self.assertIn(f'CHECK_SET := "{expect.checks("")["check_set"]}"', source)
+        self.assertIn("CHECKS := " + json.dumps(list(expect.checks("")["checks"])), source)
 
     def test_an_effect_out_of_order_or_unknown_is_refused(self):
         for effect, profile in (("keep", copy.deepcopy(work.EMPTY)), ("count", go("count")), ("keep", go("count", "keep")), ("lose", go("count"))):

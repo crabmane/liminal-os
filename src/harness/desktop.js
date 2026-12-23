@@ -4,7 +4,8 @@
 // node:test drives it directly; main.js only maps IPC names onto actions().
 const fs = require('node:fs');
 const path = require('node:path');
-const { Harness } = require('./index');
+const { randomUUID } = require('node:crypto');
+const { Harness, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
 const providers = require('./providers');
 const avatars = require('./avatar');
@@ -53,8 +54,12 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile } = {}) {
     this.send = send;
+    // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
+    this.pickCrewFile = pickCrewFile;
+    // The one crew file a person chose and has not put away: who is in it, and for which world.
+    this.held = null;
     this.options = { claudeExecutable, chat, launch, env };
     this.worlds = new Map();
   }
@@ -91,6 +96,7 @@ class HarnessHub {
     const w = this.worlds.get(worldId);
     if (!w) return;
     this.worlds.delete(worldId);
+    if (this.held?.worldId === worldId) this.held = null;
     w.off(); w.runner.close(); w.harness.close();
   }
   closeAll() { for (const id of [...this.worlds.keys()]) this.close(id); }
@@ -109,7 +115,44 @@ class HarnessHub {
   // IPC actions. world() returns { id, root, paused } for the active world.
   actions(world) {
     const use = () => { const a = world(); return this.open(a.id, a.root, { paused: a.paused }); };
+    // The held crew file, if this ticket names it and it was chosen for the world now open.
+    const heldFor = (ticket) => {
+      const h = this.held;
+      if (h && h.worldId !== world().id) { this.held = null; return null; }
+      return h && typeof ticket === 'string' && h.ticket === ticket ? h : null;
+    };
+    const review = (h) => {
+      const { harness } = use();
+      return { ticket: h.ticket, file: h.file, exportedAt: h.exportedAt,
+        travelers: h.rows.map(r => ({ id: r.id, name: r.name, refusal: harness.identityRefusal(r) })) };
+    };
     return {
+      // A traveler from the Godot edition, taken in from the window. The person chooses the file
+      // in the system's own dialog and it is read here, once. The window is told who is in it and
+      // sends back only the ticket and an ID from that file: never a path, file text, or an ID or
+      // name of its own.
+      harnessIdentityOpen: async () => {
+        if (typeof this.pickCrewFile !== 'function') throw Error('Choosing a crew file is not available here.');
+        const worldId = world().id;
+        const file = await this.pickCrewFile();
+        if (file == null) return null;
+        if (typeof file !== 'string' || !path.isAbsolute(file)) throw Error('Choose a crew file.');
+        if (world().id !== worldId) throw Error('The active world changed. Choose the crew file again.');
+        const label = path.basename(file);
+        const card = readGodotCard(readCrewFile(file, label));
+        this.held = { ticket: randomUUID(), worldId, file: label, exportedAt: card.exportedAt, rows: card.identities };
+        return review(this.held);
+      },
+      harnessIdentityHeld: (ticket) => { const h = heldFor(ticket); return h ? review(h) : null; },
+      harnessIdentityImport: (ticket, id, input) => {
+        const h = heldFor(ticket);
+        if (!h) throw Error('That crew file is no longer held. Choose it again.');
+        const row = typeof id === 'string' ? h.rows.find(r => r.id === id) : null;
+        if (!row) throw Error('That traveler is not in the chosen crew file.');
+        if (!input || typeof input !== 'object') throw Error('Invalid agent.');
+        return use().harness.adoptIdentity(row, { profession: input.profession, provider: desktopProvider(input.provider) });
+      },
+      harnessIdentityClose: (ticket) => { const h = heldFor(ticket); if (h) this.held = null; return !!h; },
       harnessState: () => {
         const { harness, runner } = use();
         return { ...harness.state(), runner: runner.status(), parts: avatars.PARTS,

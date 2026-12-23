@@ -11,8 +11,8 @@ becomes a note in the Archive through ABYSSAL. long.txt is one byte too long to 
 gone.txt is deleted between the choice and the reading, so both must be refused with nothing
 saved. The first two are deleted before the restart, which must not miss them.
 
-The counts are worked out here from the text by this file's own expressions. The report may
-hold the label, the hash, numbers and a time, so no line of the source and no path.
+The counts and the lines the four fixed patterns match are worked out here from the text by this
+file's own expressions. The report may hold the label, the hash, numbers and a time, so no line of the source and no path.
 """
 import copy
 import hashlib
@@ -29,7 +29,7 @@ FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-c
 COUNTED, KEPT, LONG, GONE = "harbor.py", "letter.md", "long.txt", "gone.txt"
 FILES = {
     COUNTED: ('# Count the lanterns\nlanterns = 4\n# TODO: mend the pier light, todo: paint it\nprint(lanterns)  # FIXME: one is out\n'
-              'tide = "' + "wave " * 20 + '"\n'),
+              'chart = "http://chart.example"\ntide = "' + "wave " * 20 + '"\n'),
     KEPT: "The ferry leaves at dusk.\nBring the café key.\nLanterns: four.\n",
     LONG: "a" * 8193,
     GONE: "Soon deleted.\n",
@@ -78,13 +78,22 @@ def counts(text):
             "lines": {name: sorted(set(places)) for name, places in found.items()}}
 
 
+def checks(text):
+    """What the four fixed text patterns must match, by simpler expressions that fit the texts used here."""
+    patterns = {"credential_like": r"(?i)(password|passwd|secret|token|api_?key|private_?key)\w*[\"']?\s*[:=]+\s*[\"'][^\"']{4,}[\"']",
+                "runs_commands": r"\b(eval|exec|system|popen|spawn)\w*\s*\(|\bsubprocess\b", "plain_http": r"(?i)http://(?!localhost|127\.0\.0\.1)",
+                "tls_off": r"(?i)verify\s*=\s*false|cert_none|--insecure"}
+    found = {name: [number for number, line in enumerate(text.split("\n"), 1) if re.search(pattern, line)] for name, pattern in patterns.items()}
+    return {"check_set": "dead-signal-defensive-v1", "checks": {name: {"count": len(lines), "lines": lines} for name, lines in found.items()}}
+
+
 def after(effect, before, found, since):
     """The whole profile after `effect`, from the one before it (None: no file yet).
     `found` is the profile as saved now; only its new time is read, and checked."""
     want = copy.deepcopy(work.EMPTY if before is None else before)
     if effect == "count":
         assert before is None, "The count is the first thing saved."
-        want["dead_signal"] = {**counts(FILES[COUNTED]), "source_label": COUNTED, "source_sha256": digest(FILES[COUNTED]),
+        want["dead_signal"] = {**counts(FILES[COUNTED]), **checks(FILES[COUNTED]), "source_label": COUNTED, "source_sha256": digest(FILES[COUNTED]),
                                "utc": stamp(found["dead_signal"]["utc"], since)}
     elif effect == "keep":
         assert want["dead_signal"] and want["notes"] == {}, want
@@ -100,7 +109,7 @@ def told(end):
     """What the finished journey must have left, and the few words printed about it."""
     assert end["notes"] == {NOTE: FILES[KEPT]}, end["notes"]
     review, kept = end["dead_signal"], json.dumps(end, ensure_ascii=False)
-    words = ["lanterns = 4", "pier light", "wave wave", "Soon deleted", "aaaaaaaa", "/files", "\\files", LONG, GONE]
+    words = ["lanterns = 4", "pier light", "wave wave", "chart.example", "Soon deleted", "aaaaaaaa", "/files", "\\files", LONG, GONE]
     assert not [word for word in words if word in kept], f"The profile kept words of a chosen file, or a path: {kept}"
     steps = [step for part in ("first", "restart") for step in FIXTURE[part]]
     return {"counted": review["source_label"], "lines_counted": int(review["line_count"]), "kept_as_note": 1, "refused": 2,
