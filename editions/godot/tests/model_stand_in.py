@@ -38,6 +38,7 @@ class StandIn:
         self.hold, self.delay, self.address = hold, delay, address
         self.posts = []  # (path, headers the app has no reason to send, body bytes), in the order they came.
         self.others = []  # Whatever else reached the port: (method, path or first line).
+        self.over = []  # The paths of the requests it is done with, answered or given up.
         self.free = threading.Semaphore(0)
 
     def answer(self):
@@ -62,6 +63,12 @@ class StandIn:
             def do_POST(self):
                 body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
                 stand_in.posts.append((self.path, stand_in.strange(self.headers, body), body))
+                try:
+                    self.serve(body)
+                finally:
+                    stand_in.over.append(self.path)
+
+            def serve(self, body):
                 if stand_in.hold:
                     if not stand_in.free.acquire(timeout=PATIENCE):
                         return
