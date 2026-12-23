@@ -28,6 +28,11 @@ for that system and the same export templates. There it also prints, as SECOND_M
 how many project files this machine's checkout holds with other line endings than the commit:
 a checkout may rewrite line endings, so the export is always made from the committed bytes.
 
+With --working-folder after the two arguments, the project is then exported a second time, from
+the tracked files as this machine's working folder holds them, whatever the checkout did to
+their line endings. SECOND_MACHINE_WORKING_FOLDER says for each archive whether it too has the
+checksum the first machine published, and the run fails when one does not.
+
 These are hosted machines, on the same day, with the same templates. They say nothing about a
 machine outside the hosted runners, signing or notarization.
 """
@@ -39,6 +44,7 @@ import os
 from pathlib import Path
 import platform
 import plistlib
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -108,6 +114,23 @@ def committed(repo, folder, into):
                             capture_output=True, timeout=120, check=True, env=env).stdout
     with tarfile.open(fileobj=io.BytesIO(packed)) as archive:
         archive.extractall(into, filter="data")
+
+
+def checked_out(repo, folder, into):
+    """Copy the tracked files of one folder into an empty place as the working folder holds them, byte for byte.
+
+    Only what git tracks, so no import cache and nothing an earlier step left; and nothing is
+    put back the way the commit has it: what a checkout did to line endings stays done.
+    """
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    listed = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", folder], capture_output=True, timeout=120, check=True, env=env).stdout
+    names = [name for name in listed.decode("utf-8").split("\0") if name]
+    assert names, f"git tracks nothing under {folder}."
+    for name in names:
+        target = Path(into) / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(Path(repo) / name, target)
+    return len(names)
 
 
 def other_endings(listing):
@@ -185,8 +208,10 @@ def main():
     if len(sys.argv) >= 4 and sys.argv[1] == "--pinned" and len(sys.argv) % 2 == 0:
         pinned(zip(sys.argv[2::2], sys.argv[3::2]))
         return
-    if len(sys.argv) != 3 or not Path(sys.argv[1]).is_file() or not Path(sys.argv[2]).is_dir():
-        raise SystemExit("Give the editor and the folder of the first machine's archives, --describe, or --pinned with each download and its SHA-512.")
+    working_folder = sys.argv[3:] == ["--working-folder"]
+    if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and not working_folder) or not Path(sys.argv[1]).is_file() or not Path(sys.argv[2]).is_dir():
+        raise SystemExit("Give the editor and the folder of the first machine's archives, with --working-folder after them to export "
+                         "the working folder as well; or --describe; or --pinned with each download and its SHA-512.")
     editor = [str(Path(sys.argv[1]).resolve()), "--headless", "--path"]
     published = Path(sys.argv[2])
     here = describe()
@@ -200,14 +225,11 @@ def main():
         assert result.returncode == 0, f"{args} exited with {result.returncode}\n{result.stdout[-4000:]}{result.stderr[-4000:]}"
         return result.stdout
 
-    print("SECOND_MACHINE_CHECKOUT:" + json.dumps(other_endings(run(["git", "-C", str(REPO), "ls-files", "--eol", "editions/godot"])), sort_keys=True))
-    # Windows can refuse to remove a folder a moment after a program in it has ended; that must not hide the result.
-    with tempfile.TemporaryDirectory(prefix="liminal-second-machine-", ignore_cleanup_errors=True) as tmp:
-        tmp = Path(tmp)
-        # Only the committed files: no import cache and nothing an earlier step left.
-        committed(REPO, "editions/godot", tmp / "copy")
-        project = tmp / "copy" / "editions" / "godot"
-        out = tmp / "out"
+    endings = other_endings(run(["git", "-C", str(REPO), "ls-files", "--eol", "editions/godot"]))
+    print("SECOND_MACHINE_CHECKOUT:" + json.dumps(endings, sort_keys=True))
+
+    def build(project, out):
+        """Import one copy of the project from nothing, export every preset and pack the four archives into out."""
         run(editor + [str(project), "--editor", "--import"])
         for preset, folder, launcher, name in FLAT:
             (out / folder).mkdir(parents=True)
@@ -219,21 +241,43 @@ def main():
             listed = exported.namelist()
         as_exported = signed_list(out / "macos" / MAC)
         said = run([sys.executable, str(PROJECT / "tests" / "pack_godot_macos.py"), str(out / "macos" / MAC), str(out / MAC)])
-        print("SECOND_MACHINE_MAC_ORDER:" + json.dumps({"exported here": listed, "signed list, as exported here": as_exported,
-                                                       "signed list, first": signed_list(published / MAC),
-                                                       "signed list, second": signed_list(out / MAC)}, sort_keys=True))
-        print("SECOND_MACHINE_MAC_PACKED:" + said.strip())
+        return listed, as_exported, said
 
+    def compared(out, line):
+        """Print, for each archive in out, whether it has the first machine's checksum; return the ones that do not."""
         seen = {}
         for name in ARCHIVES:
             same = digest((published / name).read_bytes()) == digest((out / name).read_bytes())
             seen[name] = "the same checksum" if same else difference(published / name, out / name)
-        print("SECOND_MACHINE_SEEN:" + json.dumps(seen, sort_keys=True))
+        print(line + json.dumps(seen, sort_keys=True))
         for name in ARCHIVES:
             if seen[name] != "the same checksum":
                 print("\n".join(text_differences(published / name, out / name)))
-        differing = [name for name in ARCHIVES if seen[name] != "the same checksum"]
+        return [name for name in ARCHIVES if seen[name] != "the same checksum"]
+
+    # Windows can refuse to remove a folder a moment after a program in it has ended; that must not hide the result.
+    with tempfile.TemporaryDirectory(prefix="liminal-second-machine-", ignore_cleanup_errors=True) as tmp:
+        tmp = Path(tmp)
+        # Only the committed files: no import cache and nothing an earlier step left.
+        committed(REPO, "editions/godot", tmp / "copy")
+        out = tmp / "out"
+        listed, as_exported, said = build(tmp / "copy" / "editions" / "godot", out)
+        print("SECOND_MACHINE_MAC_ORDER:" + json.dumps({"exported here": listed, "signed list, as exported here": as_exported,
+                                                       "signed list, first": signed_list(published / MAC),
+                                                       "signed list, second": signed_list(out / MAC)}, sort_keys=True))
+        print("SECOND_MACHINE_MAC_PACKED:" + said.strip())
+        differing = compared(out, "SECOND_MACHINE_SEEN:")
         assert not differing, f"Exported on {here['system']}, these archives do not have the checksums published from {first['system']}: {differing}"
+
+        if working_folder:
+            # The same again from the tracked files as the checkout left them, line endings and all.
+            copied = checked_out(REPO, "editions/godot", tmp / "working")
+            assert copied == endings["files"], f"{copied} tracked files were copied, and the checkout lists {endings['files']}."
+            build(tmp / "working" / "editions" / "godot", tmp / "working-out")
+            differing = compared(tmp / "working-out", "SECOND_MACHINE_WORKING_FOLDER:")
+            assert not differing, (f"Exported on {here['system']} from the working folder as checked out, where {endings['with other line endings in this checkout']} "
+                                   f"of {endings['files']} files have other line endings than the commit, these archives do not have the checksums "
+                                   f"published from {first['system']}: {differing}")
     print("GODOT_SECOND_MACHINE_OK")
 
 

@@ -345,7 +345,8 @@ jobs:
           project="$GITHUB_WORKSPACE/editions/godot"
           "$python_cmd" "$project/tests/verify_godot_release.py" previews --manifest-sha256 "$EXPECTED_MANIFEST_SHA256"
           "$python_cmd" -m unittest discover -s "$project/tests" -p test_second_machine_compare.py
-          "$python_cmd" "$project/tests/second_machine_compare.py" "$GODOT_EDITOR" previews
+          # Twice: from the committed bytes, then from this working folder as the checkout left it.
+          "$python_cmd" "$project/tests/second_machine_compare.py" "$GODOT_EDITOR" previews --working-folder
 
   packaged-smoke:
     needs: export
