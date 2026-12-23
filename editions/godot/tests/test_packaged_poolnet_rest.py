@@ -1,10 +1,16 @@
+import ctypes.util
+import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import unittest
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import packaged_poolnet_rest as rest
+import x11_drawn
 
 
 def reading(app, drawing=0.0, rss=300.0, own=150.0):
@@ -15,6 +21,13 @@ def readings(mall=(20, 100), sanctuary=(6, 1), counting=(7, 2), writing=(6, 2)):
     """Three readings a state, the middle one as given and the others to either side of it."""
     given = {"mall": mall, "directory": (25, 110), "sanctuary": sanctuary, "counting": counting, "writing": writing}
     return {state: [reading(app + shift, drawing) for shift in (4, 0, -3)] for state, (app, drawing) in given.items()}
+
+
+def counted(mall=30.0, sanctuary=0.0, counting=1.0, writing=0.5):
+    """The same readings with what a display server saw drawn: whole windows a second, each in two rectangles."""
+    given = {"mall": mall, "directory": 30.0, "sanctuary": sanctuary, "counting": counting, "writing": writing}
+    return {state: [dict(row, shown=given[state] + shift, pieces=2 * (given[state] + shift)) for row, shift in zip(rows, (0.5, 0.0, 0.0))]
+            for state, rows in readings().items()}
 
 
 class PackagedPoolnetRest(unittest.TestCase):
@@ -56,6 +69,78 @@ class PackagedPoolnetRest(unittest.TestCase):
         for state, line in zip(rest.STATES, printed[2:]):
             self.assertTrue(line.startswith(state), line)
         self.assertIn("120.0 (117.0 to 124.0)", printed[2])
+
+    def test_readings_that_counted_the_drawing_add_two_columns_and_the_others_keep_five(self):
+        self.assertEqual(tuple(rest.table(readings())["mall"]), rest.WHAT)
+        found = rest.table(counted())
+        self.assertEqual(tuple(found["mall"]), rest.WHAT + rest.SHOWN)
+        self.assertEqual(found["mall"]["shown"], [30.0, 30.0, 30.5])
+        self.assertEqual(found["mall"]["pieces"], [60.0, 60.0, 61.0])
+        self.assertEqual(found["mall"]["all"], [120.0, 117.0, 124.0])
+        printed = list(rest.lines(found))
+        self.assertEqual(len(printed), 2 + len(rest.STATES))
+        self.assertIn("Window drawn: whole windows a second", printed[0])
+        self.assertTrue(printed[1].endswith("in rectangles a second"), printed[1])
+        self.assertEqual(printed[2].split()[-8:], ["30.0", "(30.0", "to", "30.5)", "60.0", "(60.0", "to", "61.0)"])
+        # Without the count nothing about drawing is printed.
+        self.assertNotIn("Window drawn", "".join(rest.lines(rest.table(readings()))))
+
+    def test_readings_of_which_only_some_counted_the_drawing_are_refused(self):
+        some = counted()
+        del some["writing"][1]["shown"]
+        with self.assertRaises(AssertionError) as refused:
+            rest.table(some)
+        self.assertIn("Some readings counted what was drawn and some did not", str(refused.exception))
+
+    def test_rooms_at_rest_drawn_far_less_often_than_the_mall_have_nothing_against_them(self):
+        self.assertEqual(rest.shown_problems(rest.table(counted())), [])
+        # A room that was not drawn at all passes too, and the directory is never judged.
+        self.assertEqual(rest.shown_problems(rest.table(counted(sanctuary=0.0, counting=0.0, writing=0.0))), [])
+
+    def test_a_room_at_rest_drawn_half_as_often_as_the_mall_or_more_is_named(self):
+        for state in rest.AT_REST:
+            wrong = rest.shown_problems(rest.table(counted(**{state: 15.0})))
+            self.assertEqual(wrong, [f"{state} at rest had its window drawn 15.0 times a second, which is not under half of the mall's 30.0"])
+        self.assertEqual(len(rest.shown_problems(rest.table(counted(sanctuary=30.0, counting=31.0, writing=29.0)))), 3)
+        self.assertEqual(rest.shown_problems(rest.table(counted(writing=14.9))), [])
+
+    def test_a_mall_whose_window_was_not_drawn_is_a_problem_of_its_own(self):
+        wrong = rest.shown_problems(rest.table(counted(mall=0.0, sanctuary=0.0, counting=0.0, writing=0.0)))
+        self.assertEqual(wrong, ["the mall's window was drawn 0.0 times a second, so nothing was compared with it"])
+
+    def test_the_counter_must_count_its_own_drawing_exactly(self):
+        good = {"whole": True, "after": {"rectangles": 40, "windows": 35.0}, "still": {"rectangles": 0, "windows": 0.0}}
+        self.assertEqual(rest.KNOWN, (400, 300, 30, 10))
+        self.assertEqual(rest.counter_problem(good), "")
+        for wrong in (dict(good, whole=False), dict(good, after={"rectangles": 39, "windows": 35.0}),
+                      dict(good, after={"rectangles": 40, "windows": 40.0}), dict(good, still={"rectangles": 1, "windows": 1.0}),
+                      dict(good, after={"rectangles": 0, "windows": 0.0})):
+            self.assertIn("The counter drew", rest.counter_problem(wrong), wrong)
+
+    def test_rectangles_add_up_to_whole_windows(self):
+        self.assertEqual(x11_drawn.whole_windows([]), 0.0)
+        self.assertEqual(x11_drawn.whole_windows([(1060, 680, 1060, 680)] * 3), 3.0)
+        # Two halves, one above the other, are one window; a quarter is a quarter.
+        self.assertEqual(x11_drawn.whole_windows([(1060, 340, 1060, 680), (1060, 340, 1060, 680), (530, 340, 1060, 680)]), 1.25)
+        with self.assertRaises(AssertionError):
+            x11_drawn.whole_windows([(10, 10, 0, 680)])
+
+    @unittest.skipUnless(sys.platform == "linux" and shutil.which("xvfb-run") and ctypes.util.find_library("Xdamage"),
+                         "Needs Linux with xvfb-run and the X DAMAGE library.")
+    def test_on_a_real_display_server_the_counter_counts_a_drawing_it_knows(self):
+        def paint(screen, *numbers):
+            env = {key: value for key, value in os.environ.items() if key != "DISPLAY"}
+            done = subprocess.run(["xvfb-run", "-a", "-s", f"-screen 0 {screen}x24", sys.executable, "-B", x11_drawn.__file__, "--paint",
+                                   *(str(number) for number in numbers)], capture_output=True, text=True, timeout=120, env=env)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            return json.loads(done.stdout.strip().splitlines()[-1])
+
+        known = paint("1280x800", *rest.KNOWN)
+        self.assertEqual(rest.counter_problem(known), "", known)
+        nothing = paint("1280x800", 640, 480, 0, 0)
+        self.assertEqual(nothing, {"whole": True, "after": {"rectangles": 0, "windows": 0.0}, "still": {"rectangles": 0, "windows": 0.0}})
+        # A window larger than its screen is not wholly in view, and the counter says so.
+        self.assertFalse(paint("300x200", 400, 300, 3, 2)["whole"])
 
     def test_anything_but_linux_with_a_display_and_an_app_is_refused(self):
         with mock.patch.object(sys, "argv", ["packaged_poolnet_rest.py"]), self.assertRaises(SystemExit) as refused:
