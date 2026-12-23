@@ -43,15 +43,15 @@ static func text(provider: String, value: Variant) -> String:
 	if not value is Dictionary: return ""
 	match provider:
 		"ollama":
-			if value.get("done") != true: return ""
+			if not value.get("done") is bool or not value.done: return ""
 			return _message(value.get("message"))
 		"claude":
 			if not value.get("content") is Array or value.get("stop_reason") not in ["end_turn","max_tokens","stop_sequence"]: return ""
 			var output := PackedStringArray()
 			for part: Variant in value.content:
 				if not part is Dictionary: return ""
-				if part.get("type") == "text" and part.get("text") is String: output.append(part.text)
-				elif part.get("type") != "thinking" and part.get("type") != "redacted_thinking": return ""
+				if _is(part.get("type"),"text") and part.get("text") is String: output.append(part.text)
+				elif not _is(part.get("type"),"thinking") and not _is(part.get("type"),"redacted_thinking"): return ""
 			return "\n".join(output)
 		"openai", "lmstudio":
 			if not value.get("choices") is Array or value.choices.size() != 1 or not value.choices[0] is Dictionary: return ""
@@ -60,8 +60,21 @@ static func text(provider: String, value: Variant) -> String:
 			return _message(choice.get("message"))
 	return ""
 
+## True when the provider says it stopped at the length limit rather than at the end of the reply.
+static func cut_short(provider: String, value: Variant) -> bool:
+	if not value is Dictionary: return false
+	match provider:
+		"ollama": return _is(value.get("done_reason"),"length")
+		"claude": return _is(value.get("stop_reason"),"max_tokens")
+		"openai", "lmstudio":
+			return value.get("choices") is Array and value.choices.size() == 1 and value.choices[0] is Dictionary and _is(value.choices[0].get("finish_reason"),"length")
+	return false
+
+static func _is(value: Variant, word: String) -> bool:
+	return value is String and value == word
+
 static func _message(message: Variant) -> String:
-	if not message is Dictionary or message.get("role") != "assistant" or not message.get("content") is String:
+	if not message is Dictionary or not _is(message.get("role"),"assistant") or not message.get("content") is String:
 		return ""
 	if (message.has("tool_calls") and message.tool_calls not in [null,[]]) or message.get("function_call") != null:
 		return ""

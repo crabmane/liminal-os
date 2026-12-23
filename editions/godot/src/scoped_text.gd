@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Exact = preload("res://src/exact_text.gd")
 const SOURCE := ["gd","js","ts","py","md","txt"]
 const FOLDER_SCAN_LIMIT := 2000
 const FOLDER_LIST_LIMIT := 64
@@ -350,6 +351,7 @@ static func read_selected_bundle(path: String) -> Dictionary:
 static func _read(path: String, extensions: Array, limit := 8192, too_large := "This file is larger than the 8 KiB review limit.") -> Dictionary:
 	if not path.is_absolute_path() or path.get_extension().to_lower() not in extensions or path.get_file().begins_with("."):
 		return {"error":"Choose one non-hidden file with a supported text extension."}
+	if Exact.is_link(path): return {"error":"This is a link to another file. Choose the file itself."}
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null: return {"error":"This file could not be opened."}
 	if file.get_length() > limit: return {"error":too_large}

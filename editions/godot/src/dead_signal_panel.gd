@@ -9,6 +9,7 @@ extends RefCounted
 
 const Store = preload("res://src/dead_signal.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
+const Exact = preload("res://src/exact_text.gd")
 const LocalReport = preload("res://src/local_report.gd")
 const CHECKED := "Each file was checked against four fixed text patterns, one line at a time. A line number is a place for a person to read, not a confirmed problem, and no match is not proof that a file is safe."
 const UNCHECKED := "This report was saved before a set of files was checked against the four fixed text patterns. Review the files again to check them."
@@ -391,7 +392,8 @@ func _look(ui: Control, index: int) -> void:
 	shown.custom_minimum_size = Vector2(0,220)
 	shown.editable = false
 	shown.accessibility_name = "Exact gathered text"
-	shown.text = gathered[index].body
+	shown.text = Exact.shown(gathered[index].body)
+	ui._warn(gathered[index].body)
 	ui.features.add_child(shown)
 	ui._btn("Back to the review set",open_set.bind(ui,"Look at %s again" % gathered[index].label))
 

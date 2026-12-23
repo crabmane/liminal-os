@@ -199,7 +199,7 @@ def main():
     def observe(env, *args):
         return json.loads(last_line(engine + ["res://src/runtime_status.gd", "--", *args], env))
 
-    def rehearse(root, name, sender="worker", reason=None, counted=None, unparsed=False):
+    def rehearse(root, name, sender="worker", reason=None, counted=None, unparsed=False, cut=False):
         """One profile, one approved request, one reply. `reason` is None only for the reply that is kept."""
         home = root / name
         home.mkdir()
@@ -241,6 +241,9 @@ def main():
         result = {"error": reason} if reason else {
             "answer": "B" * KEPT, "provider": "ollama", "model": "fixture-only:" + name,
             "input_sha256": hashlib.sha256(NOTE.encode("utf-8")).hexdigest()}
+        if cut:
+            # The app keeps the first part of an answer longer than it holds, and says that it did.
+            result["cut_short"] = True
         cells = {"attempts": 1, "reported": 0, "input": 0, "output": 0}
         if counted:
             result["usage"] = dict(counted)
@@ -294,7 +297,7 @@ def main():
                 rehearse(root, "down503", sender="desktop", reason=STATUS % 503)
                 rehearse(root, "declared", reason=TOO_LARGE)
                 rehearse(root, "overrun", reason=TOO_LARGE)
-                rehearse(root, "atlimit")
+                rehearse(root, "atlimit", cut=True)
                 rehearse(root, "unsized", reason=UNUSABLE, unparsed=True)
                 rehearse(root, "signin", reason=UNUSABLE, unparsed=True)
                 rehearse(root, "unfinished", reason=UNUSABLE, counted={"input": 7, "output": 3})

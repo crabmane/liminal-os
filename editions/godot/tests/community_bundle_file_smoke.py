@@ -54,7 +54,8 @@ def saved(manifest):
 def review(manifest, rows, replaces=False):
     """The labels the review screen shows for this bundle, in order."""
     kept = saved(manifest)
-    return (["%s · %s · v%d\n%s\nColor: %s" % (kept["title"], kept["id"], kept["version"], kept["description"], kept["accent"]),
+    return (["Package %s, version %d. Color: %s\nTitle and description, as its author wrote them:" % (kept["id"], kept["version"], kept["accent"]),
+             "%s\n%s" % (kept["title"], kept["description"]),
              "Minimum dependencies: " + json.dumps(kept["dependencies"], separators=(",", ":"))]
             + (["This replaces the existing tile layout."] if replaces else []) + ["\n".join(rows), "No furniture."])
 

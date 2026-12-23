@@ -55,7 +55,8 @@ def heading(manifest):
 
 
 def review(manifest, rows):
-    return [f"{manifest['title']} · {manifest['id']} · v{manifest['version']}\n{manifest['description']}\nColor: {manifest['accent']}",
+    return [f"Package {manifest['id']}, version {manifest['version']}. Color: {manifest['accent']}\nTitle and description, as its author wrote them:",
+            f"{manifest['title']}\n{manifest['description']}",
             "Minimum dependencies: " + compact(manifest["dependencies"]), "\n".join(rows)]
 
 

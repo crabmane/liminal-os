@@ -5,6 +5,7 @@ extends Node
 signal job_settled(id: int, result: Dictionary)
 signal dispatch_changed(paused: bool)
 const API_VERSION := 1
+const Exact = preload("res://src/exact_text.gd")
 const Profile = preload("res://src/profile.gd")
 const Lease = preload("res://src/profile_lease.gd")
 const Handoff = preload("res://src/approved_handoff.gd")
@@ -22,6 +23,8 @@ var usage: RefCounted
 var permissions: RefCounted
 var memory: RefCounted
 var observer := false
+## A reply to a task that could not be saved with it, by task, until it is saved or the app closes.
+var held := {}
 
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
@@ -30,6 +33,7 @@ func _ready() -> void:
 	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"
 	lease = Lease.new(path)
 	var writer: bool = not observer and lease.acquire() == OK
+	if writer: Exact.keep_private(path)
 	profile = Profile.new(path)
 	profile.read_only = not writer or not profile.load_error.is_empty()
 	workbench = Workbench.new(profile,not profile.read_only and "--arcade-worker" not in arguments)
@@ -166,6 +170,10 @@ func _exit_tree() -> void:
 
 func snapshot() -> Dictionary:
 	# No prompts, provider credentials, file paths, or note text in the status surface.
+	# A profile or task board that cannot be read is not an empty queue, so nothing is said of it.
+	if not profile.load_error.is_empty() or workbench.unreadable:
+		return {"version":API_VERSION,"paused":null,"agent":crew_chat.running,"profile_mode":"unreadable",
+			"writer_lease_present":lease.occupied(),"queued":null,"running":null,"done":null,"worker_pending":null}
 	var queued := 0
 	var running := 0
 	var completed := 0
@@ -194,6 +202,8 @@ func save_default_model(agent: String, provider: String, model: String) -> Dicti
 func send_chat(agent: String, model: String, message: String, consent: bool, fingerprint: String, provider: String,
 		reply_wait: int = ReplyWait.DEFAULT) -> Dictionary:
 	if profile.read_only: return {"error":"This instance is read-only. Close the writer to run a job."}
+	# Whether dispatch was paused is in the record that cannot be read.
+	if workbench.unreadable: return {"error":Workbench.UNREADABLE + " Nothing is sent while it is there."}
 	if workbench.board.paused: return {"error":"Dispatch is paused."}
 	return crew_chat.send(agent,model,message,consent,fingerprint,provider,"",0,reply_wait)
 
@@ -334,11 +344,18 @@ func pause_dispatch(value: bool) -> Dictionary:
 	if result.get("ok",false): dispatch_changed.emit(value)
 	return result
 
+func save_held(id: int) -> void:
+	if not held.has(id): return
+	var reply: Dictionary = held[id]
+	held.erase(id)
+	_settle_job(id,reply)
+
 func _settle_job(id: int, reply: Dictionary) -> void:
 	var persisted: Dictionary = workbench.finish_model(id,reply)
 	var message := {"ok":true} if not reply.has("error") else {"error":reply.error}
 	if persisted.has("error"):
 		message = persisted
+		held[id] = reply.duplicate(true)
 	elif reply.get("cancelled",false):
 		message.cancelled = true
 	job_settled.emit(id,message)
