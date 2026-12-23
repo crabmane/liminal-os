@@ -73,7 +73,7 @@ jobs:
           for page in motion research factions casebook guide_check guide_night guide_flow crew_life building session_capture; do
             "$gd" --headless --path "$project" --script "res://tests/${page}_smoke.gd" -- --hr-smoke || failed="$failed $page"
           done
-          for journey in folder brought rooms story motion lab factions case guides nights flows life wings teams; do
+          for journey in folder wide brought rooms story motion lab factions case guides nights flows life wings teams; do
             python3 "$project/tests/packaged_${journey}_source_smoke.py" "$gd" || failed="$failed packaged_$journey"
           done
           test -z "$failed" || { echo "These checks failed:$failed"; exit 1; }
@@ -195,6 +195,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_chosen_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_several_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_folder_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_wide_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_brought_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_rooms_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_story_expect.py
@@ -708,6 +709,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_several_linux.py "$launcher"
           # A sixteenth journey on a data folder of its own: a whole folder listed, searched and one file of it counted, then a long document kept in two parts.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_folder_linux.py "$launcher"
+          # Another journey on a data folder of its own: a document of eleven parts searched and two of them kept, then a wide folder searched and every found line of one file shown.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_wide_linux.py "$launcher"
           # A seventeenth journey on a data folder of its own: an observation and a department's brief written, then a traveler and a community room taken in from chosen files.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_brought_linux.py "$launcher"
           # An eighteenth journey on a data folder of its own: two community rooms installed, one updated, copied out, removed and pasted back, then both removed.
@@ -840,6 +843,15 @@ jobs:
           # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_folder_windows.py extracted/LiminalOS.exe
+      - name: Search a document of eleven parts and keep two, then search a wide folder and show every found line of one file, in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_wide_windows.py extracted/LiminalOS.exe
       - name: Write an observation and a department's brief, then take in a traveler and a community room from chosen files in the packaged Windows x64 app with real keys
         if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
