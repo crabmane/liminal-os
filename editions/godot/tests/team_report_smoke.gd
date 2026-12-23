@@ -8,6 +8,7 @@ const SECRETS := ["TITLE_MARKER","NOTE_MARKER","ANSWER_MARKER","MODEL_MARKER"]
 const NONE := {"queued":0,"running":0,"done":0,"failed":0,"cancelled":0}
 
 var said := PackedStringArray()
+var finished := false
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -19,6 +20,8 @@ func _run() -> void:
 	var station := Station.instantiate()
 	root.add_child(station)
 	_check(station)
+	# A script error ends the check early and says nothing by itself.
+	if not finished: said.append("The check did not reach its end.")
 	for problem in said: printerr(problem)
 	print("GODOT_TEAM_REPORT_OK" if said.is_empty() else "GODOT_TEAM_REPORT_FAILED")
 	quit(0 if said.is_empty() else 1)
@@ -160,6 +163,7 @@ func _check(station: Node) -> void:
 	DirAccess.remove_absolute(odd)
 	DirAccess.remove_absolute(odd.get_base_dir())
 	_closed(station)
+	finished = true
 
 func _closed(station: Node) -> void:
 	var core: Node = station.core
