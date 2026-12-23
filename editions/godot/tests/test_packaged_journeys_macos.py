@@ -151,8 +151,8 @@ class Keys(unittest.TestCase):
 class Table(unittest.TestCase):
     def test_every_windows_journey_is_here_with_its_own_rule(self):
         self.assertEqual(list(mac.JOURNEYS), ["work", "somnia", "afterhours", "crew", "staff", "poolnet", "ride", "traveler", "handoff", "busy", "silent", "evidence",
-                                               "chosen", "several", "folder", "brought", "rooms", "story", "lab", "factions", "case", "guides", "nights"])
-        for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence, mac.chosen, mac.several, mac.folder, mac.brought, mac.rooms, mac.story, mac.lab, mac.factions, mac.case, mac.guides, mac.nights):
+                                               "chosen", "several", "folder", "brought", "rooms", "story", "lab", "factions", "case", "guides", "nights", "flows"])
+        for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence, mac.chosen, mac.several, mac.folder, mac.brought, mac.rooms, mac.story, mac.lab, mac.factions, mac.case, mac.guides, mac.nights, mac.flows):
             for word, (rule, saves, told, *_own) in module.JOURNEYS.items():
                 self.assertEqual(mac.JOURNEYS[word][:3], (rule, saves, told), word)
 

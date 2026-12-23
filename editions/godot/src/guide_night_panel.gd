@@ -61,7 +61,7 @@ func tick(ui: Control) -> void:
 ## What the question before clearing the checks adds.
 func also() -> String:
 	var now: Dictionary = store.view()
-	return " and the ended Night Shifts" if now.ok and not now.ended.is_empty() else ""
+	return "the ended Night Shifts" if now.ok and not now.ended.is_empty() else ""
 
 static func name_of(control: Control) -> String:
 	return control.accessibility_name if control is OptionButton else str(control.get("text"))

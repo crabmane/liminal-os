@@ -3,7 +3,7 @@
 The first argument is the packaged app's own executable, inside its .app folder. Any further
 arguments name the journeys to run: work, somnia, afterhours, crew, staff, poolnet, ride,
 traveler, handoff, busy, silent, evidence, chosen, several, folder, brought, rooms, story, lab, factions, case,
-guides, nights;
+guides, nights, flows;
 with none named, all of them run, each on a home folder of its own, and one that fails does not keep the rest from
 running. Run only on a disposable macOS desktop whose clock is set to UTC, with
 LIMINAL_DISPOSABLE_DESKTOP=1: the keys are real, and macOS gives them to whichever app is in
@@ -58,6 +58,7 @@ import packaged_clock_windows as clock
 import packaged_evidence_windows as evidence
 import packaged_case_windows as case
 import packaged_factions_windows as factions
+import packaged_flows_windows as flows
 import packaged_folder_windows as folder
 import packaged_guides_windows as guides
 import packaged_handoff_windows as handoff
@@ -265,7 +266,7 @@ def on_mac(kind):
 def table():
     """Every journey: its rule, how many of its steps save, what its last line tells, its desk on a Mac and its runs."""
     made = {}
-    for module in (journeys, clock, traveler, handoff, busy, silent, evidence, chosen, several, folder, brought, rooms, story, lab, factions, case, guides, nights):
+    for module in (journeys, clock, traveler, handoff, busy, silent, evidence, chosen, several, folder, brought, rooms, story, lab, factions, case, guides, nights, flows):
         for word, (rule, saves, told, *own) in module.JOURNEYS.items():
             kind, parts = own or (journeys.Desk, ("first", "restart", ""))
             made[word] = (rule, saves, told, on_mac(kind), parts)

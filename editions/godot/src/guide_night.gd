@@ -124,13 +124,13 @@ func tick() -> Dictionary:
 	if said.is_empty(): return {}
 	return {"ok":true, "said":" ".join(said)} if _save(now,made if made is Dictionary else null) else _failure("Could not save what Night Shift did.")
 
-## Clears the saved checks, and with them the ended Night Shifts that name them.
-func clear_checks() -> Dictionary:
+## This part of the profile without its ended Night Shifts, which name saved checks; nothing where there
+## is none.
+func cleared() -> Dictionary:
 	var now: Variant = _rows()
-	if now == null or not _profile.state.has(SECTION): return checks.clear()
-	if not checks.view().ok: return checks.view()
+	if now == null or not _profile.state.has(SECTION): return {}
 	now.shifts = now.shifts.filter(_queued)
-	return {"ok":true} if _save(now,{"checks":[]}) else _failure("Could not save the checks.")
+	return {SECTION:now}
 
 func _save(now: Dictionary, made: Variant = null) -> bool:
 	var ended: Array = now.shifts.filter(func(row: Dictionary) -> bool: return not _queued(row))
@@ -144,31 +144,34 @@ static func _queued(row: Dictionary) -> bool:
 	return row.state == "queued"
 
 ## A whole number from `low` to `high`, whichever way it was saved; -1 for anything else.
-static func _whole(value: Variant, low: int, high: int) -> int:
+static func whole(value: Variant, low: int, high: int) -> int:
 	if not (value is int or value is float) or not (value >= low and value <= high) or value != floorf(value): return -1
 	return int(value)
+
+static func is_digest(value: Variant) -> bool:
+	return value is String and value.length() == 64 and value.is_valid_hex_number()
 
 ## A checked copy of what is saved, oldest first, or null when it cannot be read.
 func _rows() -> Variant:
 	var raw: Variant = _profile.state.get(SECTION,{"last":0, "shifts":[]})
 	if not raw is Dictionary or raw.size() != 2 or not raw.get("shifts") is Array or raw.shifts.size() > WAITING + KEPT: return null
-	var last := _whole(raw.get("last"),0,1000000000)
+	var last := whole(raw.get("last"),0,1000000000)
 	var rows := []
 	for saved: Variant in raw.shifts:
 		if not saved is Dictionary or saved.size() != 7 or not saved.has("check") or not saved.has("series"): return null
-		var id := _whole(saved.get("id"),1 if rows.is_empty() else rows[-1].id + 1,last)
-		var due := _whole(saved.get("due"),0,253402300799)
+		var id := whole(saved.get("id"),1 if rows.is_empty() else rows[-1].id + 1,last)
+		var due := whole(saved.get("due"),0,253402300799)
 		if id < 0 or due < 0 or not saved.get("sample") is String or not Checks.SAMPLES.has(saved.sample) or not saved.get("state") is String or not REASONS.has(saved.state): return null
-		if not saved.get("digest") is String or saved.digest.length() != 64 or not saved.digest.is_valid_hex_number(): return null
+		if not is_digest(saved.get("digest")): return null
 		var row := {"id":id, "sample":saved.sample, "digest":saved.digest, "due":due, "state":saved.state, "check":null, "series":null}
 		if saved.check != null or saved.state == "finished":
-			row.check = _whole(saved.check,1,Checks.LIMIT)
+			row.check = whole(saved.check,1,Checks.LIMIT)
 			if row.check < 0 or saved.state != "finished": return null
 		if saved.series != null:
 			if not saved.series is Dictionary or saved.series.size() != 3: return null
-			var of := _whole(saved.series.get("of"),2,NIGHTS)
-			var night := _whole(saved.series.get("night"),1,maxi(of,1))
-			if of < 0 or night < 0 or _whole(saved.series.get("id"),1,last) != id - night + 1: return null
+			var of := whole(saved.series.get("of"),2,NIGHTS)
+			var night := whole(saved.series.get("night"),1,maxi(of,1))
+			if of < 0 or night < 0 or whole(saved.series.get("id"),1,last) != id - night + 1: return null
 			row.series = {"id":id - night + 1, "night":night, "of":of}
 		rows.append(row)
 	if last < 0 or rows.filter(_queued).size() > WAITING: return null

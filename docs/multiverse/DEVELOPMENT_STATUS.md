@@ -720,7 +720,15 @@ Electron's Night Shift (`schedule`, `cancelJob`, `cancelSeries` and `tick` in `s
 
 `fixtures/packaged-nights.json` is a journey of 70 key presses and 6 savings: approve a check in 15 seconds and leave the app alone until it has run it, approve another on three nights, cancel the second, and after a restart cancel the rest and clear. The starts are held to the clock on the wall when the key was sent. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 20 unit tests and 44 planted faults, each caught, three after gaps were closed. No packaged run waits for a real full hour or for a second night.
 
-Not ported: scheduling a check, saving a patch as a file, and the scratch Git handoff. No run presses the copy button in a packaged app.
+Not ported: the scratch Git handoff. No run presses the copy button in a packaged app.
+
+### Workflows open from the sample guide checks
+
+Electron's workflow builder (`src/core/workflow-graph.js` and `src/ui/graph-editor.mjs`) is in the Godot edition too: a recipe of 5 to 12 steps in which every draft waits for the person's own review, run once on one of the three samples. The rules are in `editions/godot/src/guide_flow.gd`, the page in `src/guide_flow_panel.gd`, and what is saved in an optional part of the profile called `guide_flows`. A recipe never changes once it is saved, and is known by the same fingerprint in both editions. A run keeps the recipe, the sample, the check it made and the decision; what each step came to is worked out again from those. Electron's advanced JSON box is not ported: here a recipe is changed with lists and ticks only, and what is being changed is kept until the app closes.
+
+`tests/fixtures/flow-parity.json` holds 240 recipes, 94 of them sound, 94 runs and 108 changes made in the editor, all worked out by Electron's own code. `test/workflow-graph.test.js` holds Electron to it and `tests/guide_flow_smoke.gd` the port.
+
+`fixtures/packaged-flows.json` is a journey of 168 key presses, 9 savings and one file: rename and save a recipe, run it, approve the evidence and save the draft, run it where two guides fit, which stops it, save a revision with one more step, and after a restart run that, decline it and clear everything. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 21 unit tests and 47 planted faults, each caught.
 
 ### The missing Platform 13 opens from the colony simulation
 

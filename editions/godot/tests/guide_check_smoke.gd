@@ -68,7 +68,7 @@ func _screen(station: Node) -> void:
 	_press(station,"Open Arcade QA fixture")
 	_need(_at() == "Approve and run exact fixture","The keyboard is not on the page that opened, but on " + _at())
 	_press(station,"Open the sample guide checks")
-	var plain := ["Check Relay Electronics","Check After Hours Annex","Check Directory Workshop",GuidePage.EXAMPLES,GuidePage.NIGHT,"Back to Arcade QA"]
+	var plain := ["Check Relay Electronics","Check After Hours Annex","Check Directory Workshop",GuidePage.EXAMPLES,GuidePage.NIGHT,GuidePage.FLOW,"Back to Arcade QA"]
 	_need(_items(station,Label) == [GuidePage.HEADING,GuidePage.NOTE] and _items(station,Button) == plain,"The first page shows " + str(_items(station,Button)))
 	_press(station,GuidePage.EXAMPLES)
 	_need(station.status.text == "3 of 3 examples came out as written down beforehand." and "Two guides that fit: choice · as expected" in _items(station,Label),"The examples are not told: " + str(_items(station,Label)))

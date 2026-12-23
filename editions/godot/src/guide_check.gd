@@ -131,9 +131,10 @@ func save_patch(id: int, reviewed: String) -> Dictionary:
 		if row.id == id and row.patch == reviewed: return LocalReport.save(_profile,"guide-patch-report-","closing-shift.patch",reviewed)
 	return _failure("This patch is not the one of a saved check.")
 
-func clear() -> Dictionary:
+## Clears the checks, together with other parts of the profile that name them.
+func clear(others: Dictionary = {}) -> Dictionary:
 	if _rows() == null: return _failure(UNREADABLE)
-	return {"ok":true} if _profile.set_value(SECTION,"",{"checks":[]}) == OK else _failure("Could not save the checks.")
+	return {"ok":true} if _profile.set_values(others.merged({SECTION:{"checks":[]}})) == OK else _failure("Could not save the checks.")
 
 func _add(sample: String, parent: Variant, choice: Variant) -> Dictionary:
 	if _rows() != null and _workbench.board.paused: return _failure("Dispatch is paused. Resume it on the task board first.")
