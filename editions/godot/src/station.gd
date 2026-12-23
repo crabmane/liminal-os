@@ -1416,12 +1416,12 @@ func _on_off(value: bool) -> String:
 	return "On" if value else "Off"
 
 func _discord_text() -> String:
-	if DiscordStatus.application_id().is_empty(): return "This build has no Discord application ID yet, so nothing can be shown and the switches stay off."
+	if DiscordStatus.application_id().is_empty(): return "This build has no Discord application ID yet, so nothing can be shown and the switches cannot be used."
 	if not discord.available(): return "Another LIMINAL OS window is open, or this profile cannot be read, so nothing can be shown from here."
 	match discord.state:
 		"connecting": return "Asking Discord…"
 		"shown": return "Discord took the status and can show it now."
-		"waiting": return "Discord was not found on this computer. The app looks again every half minute."
+		"waiting": return "Discord was not found or did not answer. The app looks again every half minute."
 		"refused": return "Discord did not take the status%s. Turn the first switch off and on to try again." % (" (code %d)" % discord.code if discord.code != 0 else "")
 	return "Off. Nothing is sent to Discord."
 

@@ -38,6 +38,7 @@ var _sent := {}
 var _sent_at := 0
 var _nonce := ""
 var _ending := false
+var _other_name := false
 ## When the next look, the greeting's end or the next check is due, and until when a pipe is read.
 var _due := 0
 var _read_until := 0
@@ -76,10 +77,12 @@ func _exit_tree() -> void:
 func available() -> bool:
 	return not _id.is_empty() and not _profile.read_only and _profile.load_error.is_empty()
 
-## Turn a switch. The choice is saved before anything is said to Discord.
+## Turn a switch. A choice that tells more is saved before anything is said to Discord. One that tells
+## less is followed at once, saved or not.
 func choose(app: bool, world: bool) -> Dictionary:
 	if not available(): return {"ok":false,"error":"Nothing can be shown in Discord from here."}
-	if Exact.save(_path() + ".tmp",_path(),Exact.json({"on":app,"world":world})) != OK:
+	var saved := Exact.save(_path() + ".tmp",_path(),Exact.json({"on":app,"world":world})) == OK
+	if not saved and ((app and not on) or (world and not with_world)):
 		return {"ok":false,"error":"Could not save the choice. Nothing was changed."}
 	var turned_on := app and not on
 	on = app
@@ -88,6 +91,7 @@ func choose(app: bool, world: bool) -> Dictionary:
 	elif turned_on: _find()
 	else: _show()
 	changed.emit()
+	if not saved: return {"ok":false,"error":"Done for now, but the choice could not be saved: the next start uses the earlier one."}
 	return {"ok":true}
 
 ## The world that is open now, by its registry ID, or nothing for a room somebody made.
@@ -139,7 +143,7 @@ func _places() -> Array[String]:
 		for name: String in ["XDG_RUNTIME_DIR","TMPDIR","TMP","TEMP"]:
 			base = OS.get_environment(name)
 			if not base.is_empty(): break
-		if base.is_empty() or FileAccess.get_unix_permissions(base) & (FileAccess.UNIX_WRITE_GROUP | FileAccess.UNIX_WRITE_OTHER): return places
+		if not DirAccess.dir_exists_absolute(base) or FileAccess.get_unix_permissions(base) & (FileAccess.UNIX_WRITE_GROUP | FileAccess.UNIX_WRITE_OTHER): return places
 	# The engine does not count a socket as a file that exists, and calls a missing one an error.
 	var there := DirAccess.get_files_at(base) if not base.is_empty() else PackedStringArray()
 	for number: int in 10:
@@ -155,19 +159,26 @@ func _open(place: String) -> RefCounted:
 		if not FileAccess.file_exists("\\\\?\\pipe\\" + place): return null
 		return FileAccess.open("pipe://..\\" + place,FileAccess.READ_WRITE)
 	var socket := StreamPeerUDS.new()
-	if socket.connect_to_host(place) != OK: return null
+	# A socket that Discord left behind is not worth an error in the log at every look.
+	Engine.print_error_messages = false
+	var reached := socket.connect_to_host(place)
+	Engine.print_error_messages = true
+	if reached != OK: return null
 	socket.poll()
 	return socket if socket.get_status() == StreamPeerSocket.STATUS_CONNECTED else null
 
 func _send(kind: int, body: Dictionary) -> void:
-	var data := Exact.json(body).to_utf8_buffer()
+	_write(kind,Exact.json(body).to_utf8_buffer())
+
+func _write(kind: int, data: PackedByteArray) -> void:
 	var frame := PackedByteArray()
 	frame.resize(8)
 	frame.encode_u32(0,kind)
 	frame.encode_u32(4,data.size())
 	frame.append_array(data)
 	_read_until = Time.get_ticks_msec() + 2000
-	var sent: bool = _link.store_buffer(frame) if _link is FileAccess else _link.put_data(frame) == OK
+	# All of it or nothing: waiting for a Discord that no longer reads would stop the whole window.
+	var sent: bool = _link.store_buffer(frame) if _link is FileAccess else _link.put_partial_data(frame) == [OK,frame.size()]
 	if not sent: _gone()
 
 func _read() -> void:
@@ -182,19 +193,29 @@ func _read() -> void:
 		if _link.get_status() != StreamPeerSocket.STATUS_CONNECTED: return _gone()
 		var size: int = _link.get_available_bytes()
 		if size > 0: _held.append_array(_link.get_partial_data(size)[1])
-	while _link != null and _held.size() >= 8:
-		var kind := _held.decode_u32(0)
-		var size := _held.decode_u32(4)
+	var held := _held
+	var at := 0
+	while _link != null and held.size() >= at + 8:
+		var kind := held.decode_u32(at)
+		var size := held.decode_u32(at + 4)
 		if size > FRAME_LIMIT: return _gone()
-		if _held.size() < 8 + size: return
-		var body: Variant = JSON.parse_string(_held.slice(8,8 + size).get_string_from_utf8())
-		_held = _held.slice(8 + size)
-		if not body is Dictionary: return _gone()
-		_take(kind,body)
+		if held.size() < at + 8 + size: break
+		var data := held.slice(at + 8,at + 8 + size)
+		at += 8 + size
+		if kind == PING:
+			_write(PONG,data)
+			continue
+		# This reader, unlike parse_string, does not write what it could not read into the log.
+		var reader := JSON.new()
+		if reader.parse(data.get_string_from_utf8()) != OK or not reader.data is Dictionary: return _gone()
+		_take(kind,reader.data)
+	if _link == null: return
+	_held = held.slice(at)
+	# The page promises a name. An ID registered under another one is taken back at once.
+	if _other_name: _stop("refused")
 
 func _take(kind: int, body: Dictionary) -> void:
-	if kind == PING: _send(PONG,body)
-	elif kind == CLOSE: _refuse(body.get("code"))
+	if kind == CLOSE: _refuse(body.get("code"))
 	elif kind != FRAME: return
 	elif body.get("evt") is String and body.evt == "ERROR": _refuse(body.data.get("code") if body.get("data") is Dictionary else null)
 	# Discord's greeting names the signed-in account. It is not read, kept or shown.
@@ -206,8 +227,7 @@ func _take(kind: int, body: Dictionary) -> void:
 	elif not _nonce.is_empty() and body.get("nonce") is String and body.nonce == _nonce:
 		_nonce = ""
 		var shown: Variant = body.get("data")
-		# The page promises a name. An ID registered under another one is taken back at once.
-		if shown is Dictionary and shown.get("name") is String and shown.name != APPLICATION_NAME: _stop("refused")
+		if shown is Dictionary and shown.get("name") is String and shown.name != APPLICATION_NAME: _other_name = true
 		elif not _ending: _be("shown")
 
 func _wanted() -> Dictionary:
@@ -215,8 +235,9 @@ func _wanted() -> Dictionary:
 
 func _show() -> void:
 	if _link == null or not _ready_to_show or _sent == _wanted(): return
-	# Discord takes a few changes in a row at most. The last one wins, at a later look.
-	if not _sent.is_empty() and Time.get_ticks_msec() < _sent_at + int(times.gap): return
+	# Discord takes a few changes in a row at most. The last one wins, at a later look. Only a world's name
+	# that was just switched off does not wait.
+	if (with_world or not _sent.has("state")) and not _sent.is_empty() and Time.get_ticks_msec() < _sent_at + int(times.gap): return
 	_sent = _wanted()
 	_sent_at = Time.get_ticks_msec()
 	_ask({"pid":OS.get_process_id(),"activity":_sent})
@@ -243,11 +264,13 @@ func _drop() -> void:
 	_ready_to_show = false
 	_sent = {}
 	_nonce = ""
+	_other_name = false
 
 ## Take back what is shown, wait for Discord's answer for at most a second, and hang up.
 func _stop(next: String) -> void:
 	if _link != null and not _sent.is_empty():
 		_ending = true
+		_other_name = false
 		_ask({"pid":OS.get_process_id()})
 		var until := Time.get_ticks_msec() + int(times.clear)
 		while _link != null and not _nonce.is_empty() and Time.get_ticks_msec() < until:

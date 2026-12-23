@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
@@ -19,9 +20,11 @@ WINDOWS = os.name == "nt"
 ID = "123456789012345678"
 OPEN = {"type": 0, "details": "Has the app open"}
 SHOWN = "Discord took the status and can show it now."
-WAITING = "Discord was not found on this computer. The app looks again every half minute."
+WAITING = "Discord was not found or did not answer. The app looks again every half minute."
 OFF = "Off. Nothing is sent to Discord."
-NO_ID = "This build has no Discord application ID yet, so nothing can be shown and the switches stay off."
+NO_ID = "This build has no Discord application ID yet, so nothing can be shown and the switches cannot be used."
+NOT_HERE = "Another LIMINAL OS window is open, or this profile cannot be read, so nothing can be shown from here."
+BOTH = {"on": True, "world": True}
 
 
 def said(world):
@@ -46,13 +49,16 @@ def desktop(godot, scenario, folder, extra=None, home=None):
     return json.loads(line.split(":", 1)[1]), logs, home
 
 
-def run(godot, scenario, mode=None, extra=None, access=0o700):
+def run(godot, scenario, mode=None, extra=None, access=0o700, number=0, left=False):
     with tempfile.TemporaryDirectory(prefix="dc-", ignore_cleanup_errors=True) as name:
         folder = Path(name)
         (folder / "run").mkdir(mode=0o700)
+        if left:
+            with socket.socket(socket.AF_UNIX) as old: old.bind(str(folder / "run" / "discord-ipc-0"))
+        extra = {key: value.replace("<folder>", str(folder)) for key, value in (extra or {}).items()}
         seen, other = [], None
         if mode:
-            place = r"\\?\pipe\discord-ipc-0" if WINDOWS else str(folder / "run" / "discord-ipc-0")
+            place = rf"\\?\pipe\discord-ipc-{number}" if WINDOWS else str(folder / "run" / f"discord-ipc-{number}")
             log = open(folder / "seen.jsonl", "w+", encoding="utf-8")
             other = subprocess.Popen(["node", str(PROJECT / "tests/discord_stand_in.mjs"), place, mode], stdout=log)
             for _ in range(150):
@@ -82,7 +88,7 @@ def activities(seen):
         if "gone" in message: continue
         op, body = message["op"], message["body"]
         if op == 0: assert body == {"v": 1, "client_id": ID}, body
-        elif op == 4: assert body == {"are": "you there"}, body
+        elif op == 4: continue
         elif op == 3: assert WINDOWS and body == {}, body
         else:
             assert op == 1 and set(body) == {"cmd", "args", "nonce"} and body["cmd"] == "SET_ACTIVITY", body
@@ -96,15 +102,45 @@ def activities(seen):
 
 def travels(godot):
     page, seen, saved, _ = run(godot, "travels", "normal")
-    assert activities(seen) == [OPEN, said("LIMINAL OS"), said("SOMNIA"), said("ABYSSAL"), OPEN, None], seen
+    assert activities(seen) == [OPEN, said("LIMINAL OS"), said("SOMNIA"), said("ABYSSAL"), OPEN, said("ABYSSAL"), OPEN, None], seen
     assert page == [["off", OFF], ["connecting", "Asking Discord…"], ["shown", SHOWN], ["off", OFF]], page
     assert saved == [{"on": False, "world": False}], saved
-    assert [m["op"] for m in seen[:3] if "op" in m] == [0, 4, 1] and seen[-1] == {"gone": True}, seen
+    assert [m["op"] for m in seen if "op" in m][:3] == [0, 4, 1] and [m["body"] for m in seen if m.get("op") == 4] == [{"are": "you there"}], seen
+    assert seen[-1] == {"gone": True}, seen
 
 
 def taken_back(godot):
     page, seen, saved, _ = run(godot, "taken back at the end", "normal")
     assert activities(seen) == [OPEN, None] and page[-1] == ["shown", SHOWN] and saved == [{"on": True, "world": False}], (page, seen, saved)
+
+
+def another_number(godot):
+    # The folder that macOS names, and a number that is not the first.
+    page, seen, _, _ = run(godot, "another number", "normal", {"XDG_RUNTIME_DIR": "", "TMPDIR": "<folder>/run"}, number=3)
+    assert activities(seen) == [OPEN, None] and page[-1] == ["shown", SHOWN], (page, seen)
+
+
+def saved_choice(godot):
+    page, seen, saved, _ = run(godot, "saved", "normal")
+    assert activities(seen) == [said("LIMINAL OS"), said("ETERNAL TRANSIT"), None] and page[-1] == ["shown", SHOWN] and saved == [BOTH], (page, seen, saved)
+    for scenario, note, extra in (("second window", NOT_HERE, None), ("damaged profile", NOT_HERE, None), ("saved, no id", NO_ID, {"LIMINAL_DISCORD_APPLICATION_ID": ""})):
+        page, seen, saved, _ = run(godot, scenario, "normal", extra)
+        assert page == [["off", note]] and seen == [] and saved == [BOTH], (scenario, page, seen, saved)
+    page, seen, _, _ = run(godot, "damaged choice", "normal")
+    assert page == [["off", OFF]] and seen == [], (page, seen)
+
+
+def cannot_save(godot):
+    page, seen, saved, _ = run(godot, "cannot save", "normal")
+    done = "Done for now, but the choice could not be saved: the next start uses the earlier one."
+    assert page[-6:] == [["shown", SHOWN], done, done, ["off", OFF], "Could not save the choice. Nothing was changed.", ["off", OFF]], page
+    assert activities(seen) == [said("LIMINAL OS"), OPEN, None] and saved == [BOTH], (seen, saved)
+
+
+def odd_checks(godot):
+    page, seen, _, logs = run(godot, "odd checks", "odd checks")
+    assert activities(seen) == [OPEN, None] and page[-1] == ["shown", SHOWN] and "ERROR" not in logs, (page, seen, logs)
+    assert [m["body"] for m in seen if m.get("op") == 4] == [None, [1]], seen
 
 
 def goes_away(godot):
@@ -120,15 +156,24 @@ def refused(godot):
 
 def never_there(godot):
     for scenario in ("silent", "garbage", "large"):
-        page, seen, _, _ = run(godot, scenario, scenario)
+        page, seen, _, logs = run(godot, scenario, scenario)
+        assert "SECRETWORD" not in logs, logs
         assert activities(seen) == [] and page[-2:] == [["waiting", WAITING], ["off", OFF]], (scenario, page, seen)
         assert sum(m.get("op") == 0 for m in seen) >= 2, (scenario, "was not looked for again", seen)
+    # A program that greets and then takes nothing more may not hold the window still.
+    page, _, _, _ = run(godot, "stops reading", "stops reading")
+    assert page[-2:] == [["waiting", WAITING], ["off", OFF]], page
     page, _, _, logs = run(godot, "nobody")
     assert page[-2:] == [["waiting", WAITING], ["off", OFF]] and "ERROR" not in logs, (page, logs)
     if WINDOWS: return
     # A folder that others may write to is not looked in.
-    page, seen, _, _ = run(godot, "shared folder", "normal", access=0o777)
-    assert seen == [] and page[-2:] == [["waiting", WAITING], ["off", OFF]], (page, seen)
+    for access in (0o770, 0o707):
+        page, seen, _, _ = run(godot, "shared folder", "normal", access=access)
+        assert seen == [] and page[-2:] == [["waiting", WAITING], ["off", OFF]], (access, page, seen)
+    # Looking every half minute leaves no errors in the log, whatever is in the way.
+    for scenario, more in (("left behind", {"left": True}), ("no folder", {"extra": {"XDG_RUNTIME_DIR": "<folder>/none"}})):
+        page, _, _, logs = run(godot, scenario, **more)
+        assert page[-2:] == [["waiting", WAITING], ["off", OFF]] and "ERROR" not in logs, (scenario, page, logs)
 
 
 def quiet_end(godot):
@@ -144,7 +189,7 @@ def shut(godot):
 
 def main():
     godot = sys.argv[1]
-    parts = [travels, taken_back, goes_away, refused, never_there, quiet_end, shut]
+    parts = [never_there, saved_choice, travels, shut, refused, goes_away, cannot_save, odd_checks, another_number, taken_back, quiet_end]
     # There is one pipe with Discord's name on a Windows computer, and one folder for each part elsewhere.
     with ThreadPoolExecutor(1 if WINDOWS else 4) as pool:
         for part in [pool.submit(part, godot) for part in parts]: part.result()

@@ -19,15 +19,21 @@ net.createServer((socket) => {
   socket.on('data', (chunk) => {
     held = Buffer.concat([held, chunk]);
     while (held.length >= 8 && held.length >= 8 + held.readUInt32LE(4)) {
-      const op = held.readUInt32LE(0), size = held.readUInt32LE(4), body = JSON.parse(held.subarray(8, 8 + size));
+      const op = held.readUInt32LE(0), size = held.readUInt32LE(4), body = size ? JSON.parse(held.subarray(8, 8 + size)) : null;
       held = held.subarray(8 + size);
       say({ op, body });
       if (op === 0) {
         greeted += 1;
         if (mode === 'silent') continue;
         if (mode === 'closes') { socket.end(pack(2, { code: 4000, message: 'Invalid Client ID' })); continue; }
-        if (mode === 'garbage') { socket.write(pack(1, 'not json')); continue; }
+        if (mode === 'garbage') { socket.write(pack(1, '{"cmd":"DISPATCH","evt":"READY","data":SECRETWORD}')); continue; }
         if (mode === 'large') { const head = Buffer.alloc(8); head.writeUInt32LE(1, 0); head.writeUInt32LE(70000, 4); socket.write(head); continue; }
+        if (mode === 'stops reading') {
+          socket.pause(); socket.write(pack(1, READY));
+          for (let i = 0; i < 12; i += 1) socket.write(pack(3, { filler: 'x'.repeat(60000) }));
+          continue;
+        }
+        if (mode === 'odd checks') { socket.write(Buffer.concat([pack(1, READY), pack(3, ''), pack(3, [1])])); continue; }
         // In two pieces, with a check in front that has to be answered.
         const answer = Buffer.concat([pack(3, { are: 'you there' }), pack(1, READY)]);
         socket.write(answer.subarray(0, 30)); setTimeout(() => socket.write(answer.subarray(30)), 100);
