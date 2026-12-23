@@ -5,6 +5,7 @@ extends Node
 signal job_settled(id: int, result: Dictionary)
 signal dispatch_changed(paused: bool)
 const API_VERSION := 1
+const WorkerRun = preload("res://src/worker_run.gd")
 const Exact = preload("res://src/exact_text.gd")
 const Profile = preload("res://src/profile.gd")
 const Lease = preload("res://src/profile_lease.gd")
@@ -22,11 +23,15 @@ var usage: RefCounted
 var permissions: RefCounted
 var memory: RefCounted
 var observer := false
+## The app was started to run one approved task without a window: no desktop is built.
+var worker := false
 ## A reply to a task that could not be saved with it, by task, until it is saved or the app closes.
 var held := {}
 
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
+	# worker_once.gd and the tests bring a main loop of their own; the app as shipped has the engine's.
+	worker = get_tree().get_script() == null and WorkerRun.asked(arguments)
 	var isolated := "--smoke" in arguments or "--hr-smoke" in arguments or "--crew-http-smoke" in arguments or "--core-http-smoke" in arguments
 	observer = "--runtime-status" in arguments or "--worker-stop" in arguments or "--worker-preflight" in arguments or "--arcade-preflight" in arguments or "--core-summary" in arguments or "--task-trace" in arguments
 	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"
@@ -45,7 +50,11 @@ func _ready() -> void:
 	crew_chat.permissions = permissions
 	crew_chat.job_finished.connect(_settle_job)
 	add_child(crew_chat)
-	if arguments == PackedStringArray(["--runtime-status"]):
+	if worker:
+		var run := WorkerRun.new()
+		add_child(run)
+		run.begin.call_deferred(self)
+	elif arguments == PackedStringArray(["--runtime-status"]):
 		_print_status.call_deferred()
 	elif arguments == PackedStringArray(["--worker-preflight"]):
 		_print_worker_preflight.call_deferred()

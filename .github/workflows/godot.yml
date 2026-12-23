@@ -549,6 +549,8 @@ jobs:
               ;;
           esac
           "$python_cmd" editions/godot/tests/packaged_start_smoke.py "$launcher"
+          # One approved task, run without a window, with a stand-in for the local model on the runner itself.
+          "$python_cmd" editions/godot/tests/packaged_worker_smoke.py "$launcher"
 
       - name: Drive the packaged Linux app with real X11 keys
         if: matrix.package == 'linux-x64' || matrix.package == 'linux-arm64'

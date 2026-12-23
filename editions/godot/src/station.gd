@@ -86,6 +86,9 @@ var smoke: bool
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
 	core = get_node("/root/LiminalCore")
+	if core.worker:
+		queue_free()
+		return
 	profile = core.profile
 	multiverse = Multiverse.new(profile,world_registry)
 	rail_desk = RailDesk.new(profile,multiverse,core.workbench)
@@ -1764,6 +1767,15 @@ func _chat_preview(agent: String, ready: Dictionary, task_id: int = 0, task_appr
 			if result.get("ok",false): _task_details(task_id))
 	_btn("Cancel preview", _show_chat.bind(agent,ready.model,ready.provider,task_id))
 
+# A packaged app is its own worker. A Mac app is started by the program inside it.
+func _worker_command() -> String:
+	if not OS.has_feature("template"): return ""
+	var program := OS.get_executable_path()
+	var bundle := program.find(".app/")
+	program = program.get_file() if bundle < 0 else program.substr(program.rfind("/",bundle) + 1)
+	program = ".\\" + program if OS.get_name() == "Windows" else "\"./" + program + "\""
+	return "\nTo run it, close this app, open a terminal in the folder it is in and enter the next line. Then open the app again to see the result.\n" + program + " --headless -- --worker-once"
+
 func _model_done(task_id: int, result: Dictionary) -> void:
 	status.text = result.get("error","Model task reply saved; source note unchanged.")
 	if viewed_task == task_id: _task_details(task_id)
@@ -1917,7 +1929,7 @@ func _task_details(id: int) -> void:
 		var earliest: float = float(ticket.get("not_before",ticket.get("at",0)))
 		var local_bias: int = Time.get_time_zone_from_system().bias * 60
 		var soon := Time.get_datetime_string_from_unix_time(int(earliest) + local_bias,true)
-		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved."))
+		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved." + _worker_command()))
 		_btn("Revoke worker approval", func() -> void:
 			var result: Dictionary = core.revoke_worker()
 			status.text = result.get("error","Worker approval revoked.")
