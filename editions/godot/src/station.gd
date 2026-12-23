@@ -1443,6 +1443,7 @@ func _hr_department() -> void:
 	_btn("Command Mode · task board", _task_board)
 	var members: Array = multiverse.roster.members()
 	var leads: Dictionary = multiverse.roster.bosses()
+	if multiverse.roster.teams_unreadable(): features.add_child(_label(TEAMS_UNREAD))
 	for active: bool in [true,false]:
 		var heading := "On staff" if active else "Former staff"
 		var count := 0
@@ -1460,6 +1461,8 @@ func _hr_department() -> void:
 	_btn("Back to district",_select.bind("residential"))
 	_btn("Teams and leads",_teams)
 
+const TEAMS_UNREAD := "The saved teams of sub-agents cannot be read. They are left as saved, everybody is listed under the original lead on their staff file, and nobody can be moved."
+
 func _teams() -> void:
 	var chart: Dictionary = core.organization()
 	if chart.has("error"):
@@ -1470,7 +1473,7 @@ func _teams() -> void:
 	info.text = "Personnel desk · Residential District"
 	features.add_child(_label("A lead is a line on the staff file. It gives nobody a permission and starts no job. Task counts are read from the task board."))
 	if not chart.board: features.add_child(_label("The saved task board cannot be read, so no tasks are counted."))
-	if chart.unread: features.add_child(_label("The saved teams of sub-agents cannot be read. They are left as saved, everybody is listed under the original lead on their staff file, and nobody can be moved."))
+	if chart.unread: features.add_child(_label(TEAMS_UNREAD))
 	for lead: String in chart.teams:
 		var leader := _lead_name(lead)
 		features.add_child(_label(leader + "’s team",18))
@@ -1508,7 +1511,7 @@ func _lead_review(member: Dictionary, now: String) -> void:
 	if not team.is_empty(): features.add_child(_label("Their own team goes with them: %s." % ", ".join(team.map(_memory_name))))
 	var choice := OptionButton.new()
 	choice.accessibility_name = "New lead"
-	# A long name is cut short on the page rather than pushing it off the window; the list shows it whole.
+	# A long name is cut short in the closed list rather than pushing the page off the window.
 	choice.fit_to_longest_item = false
 	choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	choice.add_item("Choose a lead")
@@ -1518,6 +1521,9 @@ func _lead_review(member: Dictionary, now: String) -> void:
 		choice.add_item(_lead_name(lead))
 		choice.set_item_metadata(choice.item_count - 1,lead)
 	features.add_child(choice)
+	var chosen := _label("")
+	features.add_child(chosen)
+	choice.item_selected.connect(func(index: int) -> void: chosen.text = "New lead: " + choice.get_item_text(index) if index > 0 else "")
 	_btn("Keep the lead",_teams)
 	_btn("Confirm the move",func() -> void:
 		var lead: String = choice.get_item_metadata(choice.selected)
@@ -1542,6 +1548,7 @@ func _hr_review(id: String) -> void:
 		for item: Dictionary in review.queued:
 			features.add_child(_label("Cancel #%d · %s" % [item.id,item.title]))
 		if review.approval: features.add_child(_label("Revoke this worker approval."))
+		if core.permissions.roster.teams_unreadable(): features.add_child(_label("The saved teams of sub-agents cannot be read, so it is not known who reports to them. The teams are left as saved."))
 		if not review.team.is_empty(): features.add_child(_label("Their team reports to %s from then on: %s." % [_lead_name(review.lead),", ".join(review.team.map(_memory_name))]))
 	else:
 		features.add_child(_label("Restore this identity with permissions off. Cancelled work stays closed."))

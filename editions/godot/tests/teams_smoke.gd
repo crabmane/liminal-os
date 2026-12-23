@@ -5,6 +5,8 @@ const Station = preload("res://Main.tscn")
 const Profile = preload("res://src/profile.gd")
 const Roster = preload("res://src/custom_crew.gd")
 
+const UNREAD := "The saved teams of sub-agents cannot be read. They are left as saved, everybody is listed under the original lead on their staff file, and nobody can be moved."
+
 var said := PackedStringArray()
 
 func _initialize() -> void:
@@ -40,6 +42,8 @@ func _choose(station: Node, who: String, lead: String) -> void:
 			for index in item.item_count:
 				if item.get_item_text(index) == lead:
 					item.select(index)
+					item.item_selected.emit(index)
+					_need("New lead: " + lead in _page(station),"The page does not name the chosen lead.")
 					return
 	said.append("%s is not offered to %s" % [lead,who])
 
@@ -175,6 +179,8 @@ func _teams_of_their_own(station: Node) -> void:
 	# Nobody is put below themselves, on the page or by the core.
 	station._teams()
 	_press(station,"Change the lead of " + who.wren)
+	page = _page(station)
+	_need("They report to Kit now. Their permissions, tasks, memory and travel records stay as they are." in page and "Their own team goes with them: %s, %s." % [who.sorrel,who.finch] in page,"The move does not say what goes along: " + str(page))
 	_need(_offered(station) == ["Choose a lead","June","Moss",who.linnet],"Offered to somebody with a team: " + str(_offered(station)))
 	for below: String in [ids.wren,ids.sorrel,ids.finch]:
 		_need(core.change_lead(ids.wren,_file(roster,ids.wren).revision,below).has("error"),"Somebody was put on their own team.")
@@ -212,7 +218,13 @@ func _teams_of_their_own(station: Node) -> void:
 		core.profile.state = kept.duplicate(true)
 		core.profile.state.crew_teams = wrong
 		station._teams()
-		_need("The saved teams of sub-agents cannot be read. They are left as saved, everybody is listed under the original lead on their staff file, and nobody can be moved." in _page(station),"Nothing is said of teams that cannot be read.")
+		_need(UNREAD in _page(station),"Nothing is said of teams that cannot be read.")
+		for button in station.features.get_children():
+			if button is Button and button.text == "Change lead": _need(button.disabled,"A move is offered while the teams cannot be read.")
+		station._hr_department()
+		_need(UNREAD in _page(station),"The HR Department says nothing of teams that cannot be read.")
+		station._hr_review(ids.wren)
+		_need("The saved teams of sub-agents cannot be read, so it is not known who reports to them. The teams are left as saved." in _page(station),"The firing says nothing of teams that cannot be read.")
 		_need(core.change_lead(ids.linnet,_file(roster,ids.linnet).revision,"Kit").has("error"),"Somebody was moved while the teams cannot be read.")
 		_need(core.change_staff(core.review_staff(ids.finch)).get("ok",false) and JSON.stringify(core.profile.state.crew_teams) == JSON.stringify(wrong),"A firing changed teams that cannot be read.")
 	core.profile.state = kept.duplicate(true)

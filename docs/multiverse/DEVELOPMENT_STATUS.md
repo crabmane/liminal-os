@@ -1545,7 +1545,7 @@ Limits. The unsaved reply in that test is put there by the test, not by a full d
 A sub-agent was hired under June, Kit or Moss and stayed there for good: the lead was a line on the staff file that nothing could change. The HR Department named it beside each of them, and no page listed a team together. Row 3 listed richer organizations as open; this is one step.
 
 - **The page.** "Teams and leads", at the end of the HR Department, lists each lead with the sub-agents on staff who report to them, and the travelers without a lead. Beside each name are their tasks by state, counted from the saved board. A profile, a roster or a board that cannot be read is said to be so and nothing is counted from it, on the HR Department's own page too, which said "0 of 16" before.
-- **The move.** Each sub-agent has a button for each other lead. It opens a page that says what stays, and nothing is saved until "Confirm the move". Only the lead and the staff file's revision change. A firing reviewed before the move no longer stands, and the other way round.
+- **The move.** Nothing is saved until "Confirm the move". Only the lead and the staff file's revision change, for somebody without a team of their own. A firing reviewed before the move no longer stands, and the other way round. The page had a button for each other lead at first; the next section replaced them with one list.
 - **What a lead is.** Still a line on the file. It gives nobody a permission, passes on no work and starts no job, and the page says so.
 - **The saved layout** is the one that was there, so an older build reads a moved sub-agent as it reads any other.
 
@@ -1562,7 +1562,7 @@ The owner asked for this after the section above: a sub-agent on staff can be so
 - **A firing** leaves the team to the lead the fired one reported to, and the review names them and that lead. Hired again, somebody reports to the original lead on their file.
 - **What a lead is** has not changed: it gives nobody a permission, passes on no work and starts no job.
 - **How it is saved.** The staff file keeps the original crew member at the top of the chain, in the layout that was there. Who stands between is in a section of its own, `crew_teams`, which a profile has only once somebody reports to a sub-agent. The roster of the build before this one, run on such a profile, read everybody under the original lead, renamed one, and left the section as it was. Each line holds the revision of the staff file it was written with, so a file changed by a build that does not know these teams falls back to the lead on it.
-- **What cannot be read.** A section in another layout is said to be so and left as saved; everybody is listed under the lead on their file and nobody can be moved. A line that leads to somebody who has left, or round in a circle, does not count.
+- **What cannot be read.** A section in another layout is said to be so, on the HR Department's page and in a firing's review too, and left as saved; everybody is listed under the lead on their file and nobody can be moved. A line that leads to somebody who has left, or round in a circle, does not count.
 
 `tests/teams_smoke.gd` does this on the source scene, partly through the page's buttons and partly by asking the core, and ends with 400 moves, firings and hirings in no order: after each, everybody on staff has a lead, there is no circle, and the staff file names the one at the top. Outside the repository, nine faults planted one at a time each failed it.
 
