@@ -118,7 +118,8 @@ static func list_selected_tree(path: String) -> Dictionary:
 # a line, with upper and lower case taken as the same, or, when as_word is asked for, only where
 # whole_word_at finds them: not part of a longer word. With as_pattern the typed characters are a
 # pattern instead, and a line counts where pattern_at finds it in the line without the spaces and
-# control characters at its ends: a ? is exactly one character and a * any run of them. A word or a
+# control characters at its ends: a ? is exactly one character and a * any run of them, and a
+# backslash just before a ?, a * or a backslash makes that character stand for itself. A word or a
 # pattern that may not be used opens nothing.
 # With other, a second thing typed beside the first, a line counts when it holds either of the two,
 # each looked for the same way, and once when it holds both. other_fault says when a second thing
@@ -244,6 +245,7 @@ static func other_fault(sought: String, second: String, as_pattern: bool) -> Str
 	if second.length() < SEARCH_WORD_MIN or second.length() > SEARCH_WORD_MAX:
 		return "Type %d to %d characters in the second box, or leave it empty. Nothing was opened." % [SEARCH_WORD_MIN,SEARCH_WORD_MAX]
 	if as_pattern and not pattern_fault(second).is_empty():
+		if second.contains(PATTERN_AS_TYPED): return "The second box has to hold a pattern too, or nothing. " + pattern_fault(second)
 		return "The second box has to hold a pattern too, with a ? or a * and at least %d other characters, or nothing. Nothing was opened." % SEARCH_WORD_MIN
 	if second.to_lower() == sought.to_lower(): return "The second box holds the same as the first. Type something else in it, or leave it empty. Nothing was opened."
 	return ""
@@ -270,45 +272,86 @@ static func word_character(code: int) -> bool:
 	return ("_" + String.chr(code)).is_valid_unicode_identifier()
 
 # What stands for something else in a pattern: a question mark for exactly one character, a star for
-# any run of characters or none. Nothing else in a pattern is special, and neither of the two can be
-# written as itself: the plain search looks for them as typed.
+# any run of characters or none. A backslash typed just before a question mark, a star or another
+# backslash makes that one character stand for itself, so a line that holds a ? or a * can be looked
+# for by pattern as well. A backslash anywhere else is refused, and nothing is guessed. Nothing else
+# in a pattern is special, and the plain search looks for all three as typed.
 const PATTERN_ONE := "?"
 const PATTERN_RUN := "*"
+const PATTERN_AS_TYPED := "\\"
+# A pattern is typed on one line, so while one is read a line break can mark the three pairs that
+# stand for a character as typed: each mark here, with the character it stands for. The backslash
+# pair comes first, so that the second backslash of a pair never begins another pair. A marked
+# pattern is never shown and never kept.
+const PATTERN_KEPT := {"\n0":"\\","\n1":"?","\n2":"*"}
+# What holds the place of a character as typed where only the shape of a piece is wanted.
+const PATTERN_PLACE := "="
+
+# A pattern with each of its three pairs replaced by that pair's mark. A backslash still in it is one
+# that was not typed just before a ?, a * or a backslash.
+static func pattern_marked(pattern: String) -> String:
+	var marked := pattern
+	for mark: String in PATTERN_KEPT: marked = marked.replace(PATTERN_AS_TYPED + PATTERN_KEPT[mark],mark)
+	return marked
+
+# One marked piece as the characters a line has to hold.
+static func piece_text(piece: String) -> String:
+	var text := piece
+	for mark: String in PATTERN_KEPT: text = text.replace(mark,PATTERN_KEPT[mark])
+	return text
+
+# The same piece, as long as its text, with a ? only where any one character will do.
+static func piece_shape(piece: String) -> String:
+	var shape := piece
+	for mark: String in PATTERN_KEPT: shape = shape.replace(mark,PATTERN_PLACE)
+	return shape
 
 # Why typed characters may not be used as a pattern, or nothing when they may. A pattern holds a ?
-# or a *, or it is only a word, and at least SEARCH_WORD_MIN characters that are neither, or nearly
-# every line would match it.
+# or a * that stands for other characters, or it is only a word, and at least SEARCH_WORD_MIN
+# characters besides those, or nearly every line would match it. A ?, a * or a backslash with a
+# backslash before it is one such character. A backslash anywhere else is a fault of its own, and
+# what is said about backslashes is said only to somebody who typed one.
 static func pattern_fault(sought: String) -> String:
-	var plain := sought.replace(PATTERN_ONE,"").replace(PATTERN_RUN,"")
-	if plain.length() == sought.length(): return "Type a ? or a * in a pattern, or look for the word with one of the other buttons. Nothing was opened."
-	if plain.length() < SEARCH_WORD_MIN: return "Type at least %d characters besides ? and * in a pattern. Nothing was opened." % SEARCH_WORD_MIN
+	var marked := pattern_marked(sought)
+	if marked.contains(PATTERN_AS_TYPED): return "In a pattern a \\ goes just before a ?, a * or another \\, to look for that character itself. Nothing was opened."
+	var kept := sought.contains(PATTERN_AS_TYPED)
+	var stands := marked.count(PATTERN_ONE) + marked.count(PATTERN_RUN)
+	if stands == 0:
+		if kept: return "No ? or * in this pattern stands for other characters. Type one with no \\ before it, or look for the characters as they are with one of the other buttons, where a \\ is only itself. Nothing was opened."
+		return "Type a ? or a * in a pattern, or look for the word with one of the other buttons. Nothing was opened."
+	if piece_shape(marked).length() - stands < SEARCH_WORD_MIN:
+		if kept: return "Type at least %d characters besides the ? and * that stand for other characters. A ?, a * or a \\ with a \\ before it counts as one. Nothing was opened." % SEARCH_WORD_MIN
+		return "Type at least %d characters besides ? and * in a pattern. Nothing was opened." % SEARCH_WORD_MIN
 	return ""
 
-# Where a pattern first starts in a line, or -1. The pattern is cut at its stars into pieces, and
-# each piece is looked for from the end of the one before it, at the first place it fits. The first
-# place the first piece fits is where the pattern starts. No piece is ever tried again further back,
-# so the work is at most the line's length times the pattern's, whatever is typed. A star at either
-# end stands for nothing, and so do two together.
+# Where a pattern that pattern_fault passes first starts in a line, or -1. The pattern is cut at the
+# stars that stand for a run into pieces, and each piece is looked for from the end of the one before
+# it, at the first place it fits. The first place the first piece fits is where the pattern starts.
+# No piece is ever tried again further back, so the work is at most the line's length times the
+# pattern's, whatever is typed. A star at either end stands for nothing, and so do two together. A
+# pattern without a backslash is its own marked form, and each of its pieces its own text and shape.
 static func pattern_at(lowered: String, pattern: String) -> int:
+	var kept := pattern.contains(PATTERN_AS_TYPED)
 	var start := -1
 	var from := 0
-	for piece: String in pattern.split(PATTERN_RUN,false):
-		var at := piece_at(lowered,piece,from)
+	for piece: String in (pattern_marked(pattern) if kept else pattern).split(PATTERN_RUN,false):
+		var text := piece_text(piece) if kept else piece
+		var at := piece_at(lowered,text,piece_shape(piece) if kept else piece,from)
 		if at < 0: return -1
 		if start < 0: start = at
-		from = at + piece.length()
+		from = at + text.length()
 	return start
 
-# The first place at or after from where one piece of a pattern fits: each of its characters is the
-# line's character there, or is a ?. A piece with no ? in it is found the way a plain word is.
-static func piece_at(lowered: String, piece: String, from: int) -> int:
-	if not piece.contains(PATTERN_ONE): return lowered.find(piece,from)
+# The first place at or after from where one piece of a pattern fits: each character of its text is
+# the line's character there, or its shape has a ? there. A piece with no such ? in it is found the
+# way a plain word is.
+static func piece_at(lowered: String, text: String, shape: String, from: int) -> int:
+	if not shape.contains(PATTERN_ONE): return lowered.find(text,from)
 	var one := PATTERN_ONE.unicode_at(0)
-	for at in range(from,lowered.length() - piece.length() + 1):
+	for at in range(from,lowered.length() - text.length() + 1):
 		var fits := true
-		for step in piece.length():
-			var want := piece.unicode_at(step)
-			if want != one and want != lowered.unicode_at(at + step):
+		for step in text.length():
+			if shape.unicode_at(step) != one and text.unicode_at(step) != lowered.unicode_at(at + step):
 				fits = false
 				break
 		if fits: return at

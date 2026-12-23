@@ -13,7 +13,8 @@ and each limit of that press seen from both sides of its edge.
 One more press looks for a typed word in every file that listing names: those files are read,
 only names, counts and line numbers come back, and a word that may not be used opens nothing.
 The typed characters may be looked for anywhere in a line, as a whole word, or as a pattern in
-which a ? is one character and a * any run of them.
+which a ? is one character and a * any run of them, and a backslash typed just before a ?, a *
+or another backslash looks for that character itself.
 
 What was opened is not taken from the app. The kernel is asked, through inotify watches on the
 folder, on the folders inside it and on the folders its links point into, which names were opened
@@ -260,6 +261,15 @@ def main():
         (glob / "low" / "crlf.py").write_bytes(b"x = cat\r\ny = 2\r\n")
         (glob / "low" / "notes.txt").write_text("typed c?t as it is\nwhat*ever works\ncount 12 to 24\na court order\npartly " + "z" * 150 + " a1b " + "y" * 150 + "\na?b was typed\n")
         (glob / "low" / "cat.json").write_text('{"cat": 1}\n')
+        marks = work / "marks"
+        (marks / "low").mkdir(parents=True)
+        (marks / "ask.md").write_text("c?t\ncat\nIs it a C?T or a cat?\nwhat*ever\nwhatever\n5 * 3 = 15\nreally?\nReally? Yes.\n")
+        (marks / "paths.txt").write_text("C:\\work\\notes\nC:/work/notes\na\\b\na\\\\b\n\\? is typed\nsure?*\n")
+        (marks / "big.md").write_text("c?t cat\n" * 1200)
+        (marks / ".hidden.md").write_text("c?t hidden\n")
+        (marks / "low" / "crlf.py").write_bytes(b"q = 'c?t'\r\nr = 'cat'\r\n")
+        (marks / "low" / "long.txt").write_text("partly " + "z" * 150 + " a?b " + "y" * 150 + "\na1b\na?b was typed\n")
+        (marks / "low" / "skip.json").write_text('{"c?t": 1}\n')
         # One file that is read beside one that is not, with nothing below them.
         # Lines a second press shows: ones to cut, ones holding characters that could start or reorder
         # a row, a file with more found lines than one file shows, and CRLF line ends.
@@ -301,7 +311,8 @@ def main():
                        "turndeep": turn / "in" / "deep", "past": past, "fifth": work / "f300" / "p5",
                        "seek": seek, "seeklow": seek / "low", "lone": lone, "shown": shown, "shownlow": shown / "low",
                        "flood": flood, "floodunder": flood / "under", "fade": fade, "fade2": fade2,
-                       "word": word, "wordlow": word / "low", "glob": glob, "globlow": glob / "low"})
+                       "word": word, "wordlow": word / "low", "glob": glob, "globlow": glob / "low",
+                       "marks": marks, "markslow": marks / "low"})
         nothing = {"opened": set(), "read": set()}
 
         def profiles():
@@ -476,6 +487,18 @@ def main():
         watch.seen()
         # A second word that may not be used opens nothing at all, the folder included.
         desktop("either_refused", work)
+        unsaved()
+        watch.seen()
+        # A backslash before a ? or a * looks for that character itself: the listed files are opened and no more, nothing is written.
+        literal = {"marks": {"", "low", "big.md", "ask.md", "paths.txt"}, "markslow": {"", "crlf.py", "long.txt"}}
+        desktop("literal_site", work, inside=literal)
+        unsaved()
+        watch.seen()
+        desktop("literal_edges", work, inside=literal)
+        unsaved()
+        watch.seen()
+        # A pattern whose backslash may not be used opens nothing at all, the folder included.
+        desktop("literal_refused", work)
         unsaved()
         watch.seen()
 

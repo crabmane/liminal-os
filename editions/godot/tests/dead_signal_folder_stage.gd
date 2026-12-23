@@ -24,7 +24,7 @@ const SEEK_SHOW := "Open the listed files again and show the lines that hold it"
 const SEEK_NUMBERS := "Open the listed files again and show line numbers only"
 const SEEK_GO_WORD := "Open the listed files and look for it as a whole word"
 const SEEK_GO_PATTERN := "Open the listed files and look for it as a pattern"
-const PATTERN_KINDS := "Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 8 KiB. Upper and lower case count as the same, and in the typed pattern a ? stands for exactly one character and a * for any run of characters or none, anywhere in a line but for the spaces and control characters at its ends."
+const PATTERN_KINDS := "Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 8 KiB. Upper and lower case count as the same, and in the typed pattern a ? stands for exactly one character and a * for any run of characters or none, and a ?, a * or a \\ with a \\ just before it is that character itself, anywhere in a line but for the spaces and control characters at its ends."
 const LINES_HOW_PATTERN := "\nShown: each line without the spaces and control characters at its ends, a tab as one space, and a character that could start or reorder a row as a middle dot. A line over 120 characters is cut to the 120 around the first place the pattern starts, and says which those are."
 const PATTERN_NONE := "Type a ? or a * in a pattern, or look for the word with one of the other buttons. Nothing was opened."
 const PATTERN_FEW := "Type at least 2 characters besides ? and * in a pattern. Nothing was opened."
@@ -39,7 +39,7 @@ const LINES_ONLY := " The lines are on this screen only, until it closes: none i
 const LINES_HOW := "\nShown: each line without the spaces and control characters at its ends, a tab as one space, and a character that could start or reorder a row as a middle dot. A line over 120 characters is cut to the 120 around the first place it holds the typed characters, and says which those are."
 const LINES_PAST := "Found and not shown, past the 64 lines one screen shows:\n"
 const SEEK_BOX := "Word to look for"
-const SEEK_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
+const SEEK_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
 const SEEK_KINDS := "Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 8 KiB. Upper and lower case count as the same, and the typed characters may be anywhere in a line."
 const SEEK_HITS := "Lines that hold it, by file, with line numbers in brackets:\n"
 const SEEK_KEPT := " No line of a file is shown or kept."
@@ -59,6 +59,10 @@ const OTHER_LINE := "Type the second word on one line, or leave its box empty. N
 const OTHER_WORD := "Type 2 to 40 characters in the second box, or leave it empty. Nothing was opened."
 const OTHER_PATTERN := "The second box has to hold a pattern too, with a ? or a * and at least 2 other characters, or nothing. Nothing was opened."
 const OTHER_SAME := "The second box holds the same as the first. Type something else in it, or leave it empty. Nothing was opened."
+const LITERAL_STRAY := "In a pattern a \\ goes just before a ?, a * or another \\, to look for that character itself. Nothing was opened."
+const LITERAL_NONE := "No ? or * in this pattern stands for other characters. Type one with no \\ before it, or look for the characters as they are with one of the other buttons, where a \\ is only itself. Nothing was opened."
+const LITERAL_FEW := "Type at least 2 characters besides the ? and * that stand for other characters. A ?, a * or a \\ with a \\ before it counts as one. Nothing was opened."
+const LITERAL_OTHER := "The second box has to hold a pattern too, or nothing. "
 const EMPTY := "Choose a nonempty UTF-8 text file."
 const CHOOSE := "Choose one folder of source files"
 const LIST := "List this folder's source files"
@@ -146,6 +150,9 @@ func _run() -> void:
 		"either_site": ok = _either_site(station,path)
 		"either_edges": ok = _either_edges(station,path)
 		"either_refused": ok = _either_refused(station,path)
+		"literal_site": ok = _literal_site(station,path)
+		"literal_edges": ok = _literal_edges(station,path)
+		"literal_refused": ok = _literal_refused(station,path)
 	if ok: print("DEAD_SIGNAL_FOLDER_OK:" + args[1])
 	else: printerr("Dead signal folder stage failed: %s at %s · %s · %s · %s" % [args[1],station.title.text,station.status.text,str(_labels(station)),str(_buttons(station))])
 	quit(0 if ok else 1)
@@ -1171,6 +1178,143 @@ func _either_refused(station: Node, work: String) -> bool:
 		if not _press(station,SEEK_GO) or station.status.text != refusals[path] or station.title.text != SEEK_ASK or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 		if not _press(station,ASK_BACK) or not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
 	return true
+
+# A backslash typed just before a ?, a * or another backslash in a pattern looks for that character
+# itself: the mark no longer stands for anything else, and the backslash is not looked for. What a
+# pattern did without one it still does, so the same pattern is counted here with and without it,
+# and the other two buttons go on looking for a backslash as the character it is.
+func _literal_site(station: Node, work: String) -> bool:
+	var folder := work.path_join("marks")
+	var notes := "\n1 listed file was not read. The reason is beside its name." + ALL + "\nLeft out: 0 links, 1 other name."
+	var read := "the 4 files read in 2 folders."
+	var skipped := ["big.md: This file is larger than the 8 KiB review limit."]
+	var own := ["","low"]
+	# A question mark as itself: the lines that hold c?t, and not the ones that hold cat.
+	var one := ["ask.md: 2 lines (1, 3)","low/crlf.py: 1 line (1)"]
+	var said := "\"c\\?t*\" matches as a pattern on 3 lines, in 2 of " + read
+	if not _seek(station,folder,"c\\?t*",false,true) or not _matched(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,one,skipped,own): return false
+	var files := ["ask.md: 2 lines\nline 1: c?t\nline 3: Is it a C?T or a cat?","low/crlf.py: 1 line\nline 1: q = 'c?t'"]
+	for round in 2:
+		if not _press(station,SEEK_SHOW) or not _matched_lines(station,folder,said + " All 3 are shown below." + LINES_ONLY + SEEK_OPEN,notes,files,skipped,own): return false
+		if not _press(station,SEEK_NUMBERS) or not _matched(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,one,skipped,own): return false
+	# The same pattern without the backslash takes the question mark for any one character, so cat counts too.
+	if not _seek(station,folder,"c?t*",false,true) or not _matched(station,folder,"\"c?t*\" matches as a pattern on 5 lines, in 2 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["ask.md: 3 lines (1, 2, 3)","low/crlf.py: 2 lines (1, 2)"],skipped,own): return false
+	# Upper and lower case still count as the same, and the pattern is named as it was typed.
+	if not _seek(station,folder,"C\\?T*",false,true) or not _matched(station,folder,"\"C\\?T*\" matches as a pattern on 3 lines, in 2 of " + read + SEEK_KEPT + SEEK_OPEN,notes,one,skipped,own): return false
+	# A star as itself, beside a question mark that still stands for one character.
+	said = "\"what\\*e?er\" matches as a pattern on 1 line, in 1 of " + read
+	if not _seek(station,folder,"what\\*e?er",false,true) or not _matched(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,["ask.md: 1 line (4)"],skipped,[""]) or not _press(station,SEEK_SHOW): return false
+	if not _matched_lines(station,folder,said + " It is shown below." + LINES_ONLY + SEEK_OPEN,notes,["ask.md: 1 line\nline 4: what*ever"],skipped,[""]): return false
+	if not _seek(station,folder,"what*e?er",false,true) or not _matched(station,folder,"\"what*e?er\" matches as a pattern on 2 lines, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["ask.md: 2 lines (4, 5)"],skipped,[""]): return false
+	# A backslash as itself: two are typed for each one looked for, and the line with a slash the other way does not count.
+	said = "\"c:\\\\w*\" matches as a pattern on 1 line, in 1 of " + read
+	if not _seek(station,folder,"c:\\\\w*",false,true) or not _matched(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,["paths.txt: 1 line (1)"],skipped,[""]) or not _press(station,SEEK_SHOW): return false
+	if not _matched_lines(station,folder,said + " It is shown below." + LINES_ONLY + SEEK_OPEN,notes,["paths.txt: 1 line\nline 1: C:\\work\\notes"],skipped,[""]): return false
+	if not _seek(station,folder,"a\\\\\\\\b*",false,true) or not _matched(station,folder,"\"a\\\\\\\\b*\" matches as a pattern on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["paths.txt: 1 line (4)"],skipped,[""]): return false
+	# Two backslashes and then a question mark: the pair is one backslash, and the question mark after it still stands for a character.
+	if not _seek(station,folder,"a\\\\?b*",false,true) or not _matched(station,folder,"\"a\\\\?b*\" matches as a pattern on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["paths.txt: 1 line (4)"],skipped,[""]): return false
+	# Three and then a question mark: a backslash and a question mark, both as themselves.
+	if not _seek(station,folder,"\\\\\\?*",false,true) or not _matched(station,folder,"\"\\\\\\?*\" matches as a pattern on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["paths.txt: 1 line (5)"],skipped,[""]): return false
+	# Two question marks as themselves with anything between them: one question mark in a line is not enough.
+	if not _seek(station,folder,"\\?*\\?",false,true) or not _matched(station,folder,"\"\\?*\\?\" matches as a pattern on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["ask.md: 1 line (3)"],skipped,[""]): return false
+	# A long line is cut around the place the typed question mark is, and the line that has a digit there does not count.
+	said = "\"a\\?b*\" matches as a pattern on 2 lines, in 1 of " + read
+	if not _seek(station,folder,"a\\?b*",false,true) or not _matched(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,["low/long.txt: 2 lines (1, 3)"],skipped,["low"]) or not _press(station,SEEK_SHOW): return false
+	if not _matched_lines(station,folder,said + " Both are shown below." + LINES_ONLY + SEEK_OPEN,notes,["low/long.txt: 2 lines\nline 1, characters 129 to 248 of 312: " + "z".repeat(29) + " a?b " + "y".repeat(86) + "\nline 3: a?b was typed"],skipped,["low"]): return false
+	if not _seek(station,folder,"a?b",false,true) or not _matched(station,folder,"\"a?b\" matches as a pattern on 4 lines, in 2 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["paths.txt: 1 line (3)","low/long.txt: 3 lines (1, 2, 3)"],skipped,own): return false
+	# Either of two patterns, each with its own mark looked for as itself; a line counts once.
+	var any := ["ask.md: 3 lines (1, 3, 4)","low/crlf.py: 1 line (1)"]
+	said = "\"c\\?t*\" or \"what\\*e*\" matches as a pattern on 4 lines, in 2 of " + read
+	if not _seek(station,folder,"c\\?t*",false,true,"what\\*e*") or not _found(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,any,skipped,own,TAIL,false,true,true) or not _press(station,SEEK_SHOW_EITHER): return false
+	if not _shown(station,folder,said + " All 4 are shown below." + LINES_ONLY + SEEK_OPEN,notes,["ask.md: 3 lines\nline 1: c?t\nline 3: Is it a C?T or a cat?\nline 4: what*ever","low/crlf.py: 1 line\nline 1: q = 'c?t'"],[],skipped,own,0,TAIL,false,true,true): return false
+	# The other two buttons look for a backslash as the character it is, as they always did.
+	var typed := ["paths.txt: 1 line (3)"]
+	if not _seek(station,folder,"a\\b") or not _found(station,folder,"\"a\\b\" is on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,typed,skipped,[""]): return false
+	if not _seek(station,folder,"a\\b",true) or not _found(station,folder,"\"a\\b\" is a whole word on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,typed,skipped,[""],TAIL,true): return false
+	if not _seek(station,folder,"c\\?t") or not _found(station,folder,"No line holds \"c\\?t\" in " + read + SEEK_KEPT,notes,[],skipped,[]): return false
+	# And a pattern nothing matches says so, named as it was typed.
+	return _seek(station,folder,"q\\?z*",false,true) and _matched(station,folder,"No line matches \"q\\?z*\" as a pattern in " + read + SEEK_KEPT,notes,[],skipped,[])
+
+# The pattern reader itself, a line at a time. The pairs are read from the left, so of three
+# backslashes before a question mark the first two are one backslash and the third makes the
+# question mark itself; a mark with a backslash before it is one character of the line and never
+# none; and a pattern with no backslash is read exactly as before.
+func _literal_edges(station: Node, work: String) -> bool:
+	var folder := work.path_join("marks")
+	# [line in lower case, pattern, place]
+	var places := [["c?t","c\\?t*",0],["cat","c\\?t*",-1],["a cat, a c?t","c\\?t*",9],["what*ever","what\\*e?er",0],["whatever","what\\*e?er",-1],
+		["a\\b","a\\\\?*",0],["a\\","a\\\\?*",-1],["a\\b","a\\\\b*",0],["a/b","a\\\\b*",-1],["a\\\\b","a\\\\\\\\b*",0],["a\\b","a\\\\\\\\b*",-1],
+		["a\\\\b","a\\\\?b",0],["a\\b","a\\\\?b",-1],["\\?","\\\\\\?*",0],["\\x","\\\\\\?*",-1],["1? to 2?","\\?*\\?",1],["1? to 2","\\?*\\?",-1],
+		["**","\\*\\*?",-1],["**!","\\*\\*?",0],["x*y","?\\*?",0],["xyz","?\\*?",-1],["a?b?c","\\?*\\?*c",1],["?=x","\\?=?",0],["x=x","\\?=?",-1],["?=","\\?=?",-1],
+		["c?t","c?t",0],["cat","c?t",0],["what*ever","what*ever",0],["whatever","what*ever",0]]
+	for place: Array in places:
+		if ScopedText.pattern_at(place[0],place[1]) != place[2]: return false
+	# What may be typed, and which of three things is wrong with what may not.
+	var faults := {"c\\?t*":"","\\?\\?*":"","a\\\\?":"","a\\\\?b*":"","\\\\\\?*":"","x?\\*?":"","c?t":"","a*b":"",
+		"a\\b*":LITERAL_STRAY,"ab*\\":LITERAL_STRAY,"\\a?b":LITERAL_STRAY,"c\\?t\\":LITERAL_STRAY,"a\\\\\\b*":LITERAL_STRAY,
+		"c\\?t":LITERAL_NONE,"a\\\\b":LITERAL_NONE,"\\*\\*":LITERAL_NONE,"\\\\":LITERAL_NONE,
+		"\\?*":LITERAL_FEW,"?\\*":LITERAL_FEW,"\\\\*":LITERAL_FEW,"*\\?*":LITERAL_FEW,"?\\*?":LITERAL_FEW,
+		"cat":PATTERN_NONE,"a*":PATTERN_FEW,"??":PATTERN_FEW}
+	for typed: String in faults:
+		if ScopedText.pattern_fault(typed) != faults[typed]: return false
+	# What the reader makes of a pattern: the text a piece looks for, and which of its places still stand for any character.
+	var marked := ScopedText.pattern_marked("a\\\\\\?b?\\*")
+	if ScopedText.piece_text(marked) != "a\\?b?*" or ScopedText.piece_shape(marked) != "a==b?=": return false
+	if ScopedText.pattern_marked("c?t*") != "c?t*" or ScopedText.piece_text("c?t") != "c?t" or ScopedText.piece_shape("c?t") != "c?t": return false
+	# A long line is cut around the place the typed question mark is; with a digit there the pattern is nowhere, and the line is shown from its start.
+	var wide := "partly " + "z".repeat(150) + " a?b " + "y".repeat(150)
+	var cut := ScopedText.found_line(wide,"a\\?b*",false,true)
+	if cut.text != "z".repeat(29) + " a?b " + "y".repeat(86) or cut.first != 129 or cut.last != 248 or cut.of != 312 or cut.swapped != 0: return false
+	var miss := ScopedText.found_line(wide.replace("a?b","a1b"),"a\\?b*",false,true)
+	if miss.first != 1 or miss.last != 120 or miss.of != 312: return false
+	# [line, first, second, place]: either of two patterns, the earlier place.
+	for row: Array in [["a cat and a c?t","c\\?t*","d\\?g*",12],["a d?g and a c?t","c\\?t*","d\\?g*",2],["a dog and a cat","c\\?t*","d\\?g*",-1],["a dog and a c?t","d?g","c\\?t*",2]]:
+		if ScopedText.either_at(row[0],row[1],row[2],false,true) != row[3]: return false
+	# The whole folder, asked without the screen: the pattern comes back as it was typed but for the spaces at its ends.
+	var found := ScopedText.search_selected_tree(folder," C\\?T* ",false,false,true)
+	if found.has("error") or found.word != "C\\?T*" or not found.as_pattern or found.lines != 3 or found.matched != 2 or found.read != 4 or found.has("shown"): return false
+	var both := ScopedText.search_selected_tree(folder,"c\\?t*",true,false,true,"what\\*e*")
+	if both.has("error") or both.word != "c\\?t*" or both.other != "what\\*e*" or both.lines != 4 or both.matched != 2 or both.shown != 4: return false
+	var plain := ScopedText.search_selected_tree(folder,"c?t*",false,false,true)
+	if plain.has("error") or plain.lines != 5 or plain.matched != 2: return false
+	# On the screen too: the line that ends in a typed star, found by its two marks as themselves and a star after them that stands for nothing.
+	return _seek(station,folder,"sure\\?\\**",false,true) and _matched(station,folder,"\"sure\\?\\**\" matches as a pattern on 1 line, in 1 of the 4 files read in 2 folders." + SEEK_KEPT + SEEK_OPEN,"\n1 listed file was not read. The reason is beside its name." + ALL + "\nLeft out: 0 links, 1 other name.",["paths.txt: 1 line (6)"],["big.md: This file is larger than the 8 KiB review limit."],[""])
+
+# A pattern with a backslash that may not be used opens nothing, like any other refusal, and says
+# which of three things is wrong with it: a backslash before a character it cannot keep, no ? or *
+# left to stand for anything, or too few characters besides those. Every refusal is asked for here
+# with nothing else pressed, so the kernel's account of this stage has to be empty.
+func _literal_refused(station: Node, work: String) -> bool:
+	if work.is_empty() or not _terminal(station): return false
+	var folder := work.path_join("marks")
+	var typed := {"a\\b*":LITERAL_STRAY,"ab*\\":LITERAL_STRAY," \\a?b ":LITERAL_STRAY,"a\\\\\\b*":LITERAL_STRAY,"c\\?t":LITERAL_NONE,"a\\\\b":LITERAL_NONE,"\\*\\*":LITERAL_NONE,"\\\\":LITERAL_NONE,
+		"\\?*":LITERAL_FEW,"?\\*":LITERAL_FEW,"\\\\*":LITERAL_FEW,"?\\*?":LITERAL_FEW,"\\":SEEK_WORD,"\\?".repeat(20) + "*":SEEK_WORD,"c\\?t\n*":SEEK_LINE,"c\\?t\r*":SEEK_LINE}
+	for word: String in typed:
+		for show: bool in [false,true]:
+			for as_word: bool in [false,true]:
+				if not _refusal(ScopedText.search_selected_tree(folder,word,show,as_word,true),typed[word]): return false
+	# [first, second, message]: the second box is read the same way, and the message says which box it is.
+	var pairs := [["c\\?t*","a\\b*",LITERAL_OTHER + LITERAL_STRAY],["c\\?t*","c\\?t",LITERAL_OTHER + LITERAL_NONE],["c\\?t*","\\?*",LITERAL_OTHER + LITERAL_FEW],
+		["c\\?t*","cat",OTHER_PATTERN],["c?t","a\\b*",LITERAL_OTHER + LITERAL_STRAY],["a\\b*","c\\?t*",LITERAL_STRAY],["c\\?t","c\\?t*",LITERAL_NONE],["\\?*","what\\*e*",LITERAL_FEW],
+		["c\\?t*","C\\?T*",OTHER_SAME],["c\\?t*","\\",OTHER_WORD],["c\\?t*","what\\*e\n*",OTHER_LINE]]
+	for row: Array in pairs:
+		for show: bool in [false,true]:
+			if not _refusal(ScopedText.search_selected_tree(folder,row[0],show,false,true,row[1]),row[2]): return false
+	if not _seek_ask(station,folder): return false
+	# [first, second, button, status]: each press leaves the screen as it was, with what was typed still in both boxes.
+	var pressed := [["a\\b*","",SEEK_GO_PATTERN,LITERAL_STRAY],["c\\?t","",SEEK_GO_PATTERN,LITERAL_NONE],["\\?*","",SEEK_GO_PATTERN,LITERAL_FEW],["\\\\","",SEEK_GO_PATTERN,LITERAL_NONE],
+		["c\\?t*","a\\b*",SEEK_GO_PATTERN,LITERAL_OTHER + LITERAL_STRAY],["c\\?t*","c\\?t",SEEK_GO_PATTERN,LITERAL_OTHER + LITERAL_NONE],["c\\?t*","\\?*",SEEK_GO_PATTERN,LITERAL_OTHER + LITERAL_FEW],
+		["\\","",SEEK_GO,SEEK_WORD],["\\","",SEEK_GO_WORD,SEEK_WORD]]
+	for row: Array in pressed:
+		var boxes := _lines(station)
+		if boxes.size() != 2: return false
+		boxes[0].text = row[0]
+		boxes[1].text = row[1]
+		station.status.text = ""
+		if not _press(station,row[2]) or station.status.text != row[3] or station.title.text != SEEK_ASK or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+		boxes = _lines(station)
+		if boxes.size() != 2 or boxes[0].text != row[0] or boxes[1].text != row[1]: return false
+	return _press(station,ASK_BACK) and _press(station,"Back without listing") and station.title.text == REVIEW and not _mentions(station,"List ")
 
 # The search screen and the lines screen of a pattern, each checked whole.
 func _matched(station: Node, here: String, info: String, notes: String, hits: Array, unread: Array, own: Array) -> bool:
