@@ -21,6 +21,9 @@ journey is due and then saves one arrival; a later start does not write again. T
 profile holds POOLNET's saved state: a focus session past its end, an earlier finished one,
 a quiet-room draft and a volume. The app, open and saving the arrival, finishes no session
 by itself and gives all of it back as saved.
+
+Files planted beside the launcher (engine settings, a sound layout and a list of native
+extensions, each naming code) are not read. They are removed again.
 No real user profile, screen input, installer or signature is exercised.
 """
 import json
@@ -38,6 +41,53 @@ SAVED = {"version": 1, "lighting": "Dusk", "notes": {"Packaged note": "Kept acro
 FRAMES = ["--quit-after", "300"]
 # How long a ride lasts in the app (RIDE_SECONDS in src/multiverse.gd).
 RIDE_SECONDS = 12
+
+
+# What a file beside the launcher would need to run code of its own when the app starts. The
+# scripts say that they ran by making a file, since an app's output does not always reach a pipe.
+MARK = 'FileAccess.open(OS.get_environment(\\"LIMINAL_PLANTED\\").path_join(\\"%s\\"),FileAccess.WRITE)'
+PLANTED = {
+    "override.cfg": '[autoload]\nPlanted="*res://planted.gd"\n',
+    "planted.gd": "extends Node\nfunc _init() -> void:\n\t" + (MARK % "override").replace('\\"', '"') + "\n",
+    "default_bus_layout.tres": '[gd_resource type="AudioBusLayout" load_steps=2 format=3]\n\n[sub_resource type="GDScript" id="1"]\n'
+                               'script/source = "extends AudioBusLayout\nfunc _init() -> void:\n\t' + MARK % "layout" + '\n"\n\n'
+                               '[resource]\nscript = SubResource("1")\n',
+    ".godot/extension_list.cfg": "res://planted.gdextension\n",
+    "planted.gdextension": '[configuration]\nentry_symbol="planted"\ncompatibility_minimum="4.1"\n\n[libraries]\n'
+                           + "".join(f'{system}="res://planted-library"\n' for system in ("linux", "windows", "macos")),
+}
+
+
+def ignores_planted(finish, home, launcher, marks):
+    """Start the app with files beside it that name code, and see that none of it was reached."""
+    made = []
+    marks.mkdir()
+    for folder in {launcher.parent, launcher.parent.parent / "Resources"}:
+        if not folder.is_dir():
+            continue
+        assert not (folder / ".godot").exists(), folder
+        made.append(folder / ".godot")
+        for name, words in PLANTED.items():
+            assert not (folder / name).exists(), f"{folder / name} is already there"
+            made.append(folder / name)
+    try:
+        for path in made:
+            if path.name == ".godot":
+                path.mkdir()
+        for path in made:
+            if path.name != ".godot":
+                path.write_text(PLANTED[path.name if path.parent.name != ".godot" else ".godot/" + path.name], encoding="utf-8")
+        said = finish(["--", "--smoke"], errors=True)
+    finally:
+        for path in reversed(made):
+            if path.is_file():
+                path.unlink()
+            elif path.is_dir():
+                path.rmdir()
+    said += "".join(log.read_text(encoding="utf-8", errors="replace") for log in home.rglob("*.log"))
+    assert not list(marks.iterdir()), f"Files beside the launcher ran code: {[mark.name for mark in marks.iterdir()]}"
+    assert "planted" not in said.lower(), f"A list beside the launcher was read:\n{said}"
+    return sorted(PLANTED)
 
 
 def ride_under_way(app, env, profile, base):
@@ -130,19 +180,21 @@ def main():
         home.mkdir()
         env = dict(os.environ)
         # The data folder follows the XDG variables on Linux, APPDATA on Windows and the home folder on macOS.
+        marks = Path(tmp) / "marks"
+        env["LIMINAL_PLANTED"] = str(marks)
         env.update({key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "APPDATA", "LOCALAPPDATA",
                                                "HOME", "CFFIXED_USER_HOME")})
 
         def listing():
             return sorted(str(path.relative_to(home)) for path in home.rglob("*"))
 
-        def finish(args, limit=120):
+        def finish(args, limit=120, errors=False):
             try:
                 result = subprocess.run(app + args, env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=limit)
             except subprocess.TimeoutExpired as late:
                 raise AssertionError(f"{args} did not finish in {limit} s\n{late.stdout}\n{late.stderr}\n{listing()}") from None
             assert result.returncode == 0, f"{args} exited with {result.returncode}\n{result.stdout}{result.stderr}\n{listing()}"
-            return result.stdout
+            return result.stdout + (result.stderr if errors else "")
 
         def report(*args):
             # A report is one line of JSON. Where the app's output does not reach a pipe, its own log has it.
@@ -219,6 +271,8 @@ def main():
         untouched("A start")
         finish(["--", "--smoke"])
         untouched("The built-in smoke")
+        seen["ignored_beside_launcher"] = ignores_planted(finish, home, Path(app[0]), marks)
+        untouched("A start with planted files beside the launcher")
 
         # Treat this as a saved trip from a previous session, not as proof that
         # this rehearsal drove the boarding buttons. Only the real app settles it.

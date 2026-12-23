@@ -91,6 +91,9 @@ def main(argv=None):
         print(f"Godot archive verification failed: {exc}", file=sys.stderr)
         return 1
     print("Verified SHA-256 for all four Godot preview archives")
+    if args.manifest_sha256 is None:
+        # The list came with the archives, so whoever replaced them could have replaced it as well.
+        print("The checksum list itself was not checked. Pass its digest from the run's summary page with --manifest-sha256.")
     return 0
 
 

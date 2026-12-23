@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Exact = preload("res://src/exact_text.gd")
 const Store = preload("res://src/crossroads.gd")
 var store: RefCounted
 
@@ -164,7 +165,7 @@ func _export(ui: Control, universe: int, character: int) -> void:
 	ui._clear_details()
 	ui.title.text = "CROSSROADS · Review Canon Export"
 	ui.info.text = "This exact JSON includes current approved canon only. It does not include drafts, superseded revisions or real agent data."
-	var payload := JSON.stringify(scope,"  ")
+	var payload := Exact.json(scope,"  ")
 	var preview := TextEdit.new()
 	preview.accessibility_name = "Canon export as it would be saved"
 	preview.editable = false
@@ -174,7 +175,7 @@ func _export(ui: Control, universe: int, character: int) -> void:
 	ui.features.add_child(preview)
 	ui._btn("Copy reviewed canon as JSON",func() -> void:
 		if DisplayServer.get_name() == "headless": return
-		if JSON.stringify(store.export_canon(universe,character),"  ") != payload:
+		if Exact.json(store.export_canon(universe,character),"  ") != payload:
 			ui.status.text = "Canon changed. Preview the export again."
 			return
 		DisplayServer.clipboard_set(payload)

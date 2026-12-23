@@ -26,10 +26,17 @@ func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 	unreadable = not saved.is_empty()
 	if saved.get("next") is float and saved.get("paused") is bool and saved.get("tasks") is Array and saved.get("events") is Array:
 		var valid := true
+		var known := {}
 		for entry: Variant in saved.tasks:
 			if not entry is Dictionary or not entry.get("id") is float or not entry.get("title") is String or not entry.get("recipe") in RECIPES or not _saved_owner(entry.get("crew"),entry.get("recipe")) or not entry.get("note") is String or not entry.get("after") is float or not entry.get("state") in ["queued","running","done","failed","cancelled"] or not entry.get("result") is Dictionary:
 				valid = false
 				break
+			# One task, one number: with two of the same, an approval for one could run the other.
+			if not _number(entry.id) or known.has(entry.id) or entry.id < 1 or entry.id >= saved.next or not _number(entry.after):
+				valid = false
+				break
+			known[entry.id] = true
+		if not _number(saved.next): valid = false
 		for entry: Variant in saved.events:
 			if not entry is Dictionary or not entry.get("action") is String or not entry.get("id") is float or not entry.get("time") is String:
 				valid = false
@@ -43,6 +50,9 @@ func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 			if recover_on_open:
 				for id: int in interrupted:
 					finish_model(id, {"error":"Interrupted by app close. No automatic retry."})
+
+static func _number(value: float) -> bool:
+	return value >= 0 and value <= 1000000 and value == floorf(value)
 
 # Keep historical or orphaned fixture rows visible even if a roster entry
 # cannot be resolved. Only a currently permitted identity may preview or run.

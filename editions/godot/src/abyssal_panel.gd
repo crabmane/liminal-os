@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Exact = preload("res://src/exact_text.gd")
 const Store = preload("res://src/abyssal.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 var store: RefCounted
@@ -158,13 +159,14 @@ func _confirm_import(ui: Control, scope: Dictionary) -> void:
 	ui._clear_details()
 	ui.title.text = "ABYSSAL · Confirm source import"
 	ui.info.text = "Review the exact text to be saved in the shared local Archive."
-	ui.features.add_child(ui._label(scope.note))
+	ui.features.add_child(ui._label(Exact.shown(scope.note)))
 	var source := TextEdit.new()
 	source.accessibility_name = "Source text to import"
 	source.editable = false
 	source.custom_minimum_size.y = 140
 	source.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	source.text = scope.body
+	source.text = Exact.shown(scope.body)
+	ui._warn(str(scope.note) + "\n" + str(scope.body))
 	ui.features.add_child(source)
 	ui._btn("Save source locally", func() -> void:
 		var result: Dictionary = store.save_import(scope.note, scope.body, scope.fingerprint)
@@ -176,7 +178,7 @@ func _report(ui: Control) -> void:
 	ui._clear_details()
 	ui.title.text = "ABYSSAL · Review citation report"
 	ui.info.text = "This report includes your claims and source titles. A quote you entered is part of your claim; the app does not add the surrounding source text."
-	var payload := JSON.stringify(store.report(), "  ")
+	var payload := Exact.json(store.report(), "  ")
 	var preview := TextEdit.new()
 	preview.accessibility_name = "Citation report as it would be saved"
 	preview.editable = false
@@ -186,7 +188,7 @@ func _report(ui: Control) -> void:
 	ui.features.add_child(preview)
 	ui._btn("Copy this report as JSON", func() -> void:
 		if DisplayServer.get_name() == "headless": return
-		if JSON.stringify(store.report(), "  ") != payload:
+		if Exact.json(store.report(), "  ") != payload:
 			ui.status.text = "Citations changed. Review a fresh report."
 			return
 		DisplayServer.clipboard_set(payload)

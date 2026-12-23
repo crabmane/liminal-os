@@ -1,6 +1,7 @@
 extends RefCounted
 ## Persistent identity records only. Creating a member grants no model or tool access.
 
+const Exact = preload("res://src/exact_text.gd")
 const LEADS := ["June","Kit","Moss"]
 const LIMIT := 16
 const NAME_LIMIT := 64
@@ -97,7 +98,7 @@ func _snapshot() -> Dictionary:
 	var data := {"version":1, "members":[]}
 	if raw.is_empty(): return data
 	var entries: Variant = raw.get("members")
-	if raw.size() != 2 or raw.get("version") != 1 or not entries is Array or entries.size() > LIMIT: return {}
+	if raw.size() != 2 or not Exact.is_number(raw.get("version"),1) or not entries is Array or entries.size() > LIMIT: return {}
 	var seen := {}
 	for row: Variant in entries:
 		if not row is Dictionary or not _valid_id(row.get("id")) or not _valid_name(row.get("name")) or seen.has(row.id): return {}

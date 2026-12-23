@@ -1,5 +1,6 @@
 extends Control
 
+const Exact = preload("res://src/exact_text.gd")
 const Atlas = preload("res://src/atlas.gd")
 const Map = preload("res://src/map.gd")
 const Floor = preload("res://src/floor.gd")
@@ -607,7 +608,8 @@ func _dead_signal_confirm(label: String, body: String, preview: Dictionary, capt
 	shown.custom_minimum_size = Vector2(0,180)
 	shown.editable = false
 	shown.accessibility_name = "Exact source snapshot to review"
-	shown.text = body
+	shown.text = Exact.shown(body)
+	_warn(body)
 	features.add_child(shown)
 	_btn("Approve exact source and count",func() -> void:
 		var result: Dictionary = dead_signal.run_source(label,body,preview.fingerprint)
@@ -621,7 +623,7 @@ func _dead_signal_export(report: Dictionary) -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Report Preview"
 	info.text = "Copying or saving gives exactly the displayed report. Nothing is uploaded."
-	var payload := JSON.stringify(report,"  ")
+	var payload := Exact.json(report,"  ")
 	var shown := TextEdit.new()
 	shown.custom_minimum_size = Vector2(0,200)
 	shown.editable = false
@@ -723,7 +725,7 @@ func _afterhours_report() -> void:
 			Providers.INFO[provider].label,row.attempts,row.input,row.output,row.without_token_report]))
 	features.add_child(_label(requests.coverage))
 	features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
-	var payload := JSON.stringify(report,"  ")
+	var payload := Exact.json(report,"  ")
 	features.add_child(_label("Exactly what a saved file holds",18))
 	var preview := TextEdit.new()
 	preview.editable = false
@@ -793,7 +795,7 @@ func _department_usage(id: String) -> void:
 		features.add_child(_label("%s: %d tasks · %d input / %d output tokens reported" % [
 			Providers.INFO[provider].label,row.tasks,row.input,row.output]))
 	_btn("Copy linked usage totals",func() -> void:
-		DisplayServer.clipboard_set(JSON.stringify(report,"  "))
+		DisplayServer.clipboard_set(Exact.json(report,"  "))
 		status.text = "Copied token totals only. Actual charges are unavailable.")
 	_btn("Back to department",_department.bind(id))
 
@@ -1371,13 +1373,14 @@ func _open_electron_memory(path: String) -> void:
 	var index := 0
 	for entry: Dictionary in result.entries:
 		index += 1
-		_btn("%d. %s" % [index, entry.title], _preview_electron_memory.bind(entry))
+		_btn("%d. %s" % [index, Exact.shown(str(entry.title))], _preview_electron_memory.bind(entry))
 	_btn("Back without saving", _archive)
 
 func _preview_electron_memory(entry: Dictionary) -> void:
 	_clear_details()
-	features.add_child(_label("Copy to local Archive: " + str(entry.title), 18))
-	features.add_child(_label(str(entry.body)))
+	features.add_child(_label("Copy to local Archive: " + Exact.shown(str(entry.title)), 18))
+	_warn(str(entry.title) + "\n" + str(entry.body))
+	features.add_child(_quote(Exact.shown(str(entry.body))))
 	_btn("Save colony memory as new note", func() -> void:
 		if profile.state.notes.has(entry.title):
 			status.text = "A note with this title already exists. Nothing was overwritten."
@@ -1388,10 +1391,10 @@ func _preview_electron_memory(entry: Dictionary) -> void:
 
 func _preview_import(file: Dictionary) -> void:
 	_clear_details()
-	features.add_child(_label("Copy into the local Archive: " + str(file.name), 18))
-	features.add_child(_label("This copies only the previewed text into a new note. Nothing is sent to a provider or edited in the original file.
-
-" + str(file.text)))
+	features.add_child(_label("Copy into the local Archive: " + Exact.shown(str(file.name)), 18))
+	features.add_child(_label("This copies only the previewed text into a new note. Nothing is sent to a provider or edited in the original file."))
+	_warn(str(file.text))
+	features.add_child(_quote(Exact.shown(str(file.text))))
 	_btn("Save as new Archive note", func() -> void:
 		_save_copied_note("Imported " + str(file.name).left(40), file.text)
 		_archive())
@@ -1537,9 +1540,8 @@ func _review_memory(agent: String, title_text: String, kind: String) -> void:
 		return
 	_clear_details()
 	features.add_child(_label("Remember as " + kind + " · " + _memory_name(agent),18))
-	features.add_child(_label(title_text + "
-
-" + str(reviewed.body)))
+	_warn(title_text + "\n" + str(reviewed.body))
+	features.add_child(_quote(Exact.shown(title_text + "\n\n" + str(reviewed.body))))
 	_btn("Save reviewed reference", func() -> void:
 		var result: Dictionary = core.memory.remember(agent,title_text,kind,reviewed.proof)
 		status.text = result.get("error","Local reference saved. No model request was sent.")
@@ -1548,14 +1550,18 @@ func _review_memory(agent: String, title_text: String, kind: String) -> void:
 
 func _memory_detail(agent: String, row: Dictionary) -> void:
 	_clear_details()
-	features.add_child(_label("%s · %s" % [row.kind,row.title],18))
+	features.add_child(_label(str(row.kind),18))
+	_warn(str(row.title))
+	features.add_child(_quote(Exact.shown(str(row.title)),18))
 	features.add_child(_label("Last reviewed %s UTC · %s" % [row.at,row.state]))
 	if row.state == "changed":
 		features.add_child(_label("The Archive text changed after this reference was approved. Review the new version before trusting it."))
 		_btn("Review the changed note", _review_memory.bind(agent,row.title,row.kind))
 	elif row.state == "current":
 		var current: Dictionary = core.memory.preview(agent,row.title,row.kind)
-		if current.has("body"): features.add_child(_label(current.body))
+		if current.has("body"):
+			_warn(current.body)
+			features.add_child(_quote(Exact.shown(current.body)))
 		if agent in CrewMemory.MEMBERS:
 			_btn("Queue model review from this reference", func() -> void:
 				var result: Dictionary = workbench.add(("Review reference: " + str(row.title)).left(80),
@@ -1633,14 +1639,24 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 		_btn("Crew Permissions", _crew_permissions)
 	var previous: String = crew_chat.last.get(agent, "")
 	if not previous.is_empty(): features.add_child(_label(previous))
+	if crew_chat.unreadable(agent): features.add_child(_label(crew_chat.UNREADABLE + " No message is sent while it is there."))
+	if crew_chat.held.has(agent):
+		features.add_child(_label("Not saved yet, and lost when the app closes. Make room, then save again; no new request is sent."))
+		for turn: Dictionary in crew_chat.held[agent]:
+			features.add_child(_label("%s · %s\nYou:" % [turn.at,turn.model]))
+			features.add_child(_quote(turn.prompt))
+			_reply(label + ":",turn)
+		_btn("Save unsaved replies again",func() -> void:
+			status.text = "Saved." if crew_chat.save_held(agent) else "Still could not be saved."
+			_show_chat(agent,model_name,selected_provider,task_id))
 	if crew_chat.running == agent:
 		_btn("Cancel current reply", crew_chat.cancel)
 	if task_id == 0:
 		var history: Array = crew_chat.history(agent)
 		for entry: Dictionary in history:
-			features.add_child(_label("%s · %s
-You: %s
-%s: %s" % [entry.at, entry.model, entry.prompt, label, entry.answer]))
+			features.add_child(_label("%s · %s\nYou:" % [entry.at,entry.model]))
+			features.add_child(_quote(entry.prompt))
+			_reply(label + ":",entry)
 		if not history.is_empty() and crew_chat.running != agent:
 			_btn("Clear local history…", func() -> void:
 				_clear_details()
@@ -1713,21 +1729,16 @@ func _chat_preview(agent: String, ready: Dictionary, task_id: int = 0, task_appr
 	pending_provider = ready.provider
 	features.add_child(_label("Approve one model request · " + _memory_name(agent), 18))
 	if task_id > 0: features.add_child(_label("Workbench task #%d" % task_id))
-	var description := "To: %s
-Model: %s
-
-Role instructions:
-%s
-
-Your message:
-%s" % [ready.url, ready.model, ready.system, ready.prompt]
-	description += "
-
-No attachment or chat history." if ready.attachment.is_empty() else "
-
-Exact attached note (no path sent):
-" + str(ready.attachment)
-	features.add_child(_label(description))
+	features.add_child(_label("To: %s\nModel: %s\n\nRole instructions:\n%s" % [ready.url,ready.model,ready.system]))
+	features.add_child(_label("Your message:"))
+	_warn(str(ready.prompt))
+	features.add_child(_quote(Exact.shown(str(ready.prompt))))
+	if ready.attachment.is_empty():
+		features.add_child(_label("No attachment or chat history."))
+	else:
+		features.add_child(_label("Exact attached note (no path sent):"))
+		_warn(str(ready.attachment))
+		features.add_child(_quote(Exact.shown(str(ready.attachment))))
 	_btn("Approve and send once", func() -> void:
 		if workbench.board.paused or not crew_chat.running.is_empty():
 			status.text = "Dispatch is paused or another model is busy."
@@ -1886,14 +1897,20 @@ func _task_details(id: int) -> void:
 			features.add_child(_label("%s\n%d words · %d characters\nInput SHA-256: %s" % [words.get("note",""), int(words.get("words",0)),
 				int(words.get("characters",0)), words.get("input_sha256","")]))
 		elif job.recipe in Workbench.MODEL_RECIPES:
-			features.add_child(_label(str(words.get("answer",""))))
+			_reply("The reply:",words)
 			_btn("Save answer as a new Archive note", func() -> void:
 				_save_copied_note("Draft from task " + str(id), str(words.get("answer",""))))
 		else:
 			features.add_child(_label("Original passed: %s\nDraft passed: %s" % [str(words.get("original_passed")),str(words.get("draft_passed"))]))
 	if job.state in ["failed","cancelled"] and job.result.has("error"):
 		features.add_child(_label(str(job.result.error)))
-	if job.state == "running":
+	if job.state == "running" and core.held.has(id):
+		var answered: bool = core.held[id].has("answer")
+		features.add_child(_label(("A reply to this task came in" if answered else "This request ended without a reply") + " but that could not be saved. It is kept until the app closes. Make room for it, then save it again; no new request is sent."))
+		if answered: _reply("The reply:",core.held[id])
+		else: features.add_child(_label(str(core.held[id].get("error",""))))
+		_btn("Save this reply again" if answered else "Save how it ended",func() -> void: core.save_held(id))
+	elif job.state == "running":
 		_btn("Cancel model request", crew_chat.cancel)
 	if job.state == "queued" and profile.state.worker_handoff.get("id",0) == id:
 		var ticket: Dictionary = profile.state.worker_handoff
@@ -2038,6 +2055,29 @@ func _label(copy: String, font_size: int = 15, scalable: bool = true) -> Label:
 	else:
 		label.add_theme_font_size_override("font_size", font_size)
 	return label
+
+## Words that are not the application's own, with a bar down their side for all of their length. No text
+## of the application has one, so nothing in them can pass for it.
+func _quote(words: String, font_size: int = 15) -> Label:
+	var label := _label(words,font_size)
+	var bar := StyleBoxFlat.new()
+	bar.draw_center = false
+	bar.border_color = Color("#b9a8e8")
+	bar.border_width_left = 3
+	bar.content_margin_left = 12
+	label.add_theme_stylebox_override("normal",bar)
+	return label
+
+## Says it when a text has characters that cannot be seen.
+func _warn(words: String) -> void:
+	var warning := Exact.warning(words)
+	if not warning.is_empty(): features.add_child(_label(warning))
+
+func _reply(intro: String, reply: Dictionary) -> void:
+	features.add_child(_label(intro))
+	features.add_child(_quote(str(reply.get("answer",""))))
+	if reply.get("cut_short") is bool and reply.cut_short:
+		features.add_child(_label("The provider stopped this reply at its length limit, so it is not whole."))
 
 func _smoke() -> void:
 	var ok: bool = atlas.districts.size() == 12 and atlas.data.gates.size() == 4

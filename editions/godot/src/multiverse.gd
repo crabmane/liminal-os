@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Exact = preload("res://src/exact_text.gd")
 const CustomCrew = preload("res://src/custom_crew.gd")
 const CREW := {"june":"June", "kit":"Kit", "moss":"Moss"}
 const MALL := "mall"
@@ -13,6 +14,11 @@ var roster: RefCounted
 var anchors := {}
 ## True when the profile holds a travel record in another format. It is never saved over.
 var unreadable := false
+## What the record says of travelers and sites this build does not know, from a newer build or a roster
+## it cannot read, or of worlds it does not know. It is saved again as it was.
+var _others := {"visitors":{},"log":[],"sites":{}}
+## Where a known traveler stands here while the record has them in a place this build does not know.
+var _shown := {}
 
 func _init(p: RefCounted, world_registry: RefCounted) -> void:
 	profile = p
@@ -22,7 +28,7 @@ func _init(p: RefCounted, world_registry: RefCounted) -> void:
 	for id: String in rider_ids():
 		ledger.visitors[id] = {"world":MALL,"ride":{}}
 	var old: Dictionary = profile.state.multiverse
-	if old.get("schema") != 1:
+	if not Exact.is_number(old.get("schema"),1):
 		# An empty record is a new profile. Anything else was saved by a build with another travel format.
 		unreadable = not old.is_empty()
 		return
@@ -39,14 +45,25 @@ func _init(p: RefCounted, world_registry: RefCounted) -> void:
 					var departed: float = float(ride.started)
 					if is_finite(arrived_at) and is_finite(departed) and absf(arrived_at - departed - RIDE_SECONDS) < .01:
 						ledger.visitors[id].ride = {"to":ride.to,"started":departed,"arrives":arrived_at}
+		# A place or a ride this build does not know is kept too, until that traveler goes somewhere here.
+		for id: Variant in old.visitors:
+			var row: Variant = old.visitors[id]
+			if not ledger.visitors.has(id): _others.visitors[id] = row
+			elif not (row is Dictionary and row.get("world") is String and row.world == ledger.visitors[id].world
+					and row.get("ride",{}) is Dictionary and row.get("ride",{}).is_empty() == ledger.visitors[id].ride.is_empty()):
+				_others.visitors[id] = row
+				_shown[id] = ledger.visitors[id].duplicate(true)
 	if old.get("log") is Array:
 		for row: Variant in old.log.slice(-40):
 			if row is Dictionary and row.get("rider") in rider_ids() and row.get("name") in ["departed","arrived","cancelled"] and row.get("world") is String and not registry.world(row.world).is_empty() and (row.get("at") is float or row.get("at") is int):
 				ledger.log.append(row.duplicate(true))
+			else: _others.log.append(row)
 	if old.get("sites") is Dictionary:
 		for id: String in ["east-garden","quiet-stack","observatory"]:
 			var value: Variant = old.sites.get(id)
 			if value is String and value.length() <= 2000: ledger.sites[id] = value
+		for id: Variant in old.sites:
+			if not ledger.sites.has(id): _others.sites[id] = old.sites[id]
 
 func rider_ids() -> Array:
 	var ids := RIDERS.duplicate()
@@ -140,9 +157,25 @@ func _event(data: Dictionary, id: String, action: String, world_id: String, at: 
 	data.log.append({"rider":id,"name":action,"world":world_id,"at":at})
 	if data.log.size() > 40: data.log.pop_front()
 
+## A trip without a time that can be compared stays where it is, behind the one before it.
+static func _before(row: Variant, at: float) -> bool:
+	return not row is Dictionary or not (row.get("at") is float or row.get("at") is int) or row.at <= at
+
 func _write(data: Dictionary) -> Dictionary:
 	if unreadable: return {"error":UNREADABLE}
-	var result: Error = profile.set_value("multiverse","",data)
+	var kept: Dictionary = data.duplicate(true)
+	for id: Variant in _others.visitors:
+		if not kept.visitors.has(id) or kept.visitors[id] == _shown.get(id): kept.visitors[id] = _others.visitors[id]
+	kept.sites.merge(_others.sites)
+	kept.log = []
+	var unknown: Array = _others.log.duplicate()
+	for row: Dictionary in data.log:
+		while not unknown.is_empty() and _before(unknown[0],row.at): kept.log.append(unknown.pop_front())
+		kept.log.append(row)
+	kept.log = (kept.log + unknown).slice(-40)
+	var result: Error = profile.set_value("multiverse","",kept)
 	if result != OK: return {"error":"Could not save the travel ledger: " + error_string(result)}
 	ledger = data
+	for id: String in _shown.keys():
+		if data.visitors[id] != _shown[id]: _shown.erase(id)
 	return {"ok":true}
