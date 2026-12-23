@@ -92,8 +92,8 @@ def letter_key(letter):
 
 
 def strokes(step):
-    """The step's presses in order, each as (virtual key, released) pairs in the order sent; none for a step that only waits."""
-    if "wait" in step:
+    """The step's presses in order, each as (virtual key, released) pairs in the order sent; none for a step that sends no key."""
+    if "wait" in step or "late" in step:
         return []
     if step["key"] != "type":
         return [base.presses(step["key"])] * step["times"]
