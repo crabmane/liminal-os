@@ -241,7 +241,7 @@ func create_handoff(source: String, destination: String, id: int, proof: String)
 	if reviewed.has("error"): return reviewed
 	if reviewed.proof != proof: return _failure("The reviewed handoff changed. Preview it again.")
 	var data := _snapshot()
-	if data.handoffs.size() >= HANDOFF_LIMIT: return _failure("The local handoff ledger is full.")
+	if data.handoffs.size() >= HANDOFF_LIMIT: return _failure("The handoff ledger is full: %d handoffs. Withdraw one that is waiting, or clear acknowledged ones off it first." % HANDOFF_LIMIT)
 	data.handoffs[str(id)] = {"title":reviewed.title,"source":source,"destination":destination,
 		"revision":reviewed.revision,"state":"pending","received_utc":""}
 	return _store(data)
@@ -299,6 +299,51 @@ func withdraw_handoff(department: String, id: int) -> Dictionary:
 		return _failure("Only the sending department can withdraw a pending handoff.")
 	data.handoffs.erase(str(id))
 	return _store(data)
+
+## Every acknowledged handoff, with what clearing it changes, and the proof that a confirmation must
+## bring back. A pending one is not here: its sender can withdraw it, its receiver can acknowledge it.
+func review_clearing() -> Dictionary:
+	if not _profile.load_error.is_empty(): return _failure(_profile.load_error)
+	if unreadable(): return _failure(UNREADABLE)
+	if _workbench.unreadable: return _failure(Workbench.UNREADABLE)
+	var data := _snapshot()
+	var rows := []
+	for key: String in data.handoffs:
+		var row: Dictionary = data.handoffs[key]
+		if row.state != "received": continue
+		var notes := []
+		if ties(int(key)).open: notes.append("No follow-up was queued for it, and none can be unless its task is handed off again.")
+		if _workbench.task(int(key)).get("state") == "done": notes.append("Its task is still on the board and can be handed off again afterwards.")
+		rows.append({"id":int(key),"title":row.title,"source":row.source,"destination":row.destination,
+			"received_utc":row.received_utc,"notes":notes})
+	return {"ok":true,"handoffs":rows,"held":data.handoffs.size(),
+		"proof":JSON.stringify(["clear-handoffs-v1",_workbench.tasks(),data]).sha256_text()}
+
+## Take acknowledged handoffs off the ledger. They are saved to a new file first, and nothing is
+## cleared unless that file was written. Tasks, links and follow-ups are not touched.
+func clear_handoffs(ids: Array, proof: String) -> Dictionary:
+	if _profile.read_only: return _failure("This instance is read-only.")
+	var current := review_clearing()
+	if current.has("error"): return current
+	if proof.is_empty() or proof != current.proof: return _failure("The records changed. Review the acknowledged handoffs again.")
+	var listed: Array = current.handoffs.map(func(row: Dictionary) -> int: return row.id)
+	if ids.is_empty() or not ids.all(func(id: Variant) -> bool: return id in listed): return _failure("Choose at least one of the listed handoffs.")
+	var data := _snapshot()
+	var rows := []
+	for id: int in listed:
+		if id not in ids: continue
+		rows.append({"task":id,"handoff":data.handoffs[str(id)]})
+		data.handoffs.erase(str(id))
+	var saved := LocalReport.save(_profile,"cleared-handoffs-","cleared-handoffs.json",
+		Exact.json({"version":1,"scope":"acknowledged handoffs cleared off the local department ledger","handoffs":rows},"  "))
+	if saved.has("error"): return _failure("The copy could not be saved, so nothing was cleared.")
+	var stored := _store(data)
+	if stored.has("error"):
+		# A copy of handoffs that are still on the ledger would say something untrue.
+		DirAccess.remove_absolute(saved.path)
+		DirAccess.remove_absolute(saved.path.get_base_dir())
+		return _failure(stored.error + " Nothing was cleared.")
+	return {"ok":true,"path":saved.path}
 
 func _department_for_job(job: Dictionary, data: Dictionary) -> String:
 	var agent: String = job.get("crew", "")

@@ -2399,4 +2399,16 @@ The board holds sixty-four tasks and nothing ever took one off, so the sixty-fif
 
 A full board now says that it is full; it asked for "a title, a listed recipe and a crew member" before. `src/board_clearing.gd` decides, and `clear` in `src/workbench.gd` checks again that no task is unfinished or waited for. `tests/clear_finished_smoke.gd` fills the board to sixty-four, clears five through the page and compares the copy, the ledger, the rest of the board and a new start with what they should be. Outside the repository, fifteen faults planted one at a time each failed it.
 
-Limits. The app cannot read the copy back in. The AFTERHOURS and team reports count tasks only while they are on the board; handoffs and model requests already recorded stay counted. The ledger of handoffs has a limit of its own, forty-eight, and acknowledged ones are never taken off it. The model replies in the test are put on the board by the test; no live model was used, no keys were pressed on this page, and it was not opened in a packaged app.
+Limits. The app cannot read the copy back in. The AFTERHOURS and team reports count tasks only while they are on the board; handoffs and model requests already recorded stay counted. The ledger of handoffs has a limit of its own, forty-eight; the next section is about that one. The model replies in the test are put on the board by the test; no live model was used, no keys were pressed on this page, and it was not opened in a packaged app.
+
+### Clearing acknowledged handoffs
+
+The department ledger holds forty-eight handoffs. Only a pending one could be withdrawn, so forty-eight acknowledged ones closed it for good. "Clear acknowledged handoffs" is on the AFTERHOURS Operations Floor as soon as one has been acknowledged, and works as clearing tasks does.
+
+- **You choose.** Every acknowledged handoff has a box; none is ticked at first. Pending ones are counted and stay: the sender can withdraw them, the receiver can acknowledge them.
+- **The copy comes first.** The chosen ones are saved as the ledger has them, with their task titles, to `cleared-handoffs.json` in a new folder beside the profile. If it cannot be saved, nothing is cleared. If the ledger cannot be saved after it, the copy is removed again.
+- **What it changes.** The operations report counts handoffs only while they are on the ledger. A task still on the board can be handed off again. The page says both, and says when no follow-up was queued. Tasks, links and follow-ups stay as they are.
+
+A full ledger now says how many it holds and what makes room. `review_clearing` and `clear_handoffs` in `src/afterhours.gd` decide; the boxes on both clearing pages come from the same two functions in `src/station.gd`. `tests/clear_handoffs_smoke.gd` fills the ledger to forty-eight, clears three through the page and compares the copy, the rest of the ledger, the board, the report and a new start with what they should be. Outside the repository, seventeen faults planted one at a time each failed it.
+
+Limits. The app cannot read the copy back in. No keys were pressed on this page, and it was not opened in a packaged app.
