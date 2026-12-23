@@ -702,6 +702,14 @@ Two tests cover it, and both compare the app with a second model of the same rul
 
 This is source-level evidence on a hosted Linux x64 runner, recorded for the exact head in the pull request. In the desktop rehearsal the clock is set by the test, and the job and the district are chosen on their own controls. No packaged app, screen reader or pointer run opens the colony's own buttons. The Passage Gate's port is the next section.
 
+### The missing Platform 13 opens from the colony simulation
+
+The optional case in Electron's `src/core/casebook.js` is in the Godot edition too: a ticket, three leads, the last train and two endings. Its words are in `editions/godot/data/platform13.json`, its rules in `src/casebook.gd` and its page in `src/casebook_panel.gd`. Progress is a few numbers in an optional part of the profile, `casebook`; a part this build cannot read is told and left alone. Every step is taken on the one page, where Electron sends the player to a district.
+
+`tests/fixtures/casebook-parity.json` holds all 130 states the case can be in, each with what it shows and what 36 inputs say and lead to, worked out by Electron's own rules. `test/casebook.test.js` holds Electron to it and to the words, and `tests/casebook_smoke.gd` holds the port.
+
+`fixtures/packaged-case.json` is a journey of 63 key presses and 17 savings: solve the case with one wrong pick, choose an ending, put it away, and after a restart reopen it, change the ending and start over. Its rule (`packaged_case_expect.py`) is a second model in Python, held to the same 130 states. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 14 unit tests, and 24 planted faults, each caught.
+
 ### Factions in the colony simulation
 
 The colony simulation of the Godot edition can have factions, a port of those in Electron's `src/core/colony.js`: three to begin with, up to six, with a standing between each two. They are formed only when the person asks, so a colony already saved goes on as it was. `src/factions.gd` holds their rules. They are saved in an optional part of the profile, `colony_factions`, together with the colony or not at all, and a part this build cannot read is told and left alone. Electron's faction colors are not ported, because this edition draws no faction.
@@ -830,7 +838,7 @@ What this does not show. That the one Intel Mac failure had this cause and no ot
 
 Environment Brief 001 is built as an optional place in `editions/godot` only, reached from 12 Hypernet Transit Hub. It is proposed lore, not shipped canon, and is documented apart from the canon in `docs/multiverse/briefs/001-platform-13-service-concourse.md`. Three zones (corridor 4 by 12 m, bend 3 by 6 m, overlook 6 by 16 m; 162 walkable square metres) come from `data/concourse.json`; the railway void is closed to the walker and to the pointer, and the maintenance shutter stays closed with nothing behind it. The directory lists districts 01 to 12 and the maintenance sign names Platform 13 in plain text. `tests/concourse_smoke.gd` checks the blockout, the kit and the clue; `tests/concourse_desktop_smoke.py` walks there and back by keyboard alone on a never-saved profile (no profile file is created) and by pointer alone on a saved one (no byte changes), and checks the World Directory, a shared tool and the district picker while the concourse is open.
 
-Not done, and not claimed: the fourteen `dw_*` pieces are drawn by code from their ids, as the rest of this edition is, not imported Blender or PSX sprites; the Godot edition has no Casebook, so the ticket trigger is unchanged only because nothing here touches it; performance is one software-drawn reading on a hosted Linux container and is unmeasured on a Raspberry Pi; no person has walked it, and no screen reader was tried. Electron and `editions/godot-3d` are untouched.
+Not done, and not claimed: the fourteen `dw_*` pieces are drawn by code from their ids, as the rest of this edition is, not imported Blender or PSX sprites; the concourse itself starts no case and touches none; performance is one software-drawn reading on a hosted Linux container and is unmeasured on a Raspberry Pi; no person has walked it, and no screen reader was tried. Electron and `editions/godot-3d` are untouched.
 
 ### Electron: a live redraw froze the open panel and dropped what was typed
 
