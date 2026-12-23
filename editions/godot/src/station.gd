@@ -1549,6 +1549,8 @@ func _hr_department() -> void:
 	_btn("Command Mode · task board", _task_board)
 	_btn("Teams and leads",_teams)
 	var members: Array = multiverse.roster.members()
+	var leads: Dictionary = multiverse.roster.bosses()
+	if multiverse.roster.teams_unreadable(): features.add_child(_label(TEAMS_UNREAD))
 	for active: bool in [true,false]:
 		var heading := "On staff" if active else "Former staff"
 		var count := 0
@@ -1557,13 +1559,15 @@ func _hr_department() -> void:
 			if count == 0: features.add_child(_label(heading,18))
 			count += 1
 			var id := str(member.id)
-			features.add_child(_label(_memory_name(id) + " · Lead " + member.lead))
+			features.add_child(_label(_memory_name(id) + " · Lead " + _lead_name(leads.get(id,member.lead))))
 			var action := _btn("Fire sub-agent" if active else "Rehire sub-agent",_hr_review.bind(id))
 			action.disabled = profile.read_only
 	var unread: String = profile.load_error
 	if unread.is_empty() and multiverse.roster.unreadable(): unread = "The stored crew roster could not be read. It is left as saved."
 	features.add_child(_label(unread if not unread.is_empty() else "%d of 16 custom crew files used, including travelers and former staff." % members.size()))
 	_btn("Back to district",_select.bind("residential"))
+
+const TEAMS_UNREAD := "The saved teams of sub-agents cannot be read. They are left as saved, everybody is listed under the original lead on their staff file, and nobody can be moved."
 
 func _teams() -> void:
 	var chart: Dictionary = core.organization()
@@ -1575,18 +1579,18 @@ func _teams() -> void:
 	info.text = "Personnel desk · Residential District"
 	features.add_child(_label("A lead is a line on the staff file. It gives nobody a permission and starts no job. Task counts are read from the task board."))
 	if not chart.board: features.add_child(_label("The saved task board cannot be read, so no tasks are counted."))
+	if chart.unread: features.add_child(_label(TEAMS_UNREAD))
 	for lead: String in chart.teams:
-		features.add_child(_label(lead + "’s team",18))
-		features.add_child(_label("%s, lead%s" % [lead,_task_counts(chart,lead)]))
-		if chart.teams[lead].is_empty(): features.add_child(_label("Nobody reports to %s." % lead))
+		var leader := _lead_name(lead)
+		features.add_child(_label(leader + "’s team",18))
+		features.add_child(_label("%s, lead%s%s" % [leader," · reports to " + _lead_name(chart.leads[lead]) if chart.leads.has(lead) else "",_task_counts(chart,lead)]))
+		if chart.teams[lead].is_empty(): features.add_child(_label("Nobody reports to %s." % leader))
 		for member: Dictionary in chart.teams[lead]:
 			var who := _memory_name(member.id)
 			features.add_child(_label(who + _task_counts(chart,member.id)))
-			for other: String in chart.teams:
-				if other == lead: continue
-				var move := _btn("Move to %s’s team" % other,_lead_review.bind(member,other))
-				move.accessibility_name = "Move %s to %s’s team" % [who,other]
-				move.disabled = profile.read_only
+			var move := _btn("Change lead",_lead_review.bind(member,lead))
+			move.accessibility_name = "Change the lead of " + who
+			move.disabled = profile.read_only or chart.unread
 	if not chart.independent.is_empty():
 		features.add_child(_label("Travelers without a lead",18))
 		for member: Dictionary in chart.independent: features.add_child(_label(_memory_name(member.id) + _task_counts(chart,member.id)))
@@ -1600,15 +1604,40 @@ func _task_counts(chart: Dictionary, crew: String) -> String:
 		if counts.has(state): parts.append("%d %s" % [counts[state],state])
 	return " · tasks: " + (", ".join(parts) if not parts.is_empty() else "none")
 
-func _lead_review(member: Dictionary, lead: String) -> void:
+func _lead_name(lead: String) -> String:
+	return lead if lead in CrewChat.ROLES else _memory_name(lead)
+
+func _lead_review(member: Dictionary, now: String) -> void:
 	_clear_details()
 	var who := _memory_name(member.id)
-	features.add_child(_label("Move %s to %s’s team?" % [who,lead],18))
-	features.add_child(_label("They report to %s now. Their permissions, tasks, memory and travel records stay as they are." % member.lead))
-	_btn("Stay with " + member.lead,_teams)
+	var roster: RefCounted = core.permissions.roster
+	features.add_child(_label("Who should %s report to?" % who,18))
+	features.add_child(_label("They report to %s now. Their permissions, tasks, memory and travel records stay as they are." % _lead_name(now)))
+	var team: Array = roster.below(member.id)
+	if not team.is_empty(): features.add_child(_label("Their own team goes with them: %s." % ", ".join(team.map(_memory_name))))
+	var choice := OptionButton.new()
+	choice.accessibility_name = "New lead"
+	# A long name is cut short in the closed list rather than pushing the page off the window.
+	choice.fit_to_longest_item = false
+	choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	choice.add_item("Choose a lead")
+	choice.set_item_metadata(0,"")
+	for lead: String in roster.LEADS + roster.bosses().keys():
+		if lead == now or lead == member.id or lead in team: continue
+		choice.add_item(_lead_name(lead))
+		choice.set_item_metadata(choice.item_count - 1,lead)
+	features.add_child(choice)
+	var chosen := _label("")
+	features.add_child(chosen)
+	choice.item_selected.connect(func(index: int) -> void: chosen.text = "New lead: " + choice.get_item_text(index) if index > 0 else "")
+	_btn("Keep the lead",_teams)
 	_btn("Confirm the move",func() -> void:
+		var lead: String = choice.get_item_metadata(choice.selected)
+		if lead.is_empty():
+			status.text = "Choose a lead first."
+			return
 		var result: Dictionary = core.change_lead(member.id,member.revision,lead)
-		status.text = result.get("error","%s reports to %s now." % [who,lead])
+		status.text = result.get("error","%s reports to %s now." % [who,_lead_name(lead)])
 		_teams()).disabled = profile.read_only
 
 func _hr_review(id: String) -> void:
@@ -1625,6 +1654,8 @@ func _hr_review(id: String) -> void:
 		for item: Dictionary in review.queued:
 			features.add_child(_label("Cancel #%d · %s" % [item.id,item.title]))
 		if review.approval: features.add_child(_label("Revoke this worker approval."))
+		if core.permissions.roster.teams_unreadable(): features.add_child(_label("The saved teams of sub-agents cannot be read, so it is not known who reports to them. The teams are left as saved."))
+		if not review.team.is_empty(): features.add_child(_label("Their team reports to %s from then on: %s." % [_lead_name(review.lead),", ".join(review.team.map(_memory_name))]))
 	else:
 		features.add_child(_label("Restore this identity with permissions off. Cancelled work stays closed."))
 	_btn("Keep on staff" if firing else "Keep off staff", _hr_department)
