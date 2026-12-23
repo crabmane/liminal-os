@@ -92,15 +92,15 @@ def refusal(system, switch, arguments):
     return None
 
 
-def osascript(*lines):
+def osascript(*lines, patience=30):
     """Run AppleScript lines. Returns (exit code, what it printed, what it complained of)."""
     command = ["/usr/bin/osascript"]
     for line in lines:
         command += ["-e", line]
     try:
-        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=patience)
     except subprocess.TimeoutExpired:
-        return 124, "", "osascript gave no answer in 30 seconds."
+        return 124, "", f"osascript gave no answer in {patience} seconds."
     return result.returncode, result.stdout.strip(), result.stderr.strip()
 
 
@@ -114,9 +114,9 @@ def front():
     return (int(number), name) if code == 0 and number.isdigit() else (None, error or out)
 
 
-def windows_of(pid):
+def windows_of(pid, patience=30):
     """The names of one process's windows as System Events gives them; (None, why) where it cannot."""
-    code, out, error = osascript(f'tell application "System Events" to get name of every window of (first process whose unix id is {int(pid)})')
+    code, out, error = osascript(f'tell application "System Events" to get name of every window of (first process whose unix id is {int(pid)})', patience=patience)
     return (out, "") if code == 0 else (None, error)
 
 

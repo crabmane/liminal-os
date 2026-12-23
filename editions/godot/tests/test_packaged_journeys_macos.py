@@ -43,6 +43,7 @@ class Events:
     def __init__(self, fault=""):
         self.fault, self.front, self.pressed, self.typed, self.starts = fault, Process.pid, [], "", 0
         self.process = self.home = None
+        self.waited = []  # How long each question for the app's windows was given.
 
     def launch(self, _command, env, stdout, **_):
         self.starts += 1
@@ -54,12 +55,15 @@ class Events:
         stdout.write(b"ERROR: made up\n" if self.fault == "error" else b"started\n")
         return self.process
 
-    def __call__(self, *lines):
+    def __call__(self, *lines, patience=30):
         text = "\n".join(lines)
         if "set frontmost" in text:
             self.front = 1 if self.fault == "covered" else Process.pid
             return 0, "", ""
         if "get name of every window" in text:
+            self.waited.append(patience)
+            if self.fault == "mute" or self.fault == "deaf" and len(self.waited) < 3:
+                return 124, "", f"osascript gave no answer in {patience} seconds."
             return 0, "LIMINAL OS Godot", ""
         if "set frontProcess" in text:
             return 0, f"{self.front} app", ""
@@ -196,13 +200,43 @@ class Table(unittest.TestCase):
             self.assertTrue(mac.refusal(system, switch, arguments, offset, mac.JOURNEYS), (system, switch, arguments, offset))
 
 
+class Patience(unittest.TestCase):
+    def test_a_starting_app_can_be_asked_for_several_times(self):
+        """Two questions of half a minute once used up the minute an app had."""
+        self.assertEqual(mac.Desk.opening, 90)
+        self.assertGreaterEqual(mac.Desk.opening // mac.ANSWER, 9)
+        for word, row in mac.JOURNEYS.items():
+            self.assertEqual(row[3].opening, mac.Desk.opening, word)
+
+    def test_a_question_is_given_up_on_after_the_time_it_was_given(self):
+        given = []
+
+        def run(_command, timeout, **_):
+            given.append(timeout)
+            raise keys.subprocess.TimeoutExpired("osascript", timeout)
+        with mock.patch.object(keys.subprocess, "run", run):
+            self.assertEqual(keys.windows_of(7, 10), (None, "osascript gave no answer in 10 seconds."))
+            self.assertEqual(keys.windows_of(7), (None, "osascript gave no answer in 30 seconds."))
+        self.assertEqual(given, [10, 30])
+
+
 class Carried(unittest.TestCase):
     def setUp(self):
         quick = {"gap": 0, "quiet": 0, "patience": 0.3, "settle": 0, "opening": 0.5, "closing": 0.1, "turn": 0, "absent": 0.3}
         for name, value in quick.items():
-            patch = mock.patch.object(journeys.Desk, name, value)
-            patch.start()
-            self.addCleanup(patch.stop)
+            for kind in (journeys.Desk, mac.Desk) if name in vars(mac.Desk) else (journeys.Desk,):
+                patch = mock.patch.object(kind, name, value)
+                patch.start()
+                self.addCleanup(patch.stop)
+
+    def test_a_starting_app_is_asked_for_again_when_the_desktop_does_not_answer(self):
+        clean, deaf = carried(), carried("deaf")
+        self.assertEqual((deaf[0]["keys"], deaf[1].pressed), (clean[0]["keys"], clean[1].pressed))
+        self.assertEqual((clean[1].waited, deaf[1].waited), ([mac.ANSWER] * 3, [mac.ANSWER] * 5))
+
+    def test_an_app_whose_window_is_never_told_of_stops_the_run_with_the_reason(self):
+        with self.assertRaisesRegex(AssertionError, r"showed no window .* Lease: True\. The desktop said: 'osascript gave no answer in 10 seconds\.'"):
+            carried("mute")
 
     def test_a_clean_journey_is_carried_to_its_last_line(self):
         line, events, said = carried()
@@ -339,7 +373,7 @@ class Choosing(unittest.TestCase):
     def test_windows_are_read_by_name_with_the_sheets_they_have_open(self):
         answers = {"get name of every window of ": (0, "LIMINAL OS Godot", ""), "get role of every sheet of every window of ": (0, "AXSheet", "")}
 
-        def ask(line):
+        def ask(line, **_):
             found = re.fullmatch(r'tell application "System Events" to (get .+ of )\(first process whose unix id is 7\)', line)
             return answers[found[1]]
         with mock.patch.object(keys, "osascript", ask):
