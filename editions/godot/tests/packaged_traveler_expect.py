@@ -45,9 +45,9 @@ ANSWERS = ("answer", "finish", "answer again")  # What the app saves by itself w
 SENDS = ("ask", "dispatch", "ask again")
 
 
-def body(prompt):
+def body(prompt, system=SYSTEM):
     """The request the app may send for a message, byte for byte. It names neither the traveler nor their memory."""
-    return json.dumps({"model": MODEL, "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+    return json.dumps({"model": MODEL, "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
                        "stream": False, "think": False, "options": {"num_ctx": 8192, "num_predict": 512}},
                       sort_keys=True, separators=(",", ":")).encode()
 
@@ -93,15 +93,7 @@ def worked_out(effect, before, found, since):
         rows.append({"action": action, "id": number, "time": outpost.moment(found["workbench"]["events"][len(rows)]["time"], since)})
 
     def usage():
-        # The day is the app's own at the moment it sent; a journey may cross midnight.
-        changed = [name for name, cells in found["model_usage"].get("days", {}).items()
-                   if cells != want["model_usage"].get("days", {}).get(name)]
-        assert len(changed) == 1, f"The attempt or the answer was not counted once: {found['model_usage']}"
-        day, = changed
-        assert day in {time.strftime("%Y-%m-%d", time.gmtime(at)) for at in (since - 120, time.time())}, day
-        days = want["model_usage"].setdefault("days", {})
-        want["model_usage"].setdefault("caps", {})
-        return days.setdefault(day, {}).setdefault("ollama", dict.fromkeys(("attempts", "reported", "input", "output"), 0))
+        return counted(want, found, since)
 
     if effect == "note":
         want["notes"] = {NOTE[0]: NOTE[1]}
@@ -168,6 +160,19 @@ def worked_out(effect, before, found, since):
     else:
         raise AssertionError(f"The fixture names a saving this file does not know: {effect}")
     return want
+
+
+def counted(want, found, since):
+    """The row of `want` that counts requests on the one day `found` counted something new."""
+    # The day is the app's own at the moment it sent; a journey may cross midnight.
+    changed = [name for name, cells in found["model_usage"].get("days", {}).items()
+               if cells != want["model_usage"].get("days", {}).get(name)]
+    assert len(changed) == 1, f"The attempt or the answer was not counted once: {found['model_usage']}"
+    day, = changed
+    assert day in {time.strftime("%Y-%m-%d", time.gmtime(at)) for at in (since - 120, time.time())}, day
+    days = want["model_usage"].setdefault("days", {})
+    want["model_usage"].setdefault("caps", {})
+    return days.setdefault(day, {}).setdefault("ollama", dict.fromkeys(("attempts", "reported", "input", "output"), 0))
 
 
 def count(cell):

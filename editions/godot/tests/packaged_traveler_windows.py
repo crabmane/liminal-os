@@ -22,7 +22,8 @@ LEAVE = [(0x11, False), (0x4D, False), (0x4D, True), (0x11, True)]
 
 
 class Quarters(journeys.Desk):
-    """The desk of this journey, which also holds the app to what the stand-in was sent."""
+    """The desk of this journey, which also holds the app to what the stand-in was sent.
+    packaged_handoff_windows.py gives another rule."""
     model = None
     waiting = False  # Whether the step in hand sends no key and waits for an answer to be saved.
     allowed = 0  # How many requests the steps so far allow.
@@ -44,15 +45,15 @@ class Quarters(journeys.Desk):
         before, deadline = json.loads(self.kept), time.monotonic() + ANSWERING
         while time.monotonic() < deadline and self.process.poll() is None:
             now = journeys.parsed(self.saved())
-            if now and traveler.answered(before, now):
+            if now and self.rule.answered(before, now):
                 return
             time.sleep(0.1)
 
     def take(self, number, step):
         super().take(number, step)
-        self.allowed += step.get("saves") in traveler.SENDS
+        self.allowed += step.get("saves") in self.rule.SENDS
         super().wait(lambda: len(self.model.posts) >= self.allowed)
-        self.need(self.model.posts == traveler.POSTS[:self.allowed] and not self.model.others,
+        self.need(self.model.posts == self.rule.POSTS[:self.allowed] and not self.model.others,
                   f"The app sent something else than the {self.allowed} allowed: {self.model.posts} {self.model.others}")
 
 
