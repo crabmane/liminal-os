@@ -84,7 +84,12 @@ class Fixture(unittest.TestCase):
 
 class Rule(unittest.TestCase):
     def test_the_whole_journey_ends_as_told(self):
-        self.assertEqual(expect.told(go(*ORDER), Told), {"approved": 3, "reached": 1, "failed_tasks": 1, "answered": 1})
+        self.assertEqual(expect.told(go(*ORDER), Told), {"approved": 3, "reached": 1, "failed_tasks": 1, "answered": 1, "tried_seconds": 0})
+
+    def test_the_seconds_tried_run_from_the_start_of_the_task_to_its_failure(self):
+        rows = [{"action": "queued", "time": "2026-12-20T23:59:00"}, {"action": "model dispatch started", "time": "2026-12-20T23:59:45"},
+                {"action": "failed", "time": "2026-12-21T00:00:15"}]
+        self.assertEqual(expect.tried(rows), 30)
 
     def test_a_lost_task_keeps_the_sentence_and_two_lines_of_history_and_no_counts(self):
         before = upto("lose the task")
@@ -173,10 +178,19 @@ class Steps(unittest.TestCase):
         with mock.patch.object(expect.time, "sleep") as slept:
             desk.send({"name": "approve", "fails": "message"})
             desk.wait(lambda: True)
-            slept.assert_called_once_with(expect.SILENCE)
+            slept.assert_called_once_with(desk.silence)
             desk.send({"name": "next"})
             desk.wait(lambda: True)
             slept.assert_called_once()
+
+    def test_only_the_steps_nothing_answers_are_given_longer_on_windows(self):
+        desk, given = object.__new__(windows.Unanswered), []
+        with mock.patch.object(windows.Quarters, "take", lambda self, _number, _step: given.append(self.patience)):
+            for step in ({"fails": "task"}, {"saves": "ask"}, {"fails": "message"}, {}):
+                desk.take(1, step)
+        usual = windows.Quarters.patience
+        self.assertEqual(given, [60, usual, 60, usual])
+        self.assertGreater(desk.silence, 30)  # The engine's own limit for a connection.
 
     def test_the_stand_in_is_not_there_until_its_step(self):
         model = StandIn(address=self.address)
