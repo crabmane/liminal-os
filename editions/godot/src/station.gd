@@ -26,6 +26,8 @@ const DeadSignalPanel = preload("res://src/dead_signal_panel.gd")
 const CrossroadsPanel = preload("res://src/crossroads_panel.gd")
 const AbyssalPanel = preload("res://src/abyssal_panel.gd")
 const HandDown = preload("res://src/hand_down.gd")
+const TeamReport = preload("res://src/team_report.gd")
+const BoardClearing = preload("res://src/board_clearing.gd")
 const PoolnetPanel = preload("res://src/poolnet_panel.gd")
 const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
 const SomniaPanel = preload("res://src/somnia_panel.gd")
@@ -42,6 +44,8 @@ var world_registry := WorldRegistry.new()
 var multiverse: RefCounted
 var afterhours: RefCounted
 var hand_down: RefCounted
+var team_report: RefCounted
+var board_clearing: RefCounted
 var dead_signal: RefCounted
 var dead_signal_panel: RefCounted
 var crossroads_panel: RefCounted
@@ -104,6 +108,8 @@ func _ready() -> void:
 	workbench = core.workbench
 	afterhours = Afterhours.new(profile,workbench)
 	hand_down = HandDown.new(workbench,afterhours)
+	team_report = TeamReport.new(profile,workbench,afterhours)
+	board_clearing = BoardClearing.new(profile,workbench,afterhours)
 	dead_signal = DeadSignal.new(profile)
 	dead_signal_panel = DeadSignalPanel.new(profile,dead_signal)
 	crossroads_panel = CrossroadsPanel.new(profile)
@@ -969,7 +975,8 @@ func _department(id: String) -> void:
 		var task_id := int(row.id)
 		var route := "%s → %s" % [Afterhours.DEPARTMENTS[row.source],Afterhours.DEPARTMENTS[row.destination]]
 		var label := "#%d %s · %s · %s" % [task_id,row.title,route,row.state]
-		if not row.current: label += " · source changed or unlinked"
+		if workbench.task(task_id).is_empty(): label += " · source cleared off the board"
+		elif not row.current: label += " · source changed or unlinked"
 		if row.state == "received": label += " · " + str(row.received_utc) + " UTC"
 		features.add_child(_label(label))
 		if row.current:
@@ -1597,7 +1604,53 @@ func _teams() -> void:
 	if not chart.independent.is_empty():
 		features.add_child(_label("Travelers without a lead",18))
 		for member: Dictionary in chart.independent: features.add_child(_label(_memory_name(member.id) + _task_counts(chart,member.id)))
+	_btn("Team report",_team_report)
 	_btn("Back to the HR Department",_hr_department)
+
+func _team_report() -> void:
+	_clear_details()
+	title.text = "07  Team Report"
+	info.text = "Counts from this local profile, as %s. Names of your sub-agents are included; no task title, note, prompt or answer is. Nothing is sent anywhere." % (
+		"this window read it when it started; another window may have changed it since" if profile.read_only else "saved now")
+	var report: Dictionary = team_report.report()
+	if report.has("error"):
+		features.add_child(_label(report.error))
+		_btn("Back to teams and leads",_teams)
+		return
+	for team: Dictionary in report.teams:
+		features.add_child(_label(team.lead + "’s team",18))
+		if not team.reports_to.is_empty(): features.add_child(_label("%s reports to %s." % [team.lead,team.reports_to]))
+		_figure_labels(team.lead + ", lead",team.lead_work)
+		for member: Dictionary in team.members: _figure_labels(member.name,member.work)
+		if team.members.is_empty(): features.add_child(_label("Nobody reports to %s." % team.lead))
+		else: _figure_labels("Whole team, %d people with everybody further down" % team.people,team.whole_team)
+	features.add_child(_label("In no team",18))
+	_figure_labels("Travelers and former staff",report.in_no_team)
+	features.add_child(_label(report.coverage))
+	features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
+	var payload := Exact.json(report,"  ")
+	features.add_child(_label("Exactly what a saved file holds",18))
+	_warn(payload)
+	var preview := TextEdit.new()
+	preview.editable = false
+	preview.custom_minimum_size.y = 192
+	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	preview.accessibility_name = "Report as it would be saved"
+	preview.text = Exact.shown(payload)
+	features.add_child(preview)
+	_btn("Save this report locally as JSON",func() -> void:
+		var result: Dictionary = team_report.save(payload)
+		status.text = result.get("error","Team report saved locally.")
+		if result.ok: info.text = "Saved to: " + str(result.path)).disabled = profile.read_only
+	_btn("Back to teams and leads",_teams)
+
+func _figure_labels(who: String, work: Dictionary) -> void:
+	var parts := PackedStringArray()
+	for state: String in work.tasks:
+		if work.tasks[state] > 0: parts.append("%d %s" % [work.tasks[state],state])
+	if work.handed_to_others > 0: parts.append("%d handed to others" % work.handed_to_others)
+	features.add_child(_label("%s: %s" % [who,", ".join(parts) if not parts.is_empty() else "no tasks"]))
+	if work.completed_model_tasks.completed > 0: _measured_labels(work.completed_model_tasks)
 
 func _task_counts(chart: Dictionary, crew: String) -> String:
 	if not chart.board: return ""
@@ -2042,6 +2095,8 @@ func _task_board() -> void:
 		_btn("#%d  %s · %s" % [int(item.id), item.title, item.state], _task_details.bind(int(item.id)))
 	if not workbench.board.events.is_empty():
 		_btn("Open activity log", _task_events)
+	if workbench.tasks().any(func(job: Dictionary) -> bool: return job.state in Workbench.FINISHED):
+		_btn("Clear finished tasks", _clear_finished)
 	_btn("Back to district", _select.bind(selected))
 
 func _new_task() -> void:
@@ -2111,7 +2166,7 @@ func _task_details(id: int) -> void:
 	if not job.get("memory_ref",{}).is_empty():
 		features.add_child(_label("Reviewed Crew Memory: " + str(job.note)))
 	if int(job.after) > 0:
-		features.add_child(_label("Requires task #%d to finish." % int(job.after)))
+		features.add_child(_label(("Came after task #%d, which was cleared off the board." if workbench.task(int(job.after)).is_empty() else "Requires task #%d to finish.") % int(job.after)))
 	if job.state == "done":
 		var words: Dictionary = job.result
 		if job.recipe == "note":
@@ -2215,6 +2270,53 @@ func _hand_down(id: int) -> void:
 		status.text = result.get("error","Task #%d is with %s now. Nothing ran." % [id,_memory_name(to)])
 		_task_details(id))
 	hand.disabled = profile.read_only or choice.item_count == 1
+
+func _clear_finished() -> void:
+	var review: Dictionary = board_clearing.review()
+	if review.has("error"):
+		status.text = review.error
+		return
+	_clear_details()
+	features.add_child(_label("Clear finished tasks",18))
+	features.add_child(_label("The board holds %d tasks and has %d. The tasks you choose are first saved whole to a file beside this profile, with their replies, and then taken off the board. This app cannot put them back. Nothing is sent anywhere." % [Workbench.TASK_LIMIT,workbench.tasks().size()]))
+	features.add_child(_label("The AFTERHOURS and team reports count tasks only while they are on the board, so these leave those counts. Handoffs and model requests already recorded are still counted."))
+	var ticks := {}
+	var picked := func() -> Array: return ticks.keys().filter(func(id: int) -> bool: return ticks[id].button_pressed)
+	var set_all := func(on: bool) -> void:
+		for tick: CheckBox in ticks.values(): tick.button_pressed = on
+	if review.tasks.any(func(row: Dictionary) -> bool: return row.stays.is_empty()):
+		_btn("Choose all",set_all.bind(true))
+		_btn("Choose none",set_all.bind(false))
+	for row: Dictionary in review.tasks:
+		if not row.stays.is_empty(): continue
+		var tick := CheckBox.new()
+		tick.text = Exact.shown("#%d · %s · %s · %s" % [row.id,row.title,_memory_name(row.crew),row.state])
+		tick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		features.add_child(tick)
+		ticks[row.id] = tick
+		for note: String in row.notes: features.add_child(_label(note))
+		for rider: String in multiverse.rider_ids():
+			if rail_desk.desk(rider).task == row.id: features.add_child(_label("It is pinned at %s’s carriage desk. The pin stays behind and shows nothing." % _lead_name(Multiverse.CREW.get(rider,rider))))
+	var staying: Array = review.tasks.filter(func(row: Dictionary) -> bool: return not row.stays.is_empty())
+	if not staying.is_empty(): features.add_child(_label("Finished, but staying",18))
+	for row: Dictionary in staying: features.add_child(_label("#%d · %s · %s\n%s" % [row.id,Exact.shown(row.title),row.state,row.stays]))
+	var chosen := _label("")
+	features.add_child(chosen)
+	var clear := _btn("Save a copy and clear the chosen tasks",func() -> void:
+		var many: int = picked.call().size()
+		var result: Dictionary = board_clearing.confirm(picked.call(),review.proof)
+		if result.has("error"):
+			status.text = result.error
+			return
+		_task_board()
+		status.text = "1 task was cleared off the board." if many == 1 else "%d tasks were cleared off the board." % many
+		info.text = "Copy saved to: " + str(result.path))
+	var count := func(_on: bool) -> void:
+		chosen.text = "Chosen: %d of %d" % [picked.call().size(),ticks.size()]
+		clear.disabled = profile.read_only or picked.call().is_empty()
+	for tick: CheckBox in ticks.values(): tick.toggled.connect(count)
+	count.call(false)
+	_btn("Back to board",_task_board)
 
 func _task_events() -> void:
 	_clear_details()

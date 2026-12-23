@@ -7,6 +7,8 @@ const CREW := {"June":"Archivist", "Kit":"Engineer", "Moss":"Reviewer"}
 const RECIPES := {"note":"Count words in one Archive note", "fixture":"Run Arcade QA sample link check", "model":"Ask a crew member to review an Archive note", "local_model":"Ask a custom traveler (Ollama, text only)"}
 
 const MODEL_RECIPES := ["model","local_model"]
+const FINISHED := ["done","failed","cancelled"]
+const TASK_LIMIT := 64
 const UNREADABLE := "The saved task board uses a format this build cannot read. Nothing was changed."
 
 var profile: RefCounted
@@ -44,7 +46,7 @@ func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 			if not entry is Dictionary or not entry.get("action") is String or not entry.get("id") is float or not entry.get("time") is String:
 				valid = false
 				break
-		if valid and saved.tasks.size() <= 64 and saved.events.size() <= 160:
+		if valid and saved.tasks.size() <= TASK_LIMIT and saved.events.size() <= 160:
 			board = saved.duplicate(true)
 			unreadable = false
 			var interrupted := []
@@ -94,8 +96,10 @@ func add(title: String, recipe: String, crew: String, note: String = "", after: 
 func _prepare_add(title: String, recipe: String, crew: String, note: String, after: int,
 		memory_ref: Dictionary) -> Dictionary:
 	title = title.strip_edges()
-	if title.is_empty() or title.length() > 80 or not RECIPES.has(recipe) or not eligible(crew,recipe) or board.tasks.size() >= 64:
-		return {"error":"Use a title, a listed recipe and a crew member. Limit: 64 tasks."}
+	if board.tasks.size() >= TASK_LIMIT:
+		return {"error":"The board is full: %d tasks. Clear finished tasks off it first." % TASK_LIMIT}
+	if title.is_empty() or title.length() > 80 or not RECIPES.has(recipe) or not eligible(crew,recipe):
+		return {"error":"Use a title, a listed recipe and a crew member."}
 	if recipe == "local_model" and not note.is_empty(): return {"error":"Local model tasks accept no Archive attachment."}
 	if recipe in ["note","model"] and (not profile.state.notes.get(note) is String or note.is_empty()):
 		return {"error":"Select an existing Archive note."}
@@ -210,6 +214,16 @@ func hand_over(id: int, from: String, to: String) -> Dictionary:
 			item.handed = (item.get("handed",[]) + [from]).slice(-HANDED_LIMIT)
 			break
 	return _store(next,id,"handed down")
+
+# Internal step of board_clearing.gd, which has saved a copy of these tasks before. The department
+# ledger, if given, is saved together with the board. A number is never used again.
+func clear(ids: Array, department: Dictionary) -> Dictionary:
+	for job: Dictionary in board.tasks:
+		if (int(job.id) in ids and job.state not in FINISHED) or (int(job.after) in ids and job.state not in FINISHED):
+			return {"error":"Only finished tasks that no other waits for can be cleared."}
+	var next: Dictionary = board.duplicate(true)
+	next.tasks = next.tasks.filter(func(job: Dictionary) -> bool: return int(job.id) not in ids)
+	return _store(next,0,"1 finished task cleared" if ids.size() == 1 else "%d finished tasks cleared" % ids.size(),department)
 
 func pause(paused: bool) -> Dictionary:
 	if board.paused == paused: return {"ok":true}

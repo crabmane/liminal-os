@@ -105,6 +105,22 @@ func unlink_task(department: String, id: int) -> Dictionary:
 	data.links.erase(id)
 	return _store(data)
 
+## What the ledger holds of one task: whether it is linked, the state of its handoff, and whether a
+## follow-up to that handoff can still be prepared.
+func ties(id: int) -> Dictionary:
+	var data := _snapshot()
+	var row: Dictionary = data.handoffs.get(str(id),{})
+	var open: bool = row.get("state") == "received" and not row.has("followup") and row.revision == _revision(data,row.source,id)
+	return {"linked":id in data.links,"handoff":row.get("state",""),"open":open}
+
+## The ledger without the links of these tasks, for one save together with the board. Empty when
+## none of them is linked. Handoffs stay: they are the record of what passed between departments.
+func without_links(ids: Array) -> Dictionary:
+	var data := _snapshot()
+	if not data.links.any(func(id: int) -> bool: return id in ids): return {}
+	data.links = data.links.filter(func(id: int) -> bool: return id not in ids)
+	return data
+
 func metrics(department: String) -> Dictionary:
 	var counts := {"queued":0,"running":0,"done":0,"failed":0,"cancelled":0,"inbox":0}
 	for task: Dictionary in tasks(department):
@@ -120,13 +136,13 @@ func linked_usage(department: String) -> Dictionary:
 	var report := {"version":1,"scope":"current_linked_completed_model_tasks","department":department}
 	var jobs: Array[Dictionary] = []
 	for linked: Dictionary in tasks(department): jobs.append(_workbench.task(int(linked.id)))
-	report.merge(_measured(jobs))
+	report.merge(measured(jobs))
 	return report
 
 ## Everything this profile measured, side by side: each department's linked work, completed model
 ## tasks linked to none, and the provider ledger. Counts only: no title, name, prompt or answer.
 ## The task figures and the ledger cover different things and are never subtracted: the ledger
-## keeps seven UTC dates and counts chats and failed requests, tasks stay until the board is full.
+## keeps seven UTC dates and counts chats and failed requests, tasks stay until they are cleared.
 func operations_report(usage: RefCounted) -> Dictionary:
 	if not _profile.load_error.is_empty(): return _failure(_profile.load_error)
 	if unreadable(): return _failure(UNREADABLE)
@@ -143,14 +159,14 @@ func operations_report(usage: RefCounted) -> Dictionary:
 			if row.source == department: passed.sent += 1
 			elif row.state == "received": passed.received += 1
 			elif not row.current: passed.waiting_source_changed += 1
-		var measured := linked_usage(department)
-		for key: String in ["version","scope","department"]: measured.erase(key)
-		report.departments[department] = {"linked_work":work,"handoffs":passed,"completed_model_tasks":measured}
+		var usage_here := linked_usage(department)
+		for key: String in ["version","scope","department"]: usage_here.erase(key)
+		report.departments[department] = {"linked_work":work,"handoffs":passed,"completed_model_tasks":usage_here}
 		for row: Dictionary in tasks(department): linked[int(row.id)] = true
 	var loose: Array[Dictionary] = []
 	for job: Dictionary in _workbench.tasks():
 		if not linked.has(int(job.id)): loose.append(job)
-	report.completed_model_tasks_not_linked = _measured(loose)
+	report.completed_model_tasks_not_linked = measured(loose)
 	var ledger: Dictionary = usage.retained_report()
 	var providers := {}
 	for provider: String in ledger.providers:
@@ -170,7 +186,8 @@ func save_report(reviewed: String, usage: RefCounted) -> Dictionary:
 	if Exact.json(current,"  ") != reviewed: return _failure("The records changed. Review a fresh report.")
 	return LocalReport.save(_profile,"afterhours-report-","operations-report.json",reviewed)
 
-func _measured(jobs: Array[Dictionary]) -> Dictionary:
+## Completed model tasks among these, with the token counts their replies came with.
+func measured(jobs: Array[Dictionary]) -> Dictionary:
 	var report := {"completed":0,"with_usage":0,"without_usage":0,"providers":{}}
 	for job: Dictionary in jobs:
 		if job.get("state") != "done" or job.get("recipe") not in Workbench.MODEL_RECIPES: continue
