@@ -318,8 +318,12 @@ class Desk:
         except (AssertionError, LookupError, OSError, TypeError, ValueError) as wrong:
             self.need(False, f"{type(wrong).__name__}: {wrong}\nchanged since the last step: {work.differences(parsed(self.kept), parsed(self.saved()))}")
 
+    def report(self):
+        """The text a saved report must have now; None for the one packaged_work_expect.py works out."""
+        return None
+
     def beside(self, when):
-        self.checked(work.check_beside, self.data, self.reported, when, ROOT)
+        self.checked(work.check_beside, self.data, self.reported, when, ROOT, self.report())
         stray = sorted(str(path.relative_to(self.cache)) for path in self.cache.rglob("*") if path.name in (work.PROFILE, REPORT))
         self.need(not stray, f"{when}: the app's own files are in the folder for caches: {stray}")
 

@@ -31,16 +31,17 @@ PROJECT = Path(__file__).resolve().parents[1]
 SAVES = sum("saves" in step for part in ("first", "restart") for step in FIXTURE[part])
 
 
-def journey(engine, count, fixture=FIXTURE, after=after, word="somnia", shown=("somnia", "workbench")):
+def journey(engine, count, fixture=FIXTURE, after=after, word="somnia", shown=("somnia", "workbench"), report=None):
     """Both parts on one new data folder. Returns the presses, the saves and the last profile;
     with `count`, prints what each step needed and where it left the focus instead of checking.
-    Another journey gives its own fixture, rule, word and the parts of the profile to print."""
+    Another journey gives its own fixture, rule, word and the parts of the profile to print, and
+    one that saves a report gives what works its text out from the profile."""
     presses = saves = 0
     tag = f"PACKAGED_{word.upper()}_"
     with tempfile.TemporaryDirectory(prefix=f"liminal-packaged-{word}-source-") as tmp:
         home = Path(tmp)
         env = dict(os.environ, TZ="UTC", **{key: tmp for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
-        now = None
+        now, reported = None, False
         for part in ("first", "restart"):
             since = time.time()
             result = subprocess.run(engine + [("count:" if count else "") + part], env=env, capture_output=True, text=True, timeout=120)
@@ -69,9 +70,10 @@ def journey(engine, count, fixture=FIXTURE, after=after, word="somnia", shown=("
                         raise AssertionError((part, step["name"], repr(wrong), differences(now or {}, saved or {}))) from wrong
                     assert saved == want, (part, step["name"], differences(want, saved))
                     now, saves = saved, saves + 1
+                reported = reported or "reports" in step
             profile, = home.rglob(PROFILE)
             assert json.loads(profile.read_bytes()) == now
-            check_beside(home, False, part)
+            check_beside(home, reported, part, want=report(now) if report else None)
     return presses, saves, now
 
 
