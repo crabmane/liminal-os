@@ -91,7 +91,8 @@ def main():
     engine = [str(Path(found).resolve()), "--headless", "--path", str(PROJECT), "--script", "res://tests/model_unreached_stage.gd", "--", "--model-unreached-stage"]
     with full():
         lost = ask(engine)
-    assert LIMIT <= lost["seconds"] < LIMIT + 5, lost
+    # A scene timer counts whole frames, a long one before the request included, so it may end a little early.
+    assert LIMIT - 1 < lost["seconds"] < LIMIT + 5, lost
     assert (lost["said"], lost["unanswered"], lost["answers"]) == (SAID, "Is anybody there", []), lost
     with http.server.HTTPServer(ADDRESS, Slow) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
