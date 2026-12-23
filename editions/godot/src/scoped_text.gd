@@ -12,6 +12,8 @@ const REVIEW_LIMIT := 8192
 const REVIEW_TOO_LARGE := "This file is larger than the 8 KiB review limit."
 const SEARCH_FILE_LIMIT := 65536
 const SEARCH_TOTAL_LIMIT := 4194304
+const SEARCH_FOLDER_LIMIT := 512
+const SEARCH_NAME_LIMIT := 2048
 const SEARCH_WORD_MIN := 2
 const SEARCH_WORD_MAX := 40
 const SEARCH_LINES_KEPT := 8
@@ -26,9 +28,9 @@ const DOCUMENT_PARTS_LIMIT := 8
 # It never follows paths from note content or provider output, and never walks a workspace by itself.
 # The two listings here are names only: list_selected_folder is one folder at a time, each asked
 # for, and list_selected_tree is one chosen folder with the folders below it, asked for on a
-# screen of its own and held to fixed limits. search_selected_tree opens the files that listing
-# names, for one typed word asked for on a screen of its own, and gives back names, counts and
-# line numbers only.
+# screen of its own and held to fixed limits. search_selected_tree walks the same way with wider
+# limits of its own, opens the files it finds, for one typed word asked for on a screen of its own,
+# and gives back names, counts and line numbers only.
 static func read_selected(path: String) -> Dictionary:
 	return _read(path,["md","txt","json","csv"])
 
@@ -41,7 +43,9 @@ static func read_selected_source(path: String) -> Dictionary:
 # the chosen one, one name a step: it is listed the same way, and only when it is asked for by name.
 # A name that holds a backslash is never offered: the engine would read it as a path, and it could
 # then point outside the chosen folder. A name on the list is read only by read_listed_source.
-static func list_selected_folder(path: String, inside: String = "") -> Dictionary:
+# With wide, which only a search asks for, every name that may be looked at is given back, where a
+# listing for the screen gives the first FOLDER_LIST_LIMIT files and SUBFOLDER_LIST_LIMIT folders.
+static func list_selected_folder(path: String, inside: String = "", wide: bool = false) -> Dictionary:
 	if not path.is_absolute_path() or path.contains("://") or path.get_file().begins_with("."):
 		return {"error":"Choose one non-hidden folder."}
 	var folder := _below(path,inside)
@@ -69,8 +73,9 @@ static func list_selected_folder(path: String, inside: String = "") -> Dictionar
 	dir.list_dir_end()
 	names.sort()
 	folders.sort()
-	var offered := 0 if deepest else SUBFOLDER_LIST_LIMIT
-	return {"files":names.slice(0,FOLDER_LIST_LIMIT),"more":maxi(0,names.size() - FOLDER_LIST_LIMIT),
+	var given := FOLDER_SCAN_LIMIT if wide else FOLDER_LIST_LIMIT
+	var offered := 0 if deepest else FOLDER_SCAN_LIMIT if wide else SUBFOLDER_LIST_LIMIT
+	return {"files":names.slice(0,given),"more":maxi(0,names.size() - given),
 		"folders":folders.slice(0,offered),"more_folders":0 if deepest else maxi(0,folders.size() - offered),
 		"too_deep":folders.size() if deepest else 0,"left_out":left_out}
 
@@ -80,8 +85,12 @@ static func list_selected_folder(path: String, inside: String = "") -> Dictionar
 # a name with a backslash never entered. It stops at 64 folders or 256 file names, enters only the
 # 24 subfolders a listing would offer, and goes 8 folders down and no further. Whatever it did not
 # enter or name is counted, so the result says where it is not whole.
-static func list_selected_tree(path: String) -> Dictionary:
-	var top := list_selected_folder(path)
+# With wide, which only a search asks for, it stops at SEARCH_FOLDER_LIMIT folders or
+# SEARCH_NAME_LIMIT file names instead and takes every subfolder and every file name of a folder.
+static func list_selected_tree(path: String, wide: bool = false) -> Dictionary:
+	var folder_limit := SEARCH_FOLDER_LIMIT if wide else TREE_FOLDER_LIMIT
+	var file_limit := SEARCH_NAME_LIMIT if wide else TREE_FILE_LIMIT
+	var top := list_selected_folder(path,"",wide)
 	if top.has("error"): return top
 	var rows: Array[Dictionary] = []
 	var waiting := PackedStringArray([""])
@@ -93,18 +102,18 @@ static func list_selected_tree(path: String) -> Dictionary:
 	var stopped := ""
 	var at := 0
 	while at < waiting.size():
-		if rows.size() >= TREE_FOLDER_LIMIT: stopped = "folders"
-		elif named >= TREE_FILE_LIMIT: stopped = "files"
+		if rows.size() >= folder_limit: stopped = "folders"
+		elif named >= file_limit: stopped = "files"
 		if not stopped.is_empty(): break
 		var inside := waiting[at]
 		at += 1
-		var listed: Dictionary = top if inside.is_empty() else list_selected_folder(path,inside)
+		var listed: Dictionary = top if inside.is_empty() else list_selected_folder(path,inside,wide)
 		if listed.has("error"):
 			rows.append({"inside":inside,"error":listed.error})
 			continue
 		var files: PackedStringArray = listed.files
-		var cut := maxi(0,files.size() - (TREE_FILE_LIMIT - named))
-		if cut > 0: files = files.slice(0,TREE_FILE_LIMIT - named)
+		var cut := maxi(0,files.size() - (file_limit - named))
+		if cut > 0: files = files.slice(0,file_limit - named)
 		named += files.size()
 		more += listed.more + cut
 		past_offer += listed.more_folders
@@ -116,8 +125,10 @@ static func list_selected_tree(path: String) -> Dictionary:
 	return {"rows":rows,"files":named,"more":more,"left_out":left_out,"past_offer":past_offer,"too_deep":too_deep,
 		"stopped":stopped,"not_entered":waiting.size() - at}
 
-# One typed word, looked for in every source file that list_selected_tree names for a chosen folder,
-# after a confirmation of its own that says what one press opens. Each named file is opened through
+# One typed word, looked for in every source file of a chosen folder and the folders below it, after
+# a confirmation of its own that says what one press opens. The files are found by list_selected_tree
+# with the wider limits of a search: every file and subfolder of a folder is taken, nearest first,
+# and it stops at SEARCH_FOLDER_LIMIT folders or SEARCH_NAME_LIMIT file names. Each named file is opened through
 # read_listed_source, so every rule of a single read holds: no link at any step, no hidden name, no
 # name with a backslash, UTF-8 text only. A search only counts and points, so it takes a longer file
 # than a review does: at most SEARCH_FILE_LIMIT bytes of one file, and at most SEARCH_TOTAL_LIMIT of
@@ -138,7 +149,8 @@ static func list_selected_tree(path: String) -> Dictionary:
 # What comes back is names, counts and line numbers, and a line of a file only when show is asked
 # for: then the first found lines of each file come back too, each through found_line, at most
 # SEARCH_LINES_KEPT from one file and SEARCH_LINES_SHOWN in all. A file longer than REVIEW_LIMIT is
-# marked as large, because a review would not open it. Nothing is kept.
+# marked as large, because a review would not open it, and one that its folder's own listing would
+# not name, past the first FOLDER_LIST_LIMIT, as unlisted. Nothing is kept.
 static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> Dictionary:
 	var sought := word.strip_edges()
 	var second := other.strip_edges()
@@ -150,7 +162,7 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 		return {"error":"Type %d to %d characters to look for. Nothing was opened." % [SEARCH_WORD_MIN,SEARCH_WORD_MAX]}
 	if as_pattern and not pattern_fault(sought).is_empty(): return {"error":pattern_fault(sought)}
 	if not other_fault(sought,second,as_pattern).is_empty(): return {"error":other_fault(sought,second,as_pattern)}
-	var walked := list_selected_tree(path)
+	var walked := list_selected_tree(path,true)
 	if walked.has("error"): return walked
 	var needle := sought.to_lower()
 	var also := second.to_lower()
@@ -167,7 +179,9 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 			continue
 		var hits: Array[Dictionary] = []
 		var skipped: Array[Dictionary] = []
+		var order := 0
 		for name: String in row.files:
+			order += 1
 			var before: int = spent.bytes
 			var room := SEARCH_TOTAL_LIMIT - before
 			var file := read_listed_source(path,str(row.inside),name,mini(room,SEARCH_FILE_LIMIT),"This file is larger than the 64 KiB search limit." if room >= SEARCH_FILE_LIMIT else "This file is larger than what is left of the 4 MiB one search reads.",spent)
@@ -195,7 +209,7 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 			if count == 0: continue
 			matched += 1
 			lines += count
-			var hit := {"name":name,"lines":count,"at":at,"large":spent.bytes - before > REVIEW_LIMIT}
+			var hit := {"name":name,"lines":count,"at":at,"large":spent.bytes - before > REVIEW_LIMIT,"unlisted":order > FOLDER_LIST_LIMIT}
 			if show: hit.shown = texts
 			hits.append(hit)
 		rows.append({"inside":row.inside,"hits":hits,"unread":skipped})

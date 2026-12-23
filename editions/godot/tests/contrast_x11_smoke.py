@@ -124,7 +124,7 @@ SAVED = [
                                                  "Open the listed files and look for it as a whole word",
                                                  "Open the listed files and look for it as a pattern", "Back to the selected folder"]),
     ("DEAD SIGNAL > whole folder search", ["DEAD SIGNAL · Whole Folder Search", '"lamp" is on 2 lines, in 1 of the 3 files read in 2 folders.',
-                                           "No line of a file is shown or kept.", "Every subfolder these listings offer was entered.",
+                                           "No line of a file is shown or kept.", "Every subfolder found was entered.",
                                            "app.gd: 2 lines (3, 6)", "List the selected folder on its own",
                                            "the typed characters may be anywhere in a line.", "Open the listed files again and show the lines that hold it",
                                            "Open the listed files again and count whole words only", "Look for another word"]),

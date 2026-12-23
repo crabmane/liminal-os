@@ -49,7 +49,7 @@ INNER = "# FOLDER_MARKER_15 inner\n"
 LEAF = "# FOLDER_MARKER_15 leaf\n"
 PKG = "# FOLDER_MARKER_15 pkg\nvar kept = 1\n"
 # Folders nothing may ever open: outside the chosen folder, hidden, past the depth limit or named with a backslash.
-SILENT = {"outside", "far", "fardeep", "hidden", "secret", "slashdir", "d9", "past", "fifth"}
+SILENT = {"outside", "far", "fardeep", "hidden", "secret", "slashdir", "d9", "past", "fifth", "firstout", "late"}
 SOURCES = {"README.TXT": README.encode(), "app.gd": APP.encode(), "big.py": b"# pad\n" * 11000, "empty.md": b"",
            "my notes.md": SPACED.encode(), "notes.md": NOTES.encode(), "tool.py": b"limit = 3\n", "zero.txt": b"ok\x00ok\n"}
 OTHERS = ("data.json", "image.png", "Makefile", "notes.md.bak", ".env", ".hidden.gd")
@@ -301,6 +301,38 @@ def main():
             last = {"a/h00.md": b"\0", "a/h01.md": b"\xff"}.get(name, b"x")
             (heap / name).write_bytes((lead + b"x" * (size - len(lead) - 1) + last)[:size] if size > len(lead) else lead[:size])
             assert (heap / name).stat().st_size == size, name
+        # More than the listing by name goes to: a folder of 66 source files, 71 subfolders side by side, 73 folders and 348 names in all.
+        broad = work / "broad"
+        (broad / "a_many").mkdir(parents=True)
+        (broad / "top.gd").write_text("harbor\n")
+        for at in range(66):
+            (broad / "a_many" / f"f{at:02}.md").write_text("" if at == 1 else ("harbor\n" if at in (0, 63, 64, 65) else "quiet\n") + ("x" * 8192 if at in (0, 65) else ""))
+        for at in range(70):
+            (broad / f"d{at:02}").mkdir()
+            for number in range(4):
+                (broad / f"d{at:02}" / f"x{number}.md").write_text("harbor\n" if (at, number) == (69, 3) else "quiet\n")
+        (broad / "d69" / "low").mkdir()
+        (broad / "d69" / "low" / "deep.md").write_text("a harbor\n")
+        # The limits of one search at their edges: 512 folders and one more, 2,048 names and one more, and a folder still waiting at the last name.
+        reach = work / "reach"
+        for count in (512, 513):
+            for at in range(count - 1):
+                (reach / f"e{count}" / f"g{at:03}").mkdir(parents=True)
+                (reach / f"e{count}" / f"g{at:03}" / "m.md").write_text("east west\n" if at < 64 or at == 511 else "west\n" if at == 64 else "quiet\n")
+        for name, second, waiting in (("n2048", 1024, False), ("n2049", 1025, False), ("n2050", 1024, True)):
+            for side, count in (("a", 1024), ("b", second)):
+                (reach / name / side).mkdir(parents=True)
+                for at in range(count):
+                    (reach / name / side / f"f{at:04}.md").write_text("quiet\n" if side == "b" and at < 1024 else "north south\n" if at < 256 or at == 1024 else "south\n" if at == 256 else "quiet\n")
+            if waiting:
+                (reach / name / "c").mkdir()
+                (reach / name / "c" / "late.md").write_text("north\n")
+        # As many names that are not read as one screen gives, and one more.
+        for count in (256, 257):
+            (reach / f"u{count}").mkdir()
+            (reach / f"u{count}" / "a_kept.md").write_text("north\n")
+            for at in range(count):
+                (reach / f"u{count}" / f"v{at:03}.md").write_bytes(b"")
         # One file that is read beside one that is not, with nothing below them.
         # Lines a second press shows: ones to cut, ones holding characters that could start or reorder
         # a row, a file with more found lines than one file shows, and CRLF line ends.
@@ -344,7 +376,9 @@ def main():
                        "flood": flood, "floodunder": flood / "under", "fade": fade, "fade2": fade2,
                        "word": word, "wordlow": word / "low", "glob": glob, "globlow": glob / "low",
                        "marks": marks, "markslow": marks / "low", "ends": ends, "endslow": ends / "low",
-                       "large": large, "largelow": large / "low", "heap": heap, "heapa": heap / "a", "heapb": heap / "b"})
+                       "large": large, "largelow": large / "low", "heap": heap, "heapa": heap / "a", "heapb": heap / "b",
+                       "broad": broad, "broadmany": broad / "a_many", "broadlast": broad / "d69", "broadlow": broad / "d69" / "low",
+                       "lastin": reach / "e512" / "g510", "firstout": reach / "e513" / "g511", "cut": reach / "n2049" / "b", "late": reach / "n2050" / "c"})
         nothing = {"opened": set(), "read": set()}
 
         def profiles():
@@ -547,6 +581,17 @@ def main():
         unsaved()
         watch.seen()
         desktop("large_edges", work, inside={"heap": {"", "a", "b"}, **{f"heap{side}": {"", *(name[2:] for name in sizes if name[0] == side)} for side in ("a", "b")}})
+        unsaved()
+        watch.seen()
+
+        # A search goes on past the 64 folders and 256 names of the listing, to every file of a folder and every folder of a repository.
+        desktop("wide_site", work, inside={
+            "broad": {"", "top.gd", "a_many", *(f"d{at:02}" for at in range(70))}, "broadmany": {"", *(f"f{at:02}.md" for at in range(66))},
+            "broadlast": {"", "low", *(f"x{number}.md" for number in range(4))}, "broadlow": {"", "deep.md"}})
+        unsaved()
+        watch.seen()
+        # At its limits it stops and says so: the 513th folder is never opened, nor the 2,049th file, nor a folder past the 2,048th name.
+        desktop("wide_edges", work, inside={"lastin": {"", "m.md"}, "cut": {"", *(f"f{at:04}.md" for at in range(1024))}})
         unsaved()
         watch.seen()
 
