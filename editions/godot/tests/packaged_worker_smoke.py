@@ -37,7 +37,7 @@ import packaged_work_expect as work
 WHO = "crew-" + "0123456789abcdef" * 2
 EPOCH = "0a" * 16
 PROMPT = rule.PROMPTS[2]
-SENT = ("/api/chat", None, rule.body(PROMPT))
+SENT = ("/api/chat", [], rule.body(PROMPT))
 STEP = 60  # Seconds one step may take.
 
 

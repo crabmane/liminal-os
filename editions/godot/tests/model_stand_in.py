@@ -36,13 +36,20 @@ class _Server(http.server.ThreadingHTTPServer):
 class StandIn:
     def __init__(self, hold=False, delay=0.0, address=ADDRESS):
         self.hold, self.delay, self.address = hold, delay, address
-        self.posts = []  # (path, Authorization or None, body bytes), in the order they came.
-        self.others = []  # Anything that was not a POST.
+        self.posts = []  # (path, headers the app has no reason to send, body bytes), in the order they came.
+        self.others = []  # Whatever else reached the port: (method, path or first line).
         self.free = threading.Semaphore(0)
 
     def answer(self):
         """Let one held answer go, now or as soon as its request comes."""
         self.free.release()
+
+    def strange(self, headers, body):
+        """The headers of a request that are not the plain ones the engine and the app send with it."""
+        plain = {"content-type": "application/json", "accept": "application/json", "host": "{}:{}".format(*self.address),
+                 "content-length": str(len(body))}
+        return [(name, value) for name, value in headers.items()
+                if value != plain.get(name.lower()) and not (name.lower() == "user-agent" and value.startswith("GodotEngine/"))]
 
     def __enter__(self):
         with socket.socket() as probe:
@@ -54,7 +61,7 @@ class StandIn:
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_POST(self):
                 body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-                stand_in.posts.append((self.path, self.headers.get("Authorization"), body))
+                stand_in.posts.append((self.path, stand_in.strange(self.headers, body), body))
                 if stand_in.hold:
                     if not stand_in.free.acquire(timeout=PATIENCE):
                         return
@@ -71,9 +78,10 @@ class StandIn:
                 except ConnectionError:
                     pass  # The app has gone; what it saved is the journey's to judge.
 
-            def do_GET(self):
-                stand_in.others.append(self.path)
-                self.send_error(404)
+            def send_error(self, *said):
+                # Every other method ends here, and so does what is no request at all.
+                stand_in.others.append((self.command, getattr(self, "path", self.raw_requestline)))
+                super().send_error(*said)
 
             def log_message(self, *_args):
                 pass

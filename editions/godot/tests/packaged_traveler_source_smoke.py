@@ -9,7 +9,8 @@ worker. After the restart the approval is taken back, the memory and the finishe
 opened, and a second message is sent and answered. packaged_traveler_linux.py and
 packaged_traveler_windows.py send the same keys to the packaged apps, where only the data
 folder can be read. Here every step must also leave the keyboard focus, the screen's title
-and the status line where the fixture says.
+and the status line where the fixture says, and seven steps name words that must be on the
+page: the answers, the saved approval and the memory.
 
 The model is model_stand_in.py, on this machine. Its answers wait a second, so that what is
 saved before an answer is read first. At the end the app must have sent three requests,

@@ -16,8 +16,9 @@ it answers with fixed sentences and is no model. It holds each answer back until
 app saved before it has been read: only the attempt, and the task as running. Then the
 answer is let go, no key is sent, and the app must save it by itself. After each step the
 stand-in must have been sent what the fixture allows by then and nothing more, byte for
-byte, so a preview, a queued task and a saved worker approval send nothing, and no request
-names the traveler, their identity, their memory or an earlier message.
+byte, so a preview, a queued task and a saved worker approval send nothing there, and no
+request there names the traveler, their identity, their memory or an earlier message. No
+other address is watched.
 
 After every step the whole saved profile must be what packaged_traveler_expect.py works out,
 so a step may change its own part and nothing else, and a step that saves nothing must
