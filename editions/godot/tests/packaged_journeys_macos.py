@@ -114,6 +114,7 @@ def refusal(system, switch, arguments, offset, table):
 
 class Mac:
     """The desktop the app runs on, through packaged_keys_macos.py. An app's window is known by the app's process id."""
+    why = ""  # What System Events complained of when it was last asked for windows.
 
     def launch(self, app, env, log):
         with log.open("ab") as out:
@@ -144,11 +145,12 @@ class Mac:
         return None, int(stopped[1]) if stopped else None, error
 
     def windows(self, window):
-        """The app's windows now, each as its kind and how many sheets it has open; None where they cannot be asked."""
-        code, out, _ = base.osascript('tell application "System Events"', 'set found to ""',
-                                      f"repeat with each in windows of (first process whose unix id is {int(window)})",
-                                      'set found to found & (subrole of each) & " " & (count of sheets of each) & "; "', "end repeat", "return found", "end tell")
-        return out if code == 0 else None
+        """The app's windows now, by name, and every sheet they have open; None where they cannot be asked, with the reason in `why`."""
+        names, self.why = base.windows_of(window)
+        if names is None:
+            return None
+        code, sheets, self.why = base.osascript(f'tell application "System Events" to get role of every sheet of every window of (first process whose unix id is {int(window)})')
+        return f"{names} | {sheets}" if code == 0 else None
 
     def ask_to_close(self, window):
         return base.osascript(*base.guarded(window, base.QUIT))[0] == 0
@@ -245,7 +247,7 @@ class Chooser:
     def send(self, step):
         if "asks" in step and self.chooser is None:
             self.alone = self.desktop.windows(self.window)
-            self.need(self.alone, "System Events did not say what windows the app has.")
+            self.need(self.alone, f"System Events did not say what windows the app has: {self.desktop.why}")
         super().send(step)
 
 
@@ -259,7 +261,8 @@ def on_mac(kind):
 def table():
     """Every journey: its rule, how many of its steps save, what its last line tells, its desk on a Mac and its runs."""
     made = {}
-    for module in (journeys, clock, traveler, handoff, busy, silent, evidence, chosen, several, folder, brought, rooms, story):
+    # The ones that work the Mac's own chooser go first, so that a chooser they do not know shows early.
+    for module in (chosen, several, folder, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story):
         for word, (rule, saves, told, *own) in module.JOURNEYS.items():
             kind, parts = own or (journeys.Desk, ("first", "restart", ""))
             made[word] = (rule, saves, told, on_mac(kind), parts)
