@@ -1638,7 +1638,7 @@ Windows hands the text over with its own line endings, which is the difference i
 
 Twelve unit tests of the comparison and the three clipboard readers run in the `export` job. Before any hosted run, the Windows and macOS paths were tried here with an X11 clipboard standing in, and the whole rehearsal failed on a packaged build made without the Tab change above, because the keyboard could not leave the text box.
 
-One hosted attempt on an earlier head failed on the Intel Mac before this rehearsal began: the keys step ahead of it was refused permission to send keys ("osascript is not allowed assistive access"). The same step had passed there twice before with the same files, it passed on the next push, and nothing was re-run by hand. It is recorded here because a hosted Mac can do that.
+One hosted attempt on an earlier head failed on the Intel Mac before this rehearsal began: the keys step ahead of it was refused permission to send keys ("osascript is not allowed assistive access"). The same step had passed there twice before with the same files, it passed on the next push, and nothing was re-run by hand. It is recorded here because a hosted Mac can do that. (It happened again later, in this rehearsal; both now ask again: see "A Mac that refuses one question is asked again" below.)
 
 Limits. The saved profile is placed on disk, not typed. The keyboard focus and the screen cannot be read from outside a packaged app, so only the end is checked, by what the clipboard holds; the step by step check is the source scene's. On Linux the presses delivered to the app's window are counted; on Windows and macOS a press is only known to have been sent while the app was in front. Hosted runners only: no person, no Wayland, no screen reader, no paste into another application. The fixture must follow the profile's format: when a section is added to the profile, the source check fails until the fixture has it.
 
@@ -2612,6 +2612,16 @@ Limits. An emulated processor is not a real one, so the hosted ARM machine compa
 ### Release: a stalled package download starts again
 
 One hosted run stopped because the Ubuntu package server sent part of what the graphical 3D check needs and then nothing more for the rest of its minute. Four steps of the hosted Godot checks download packages this way. They now share `editions/godot/tests/fetch_debs.sh`, which stops a download after a minute, throws away what arrived and starts again, three times at most. Nothing a check tests or accepts changed, and a third download that does not finish still fails the job. `test_fetch_debs.py` runs the script against a stand-in for `apt-get` that stalls, fails or answers.
+
+### Release: a Mac that refuses one question is asked again
+
+A hosted Intel Mac failed the packaged clipboard rehearsal on `e59a72f2` with "osascript is not allowed assistive access". The app was running and in front, and minutes earlier on the same machine the same tool had pressed 44 keys. So the permission was there; System Events refused one question about the windows of an app that had only just started. It was the second such refusal (the first is recorded above, in the keys step), and both rehearsals gave up at the first one.
+
+`Refusals` in `editions/godot/tests/packaged_keys_macos.py` now decides for both. One refusal means nothing: the rehearsal asks again, and prints `SYSTEM_EVENTS_REFUSED` with the count and the seconds when the refusals stop. Refusals on end for 20 seconds still fail with the same sentence, so a Mac whose owner has not allowed it is named as before. What a rehearsal presses, copies or compares did not change, and a key that macOS refuses to press still fails.
+
+Three new unit tests cover a refusal that passes, one that lasts and an error of another kind. All three fail against the code before this change.
+
+Limits. The cause inside macOS is not known, and the refusal cannot be made to happen on demand, so only a stand-in has shown the second question.
 
 ### An optional Discord status, off by default (main app)
 
