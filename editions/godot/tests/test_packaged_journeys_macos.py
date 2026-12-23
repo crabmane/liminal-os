@@ -150,8 +150,9 @@ class Keys(unittest.TestCase):
 
 class Table(unittest.TestCase):
     def test_every_windows_journey_is_here_with_its_own_rule(self):
-        self.assertEqual(list(mac.JOURNEYS), ["work", "somnia", "afterhours", "crew", "staff", "poolnet", "ride", "traveler", "handoff", "busy", "silent", "evidence",
-                                               "chosen", "several", "folder", "brought", "rooms", "story", "lab", "factions", "case", "guides", "nights", "flows", "life"])
+        self.assertEqual(list(mac.JOURNEYS), ["chosen", "several", "folder", "brought", "rooms", "work", "somnia", "afterhours", "crew", "staff", "poolnet", "ride",
+                                               "traveler", "handoff", "busy", "silent", "evidence", "story", "lab", "factions", "case", "guides",
+                                               "nights", "flows", "life"])
         for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence, mac.chosen, mac.several, mac.folder, mac.brought, mac.rooms, mac.story, mac.lab, mac.factions, mac.case, mac.guides, mac.nights, mac.flows, mac.life):
             for word, (rule, saves, told, *_own) in module.JOURNEYS.items():
                 self.assertEqual(mac.JOURNEYS[word][:3], (rule, saves, told), word)
@@ -236,8 +237,8 @@ class Carried(unittest.TestCase):
 class Choosing(unittest.TestCase):
     """The four desks that work a chooser, with a made-up app that opens a sheet when asked and closes it at the last key."""
 
-    def desk(self, word, shows="AXStandardWindow 1; ", closes=True):
-        rest, desk = "AXStandardWindow 0; ", object.__new__(mac.JOURNEYS[word][3])
+    def desk(self, word, shows="LIMINAL OS Godot | AXSheet", closes=True):
+        rest, desk = "LIMINAL OS Godot | ", object.__new__(mac.JOURNEYS[word][3])
         desk.rule = types.SimpleNamespace(remove=lambda *_: None)
         desk.window, desk.keys, desk.sent, desk.starts, desk.at, desk.word, desk.shots = 7, 0, [], 1, "", word, 0
         desk.chooser, desk.chosen, desk.cancelled, desk.files, desk.kept = None, 0, 0, Path("/tmp/files"), None
@@ -270,7 +271,7 @@ class Choosing(unittest.TestCase):
 
     def test_a_chooser_that_never_opens_or_never_closes_stops_the_run(self):
         with self.assertRaisesRegex(AssertionError, "showed no file chooser"):
-            self.send(self.desk("chosen", shows="AXStandardWindow 0; "), {"key": "Return", "asks": "DEAD SIGNAL"})
+            self.send(self.desk("chosen", shows="LIMINAL OS Godot | "), {"key": "Return", "asks": "DEAD SIGNAL"})
         with self.assertRaisesRegex(AssertionError, "did not close"):
             self.send(self.desk("chosen", closes=False), {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "cancel"})
 
@@ -279,12 +280,26 @@ class Choosing(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "cannot be typed"):
             self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": 'a" & "b'})
 
-    def test_windows_are_read_as_their_kind_and_their_sheets(self):
-        with mock.patch.object(keys, "osascript", return_value=(0, "AXStandardWindow 1; ", "")) as asked:
-            self.assertEqual(mac.Mac().windows(7), "AXStandardWindow 1; ")
-            self.assertIn("windows of (first process whose unix id is 7)", "\n".join(asked.call_args.args))
-        with mock.patch.object(keys, "osascript", return_value=(1, "", "no")):
-            self.assertIsNone(mac.Mac().windows(7))
+    def test_windows_are_read_by_name_with_the_sheets_they_have_open(self):
+        answers = {"get name of every window of ": (0, "LIMINAL OS Godot", ""), "get role of every sheet of every window of ": (0, "AXSheet", "")}
+
+        def ask(line):
+            found = re.fullmatch(r'tell application "System Events" to (get .+ of )\(first process whose unix id is 7\)', line)
+            return answers[found[1]]
+        with mock.patch.object(keys, "osascript", ask):
+            self.assertEqual(mac.Mac().windows(7), "LIMINAL OS Godot | AXSheet")
+            for asked in answers:
+                desktop = mac.Mac()
+                with mock.patch.dict(answers, {asked: (1, "", "not allowed")}):
+                    self.assertIsNone(desktop.windows(7), asked)
+                self.assertEqual(desktop.why, "not allowed", asked)
+
+    def test_a_question_the_mac_does_not_answer_stops_the_run_with_its_reason(self):
+        desk = self.desk("chosen")
+        desk.now, desk.desktop.why = None, "not allowed"
+        with self.assertRaisesRegex(AssertionError, "did not say what windows the app has: not allowed"):
+            self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"})
+        self.assertEqual(desk.pressed, [])
 
 
 if __name__ == "__main__":

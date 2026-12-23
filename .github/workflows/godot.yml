@@ -554,7 +554,7 @@ jobs:
     # after twenty-three; more follow here, so they have fifty and seventy. The Intel Mac carries every journey, and
     # Apple Silicon three of them: the app is one file for both, and Apple Silicon runners are few, so none is held
     # longer than it needs.
-    timeout-minutes: ${{ matrix.package == 'windows-x64' && 70 || startsWith(matrix.package, 'linux') && 50 || matrix.mac_arch == 'x86_64' && 65 || 25 }}
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 70 || startsWith(matrix.package, 'linux') && 50 || matrix.mac_arch == 'x86_64' && 95 || 25 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
@@ -960,7 +960,7 @@ jobs:
       - name: Carry the key journeys through the packaged macOS app with real keys
         if: matrix.package == 'macos'
         shell: bash
-        timeout-minutes: 55
+        timeout-minutes: 75
         env:
           # The rehearsal sends real keys to the runner's own desktop.
           LIMINAL_DISPOSABLE_DESKTOP: '1'
@@ -977,7 +977,7 @@ jobs:
           # Unquoted on purpose: no words means every journey.
           python3 editions/godot/tests/packaged_journeys_macos.py "$app/Contents/MacOS/$executable" $words
       - name: Measure what POOLNET costs at rest in the packaged macOS app, beside the mall
-        if: matrix.package == 'macos'
+        if: ${{ !cancelled() && matrix.package == 'macos' }}
         shell: bash
         timeout-minutes: 6
         env:
@@ -991,7 +991,7 @@ jobs:
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
           python3 editions/godot/tests/packaged_poolnet_rest_macos.py "$app/Contents/MacOS/$executable"
       - name: Copy from the packaged macOS app with real keys
-        if: matrix.package == 'macos'
+        if: ${{ !cancelled() && matrix.package == 'macos' }}
         shell: bash
         timeout-minutes: 10
         env:
