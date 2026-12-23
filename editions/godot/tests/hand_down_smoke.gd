@@ -6,6 +6,7 @@ const Profile = preload("res://src/profile.gd")
 const Workbench = preload("res://src/workbench.gd")
 
 var said := PackedStringArray()
+var finished := false
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -17,6 +18,8 @@ func _run() -> void:
 	var station := Station.instantiate()
 	root.add_child(station)
 	_check(station)
+	# A script error ends the check early and says nothing by itself.
+	if not finished: said.append("The check did not reach its end.")
 	for problem in said: printerr(problem)
 	print("GODOT_HAND_DOWN_OK" if said.is_empty() else "GODOT_HAND_DOWN_FAILED")
 	quit(0 if said.is_empty() else 1)
@@ -101,6 +104,7 @@ func _check(station: Node) -> void:
 	_press(station,"Approve exact input and run")
 	_need(board.task(1).state == "done" and board.task(1).handed.size() == 2,"The last owner could not run it.")
 	_refusals(station,ids,who)
+	finished = true
 
 func _shown(station: Node, id: int) -> PackedStringArray:
 	station._hand_down(id)
