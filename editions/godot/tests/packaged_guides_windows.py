@@ -11,7 +11,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import packaged_guides_expect as guides
 import packaged_work_windows as journeys
 
-JOURNEYS = {"guides": (guides, 5, lambda _desk, end: guides.told(end), journeys.Desk, ("first", "restart", ""))}
+
+class Fixture(journeys.Desk):
+    """This journey's desk: it saves a patch and not a report."""
+    kind = guides.KIND
+
+    def report(self):
+        return guides.report() if self.reported else None
+
+
+def told(desk, end):
+    assert desk.reported, "No patch was saved."
+    return guides.told(end)
+
+
+JOURNEYS = {"guides": (guides, 5, told, Fixture, ("first", "restart", ""))}
+
 
 if __name__ == "__main__":
     journeys.main(JOURNEYS)

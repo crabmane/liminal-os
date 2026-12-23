@@ -3,10 +3,11 @@ extends RefCounted
 
 const Store = preload("res://src/guide_check.gd")
 const HEADING := "Sample guide checks · fixed texts, no model"
-const NOTE := "Three made-up storefronts each have a README with one link that leads nowhere. A check finds it and, when exactly one guide fits, shows a patch. It reads none of your files and changes nothing: a patch is only shown and copied."
+const NOTE := "Three made-up storefronts each have a README with one link that leads nowhere. A check finds it and, when exactly one guide fits, shows a patch. It reads none of your files and changes nothing: a patch is only shown, copied, or saved as a new file."
 const VERDICTS := {"review":"One guide fits. The patch below is for you to read; nothing was changed.", "choice":"Two guides fit, so no patch was made. The choice is yours.", "blocked":"No guide fits, so no patch was made."}
 const EXAMPLES := "Run the Academy’s three examples"
 const COPY := "Copy the patch of check %d"
+const SAVE := "Save the patch of check %d as a file"
 const CLEAR := "Clear the saved checks"
 const SURE := "Erase every saved check"
 
@@ -77,3 +78,7 @@ func _check(ui: Control, made: Dictionary) -> void:
 			if DisplayServer.get_name() == "headless": return
 			DisplayServer.clipboard_set(made.patch)
 			ui.status.text = "Patch copied.")
+		ui._btn(SAVE % made.id,func() -> void:
+			var result: Dictionary = store.save_patch(made.id,made.patch)
+			ui.status.text = str(result.get("error","Patch saved as a file. Nothing was applied."))
+			if result.ok: ui.info.text = "Saved to: " + str(result.path)).disabled = ui.profile.read_only

@@ -6,6 +6,7 @@ extends RefCounted
 ## sample was checked and which guide was chosen; the evidence is worked out again each time.
 
 const Exact = preload("res://src/exact_text.gd")
+const LocalReport = preload("res://src/local_report.gd")
 const SECTION := "guide_checks"
 const LIMIT := 12
 const UNREADABLE := "The saved guide checks cannot be read by this build, so they are left as they are."
@@ -119,6 +120,15 @@ func choose(id: int, guide: String) -> Dictionary:
 			if later.parent == id: return {"ok":true, "id":later.id} if later.choice == guide else _failure("A different choice was already saved.")
 		return _add(row.sample,id,guide)
 	return _failure("That choice does not match this check.")
+
+## Saves the patch the user just read as a new file beside the local profile, for Git to apply to a copy of
+## that README. Nothing is ever applied here, and an earlier file is never overwritten.
+func save_patch(id: int, reviewed: String) -> Dictionary:
+	var now := view()
+	if not now.ok: return now
+	for row: Dictionary in now.checks:
+		if row.id == id and row.patch == reviewed: return LocalReport.save(_profile,"guide-patch-report-","closing-shift.patch",reviewed)
+	return _failure("This patch is not the one of a saved check.")
 
 func clear() -> Dictionary:
 	if _rows() == null: return _failure(UNREADABLE)

@@ -708,7 +708,7 @@ Closing Shift's documentation check in Electron's `src/core/shift.js` is in the 
 
 `tests/fixtures/guide-parity.json` holds 269 texts, guides and choices with what Electron's own code makes of each. `test/shift.test.js` holds Electron to it and `tests/guide_check_smoke.gd` the port.
 
-`fixtures/packaged-guides.json` is a journey of 40 key presses and 5 savings: check a sample with one fitting guide and one with two, choose, run the examples, and after a restart check the last sample and clear them all. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 17 unit tests, and 29 planted faults, each caught, one after a gap was closed.
+`fixtures/packaged-guides.json` is a journey of 46 key presses, 5 savings and one saved patch: check a sample with one fitting guide and one with two, choose, save the patch as a file, run the examples, and after a restart check the last sample and clear them all. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 21 unit tests, one of which has Git apply the patch the packaged app must write, and 39 planted faults, each caught, one after a gap was closed.
 
 Opening Arcade QA by keyboard used to leave the keyboard nowhere. It now lands on the page's first button.
 

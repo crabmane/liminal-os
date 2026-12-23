@@ -1,8 +1,12 @@
 """packaged_guides_expect.py and its fixture, checked without the app."""
 import copy
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
+import tempfile
+import types
 import unittest
 
 import packaged_guides_expect as expect
@@ -83,7 +87,8 @@ class Fixture(unittest.TestCase):
     def test_what_it_saves(self):
         self.assertEqual([[step["saves"] for step in steps(part) if "saves" in step] for part in ("first", "restart")],
                          [["run single", "run two", "choose 2 docs/quick-start.md"], ["run varied", "clear"]])
-        self.assertEqual(sum(step["times"] for step in steps()), 40)
+        self.assertEqual(sum(step["times"] for step in steps()), 46)
+        self.assertEqual([step["name"] for step in steps() if "reports" in step], ["save the patch"])
 
     def test_every_key_is_one_every_rehearsal_can_send(self):
         for step in steps():
@@ -92,7 +97,7 @@ class Fixture(unittest.TestCase):
 
     def test_the_buttons_and_words_are_the_pages(self):
         for step in steps():
-            focus = re.sub(r"\d$", "%d", step["focus"])
+            focus = re.sub(r"(?<=check )\d", "%d", step["focus"])
             if focus not in ("picker", "district picker", "Open Arcade QA fixture", "Approve and run exact fixture", "Open the sample guide checks") and not focus.startswith(("Check ", "Choose docs/")):
                 self.assertIn(f'"{focus}"', PANEL, step["name"])
             if focus.startswith("Check "):
@@ -121,7 +126,7 @@ class Rule(unittest.TestCase):
             pointed = json.loads(json.dumps(pointed), parse_int=float)
 
     def test_the_whole_journey_ends_as_told(self):
-        self.assertEqual(expect.told(go(*ALL)), {"samples": 3})
+        self.assertEqual(expect.told(go(*ALL)), {"samples": 3, "patches": 1})
 
     def test_only_the_checks_part_ever_changes(self):
         for done in range(1, len(ALL) + 1):
@@ -154,12 +159,38 @@ class Rule(unittest.TestCase):
                 expect.told(wrong)
 
 
+class Patch(unittest.TestCase):
+    def test_the_saved_patch_is_electrons_for_the_chosen_guide(self):
+        choice = next(step["saves"].split(" ")[2] for step in steps("first") if step.get("saves", "").startswith("choose"))
+        self.assertEqual(expect.report(), found("two", choice)[4])
+
+    def test_git_applies_it_to_the_samples_readme(self):
+        text = next(words for words in PARITY["texts"] if words.startswith("# Closing Shift") and "(docs/start.md)" in words)
+        with tempfile.TemporaryDirectory() as tmp:
+            readme = Path(tmp) / "README.md"
+            readme.write_text(text, encoding="utf-8", newline="")
+            clean = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+            subprocess.run(["git", "apply", "--whitespace=error", "-"], cwd=tmp, env={**clean, "GIT_CEILING_DIRECTORIES": str(Path(tmp).parent)}, input=expect.report().encode(), check=True, timeout=30)
+            self.assertEqual(readme.read_bytes().decode(), found("two", "docs/quick-start.md")[5])
+
+    def test_its_place_is_the_apps(self):
+        folder, name = expect.KIND.split("/")
+        self.assertIn(f'LocalReport.save(_profile,"{folder}-","{name}",reviewed)', STORE)
+
+    def test_a_run_wants_it_only_once_it_is_saved(self):
+        for desk in (linux.Guides, windows.Fixture):
+            self.assertEqual(desk.kind, expect.KIND)
+            self.assertEqual([desk.report(types.SimpleNamespace(reported=saved)) for saved in (False, True)], [None, expect.report()])
+
+
 class Runs(unittest.TestCase):
     def test_every_run_holds_the_same_journey(self):
         self.assertEqual((linux.SAVES, linux.Guides.word, linux.Guides.after), (5, "guides", expect.after))
         rule, saves, told, desk, parts = windows.JOURNEYS["guides"]
-        self.assertEqual((rule, saves, desk, parts), (expect, 5, windows.journeys.Desk, ("first", "restart", "")))
-        self.assertEqual(told(None, go(*ALL)), {"samples": 3})
+        self.assertEqual((rule, saves, desk, parts), (expect, 5, windows.Fixture, ("first", "restart", "")))
+        self.assertEqual(told(types.SimpleNamespace(reported=True), go(*ALL)), {"samples": 3, "patches": 1})
+        with self.assertRaises(AssertionError):
+            told(types.SimpleNamespace(reported=False), go(*ALL))
 
 
 if __name__ == "__main__":

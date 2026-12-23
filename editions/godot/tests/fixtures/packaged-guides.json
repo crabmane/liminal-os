@@ -1,5 +1,5 @@
 {
- "about": "One keyboard journey through the sample guide checks, checked twice: by packaged_guides_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_guides_linux.py, packaged_guides_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: open Arcade QA from the Engineering District, check a sample with one guide that fits, check one with two, choose between them, and run the Academy's three examples. After the restart: read the three checks again, check the last sample, and clear them all with a second press.",
+ "about": "One keyboard journey through the sample guide checks, checked twice: by packaged_guides_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_guides_linux.py, packaged_guides_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: open Arcade QA from the Engineering District, check a sample with one guide that fits, check one with two, choose between them, save the patch as a file, and run the Academy's three examples. After the restart: read the three checks again, check the last sample, and clear them all with a second press.",
  "first": [
   {
    "name": "open the World Directory",
@@ -77,7 +77,7 @@
    "status": "Godot preview · Own local profile",
    "shows": [
     "Sample guide checks · fixed texts, no model",
-    "It reads none of your files and changes nothing: a patch is only shown and copied."
+    "It reads none of your files and changes nothing: a patch is only shown, copied, or saved as a new file."
    ]
   },
   {
@@ -140,12 +140,29 @@
    ]
   },
   {
-   "name": "back to the examples",
-   "key": "shift+Tab",
+   "name": "on to saving it",
+   "key": "Tab",
    "times": 1,
-   "focus": "Run the Academy’s three examples",
+   "focus": "Save the patch of check 3 as a file",
    "title": "03  Engineering District",
    "status": "Your choice is saved as a check of its own."
+  },
+  {
+   "name": "save the patch",
+   "key": "Return",
+   "times": 1,
+   "focus": "Save the patch of check 3 as a file",
+   "title": "03  Engineering District",
+   "status": "Patch saved as a file. Nothing was applied.",
+   "reports": true
+  },
+  {
+   "name": "back to the examples",
+   "key": "shift+Tab",
+   "times": 2,
+   "focus": "Run the Academy’s three examples",
+   "title": "03  Engineering District",
+   "status": "Patch saved as a file. Nothing was applied."
   },
   {
    "name": "run the three examples",
@@ -269,7 +286,7 @@
   {
    "name": "on to clearing",
    "key": "Tab",
-   "times": 5,
+   "times": 8,
    "focus": "Clear the saved checks",
    "title": "03  Engineering District",
    "status": "Checked Directory Workshop. Nothing was changed."

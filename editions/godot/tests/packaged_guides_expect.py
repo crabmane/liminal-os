@@ -4,7 +4,8 @@ Shared by packaged_guides_source_smoke.py, which runs the journey on the source 
 Linux, Windows and macOS runs of the packaged app. A step names what is done on the page of the
 sample guide checks, as `run` with a sample, `choose` with a check and a guide, or `clear`;
 `after` returns the whole profile expected then. Only the checks' own part may change: which
-sample was checked and which guide was chosen, never what a check found.
+sample was checked and which guide was chosen, never what a check found. The one file saved beside
+the profile must be the patch of the chosen guide, which `report` gives.
 """
 import copy
 import json
@@ -12,6 +13,7 @@ from pathlib import Path
 
 from packaged_work_expect import EMPTY
 
+KIND = "guide-patch-report/closing-shift.patch"
 FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-guides.json").read_text(encoding="utf-8"))
 PART = "guide_checks"
 START = {"checks": []}
@@ -44,8 +46,16 @@ def after(effect, before, _found, _since):
     return want
 
 
+def report(_profile=None):
+    """The whole text of the saved patch, which Git must be able to apply to the sample's README."""
+    chosen = FITS["two"][1]
+    lines = ["diff --git a/README.md b/README.md", "--- a/README.md", "+++ b/README.md", "@@ -3,2 +3,2 @@", " The service desk opens at 11.",
+             "-[Opening checklist](docs/start.md)", f"+[Opening checklist]({chosen})"]
+    return "\n".join(lines) + "\n"
+
+
 def told(end):
     """What the last line says: no check left, and no other part touched."""
     assert end[PART] == START, end[PART]
     assert {key: value for key, value in end.items() if key != PART} == EMPTY, sorted(end)
-    return {"samples": len(FITS)}
+    return {"samples": len(FITS), "patches": 1}

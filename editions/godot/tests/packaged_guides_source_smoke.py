@@ -16,11 +16,11 @@ import shutil
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from packaged_guides_expect import FIXTURE, after, told
+from packaged_guides_expect import FIXTURE, KIND, after, report, told
 from packaged_somnia_source_smoke import PROJECT, journey
 
 SAVES = sum("saves" in step for part in ("first", "restart") for step in FIXTURE[part])
-OURS = {"fixture": FIXTURE, "after": after, "word": "guides", "shown": ("guide_checks",)}
+OURS = {"fixture": FIXTURE, "after": after, "word": "guides", "shown": ("guide_checks",), "report": report, "kind": KIND}
 
 
 def main():

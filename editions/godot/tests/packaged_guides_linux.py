@@ -6,13 +6,14 @@ folder made for the run; nothing names a script. xdotool sends the keys of
 fixtures/packaged-guides.json to the focused window. In the first run Arcade QA is opened from
 the Engineering District, a sample with one fitting guide is checked, one with two is checked, one
 of the two is chosen, and the Academy's three examples are run. In the second run the last sample
-is checked and all checks are cleared. A third run is opened and closed with no key.
+is checked and all checks are cleared; the patch of the chosen guide was saved as a file before that. A third run is opened and closed with no key.
 
 After every step the whole saved profile must be what packaged_guides_expect.py works out, so
 opening the page and running the examples must save nothing, and what is saved is which sample was
-checked and which guide was chosen, never what a check found. What a page says cannot be read
+checked and which guide was chosen, never what a check found. The patch must be one file in a folder
+of its own beside the profile, with exactly the expected text; nothing applies it. What a page says cannot be read
 from outside the app; packaged_guides_source_smoke.py reads it. The app, its starts, its keys and
-its closing are packaged_work_linux.py's. Linux x64 and ARM64. The patch is shown and not copied.
+its closing are packaged_work_linux.py's. Linux x64 and ARM64. The patch is not copied.
 No pointer, file chooser, clipboard, model, screen reader, installer or signature is exercised.
 """
 import json
@@ -31,9 +32,13 @@ SAVES = sum("saves" in step for part in ("first", "restart") for step in rule.FI
 
 
 class Guides(Packaged):
-    """The work rehearsal's steps, held to this journey's rule."""
+    """The work rehearsal's steps, held to this journey's rule and its own kind of file."""
     after = staticmethod(rule.after)
     word = "guides"
+    kind = rule.KIND
+
+    def report(self):
+        return rule.report() if self.reported else None
 
 
 def main():
@@ -49,7 +54,7 @@ def main():
         desk.close()
         text = packaged.log.read_text(encoding="utf-8", errors="replace")
         assert "ERROR:" not in text, f"The app reported errors: {text[-3000:]}"
-        assert packaged.saves == SAVES == 5 and not packaged.reported, (packaged.saves, packaged.reported)
+        assert packaged.saves == SAVES == 5 and packaged.reported, (packaged.saves, packaged.reported)
         line = rule.told(json.loads(packaged.kept))
     print("GODOT_PACKAGED_GUIDES_OK " + json.dumps({"keys": packaged.keys, "saves": packaged.saves, "starts": packaged.starts, **line}))
 

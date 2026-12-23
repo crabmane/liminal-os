@@ -81,6 +81,18 @@ func _screen(station: Node) -> void:
 	_press(station,"Choose docs/quick-start.md for check 2")
 	_need(profile.state.guide_checks.checks[2] == {"id":3,"sample":"two","parent":2,"choice":"docs/quick-start.md"} and _at() == GuidePage.COPY % 3,"The choice: %s, %s" % [profile.state.guide_checks,_at()])
 	_need("Your choice is check 3." in _items(station,Label) and not "Choose docs/quick-start.md for check 2" in _items(station,Button),"The choice can be made again.")
+	# A patch is saved as a file of its own, exactly as shown; the profile keeps nothing of it.
+	var held_state := JSON.stringify(profile.state,"",true,true)
+	var shown: String = guides.view().checks[0].patch
+	_press(station,GuidePage.SAVE % 3)
+	var path: String = station.info.text.trim_prefix("Saved to: ")
+	_need(station.status.text == "Patch saved as a file. Nothing was applied." and FileAccess.get_file_as_string(path) == shown,"The saved patch: %s, %s" % [station.status.text,path])
+	_need(path.get_file() == "closing-shift.patch" and path.get_base_dir().get_file().begins_with("guide-patch-report-"),"The patch is at " + path)
+	for wrong: Array in [[2,shown],[3,shown + " "],[1,shown],[9,shown],[3,""]]:
+		_need(guides.save_patch(wrong[0],wrong[1]).get("error") == "This patch is not the one of a saved check.","This was saved as a patch: " + str(wrong))
+	_need(JSON.stringify(profile.state,"",true,true) == held_state,"Saving a patch changed the profile.")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path.get_base_dir())
 	# The same choice again changes nothing, and another one, or one that was never offered, is refused.
 	var held := JSON.stringify(profile.state.guide_checks)
 	_need(guides.choose(2,"docs/quick-start.md") == {"ok":true,"id":3},"The same choice was refused.")
