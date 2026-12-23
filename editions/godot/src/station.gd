@@ -792,6 +792,7 @@ func _afterhours_floor() -> void:
 		button.tooltip_text = button.text
 	_btn("View recorded provider usage", _afterhours_usage)
 	_btn("Measured operations report", _afterhours_report)
+	if not afterhours.review_clearing().get("handoffs",[]).is_empty(): _btn("Clear acknowledged handoffs", _clear_handoffs)
 	_btn("HR Department", _hr_department)
 	_btn("Assign crew to departments",_assign_departments)
 	_btn("Back to World Directory",_world_panel)
@@ -906,6 +907,59 @@ func _assign_departments() -> void:
 		save_assignment.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		save_assignment.tooltip_text = save_assignment.text
 	_btn("Back to departments",_afterhours_floor)
+
+func _clear_handoffs() -> void:
+	var review: Dictionary = afterhours.review_clearing()
+	if review.has("error"):
+		status.text = review.error
+		return
+	_clear_details()
+	info.text = "Acknowledged handoffs stay on the department ledger until you take them off."
+	features.add_child(_label("Clear acknowledged handoffs",18))
+	features.add_child(_label("The ledger holds %d handoffs and has %d. The ones you choose are first saved to a file beside this profile, with their task titles, and then taken off the ledger. This app cannot put them back. Nothing is sent anywhere." % [Afterhours.HANDOFF_LIMIT,review.held]))
+	features.add_child(_label("The operations report counts handoffs only while they are on the ledger, so these leave its counts. Tasks, department links and follow-ups already queued stay as they are."))
+	var rows: Array = review.handoffs.map(func(row: Dictionary) -> Dictionary: return {"id":row.id,"notes":row.notes,
+		"text":"#%d · %s · %s → %s · received %s UTC" % [row.id,row.title,Afterhours.DEPARTMENTS[row.source],Afterhours.DEPARTMENTS[row.destination],row.received_utc]})
+	var ticks := _tick_rows(rows)
+	if review.held > rows.size(): features.add_child(_label("Waiting for a receipt, so staying: %d" % (review.held - rows.size())))
+	_tick_action(ticks,"Save a copy and clear the chosen handoffs",func(ids: Array) -> void:
+		var result: Dictionary = afterhours.clear_handoffs(ids,review.proof)
+		if result.has("error"):
+			status.text = result.error
+			return
+		_afterhours_floor()
+		status.text = "1 handoff was cleared off the ledger." if ids.size() == 1 else "%d handoffs were cleared off the ledger." % ids.size()
+		info.text = "Copy saved to: " + str(result.path))
+	_btn("Back to Operations Floor",_afterhours_floor)
+
+## A box for each row, none ticked, with its notes below it. Returns the boxes by the row's number.
+func _tick_rows(rows: Array) -> Dictionary:
+	var ticks := {}
+	var set_all := func(on: bool) -> void:
+		for tick: CheckBox in ticks.values(): tick.button_pressed = on
+	if not rows.is_empty():
+		_btn("Choose all",set_all.bind(true))
+		_btn("Choose none",set_all.bind(false))
+	for row: Dictionary in rows:
+		var tick := CheckBox.new()
+		tick.text = Exact.shown(row.text)
+		tick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		features.add_child(tick)
+		ticks[row.id] = tick
+		for note: String in row.notes: features.add_child(_label(note))
+	return ticks
+
+## How many boxes are ticked, and the button that hands their numbers on. It needs at least one.
+func _tick_action(ticks: Dictionary, caption: String, act: Callable) -> void:
+	var picked := func() -> Array: return ticks.keys().filter(func(id: int) -> bool: return ticks[id].button_pressed)
+	var chosen := _label("")
+	features.add_child(chosen)
+	var button := _btn(caption,func() -> void: act.call(picked.call()))
+	var count := func(_on: bool) -> void:
+		chosen.text = "Chosen: %d of %d" % [picked.call().size(),ticks.size()]
+		button.disabled = profile.read_only or picked.call().is_empty()
+	for tick: CheckBox in ticks.values(): tick.toggled.connect(count)
+	count.call(false)
 
 func _department_usage(id: String) -> void:
 	_clear_details()
@@ -2280,42 +2334,25 @@ func _clear_finished() -> void:
 	features.add_child(_label("Clear finished tasks",18))
 	features.add_child(_label("The board holds %d tasks and has %d. The tasks you choose are first saved whole to a file beside this profile, with their replies, and then taken off the board. This app cannot put them back. Nothing is sent anywhere." % [Workbench.TASK_LIMIT,workbench.tasks().size()]))
 	features.add_child(_label("The AFTERHOURS and team reports count tasks only while they are on the board, so these leave those counts. Handoffs and model requests already recorded are still counted."))
-	var ticks := {}
-	var picked := func() -> Array: return ticks.keys().filter(func(id: int) -> bool: return ticks[id].button_pressed)
-	var set_all := func(on: bool) -> void:
-		for tick: CheckBox in ticks.values(): tick.button_pressed = on
-	if review.tasks.any(func(row: Dictionary) -> bool: return row.stays.is_empty()):
-		_btn("Choose all",set_all.bind(true))
-		_btn("Choose none",set_all.bind(false))
+	var rows := []
 	for row: Dictionary in review.tasks:
 		if not row.stays.is_empty(): continue
-		var tick := CheckBox.new()
-		tick.text = Exact.shown("#%d · %s · %s · %s" % [row.id,row.title,_memory_name(row.crew),row.state])
-		tick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		features.add_child(tick)
-		ticks[row.id] = tick
-		for note: String in row.notes: features.add_child(_label(note))
+		var notes: Array = row.notes.duplicate()
 		for rider: String in multiverse.rider_ids():
-			if rail_desk.desk(rider).task == row.id: features.add_child(_label("It is pinned at %s’s carriage desk. The pin stays behind and shows nothing." % _lead_name(Multiverse.CREW.get(rider,rider))))
+			if rail_desk.desk(rider).task == row.id: notes.append("It is pinned at %s’s carriage desk. The pin stays behind and shows nothing." % _lead_name(Multiverse.CREW.get(rider,rider)))
+		rows.append({"id":row.id,"notes":notes,"text":"#%d · %s · %s · %s" % [row.id,row.title,_memory_name(row.crew),row.state]})
+	var ticks := _tick_rows(rows)
 	var staying: Array = review.tasks.filter(func(row: Dictionary) -> bool: return not row.stays.is_empty())
 	if not staying.is_empty(): features.add_child(_label("Finished, but staying",18))
 	for row: Dictionary in staying: features.add_child(_label("#%d · %s · %s\n%s" % [row.id,Exact.shown(row.title),row.state,row.stays]))
-	var chosen := _label("")
-	features.add_child(chosen)
-	var clear := _btn("Save a copy and clear the chosen tasks",func() -> void:
-		var many: int = picked.call().size()
-		var result: Dictionary = board_clearing.confirm(picked.call(),review.proof)
+	_tick_action(ticks,"Save a copy and clear the chosen tasks",func(ids: Array) -> void:
+		var result: Dictionary = board_clearing.confirm(ids,review.proof)
 		if result.has("error"):
 			status.text = result.error
 			return
 		_task_board()
-		status.text = "1 task was cleared off the board." if many == 1 else "%d tasks were cleared off the board." % many
+		status.text = "1 task was cleared off the board." if ids.size() == 1 else "%d tasks were cleared off the board." % ids.size()
 		info.text = "Copy saved to: " + str(result.path))
-	var count := func(_on: bool) -> void:
-		chosen.text = "Chosen: %d of %d" % [picked.call().size(),ticks.size()]
-		clear.disabled = profile.read_only or picked.call().is_empty()
-	for tick: CheckBox in ticks.values(): tick.toggled.connect(count)
-	count.call(false)
 	_btn("Back to board",_task_board)
 
 func _task_events() -> void:
