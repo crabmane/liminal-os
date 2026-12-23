@@ -6,6 +6,7 @@ const Profile = preload("res://src/profile.gd")
 const Roster = preload("res://src/custom_crew.gd")
 
 var said := PackedStringArray()
+var finished := false
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -17,6 +18,8 @@ func _run() -> void:
 	var station := Station.instantiate()
 	root.add_child(station)
 	_check(station)
+	# A script error ends the check early and says nothing by itself.
+	if not finished: said.append("The check did not reach its end.")
 	for problem in said: printerr(problem)
 	print("GODOT_TEAMS_OK" if said.is_empty() else "GODOT_TEAMS_FAILED")
 	quit(0 if said.is_empty() else 1)
@@ -126,3 +129,4 @@ func _check(station: Node) -> void:
 	station._teams()
 	page = _page(station)
 	_need("The saved task board cannot be read, so no tasks are counted." in page and who in page,"An unreadable board was counted: " + str(page))
+	finished = true
