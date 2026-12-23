@@ -172,6 +172,7 @@ class Rule(unittest.TestCase):
         before, first = go(*ALL[:4]), copy.deepcopy(expect.FIRST)
         same = copy.deepcopy(before)
         go("found ember", profile=before)
+        go("start", "form")["colony_factions"]["list"][0]["name"] = "another"
         self.assertEqual((before, expect.FIRST), (same, first))
 
     def test_an_unknown_step_is_refused(self):

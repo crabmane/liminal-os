@@ -716,7 +716,7 @@ The colony simulation of the Godot edition can have factions, a port of those in
 
 `tests/fixtures/factions-parity.json` holds 72 single ticks worked out by Electron's own rules, with every kind of event among them. `test/colony.test.js` holds Electron to it, and `tests/factions_smoke.gd` holds the port. The draws behind the events differ between the editions, as they did before, so two colonies do not live the same life.
 
-`fixtures/packaged-factions.json` is a journey of 84 key presses and 6 savings: start the clock, form the factions, move Kit, hold a feast, found a fourth faction, be refused a second of its name, and after a restart with ticks owed let June join it. Its rule (`packaged_factions_expect.py`) is a second model in Python, held to the same 72 ticks. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 21 unit tests, and thirty planted faults, each caught.
+`fixtures/packaged-factions.json` is a journey of 84 key presses and 6 savings: start the clock, form the factions, move Kit, hold a feast, found a fourth faction, be refused a second of its name, and after a restart with ticks owed let June join it. Its rule (`packaged_factions_expect.py`) is a second model in Python, held to the same 72 ticks. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 21 unit tests, and 31 planted faults, each caught.
 
 ### The Research Lab opens from the colony simulation
 
