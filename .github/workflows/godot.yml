@@ -148,6 +148,7 @@ jobs:
           "$gd" --headless --path "$project" --script res://tests/team_report_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --script res://tests/clear_finished_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --script res://tests/clear_handoffs_smoke.gd -- --hr-smoke
+          "$gd" --headless --path "$project" --script res://tests/typed_expenses_smoke.gd -- --hr-smoke
           python3 "$project/tests/discord_status_smoke.py" "$gd"
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
           "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
