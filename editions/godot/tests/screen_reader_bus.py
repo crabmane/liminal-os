@@ -97,6 +97,8 @@ def unpack(data, at, kind):
 
 
 class Desktop:
+    names = ("org.a11y.Bus", "org.a11y.atspi.Registry")  # What it answers as on the bus.
+
     def __init__(self):
         self.address = os.environ["DBUS_SESSION_BUS_ADDRESS"]
         where = dict(part.split("=", 1) for part in self.address.split(";")[0].removeprefix("unix:").split(","))
@@ -108,7 +110,7 @@ class Desktop:
         self.data, self.serial = b"", 0
         self.apps, self.spoken, self.focus = [], [], None
         self.name = self.bus("Hello")
-        for name in ("org.a11y.Bus", "org.a11y.atspi.Registry"):
+        for name in self.names:
             assert self.bus("RequestName", "su", name, 4) == 1, "another desktop already answers on this bus"
         self.bus("AddMatch", "s", "type='signal',interface='org.a11y.atspi.Event.Object',member='Announcement'")
 

@@ -362,8 +362,12 @@ class Desk:
             self.keys += 1
             time.sleep(self.gap)
         self.sent.append(f"run {self.starts}, {step['name']}: {named(step)}; keyboard then with {self.desktop.front()!r}")
-        self.need(self.desktop.with_app(self.process), NOT_SENT + "the keyboard left the app's windows.")
+        self.need(self.kept_keyboard(), NOT_SENT + "the keyboard left the app's windows.")
         self.alive()
+
+    def kept_keyboard(self):
+        """Whether one of the app's windows has the keyboard after a step's keys; a desk whose app opens another window may wait for it."""
+        return self.desktop.with_app(self.process)
 
     def take(self, number, step):
         self.at = f"run {self.starts}, step {number}, {step['name']}"
