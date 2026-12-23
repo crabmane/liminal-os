@@ -16,7 +16,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           curl --fail --location --retry 3 --max-time 200 -o g.zip https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip
-          unzip -q g.zip; ls
+          python -m zipfile -e g.zip .; ls
           node "$GITHUB_WORKSPACE/probe/server.mjs" > server.log 2>&1 &
           sleep 2
           mkdir -p proj; echo 'config_version=5' > proj/project.godot; cp "$GITHUB_WORKSPACE/probe/p.gd" proj/
