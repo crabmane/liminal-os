@@ -120,6 +120,32 @@ def windows_of(pid, patience=30):
     return (out, "") if code == 0 else (None, error)
 
 
+class Refusals:
+    """Tells a Mac that does not allow osascript from one that refused an ask in passing.
+
+    System Events can refuse to name the windows of an app that has only just started, on a Mac where the same
+    osascript pressed keys moments before. So one refusal decides nothing: only refusals on end, for as long as
+    `patience` names, say that the Mac's owner has not allowed it. Waiting longer than that changes nothing.
+    """
+
+    def __init__(self, patience=20.0, clock=time.monotonic):
+        self.patience, self.clock = patience, clock
+        self.since, self.asks = None, 0
+
+    def last(self, error):
+        """Take what System Events complained of ("" where it answered). True once refusals have lasted."""
+        now = self.clock()
+        if "assistive access" not in error:
+            if self.asks:
+                print(f"SYSTEM_EVENTS_REFUSED {self.asks} asks in {now - self.since:.1f} s, then no longer")
+            self.since, self.asks = None, 0
+            return False
+        if self.since is None:
+            self.since = now
+        self.asks += 1
+        return now - self.since >= self.patience
+
+
 def drawn(pid, quartz=None, basic=None):
     """One process's ordinary windows on the screen, from what draws them and not from the app: [(name or None, width, height)].
     The name is None where macOS keeps it back. Nothing here needs the permission System Events needs."""
@@ -295,15 +321,16 @@ def main():
             out = log.open("ab")
             process = subprocess.Popen([app, "--audio-driver", "Dummy"], env=env, stdout=out, stderr=subprocess.STDOUT)
             out.close()
-            shown, seen = False, (None, "")
+            shown, seen, refusals = False, (None, ""), Refusals()
             deadline = time.monotonic() + 90
             while time.monotonic() < deadline and process.poll() is None:
                 seen = windows_of(process.pid)
+                lasting = refusals.last(seen[1])
                 # The lease is under the folder made for this run, so the app is keeping its data there.
                 if seen[0] and TITLE in seen[0] and leases():
                     shown = True
                     break
-                if "assistive access" in seen[1]:
+                if lasting:
                     break  # The Mac's owner has not allowed osascript to use the keyboard; waiting changes nothing.
                 time.sleep(0.5)
             if not shown:

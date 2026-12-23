@@ -2,6 +2,7 @@ extends Node3D
 
 const NOTE := "user://archive-preview-v1.txt"
 const MAX_BYTES := 8192
+const Traveler = preload("res://traveler.gd")
 var walker: CharacterBody3D
 var desk: Vector3 = Vector3(0, 0, -2.6)
 var archive_button: Button
@@ -9,6 +10,17 @@ var panel: VBoxContainer
 var note: TextEdit
 var status: Label
 var saved_text := ""
+var card_button: Button
+var card_panel: VBoxContainer
+var card_status: Label
+var card_list: ItemList
+var choose: Button
+var sign_in: Button
+var sign_out: Button
+var card_close: Button
+var visitor: Label3D
+var signed_in := {}
+var offered: Array = []
 var archive_rehearsal := "--archive-rehearsal" in OS.get_cmdline_user_args()
 
 func _ready() -> void:
@@ -38,6 +50,14 @@ func _ready() -> void:
 	sign.pixel_size = 0.008
 	sign.position = Vector3(0,2.15,-4.8)
 	add_child(sign)
+	visitor = Label3D.new()
+	visitor.font_size = 48
+	visitor.pixel_size = 0.006
+	visitor.width = 900 # The longest name that can be kept wraps between the shelves.
+	visitor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	visitor.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	visitor.position = Vector3(0,1.9,-4.8)
+	add_child(visitor)
 	walker = CharacterBody3D.new()
 	walker.position = Vector3(0,0.9,3.2)
 	var shape := CollisionShape3D.new()
@@ -51,6 +71,8 @@ func _ready() -> void:
 	walker.add_child(camera)
 	add_child(walker)
 	_build_ui()
+	signed_in = Traveler.kept()
+	_show_visitor()
 
 func _solid(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -> void:
 	var block := StaticBody3D.new()
@@ -78,13 +100,20 @@ func _build_ui() -> void:
 	hud.size.x = 440
 	overlay.add_child(hud)
 	var heading := Label.new()
-	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls · Esc closes notebook"
+	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls · Esc closes panel"
 	heading.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	hud.add_child(heading)
 	archive_button = Button.new()
 	archive_button.text = "Open Archive"
 	archive_button.pressed.connect(_open)
-	hud.add_child(archive_button)
+	archive_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	hud.add_child(row)
+	row.add_child(archive_button)
+	card_button = Button.new()
+	card_button.text = "Traveler card"
+	card_button.pressed.connect(_open_card)
+	row.add_child(card_button)
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	panel = VBoxContainer.new()
@@ -121,10 +150,141 @@ func _build_ui() -> void:
 	note.focus_previous = note.get_path_to(close)
 	panel.hide()
 	background.hide()
+	_build_card(hud)
 	archive_button.grab_focus()
+
+func _build_card(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	card_panel = VBoxContainer.new()
+	background.add_child(card_panel)
+	card_status = Label.new()
+	card_status.custom_minimum_size.x = 400
+	card_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card_panel.add_child(card_status)
+	card_list = ItemList.new()
+	card_list.custom_minimum_size.y = 120
+	card_list.item_selected.connect(_show_offer)
+	card_panel.add_child(card_list)
+	sign_in = _card_action("Sign in",_sign_in)
+	choose = _card_action("Choose a crew file…",_choose_file)
+	sign_out = _card_action("Sign out",_sign_out)
+	card_close = _card_action("Close traveler card",_close_card)
+	background.hide()
+	card_panel.hide()
+
+func _card_action(text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.pressed.connect(action)
+	card_panel.add_child(button)
+	return button
+
+func _open_card() -> void:
+	if card_panel.visible: return
+	if panel.visible: _close()
+	card_panel.get_parent().show()
+	card_panel.show()
+	_show_card()
+	(card_close if signed_in.has("error") else choose).grab_focus()
+
+func _close_card() -> void:
+	card_panel.hide()
+	card_panel.get_parent().hide()
+	card_button.grab_focus()
+
+# Who is signed in, with nothing on offer. A card that cannot be read is left as it is, and
+# signing in or out stays off, as saving does for a note that cannot be read.
+func _show_card(said: String = "") -> void:
+	offered = []
+	card_list.clear()
+	var unread := signed_in.has("error")
+	if unread: said = "Cannot read the traveler card kept here. Signing in and out is off."
+	elif signed_in.is_empty(): said += "Nobody is signed in. Choose a crew file written by the Electron or the 2D edition."
+	else: said += "%s is signed in.\nID %s" % [signed_in.name,signed_in.id]
+	card_status.text = said
+	choose.visible = not unread
+	sign_out.visible = not unread and not signed_in.is_empty()
+	_offer(false)
+
+func _choose_file() -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Crew file"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_read_file(path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.8)
+
+func _read_file(path: String) -> void:
+	if not card_panel.visible: return
+	var card := Traveler.read_file(path)
+	if card.has("error"):
+		_show_card(card.error + "\n")
+		choose.grab_focus()
+		return
+	offered = card.entries
+	card_list.clear()
+	for entry: Dictionary in offered:
+		card_list.add_item(entry.name + ("" if entry.profession.is_empty() else " (%s)" % entry.profession))
+	card_list.select(0)
+	_show_offer(0)
+	card_list.grab_focus()
+
+# What signing in the chosen one would do. Nothing is saved until Sign in is pressed.
+func _show_offer(index: int) -> void:
+	var entry: Dictionary = offered[index]
+	var held: bool = signed_in.get("id") == entry.id
+	var said := "Sign in %s?" % entry.name
+	if held and signed_in.name == entry.name: said = "%s is signed in already." % entry.name
+	elif held: said = "Signed in here as %s. Signing in changes the name to %s." % [signed_in.name,entry.name]
+	elif not signed_in.is_empty(): said += " This takes the place of %s." % signed_in.name
+	card_status.text = "%s\nID %s" % [said,entry.id]
+	_offer(true,held and signed_in.name == entry.name)
+
+func _offer(shown: bool, already: bool = false) -> void:
+	card_list.visible = shown
+	sign_in.visible = shown and not already
+	# Keep keyboard traversal in the card while it is open.
+	var stops: Array[Control] = []
+	for control: Control in [card_list,sign_in,choose,sign_out,card_close]:
+		if control.visible: stops.append(control)
+	for at in stops.size():
+		var next := stops[(at + 1) % stops.size()]
+		stops[at].focus_next = stops[at].get_path_to(next)
+		next.focus_previous = next.get_path_to(stops[at])
+
+func _sign_in() -> void:
+	var chosen := card_list.get_selected_items()
+	if chosen.size() != 1: return
+	var entry: Dictionary = offered[chosen[0]]
+	if not Traveler.keep(entry.id,entry.name):
+		card_status.text = "Could not save the traveler card. Nothing changed."
+		return
+	signed_in = {"id":entry.id,"name":entry.name}
+	_show_visitor()
+	_show_card("Saved: the ID and the name, nothing else.\n")
+	card_close.grab_focus()
+
+func _sign_out() -> void:
+	if not Traveler.forget():
+		card_status.text = "Could not remove the traveler card. Nothing changed."
+		return
+	signed_in = {}
+	_show_visitor()
+	_show_card("Signed out. No other edition was changed.\n")
+	choose.grab_focus()
+
+func _show_visitor() -> void:
+	visitor.text = "Visitor: " + signed_in.name if signed_in.has("name") else ""
 
 func _open() -> void:
 	if panel.visible: return
+	if card_panel.visible: _close_card()
 	if not _has_draft():
 		_read_note()
 	_show_save_state()
@@ -192,7 +352,7 @@ func _save() -> void:
 	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
 func _physics_process(delta: float) -> void:
-	if panel.visible: return
+	if panel.visible or card_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
 	var axis := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
@@ -203,6 +363,10 @@ func _move(axis: Vector3) -> void:
 	walker.move_and_slide()
 
 func _input(event: InputEvent) -> void:
+	if card_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_close_card()
+		return
 	if not panel.visible or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.keycode == KEY_ESCAPE:
@@ -215,7 +379,7 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
 

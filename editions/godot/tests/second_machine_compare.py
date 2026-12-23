@@ -15,6 +15,11 @@ on systems that have no sha512sum.
 FIRST_MACHINE holds what the export job reported about itself with --describe. This machine
 must report another system release, or the run shows nothing about a second machine.
 
+With --own-machine after the two arguments, a person runs it on a computer of their own, with archives
+they downloaded and checked. FIRST_MACHINE is then neither needed nor read: that this is another
+machine than the first is the person's own word, and may be the same system release. The commit
+checked out here is printed, because it must be the commit of the run the archives came from.
+
 For the macOS archive the run also prints, as SECOND_MACHINE_MAC_ORDER, the order in which the
 editor here listed the app's files into its own archive, the order of the files in the signed
 list (_CodeSignature/CodeResources) as the editor here wrote it, and the order in each
@@ -31,7 +36,8 @@ a checkout may rewrite line endings, so the export is always made from the commi
 With --working-folder after the two arguments, the project is then exported a second time, from
 the tracked files as this machine's working folder holds them, whatever the checkout did to
 their line endings. SECOND_MACHINE_WORKING_FOLDER says for each archive whether it too has the
-checksum the first machine published, and the run fails when one does not.
+checksum the first machine published, and the run fails when one does not. Files that folder holds
+with other line endings are named before the export, with the way to get the committed ones back.
 
 These are hosted machines, on the same day, with the same templates. They say nothing about a
 machine outside the hosted runners, signing or notarization.
@@ -57,6 +63,7 @@ REPO = PROJECT.parents[1]
 FLAT = [("Linux x64", "linux", "LiminalOS.x86_64", "LIMINAL-OS-Godot-linux-x64.zip"),
         ("Linux ARM64", "linux-arm64", "LiminalOS.arm64", "LIMINAL-OS-Godot-linux-arm64.zip"),
         ("Windows x64", "windows", "LiminalOS.exe", "LIMINAL-OS-Godot-windows-x64.zip")]
+OPTIONS = ("--working-folder", "--own-machine")
 MAC = "LIMINAL-OS-Godot-macos.zip"
 ARCHIVES = [row[3] for row in FLAT] + [MAC]
 
@@ -135,15 +142,42 @@ def checked_out(repo, folder, into):
 
 def other_endings(listing):
     """From `git ls-files --eol`: how many files there are, and how many the checkout holds with other line endings."""
-    files = other = 0
+    files = sum(1 for line in listing.splitlines() if _endings(line))
+    return {"files": files, "with other line endings in this checkout": len(rewritten(listing))}
+
+
+def _endings(line):
+    """One line of that listing as (in the commit, in the working folder), or nothing for any other line."""
+    parts = line.split()
+    if len(parts) < 3 or not parts[0].startswith("i/") or not parts[1].startswith("w/"):
+        return None
+    return parts[0][2:], parts[1][2:]
+
+
+def rewritten(listing):
+    """From the same listing: the files the working folder holds with other line endings, by name."""
+    kinds = ("lf", "crlf", "mixed")
+    names = []
     for line in listing.splitlines():
-        parts = line.split()
-        if len(parts) < 3 or not parts[0].startswith("i/") or not parts[1].startswith("w/"):
-            continue
-        files += 1
-        if parts[0][2:] in ("lf", "crlf", "mixed") and parts[1][2:] in ("lf", "crlf", "mixed") and parts[0][2:] != parts[1][2:]:
-            other += 1
-    return {"files": files, "with other line endings in this checkout": other}
+        found = _endings(line)
+        if found and found[0] in kinds and found[1] in kinds and found[0] != found[1]:
+            names.append(line.partition("\t")[2])
+    return names
+
+
+def advice(names, limit=20):
+    """Which files those are and how to get the committed ones back.
+
+    `git status` can call such a folder clean, and `git checkout` alone then leaves the files as they are.
+    """
+    if not names:
+        return ""
+    more = [f"  and {len(names) - limit} more"] if len(names) > limit else []
+    return "\n".join([f"Files here with other line endings than the commit: {len(names)}"]
+                     + ["  " + name for name in names[:limit]] + more
+                     + ["An export of this folder will not have the published checksums, even when git status shows nothing.",
+                        "To get the committed files back, keep a copy of anything you changed in them, delete them,",
+                        "and run: git checkout -- editions/godot"])
 
 
 def digest(data):
@@ -208,15 +242,23 @@ def main():
     if len(sys.argv) >= 4 and sys.argv[1] == "--pinned" and len(sys.argv) % 2 == 0:
         pinned(zip(sys.argv[2::2], sys.argv[3::2]))
         return
-    working_folder = sys.argv[3:] == ["--working-folder"]
-    if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and not working_folder) or not Path(sys.argv[1]).is_file() or not Path(sys.argv[2]).is_dir():
+    options = sys.argv[3:]
+    if len(sys.argv) < 3 or any(options.count(word) != 1 or word not in OPTIONS for word in options) or not Path(sys.argv[1]).is_file() or not Path(sys.argv[2]).is_dir():
         raise SystemExit("Give the editor and the folder of the first machine's archives, with --working-folder after them to export "
-                         "the working folder as well; or --describe; or --pinned with each download and its SHA-512.")
+                         "the working folder as well and --own-machine on a computer of your own; or --describe; or --pinned with each "
+                         "download and its SHA-512.")
+    working_folder = "--working-folder" in options
+    own_machine = "--own-machine" in options
     editor = [str(Path(sys.argv[1]).resolve()), "--headless", "--path"]
     published = Path(sys.argv[2])
     here = describe()
-    first = json.loads(os.environ.get("FIRST_MACHINE", "") or "null")
-    assert isinstance(first, dict) and first.get("system"), "FIRST_MACHINE does not hold the export job's description of itself."
+    if own_machine:
+        missing = [name for name in ARCHIVES if not (published / name).is_file()]
+        assert not missing, f"The folder of downloaded archives does not hold {missing}."
+        first = {"system": "the machine that made the downloaded archives"}
+    else:
+        first = json.loads(os.environ.get("FIRST_MACHINE", "") or "null")
+        assert isinstance(first, dict) and first.get("system"), "FIRST_MACHINE does not hold the export job's description of itself."
     print("SECOND_MACHINE_MACHINES:" + json.dumps({"first": first, "second": here}, sort_keys=True))
     assert first["system"] != here["system"], f"Both runs were on {here['system']}; this shows nothing about a second machine."
 
@@ -225,8 +267,16 @@ def main():
         assert result.returncode == 0, f"{args} exited with {result.returncode}\n{result.stdout[-4000:]}{result.stderr[-4000:]}"
         return result.stdout
 
-    endings = other_endings(run(["git", "-C", str(REPO), "ls-files", "--eol", "editions/godot"]))
+    if own_machine:
+        print("SECOND_MACHINE_COMMIT:" + run(["git", "-C", str(REPO), "rev-parse", "HEAD"]).strip()
+              + " is checked out here, and must be the commit of the run that made the archives.")
+        # Two exports at once mix their macOS apps, and the archives then differ for no other reason.
+        print("Leave every other export of this project until this has ended: the editor puts each macOS app together in the same temporary folder.")
+    listing = run(["git", "-C", str(REPO), "ls-files", "--eol", "editions/godot"])
+    endings = other_endings(listing)
     print("SECOND_MACHINE_CHECKOUT:" + json.dumps(endings, sort_keys=True))
+    if working_folder and rewritten(listing):
+        print(advice(rewritten(listing)))
 
     def build(project, out):
         """Import one copy of the project from nothing, export every preset and pack the four archives into out."""

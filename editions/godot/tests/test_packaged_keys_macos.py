@@ -1,4 +1,6 @@
 import ctypes
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -12,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import packaged_keys_macos as keys
 
 FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-keys.json").read_text(encoding="utf-8"))
+
+REFUSED = "40:44: execution error: System Events got an error: osascript is not allowed assistive access. (-1728)"
 
 
 # As much of macOS as `drawn` asks: a list of windows, each a few named values. An odd kind of value is told from another by its first number.
@@ -123,6 +127,30 @@ class PackagedKeysMacOS(unittest.TestCase):
         self.assertEqual(keys.held(0x100), [])  # Bits that are not modifier keys.
         self.assertEqual(keys.held(0x20000), ["Shift"])
         self.assertEqual(keys.held(0x20000 | 0x40000 | 0x80000 | 0x100000), ["Shift", "Control", "Option", "Command"])
+
+    def test_only_refusals_on_end_say_that_the_mac_does_not_allow_it(self):
+        now = [100.0]
+        refusals = keys.Refusals(patience=20.0, clock=lambda: now[0])
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            self.assertFalse(refusals.last(REFUSED))  # One refusal decides nothing.
+            now[0] = 119.9
+            self.assertFalse(refusals.last(REFUSED))
+            self.assertFalse(refusals.last(""))  # It answered, so the count starts again.
+            now[0] = 130.0
+            self.assertFalse(refusals.last(REFUSED))
+            now[0] = 149.9
+            self.assertFalse(refusals.last(REFUSED))
+            now[0] = 150.0
+            self.assertTrue(refusals.last(REFUSED))
+        # A refusal that passed is named in the log, never kept quiet.
+        self.assertEqual(said.getvalue(), "SYSTEM_EVENTS_REFUSED 2 asks in 19.9 s, then no longer\n")
+
+    def test_another_complaint_is_not_a_refusal(self):
+        now = [0.0]
+        refusals = keys.Refusals(patience=1.0, clock=lambda: now[0])
+        for now[0] in (0.0, 5.0, 50.0):
+            self.assertFalse(refusals.last("osascript gave no answer in 30 seconds."))
 
     @unittest.skipIf(Path("/usr/bin/sips").exists(), "This machine has the picture tool.")
     def test_a_missing_picture_tool_gives_no_picture_and_no_error(self):

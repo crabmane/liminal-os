@@ -35,7 +35,7 @@ The app also runs on 64-bit Linux, x64 or arm64, which includes a Raspberry Pi 5
 
 ## Install, results and releases
 
-How to install, verify a package, choose a model, back up and remove the app: [docs/INSTALL.md](docs/INSTALL.md). What has been run end to end, where, and what has not: [docs/E2E_RESULTS.md](docs/E2E_RESULTS.md). Before a version is tagged: [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md). Third-party licences: [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md).
+How to install, verify a package, choose a model, back up and remove the app: [docs/INSTALL.md](docs/INSTALL.md). The optional Discord status, off by default, and exactly what it shares: [docs/DISCORD.md](docs/DISCORD.md). What has been run end to end, where, and what has not: [docs/E2E_RESULTS.md](docs/E2E_RESULTS.md). Before a version is tagged: [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md). Third-party licences: [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md).
 
 ## M2 preview: Night Shift and local inference
 

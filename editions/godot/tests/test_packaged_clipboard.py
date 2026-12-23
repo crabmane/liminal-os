@@ -1,8 +1,12 @@
+import contextlib
 import copy
+import io
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import packaged_clipboard as clipboard
@@ -83,6 +87,23 @@ class PackagedClipboard(unittest.TestCase):
         for system in ("freebsd14", "cygwin", "emscripten", ""):
             self.assertIn("no clipboard rehearsal", clipboard.refusal(system, {"DISPLAY": ":99", "LIMINAL_DISPOSABLE_DESKTOP": "1"}, [str(HERE)]))
         self.assertEqual(set(clipboard.DESKS), set(SYSTEMS))
+
+    def test_a_mac_that_refuses_one_ask_is_asked_again(self):
+        refused = "System Events got an error: osascript is not allowed assistive access. (-1728)"
+        now = [0.0]
+        desk = clipboard.MacDesk()
+        process = SimpleNamespace(pid=4321)
+        desk.refusals = desk.keys.Refusals(clock=lambda: now[0])
+        answers = [(None, refused), (clipboard.TITLE, "")]
+        with mock.patch.object(desk.keys, "windows_of", side_effect=lambda pid: answers.pop(0)), contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(desk.window(process))
+            self.assertEqual(desk.window(process), 4321)
+        # A Mac that goes on refusing is still named as one, and well before the wait for the window is over.
+        with mock.patch.object(desk.keys, "windows_of", return_value=(None, refused)):
+            self.assertIsNone(desk.window(process))
+            now[0] = desk.patience / 2
+            with self.assertRaisesRegex(clipboard.Trouble, "has not allowed osascript"):
+                desk.window(process)
 
     def test_an_empty_clipboard_is_none_and_no_letter_is_guessed(self):
         self.assertIsNone(clipboard.decoded(b""))

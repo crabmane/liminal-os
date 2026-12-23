@@ -11,12 +11,18 @@
 //                                                  an allowed licence (no npm package ships), and
 //                                                  docs/THIRD_PARTY_LICENSES.md matches the lockfile
 //                                                  (--write makes it again)
-//   node scripts/release-check.js repro            makes the Linux portable folder twice from this
-//                                                  tree, compares every file, then archives both and
-//                                                  compares the archives byte for byte
+//   node scripts/release-check.js repro            makes this system's portable folder twice from
+//                                                  this tree (Linux or Windows), compares every
+//                                                  file, then archives both and compares the
+//                                                  archives byte for byte
 //   node scripts/release-check.js archive <folder> writes <folder>.tar.gz with sorted names, one
 //                                                  fixed time, no owners, and the same modes
-//                                                  whatever the umask (Linux, GNU tar)
+//                                                  whatever the umask (Linux, GNU tar); for a
+//                                                  Windows portable folder it checks every file
+//                                                  first and writes <folder>.zip (any system)
+//
+// repro and archive also name the project's files whose line ends the checkout rewrote: a package
+// with such files cannot be made again on another machine.
 //
 // The archive time is SOURCE_DATE_EPOCH when set, otherwise the time of the checked-out commit.
 const fs = require('node:fs');
@@ -25,6 +31,8 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
 const { pipeline } = require('node:stream/promises');
+const { writeZip } = require('./zip');
+const win = require('./package-win');
 
 const ROOT = path.resolve(__dirname, '..');
 const MANIFEST = 'SHA256SUMS.json';
@@ -98,6 +106,22 @@ function packageNotices(folder) {
   return NOTICES.filter(f => !fs.existsSync(path.join(folder, f))).map(f => `The package has no ${f}.`);
 }
 
+// What the packagers copy out of the repository. A checkout that rewrote the line ends of these files
+// (Git for Windows does where nothing tells it otherwise) makes a package that works, but whose bytes
+// are not the commit's, so nobody can make the same archive on another machine.
+const OWN = /^(resources\/app\/|PORTABLE-READ-ME\.md$|smoke-windows\.ps1$)/;
+function lineEnds(folder) {
+  const manifest = path.join(folder, MANIFEST);
+  if (!fs.existsSync(manifest)) return [];
+  const changed = json(manifest).files.map(r => r.file).filter(f => OWN.test(f)).filter((f) => {
+    const bytes = fs.readFileSync(path.join(folder, ...f.split('/')));
+    return !bytes.includes(0) && bytes.includes('\r\n');
+  });
+  if (!changed.length) return [];
+  const more = changed.length > 3 ? ` and ${changed.length - 3} more` : '';
+  return [`This checkout has other line ends than the commit in ${changed.slice(0, 3).join(', ')}${more}, so the archive is not the one another machine makes. Package from a fresh clone.`];
+}
+
 function compareManifests(a, b) {
   const diffs = [];
   for (const k of ['format', 'platform', 'arch', 'appVersion', 'electronVersion']) if (a[k] !== b[k]) diffs.push(`${k}: ${a[k]} / ${b[k]}`);
@@ -126,10 +150,29 @@ function sourceEpoch(root = ROOT) {
   catch { throw Error('Set SOURCE_DATE_EPOCH or run from a git checkout, so the archive has a fixed time.'); }
 }
 
+function described(out) {
+  return { archive: out, bytes: fs.statSync(out).size, sha256: crypto.createHash('sha256').update(fs.readFileSync(out)).digest('hex') };
+}
+
+// The Windows folder says what it is in its own checksum file. Every file is checked against that
+// before any goes into the ZIP, so a folder that was changed after it was made is never archived.
+function isWindowsFolder(dir) {
+  const manifest = path.join(dir, MANIFEST);
+  return fs.existsSync(manifest) && json(manifest).platform === 'win32';
+}
+function archiveZip(dir, epoch) {
+  const out = dir + '.zip';
+  if (fs.existsSync(out)) throw Error(`${path.basename(out)} already exists; nothing was overwritten.`);
+  win.verifyPortable(dir);
+  writeZip({ out, root: dir, folder: path.basename(dir), files: win.shared.files(dir), epoch });
+  return described(out);
+}
+
 async function archive(folder, epoch) {
-  if (process.platform !== 'linux') throw Error('The release archive is made on Linux with GNU tar.');
   if (!Number.isInteger(epoch) || epoch < 0) throw Error('The archive needs a fixed time.');
   const dir = fs.realpathSync(folder), out = dir + '.tar.gz';
+  if (isWindowsFolder(dir)) return archiveZip(dir, epoch);
+  if (process.platform !== 'linux') throw Error('The Linux release archive is made on Linux with GNU tar.');
   if (fs.existsSync(out)) throw Error(`${path.basename(out)} already exists; nothing was overwritten.`);
   const tar = spawn('tar', ['--sort=name', `--mtime=@${epoch}`, '--owner=0', '--group=0', '--numeric-owner', '--mode=u=rwX,go=rX',
     '--pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime', '--format=pax',
@@ -144,15 +187,15 @@ async function archive(folder, epoch) {
     if (code !== 0) throw Error('tar failed: ' + err.trim());
     fs.renameSync(tmp, out);
   } finally { fs.rmSync(tmp, { force: true }); }
-  const sha256 = crypto.createHash('sha256').update(fs.readFileSync(out)).digest('hex');
-  return { archive: out, bytes: fs.statSync(out).size, sha256 };
+  return described(out);
 }
 
 async function repro(root = ROOT) {
-  if (process.platform !== 'linux') throw Error('The reproducibility check builds the Linux package, so it runs on Linux.');
-  const { assemblePortable } = require('./package-linux');
+  const system = { linux: 'linux', win32: 'win' }[process.platform];
+  if (!system) throw Error('The reproducibility check makes the Linux or the Windows package, so it runs on one of those.');
+  const { assemblePortable } = system === 'win' ? win : require('./package-linux');
   const pkg = json(path.join(root, 'package.json'));
-  const name = `LIMINAL-OS-Closing-Shift-${pkg.version}-linux-${process.arch}`;
+  const name = `LIMINAL-OS-Closing-Shift-${pkg.version}-${system}-${process.arch}`;
   const release = path.join(root, 'release');
   fs.mkdirSync(release, { recursive: true });
   const epoch = sourceEpoch(root);
@@ -162,7 +205,7 @@ async function repro(root = ROOT) {
     for (const dir of runs) {
       fs.mkdirSync(dir);
       const out = assemblePortable({ projectRoot: root, arch: process.arch, electronDist: path.join(root, 'node_modules', 'electron', 'dist'), output: path.join(dir, name) });
-      built.push({ manifest: json(path.join(out.output, MANIFEST)), notices: packageNotices(out.output), archive: await archive(out.output, epoch) });
+      built.push({ manifest: json(path.join(out.output, MANIFEST)), notices: [...packageNotices(out.output), ...lineEnds(out.output)], archive: await archive(out.output, epoch) });
     }
     const problems = [...built[0].notices, ...compareManifests(built[0].manifest, built[1].manifest)];
     if (built[0].archive.sha256 !== built[1].archive.sha256) problems.push('The two archives differ although every file matched.');
@@ -177,7 +220,7 @@ async function cli(args) {
   if (cmd === 'versions') return versions();
   if (cmd === 'licenses') return licenses(ROOT, { write: rest.includes('--write') });
   if (cmd === 'repro') return repro();
-  if (cmd === 'archive' && rest.length === 1) return archive(rest[0], sourceEpoch());
+  if (cmd === 'archive' && rest.length === 1) return { ...await archive(rest[0], sourceEpoch()), problems: lineEnds(rest[0]) };
   if (cmd !== 'all') throw Error('Usage: node scripts/release-check.js [versions | licenses [--write] | repro | archive <folder>]');
   const v = versions(), l = licenses(), r = await repro();
   return { version: v.version, packages: l.packages, licences: l.licences, files: r.files, archiveSha256: r.archiveSha256, problems: [...v.problems, ...l.problems, ...r.problems] };
@@ -189,4 +232,4 @@ if (require.main === module) {
     if (r.problems?.length) process.exitCode = 1;
   }, (e) => { console.error(e.message); process.exitCode = 1; });
 }
-module.exports = { versions, auditLock, notice, licenses, packageNotices, compareManifests, sourceEpoch, archive, repro, ALLOWED };
+module.exports = { versions, auditLock, notice, licenses, packageNotices, lineEnds, compareManifests, sourceEpoch, archive, repro, ALLOWED };
