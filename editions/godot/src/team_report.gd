@@ -7,7 +7,7 @@ const Exact = preload("res://src/exact_text.gd")
 const LocalReport = preload("res://src/local_report.gd")
 const Workbench = preload("res://src/workbench.gd")
 const STATES := ["queued","running","done","failed","cancelled"]
-const COVERAGE := "A task counts for whoever has it now. A team inside another team is counted in both, so add up only the teams of June, Kit and Moss and the last row. Chats are not tasks and are not here."
+const COVERAGE := "A task counts for whoever has it now. A team inside another team is counted in both, so add up only the teams of June, Kit and Moss and the last row. Chats are not tasks and are not here, nor are tasks that were cleared off the board."
 
 var _profile: RefCounted
 var _workbench: RefCounted
