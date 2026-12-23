@@ -2414,3 +2414,17 @@ A full ledger now says how many it holds and what makes room. `review_clearing` 
 The review of this also found an older fault: the handoff of an Archive note count stopped matching its source after a restart, so it could not be acknowledged or followed up. Its whole numbers come back from the saved profile as fractions, and only model results were compared in their saved form. Now every result is. A note count handed off before this change and already not matching has to be withdrawn and sent again.
 
 Limits. The app cannot read the copy back in. No keys were pressed on this page, and it was not opened in a packaged app.
+
+### Discord status in the isometric edition
+
+Issue 32 asks for an optional status in Discord. The owner asked for it in this edition too; the Electron edition has its own, in an open pull request, with the same first line and the same environment variable.
+
+- **Two switches, both off.** The first shows `Has the app open` under the application's name. The second adds `World: ` and the public name of the built-in world the visitor is in; a ride counts as ETERNAL TRANSIT. A community room is never named. The page shows the lines above the switches, from the file that sends them.
+- **Not possible yet.** No application is registered with Discord, so `APPLICATION_ID` is empty and both switches stay shut. `LIMINAL_DISCORD_APPLICATION_ID` names one for a trial. A status that Discord shows under another name than LIMINAL OS is taken back at once.
+- **Taken back** when the switch is turned off and when the app closes, waiting at most a second for Discord. If Discord is not there or goes away, the app looks again every half minute.
+- **The choice** is kept in a file of its own beside the profile, so a recovery copy does not hold it. A window that may not save shows no status.
+- **Windows.** The engine can only open pipes one folder below Discord's, and it makes a pipe that is not there. The path leads back up, and the app checks first that Discord's pipe exists. A run on a hosted Windows machine showed that both work with this version of the engine, 4.8.
+
+`tests/discord_status_smoke.py` runs new desktops against a stand-in that speaks the documented connection, and compares the whole conversation: a switch turned on and off, three quick moves between worlds, a community room, Discord going away and coming back, another name, a refusal, a closed connection, silence, broken and oversized answers, no Discord, a folder others can write to, and no valid ID.
+
+Limits. The stand-in is not Discord. No real Discord app has shown this status on any system, so none is claimed to work. The macOS way is the Linux one and was not run. It was not tried in a packaged app.

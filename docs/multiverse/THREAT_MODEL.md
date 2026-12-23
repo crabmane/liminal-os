@@ -22,7 +22,7 @@ Method: four passes over the source and an exported Linux app (package, outside 
 | Another program or account on the machine | Files in the data folder, files beside the launcher, the two fixed local ports |
 | Somebody who offers a package | A copied or changed download, the artifact of an unreviewed run |
 
-The app has no listener, runs no command, gives a model no tool and opens no address.
+The app has no listener, runs no command, gives a model no tool and opens no address. If the person turns the Discord status on, it also speaks to the Discord app on the same computer (G15).
 
 ## Threats and what stops them
 
@@ -42,6 +42,7 @@ The app has no listener, runs no command, gives a model no tool and opens no add
 | G12 | A file beside the launcher runs code in the app, with its keys | The package ignores engine settings, sound layouts and extension lists beside it | `packaged_start_smoke.py`, on every packaged runner |
 | G13 | Somebody runs a changed or unreviewed package | Archives are checked against a list, and the list against a number on the run's own page. People are told to take packages from a run on `main` only. The name an unreviewed package gets helps against a mix-up, not against intent: a pull request can change the workflow that names it | `test_verify_godot_release.py`; the rest is written in [GODOT-PORT.md](../GODOT-PORT.md) |
 | G14 | The build is changed on its way | Engine and actions are pinned by hash, the job can only read, no secret is in it, and a second Linux machine, an Intel Mac and a Windows machine must each get the same four checksums | `export_twice_compare.py`, `second_machine_compare.py` |
+| G15 | The Discord status tells more than the person agreed to, or tells somebody else | Off until turned on, and not possible in a build without an application ID. Every text it can send is written in one file: one line, and the name of one of eight built-in worlds; a community room is never named. What Discord answers about the account is not read. On Linux and macOS a folder that others may write to is not looked in. On Windows another program can hold a pipe with Discord's name; it would get those texts, the application's ID and the process number | `discord_status_smoke.py`, on Linux and Windows |
 
 ## Found and changed
 
