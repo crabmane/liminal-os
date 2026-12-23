@@ -131,6 +131,7 @@ class Keys(unittest.TestCase):
     def test_end_asks_for_the_end_of_the_line_and_the_leaving_key_holds_control(self):
         self.assertEqual(mac.command(windows.presses("End")), "key code 124 using {command down}")
         self.assertEqual(mac.command(mac.traveler.LEAVE), "key code 46 using {control down}")
+        self.assertEqual(mac.command(mac.rooms.PASTE), "key code 9 using {command down}")
 
     def test_a_key_without_a_place_is_refused(self):
         for events in ([(0x70, False), (0x70, True)], [(0x12, False), (0x41, False), (0x41, True), (0x12, True)], [(0x10, False), (0x23, False), (0x23, True), (0x10, True)]):
@@ -150,8 +151,8 @@ class Keys(unittest.TestCase):
 class Table(unittest.TestCase):
     def test_every_windows_journey_is_here_with_its_own_rule(self):
         self.assertEqual(list(mac.JOURNEYS), ["work", "somnia", "afterhours", "crew", "staff", "poolnet", "ride", "traveler", "handoff", "busy", "silent", "evidence",
-                                               "chosen", "several", "folder", "brought"])
-        for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence, mac.chosen, mac.several, mac.folder, mac.brought):
+                                               "chosen", "several", "folder", "brought", "rooms"])
+        for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence, mac.chosen, mac.several, mac.folder, mac.brought, mac.rooms):
             for word, (rule, saves, told, *_own) in module.JOURNEYS.items():
                 self.assertEqual(mac.JOURNEYS[word][:3], (rule, saves, told), word)
 
@@ -261,7 +262,7 @@ class Choosing(unittest.TestCase):
                 desk.send({"times": 1, "name": step["key"], **step})
 
     def test_a_path_goes_in_by_go_to_the_folder_and_escape_sends_the_chooser_away(self):
-        for word in ("chosen", "several", "folder", "brought"):
+        for word in ("chosen", "several", "folder", "brought", "rooms"):
             desk = self.desk(word)
             self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": "harbor.py"}, {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "cancel"})
             self.assertEqual(desk.pressed, ["key code 36", mac.GO_TO, 'keystroke "/tmp/files/harbor.py"', "key code 36", "key code 36", "key code 36", "key code 53"], word)

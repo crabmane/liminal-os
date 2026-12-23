@@ -147,6 +147,7 @@ jobs:
           python3 "$project/tests/packaged_several_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_folder_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_brought_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_rooms_source_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/hr_smoke.gd -- --hr-smoke
@@ -180,6 +181,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_several_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_folder_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_brought_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_rooms_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_saved_work_told.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
@@ -670,6 +672,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_folder_linux.py "$launcher"
           # A seventeenth journey on a data folder of its own: an observation and a department's brief written, then a traveler and a community room taken in from chosen files.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_brought_linux.py "$launcher"
+          # An eighteenth journey on a data folder of its own: two community rooms installed, one updated, copied out, removed and pasted back, then both removed.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_rooms_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -786,6 +790,15 @@ jobs:
           # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_brought_windows.py extracted/LiminalOS.exe
+      - name: Install, update, copy out and remove two community rooms in the packaged Windows x64 app with real keys
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_rooms_windows.py extracted/LiminalOS.exe
       - name: Measure what POOLNET costs at rest in the packaged Windows x64 app, beside the mall
         if: matrix.package == 'windows-x64'
         shell: bash

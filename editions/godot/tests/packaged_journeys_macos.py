@@ -2,8 +2,8 @@
 
 The first argument is the packaged app's own executable, inside its .app folder. Any further
 arguments name the journeys to run: work, somnia, afterhours, crew, staff, poolnet, ride,
-traveler, handoff, busy, silent, evidence, chosen, several, folder, brought; with none named, all
-of them run, each on a home folder of its own, and one that fails does not keep the rest from
+traveler, handoff, busy, silent, evidence, chosen, several, folder, brought, rooms; with none
+named, all of them run, each on a home folder of its own, and one that fails does not keep the rest from
 running. Run only on a disposable macOS desktop whose clock is set to UTC, with
 LIMINAL_DISPOSABLE_DESKTOP=1: the keys are real, and macOS gives them to whichever app is in
 front. The app is started as shipped, in a window; nothing names a script.
@@ -58,6 +58,7 @@ import packaged_evidence_windows as evidence
 import packaged_folder_windows as folder
 import packaged_handoff_windows as handoff
 import packaged_keys_macos as base
+import packaged_rooms_windows as rooms
 import packaged_several_windows as several
 import packaged_silent_expect as silence
 import packaged_silent_windows as silent
@@ -72,6 +73,7 @@ PLACES = {**{ord(letter): place for letter, place in zip("ABCDEFGHIJKLMNOPQRSTUV
           0x25: 123, 0x27: 124, 0x28: 125, 0x26: 126, 0x2E: 117}  # Left, right, down, up and the forward Delete.
 HOLDS = {0x10: "shift down", 0x11: "control down"}
 END, LINE_END = 0x23, "key code 124 using {command down}"
+PASTE = "key code 9 using {command down}"
 GO_TO = "key code 5 using {command down, shift down}"  # The chooser's Go to the Folder.
 AT_ONCE = 40  # The most presses one script sends, so that it ends well before osascript is given up on.
 
@@ -81,6 +83,8 @@ def command(events):
     *held, key = [code for code, released in events if not released]
     if key == END and not held:
         return LINE_END
+    if events == rooms.PASTE:
+        return PASTE
     if key not in PLACES or any(code not in HOLDS for code in held):
         raise ValueError(f"The macOS rehearsal has no key for {events!r}.")
     return f"key code {PLACES[key]}" + (" using {" + ", ".join(HOLDS[code] for code in held) + "}" if held else "")
@@ -254,7 +258,7 @@ def on_mac(kind):
 def table():
     """Every journey: its rule, how many of its steps save, what its last line tells, its desk on a Mac and its runs."""
     made = {}
-    for module in (journeys, clock, traveler, handoff, busy, silent, evidence, chosen, several, folder, brought):
+    for module in (journeys, clock, traveler, handoff, busy, silent, evidence, chosen, several, folder, brought, rooms):
         for word, (rule, saves, told, *own) in module.JOURNEYS.items():
             kind, parts = own or (journeys.Desk, ("first", "restart", ""))
             made[word] = (rule, saves, told, on_mac(kind), parts)
