@@ -24,6 +24,8 @@ func _run() -> void:
 	var discord: Node = station.discord
 	if discord.times != {"retry":30000,"gap":4000,"greet":5000,"clear":1000,"check":15000}: said.append("other waits")
 	for key: String in ["retry","gap","greet","check"]: discord.times[key] = 600
+	# The app's own wait for a greeting, from the start: a pipe is read only for that long after a write.
+	if scenario == "slow greeting": discord.times.greet = 5000
 	station._settings()
 	_press("Discord status…")
 	_note()
@@ -106,8 +108,6 @@ func _run() -> void:
 				_press("Show in Discord that this app is open: On")
 				_note()
 			"slow greeting":
-				discord.times.greet = 5000
-				discord._due += 5000
 				await _until("shown")
 			"keeps quiet", "other name at the end":
 				await _until("shown")
