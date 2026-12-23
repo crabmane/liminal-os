@@ -55,9 +55,9 @@ SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 SETTLE = 3.0
 # The fixture's key names (xdotool's) as Windows virtual keys.
 KEYS = {"F6": 0x75, "Tab": 0x09, "Return": 0x0D, "Escape": 0x1B, "space": 0x20,
-        "Left": 0x25, "Up": 0x26, "Right": 0x27, "Down": 0x28, "End": 0x23}
+        "Left": 0x25, "Up": 0x26, "Right": 0x27, "Down": 0x28, "End": 0x23, "Delete": 0x2E}
 HOLDS = {"shift": 0x10}
-EXTENDED = frozenset((0x25, 0x26, 0x27, 0x28, 0x23))  # The arrow keys and End beside the letters, not the number pad's.
+EXTENDED = frozenset((0x25, 0x26, 0x27, 0x28, 0x23, 0x2E))  # The arrow keys, End and Delete beside the letters, not the number pad's.
 MODIFIERS = {"Shift": 0x10, "Control": 0x11, "Alt": 0x12, "left Windows": 0x5B, "right Windows": 0x5C}
 COARSE = bytes(value & 0xE0 for value in range(256))
 

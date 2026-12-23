@@ -129,6 +129,7 @@ jobs:
           python3 "$project/tests/packaged_handoff_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_busy_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_silent_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_evidence_source_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/hr_smoke.gd -- --hr-smoke
@@ -153,6 +154,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_handoff_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_busy_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_silent_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_evidence_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
@@ -606,6 +608,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_busy_linux.py "$launcher"
           # A twelfth journey on a data folder of its own: a task and a message approved while no model server runs, and the message asked again, without typing it again, once a stand-in is there.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_silent_linux.py "$launcher"
+          # A thirteenth journey on a data folder of its own: a source pasted into ABYSSAL, counted in DEAD SIGNAL, searched, cited three ways and reported.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_evidence_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -677,6 +681,15 @@ jobs:
           # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_silent_windows.py extracted/LiminalOS.exe
+      - name: Paste, count, search and cite a source and save the citation report in the packaged Windows x64 app with real keys
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_evidence_windows.py extracted/LiminalOS.exe
       - name: Measure what POOLNET costs at rest in the packaged Windows x64 app, beside the mall
         if: matrix.package == 'windows-x64'
         shell: bash

@@ -79,7 +79,6 @@ import packaged_work_expect as work
 
 SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 ROOT = "Godot"  # The engine's own folder under APPDATA.
-REPORT = "operations-report.json"
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
 NOT_SENT = "Not sent as named, a fault of the rehearsal and not of the app: "
 
@@ -226,6 +225,7 @@ class Desk:
     closing = 30
     turn = 0.2  # How long the window is given to take the keyboard, up to 25 times.
     absent = 2  # How long a missing profile is read again.
+    kind = work.REPORT  # What a journey with another report changes.
 
     def __init__(self, app, folder, word, rule, desktop):
         self.app, self.word, self.rule, self.desktop = app, word, rule, desktop
@@ -263,7 +263,7 @@ class Desk:
         return any(path.parent.name == work.PROFILE + ".writer" for path in self.data.rglob("owner"))
 
     def report_saved(self):
-        return any(self.data.rglob(REPORT))
+        return any(self.data.rglob(self.kind.split("/")[1]))
 
     def listing(self):
         return sorted(str(path.relative_to(self.home)) for path in self.home.rglob("*"))
@@ -323,8 +323,8 @@ class Desk:
         return None
 
     def beside(self, when):
-        self.checked(work.check_beside, self.data, self.reported, when, ROOT, self.report())
-        stray = sorted(str(path.relative_to(self.cache)) for path in self.cache.rglob("*") if path.name in (work.PROFILE, REPORT))
+        self.checked(work.check_beside, self.data, self.reported, when, ROOT, self.report(), self.kind)
+        stray = sorted(str(path.relative_to(self.cache)) for path in self.cache.rglob("*") if path.name in (work.PROFILE, self.kind.split("/")[1]))
         self.need(not stray, f"{when}: the app's own files are in the folder for caches: {stray}")
 
     def forward(self):

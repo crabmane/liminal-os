@@ -35,7 +35,7 @@ import tempfile
 import time
 
 from packaged_keys_linux import HELD, SETTLE, TITLE, Listener
-from packaged_work_expect import FIXTURE, PROFILE, after, check_beside, differences
+from packaged_work_expect import FIXTURE, PROFILE, REPORT, after, check_beside, differences
 
 SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 QUIET = 0.4  # How long a step that saves nothing is watched before the next key.
@@ -73,9 +73,11 @@ class Ear(Listener):
 
 class Packaged:
     """One data folder and the packaged app started on it, one start at a time. Another journey
-    gives its own rule, its own word for the pictures and, if it saves a report, that report's text."""
+    gives its own rule, its own word for the pictures and, if it saves a report, that report's text
+    and, where it is not the operations report, its kind."""
     after = staticmethod(after)
     word = "work"
+    kind = REPORT
 
     def __init__(self, app, folder):
         self.app, self.home, self.log = app, folder / "home", folder / "app.log"
@@ -157,14 +159,14 @@ class Packaged:
         self.keys += len(codes)
 
     def report_saved(self):
-        return any(self.home.rglob("operations-report.json"))
+        return any(self.home.rglob(self.kind.split("/")[1]))
 
     def report(self):
         """The text a saved report must have now; None for the one packaged_work_expect.py works out."""
         return None
 
     def beside(self, when):
-        self.checked(check_beside, self.home, self.reported, when, "godot", self.report())
+        self.checked(check_beside, self.home, self.reported, when, "godot", self.report(), self.kind)
 
     def take(self, number, step):
         self.at = f"run {self.starts}, step {number}, {step['name']}"
