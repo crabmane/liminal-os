@@ -116,6 +116,9 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	changed.emit()
 	return {"ok":true}
 
+## Whether the request under way is a Workbench task's and not a chat's.
+func on_task() -> bool: return _job > 0
+
 func cancel() -> void:
 	if _http == null: return
 	_epoch += 1
@@ -162,6 +165,7 @@ func save_held(agent: String) -> bool:
 	if unreadable(agent): return false
 	if profile.set_value("crew_chat",agent,(history(agent) + held[agent]).slice(-LIMIT)) != OK: return false
 	held.erase(agent)
+	if running != agent: last[agent] = "Reply received and saved."
 	return true
 
 func _complete(result: int, code: int, _headers: PackedStringArray, payload: PackedByteArray, ticket: int, agent: String, outgoing: Dictionary) -> void:
