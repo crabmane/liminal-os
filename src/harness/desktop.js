@@ -157,7 +157,7 @@ class HarnessHub {
         const { harness, runner } = use();
         return { ...harness.state(), runner: runner.status(), parts: avatars.PARTS,
           professions: Object.fromEntries(harness.plugins.professions().map(p => [p.name, p.focus])),
-          providers: ['ollama', 'openai-compatible', 'claude-code', 'scripted'].map(kind => ({ kind, label: providers.KINDS[kind] })),
+          providers: ['ollama', 'magnitude', 'openai-compatible', 'claude-code', 'scripted'].map(kind => ({ kind, label: providers.KINDS[kind] })),
           workers: harness.workers.list().filter(x => x.status === 'active').map(x => ({ id: x.id, name: x.name, online: x.online, needs: x.needs, models: x.models })),
           relay: (({ listening, online, enrolled }) => ({ listening, online, enrolled }))(harness.workers.status()) };
       },

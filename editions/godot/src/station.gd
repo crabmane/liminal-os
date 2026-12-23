@@ -2044,7 +2044,7 @@ func _crew_permissions() -> void:
 	features.add_child(_label("These switches gate new requests for this agent in every world and in the worker. Turning a switch on still requires exact approval. Changing a switch does not cancel a request already sent."))
 	if core.permissions.unreadable():
 		features.add_child(_label("The saved crew permissions use a format this build cannot read. Every switch is shown off, model requests are blocked and nothing will be saved over that record."))
-	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","lmstudio":"LM Studio local chat","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample","local_model":"Ollama Workbench tasks (text only)","local_worker":"Allow one-shot local worker handoffs"}
+	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","lmstudio":"LM Studio local chat","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample","local_model":"Ollama Workbench tasks (text only)","local_worker":"Allow one-shot local worker handoffs","magnitude":"Magnitude local chat"}
 	for agent: String in CrewChat.ROLES:
 		features.add_child(_label(agent,17))
 		var rules: Dictionary = core.permissions.rules(agent)
@@ -2127,7 +2127,9 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 				_btn("Keep saved chat", _show_chat.bind(agent,model_name,selected_provider)))
 	if crew_chat.running.is_empty():
 		var providers: Array = ["ollama"] if custom else Providers.INFO.keys()
-		if task_id > 0: providers.erase("lmstudio")
+		if task_id > 0:
+			providers.erase("lmstudio")
+			providers.erase("magnitude")
 		var choice := OptionButton.new()
 		choice.accessibility_name = "Model provider"
 		for provider: String in providers: choice.add_item(Providers.INFO[provider].label)
@@ -2156,6 +2158,7 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 			match providers[index]:
 				"ollama": consent.text = "I disabled Ollama cloud features"
 				"lmstudio": consent.text = "I trust this local LM Studio server and selected a local model"
+				"magnitude": consent.text = "I trust this local Magnitude server and selected a downloaded local model"
 				_: consent.text = "I understand this goes to an external API and may cost money"
 		choice.item_selected.connect(consent_text)
 		consent_text.call(choice.selected)
