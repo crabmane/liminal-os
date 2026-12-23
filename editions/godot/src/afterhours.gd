@@ -220,10 +220,9 @@ func _revision(data: Dictionary, source: String, id: int) -> String:
 	var job: Dictionary = _workbench.task(id)
 	if job.get("state") != "done" or not data.links.has(id) or _department_for_job(job,data) != source:
 		return ""
-	# Model results can contain integer usage counts; Godot reloads JSON counts as floats.
+	# Note counts and model usage are integers; Godot reloads JSON counts as floats.
 	# Bind to the persisted representation so reopening does not invalidate a handoff.
-	var result: Variant = job.result
-	if job.recipe in Workbench.MODEL_RECIPES: result = JSON.parse_string(JSON.stringify(result))
+	var result: Variant = JSON.parse_string(JSON.stringify(job.result))
 	return JSON.stringify([id,job.title,job.recipe,job.crew,result]).sha256_text()
 
 func preview_handoff(source: String, destination: String, id: int) -> Dictionary:
@@ -312,8 +311,9 @@ func review_clearing() -> Dictionary:
 		var row: Dictionary = data.handoffs[key]
 		if row.state != "received": continue
 		var notes := []
-		if ties(int(key)).open: notes.append("No follow-up was queued for it, and none can be unless its task is handed off again.")
-		if _workbench.task(int(key)).get("state") == "done": notes.append("Its task is still on the board and can be handed off again afterwards.")
+		if _workbench.task(int(key)).get("state") == "done":
+			if not row.has("followup"): notes.append("No follow-up was queued for it, and none can be afterwards unless its task is handed off again.")
+			notes.append("Its task is still on the board and can be handed off again afterwards.")
 		rows.append({"id":int(key),"title":row.title,"source":row.source,"destination":row.destination,
 			"received_utc":row.received_utc,"notes":notes})
 	return {"ok":true,"handoffs":rows,"held":data.handoffs.size(),

@@ -79,6 +79,7 @@ func _check(station: Node) -> void:
 	var home: String = ProjectSettings.globalize_path(core.profile.path.get_base_dir())
 	_need(core.profile.path.begins_with("user://smoke-") and core.profile.state.afterhours.is_empty(),"The profile is not a new one.")
 	core.permissions.set_permission("June","offline_fixture",true)
+	core.permissions.set_permission("Moss","offline_fixture",false)
 	var sent := []
 	for title: String in ["Open one","Followed one","Unlinked one","Gone one","abc\u202Edef","Waiting one"]:
 		var id := _done(station,title)
@@ -98,6 +99,7 @@ func _check(station: Node) -> void:
 	_need(_send(ledger,extra).get("error","") == "The handoff ledger is full: 48 handoffs. Withdraw one that is waiting, or clear acknowledged ones off it first.","A full ledger says: " + str(_send(ledger,extra)))
 	var before: Dictionary = core.profile.state.afterhours.duplicate(true)
 	var tasks: Array = board.tasks()
+	var whole: Dictionary = core.profile.state.duplicate(true)
 	station._afterhours_floor()
 	_press(station,OPEN)
 	var ticks := _ticks(station)
@@ -105,8 +107,8 @@ func _check(station: Node) -> void:
 	_need(ticks.keys() == sent.slice(0,5),"The page offers " + str(ticks.keys()))
 	_need(_button(station,CLEAR).disabled and "Chosen: 0 of 5" in page,"Something is chosen before anybody chose.")
 	var again := "Its task is still on the board and can be handed off again afterwards."
-	var none := "No follow-up was queued for it, and none can be unless its task is handed off again."
-	for row: Array in [[sent[0],"Open one",[none,again]],[sent[1],"Followed one",[again]],[sent[2],"Unlinked one",[again]],[sent[3],"Gone one",[]],[sent[4],"abc[U+202E]def",[none,again]]]:
+	var none := "No follow-up was queued for it, and none can be afterwards unless its task is handed off again."
+	for row: Array in [[sent[0],"Open one",[none,again]],[sent[1],"Followed one",[again]],[sent[2],"Unlinked one",[none,again]],[sent[3],"Gone one",[]],[sent[4],"abc[U+202E]def",[none,again]]]:
 		var line := "#%d · %s · Engineering → Research · received %s UTC" % [row[0],row[1],before.handoffs[str(row[0])].received_utc]
 		var at := page.find(line)
 		_need(at >= 0,"The page does not say: " + line + " in " + str(page))
@@ -137,7 +139,7 @@ func _check(station: Node) -> void:
 	DirAccess.remove_absolute(core.profile.path + "/inside")
 	DirAccess.remove_absolute(core.profile.path)
 	core.profile.path = path
-	_need(_plain(core.profile.state.afterhours) == _plain(before) and _copies(home).is_empty() and board.tasks() == tasks,"A refusal changed something.")
+	_need(_plain(core.profile.state) == _plain(whole) and _copies(home).is_empty() and board.tasks() == tasks,"A refusal changed something.")
 	# Clear three.
 	var picks := [sent[0],sent[1],sent[3]]
 	for id: int in picks: ticks[id].button_pressed = true
@@ -146,7 +148,8 @@ func _check(station: Node) -> void:
 	_need(station.status.text == "3 handoffs were cleared off the ledger." and _button(station,"Measured operations report") != null,"Clearing says: " + station.status.text)
 	var want := before.duplicate(true)
 	for id: int in picks: want.handoffs.erase(str(id))
-	_need(_plain(core.profile.state.afterhours) == _plain(want) and board.tasks() == tasks and not ledger.unreadable(),"The ledger is not the rest of it.")
+	whole.afterhours = want
+	_need(_plain(core.profile.state) == _plain(whole) and board.tasks() == tasks and not ledger.unreadable(),"The profile is not the rest of it.")
 	var file: String = station.info.text.trim_prefix("Copy saved to: ")
 	var copy: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
 	_need(file.get_file() == "cleared-handoffs.json" and _copies(home).size() == 1 and copy is Dictionary,"There is no copy at " + file)
@@ -163,7 +166,12 @@ func _check(station: Node) -> void:
 	# An older review, a read-only copy and records that cannot be read.
 	_need(ledger.clear_handoffs([sent[2]],proof).get("error","") == CHANGED,"An old review was used.")
 	proof = ledger.review_clearing().proof
+	station._clear_handoffs()
+	_ticks(station)[sent[2]].button_pressed = true
 	board.add("Later","fixture","June")
+	whole = core.profile.state.duplicate(true)
+	_press(station,CLEAR)
+	_need(station.status.text == CHANGED and _plain(core.profile.state) == _plain(whole) and _copies(home).size() == 1,"A page from before the board changed was used.")
 	_need(ledger.clear_handoffs([sent[2]],proof).get("error","") == CHANGED,"A review from before the board changed was used.")
 	core.profile.read_only = true
 	station._clear_handoffs()
@@ -185,4 +193,12 @@ func _check(station: Node) -> void:
 	for old: String in [file,single]:
 		DirAccess.remove_absolute(old)
 		DirAccess.remove_absolute(old.get_base_dir())
+	# A count of an Archive note holds whole numbers, which a saved profile gives back as fractions.
+	core.profile.set_value("notes","Tide","three plain words")
+	var counted: int = board.add("Counted","note","Kit","Tide").id
+	_need(board.run(counted,board.preview(counted).fingerprint).get("ok",false) and ledger.link_task("engineering",counted).get("ok",false) and _send(ledger,counted).get("ok",false),"A note count was not handed off.")
+	fresh = Profile.new(core.profile.path)
+	reopened = Afterhours.new(fresh,Workbench.new(fresh,false))
+	for row: Dictionary in reopened.handoffs("research"):
+		if row.id == counted: _need(row.current,"A new start no longer matches the handoff of a note count.")
 	finished = true
