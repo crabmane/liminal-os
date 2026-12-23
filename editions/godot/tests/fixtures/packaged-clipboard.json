@@ -1,0 +1,37 @@
+{
+  "about": "Keyboard routes on the saved profile in packaged-clipboard-profile.json, which is the file the app wrote after the clipboard rehearsal's seed stage built it through the real screens. Each step is one key pressed a number of times, then where the keyboard focus must rest and which screen must be showing. The crossroads and abyssal routes reach the Copy button of a reviewed export by Tab alone, through the text box that shows the export. The step marked copies is pressed only where there is a clipboard to read: the packaged rehearsals press it, the source check stops before it. The poolnet route is for the source check only: a draft keeps typed tabs and Escape leaves it.",
+  "packaged": ["crossroads", "abyssal"],
+  "routes": {
+    "crossroads": [
+      {"name": "open the directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory"},
+      {"name": "to the story depot", "key": "Tab", "times": 7, "focus": "CROSSROADS story depot", "title": "Multiverse World Directory"},
+      {"name": "open the depot", "key": "Return", "times": 1, "focus": "nothing", "title": "CROSSROADS · Story Depot"},
+      {"name": "to the universe", "key": "Tab", "times": 8, "focus": "Lantern Coast", "title": "CROSSROADS · Story Depot"},
+      {"name": "open the universe", "key": "Return", "times": 1, "focus": "nothing", "title": "CROSSROADS · Universe"},
+      {"name": "to the export preview", "key": "Tab", "times": 14, "focus": "Preview current canon export", "title": "CROSSROADS · Universe"},
+      {"name": "open the review", "key": "Return", "times": 1, "focus": "nothing", "title": "CROSSROADS · Review Canon Export"},
+      {"name": "into the reviewed text", "key": "Tab", "times": 8, "focus": "TextEdit", "title": "CROSSROADS · Review Canon Export"},
+      {"name": "out of the text to Copy", "key": "Tab", "times": 1, "focus": "Copy reviewed canon as JSON", "title": "CROSSROADS · Review Canon Export"},
+      {"name": "copy", "key": "Return", "times": 1, "copies": "crossroads"}
+    ],
+    "abyssal": [
+      {"name": "open the directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory"},
+      {"name": "to the evidence archive", "key": "Tab", "times": 8, "focus": "ABYSSAL evidence archive", "title": "Multiverse World Directory"},
+      {"name": "open the archive", "key": "Return", "times": 1, "focus": "nothing", "title": "ABYSSAL · Evidence Archive"},
+      {"name": "into the claim box", "key": "Tab", "times": 13, "focus": "TextEdit", "title": "ABYSSAL · Evidence Archive"},
+      {"name": "out of the claim box to the report", "key": "Tab", "times": 4, "focus": "Preview citation report", "title": "ABYSSAL · Evidence Archive"},
+      {"name": "open the review", "key": "Return", "times": 1, "focus": "nothing", "title": "ABYSSAL · Review citation report"},
+      {"name": "into the reviewed text", "key": "Tab", "times": 8, "focus": "TextEdit", "title": "ABYSSAL · Review citation report"},
+      {"name": "out of the text to Copy", "key": "Tab", "times": 1, "focus": "Copy this report as JSON", "title": "ABYSSAL · Review citation report"},
+      {"name": "copy", "key": "Return", "times": 1, "copies": "abyssal"}
+    ],
+    "poolnet": [
+      {"name": "open the directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory"},
+      {"name": "to the focus sanctuary", "key": "Tab", "times": 9, "focus": "POOLNET focus sanctuary", "title": "Multiverse World Directory"},
+      {"name": "open the sanctuary", "key": "Return", "times": 1, "focus": "Open quiet writing room", "title": "POOLNET · Focus Sanctuary"},
+      {"name": "open the writing room", "key": "Return", "times": 1, "focus": "TextEdit", "title": "POOLNET · Quiet Writing Room"},
+      {"name": "a tab is typed into the draft", "key": "Tab", "times": 1, "focus": "TextEdit", "title": "POOLNET · Quiet Writing Room"},
+      {"name": "Escape leaves the draft", "key": "Escape", "times": 1, "focus": "Save draft and preferences", "title": "POOLNET · Quiet Writing Room"}
+    ]
+  }
+}

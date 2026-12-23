@@ -20,6 +20,73 @@ const { Crew } = require('./crew');
 const { HumanResources } = require('./hr');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
+const IDENTITY_FORMAT = 'liminal-identity/1';
+// A crew file written by the Godot edition: who a traveler is there, and nothing else.
+const CARD_LIMIT = 64 * 1024, CARD_ROWS = 16, CARD_NAME = 64;
+const CARD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const CARD_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+// What the Godot edition never lets into a name: control characters, line and paragraph
+// separators, and the marks that reorder text on screen.
+const CARD_NAME_BAD = /[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+const NOT_A_CARD = 'Not a supported Godot crew file.';
+const exactKeys = (x, keys) => !!x && typeof x === 'object' && !Array.isArray(x)
+  && Object.keys(x).length === keys.length && keys.every(k => Object.hasOwn(x, k));
+const godotName = x => typeof x === 'string' && x.length > 0 && [...x].length <= CARD_NAME
+  && Buffer.byteLength(x, 'utf8') <= CARD_NAME && Buffer.from(x, 'utf8').toString('utf8') === x
+  && x.trim() === x && !CARD_NAME_BAD.test(x);
+// Reads a Godot crew file's text. Returns who is in it; reads and changes nothing else.
+function readGodotCard(text) {
+  if (typeof text !== 'string' || !text || Buffer.byteLength(text, 'utf8') > CARD_LIMIT) throw Error(NOT_A_CARD);
+  let card;
+  try { card = JSON.parse(text); } catch { throw Error(NOT_A_CARD); }
+  if (!exactKeys(card, ['format', 'edition', 'exportedAt', 'identities']) || card.format !== IDENTITY_FORMAT) throw Error(NOT_A_CARD);
+  if (card.edition === 'electron') throw Error('This crew file was written by the Electron edition. Only a traveler made in the Godot edition can be taken in this way.');
+  const at = card.exportedAt, rows = card.identities;
+  if (card.edition !== 'godot' || typeof at !== 'string' || !CARD_STAMP.test(at) || Number.isNaN(Date.parse(at)) || new Date(at).toISOString() !== at) throw Error(NOT_A_CARD);
+  if (!Array.isArray(rows) || rows.length < 1 || rows.length > CARD_ROWS) throw Error(NOT_A_CARD);
+  const ids = new Set(), names = new Set();
+  for (const r of rows) {
+    if (!exactKeys(r, ['id', 'name']) || typeof r.id !== 'string' || !CARD_ID.test(r.id) || !godotName(r.name)) throw Error(NOT_A_CARD);
+    if (ids.has(r.id) || names.has(r.name.toLowerCase())) throw Error(NOT_A_CARD);
+    ids.add(r.id); names.add(r.name.toLowerCase());
+  }
+  return { exportedAt: at, identities: rows.map(r => ({ id: r.id, name: r.name })) };
+}
+const CREW_FILE_LIMIT = 64 * 1024;
+// Reads a crew file's text from disk: a regular file only, never through a link, never past
+// 64 KiB. `label` is what a refusal calls the file; the window passes its base name.
+function readCrewFile(file, label = file) {
+  let info;
+  try { info = fs.lstatSync(file); } catch (e) { if (e.code === 'ENOENT') throw Error(`${label} was not found.`); throw e; }
+  if (!info.isFile()) throw Error(`${label} is not a regular file, so it was not read.`);
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  try {
+    const st = fs.fstatSync(fd);
+    if (!st.isFile()) throw Error(`${label} is not a regular file, so it was not read.`);
+    if (st.size > CREW_FILE_LIMIT) throw Error(`${label} is larger than the 64 KiB a crew file can be.`);
+    const bytes = Buffer.alloc(CREW_FILE_LIMIT + 1);
+    let n = 0;
+    for (let got; n < bytes.length && (got = fs.readSync(fd, bytes, n, bytes.length - n, null)) > 0;) n += got;
+    if (n > CREW_FILE_LIMIT) throw Error(`${label} is larger than the 64 KiB a crew file can be.`);
+    try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, n)); }
+    catch { throw Error(NOT_A_CARD); }
+  } finally { fs.closeSync(fd); }
+}
+// The one place an agent row is written. `id` and `origin` never come from a caller's input.
+function insertAgent(h, input, id, origin) {
+  const name = cleanName(input.name, 'agent', 40);
+  const profession = cleanName(input.profession || 'Engineer', 'profession', 40);
+  const provider = providers.validate(input.provider);
+  const avatar = avatars.normalize(input.avatar, profession, h.plugins.profession(profession)?.avatar);
+  if (h.get('SELECT 1 FROM agents WHERE lower(name)=lower(?)', name)) throw Error('An agent with that name already exists.');
+  const at = h.now();
+  h.events.transaction(() => {
+    h.run('INSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)', id, name, profession, JSON.stringify(provider), JSON.stringify(avatar), 'idle', at, at);
+    h.events.append('agent.created', { name, profession, provider: providers.label(provider), ...(origin ? { origin } : {}) }, { agentId: id });
+  });
+  h.changed();
+  return h.agent(id);
+}
 const GOAL_MAX = 4000;
 const MAX_DEPTH = 2;
 const MAX_CHILDREN = 3;
@@ -110,18 +177,39 @@ class Harness {
   // Agents
   createAgent(input) {
     if (!input || typeof input !== 'object') throw Error('Invalid agent.');
-    const name = cleanName(input.name, 'agent', 40);
-    const profession = cleanName(input.profession || 'Engineer', 'profession', 40);
-    const provider = providers.validate(input.provider);
-    const avatar = avatars.normalize(input.avatar, profession, this.plugins.profession(profession)?.avatar);
-    if (this.get('SELECT 1 FROM agents WHERE lower(name)=lower(?)', name)) throw Error('An agent with that name already exists.');
-    const id = randomUUID(), at = this.now();
-    this.events.transaction(() => {
-      this.run('INSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)', id, name, profession, JSON.stringify(provider), JSON.stringify(avatar), 'idle', at, at);
-      this.events.append('agent.created', { name, profession, provider: providers.label(provider) }, { agentId: id });
-    });
-    this.changed();
-    return this.agent(id);
+    return insertAgent(this, input, randomUUID());
+  }
+  // Takes in one traveler from a Godot crew file under the ID they had there. They get what a
+  // newly added agent gets and nothing more: the profession and provider are chosen here, and no
+  // permission, memory or history comes with them. An ID this world has seen before is refused.
+  adoptIdentity(row, input) {
+    if (!row || typeof row !== 'object' || !input || typeof input !== 'object') throw Error('Invalid agent.');
+    const refusal = this.identityRefusal(row);
+    if (refusal) throw Error(refusal);
+    return insertAgent(this, { name: row.name, profession: input.profession, provider: input.provider }, row.id, 'godot');
+  }
+  // Why this world would not take a traveler in, as one sentence, or null when it would. It
+  // reads and writes nothing else, so a screen can say it before anyone presses a button.
+  identityRefusal(row) {
+    if (!row || typeof row !== 'object') return 'Invalid agent.';
+    const { id, name } = row;
+    if (typeof id !== 'string' || !CARD_ID.test(id) || !godotName(name)) return NOT_A_CARD;
+    if (name.length > 40) return `"${name}" is longer than the 40 characters an agent name can have here. Rename the traveler in the Godot edition and export again.`;
+    const known = this.get('SELECT name, fired_at FROM agents WHERE id=?', id);
+    if (known) return known.fired_at == null ? `This traveler is already on staff here as ${known.name}.`
+      : `${known.name} was let go from this world under this ID. Rehire them in HR instead.`;
+    if (this.knowsId(id)) return 'This world already holds records under that ID, so the traveler was not added.';
+    if (this.get('SELECT 1 FROM agents WHERE lower(name)=lower(?)', name)) return 'An agent with that name already exists.';
+    return null;
+  }
+  // True when this ID appears anywhere in the world's records, in any table.
+  knowsId(id) {
+    const q = n => '"' + String(n).replaceAll('"', '""') + '"';
+    for (const { name } of this.all("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")) {
+      const cols = this.all(`PRAGMA table_info(${q(name)})`).map(c => `instr(CAST(${q(c.name)} AS TEXT), ?) > 0`);
+      if (cols.length && this.get(`SELECT 1 AS hit FROM ${q(name)} WHERE ${cols.join(' OR ')} LIMIT 1`, ...cols.map(() => id))) return true;
+    }
+    return false;
   }
   updateAgent(id, input) {
     const a = this.activeAgent(id);
@@ -154,6 +242,15 @@ class Harness {
     return a;
   }
   agents() { return this.all('SELECT id FROM agents WHERE fired_at IS NULL ORDER BY created_at').map(r => this.agent(r.id)); }
+  // Who is on staff, or one of them, as a file another edition can take in by hand. Identity
+  // only: nothing here says what an agent may use, has done or remembers, and making it changes
+  // nothing in this world.
+  identityCard(agentId) {
+    const staff = agentId === undefined ? this.agents() : [this.activeAgent(agentId)];
+    if (!staff.length) throw Error('There is no agent on staff to export.');
+    return { format: IDENTITY_FORMAT, edition: 'electron', exportedAt: new Date(this.now()).toISOString(),
+      identities: staff.map(a => ({ id: a.id, name: a.name, profession: a.profession })) };
+  }
   agentState(agentId, state, taskId = null, reason) {
     const a = this.get('SELECT state FROM agents WHERE id=?', agentId);
     if (!a || a.state === state) return;
@@ -476,4 +573,4 @@ class Harness {
   }
 }
 
-module.exports = { Harness, cleanName, slug, budget, BUDGET, MAX_DEPTH, MAX_CHILDREN, PRIORITIES, BOARD };
+module.exports = { Harness, cleanName, slug, budget, BUDGET, MAX_DEPTH, MAX_CHILDREN, PRIORITIES, BOARD, IDENTITY_FORMAT, readGodotCard, readCrewFile };

@@ -94,7 +94,7 @@ func set_permission(agent: String, key: String, allow: bool) -> Dictionary:
 func _invalidates_built_in_ticket(agent: String, key: String) -> bool:
 	if agent not in AGENTS: return false
 	var ticket: Dictionary = profile.state.worker_handoff
-	if ticket.get("version") not in [1,2]: return false
+	if ticket.get("version") not in [1,2,4]: return false
 	if key != "archive_context" and key != ticket.get("provider"): return false
 	var tasks: Variant = profile.state.workbench.get("tasks")
 	if not tasks is Array: return false

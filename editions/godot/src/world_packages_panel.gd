@@ -3,6 +3,7 @@ extends RefCounted
 const Registry = preload("res://src/world_packages.gd")
 const Layout = preload("res://src/community_layout.gd")
 const Bundle = preload("res://src/world_bundle.gd")
+const ScopedText = preload("res://src/scoped_text.gd")
 const KEY := "T table, B bench, L lamp, P plant, K bookcase, C crates, W still water, R rug"
 var bundles: RefCounted
 var layouts: RefCounted
@@ -29,8 +30,10 @@ func open(ui: Control) -> void:
 		ui.features.add_child(ui._label("The saved community catalog uses a format this build cannot read. Nothing from it is listed or loaded, and nothing will be saved over it."))
 	for row: Dictionary in store.installed():
 		ui.features.add_child(ui._quote("%s · version %d\n%s" % [row.title,row.version,row.description],17))
-		ui._btn("Review tile layout: " + str(row.id),_edit_room.bind(ui,row))
 		var room: Dictionary = layouts.load_room(str(row.id))
+		if room.is_empty() and layouts.saved(str(row.id)):
+			ui.features.add_child(ui._label("This build cannot read the tile room saved for %s, so it is not offered. Approving a new layout replaces it." % row.title))
+		ui._btn("Review tile layout: " + str(row.id),_edit_room.bind(ui,row))
 		if not room.is_empty():
 			# Two packages may have the same title, so the button knows its room by the ID.
 			ui._btn("Enter " + str(row.title),_show_room.bind(ui,room)).set_meta("enters",str(row.id))
@@ -99,7 +102,40 @@ func _bundle_input(ui: Control) -> void:
 	ui._btn("Fill in the room next door",func() -> void:
 		paste.text = Bundle.NEXT_DOOR
 		ui.status.text = "The room behind the example's door filled in. Nothing is installed; validate it to review it.")
+	ui._btn("Choose a bundle file",_bundle_pick.bind(ui))
 	ui._btn("Back to Community Catalog",open.bind(ui))
+
+func _bundle_pick(ui: Control) -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Community bundle, up to 6 KiB"])
+	chooser.use_native_dialog = true
+	ui.add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_bundle_file(ui,path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+# Choosing a file reads nothing. It is read once, at this press, and the text read then is the
+# text that is reviewed and, on approval, installed.
+func _bundle_file(ui: Control, path: String) -> void:
+	ui._clear_details()
+	ui.title.text = "HYPERNET · Bundle File"
+	ui.info.text = "No file has been read. Continue to read only this selected .json file, up to 6 KiB. Nothing is installed before approval."
+	ui.features.add_child(ui._label(path))
+	ui._btn("Read this bundle file",func() -> void:
+		var source := ScopedText.read_selected_bundle(path)
+		if source.has("error"):
+			ui.status.text = source.error
+			return
+		var checked: Dictionary = bundles.preview(source.text)
+		if checked.has("error"):
+			ui.status.text = checked.error
+			return
+		_bundle_review(ui,source.text,checked))
+	ui._btn("Back without reading",_bundle_input.bind(ui))
 
 func _bundle_review(ui: Control, raw: String, checked: Dictionary) -> void:
 	ui._clear_details()
@@ -161,6 +197,7 @@ func _edit_room(ui: Control, row: Dictionary) -> void:
 			return
 		ui._clear_details()
 		ui.features.add_child(ui._label("Save this exact grid for " + str(row.title)))
+		if layouts.saved(str(row.id)): ui.features.add_child(ui._label("This replaces the existing tile layout."))
 		ui.features.add_child(ui._label("\n".join(preview.rows)))
 		_contents(ui,preview)
 		ui._btn("Approve and save layout",func() -> void:
