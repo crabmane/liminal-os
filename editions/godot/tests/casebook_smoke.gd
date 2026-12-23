@@ -5,7 +5,7 @@ extends SceneTree
 ## real scene, where it must change no other part of the profile. No model, network, shell or user file.
 const Station = preload("res://Main.tscn")
 const Casebook = preload("res://src/casebook.gd")
-const Panel = preload("res://src/casebook_panel.gd")
+const CasePanel = preload("res://src/casebook_panel.gd")
 const NAMES := ["ticket","lead_where","lead_when","lead_how","rode","ending","shelved"]
 
 var said := PackedStringArray()
@@ -81,7 +81,7 @@ func _screen(station: Node) -> void:
 	var before := JSON.stringify(profile.state,"",true,true)
 	station.colony_panel.open(station)
 	_press(station,"Open the casebook")
-	_need(_items(station,Label).slice(0,3) == [Panel.HEADING,Panel.NOTE,Panel.TICKET.booth],"The casebook did not open: " + str(_items(station,Label)))
+	_need(_items(station,Label).slice(0,3) == [CasePanel.HEADING,CasePanel.NOTE,CasePanel.TICKET.booth],"The casebook did not open: " + str(_items(station,Label)))
 	_need(_items(station,Button) == ["Take the ticket from the booth","Back to the colony simulation"],"The first page shows " + str(_items(station,Button)))
 	_need(JSON.stringify(profile.state,"",true,true) == before,"Opening the casebook changed the profile.")
 	for caption: String in ["Take the ticket from the booth","Place the ticket over the directory","Ask the resident on the stoop"]: _press(station,caption)
@@ -101,11 +101,11 @@ func _screen(station: Node) -> void:
 	_press(station,"Keep it a quiet garden")
 	_need(profile.state.casebook.ending == "garden" and root.gui_get_focus_owner().text == "Keep it a quiet garden","The ending was not chosen.")
 	_press(station,"Put the case away")
-	_need(_items(station,Button) == ["Reopen the case",Panel.AGAIN,"Back to the colony simulation"],"Put away, it shows " + str(_items(station,Button)))
+	_need(_items(station,Button) == ["Reopen the case",CasePanel.AGAIN,"Back to the colony simulation"],"Put away, it shows " + str(_items(station,Button)))
 	_press(station,"Reopen the case")
-	_press(station,Panel.AGAIN)
-	_need(profile.state.casebook.ending == "garden" and Panel.SURE in _items(station,Button),"One press started the case over.")
-	_press(station,Panel.SURE)
+	_press(station,CasePanel.AGAIN)
+	_need(profile.state.casebook.ending == "garden" and CasePanel.SURE in _items(station,Button),"One press started the case over.")
+	_press(station,CasePanel.SURE)
 	_need(Casebook.read(profile.state.casebook) == Casebook.START,"The case did not start over: " + str(profile.state.casebook))
 	var now := profile.state.duplicate(true)
 	now.erase("casebook")

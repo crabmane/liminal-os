@@ -67,6 +67,16 @@ jobs:
           mkdir -p "$out/linux" "$out/linux-arm64" "$out/windows" "$out/macos"
           "$gd" --headless --path "$project" --editor --import
           "$gd" --headless --path "$project" -- --smoke
+          # The newest pages come first, so that a mistake in them shows within minutes. Each journey prints
+          # what its page needs when it fails, so all of these run before the job stops.
+          failed=""
+          for page in motion research factions casebook; do
+            "$gd" --headless --path "$project" --script "res://tests/${page}_smoke.gd" -- --hr-smoke || failed="$failed $page"
+          done
+          for journey in folder brought rooms story motion lab factions case; do
+            python3 "$project/tests/packaged_${journey}_source_smoke.py" "$gd" || failed="$failed packaged_$journey"
+          done
+          test -z "$failed" || { echo "These checks failed:$failed"; exit 1; }
           python3 "$project/tests/crew_http_smoke.py" "$gd"
           python3 "$project/tests/lmstudio_smoke.py" "$gd"
           python3 "$project/tests/profile_lease_smoke.py" "$gd"
@@ -145,20 +155,10 @@ jobs:
           python3 "$project/tests/packaged_evidence_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_chosen_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_several_source_smoke.py" "$gd"
-          # Each of these prints what its page needs when it fails, so all of them run before the job stops.
-          failed=""
-          for journey in folder brought rooms story motion lab factions case; do
-            python3 "$project/tests/packaged_${journey}_source_smoke.py" "$gd" || failed="$failed $journey"
-          done
-          test -z "$failed" || { echo "These journeys failed:$failed"; exit 1; }
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/hr_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --script res://tests/teams_smoke.gd -- --hr-smoke
-          "$gd" --headless --path "$project" --script res://tests/motion_smoke.gd -- --hr-smoke
-          "$gd" --headless --path "$project" --script res://tests/research_smoke.gd -- --hr-smoke
-          "$gd" --headless --path "$project" --script res://tests/factions_smoke.gd -- --hr-smoke
-          "$gd" --headless --path "$project" --script res://tests/casebook_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
           "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
           "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"

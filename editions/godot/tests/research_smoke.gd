@@ -7,7 +7,7 @@ extends SceneTree
 const Station = preload("res://Main.tscn")
 const Profile = preload("res://src/profile.gd")
 const Research = preload("res://src/research.gd")
-const Panel = preload("res://src/research_panel.gd")
+const LabPanel = preload("res://src/research_panel.gd")
 
 var said := PackedStringArray()
 var finished := false
@@ -104,7 +104,7 @@ func _screen(station: Node) -> void:
 	var before := _plain(profile.state)
 	station.colony_panel.open(station)
 	_press(station,"Open the Research Lab")
-	_need(_reads(station)[0] == Panel.HEADING and _reads(station)[1] == Panel.NOTE,"The lab did not open: " + str(_reads(station)))
+	_need(_reads(station)[0] == LabPanel.HEADING and _reads(station)[1] == LabPanel.NOTE,"The lab did not open: " + str(_reads(station)))
 	_need(_captions(station) == ["Run Memory retrieval","Run Automation recovery","Run Transit layout","Run Crew review","Back to the colony simulation"],"The lab shows " + str(_captions(station)))
 	_need(_plain(profile.state) == before,"Opening the lab changed the profile.")
 	_press(station,"Run Crew review")
