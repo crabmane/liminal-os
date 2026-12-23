@@ -28,7 +28,7 @@ func open(ui: Control) -> void:
 	if not store.problem().is_empty():
 		ui.features.add_child(ui._label("The saved community catalog uses a format this build cannot read. Nothing from it is listed or loaded, and nothing will be saved over it."))
 	for row: Dictionary in store.installed():
-		ui.features.add_child(ui._label("%s · version %d\n%s" % [row.title,row.version,row.description],17))
+		ui.features.add_child(ui._quote("%s · version %d\n%s" % [row.title,row.version,row.description],17))
 		ui._btn("Review tile layout: " + str(row.id),_edit_room.bind(ui,row))
 		var room: Dictionary = layouts.load_room(str(row.id))
 		if not room.is_empty():
@@ -106,7 +106,7 @@ func _bundle_review(ui: Control, raw: String, checked: Dictionary) -> void:
 	ui.title.text = "HYPERNET · Review Bundle"
 	ui.info.text = "Approval saves the manifest and tile map together. No scripts, files or downloads are enabled."
 	var row: Dictionary = checked.manifest
-	ui.features.add_child(ui._label("%s · %s · v%d\n%s\nColor: %s" % [row.title,row.id,row.version,row.description,row.accent]))
+	_named(ui,row)
 	ui.features.add_child(ui._label("Minimum dependencies: " + JSON.stringify(row.dependencies)))
 	if checked.replaces_layout: ui.features.add_child(ui._label("This replaces the existing tile layout."))
 	ui.features.add_child(ui._label("\n".join(checked.rows)))
@@ -122,8 +122,10 @@ func _preview(ui: Control, raw: String, reviewed: Dictionary) -> void:
 	ui.title.text = "HYPERNET · Review " + str(reviewed.action)
 	ui.info.text = "Review the exact local catalog change. No tools, external files, code, downloads, or network are authorized."
 	var row: Dictionary = reviewed.manifest
-	ui.features.add_child(ui._label("%s · %s · v%d\n%s\nColor: %s" % [row.title,row.id,row.version,row.description,row.accent]))
+	_named(ui,row)
 	ui.features.add_child(ui._label("Minimum dependencies: " + JSON.stringify(row.dependencies)))
+	if not layouts.load_room(row.id).is_empty():
+		ui.features.add_child(ui._label("This removes the tile layout saved for the installed version. The new version needs its own."))
 	ui._btn("Approve local " + str(reviewed.action),func() -> void:
 		var result: Dictionary = store.apply(raw,str(reviewed.fingerprint))
 		ui.status.text = result.get("error","Manifest saved to the local catalog.")
@@ -173,18 +175,18 @@ func _contents(ui: Control, room: Dictionary) -> void:
 	ui.features.add_child(ui._label(Layout.furniture(room.rows)))
 	for line: String in Layout.words(room,_title): _read(ui,line,line.begins_with("Notice "))
 
+## What a manifest says. Its title and description are the sender's words, so they are barred like a notice.
+func _named(ui: Control, row: Dictionary) -> void:
+	ui.features.add_child(ui._label("Package %s, version %d. Color: %s\nTitle and description, as its author wrote them:" % [row.id,row.version,row.accent]))
+	ui.features.add_child(ui._quote("%s\n%s" % [row.title,row.description]))
+
 ## A text that takes the keyboard, so that Tab brings all of it into view however long the panel is.
 ## A notice has a bar down its side, which no text of the application has, for all of its length.
 func _read(ui: Control, words: String, notice: bool) -> Label:
-	var label: Label = ui._label(words)
+	var label: Label = ui._quote(words) if notice else ui._label(words)
 	label.focus_mode = Control.FOCUS_ALL
 	if notice:
-		var bar := StyleBoxFlat.new()
-		bar.draw_center = false
-		bar.border_color = Color("#b9a8e8")
-		bar.border_width_left = 3
-		bar.content_margin_left = 12
-		label.add_theme_stylebox_override("normal",bar)
+		var bar: StyleBoxFlat = label.get_theme_stylebox("normal")
 		# A label with the keyboard shows only its frame, so the frame has the bar too.
 		var frame: StyleBoxFlat = bar.duplicate()
 		frame.border_color = Color.WHITE

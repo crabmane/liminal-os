@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Exact = preload("res://src/exact_text.gd")
 const MAX_BYTES := 1048576
 const READING_SIZES := [100, 125, 150]
 
@@ -19,11 +20,11 @@ func _init(location: String = "user://colony-v1.json") -> void:
 		load_error = "Local profile is too large. The app will not write it."
 		return
 	var parser := JSON.new()
-	if parser.parse(file.get_as_text()) != OK:
+	if parser.parse(Exact.repaired(file.get_as_text())) != OK:
 		load_error = "Local profile is not valid JSON. The app will not write it."
 		return
 	var saved: Variant = parser.data
-	if not saved is Dictionary or saved.get("version") != 1:
+	if not saved is Dictionary or not Exact.is_number(saved.get("version"),1):
 		load_error = "Local profile is invalid or uses an unsupported version. The app will not write it."
 		return
 	for key: String in state:
@@ -54,19 +55,13 @@ func _init(location: String = "user://colony-v1.json") -> void:
 
 func save() -> Error:
 	if read_only or not load_error.is_empty(): return ERR_UNAUTHORIZED
-	var payload := JSON.stringify(state)
+	var payload := Exact.json(state)
 	if payload.to_utf8_buffer().size() > MAX_BYTES:
 		return ERR_OUT_OF_MEMORY
-	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	file.store_string(payload)
-	file.flush()
-	var result := file.get_error()
-	file.close()
-	if result != OK:
-		return result
-	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path))
+	# A profile that could not be read at the next start never takes the place of one that can.
+	if JSON.new().parse(payload) != OK:
+		return ERR_INVALID_DATA
+	return Exact.save(path + ".tmp",path,payload)
 
 func set_value(section: String, key: String, value: Variant) -> Error:
 	var old: Variant = state[section].duplicate(true) if state[section] is Dictionary else state[section]
@@ -101,9 +96,11 @@ func save_recovery_copy() -> Dictionary:
 		copy.workbench = {"next":1,"paused":true,"tasks":[],"events":[]}
 	else:
 		copy.workbench.paused = true
-	var payload := JSON.stringify(copy)
+	var payload := Exact.json(copy)
 	if payload.to_utf8_buffer().size() > MAX_BYTES:
 		return {"error":"The recovery copy would exceed the supported profile size."}
+	if JSON.new().parse(payload) != OK:
+		return {"error":"The recovery copy could not be written in a form that can be read back."}
 	var suffix := Crypto.new().generate_random_bytes(12).hex_encode()
 	if suffix.length() != 24: return {"error":"Could not allocate a unique recovery folder."}
 	var folder := ProjectSettings.globalize_path(path.get_base_dir()).path_join("recovery-" + suffix)
@@ -111,15 +108,7 @@ func save_recovery_copy() -> Dictionary:
 	if result != OK: return {"error":"Could not create the local recovery folder: " + error_string(result)}
 	var pending := folder.path_join("profile.tmp")
 	var target := folder.path_join("profile.json")
-	var file := FileAccess.open(pending,FileAccess.WRITE)
-	if file == null:
-		result = FileAccess.get_open_error()
-	else:
-		file.store_string(payload)
-		file.flush()
-		result = file.get_error()
-		file.close()
-		if result == OK: result = DirAccess.rename_absolute(pending,target)
+	result = Exact.save(pending,target,payload)
 	if result != OK:
 		DirAccess.remove_absolute(pending)
 		DirAccess.remove_absolute(folder)

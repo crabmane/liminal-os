@@ -6,6 +6,7 @@ extends RefCounted
 ## job changes only when asked. Not ported: factions, colony chat, moods nudged by task
 ## results, and custom travelers.
 
+const Exact = preload("res://src/exact_text.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const Workbench = preload("res://src/workbench.gd")
 const SECTION := "colony_sim"
@@ -226,7 +227,7 @@ func _snapshot() -> Dictionary:
 	var raw: Variant = _profile.state.get(SECTION,{})
 	if not raw is Dictionary: return {}
 	if raw.is_empty(): return _fresh()
-	if raw.size() != 6 or raw.get("version") != 1: return {}
+	if raw.size() != 6 or not Exact.is_number(raw.get("version"),1): return {}
 	var tick: Variant = raw.get("tick")
 	var kept: Variant = raw.get("stock")
 	var saved: Variant = raw.get("crew")

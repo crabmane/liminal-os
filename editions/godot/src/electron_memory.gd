@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Exact = preload("res://src/exact_text.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const MAX_ROWS := 64
 const FORMAT := "liminal-memory/1"
@@ -11,10 +12,10 @@ static func read_selected(path: String) -> Dictionary:
 	var file := ScopedText.read_selected(path)
 	if file.has("error"): return file
 	var parser := JSON.new()
-	if parser.parse(file.text) != OK:
+	if parser.parse(Exact.repaired(file.text)) != OK:
 		return {"error": "Not a supported Electron memory export."}
 	var parsed: Variant = parser.data
-	if not parsed is Dictionary or parsed.get("format") != FORMAT or not parsed.get("memories") is Array:
+	if not parsed is Dictionary or not parsed.get("format") is String or parsed.format != FORMAT or not parsed.get("memories") is Array:
 		return {"error": "Not a supported Electron memory export."}
 	if parsed.memories.size() > MAX_ROWS:
 		return {"error": "This preview only accepts exports with up to 64 memories."}
@@ -45,13 +46,13 @@ static func preview_export(title: String, body: String) -> Dictionary:
 		return {"error": "Choose a titled, nonempty note with at most 8,000 UTF-16 units."}
 	var unsupported := RegEx.new()
 	unsupported.compile("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]")
-	if unsupported.search(body) != null:
+	if unsupported.search(title + body) != null or "\n" in title or "\t" in title:
 		return {"error": "This note includes unsupported control characters."}
 	var token := Crypto.new().generate_random_bytes(16).hex_encode()
 	if token.length() != 32:
 		return {"error": "Could not allocate a memory identity."}
 	var id := "%s-%s-4%s-8%s-%s" % [token.left(8),token.substr(8,4),token.substr(13,3),token.substr(17,3),token.right(12)]
-	return {"json":JSON.stringify({"format":FORMAT,"memories":[{"id":id,"scope":"colony","title":title,"body":body}]},"  ")}
+	return {"json":Exact.json({"format":FORMAT,"memories":[{"id":id,"scope":"colony","title":title,"body":body}]},"  ")}
 
 static func save_export(profile: RefCounted, title: String, body: String, reviewed: String) -> Dictionary:
 	if profile.read_only or not profile.load_error.is_empty():
@@ -66,14 +67,7 @@ static func save_export(profile: RefCounted, title: String, body: String, review
 		return {"error": "Could not create a new local export folder."}
 	var pending := directory.path_join("memory.tmp")
 	var path := directory.path_join("colony-memory.json")
-	var file := FileAccess.open(pending,FileAccess.WRITE)
-	var result := FileAccess.get_open_error()
-	if file != null:
-		file.store_string(reviewed)
-		file.flush()
-		result = file.get_error()
-		file.close()
-		if result == OK: result = DirAccess.rename_absolute(pending,path)
+	var result := Exact.save(pending,path,reviewed)
 	if result != OK:
 		DirAccess.remove_absolute(pending)
 		DirAccess.remove_absolute(directory)

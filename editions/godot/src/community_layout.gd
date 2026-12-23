@@ -1,6 +1,7 @@
 extends RefCounted
 ## Bounds and renders a data grid, never a path, scene, script, or capability request.
 
+const Exact = preload("res://src/exact_text.gd")
 const Registry = preload("res://src/world_packages.gd")
 const LIMIT := 960
 ## A schema 3 map has words of its own, so it may be longer.
@@ -33,9 +34,8 @@ static func parse_layout(raw: String, manifest: Dictionary) -> Dictionary:
 		schema = int(value.schema)
 	if schema < 3 and raw.to_utf8_buffer().size() > LIMIT: return {}
 	if schema == 3 and not (value.get("doors") is Dictionary and value.get("notices") is Dictionary): return {}
-	if value.size() != [3,4,6][schema - 1] or value.get("id") != manifest.id or value.get("version") != manifest.version:
-		return {}
-	if not (value.version is int or value.version is float): return {}
+	if value.size() != [3,4,6][schema - 1] or not value.get("id") is String or value.id != manifest.id: return {}
+	if not Exact.is_number(value.get("version"),manifest.version): return {}
 	if not value.get("rows") is Array or value.rows.size() < 3 or value.rows.size() > 10:
 		return {}
 	var wide := 0

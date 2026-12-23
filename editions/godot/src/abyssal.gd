@@ -1,6 +1,7 @@
 extends RefCounted
 ## Local citation snapshot receipts. Revision status is not source or claim verification.
 
+const Exact = preload("res://src/exact_text.gd")
 const LocalReport = preload("res://src/local_report.gd")
 const NOTE_LIMIT := 32768
 const TITLE_LIMIT := 240
@@ -123,7 +124,7 @@ func save_report(reviewed: String) -> Dictionary:
 	if _profile.read_only or not _profile.load_error.is_empty():
 		return _failure("Only the writer of a readable profile can save a report.")
 	var current := report()
-	if unreadable() or JSON.stringify(current,"  ") != reviewed:
+	if unreadable() or Exact.json(current,"  ") != reviewed:
 		return _failure("Citations changed. Review a fresh report.")
 	return LocalReport.save(_profile,"abyssal-report-","citation-report.json",reviewed)
 

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Exact = preload("res://src/exact_text.gd")
 const KEY := "world_packages"
 const LIMIT := 20
 const FIELDS := ["schema","id","title","version","description","accent","dependencies"]
@@ -84,6 +85,9 @@ func preview(raw: String) -> Dictionary:
 	if parsed.parse(raw) != OK: return _error("Manifest must be a valid JSON object.")
 	var change := _manifest(parsed.data)
 	if change.is_empty(): return _error("Unsupported data-only manifest.")
+	# Asked of what comes in, not of what is installed, so that no saved catalog stops being readable.
+	if Exact.unseen(str(change.title) + "\n" + str(change.description)) > 0:
+		return _error("The title or description has characters that cannot be seen or that turn the writing direction.")
 	var stored := _read()
 	if not stored.ok: return stored
 	var rows: Dictionary = stored.rows
