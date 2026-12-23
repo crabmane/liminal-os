@@ -322,6 +322,16 @@ class SecondMachineCompare(unittest.TestCase):
         self.assertIn("second_machine_compare.py", workflow)
         self.assertNotIn("--own-machine", workflow)
 
+    def test_a_mac_preset_names_the_texture_formats_it_needs(self):
+        """An editor's own default is the format of its processor, so an ARM editor refused the macOS preset, which has an Intel half."""
+        editions = Path(compare.__file__).resolve().parents[2]
+        with_mac = [presets.parent for presets in sorted(editions.glob("*/export_presets.cfg"))
+                    if 'platform="macOS"' in presets.read_text(encoding="utf-8")]
+        self.assertEqual([project.name for project in with_mac], ["godot", "godot-3d"])
+        for project in with_mac:
+            settings = (project / "project.godot").read_text(encoding="utf-8").split("[rendering]\n")[1].split("\n[")[0].splitlines()
+            self.assertIn("textures/vram_compression/import_s3tc_bptc=true", settings, project.name)
+
     def test_same_system_is_refused(self):
         result = subprocess.run([sys.executable, str(Path(compare.__file__)), sys.executable, str(self.dir)], capture_output=True, text=True,
                                 env={**WITHOUT_FIRST, "FIRST_MACHINE": json.dumps(compare.describe())})

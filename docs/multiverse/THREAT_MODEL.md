@@ -41,7 +41,7 @@ The app has no listener, runs no command, gives a model no tool and opens no add
 | G11 | Another account on the machine reads notes and chats | The profile, recovery copies, reports and memory exports can be read by their owner only (Linux and macOS); those of an earlier version are closed when the desktop or the worker next starts. On Windows the user folder does that | `safety_smoke.py` (Linux) |
 | G12 | A file beside the launcher runs code in the app, with its keys | The package ignores engine settings, sound layouts and extension lists beside it | `packaged_start_smoke.py`, on every packaged runner |
 | G13 | Somebody runs a changed or unreviewed package | Archives are checked against a list, and the list against a number on the run's own page. People are told to take packages from a run on `main` only. The name an unreviewed package gets helps against a mix-up, not against intent: a pull request can change the workflow that names it | `test_verify_godot_release.py`; the rest is written in [GODOT-PORT.md](../GODOT-PORT.md) |
-| G14 | The build is changed on its way | Engine and actions are pinned by hash, the job can only read, no secret is in it, and a second Linux machine, an Intel Mac and a Windows machine must each get the same four checksums | `export_twice_compare.py`, `second_machine_compare.py` |
+| G14 | The build is changed on its way | Engine and actions are pinned by hash, the job can only read, no secret is in it, and a second Linux machine, one with an ARM processor, an Intel Mac and a Windows machine must each get the same four checksums | `export_twice_compare.py`, `second_machine_compare.py` |
 
 ## Found and changed
 

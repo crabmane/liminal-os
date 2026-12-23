@@ -48,4 +48,4 @@ On 2026-12-23, on a cloud machine that is not one of GitHub's hosted runners:
 | Main app, Windows x64 `.zip` | the test merge of `8504592` | The same checksum, from an ordinary checkout |
 | Main app, Linux ARM64 `.tar.gz`, first made on a hosted machine with an ARM processor | the test merge of `8504592` | The same checksum, from a machine with an Intel processor |
 
-A person has not done this on a computer of their own yet. The Godot archives have not been repeated on a machine with an ARM processor.
+A person has not done this on a computer of their own yet. On a computer with an ARM processor, use a commit that has `import_s3tc_bptc=true` in `editions/godot/project.godot`: before it, the editor for ARM refused to make the macOS app. Since then the exported files are the same from the editors for Intel and for ARM, the second one run under emulation; the hosted check does the same on a real ARM machine.
