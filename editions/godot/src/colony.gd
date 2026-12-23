@@ -373,7 +373,8 @@ func _snapshot() -> Dictionary:
 	for kind: String in STOCK:
 		if not _number(kept.get(kind),0.0,999.0): return {}
 		data.stock[kind] = float(kept[kind])
-	var ids: Array = Multiverse.CREW.keys() + saved.keys().filter(func(id: String) -> bool: return not Multiverse.CREW.has(id))
+	# In the order of the staff, since a saved file keeps no order of its own.
+	var ids: Array = names.keys().filter(func(id: String) -> bool: return saved.has(id)) + saved.keys().filter(func(id: String) -> bool: return not names.has(id))
 	for id: String in ids:
 		var member: Variant = saved.get(id)
 		if not member is Dictionary or member.size() != NEEDS.size() + 2 or not member.get("duty") is String or not DUTIES.has(member.duty) or not member.get("job") is String or not JOBS.has(member.job): return {}

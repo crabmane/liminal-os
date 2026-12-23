@@ -148,7 +148,7 @@ func _screen(station: Node) -> void:
 	_press(station,"Hold the debrief of June and Kit")
 	_need("Botanical District: A bench by the rain garden. It faces the station lookout. June and Kit can come back to it." in _reads(station),"The bench reads " + str(_reads(station)))
 	_need(_buttons(station) == [panel.OFFER,"Keep the decoration of June and Kit in storage","Forget the friendship of June and Kit","Back to the colony simulation"],"What is left: " + str(_buttons(station)))
-	_need(station.profile.state[CrewLife.SECTION] == {"bonds":[{"a":"june", "b":"kit", "scene":"watched", "decoration":"placed", "bench":"held"}]} and not station.profile.state.has("colony_sim"),"This is saved: " + str(station.profile.state.get(CrewLife.SECTION)))
+	_need(station.profile.state[CrewLife.SECTION] == {"bonds":[{"a":"june", "b":"kit", "scene":"watched", "decoration":"placed", "bench":"held"}]} and station.profile.state.colony_sim.is_empty(),"This is saved: " + str(station.profile.state.get(CrewLife.SECTION)))
 	_press(station,"Forget the friendship of June and Kit")
 	_need(station.status.text == "Friendship of June and Kit forgotten (simulation)." and _reads(station).size() == 5,"After forgetting: " + str(_reads(station)))
 	_on(station,panel.OFFER)
