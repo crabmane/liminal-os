@@ -104,7 +104,6 @@ func _check(station: Node) -> void:
 	_press(station,"Approve exact input and run")
 	_need(board.task(1).state == "done" and board.task(1).handed.size() == 2,"The last owner could not run it.")
 	_refusals(station,ids,who)
-	finished = true
 
 func _shown(station: Node, id: int) -> PackedStringArray:
 	station._hand_down(id)
@@ -204,3 +203,4 @@ func _refusals(station: Node, ids: Dictionary, who: Dictionary) -> void:
 		bad.tasks[0].handed = wrong
 		core.profile.state.workbench = bad
 		_need(Workbench.new(core.profile).unreadable,"A board with this in it was read: " + str(wrong))
+	finished = true

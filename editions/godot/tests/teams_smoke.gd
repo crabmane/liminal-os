@@ -8,6 +8,7 @@ const Roster = preload("res://src/custom_crew.gd")
 const UNREAD := "The saved teams of sub-agents cannot be read. They are left as saved, everybody is listed under the original lead on their staff file, and nobody can be moved."
 
 var said := PackedStringArray()
+var finished := false
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -19,6 +20,8 @@ func _run() -> void:
 	var station := Station.instantiate()
 	root.add_child(station)
 	_check(station)
+	# A script error ends the check early and says nothing by itself.
+	if not finished: said.append("The check did not reach its end.")
 	for problem in said: printerr(problem)
 	print("GODOT_TEAMS_OK" if said.is_empty() else "GODOT_TEAMS_FAILED")
 	quit(0 if said.is_empty() else 1)
@@ -261,6 +264,7 @@ func _teams_of_their_own(station: Node) -> void:
 			_need(at == _file(roster,id).lead,"The file names another lead at the top.")
 	_need(moves > 80,"Too few moves were tried: %d" % moves)
 	_need(Roster.new(Profile.new(core.profile.path)).bosses() == roster.bosses(),"The disk has other leads after many moves.")
+	finished = true
 
 func _tops(roster: RefCounted) -> Array:
 	return roster.members().filter(func(row: Dictionary) -> bool: return row.has("lead")).map(func(row: Dictionary) -> String: return row.lead)
