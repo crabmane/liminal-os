@@ -145,7 +145,7 @@ class Rule(unittest.TestCase):
             expect.after("out", before, {**found, "low_effects": 0}, time.time())
 
     def test_anything_left_of_a_room_is_not_the_told_end(self):
-        for section, value in (("world_layouts", {expect.GLASS: "{}"}), ("world_packages", {expect.KIOSK: {}}), ("notes", {"a": "Rain Glass Pavilion"}), ("notes", {"a": "kiosk.json"}), ("notes", {"a": "/files"})):
+        for section, value in (("world_layouts", {"community-other": "{}"}), ("world_packages", {"community-other": {}}), ("world_layouts", {expect.GLASS: "{}"}), ("notes", {"a": "Rain Glass Pavilion"}), ("notes", {"a": "kiosk.json"}), ("notes", {"a": "/files"})):
             with self.assertRaises(AssertionError, msg=(section, value)):
                 expect.told({**go(*ALL), section: value})
 
