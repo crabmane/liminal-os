@@ -1,4 +1,4 @@
-"""Walk the generated wings, put up buildings, open them and take two down in the packaged Linux app with real X11 keys.
+"""Walk the generated wings, put up buildings and furnish whole blocks in the packaged Linux app with real X11 keys.
 
 The argument is the packaged app's own executable. Run inside a disposable X11 server
 (xvfb-run) with xdotool on the path. The app is started as shipped, in a window, with a data
@@ -7,7 +7,8 @@ fixtures/packaged-wings.json to the focused window. In the first run the wings a
 Backrooms Sandbox; one wing east a fern is put in the nook and a Server Room is built, opened,
 measured again and left; two wings east a Command Office is built and opened. In the second run
 the Command Office is demolished for a Workflow Hall and the Server Room for a Colony Commons, and
-both are opened. A third run is opened and closed with no key.
+both are opened; the Crew Neighborhood is walked through, and whole blocks of nooks are furnished,
+cleared and put back. A third run is opened and closed with no key.
 
 After every step the whole saved profile must be what packaged_wings_expect.py works out, so
 walking, working a list, measuring and opening the page a building stands for must save nothing.
@@ -49,7 +50,7 @@ def main():
         desk.close()
         text = packaged.log.read_text(encoding="utf-8", errors="replace")
         assert "ERROR:" not in text, f"The app reported errors: {text[-3000:]}"
-        assert packaged.saves == SAVES == 7 and not packaged.reported, (packaged.saves, packaged.reported)
+        assert packaged.saves == SAVES == 12 and not packaged.reported, (packaged.saves, packaged.reported)
         line = rule.told(json.loads(packaged.kept))
     print("GODOT_PACKAGED_WINGS_OK " + json.dumps({"keys": packaged.keys, "saves": packaged.saves, "starts": packaged.starts, **line}))
 

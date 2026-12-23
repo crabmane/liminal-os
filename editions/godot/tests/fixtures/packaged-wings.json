@@ -1,5 +1,5 @@
 {
- "about": "One keyboard journey through the generated wings and their buildings, checked twice: by packaged_wings_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_wings_linux.py, packaged_wings_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: open the wings from the Backrooms Sandbox, walk east, put a fern in the nook, build a Server Room and read it, walk on, build a Command Office and open it. After the restart: demolish both, build and open a Workflow Hall and a Colony Commons.",
+ "about": "One keyboard journey through the generated wings and their buildings, checked twice: by packaged_wings_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_wings_linux.py, packaged_wings_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: open the wings from the Backrooms Sandbox, walk east, put a fern in the nook, build a Server Room and read it, walk on, build a Command Office and open it. After the restart: demolish both, build and open a Workflow Hall and a Colony Commons, walk through the Crew Neighborhood, and furnish, clear and undo whole blocks of nooks.",
  "first": [
   {
    "name": "open the World Directory",
@@ -495,6 +495,75 @@
    ]
   },
   {
+   "name": "on to the way south",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Walk south",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Passage hub. Walking saves nothing."
+  },
+  {
+   "name": "walk south",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk south",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 south. Walking saves nothing.",
+   "shows": [
+    "Wing 1 south · "
+   ]
+  },
+  {
+   "name": "on to the way west",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Walk west",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 south. Walking saves nothing."
+  },
+  {
+   "name": "walk into the Crew Neighborhood",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk west",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 west, 1 south. Walking saves nothing.",
+   "shows": [
+    "Wing 1 west, 1 south · Crew Neighborhood",
+    "It is a simulation: nobody's task waits for them to walk home.",
+    "Also here: Garden plot (hydroponics job), Library (archive job), "
+   ]
+  },
+  {
+   "name": "walk past the first homes",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk west",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 2 west, 1 south. Walking saves nothing.",
+   "shows": [
+    "Home 1: June.",
+    "Home 2: Kit.",
+    "Home 5: nobody yet."
+   ]
+  },
+  {
+   "name": "on to the way home again",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Return to the Atrium",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 2 west, 1 south. Walking saves nothing."
+  },
+  {
+   "name": "return to the Atrium again",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Passage hub. Walking saves nothing."
+  },
+  {
    "name": "walk east again",
    "key": "Return",
    "times": 1,
@@ -578,12 +647,186 @@
    ]
   },
   {
+   "name": "back to the furnishings",
+   "key": "shift+Tab",
+   "times": 2,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons."
+  },
+  {
+   "name": "open the list",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons."
+  },
+  {
+   "name": "down to the lamp",
+   "key": "Down",
+   "times": 2,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons."
+  },
+  {
+   "name": "choose the lamp",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons."
+  },
+  {
+   "name": "on to the whole block",
+   "key": "Tab",
+   "times": 10,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons."
+  },
+  {
+   "name": "furnish the block",
+   "key": "Return",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Furnished 8 nooks with Reading lamp.",
+   "saves": "fill 1,0 1 lamp",
+   "shows": [
+    "Nook · Reading lamp",
+    "Furnished nooks · 8 in this seed, 8 of 256 in this world"
+   ]
+  },
+  {
+   "name": "on to the undo",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Undo last bulk change",
+   "title": "11  Backrooms Sandbox",
+   "status": "Furnished 8 nooks with Reading lamp."
+  },
+  {
+   "name": "undo it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back.",
+   "saves": "undo",
+   "shows": [
+    "Nook · Fern",
+    "Furnished nooks · 1 in this seed, 1 of 256 in this world"
+   ]
+  },
+  {
+   "name": "back to the block's size",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back."
+  },
+  {
+   "name": "open the sizes",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back."
+  },
+  {
+   "name": "down to the wide block",
+   "key": "Down",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back."
+  },
+  {
+   "name": "choose the wide block",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back."
+  },
+  {
+   "name": "on to the button",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back."
+  },
+  {
+   "name": "furnish the wide block",
+   "key": "Return",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Furnished 18 nooks with Fern.",
+   "saves": "fill 1,0 2 plant",
+   "shows": [
+    "Furnished nooks · 19 in this seed, 19 of 256 in this world"
+   ]
+  },
+  {
+   "name": "on to clearing",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Clear every nook in this seed",
+   "title": "11  Backrooms Sandbox",
+   "status": "Furnished 18 nooks with Fern."
+  },
+  {
+   "name": "clear every nook",
+   "key": "Return",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Cleared 19 nooks in this seed.",
+   "saves": "clear",
+   "shows": [
+    "Nook · Empty"
+   ]
+  },
+  {
+   "name": "on to the undo again",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Undo last bulk change",
+   "title": "11  Backrooms Sandbox",
+   "status": "Cleared 19 nooks in this seed."
+  },
+  {
+   "name": "undo the clearing",
+   "key": "Return",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 19 nooks put back.",
+   "saves": "undo",
+   "shows": [
+    "Nook · Fern"
+   ]
+  },
+  {
+   "name": "back to the building",
+   "key": "shift+Tab",
+   "times": 8,
+   "focus": "Open Colony Commons",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 19 nooks put back."
+  },
+  {
    "name": "open the Colony Commons",
    "key": "Return",
    "times": 1,
    "focus": "Start the colony clock",
    "title": "11  Backrooms Sandbox",
-   "status": "Built a Colony Commons.",
+   "status": "Undid the last bulk change: 19 nooks put back.",
    "shows": [
     "Colony simulation · "
    ]

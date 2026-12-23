@@ -14,7 +14,9 @@ const BACK := "Back to district"
 const NO_NOOK := "The passage hub keeps no nook."
 const HUB := ["Walk north","Walk east","Walk south",BACK]
 const BUILD := "Build here"
-const WING := [SAVE,BUILD,"Walk north","Walk east","Walk south","Walk west",RETURN,BACK]
+const FILL := "Furnish the block"
+const CLEAR := "Clear every nook in this seed"
+const WING := [SAVE,BUILD,"Walk north","Walk east","Walk south","Walk west",RETURN,FILL,BACK]
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -72,11 +74,11 @@ func _walk_out(station: Node) -> bool:
 	if _captions(station) != HUB or not _report(station,"hub again"): return false
 	if not await _step(station,"Walk north","Now in Wing 1 north. Walking saves nothing.",""): return false
 	# Nothing stands west of here: that is the dome side.
-	if _captions(station) != [SAVE,BUILD,"Walk north","Walk east","Walk south",RETURN,BACK] or not _report(station,"north"): return false
+	if _captions(station) != [SAVE,BUILD,"Walk north","Walk east","Walk south",RETURN,FILL,CLEAR,BACK] or not _report(station,"north"): return false
 	if not await _step(station,RETURN,"Now in Passage hub. Walking saves nothing.","Walk east"): return false
-	if not await _step(station,"Walk south","Now in Wing 1 south. Walking saves nothing.") or _captions(station) != WING: return false
+	if not await _step(station,"Walk south","Now in Wing 1 south. Walking saves nothing.") or _captions(station) != [SAVE,BUILD,"Walk north","Walk east","Walk south","Walk west",RETURN,FILL,CLEAR,BACK]: return false
 	if not await _step(station,"Walk west","Now in Wing 1 west, 1 south. Walking saves nothing."): return false
-	if _captions(station) != ["Walk east","Walk south","Walk west",RETURN,BACK] or _pickers(station).size() != 0 or _decks(station).size() != 0: return false
+	if _captions(station) != ["Walk east","Walk south","Walk west",RETURN,BACK] or _pickers(station).size() != 0 or not await _drawn(station): return false
 	return _labels(station).has("Wing 1 west, 1 south · Crew Neighborhood") and _report(station,"neighborhood")
 
 # After a restart: the hub again, with the focus on its first button. East, the fern is

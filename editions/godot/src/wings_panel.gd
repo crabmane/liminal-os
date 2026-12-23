@@ -7,9 +7,14 @@ const Buildings = preload("res://src/wing_buildings.gd")
 const ServerRoom = preload("res://src/server_room.gd")
 const Spoken = preload("res://src/spoken.gd")
 const HEADING := "Generated wings · the open station past the gate"
-const NOTE := "Each wing is a 7 by 7 deck drawn from the station's seed, the same deck the Electron edition draws for it. Walking saves nothing: only Save wing nook, Build here and Demolish write. The walkable map, bulk furnishing, the Crew Neighborhood and other seeds are still in the Electron edition."
+const NOTE := "Each wing is a 7 by 7 deck drawn from the station's seed, the same deck the Electron edition draws for it. Walking saves nothing: only furnishing, building and demolishing write. The walkable map and other seeds are still in the Electron edition."
 const SAVE := "Save wing nook"
 const RETURN := "Return to the Atrium"
+const MANY := "Many nooks at once · puts the furnishing chosen above in every nook of the block; Empty empties them. A bulk change happens whole or not at all, and the newest one can be undone, even after a restart."
+const FILL := "Furnish the block"
+const CLEAR := "Clear every nook in this seed"
+const UNDO := "Undo last bulk change"
+const HOMES := "The Crew Neighborhood is where the crew live when they have no work. It is a simulation: nobody's task waits for them to walk home."
 const PLOT := "Construction · one building in each wing. Each one opens a real page, building costs nothing, and only what you build is saved."
 const BUILD := "Build here"
 const DEMOLISH := "Demolish the building"
@@ -18,6 +23,8 @@ var buildings: RefCounted
 var server := ServerRoom.new()
 ## Where the walker stands, in wings east and south of the passage hub. Never saved.
 var at := Vector2i.ZERO
+## The list of furnishings on the page, which one nook and a whole block share.
+var _furnishing: OptionButton
 
 ## A picture of one wing: its open tiles, its four gold gates and its nook.
 class Deck extends Control:
@@ -75,6 +82,34 @@ class Deck extends Control:
 		if wing.get("item","empty") != "empty":
 			draw_circle(nook,5.0,Color(str(theme.get("lamp","#d6e0ff"))))
 
+## A picture of the part of the Crew Neighborhood in this wing: streets, porches and grass, and the
+## houses, trees and buildings that stand on them.
+class Hood extends Control:
+	const CELL := 28.0
+	const GROUND := {"=":"#5b6078", ".":"#a3a07e", ",":"#587b70", "p":"#ad849a"}
+	const STANDS := {"h":"#ffe0a8", "T":"#344f58", "l":"#fff1b8", "C":"#ffd49d", "t":"#8a5a5a", "b":"#6e746f", "F":"#7cf3ff", "g":"#baf4d1", "e":"#3f6b57", "f":"#ff9df2", "L":"#d8b4ff", "W":"#b5a1e0", "P":"#9a8ac0"}
+	var part := {}
+	var words := ""
+
+	func _init(shown: Dictionary, told: String) -> void:
+		part = shown
+		words = told
+		custom_minimum_size = Vector2(CELL * 7.0,CELL * 7.0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _notification(what: int) -> void:
+		Spoken.role(self,what,AccessibilityServer.ROLE_IMAGE)
+
+	func _draw() -> void:
+		Spoken.tell(self,"Picture: this part of the neighborhood from above",words)
+		draw_rect(Rect2(0.0,0.0,CELL * 7.0,CELL * 7.0),Color(str(part.theme.wall)))
+		for y in part.rows.size():
+			for x in part.rows[y].length():
+				var kind: String = part.rows[y][x]
+				var tile := Rect2(x * CELL + 1.0,y * CELL + 1.0,CELL - 2.0,CELL - 2.0)
+				draw_rect(tile,Color(str(GROUND.get(kind,GROUND[","]))))
+				if STANDS.has(kind): draw_rect(tile.grow(-4.0),Color(str(STANDS[kind])))
+
 func _init(profile: RefCounted) -> void:
 	store = Store.new(profile)
 	buildings = Buildings.new(profile)
@@ -100,7 +135,7 @@ func open(ui: Control, refocus: bool = false, prefer: String = "") -> void:
 	ui.features.add_child(ui._label(NOTE))
 	if wing.hood:
 		ui.features.add_child(ui._label("%s · Crew Neighborhood" % place(at)))
-		ui.features.add_child(ui._label("The Crew Neighborhood is hand-built in the Electron edition and keeps no nook. It is not drawn here."))
+		_hood(ui)
 	else:
 		ui.features.add_child(ui._label("%s · %s · %d of 49 tiles open, with a gate on each side" % [place(at),wing.name,int(wing.open)]))
 		var plot: Dictionary = buildings.view(at.x,at.y)
@@ -116,6 +151,7 @@ func open(ui: Control, refocus: bool = false, prefer: String = "") -> void:
 	if at != Vector2i.ZERO:
 		ui._btn(RETURN,_walk.bind(ui,-at,"Walk east"))
 	ui.features.add_child(ui._label("Furnished nooks · %d in this seed, %d of %d in this world" % [int(wing.furnished),int(wing.total),Store.LIMIT]))
+	if not wing.hub and not wing.hood: _many(ui,int(wing.furnished))
 	_back(ui,refocus,prefer)
 
 func _nook(ui: Control, wing: Dictionary) -> void:
@@ -128,6 +164,7 @@ func _nook(ui: Control, wing: Dictionary) -> void:
 		choices.add_item(str(Store.ITEMS[item]))
 		if item == wing.item: choices.select(choices.item_count - 1)
 	ui.features.add_child(choices)
+	_furnishing = choices
 	ui._btn(SAVE,func() -> void:
 		var chosen: String = items[choices.selected]
 		var result: Dictionary = store.furnish(at.x,at.y,chosen)
@@ -138,6 +175,56 @@ func _nook(ui: Control, wing: Dictionary) -> void:
 		else:
 			ui.status.text = "Nook saved: %s." % Store.ITEMS[chosen]
 		open(ui,true,SAVE))
+
+## Who lives in this part, and what else is in it. The homes go to the crew in the order they joined.
+func _hood(ui: Control) -> void:
+	var part: Dictionary = Store.hood(at.x,at.y)
+	var life: Dictionary = ui.colony_panel.crew_life.store.view()
+	var crew: Array = life.get("crew",[])
+	var lines := PackedStringArray()
+	for home: int in part.homes:
+		var who := PackedStringArray()
+		for index in range(home,crew.size(),int(part.all)): who.append(str(crew[index].name))
+		lines.append("Home %d: %s." % [home + 1,", ".join(who) if not who.is_empty() else "nobody yet" if life.ok else "not told, because the saved crew life cannot be read"])
+	if not part.places.is_empty(): lines.append("Also here: %s." % ", ".join(PackedStringArray(part.places)))
+	ui.features.add_child(Hood.new(part," ".join(lines)))
+	ui.features.add_child(ui._label(HOMES))
+	for line: String in lines: ui.features.add_child(ui._label(line))
+
+func _many(ui: Control, furnished: int) -> void:
+	ui.features.add_child(ui._label(MANY))
+	var reach := OptionButton.new()
+	reach.accessibility_name = "Block of wings to furnish"
+	reach.tooltip_text = "Block of wings to furnish"
+	reach.add_item("3 × 3 wings")
+	reach.add_item("5 × 5 wings")
+	ui.features.add_child(reach)
+	ui._btn(FILL,func() -> void:
+		var item: String = Store.ITEMS.keys()[_furnishing.selected]
+		_told(ui,FILL,store.furnish_many(Store.around(at.x,at.y,reach.selected + 1),item),func(result: Dictionary) -> String:
+			if result.changed.is_empty(): return "Every nook in this block is already empty." if item == "empty" else "Every nook in this block already holds %s." % Store.ITEMS[item]
+			return "Emptied %s in this block." % _nooks(result.changed.size()) if item == "empty" else "Furnished %s with %s." % [_nooks(result.changed.size()),Store.ITEMS[item]]))
+	if furnished > 0: ui._btn(CLEAR,_clear.bind(ui))
+	if store.undoable() > 0: ui._btn(UNDO,_undo.bind(ui))
+
+func _clear(ui: Control) -> void:
+	_told(ui,CLEAR,store.clear(),func(result: Dictionary) -> String: return "Cleared %s in this seed." % _nooks(result.changed.size()))
+
+func _undo(ui: Control) -> void:
+	_told(ui,UNDO,store.undo(),func(result: Dictionary) -> String:
+		var skipped: int = result.skipped
+		var said := "Nothing was put back." if result.changed.is_empty() else "Undid the last bulk change: %s put back." % _nooks(result.changed.size())
+		return said + ("" if skipped == 0 else " %d edited since %s left alone." % [skipped,"was" if skipped == 1 else "were"]))
+
+static func _nooks(count: int) -> String:
+	return "%d nook%s" % [count,"" if count == 1 else "s"]
+
+## Say what a bulk change did and stay with its button, or with Furnish the block where it is gone.
+func _told(ui: Control, caption: String, result: Dictionary, words: Callable) -> void:
+	ui.status.text = words.call(result) if result.ok else str(result.error)
+	var furnished: Dictionary = store.view(at.x,at.y)
+	var stays: bool = caption == FILL or (caption == CLEAR and int(furnished.get("furnished",0)) > 0) or (caption == UNDO and store.undoable() > 0)
+	open(ui,true,caption if stays else FILL)
 
 func _plot(ui: Control, plot: Dictionary) -> void:
 	ui.features.add_child(ui._label(PLOT))

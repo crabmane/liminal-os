@@ -9,6 +9,7 @@ const Wings := preload("res://src/wings.gd")
 const FIXTURE := "res://tests/fixtures/wings-parity.json"
 
 var failed := false
+var ended := false
 
 func check(passed: bool, what: String) -> void:
 	if not passed:
@@ -128,8 +129,69 @@ func _initialize() -> void:
 	check(wings.view(1,0).item == "plant", "readable nooks are read again")
 
 	DirAccess.remove_absolute(saved)
+	_bulk()
+	_hood()
+	if not ended: check(false,"the check did not reach its end")
 	if failed:
 		quit(1)
 		return
 	print("GODOT_WINGS_OK")
 	quit(0)
+
+## Whole blocks of nooks, step by step, as the Electron edition's own store changes them
+## (test/wing-bulk.test.js), then what only this edition's profile can go through.
+func _bulk() -> void:
+	var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/bulk-parity.json"))
+	check(fixture.walks.size() == 3 and fixture.walks[2].size() == 21, "the bulk evidence is whole")
+	var path := "user://wings-bulk-test-%s.json" % OS.get_process_id()
+	for walk: Array in fixture.walks:
+		var profile := Profile.new(path)
+		var wings := Wings.new(profile)
+		for index in walk.size():
+			var step: Array = walk[index]
+			var result := {}
+			match step[0]:
+				"set": result = wings.furnish(int(step[1][0]),int(step[1][1]),step[2])
+				"many": result = wings.furnish_many(step[1].map(func(at: Array) -> Vector2i: return Vector2i(int(at[0]),int(at[1]))),step[2])
+				"clear": result = wings.clear()
+				"undo": result = wings.undo()
+			check(result.get("error") == step[3], "bulk step %d says %s, not %s" % [index,result.get("error"),step[3]])
+			if step[4] != null:
+				var changed := []
+				for place: String in result.get("changed",{}): changed.append([place,result.changed[place][1]])
+				changed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+				check(changed == step[4] and result.get("skipped") == (null if step[5] == null else int(step[5])), "bulk step %d changed %s" % [index,str(result).left(300)])
+			var now: Dictionary = wings.view(1,0)
+			check([now.furnished,now.total,wings.undoable()] == step[6].map(func(count: float) -> int: return int(count)), "after bulk step %d: %s" % [index,[now.furnished,now.total,wings.undoable()]])
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	check(Wings.around(1,1,1) == [Vector2i(1,0),Vector2i(2,0),Vector2i(0,1),Vector2i(1,1),Vector2i(2,1),Vector2i(0,2),Vector2i(1,2),Vector2i(2,2)] and Wings.around(4096,4096,1).size() == 4, "a block leaves out the hub and what does not stand")
+	# The undo outlives a restart, and a change that cannot be saved leaves both as they were.
+	var profile := Profile.new(path)
+	var wings := Wings.new(profile)
+	check(wings.furnish_many([Vector2i(1,0),Vector2i(2,0)],"plant").ok and Wings.new(Profile.new(path)).undoable() == 2, "the undo is there after a restart")
+	var before: Dictionary = profile.state.duplicate(true)
+	profile.read_only = true
+	check(not wings.undo().ok and not wings.clear().ok and not wings.furnish_many([Vector2i(3,0)],"sofa").ok and profile.state == before, "an unsaved bulk change is rolled back")
+	profile.read_only = false
+	# An undo of another form is told, and never saved over.
+	for bad: Variant in [{"seed":"after-hours"}, {"seed":"rain", "nooks":{"1,0":["empty","plant"]}}, {"seed":"after-hours", "nooks":{}}, {"seed":"after-hours", "nooks":{"0,0":["empty","plant"]}},
+			{"seed":"after-hours", "nooks":{"1,0":["plant","plant"]}}, {"seed":"after-hours", "nooks":{"1,0":["empty"]}}, {"seed":"after-hours", "nooks":{"1,0":["empty",3.0]}}, {"seed":"after-hours", "nooks":{"1,0":"plant"}}, []]:
+		profile.state[Wings.BULK] = bad
+		check(wings.undo().get("error") == Wings.UNREADABLE and wings.clear().get("error") == Wings.UNREADABLE and wings.undoable() == 0 and wings.view(1,0).furnished == 2 and profile.state[Wings.BULK] == bad, "this undo was read: %s" % str(bad))
+	profile.state[Wings.BULK] = {}
+	check(wings.undo().get("error") == Wings.NO_UNDO and wings.clear().ok and wings.undoable() == 2, "an undo that was used up")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+## The four parts of the Crew Neighborhood put together are the plan, with every home once.
+func _hood() -> void:
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/neighborhood.json"))
+	var homes := []
+	for cy in [1,2]:
+		var west: Dictionary = Wings.hood(-2,cy)
+		var east: Dictionary = Wings.hood(-1,cy)
+		for y in 7: check(west.rows[y] + east.rows[y] == plan.plan[(cy - 1) * 7 + y], "row %d of the neighborhood" % y)
+		homes.append_array(west.homes + east.homes)
+	homes.sort()
+	check(homes == range(12) and Wings.hood(-2,1).homes == [0,1,4], "the homes: %s" % [homes])
+	check(Wings.hood(-2,1).places == ["Night Owl Caf\u00e9","Garden plot (hydroponics job)","Fountain"] and Wings.hood(-1,1).places == ["Garden plot (hydroponics job)","Library (archive job)","Workshop (workshop job)","Power shed (generator job)","Fountain"], "the places: %s and %s" % [Wings.hood(-2,1).places,Wings.hood(-1,1).places])
+	ended = true

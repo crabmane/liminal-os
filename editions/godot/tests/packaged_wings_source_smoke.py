@@ -41,7 +41,7 @@ def main():
         print("The journey did not go as the fixture says. What each step needs now, on a data folder of its own:")
         journey(engine, True, **OURS)
         raise
-    assert saves == SAVES == 7, saves
+    assert saves == SAVES == 12, saves
     print("GODOT_PACKAGED_WINGS_SOURCE_OK " + json.dumps({"presses": presses, "saves": saves, **told(now)}))
 
 
