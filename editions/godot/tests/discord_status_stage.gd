@@ -82,18 +82,34 @@ func _run() -> void:
 				said.append(station.status.text)
 				_note()
 				DirAccess.remove_absolute(blocked)
+			"many changes":
+				# More than may be unread at once, all of it answered: the link has to hold.
+				await _until("shown")
+				discord.times.gap = 0
+				discord.choose(true,true)
+				for turn: int in 150:
+					discord.enter("somnia" if turn % 2 == 0 else "abyssal")
+					var end := Time.get_ticks_msec() + 2000
+					while not discord._nonce.is_empty() and Time.get_ticks_msec() < end:
+						discord._read()
+						await process_frame
+				_note()
 			"odd checks":
 				await _until("shown")
 				await _pause(300)
 				_note()
 			"taken back at the end", "another number": await _until("shown")
 			"other name", "refuses", "closes": await _until("refused")
-			"silent", "garbage", "large", "stops reading", "nobody", "shared folder", "left behind", "no folder":
+			"silent", "garbage", "large", "stops reading", "stops reading small", "nobody", "shared folder", "left behind", "no folder":
 				await _until("waiting")
 				await _pause(900)
 				_press("Show in Discord that this app is open: On")
 				_note()
-			"keeps quiet":
+			"slow greeting":
+				discord.times.greet = 5000
+				discord._due += 5000
+				await _until("shown")
+			"keeps quiet", "other name at the end":
 				await _until("shown")
 				var began := Time.get_ticks_msec()
 				_press("Show in Discord that this app is open: On")

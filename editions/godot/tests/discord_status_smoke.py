@@ -89,7 +89,7 @@ def activities(seen):
         op, body = message["op"], message["body"]
         if op == 0: assert body == {"v": 1, "client_id": ID}, body
         elif op == 4: continue
-        elif op == 3: assert WINDOWS and body == {}, body
+        elif op == 3: assert WINDOWS and set(body) == {"nonce"} and len(body["nonce"]) == 16, body
         else:
             assert op == 1 and set(body) == {"cmd", "args", "nonce"} and body["cmd"] == "SET_ACTIVITY", body
             assert set(body["args"]) in ({"pid", "activity"}, {"pid"}), body
@@ -137,6 +137,14 @@ def cannot_save(godot):
     assert activities(seen) == [said("LIMINAL OS"), OPEN, None] and saved == [BOTH], (seen, saved)
 
 
+def many_changes(godot):
+    page, seen, _, _ = run(godot, "many changes", "normal")
+    asked = activities(seen)
+    assert page[-1] == ["shown", SHOWN] and asked[-1] is None and sum(m.get("op") == 0 for m in seen) == 1, (page, len(asked))
+    # The desktop itself puts its own world in between once a second.
+    assert asked.count(said("SOMNIA")) >= 70 and asked.count(said("ABYSSAL")) >= 70, asked
+
+
 def odd_checks(godot):
     page, seen, _, logs = run(godot, "odd checks", "odd checks")
     assert activities(seen) == [OPEN, None] and page[-1] == ["shown", SHOWN] and "ERROR" not in logs, (page, seen, logs)
@@ -161,8 +169,9 @@ def never_there(godot):
         assert activities(seen) == [] and page[-2:] == [["waiting", WAITING], ["off", OFF]], (scenario, page, seen)
         assert sum(m.get("op") == 0 for m in seen) >= 2, (scenario, "was not looked for again", seen)
     # A program that greets and then takes nothing more may not hold the window still.
-    page, _, _, _ = run(godot, "stops reading", "stops reading")
-    assert page[-2:] == [["waiting", WAITING], ["off", OFF]], page
+    for scenario in ("stops reading", "stops reading small"):
+        page, _, _, _ = run(godot, scenario, scenario)
+        assert page[-2:] == [["waiting", WAITING], ["off", OFF]], (scenario, page)
     page, _, _, logs = run(godot, "nobody")
     assert page[-2:] == [["waiting", WAITING], ["off", OFF]] and "ERROR" not in logs, (page, logs)
     if WINDOWS: return
@@ -177,8 +186,15 @@ def never_there(godot):
 
 
 def quiet_end(godot):
-    page, seen, _, _ = run(godot, "keeps quiet", "keeps quiet")
-    assert activities(seen) == [OPEN, None] and page[-2:] == [["off", OFF], "quiet"], (page, seen)
+    # Discord says nothing when the status is taken back, or answers that with another name.
+    for scenario in ("keeps quiet", "other name at the end"):
+        page, seen, _, _ = run(godot, scenario, scenario)
+        assert activities(seen) == [OPEN, None] and page[-2:] == [["off", OFF], "quiet"], (scenario, page, seen)
+
+
+def slow_greeting(godot):
+    page, seen, _, _ = run(godot, "slow greeting", "slow greeting")
+    assert activities(seen) == [OPEN, None] and page[-1] == ["shown", SHOWN], (page, seen)
 
 
 def shut(godot):
@@ -189,7 +205,7 @@ def shut(godot):
 
 def main():
     godot = sys.argv[1]
-    parts = [never_there, saved_choice, travels, shut, refused, goes_away, cannot_save, odd_checks, another_number, taken_back, quiet_end]
+    parts = [never_there, saved_choice, travels, shut, refused, goes_away, cannot_save, many_changes, odd_checks, another_number, slow_greeting, taken_back, quiet_end]
     # There is one pipe with Discord's name on a Windows computer, and one folder for each part elsewhere.
     with ThreadPoolExecutor(1 if WINDOWS else 4) as pool:
         for part in [pool.submit(part, godot) for part in parts]: part.result()

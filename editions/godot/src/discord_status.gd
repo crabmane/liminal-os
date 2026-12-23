@@ -16,6 +16,9 @@ const OPEN := "Has the app open"
 const WORLDS := {"mall":"LIMINAL OS","eternal-transit":"ETERNAL TRANSIT","somnia":"SOMNIA","afterhours":"AFTERHOURS",
 	"dead-signal":"DEAD SIGNAL","crossroads":"CROSSROADS","abyssal":"ABYSSAL","poolnet":"POOLNET"}
 const FRAME_LIMIT := 65536
+## How much may be on its way that Discord is not known to have read. A write to a full Windows pipe waits
+## until somebody reads, and the engine has no other kind, so the app stops well before a pipe is full.
+const ROOM := 16384
 enum { HANDSHAKE, FRAME, CLOSE, PING, PONG }
 
 ## Milliseconds: between looks for Discord, between two changes, for its greeting, for its answer when
@@ -39,6 +42,13 @@ var _sent_at := 0
 var _nonce := ""
 var _ending := false
 var _other_name := false
+## Bytes written on this link, and how many of them were read: an answer that repeats the number a
+## message carried shows that everything up to that message was. The other end cannot guess it.
+var _written := 0
+var _known_read := 0
+var _asked_at := 0
+var _check := ""
+var _check_at := 0
 ## When the next look, the greeting's end or the next check is due, and until when a pipe is read.
 var _due := 0
 var _read_until := 0
@@ -120,7 +130,9 @@ func _look() -> void:
 		elif _link is FileAccess and now >= _due:
 			# A pipe does not say that Discord closed it until something is written.
 			_due = now + int(times.check)
-			_send(PING,{})
+			_check = Crypto.new().generate_random_bytes(8).hex_encode()
+			_send(PING,{"nonce":_check})
+			_check_at = _written
 	elif state == "waiting" and now >= _due: _find()
 
 func _find() -> void:
@@ -176,8 +188,10 @@ func _write(kind: int, data: PackedByteArray) -> void:
 	frame.encode_u32(0,kind)
 	frame.encode_u32(4,data.size())
 	frame.append_array(data)
-	_read_until = Time.get_ticks_msec() + 2000
+	_read_until = Time.get_ticks_msec() + int(times.greet)
 	# All of it or nothing: waiting for a Discord that no longer reads would stop the whole window.
+	if _written + frame.size() - _known_read > ROOM: return _gone()
+	_written += frame.size()
 	var sent: bool = _link.store_buffer(frame) if _link is FileAccess else _link.put_partial_data(frame) == [OK,frame.size()]
 	if not sent: _gone()
 
@@ -216,6 +230,8 @@ func _read() -> void:
 
 func _take(kind: int, body: Dictionary) -> void:
 	if kind == CLOSE: _refuse(body.get("code"))
+	elif kind == PONG:
+		if not _check.is_empty() and body.get("nonce") is String and body.nonce == _check: _known_read = maxi(_known_read,_check_at)
 	elif kind != FRAME: return
 	elif body.get("evt") is String and body.evt == "ERROR": _refuse(body.data.get("code") if body.get("data") is Dictionary else null)
 	# Discord's greeting names the signed-in account. It is not read, kept or shown.
@@ -226,8 +242,9 @@ func _take(kind: int, body: Dictionary) -> void:
 			_show()
 	elif not _nonce.is_empty() and body.get("nonce") is String and body.nonce == _nonce:
 		_nonce = ""
+		_known_read = maxi(_known_read,_asked_at)
 		var shown: Variant = body.get("data")
-		if shown is Dictionary and shown.get("name") is String and shown.name != APPLICATION_NAME: _other_name = true
+		if not _ending and shown is Dictionary and shown.get("name") is String and shown.name != APPLICATION_NAME: _other_name = true
 		elif not _ending: _be("shown")
 
 func _wanted() -> Dictionary:
@@ -245,6 +262,7 @@ func _show() -> void:
 func _ask(arguments: Dictionary) -> void:
 	_nonce = Crypto.new().generate_random_bytes(16).hex_encode()
 	_send(FRAME,{"cmd":"SET_ACTIVITY","args":arguments,"nonce":_nonce})
+	_asked_at = _written
 
 func _refuse(number: Variant) -> void:
 	_drop()
@@ -265,6 +283,11 @@ func _drop() -> void:
 	_sent = {}
 	_nonce = ""
 	_other_name = false
+	_written = 0
+	_known_read = 0
+	_asked_at = 0
+	_check = ""
+	_check_at = 0
 
 ## Take back what is shown, wait for Discord's answer for at most a second, and hang up.
 func _stop(next: String) -> void:
