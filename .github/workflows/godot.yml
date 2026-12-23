@@ -566,7 +566,8 @@ jobs:
           esac
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
-          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 $pictures && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          # libxdamage1 is the library the at-rest reading asks the display server through for what was drawn in the app's window.
+          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 libxdamage1 libxfixes3 $pictures && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           command -v xvfb-run xdotool
@@ -581,7 +582,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_work_linux.py "$launcher"
           # Another journey on a data folder of its own: into POOLNET, a volume, two focus sessions and a draft.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_poolnet_linux.py "$launcher"
-          # The same first keys again on another data folder, held still in five states while processor time and memory are read from /proc.
+          # The same first keys again on another data folder, held still in five states while processor time and memory are read from /proc
+          # and the display server is asked how often the app's window was drawn.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_poolnet_rest.py "$launcher"
           # A fourth journey on a data folder of its own: a train boarded, cancelled, boarded again and ridden, twice over a restart.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_ride_linux.py "$launcher"
