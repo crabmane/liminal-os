@@ -8,6 +8,10 @@ const SUBFOLDER_LIST_LIMIT := 24
 const FOLDER_DEPTH_LIMIT := 8
 const TREE_FOLDER_LIMIT := 64
 const TREE_FILE_LIMIT := 256
+const REVIEW_LIMIT := 8192
+const REVIEW_TOO_LARGE := "This file is larger than the 8 KiB review limit."
+const SEARCH_FILE_LIMIT := 65536
+const SEARCH_TOTAL_LIMIT := 4194304
 const SEARCH_WORD_MIN := 2
 const SEARCH_WORD_MAX := 40
 const SEARCH_LINES_KEPT := 8
@@ -115,7 +119,10 @@ static func list_selected_tree(path: String) -> Dictionary:
 # One typed word, looked for in every source file that list_selected_tree names for a chosen folder,
 # after a confirmation of its own that says what one press opens. Each named file is opened through
 # read_listed_source, so every rule of a single read holds: no link at any step, no hidden name, no
-# name with a backslash, at most 8 KiB, UTF-8 text only. A match is the typed characters anywhere in
+# name with a backslash, UTF-8 text only. A search only counts and points, so it takes a longer file
+# than a review does: at most SEARCH_FILE_LIMIT bytes of one file, and at most SEARCH_TOTAL_LIMIT of
+# all of them, in the order of the listing. A file that does not fit in what is left of that is not
+# read and says so, and a later one that fits still is. A match is the typed characters anywhere in
 # a line, with upper and lower case taken as the same, or, when as_word is asked for, only where
 # whole_word_at finds them: not part of a longer word. With as_pattern the typed characters are a
 # pattern instead, and a line counts where pattern_at finds it in the line without the spaces and
@@ -130,7 +137,8 @@ static func list_selected_tree(path: String) -> Dictionary:
 # its end, taken without the spaces and control characters there.
 # What comes back is names, counts and line numbers, and a line of a file only when show is asked
 # for: then the first found lines of each file come back too, each through found_line, at most
-# SEARCH_LINES_KEPT from one file and SEARCH_LINES_SHOWN in all. Nothing is kept.
+# SEARCH_LINES_KEPT from one file and SEARCH_LINES_SHOWN in all. A file longer than REVIEW_LIMIT is
+# marked as large, because a review would not open it. Nothing is kept.
 static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> Dictionary:
 	var sought := word.strip_edges()
 	var second := other.strip_edges()
@@ -152,6 +160,7 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 	var lines := 0
 	var unread := 0
 	var shown := 0
+	var spent := {"bytes":0}
 	for row: Dictionary in walked.rows:
 		if row.has("error"):
 			rows.append(row)
@@ -159,7 +168,9 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 		var hits: Array[Dictionary] = []
 		var skipped: Array[Dictionary] = []
 		for name: String in row.files:
-			var file := read_listed_source(path,str(row.inside),name)
+			var before: int = spent.bytes
+			var room := SEARCH_TOTAL_LIMIT - before
+			var file := read_listed_source(path,str(row.inside),name,mini(room,SEARCH_FILE_LIMIT),"This file is larger than the 64 KiB search limit." if room >= SEARCH_FILE_LIMIT else "This file is larger than what is left of the 4 MiB one search reads.",spent)
 			if file.has("error"):
 				skipped.append({"name":name,"error":file.error})
 				unread += 1
@@ -184,7 +195,7 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 			if count == 0: continue
 			matched += 1
 			lines += count
-			var hit := {"name":name,"lines":count,"at":at}
+			var hit := {"name":name,"lines":count,"at":at,"large":spent.bytes - before > REVIEW_LIMIT}
 			if show: hit.shown = texts
 			hits.append(hit)
 		rows.append({"inside":row.inside,"hits":hits,"unread":skipped})
@@ -377,14 +388,15 @@ static func piece_at(lowered: String, text: String, shape: String, from: int) ->
 # A file taken from such a list is read only while every folder on the way to it is still a folder
 # of its own, and the file is still a file of its own: not a link, at any step. A hidden name was
 # never on a list, so it is not read. Its name comes back as its path below the chosen folder,
-# which is the label a review would give it.
-static func read_listed_source(path: String, inside: String, name: String) -> Dictionary:
+# which is the label a review would give it. The limit is a review's own unless a search gives its own,
+# and a search also has every byte that was read counted, of a file that was then refused too.
+static func read_listed_source(path: String, inside: String, name: String, limit := REVIEW_LIMIT, too_large := REVIEW_TOO_LARGE, spent: Dictionary = {}) -> Dictionary:
 	var folder := _below(path,inside)
 	if folder.is_empty() or name.is_empty() or name.begins_with(".") or name.contains("/") or name.contains("\\"): return {"error":"This file could not be opened."}
 	var full := folder.path_join(name)
 	var dir := DirAccess.open(folder)
 	if dir == null or dir.is_link(full) or not FileAccess.file_exists(full): return {"error":"This file could not be opened."}
-	var read := _read(full,SOURCE)
+	var read := _read(full,SOURCE,limit,too_large,spent)
 	if not read.has("error") and not inside.is_empty(): read.name = "%s/%s" % [inside,name]
 	return read
 
@@ -447,7 +459,7 @@ static func read_selected_document_parts(path: String) -> Dictionary:
 static func read_selected_bundle(path: String) -> Dictionary:
 	return _read(path,["json"],6144,"This file is larger than the 6 KiB bundle limit.")
 
-static func _read(path: String, extensions: Array, limit := 8192, too_large := "This file is larger than the 8 KiB review limit.") -> Dictionary:
+static func _read(path: String, extensions: Array, limit := REVIEW_LIMIT, too_large := REVIEW_TOO_LARGE, spent: Dictionary = {}) -> Dictionary:
 	if not path.is_absolute_path() or path.get_extension().to_lower() not in extensions or path.get_file().begins_with("."):
 		return {"error":"Choose one non-hidden file with a supported text extension."}
 	if Exact.is_link(path): return {"error":"This is a link to another file. Choose the file itself."}
@@ -455,6 +467,7 @@ static func _read(path: String, extensions: Array, limit := 8192, too_large := "
 	if file == null: return {"error":"This file could not be opened."}
 	if file.get_length() > limit: return {"error":too_large}
 	var bytes := file.get_buffer(limit + 1)
+	spent.bytes = int(spent.get("bytes",0)) + bytes.size()
 	if bytes.size() > limit or 0 in bytes: return {"error":"Choose a small UTF-8 text file."}
 	var contents := bytes.get_string_from_utf8()
 	if contents.to_utf8_buffer() != bytes or contents.strip_edges().is_empty():

@@ -16,7 +16,7 @@ const UNCHECKED := "This report was saved before a set of files was checked agai
 const NAMES := {"headings":"Headings", "todos":"TODO", "fixmes":"FIXME", "long_lines":"Long lines", "assignment_lines":"Assignment-like lines"}
 
 const FOLDER_HELP := "No folder has been read. List only the names of the source files and subfolders directly inside the selected folder. No file is opened, no link is followed, and a subfolder is entered only when you ask for its listing. Each file you then open is read and shown on its own before anything is counted."
-const SEARCH_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. The list under the boxes says where in a line to look: anywhere, or only at its start or only at its end, once the spaces and control characters there are left out. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
+const SEARCH_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 64 KiB each and 4 MiB in all, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. The list under the boxes says where in a line to look: anywhere, or only at its start or only at its end, once the spaces and control characters there are left out. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
 const SEARCH_PLACES := {"":"Anywhere in a line", "start":"Only at the start of a line", "end":"Only at the end of a line"}
 const TREE_HELP := "Nothing has been read. List the names of the source files in the selected folder and in every folder below it, in one step: at most 64 folders, 256 file names and 8 folders down. No file is opened, no link is followed and hidden names are not looked at. A file is read only later, on its own, from the listing of its own folder."
 
@@ -237,6 +237,7 @@ func search_ask(ui: Control, path: String) -> void:
 ## names both, and every press that opens the files again looks for both again.
 ## With place, a line counts only for what is at its start or at its end, the screen says which,
 ## and every press that opens the files again looks there again.
+## A file over the 8 KiB a review opens is looked through too, and its row and one note say so.
 func search(ui: Control, path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> void:
 	var found := ScopedText.search_selected_tree(path,word,show,as_word,as_pattern,other,place)
 	if found.has("error"):
@@ -250,6 +251,7 @@ func search(ui: Control, path: String, word: String, show: bool = false, as_word
 	var with_hits := PackedStringArray()
 	var shown := PackedStringArray()
 	var beyond := PackedStringArray()
+	var large := false
 	var swapped := 0
 	var entered := 0
 	for row: Dictionary in rows:
@@ -262,9 +264,11 @@ func search(ui: Control, path: String, word: String, show: bool = false, as_word
 		for hit: Dictionary in row.hits:
 			var at := PackedStringArray()
 			for number: int in hit.at: at.append(str(number))
-			hits.append("%s%s: %d line%s (%s%s)" % [lead,hit.name,hit.lines,"" if hit.lines == 1 else "s","first %d: " % at.size() if hit.lines > at.size() else "",", ".join(at)])
+			var over := ", over 8 KiB" if hit.large else ""
+			large = large or hit.large
+			hits.append("%s%s: %d line%s (%s%s)%s" % [lead,hit.name,hit.lines,"" if hit.lines == 1 else "s","first %d: " % at.size() if hit.lines > at.size() else "",", ".join(at),over])
 			if not show: continue
-			var said := "%s%s: %d line%s" % [lead,hit.name,hit.lines,"" if hit.lines == 1 else "s"]
+			var said := "%s%s: %d line%s%s" % [lead,hit.name,hit.lines,"" if hit.lines == 1 else "s",over]
 			if hit.shown.is_empty():
 				beyond.append(said)
 				continue
@@ -295,10 +299,11 @@ func search(ui: Control, path: String, word: String, show: bool = false, as_word
 		ui.info.text = "%s %s %d line%s, in %d of the %s read in %s. %s The lines are on this screen only, until it closes: none is kept or saved. List a folder on its own to open a file from it." % [named,holds,found.lines,"" if found.lines == 1 else "s",found.matched,files,count,part]
 	else: ui.info.text = "%s %s %d line%s, in %d of the %s read in %s. No line of a file is shown or kept. List a folder on its own to open a file from it." % [named,holds,found.lines,"" if found.lines == 1 else "s",found.matched,files,count]
 	ui.features.add_child(ui._label(path))
-	var notes := PackedStringArray(["Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 8 KiB. Upper and lower case count as the same, and %s" % ("in the typed pattern a ? stands for exactly one character and a * for any run of characters or none, and a ?, a * or a \\ with a \\ just before it is that character itself%s" % (", anywhere in a line but for the spaces and control characters at its ends." if place.is_empty() else ".") if as_pattern else "a place counts only where the typed characters are not part of a longer word of letters, digits and underscores." if as_word else "the typed characters may be anywhere in a line." if place.is_empty() else "the typed characters may be part of a longer word.")])
+	var notes := PackedStringArray(["Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 64 KiB and at most 4 MiB in all. Upper and lower case count as the same, and %s" % ("in the typed pattern a ? stands for exactly one character and a * for any run of characters or none, and a ?, a * or a \\ with a \\ just before it is that character itself%s" % (", anywhere in a line but for the spaces and control characters at its ends." if place.is_empty() else ".") if as_pattern else "a place counts only where the typed characters are not part of a longer word of letters, digits and underscores." if as_word else "the typed characters may be anywhere in a line." if place.is_empty() else "the typed characters may be part of a longer word.")])
 	if two: notes.append("Either: a line counts when it holds either of the two, each looked for the same way, and once when it holds both.")
 	if not place.is_empty(): notes.append("Where: only what is at the %s of a line counts, once the spaces and control characters there are left out.%s" % [place," A pattern that %s with a * fits at the %s of any line it fits in." % ["begins" if place == "start" else "ends",place] if as_pattern else ""])
 	if found.unread > 0: notes.append("1 listed file was not read. The reason is beside its name." if found.unread == 1 else "%d listed files were not read. The reasons are beside their names." % found.unread)
+	if large: notes.append("Over 8 KiB: a file marked so was looked through here, but it is too large to open for a review.")
 	notes.append_array(_held_back(found,rows,entered))
 	if lines_up:
 		notes.append("Shown: each line without the spaces and control characters at its ends, a tab as one space, and a character that could start or reorder a row as a middle dot. A line over %d characters is cut to the %d around %s, and says which those are." % [ScopedText.SEARCH_LINE_SHOWN,ScopedText.SEARCH_LINE_SHOWN,("the place that counts" if not place.is_empty() and not as_pattern else "the first place " + (("either pattern starts" if two else "the pattern starts") if as_pattern else "it holds %s as a whole word" % ("either of the two" if two else "the typed characters") if as_word else "it holds %s" % ("either of the two" if two else "the typed characters")))])

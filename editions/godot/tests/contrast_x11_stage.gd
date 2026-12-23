@@ -624,7 +624,7 @@ func _add(found: Array, node: Node, kind: String, words: String, state: String, 
 		# How far below the top of what clips it a text starts, when only its foot is cut off.
 		"cut": box.position.y - clip.position.y if box.position.y >= clip.position.y and box.end.y > clip.end.y + 1.0 else -1.0})
 	# A long text is shown to the reader cut short. The driver looks for its sentences in more of it.
-	if words.length() > 70: found[-1].said = words.replace("\n", " ").substr(0, 600)
+	if words.length() > 70: found[-1].said = words.replace("\n", " ").substr(0, 700)
 
 # One text. pixels: how many of the first frame's pixels in its box are text. behind: every
 # colour the second frame holds under them, commonest first, each with its number of pixels.

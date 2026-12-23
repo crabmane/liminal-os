@@ -47,7 +47,7 @@ size, and the screens listed in the stage. The saved work is one small set made 
 long lists, long names and every other saved state are not covered. Pointer-over and held-down
 states, tooltips, the native file dialogs, text selection, focus outlines and other non-text
 contrast are not measured. A long text is one measurement: its sentences share one colour, and
-the first 600 characters are kept to find them by. Text that a scroll bar covers is hidden, not
+the first 700 characters are kept to find them by. Text that a scroll bar covers is hidden, not
 measured; the theme draws both bars solid so that no text shows through one. The painted world
 scenes are shown by setting the view, not by riding there. It says nothing about a screen
 reader, colour vision, the packaged applications, Windows or macOS.
