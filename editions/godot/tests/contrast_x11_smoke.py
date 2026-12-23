@@ -32,7 +32,8 @@ For each of those screens the saved text named below has to be among the texts m
 
 The same pass opens the screens a chosen file or folder leads to: DEAD SIGNAL's folder listing,
 the question before a whole folder is listed and that listing,
-the question before a word is looked for in every listed file and what that search found,
+the question before a word is looked for in every listed file, what that search found and every
+found line of one file,
 its review of one listed file, a set gathered from the folder and the report of that set, a file
 checked against the report, ABYSSAL's review and import of a chosen document, a longer document
 read in parts with one part read and saved, an Electron crew file and a bundle file. This driver writes those files into its own temporary folder
@@ -86,7 +87,9 @@ SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker 
 # The screens of the saved-work pass, in order, each with text it must show: the work the fill
 # saved where the screen shows it, else the heading that tells the screen apart.
 READ_ONLY = ["AFTERHOURS > operations report", "DEAD SIGNAL > report preview", "DEAD SIGNAL > file read", "DEAD SIGNAL > approve snapshot",
-             "DEAD SIGNAL > gathered file", "DEAD SIGNAL > set report preview", "ABYSSAL > file read", "ABYSSAL > confirm import",
+             "DEAD SIGNAL > gathered file", "DEAD SIGNAL > set report preview",
+             "DEAD SIGNAL > whole folder search, every line of one file",
+             "ABYSSAL > file read", "ABYSSAL > confirm import",
              "ABYSSAL > a part read",
              "CROSSROADS > canon export", "CROSSROADS > review a branch", "ABYSSAL > citation report",
              "community catalog > bundle export"]
@@ -133,6 +136,13 @@ SAVED = [
                                                  "line 3: # TODO wire the lamp timer", "line 6, characters 1 to 120 of 128: var notice :=",
                                                  "Open the listed files again and show line numbers only",
                                                  "Open the listed files again and show whole-word lines only", "Look for another word"]),
+    ("DEAD SIGNAL > whole folder search, every line of one file", ["DEAD SIGNAL · Every Found Line",
+                                                                  '"lamp" is on 2 of the 12 lines of this file, opened again on its own. Both are below, each whole.',
+                                                                  "none is kept or saved.",
+                                                                  "Shown: one row for each line, behind its number, however long the line is: the longest here has 128 characters",
+                                                                  "line 3: # TODO wire the lamp timer line 6: var notice :=",
+                                                                  "Open the listed files again and show the lines that hold it",
+                                                                  "List the selected folder on its own", "Look for another word"]),
     ("DEAD SIGNAL > whole folder search by word", ["DEAD SIGNAL · Whole Folder Search Lines",
                                                    '"lamp" is a whole word on 2 lines, in 1 of the 3 files read in 2 folders. Both are shown below.',
                                                    "a place counts only where the typed characters are not part of a longer word of letters, digits and underscores.",

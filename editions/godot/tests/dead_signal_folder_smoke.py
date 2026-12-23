@@ -352,6 +352,27 @@ def main():
         for name, count in [*((f"b{number}", 8) for number in range(1, 8)), ("c", 7), ("d", 8), ("e", 2)]:
             (flood / f"{name}.md").write_text("".join(f"pin {name} {line}\n" for line in range(1, count + 1)))
         (flood / "under" / "u.md").write_text("pin under\n")
+        # Lines shown whole, all of one file at a time: one of 400 characters, ones that could pass for
+        # another row, more than eight, one far past 8 KiB, and one that is a whole 64 KiB file.
+        every = work / "every"
+        (every / "low").mkdir(parents=True)
+        (every / "long.md").write_bytes("\n".join(["a" * 200 + " PIN " + "b" * 195, "nothing here", "  \tpin" + "c" * 150 + "\t end  ",
+                                                   "pin\u2028line 9: pin forged" + "d" * 130 + "\x1b[31m", "opinion",
+                                                   *(f"pin {number}" for number in range(6, 14)), "pin 14\r", ""]).encode())
+        (every / "plain.md").write_text("one pin\n")
+        (every / "low" / "over.md").write_text("x" * 9000 + " pin\nno\n")
+        (every / "low" / "full.txt").write_text("pin" + "z" * 65533)
+        whole_lines = {"every": {"", "low", "long.md", "plain.md"}, "everylow": {"", "over.md", "full.txt"}}
+        # 66 files with a line to cut, and 66 of which only the last has one.
+        for name in ("caps", "tail"):
+            (work / name).mkdir()
+            for number in range(66):
+                (work / name / f"f{number:02}.md").write_text("pin " + "y" * (130 if name == "caps" else 117) if name == "caps" or number == 65 else "nothing")
+        # Files that change once their found lines are up.
+        wane = work / "wane"
+        (wane / "low").mkdir(parents=True)
+        for name in ("a.md", "b.md", "c.md", "d.md", "e.md", "low/f.md"):
+            (wane / name).write_text("".join(f"pin {number}\n" for number in range(1, 10)))
         # Folders that change between the two presses.
         fade, fade2 = work / "fade", work / "fade2"
         fade.mkdir()
@@ -374,6 +395,7 @@ def main():
                        "turndeep": turn / "in" / "deep", "past": past, "fifth": work / "f300" / "p5",
                        "seek": seek, "seeklow": seek / "low", "lone": lone, "shown": shown, "shownlow": shown / "low",
                        "flood": flood, "floodunder": flood / "under", "fade": fade, "fade2": fade2,
+                       "every": every, "everylow": every / "low", "caps": work / "caps", "tail": work / "tail", "wane": wane,
                        "word": word, "wordlow": word / "low", "glob": glob, "globlow": glob / "low",
                        "marks": marks, "markslow": marks / "low", "ends": ends, "endslow": ends / "low",
                        "large": large, "largelow": large / "low", "heap": heap, "heapa": heap / "a", "heapb": heap / "b",
@@ -592,6 +614,30 @@ def main():
         watch.seen()
         # At its limits it stops and says so: the 513th folder is never opened, nor the 2,049th file, nor a folder past the 2,048th name.
         desktop("wide_edges", work, inside={"lastin": {"", "m.md"}, "cut": {"", *(f"f{at:04}.md" for at in range(1024))}})
+        unsaved()
+        watch.seen()
+
+        # Every found line of one file, whole. Asked for on its own, that file is opened and nothing else: no other file, and no folder is listed.
+        desktop("every_site", work, inside=whole_lines)
+        unsaved()
+        watch.seen()
+        desktop("every_ways", work, inside=whole_lines)
+        unsaved()
+        watch.seen()
+        desktop("every_alone", work, inside={"everylow": {"over.md"}})
+        unsaved()
+        watch.seen()
+        # A word that may not be looked for opens nothing, the folder included.
+        desktop("every_refused", work)
+        unsaved()
+        watch.seen()
+        numbered = {"", *(f"f{number:02}.md" for number in range(66))}
+        desktop("every_caps", work, inside={"caps": numbered, "tail": numbered})
+        unsaved()
+        watch.seen()
+        # A file gone, emptied of the word, too large, no text or swapped for a link by then is not shown, and what a link points at is never opened.
+        desktop("every_changed", work, outside, inside={"wane": {"", "low", "a.md", "b.md", "c.md", "d.md", "e.md"}})
+        assert (wane / "c.md").is_symlink() and (wane / "low").is_symlink()
         unsaved()
         watch.seen()
 

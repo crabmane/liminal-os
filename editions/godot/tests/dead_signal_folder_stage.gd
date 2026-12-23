@@ -38,6 +38,12 @@ const LINES_TITLE := "DEAD SIGNAL · Whole Folder Search Lines"
 const LINES_ONLY := " The lines are on this screen only, until it closes: none is kept or saved."
 const LINES_HOW := "\nShown: each line without the spaces and control characters at its ends, a tab as one space, and a character that could start or reorder a row as a middle dot. A line over 120 characters is cut to the 120 around the first place it holds the typed characters, and says which those are."
 const LINES_PAST := "Found and not shown, past the 64 lines one screen shows:\n"
+const EVERY := "Open %s again and show every found line of it"
+const EVERY_NOTE := "\nEvery line: a file with a found line that is cut or not here has a button that opens it again on its own and shows every found line of it, whole."
+const EVERY_TITLE := "DEAD SIGNAL · Every Found Line"
+const EVERY_ONLY := " The lines are on this screen only, until it closes: none is kept or saved."
+const EVERY_HOW := "Shown: one row for each line, behind its number, however long the line is: the longest here has %d characters, and the box scrolls sideways. Each is without the spaces and control characters at its ends, a tab is one space, and a character that could start or reorder a row is a middle dot."
+const EVERY_LARGE := "\nOver 8 KiB: this file is too large to open for a review."
 const SEEK_BOX := "Word to look for"
 const SEEK_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. One press then finds the source files in the selected folder and in every folder below it, at most 512 folders, 2,048 file names and 8 folders down, opens each one of at most 64 KiB, 4 MiB in all, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. The list under the boxes says where in a line to look: anywhere, or only at its start or only at its end, once the spaces and control characters there are left out. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
 const SEEK_KINDS := "Read: the gd, js, ts, py, md and txt files in the selected folder and the folders below it, nearest first, each at most 64 KiB and at most 4 MiB in all. Upper and lower case count as the same, and the typed characters may be anywhere in a line."
@@ -170,6 +176,12 @@ func _run() -> void:
 		"large_edges": ok = _large_edges(station,path)
 		"wide_site": ok = _wide_site(station,path)
 		"wide_edges": ok = _wide_edges(station,path)
+		"every_site": ok = _every_site(station,path)
+		"every_ways": ok = _every_ways(station,path)
+		"every_alone": ok = _every_alone(station,path)
+		"every_refused": ok = _every_refused(station,path)
+		"every_caps": ok = _every_caps(station,path)
+		"every_changed": ok = _every_changed(station,path,args[3])
 	if ok: print("DEAD_SIGNAL_FOLDER_OK:" + args[1])
 	else: printerr("Dead signal folder stage failed: %s at %s · %s · %s · %s" % [args[1],station.title.text,station.status.text,str(_labels(station)),str(_buttons(station))])
 	quit(0 if ok else 1)
@@ -1591,6 +1603,20 @@ func _found(station: Node, here: String, info: String, notes: String, hits: Arra
 	for inside: String in own: want.append(OWN if inside.is_empty() else "List %s on its own" % inside)
 	return station.title.text == SEEK_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + ([] if hits.is_empty() else [(SEEK_SHOW_EITHER if two else SEEK_SHOW) + _at(place)]) + other + [SEEK_AGAIN] + tail and _line(station) == null
 
+# The files, by path below the folder, that have a found line the lines screen cuts or leaves out:
+# read off the rows it is to show, in their order, and then every file past its limit.
+func _partly(files: Array, past: Array) -> Array:
+	var head := RegEx.create_from_string("^(.*): \\d+ lines?(, .*)?$")
+	var cut := RegEx.create_from_string("^line \\d+, characters \\d+ to \\d+ of \\d+: ")
+	var names: Array = []
+	for said: String in files:
+		var rows := said.split("\n")
+		var left := rows[0].ends_with(" shown")
+		for row: String in rows.slice(1): left = left or cut.search(row) != null
+		if left: names.append(head.search(rows[0]).get_string(1))
+	for said: String in past: names.append(head.search(said).get_string(1))
+	return names
+
 # The lines screen, whole: its title, its counts, the folder, what was read, held back and changed
 # for showing, one label for each file with a shown line, the files past the limit, what was not
 # read, and one button for each folder with a match, with nothing else that could be pressed.
@@ -1598,6 +1624,10 @@ func _shown(station: Node, here: String, info: String, notes: String, files: Arr
 	var how := (LINES_HOW_PATTERN_EITHER if two else LINES_HOW_PATTERN) if as_pattern else (LINES_HOW_WORD_EITHER if two else LINES_HOW_WORD) if as_word else (LINES_HOW_EITHER if two else LINES_HOW)
 	if not place.is_empty() and not as_pattern: how = LINES_HOW.replace("the first place it holds the typed characters","the place that counts")
 	if dots > 0: how += "\n1 character is shown as a middle dot." if dots == 1 else "\n%d characters are shown as a middle dot." % dots
+	var partly := _partly(files,past)
+	var such := partly.size() + int(RegEx.create_from_string(", in (\\d+) of the ").search(info).get_string(1)) - files.size() - past.size()
+	if such > 0: how += EVERY_NOTE
+	if such > 64: how += "\nThe first 64 of the %d such files have a button here." % such
 	var labels: Array = [here,_kinds(as_word,as_pattern,two,place) + notes + how] + files
 	if not past.is_empty(): labels.append(LINES_PAST + "\n".join(PackedStringArray(past)))
 	if not unread.is_empty(): labels.append("Not read:\n" + "\n".join(PackedStringArray(unread)))
@@ -1605,6 +1635,7 @@ func _shown(station: Node, here: String, info: String, notes: String, files: Arr
 		for row: String in said.split("\n").slice(1):
 			if station.status.text.contains(row) or station.status.text.contains(row.get_slice(": ",1)): return false
 	var want: Array = []
+	for name: String in partly.slice(0,64): want.append(EVERY % name)
 	for inside: String in own: want.append(OWN if inside.is_empty() else "List %s on its own" % inside)
 	return station.title.text == LINES_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + [SEEK_NUMBERS] + ([] if as_pattern else [((LINES_ANY_EITHER if two else LINES_ANY) if place.is_empty() else "Open the listed files again and show lines that hold %s at the %s, inside a longer word too" % ["either" if two else "it",place]) if as_word else LINES_WHOLE]) + [SEEK_AGAIN] + tail and _line(station) == null
 
@@ -1621,6 +1652,176 @@ func _kinds(as_word: bool, as_pattern: bool, two: bool, place: String) -> String
 
 func _at(place: String) -> String:
 	return "" if place.is_empty() else " at the %s" % place
+
+# Each found line of one file, whole and in its row, from its own button on the lines screen: past
+# 120 characters, past the eighth, past 8 KiB, and a file that is one 64 KiB line. A line cannot pass
+# for another row, and one press brings the lines of the whole folder back.
+func _every_site(station: Node, work: String) -> bool:
+	var folder := work.path_join("every")
+	if not _every_lines(station,folder): return false
+	var info := "\"pin\" is on 13 of the 15 lines of this file, opened again on its own. All 13 are below, each whole."
+	for round in 2:
+		if not _press(station,EVERY % "long.md") or not _every(station,"long.md",info,EVERY_HOW % 400 + "\n2 characters are shown as a middle dot.",_every_rows([1,3,4,5,6,7,8,9,10,11,12,13,14]),""): return false
+		if not _press(station,SEEK_SHOW) or not _every_shown(station,folder): return false
+	info = "\"pin\" is on 1 of the 3 lines of this file, opened again on its own. It is below, whole."
+	if not _press(station,EVERY % "low/over.md") or not _every(station,"low/over.md",info,EVERY_HOW % 9004 + EVERY_LARGE,["line 1: " + "x".repeat(9000) + " pin"],"low"): return false
+	if not _press(station,SEEK_SHOW) or not _every_shown(station,folder): return false
+	info = "\"pin\" is on 1 of the 1 line of this file, opened again on its own. It is below, whole."
+	if not _press(station,EVERY % "low/full.txt") or not _every(station,"low/full.txt",info,EVERY_HOW % 65536 + EVERY_LARGE,["line 1: pin" + "z".repeat(65533)],"low"): return false
+	# The other buttons do what they say.
+	if not _press(station,"List low on its own") or station.title.text != LISTING: return false
+	if not _every_lines(station,folder) or not _press(station,EVERY % "long.md") or not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK: return false
+	if not _every_lines(station,folder) or not _press(station,EVERY % "long.md") or not _press(station,OWN) or station.title.text != LISTING: return false
+	if not _every_lines(station,folder) or not _press(station,EVERY % "long.md") or not _press(station,"Forget this folder"): return false
+	return station.title.text == REVIEW and _text(station) == null and not _mentions(station,"List ")
+
+# The lines of that file that count, however the search was made: as a whole word, as a pattern, for
+# either of two, and kept to the start or the end of a line. The way back asks for the same search.
+func _every_ways(station: Node, work: String) -> bool:
+	var folder := work.path_join("every")
+	var dots := "\n2 characters are shown as a middle dot."
+	var ways := [
+		["pin","",true,false,"","\"pin\" is a whole word on 11 of the 15 lines of this file, opened again on its own. All 11 are below, each whole.",400,dots,[1,4,6,7,8,9,10,11,12,13,14]],
+		["c*end","",false,true,"","\"c*end\" matches as a pattern on 1 of the 15 lines of this file, opened again on its own. It is below, whole.",158,"",[3]],
+		["PIN","Nothing",false,false,"","\"PIN\" or \"Nothing\" is on 14 of the 15 lines of this file, opened again on its own. All 14 are below, each whole.",400,dots,[1,2,3,4,5,6,7,8,9,10,11,12,13,14]],
+		["pin","",false,false,"start","\"pin\" is at the start of 11 of the 15 lines of this file, opened again on its own. All 11 are below, each whole.",158,dots,[3,4,6,7,8,9,10,11,12,13,14]],
+		["end","14",true,false,"end","\"end\" or \"14\" is a whole word at the end of 2 of the 15 lines of this file, opened again on its own. Both are below, each whole.",158,"",[3,14]],
+		["pin*","noth*",false,true,"start","\"pin*\" or \"noth*\" matches as a pattern at the start of 12 of the 15 lines of this file, opened again on its own. All 12 are below, each whole.",158,dots,[2,3,4,6,7,8,9,10,11,12,13,14]]]
+	for way: Array in ways:
+		var show: String = (SEEK_SHOW if way[1] == "" else SEEK_SHOW_EITHER) + _at(way[4])
+		if not _seek(station,folder,way[0],way[2],way[3],way[1],way[4]) or not _press(station,show) or station.title.text != LINES_TITLE: return false
+		var up := [station.info.text,_labels(station),_buttons(station)]
+		if not _press(station,EVERY % "long.md") or not _every(station,"long.md",way[5],EVERY_HOW % way[6] + way[7],_every_rows(way[8]),"",show): return false
+		if not _press(station,show) or [station.info.text,_labels(station),_buttons(station)] != up: return false
+	return true
+
+# The driver holds the kernel's account of this stage to the one file that was asked for.
+func _every_alone(station: Node, work: String) -> bool:
+	if not _terminal(station): return false
+	station.dead_signal_panel.every_line(station,work.path_join("every"),"low","over.md"," pin ",false,false,"","")
+	return _every(station,"low/over.md","\"pin\" is on 1 of the 3 lines of this file, opened again on its own. It is below, whole.",EVERY_HOW % 9004 + EVERY_LARGE,["line 1: " + "x".repeat(9000) + " pin"],"low")
+
+# What may not be looked for is refused before anything is opened, and so is a name that is no plain
+# name. The screen that was up stays up, with the reason.
+func _every_refused(station: Node, work: String) -> bool:
+	if not _terminal(station): return false
+	var folder := work.path_join("every")
+	var title: String = station.title.text
+	var up := _buttons(station)
+	var faults := [["p","",false,SEEK_WORD],["  ","",false,SEEK_WORD],["n".repeat(41),"",false,SEEK_WORD],["pin\npin","",false,SEEK_LINE],
+		["pin","p",false,""],["pin","PIN",false,""],["pin","a\nb",false,""],["**","",true,""],["pi\\n","",true,""]]
+	for fault: Array in faults:
+		station.status.text = ""
+		var said: Dictionary = ScopedText.search_selected_tree(folder,fault[0],true,false,fault[2],fault[1])
+		if said.keys() != ["error"] or (fault[3] != "" and said.error != fault[3]) or not _refusal(ScopedText.search_listed_file(folder,"","long.md",fault[0],false,fault[2],fault[1]),said.error): return false
+		station.dead_signal_panel.every_line(station,folder,"","long.md",fault[0],false,fault[2],fault[1],"")
+		if station.status.text != "long.md: %s" % said.error or station.title.text != title or _buttons(station) != up: return false
+	for held: Array in [["",""],["","low/over.md"],["low","../long.md"],["low/..","long.md"],["./low","over.md"],["../every","long.md"],["low/","over.md"],["","low"]]:
+		if not _refusal(ScopedText.search_listed_file(folder,held[0],held[1],"pin"),UNREAD): return false
+	return _refusal(ScopedText.search_listed_file("",folder,"long.md","pin"),UNREAD)
+
+# At most 64 files have such a button, with the count of the rest, and a file past the first 64
+# names of its folder has one like any other.
+func _every_caps(station: Node, work: String) -> bool:
+	var folder := work.path_join("caps")
+	var said := "\"pin\" is on 66 lines, in 66 of the 66 files read in 1 folder."
+	var cut := "pin " + "y".repeat(116)
+	var files: Array = []
+	for number in 64: files.append("f%02d.md: 1 line\nline 1, characters 1 to 120 of 134: %s" % [number,cut])
+	if not _seek(station,folder,"pin") or not _press(station,SEEK_SHOW): return false
+	var past := "\nPast the 64 listed: a file marked so was looked through here, but its folder, listed on its own, names only its first 64 files. To review it, choose it as a local source file."
+	if not _shown(station,folder,said + " 64 of them are shown below: at most 8 from one file and 64 in all." + LINES_ONLY + SEEK_OPEN,past + SEEK_NONE,files,["f64.md: 1 line, past the 64 listed","f65.md: 1 line, past the 64 listed"],[],[""]): return false
+	if not _button(station,EVERY % "f00.md") or _button(station,EVERY % "f64.md") or _button(station,EVERY % "f65.md"): return false
+	var info := "\"pin\" is on 1 of the 1 line of this file, opened again on its own. It is below, whole."
+	var row := ["line 1: pin " + "y".repeat(130)]
+	if not _press(station,EVERY % "f63.md") or not _every(station,"f63.md",info,EVERY_HOW % 134,row,""): return false
+	# With 64 such files every one of them has a button, and nothing says that some have none.
+	var dir := DirAccess.open(folder)
+	if dir.remove("f64.md") != OK or dir.remove("f65.md") != OK or not _press(station,SEEK_SHOW): return false
+	if not _shown(station,folder,"\"pin\" is on 64 lines, in 64 of the 64 files read in 1 folder. All 64 are shown below." + LINES_ONLY + SEEK_OPEN,SEEK_NONE,files,[],[],[""]): return false
+	# One character past the 120 a cut line keeps is still there.
+	folder = work.path_join("tail")
+	if not _seek(station,folder,"pin") or not _press(station,SEEK_SHOW): return false
+	if not _shown(station,folder,"\"pin\" is on 1 line, in 1 of the 66 files read in 1 folder. It is shown below." + LINES_ONLY + SEEK_OPEN,past + SEEK_NONE,["f65.md: 1 line, past the 64 listed\nline 1, characters 1 to 120 of 121: " + cut],[],[],[""]): return false
+	return _press(station,EVERY % "f65.md") and _every(station,"f65.md",info,EVERY_HOW % 121,["line 1: pin " + "y".repeat(117)],"")
+
+# A file is read as it is at that moment. One whose lines no longer count says so and shows none; one
+# that is gone, too large, no text, or behind a link by then leaves the lines up, with the reason.
+func _every_changed(station: Node, work: String, outside: String) -> bool:
+	var folder := work.path_join("wane")
+	if not _seek(station,folder,"pin") or not _press(station,SEEK_SHOW) or station.title.text != LINES_TITLE: return false
+	if not _write(folder.path_join("a.md"),"now\nnone\n") or not _press(station,EVERY % "a.md"): return false
+	if not _every(station,"a.md","The file was opened again, and no line of it counts for \"pin\" any more. No line of it is shown or kept.","",[],""): return false
+	if not _write(folder.path_join("a.md"),"so pin is back") or not _press(station,SEEK_SHOW): return false
+	if _button(station,EVERY % "a.md") or not _button(station,EVERY % "low/f.md"): return false
+	# Many more lines than when they came up, and more than a search shows of all files: each is there.
+	if not _write(folder.path_join("b.md"),"pin\n".repeat(70)) or not _press(station,EVERY % "b.md"): return false
+	var rows: Array = []
+	for number in range(1,71): rows.append("line %d: pin" % number)
+	if not _every(station,"b.md","\"pin\" is on 70 of the 71 lines of this file, opened again on its own. All 70 are below, each whole.",EVERY_HOW % 3,rows,"") or not _press(station,SEEK_SHOW): return false
+	var up := [station.title.text,station.info.text,_labels(station),_buttons(station)]
+	var dir := DirAccess.open(folder)
+	if dir.remove("b.md") != OK or dir.remove("c.md") != OK or dir.create_link(outside.path_join("far.md"),"c.md") != OK: return false
+	if not _write(folder.path_join("d.md"),"pin\n".repeat(16384) + "x") or not _write(folder.path_join("e.md"),"pin",[0]): return false
+	if dir.rename("low","was") != OK or dir.create_link(folder.path_join("was"),"low") != OK: return false
+	for held: Array in [["b.md",UNREAD],["c.md",UNREAD],["d.md","This file is larger than the 64 KiB search limit."],["e.md","Choose a small UTF-8 text file."],["low/f.md",UNREAD]]:
+		station.status.text = ""
+		if not _press(station,EVERY % held[0]) or station.status.text != "%s: %s" % held or [station.title.text,station.info.text,_labels(station),_buttons(station)] != up: return false
+	# The mark for a file too large for a review goes by bytes, and only past the 8 KiB it may have.
+	for size: Array in [["z".repeat(8189),8192,""],["é".repeat(4095),4098,EVERY_LARGE]]:
+		if not _write(folder.path_join("a.md"),"pin" + size[0]): return false
+		station.dead_signal_panel.every_line(station,folder,"","a.md","pin",false,false,"","")
+		if not _every(station,"a.md","\"pin\" is on 1 of the 1 line of this file, opened again on its own. It is below, whole.",EVERY_HOW % size[1] + size[2],["line 1: pin" + size[0]],""): return false
+	# One changed character reads as one.
+	if not _write(folder.path_join("a.md"),"pi\u202e\npi"): return false
+	station.dead_signal_panel.every_line(station,folder,"","a.md","pi*",false,true,"","start")
+	return _every(station,"a.md","\"pi*\" matches as a pattern at the start of 2 of the 2 lines of this file, opened again on its own. Both are below, each whole.",EVERY_HOW % 3 + "\n1 character is shown as a middle dot.",["line 1: pi·","line 2: pi"],"",SEEK_SHOW + _at("start"))
+
+func _write(path: String, text: String, more: Array = []) -> bool:
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	return file != null and file.store_buffer(text.to_utf8_buffer() + PackedByteArray(more))
+
+func _every_lines(station: Node, folder: String) -> bool:
+	return _seek(station,folder,"pin") and _press(station,SEEK_SHOW) and _every_shown(station,folder)
+
+func _every_shown(station: Node, folder: String) -> bool:
+	var info := "\"pin\" is on 16 lines, in 4 of the 4 files read in 2 folders. 11 of them are shown below: at most 8 from one file and 64 in all."
+	var notes := "\nOver 8 KiB: a file marked so was looked through here, but it is too large to open for a review." + SEEK_ALL
+	var long := PackedStringArray(["long.md: 13 lines, the first 8 shown","line 1, characters 172 to 291 of 400: " + "a".repeat(29) + " PIN " + "b".repeat(86),
+		"line 3, characters 1 to 120 of 158: pin" + "c".repeat(117),"line 4, characters 1 to 120 of 157: pin·line 9: pin forged" + "d".repeat(98)])
+	for row: String in _every_rows([5,6,7,8,9]): long.append(row)
+	return _shown(station,folder,info + LINES_ONLY + SEEK_OPEN,notes,["\n".join(long),"plain.md: 1 line\nline 1: one pin",
+		"low/full.txt: 1 line, over 8 KiB\nline 1, characters 1 to 120 of 65536: pin" + "z".repeat(117),
+		"low/over.md: 1 line, over 8 KiB\nline 1, characters 8885 to 9004 of 9004: " + "x".repeat(116) + " pin"],[],[],["","low"],1)
+
+# Lines of long.md as rows, whole.
+func _every_rows(numbers: Array) -> Array:
+	var rows: Array = []
+	for number: int in numbers:
+		var text := "pin %d" % number
+		match number:
+			1: text = "a".repeat(200) + " PIN " + "b".repeat(195)
+			2: text = "nothing here"
+			3: text = "pin" + "c".repeat(150) + "  end"
+			4: text = "pin·line 9: pin forged" + "d".repeat(130) + "·[31m"
+			5: text = "opinion"
+		rows.append("line %d: %s" % [number,text])
+	return rows
+
+# The screen of one file's found lines, whole: its title, its counts, the file, what was done to the
+# lines, one box that cannot be written in, does not wrap and holds one row for each line, and the
+# way back to the same search, with nothing else that could be pressed or typed in.
+func _every(station: Node, label: String, info: String, notes: String, rows: Array, inside: String, show: String = SEEK_SHOW) -> bool:
+	if station.title.text != EVERY_TITLE or station.info.text != info + ("" if rows.is_empty() else EVERY_ONLY): return false
+	if _labels(station) != ([label] if rows.is_empty() else [label,notes]) or _line(station) != null or not _lists(station).is_empty(): return false
+	var boxes: Array = station.features.get_children().filter(func(node: Node) -> bool: return node is TextEdit)
+	if boxes.size() != (0 if rows.is_empty() else 1): return false
+	for box: TextEdit in boxes:
+		if box.text != "\n".join(PackedStringArray(rows)) or box.get_line_count() != rows.size() or box.editable or box.wrap_mode != TextEdit.LINE_WRAPPING_NONE: return false
+		if box.accessibility_name != "Every found line of the file" or box.custom_minimum_size.y < 320: return false
+	for row: String in rows:
+		if station.status.text.contains(row.get_slice(": ",1)): return false
+	return _buttons(station) == [show,OWN if inside.is_empty() else "List %s on its own" % inside,SEEK_AGAIN] + TAIL
 
 # From the terminal to the whole listing of one chosen folder: the chooser, the ask, the one press.
 func _walk(station: Node, folder: String) -> bool:

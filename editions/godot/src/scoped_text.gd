@@ -152,16 +152,10 @@ static func list_selected_tree(path: String, wide: bool = false) -> Dictionary:
 # marked as large, because a review would not open it, and one that its folder's own listing would
 # not name, past the first FOLDER_LIST_LIMIT, as unlisted. Nothing is kept.
 static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> Dictionary:
-	var sought := word.strip_edges()
-	var second := other.strip_edges()
-	if sought.is_empty():
-		sought = second
-		second = ""
-	if sought.contains("\n") or sought.contains("\r"): return {"error":"Type the word on one line. Nothing was opened."}
-	if sought.length() < SEARCH_WORD_MIN or sought.length() > SEARCH_WORD_MAX:
-		return {"error":"Type %d to %d characters to look for. Nothing was opened." % [SEARCH_WORD_MIN,SEARCH_WORD_MAX]}
-	if as_pattern and not pattern_fault(sought).is_empty(): return {"error":pattern_fault(sought)}
-	if not other_fault(sought,second,as_pattern).is_empty(): return {"error":other_fault(sought,second,as_pattern)}
+	var typed := typed_words(word,other,as_pattern)
+	if typed.has("error"): return typed
+	var sought: String = typed.word
+	var second: String = typed.other
 	var walked := list_selected_tree(path,true)
 	if walked.has("error"): return walked
 	var needle := sought.to_lower()
@@ -196,8 +190,7 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 			var number := 0
 			for line: String in str(file.text).split("\n"):
 				number += 1
-				var lowered := (line.strip_edges() if as_pattern or not place.is_empty() else line).to_lower()
-				if either_at(lowered,needle,also,as_word,as_pattern,place) < 0: continue
+				if not line_holds(line,needle,also,as_word,as_pattern,place): continue
 				count += 1
 				if at.size() >= SEARCH_LINES_KEPT: continue
 				at.append(number)
@@ -226,6 +219,47 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 	if show: walked.shown = shown
 	return walked
 
+# The two typed things as a search looks for them, without the spaces and control characters at
+# their ends, or why they may not be looked for. A second one typed with no first is the only one.
+static func typed_words(word: String, other: String, as_pattern: bool) -> Dictionary:
+	var sought := word.strip_edges()
+	var second := other.strip_edges()
+	if sought.is_empty():
+		sought = second
+		second = ""
+	if sought.contains("\n") or sought.contains("\r"): return {"error":"Type the word on one line. Nothing was opened."}
+	if sought.length() < SEARCH_WORD_MIN or sought.length() > SEARCH_WORD_MAX:
+		return {"error":"Type %d to %d characters to look for. Nothing was opened." % [SEARCH_WORD_MIN,SEARCH_WORD_MAX]}
+	if as_pattern and not pattern_fault(sought).is_empty(): return {"error":pattern_fault(sought)}
+	if not other_fault(sought,second,as_pattern).is_empty(): return {"error":other_fault(sought,second,as_pattern)}
+	return {"word":sought,"other":second}
+
+# Whether one line of a file counts, with needle and also in lower case, as every search counts it.
+static func line_holds(line: String, needle: String, also: String, as_word: bool, as_pattern: bool, place: String) -> bool:
+	var lowered := (line.strip_edges() if as_pattern or not place.is_empty() else line).to_lower()
+	return either_at(lowered,needle,also,as_word,as_pattern,place) >= 0
+
+# One file that a search found a line in, opened again on its own: every line of it that counts, the
+# way the same search counts them, each whole through found_line. The file is one more read as a
+# search reads it, no longer than SEARCH_FILE_LIMIT, so that is also the most text that comes back.
+# Nothing is kept.
+static func search_listed_file(path: String, inside: String, name: String, word: String, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> Dictionary:
+	var typed := typed_words(word,other,as_pattern)
+	if typed.has("error"): return typed
+	var file := read_listed_source(path,inside,name,SEARCH_FILE_LIMIT,"This file is larger than the 64 KiB search limit.")
+	if file.has("error"): return file
+	var needle := str(typed.word).to_lower()
+	var also := str(typed.other).to_lower()
+	var shown: Array[Dictionary] = []
+	var number := 0
+	for line: String in str(file.text).split("\n"):
+		number += 1
+		if not line_holds(line,needle,also,as_word,as_pattern,place): continue
+		var piece := found_line(line,needle,as_word,as_pattern,also,place,true)
+		piece.number = number
+		shown.append(piece)
+	return {"name":file.name,"word":typed.word,"other":typed.other,"shown":shown,"of":number,"large":str(file.text).to_utf8_buffer().size() > REVIEW_LIMIT}
+
 # One found line as one row of a screen: without the spaces and control characters at its ends (all
 # that strip_edges takes), a tab as one space, and each character that could start a new row or
 # reorder one (a control character, a line or paragraph separator, a direction mark) as a middle
@@ -233,23 +267,34 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 # SEARCH_LINE_SHOWN characters is cut to that many around the first place it holds the word, which
 # is always whole inside the cut. needle is the word in lower case, as the search holds it. With
 # as_word that place is the first where the word is not part of a longer one. With also, a second
-# thing looked for, in lower case too, it is the earlier of the first places of the two.
-static func found_line(line: String, needle: String, as_word: bool = false, as_pattern: bool = false, also: String = "", place: String = "") -> Dictionary:
+# thing looked for, in lower case too, it is the earlier of the first places of the two. With entire
+# nothing is cut, however long the line is.
+static func found_line(line: String, needle: String, as_word: bool = false, as_pattern: bool = false, also: String = "", place: String = "", entire: bool = false) -> Dictionary:
 	var whole := line.strip_edges()
+	if entire: return _plain(whole,0,whole.length())
 	var lowered := whole.to_lower()
 	var at := maxi(either_at(lowered,needle,also,as_word,as_pattern,place),0)
 	var first := clampi(at - SEARCH_LINE_LEAD,0,maxi(whole.length() - SEARCH_LINE_SHOWN,0))
-	var cut := whole.substr(first,SEARCH_LINE_SHOWN)
-	var text := ""
+	return _plain(whole,first,mini(SEARCH_LINE_SHOWN,whole.length() - first))
+
+# The characters of a line from first on, length of them, with the ones that may not stand on a
+# screen as themselves changed. Made a stretch at a time, because a line can be a whole file long
+# and adding one character to a text costs as much as the text is long.
+static func _plain(whole: String, first: int, length: int) -> Dictionary:
+	var parts := PackedStringArray()
 	var swapped := 0
-	for index in cut.length():
-		var code := cut.unicode_at(index)
-		if code == 9: text += " "
-		elif code < 32 or (code >= 127 and code <= 159) or code == 0x61C or code == 0x200E or code == 0x200F or (code >= 0x2028 and code <= 0x202E) or (code >= 0x2066 and code <= 0x2069):
-			text += "·"
-			swapped += 1
-		else: text += cut[index]
-	return {"text":text,"first":first + 1,"last":first + cut.length(),"of":whole.length(),"swapped":swapped}
+	for from in range(first,first + length,SEARCH_LINE_SHOWN):
+		var cut := whole.substr(from,mini(SEARCH_LINE_SHOWN,first + length - from))
+		var text := ""
+		for index in cut.length():
+			var code := cut.unicode_at(index)
+			if code == 9: text += " "
+			elif code < 32 or (code >= 127 and code <= 159) or code == 0x61C or code == 0x200E or code == 0x200F or (code >= 0x2028 and code <= 0x202E) or (code >= 0x2066 and code <= 0x2069):
+				text += "·"
+				swapped += 1
+			else: text += cut[index]
+		parts.append(text)
+	return {"text":"".join(parts),"first":first + 1,"last":first + length,"of":whole.length(),"swapped":swapped}
 
 # The first place a line, already in lower case, holds needle the way a search looks for it, or -1:
 # as a pattern, or as a whole word, or anywhere in the line. With place, only the one at the line's

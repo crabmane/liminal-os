@@ -19,6 +19,7 @@ const FOLDER_HELP := "No folder has been read. List only the names of the source
 const SEARCH_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. One press then finds the source files in the selected folder and in every folder below it, at most 512 folders, 2,048 file names and 8 folders down, opens each one of at most 64 KiB, 4 MiB in all, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. The list under the boxes says where in a line to look: anywhere, or only at its start or only at its end, once the spaces and control characters there are left out. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
 const SEARCH_FILES_NAMED := 256
 const SEARCH_FOLDERS_OFFERED := 64
+const SEARCH_FILES_OFFERED := 64
 const SEARCH_PLACES := {"":"Anywhere in a line", "start":"Only at the start of a line", "end":"Only at the end of a line"}
 const TREE_HELP := "Nothing has been read. List the names of the source files in the selected folder and in every folder below it, in one step: at most 64 folders, 256 file names and 8 folders down. No file is opened, no link is followed and hidden names are not looked at. A file is read only later, on its own, from the listing of its own folder."
 
@@ -246,6 +247,8 @@ func search_ask(ui: Control, path: String) -> void:
 ## same goes for a file past the names that the listing of its own folder gives. The screen names at
 ## most SEARCH_FILES_NAMED files that hold the word and as many that were not read, offers at most
 ## SEARCH_FOLDERS_OFFERED folders to list, and counts the rest.
+## Where the lines are up, each file that has a found line cut short or left out has a button that
+## opens it alone, through every_line; at most SEARCH_FILES_OFFERED files have one.
 func search(ui: Control, path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> void:
 	var found := ScopedText.search_selected_tree(path,word,show,as_word,as_pattern,other,place)
 	if found.has("error"):
@@ -259,6 +262,7 @@ func search(ui: Control, path: String, word: String, show: bool = false, as_word
 	var with_hits := PackedStringArray()
 	var shown := PackedStringArray()
 	var beyond := PackedStringArray()
+	var partly: Array[PackedStringArray] = []
 	var large := false
 	var unlisted := false
 	var swapped := 0
@@ -281,14 +285,19 @@ func search(ui: Control, path: String, word: String, show: bool = false, as_word
 			var said := "%s%s: %d line%s%s" % [lead,hit.name,hit.lines,"" if hit.lines == 1 else "s",over]
 			if hit.shown.is_empty():
 				beyond.append(said)
+				partly.append(PackedStringArray([inside,hit.name]))
 				continue
+			var left_out: bool = hit.shown.size() < hit.lines
 			if hit.shown.size() < hit.lines: said += ", the first shown" if hit.shown.size() == 1 else ", the first %d shown" % hit.shown.size()
 			for piece: Dictionary in hit.shown:
 				swapped += piece.swapped
 				var where := "line %d" % piece.number
-				if piece.last - piece.first + 1 < piece.of: where += ", characters %d to %d of %d" % [piece.first,piece.last,piece.of]
+				if piece.last - piece.first + 1 < piece.of:
+					where += ", characters %d to %d of %d" % [piece.first,piece.last,piece.of]
+					left_out = true
 				said += "\n%s: %s" % [where,piece.text]
 			shown.append(said)
+			if left_out: partly.append(PackedStringArray([inside,hit.name]))
 		for miss: Dictionary in row.unread: unread.append("%s%s: %s" % [lead,miss.name,miss.error])
 		if not row.hits.is_empty(): with_hits.append(inside)
 	var count := "%d folder%s" % [entered,"" if entered == 1 else "s"]
@@ -322,11 +331,15 @@ func search(ui: Control, path: String, word: String, show: bool = false, as_word
 	if lines_up:
 		notes.append("Shown: each line without the spaces and control characters at its ends, a tab as one space, and a character that could start or reorder a row as a middle dot. A line over %d characters is cut to the %d around %s, and says which those are." % [ScopedText.SEARCH_LINE_SHOWN,ScopedText.SEARCH_LINE_SHOWN,("the place that counts" if not place.is_empty() and not as_pattern else "the first place " + (("either pattern starts" if two else "the pattern starts") if as_pattern else "it holds %s as a whole word" % ("either of the two" if two else "the typed characters") if as_word else "it holds %s" % ("either of the two" if two else "the typed characters")))])
 		if swapped > 0: notes.append("1 character is shown as a middle dot." if swapped == 1 else "%d characters are shown as a middle dot." % swapped)
+		if not partly.is_empty(): notes.append("Every line: a file with a found line that is cut or not here has a button that opens it again on its own and shows every found line of it, whole.")
+		if partly.size() > SEARCH_FILES_OFFERED: notes.append("The first %d of the %d such files have a button here." % [SEARCH_FILES_OFFERED,partly.size()])
 	ui.features.add_child(ui._label("\n".join(notes)))
 	for said: String in shown: ui.features.add_child(ui._label(said))
 	if lines_up and not beyond.is_empty(): ui.features.add_child(ui._label("Found and not shown, past the %d lines one screen shows:\n" % ScopedText.SEARCH_LINES_SHOWN + "\n".join(beyond.slice(0,SEARCH_FILES_NAMED - shown.size()))))
 	if not lines_up and not hits.is_empty(): ui.features.add_child(ui._label("Lines that hold %s, by file, with line numbers in brackets:\n" % (it + spot) + "\n".join(hits.slice(0,SEARCH_FILES_NAMED))))
 	if not unread.is_empty(): ui.features.add_child(ui._label("Not read:\n" + "\n".join(unread.slice(0,SEARCH_FILES_NAMED))))
+	for held: PackedStringArray in partly.slice(0,SEARCH_FILES_OFFERED):
+		ui._btn("Open %s again and show every found line of it" % ("" if held[0].is_empty() else held[0] + "/").path_join(held[1]),every_line.bind(ui,path,held[0],held[1],str(found.word),as_word,as_pattern,str(found.other),place))
 	for inside: String in with_hits.slice(0,SEARCH_FOLDERS_OFFERED):
 		if inside.is_empty(): ui._btn("List the selected folder on its own",listing.bind(ui))
 		else: ui._btn("List %s on its own" % inside,step.bind(ui,inside))
@@ -338,6 +351,50 @@ func search(ui: Control, path: String, word: String, show: bool = false, as_word
 	if as_pattern: pass
 	elif as_word and found.read > 0: ui._btn("Open the listed files again and show lines that hold %s %s" % [it,wide + ("" if place.is_empty() else ", inside a longer word too")] if lines_up else "Open the listed files again and count %s %s" % [it,wide + (" in a line" if place.is_empty() else " of a line, inside a longer word too")],search.bind(ui,path,str(found.word),lines_up,false,false,str(found.other),place))
 	elif not as_word and found.lines > 0: ui._btn("Open the listed files again and show whole-word lines only" if lines_up else "Open the listed files again and count whole words only",search.bind(ui,path,str(found.word),lines_up,true,false,str(found.other),place))
+	ui._btn("Look for another word",search_ask.bind(ui,path))
+	_tail(ui)
+
+## Every found line of one file of such a search, whole. Only that file is opened again, and a file
+## that can no longer be read leaves the lines up with the reason. The lines are one row each in a
+## box that scrolls sideways and does not wrap, each behind its own number, so that no line of a
+## file, however long, can pass for another row. They are in that box only, until the screen closes.
+func every_line(ui: Control, path: String, inside: String, name: String, word: String, as_word: bool, as_pattern: bool, other: String, place: String) -> void:
+	var found := ScopedText.search_listed_file(path,inside,name,word,as_word,as_pattern,other,place)
+	var label := name if inside.is_empty() else "%s/%s" % [inside,name]
+	if found.has("error"):
+		ui.status.text = "%s: %s" % [label,found.error]
+		return
+	var lines: Array[Dictionary] = found.shown
+	var two: bool = not str(found.other).is_empty()
+	var named := "\"%s\" or \"%s\"" % [found.word,found.other] if two else "\"%s\"" % found.word
+	var spot := "" if place.is_empty() else " at the %s" % place
+	var holds := ("matches as a pattern" if as_pattern else "is a whole word" if as_word else "is") + (" on" if place.is_empty() else spot + " of")
+	var rows := PackedStringArray()
+	var swapped := 0
+	var longest := 0
+	for piece: Dictionary in lines:
+		rows.append("line %d: %s" % [piece.number,piece.text])
+		swapped += piece.swapped
+		longest = maxi(longest,piece.of)
+	ui._clear_details()
+	ui.title.text = "DEAD SIGNAL · Every Found Line"
+	if lines.is_empty(): ui.info.text = "The file was opened again, and no line of it counts for %s any more. No line of it is shown or kept." % named
+	else: ui.info.text = "%s %s %d of the %d line%s of this file, opened again on its own. %s The lines are on this screen only, until it closes: none is kept or saved." % [named,holds,lines.size(),found.of,"" if found.of == 1 else "s","It is below, whole." if lines.size() == 1 else "Both are below, each whole." if lines.size() == 2 else "All %d are below, each whole." % lines.size()]
+	ui.features.add_child(ui._label(label,18))
+	if not lines.is_empty():
+		var notes := PackedStringArray(["Shown: one row for each line, behind its number, however long the line is: the longest here has %d characters, and the box scrolls sideways. Each is without the spaces and control characters at its ends, a tab is one space, and a character that could start or reorder a row is a middle dot." % longest])
+		if swapped > 0: notes.append("1 character is shown as a middle dot." if swapped == 1 else "%d characters are shown as a middle dot." % swapped)
+		if found.large: notes.append("Over 8 KiB: this file is too large to open for a review.")
+		ui.features.add_child(ui._label("\n".join(notes)))
+		var box := TextEdit.new()
+		box.custom_minimum_size = Vector2(0,320)
+		box.editable = false
+		box.accessibility_name = "Every found line of the file"
+		box.text = "\n".join(rows)
+		ui.features.add_child(box)
+	ui._btn("Open the listed files again and show the lines that hold %s" % (("either" if two else "it") + spot),search.bind(ui,path,str(found.word),true,as_word,as_pattern,str(found.other),place))
+	if inside.is_empty(): ui._btn("List the selected folder on its own",listing.bind(ui))
+	else: ui._btn("List %s on its own" % inside,step.bind(ui,inside))
 	ui._btn("Look for another word",search_ask.bind(ui,path))
 	_tail(ui)
 
