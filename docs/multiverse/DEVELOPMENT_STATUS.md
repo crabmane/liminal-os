@@ -730,6 +730,16 @@ Electron's workflow builder (`src/core/workflow-graph.js` and `src/ui/graph-edit
 
 `fixtures/packaged-flows.json` is a journey of 168 key presses, 9 savings and one file: rename and save a recipe, run it, approve the evidence and save the draft, run it where two guides fit, which stops it, save a revision with one more step, and after a restart run that, decline it and clear everything. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 21 unit tests and 47 planted faults, each caught.
 
+### Crew life opens from the colony simulation
+
+The story around the crew in Electron's `src/core/crew-life.js`, and the off-duty lines of `src/ui/crew-routines.mjs`, are in the Godot edition too: a scene at home for two of the crew, a decoration, a bench in the Botanical District, and what somebody with no open task is told to be doing at this hour. The rules are in `editions/godot/src/crew_life.gd`, the page in `src/crew_life_panel.gd`, and what is saved in an optional part of the profile called `crew_life`; a part this build cannot read is told and left alone. The page reads from a saved task only whether somebody has one open, never its title.
+
+Different here: Electron offers a scene to a pair saved after one of them reviewed the other's work. This edition keeps no such reviews, so any two of June, Kit, Moss and your own staff can be offered one, and nothing is suggested for future reviews. Your own staff have no profession here and share one set of hours. The scenes are words on the page: nobody is drawn at home or on the bench.
+
+`tests/fixtures/crew-life-parity.json` holds the off-duty lines of seven names at each hour, the scenes of 56 ordered pairs, and 364 choices with what each leads to, all worked out by Electron's own code. `test/crew-life.test.js` holds Electron to it and `tests/crew_life_smoke.gd` the port.
+
+`fixtures/packaged-life.json` is a journey of 67 key presses and 12 savings: offer two pairs a scene, watch, place and hold for one, skip and store for the other, and after a restart change the second pair's choices and forget both friendships. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 14 unit tests and 33 planted faults, each caught.
+
 ### The missing Platform 13 opens from the colony simulation
 
 The optional case in Electron's `src/core/casebook.js` is in the Godot edition too: a ticket, three leads, the last train and two endings. Its words are in `editions/godot/data/platform13.json`, its rules in `src/casebook.gd` and its page in `src/casebook_panel.gd`. Progress is a few numbers in an optional part of the profile, `casebook`; a part this build cannot read is told and left alone. Every step is taken on the one page, where Electron sends the player to a district.

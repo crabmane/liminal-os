@@ -5,6 +5,7 @@ const Store = preload("res://src/colony.gd")
 const Research = preload("res://src/research_panel.gd")
 const Casebook = preload("res://src/casebook_panel.gd")
 const Factions = preload("res://src/factions.gd")
+const CrewLife = preload("res://src/crew_life_panel.gd")
 const HEADING := "Colony simulation · a game, not real work"
 const NOTE := "Needs, jobs, stock and events are a game layered on June, Kit and Moss. Nothing here starts or changes real work, and nothing moves until you ask. Colony chat and custom travelers are still in the Electron edition."
 const FACTIONS_HEADING := "Factions · a game, not real work"
@@ -13,11 +14,13 @@ const FACTIONS_NOTE := "Who is in which faction changes moods and events in the 
 var store: RefCounted
 var research: RefCounted
 var casebook: RefCounted
+var crew_life: RefCounted
 
 func _init(profile: RefCounted, board: RefCounted) -> void:
 	store = Store.new(profile,board)
 	research = Research.new(profile)
 	casebook = Casebook.new(profile)
+	crew_life = CrewLife.new(profile,board)
 
 ## `refocus` is set after a button on this screen was used, so the keyboard stays on it.
 func open(ui: Control, refocus: bool = false) -> void:
@@ -83,6 +86,7 @@ func _back(ui: Control, refocus: bool) -> void:
 	if store.view().get("started",false): ui._btn("Open the factions",factions.bind(ui))
 	ui._btn("Open the Research Lab",func() -> void: research.open(ui,open.bind(ui,true)))
 	ui._btn("Open the casebook",func() -> void: casebook.open(ui,open.bind(ui,true)))
+	ui._btn("Open crew life",func() -> void: crew_life.open(ui,open.bind(ui,true)))
 	ui._btn("Back to district",ui._select.bind(ui.selected))
 	if not refocus: return
 	for control: Node in ui.features.get_children():

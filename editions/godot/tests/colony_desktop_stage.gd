@@ -12,6 +12,7 @@ const RUN := "Run the owed ticks"
 const IDLE := "No ticks are owed. One is owed every 30 seconds, and at most 120 are caught up after an absence."
 const LAB := "Open the Research Lab"
 const CASE := "Open the casebook"
+const CREW := "Open crew life"
 const BACK := "Back to district"
 const T0 := 1800000000.0
 
@@ -46,7 +47,7 @@ func _clock(station: Node, seconds: float) -> void:
 func _start(station: Node) -> bool:
 	_clock(station,0.0)
 	if not await _greenhouse(station): return false
-	if _captions(station) != [START,LAB,CASE,BACK] or _pickers(station).size() != 0: return false
+	if _captions(station) != [START,LAB,CASE,CREW,BACK] or _pickers(station).size() != 0: return false
 	if not _tab_to(station,START): return false
 	_enter(station)
 	if station.status.text != "Colony clock started (simulation).": return false
