@@ -1531,7 +1531,7 @@ Found while the refusal to fire a sub-agent at work was being tested with real k
 
 - After a chat ended, the status line kept its last words, so a refused firing went on saying "Finish or cancel this reply before firing." beside a button that now worked. It now says how the chat ended. The key lists of the traveler and the handoff journey have the new words.
 - A sub-agent could be fired while a reply of theirs had come in but could not be saved. The reply was then out of reach unless they were hired again, and lost when the app closed. The firing is now refused, and the page with "Save unsaved replies again" opens.
-- The model page of a queued task, opened while another request ran, went on showing that request after it ended, with a Cancel button that did nothing. It is now drawn again.
+- The model page of a queued task, opened while another request ran, went on showing that request after it ended. For the same crew member it kept a Cancel button that did nothing. It is now drawn again.
 
 `tests/hr_smoke.gd` checks the unsaved reply and the queued task's page, and that a firing leaves another crew member's switch as it was. The keys of a refused firing in the packaged apps are in another session's open draft (pull request 192) and are left to it.
 

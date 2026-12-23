@@ -110,6 +110,8 @@ func _ready() -> void:
 	wings_panel = WingsPanel.new(profile)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
+	# A desktop can be opened on a core that already has a chat under way.
+	chatting = "" if crew_chat.on_task() else crew_chat.running
 	core.job_settled.connect(_model_done)
 	for name: String in CrewChat.ROLES: portraits[name] = Portraits.draw(name)
 	_layout()
