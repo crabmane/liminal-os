@@ -51,9 +51,17 @@ func _run() -> void:
 		await process_frame
 		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROFILE)) if FileAccess.file_exists(PROFILE) else null
 		print(tag + "SEEN:" + JSON.stringify({"name":step.name, "times":times, "focus":_where(station), "title":station.title.text,
-			"status":station.status.text, "saved":saved}))
+			"status":station.status.text, "saved":saved, "shows":step.get("shows",[]).filter(func(words: String) -> bool: return words in _shown(station.features))}))
 	print(tag + "STAGE_OK:" + args[1])
 	quit(0)
+
+# The words on the screen's page, for the few steps whose fixture names some.
+func _shown(page: Node) -> String:
+	var words := ""
+	for child: Node in page.get_children():
+		words += "\n" + str(child.text) if "text" in child else ""
+		words += _shown(child)
+	return words
 
 # The profile file as it is on disk; empty where there is none.
 func _raw() -> String:

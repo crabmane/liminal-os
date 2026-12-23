@@ -136,6 +136,7 @@ jobs:
           python3 "$project/tests/packaged_afterhours_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_crew_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_staff_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_traveler_source_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/hr_smoke.gd -- --hr-smoke
@@ -146,6 +147,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_preview.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_work_windows.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_upgrade_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clock_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clipboard.py
@@ -157,6 +159,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_afterhours_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_crew_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_staff_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_traveler_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_contrast_judge.py
@@ -348,6 +351,146 @@ jobs:
           # Twice: from the committed bytes, then from this working folder as the checkout left it.
           "$python_cmd" "$project/tests/second_machine_compare.py" "$GODOT_EDITOR" previews --working-folder
 
+  earlier-package:
+    # The apps an upgrade starts from. No version has been released, so this is a commit of main: the last one before the
+    # way the profile is written changed. packaged-upgrade.json was filled by that commit's own code.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GODOT_RELEASE: 4.8-stable
+      EARLIER: f3c0f1e3f27799cf65b30c05ee17bb6eb5675ea9
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download and verify official editor and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          editor="Godot_v$GODOT_RELEASE"_linux.x86_64.zip
+          templates="Godot_v$GODOT_RELEASE"_export_templates.tpz
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE"
+          curl --fail --location --retry 3 --max-time 360 -o "$editor" "$base/$editor"
+          curl --fail --location --retry 3 --max-time 360 -o "$templates" "$base/$templates"
+          printf '%s  %s\n' \
+            '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b' "$editor" \
+            '1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307' "$templates" \
+            | sha512sum --check --strict
+          unzip -q "$editor"
+          chmod +x "Godot_v$GODOT_RELEASE"_linux.x86_64
+          mv "Godot_v$GODOT_RELEASE"_linux.x86_64 godot
+          unzip -q "$templates"
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+          "$RUNNER_TEMP/godot" --version
+      - name: Export the earlier commit for every system
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$EARLIER"
+          source="$RUNNER_TEMP/earlier-source"
+          out="$RUNNER_TEMP/liminal-earlier"
+          mkdir -p "$source" "$out"/{linux,linux-arm64,windows,macos}
+          git archive "$EARLIER" editions/godot | tar -x -C "$source"
+          project="$source/editions/godot"
+          gd="$RUNNER_TEMP/godot"
+          "$gd" --headless --path "$project" --editor --import
+          "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
+          "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
+          "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"
+          "$gd" --headless --path "$project" --export-release "macOS" "$out/macos/LIMINAL-OS-Godot-macos.zip"
+          python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/earlier-linux-x64.zip"
+          python3 "$project/tests/pack_godot_preview.py" "$out/linux-arm64" LiminalOS.arm64 "$out/earlier-linux-arm64.zip"
+          python3 "$project/tests/pack_godot_preview.py" "$out/windows" LiminalOS.exe "$out/earlier-windows-x64.zip"
+          python3 "$project/tests/pack_godot_macos.py" "$out/macos/LIMINAL-OS-Godot-macos.zip" "$out/earlier-macos.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: liminal-os-godot-earlier
+          path: ${{ runner.temp }}/liminal-earlier/earlier-*.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  packaged-upgrade:
+    needs: [export, earlier-package]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            package: linux-x64
+          - runner: ubuntu-24.04-arm
+            package: linux-arm64
+          - runner: windows-latest
+            package: windows-x64
+          - runner: macos-15
+            package: macos
+          - runner: macos-15-intel
+            package: macos
+    runs-on: ${{ matrix.runner }}
+    # Ten journeys with real keys on Linux and six on Windows, each of two to three minutes at most.
+    timeout-minutes: ${{ matrix.package == 'macos' && 10 || 30 }}
+    env:
+      PACKAGE: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ env.PREVIEW_ARTIFACT }}
+          path: previews
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: liminal-os-godot-earlier
+          path: earlier
+      - name: Hand a data folder from the earlier packaged app to this one, and back
+        shell: bash
+        env:
+          EXPECTED_MANIFEST_SHA256: ${{ needs.export.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == Windows ]]; then python_cmd=python; else python_cmd=python3; fi
+          "$python_cmd" editions/godot/tests/verify_godot_release.py previews --manifest-sha256 "$EXPECTED_MANIFEST_SHA256"
+          launchers=()
+          for from in "earlier/earlier-$PACKAGE.zip" "previews/LIMINAL-OS-Godot-$PACKAGE.zip"; do
+            to="apps-${#launchers[@]}"
+            case "$PACKAGE" in
+              linux-x64) unzip -q "$from" -d "$to"; launchers+=("$to/LiminalOS.x86_64") ;;
+              linux-arm64) unzip -q "$from" -d "$to"; launchers+=("$to/LiminalOS.arm64") ;;
+              windows-x64) python -m zipfile -e "$from" "$to"; launchers+=("$to/LiminalOS.exe") ;;
+              macos)
+                ditto -x -k "$from" "$to"
+                app="$(find "$to" -maxdepth 1 -name '*.app' -type d -print -quit)"
+                launchers+=("$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")")
+                ;;
+            esac
+          done
+          "$python_cmd" editions/godot/tests/packaged_upgrade.py "${launchers[@]}"
+      - name: Do saved work with real keys across the upgrade and the roll-back (Linux)
+        if: startsWith(matrix.package, 'linux')
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$PACKAGE" in
+            linux-x64) launcher=LiminalOS.x86_64; libs=x86_64-linux-gnu ;;
+            linux-arm64) launcher=LiminalOS.arm64; libs=aarch64-linux-gnu ;;
+          esac
+          deps="$(mktemp -d)"
+          trap 'rm -rf -- "$deps"' EXIT
+          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          export PATH="$deps/root/usr/bin:$PATH"
+          export LD_LIBRARY_PATH="$deps/root/usr/lib/$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          command -v xvfb-run xdotool
+          timeout 1500 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_upgrade_linux.py "apps-0/$launcher" "apps-1/$launcher"
+      - name: Do saved work with real keys across the upgrade and the roll-back (Windows)
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The journeys send real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+        run: python editions/godot/tests/packaged_upgrade_windows.py apps-0/LiminalOS.exe apps-1/LiminalOS.exe
+
   packaged-smoke:
     needs: export
     strategy:
@@ -367,10 +510,10 @@ jobs:
             package: macos
             mac_arch: x86_64
     runs-on: ${{ matrix.runner }}
-    # The Windows entry carries seven real-key journeys and one measurement after its smoke test. With six it took just
-    # under eleven minutes of fifteen, and a journey of this length takes it nearly two more, so it has twenty. The two
-    # Linux entries carry eight and one, and took just under eight minutes of twelve with seven. macOS keeps ten minutes.
-    timeout-minutes: ${{ matrix.package == 'windows-x64' && 20 || startsWith(matrix.package, 'linux') && 12 || 10 }}
+    # The Windows and Linux entries carry nine real-key journeys and one measurement after their smoke test. With eight,
+    # Windows took up to fourteen minutes of twenty and Linux up to nine and a half of twelve, and the ninth is a long one,
+    # so they have twenty-five and sixteen. macOS keeps ten.
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 25 || startsWith(matrix.package, 'linux') && 16 || 10 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
@@ -478,6 +621,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_crew_linux.py "$launcher"
           # An eighth journey on a data folder of its own: a sub-agent hired, allowed the offline sample, put to work, sent to the train and back, fired and rehired.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_staff_linux.py "$launcher"
+          # A ninth journey on a data folder of its own: a crew member made, given a memory, chatted with and given model tasks, with a stand-in for the local model.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_traveler_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -513,6 +658,15 @@ jobs:
           # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_clock_windows.py extracted/LiminalOS.exe
+      - name: Chat with a made crew member and give them model tasks in the packaged Windows x64 app with real keys
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop. The model is a stand-in on the runner itself.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_traveler_windows.py extracted/LiminalOS.exe
       - name: Measure what POOLNET costs at rest in the packaged Windows x64 app, beside the mall
         if: matrix.package == 'windows-x64'
         shell: bash
