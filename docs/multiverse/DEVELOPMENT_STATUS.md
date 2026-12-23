@@ -1549,7 +1549,7 @@ Next actionable step: unchanged. What is left of row 2 needs a live model with c
 
 ### A source counted, searched, cited and reported, in the packaged apps
 
-Rows 9 and 11 had no evidence from a packaged app. One journey with real keys now goes through both tools on the same Archive: `tests/fixtures/packaged-evidence.json`, 374 key presses, 7 savings and one saved report, with a restart. Pull request 194 has what the hosted runs showed.
+Rows 9 and 11 had no evidence from a packaged app. One journey with real keys now goes through both tools on the same Archive: `tests/fixtures/packaged-evidence.json`, 375 key presses, 7 savings and one saved report, with a restart. Pull request 194 has what the hosted runs showed.
 
 - First start: a note is written in the Archive. A source of five lines is typed into ABYSSAL's import, reviewed and saved as a second note. DEAD SIGNAL counts that note after its exact revision is approved. ABYSSAL finds a word in it and names the line. A quote is asked for with no line and refused; with its line it is reviewed and saved.
 - After the restart DEAD SIGNAL still shows the counts. An inference is cited from another line, and a quote from the first note. That note is then changed in the Archive, and the citation report is previewed and saved.
@@ -1558,8 +1558,10 @@ Rows 9 and 11 had no evidence from a packaged app. One journey with real keys no
 - `tests/packaged_evidence_source_smoke.py` checks the same keys on the source scene, where the counts, the passage found, each review and the state of each citation are read on the page.
 - `tests/test_packaged_evidence_expect.py` has 18 unit tests. Outside the repository, ten faults planted one at a time in the rule, the shared report check and the fixture each failed them.
 
+The first hosted run corrected the key list, not the app: on the way to the report Tab met the empty claim box and stayed in it, so that box is now left like the others.
+
 The shared check of a saved report could only look for the AFTERHOURS one. A journey now names its kind of report; the other journeys name none and are checked as before. Nothing in the app changed.
 
-Limits. The source is typed, not pasted from a clipboard and not chosen as a file: the system's file chooser belongs to the desktop, and its reading is rehearsed on the source scene. Reviews of a file, of several files and of a folder are not tried in a packaged app. Eleven more Ctrl+M steps leave text boxes, five of them read-only ones, and go with the others once pull request 152 is merged. That a claim is confirmed means its words are on that line, not that they are true. No Mac, and no person.
+Limits. The source is typed, not pasted from a clipboard and not chosen as a file: the system's file chooser belongs to the desktop, and its reading is rehearsed on the source scene. Reviews of a file, of several files and of a folder are not tried in a packaged app. Twelve more Ctrl+M steps leave text boxes, five of them read-only ones, and go with the others once pull request 152 is merged. That a claim is confirmed means its words are on that line, not that they are true. No Mac, and no person.
 
 Next actionable step: unchanged. What is left of rows 9 and 11 is in pull request 152 or needs a person.
