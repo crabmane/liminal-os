@@ -160,6 +160,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_upgrade_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clock_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_macos.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_journeys_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clipboard.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest.py
@@ -533,8 +534,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     # The Windows and Linux entries carry their real-key journeys, and Linux one measurement and one tour by ear, after
     # their smoke test. Before the last five steps Linux took seventeen minutes and Windows twenty-two, so they have
-    # thirty-six and forty-two. macOS keeps ten.
-    timeout-minutes: ${{ matrix.package == 'windows-x64' && 42 || startsWith(matrix.package, 'linux') && 36 || 10 }}
+    # thirty-six and forty-two. The Intel Mac carries every journey that needs no file chooser, and Apple Silicon three of
+    # them: the app is one file for both, and Apple Silicon runners are few, so none is held longer than it needs.
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 42 || startsWith(matrix.package, 'linux') && 36 || matrix.mac_arch == 'x86_64' && 55 || 25 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
@@ -832,6 +834,25 @@ jobs:
           path: ${{ runner.temp }}/packaged-keys-shots-macos-${{ matrix.mac_arch }}/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Carry the key journeys through the packaged macOS app with real keys
+        if: matrix.package == 'macos'
+        shell: bash
+        timeout-minutes: 45
+        env:
+          # The rehearsal sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$MAC_ARCH"
+          app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
+          test -n "$app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          case "$MAC_ARCH" in
+            x86_64) words="" ;;
+            arm64) words="work ride evidence" ;;
+          esac
+          # Unquoted on purpose: no words means every journey.
+          python3 editions/godot/tests/packaged_journeys_macos.py "$app/Contents/MacOS/$executable" $words
       - name: Copy from the packaged macOS app with real keys
         if: matrix.package == 'macos'
         shell: bash

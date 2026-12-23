@@ -229,20 +229,25 @@ class Desk:
     turn = 0.2  # How long the window is given to take the keyboard, up to 25 times.
     absent = 2  # How long a missing profile is read again.
     kind = work.REPORT  # What a journey with another report changes.
+    system = "WINDOWS"  # For the last line; packaged_journeys_macos.py has a desk of its own.
 
     def __init__(self, app, folder, word, rule, desktop):
         self.app, self.word, self.rule, self.desktop = app, word, rule, desktop
         self.home, self.log = folder / "home", folder / "app.log"
-        self.data, self.cache = self.home / "data", self.home / "cache"
+        self.data, self.cache, self.env = self.folders()
         self.data.mkdir(parents=True)
-        self.cache.mkdir()
-        self.env = dict(os.environ, APPDATA=str(self.data), LOCALAPPDATA=str(self.cache))
+        self.cache.mkdir(parents=True)
         self.process = self.window = None
         self.starts = self.shots = self.keys = self.saves = 0
         self.at = ""  # The run and the step, for a message.
         self.kept = None  # The profile's bytes after the last step; None while there is no file.
         self.reported = False
         self.sent = []
+
+    def folders(self):
+        """Where the app keeps its data, where its caches go, and the environment that makes it so."""
+        data, cache = self.home / "data", self.home / "cache"
+        return data, cache, dict(os.environ, APPDATA=str(data), LOCALAPPDATA=str(cache))
 
     @staticmethod
     def presses(_rule, step):
@@ -466,7 +471,7 @@ def carry(app, word, desktop, table=None):
                 break
             time.sleep(0.2)
     assert not Path(tmp).exists(), f"{word}: the run's folder could not be removed: {sorted(str(path) for path in Path(tmp).rglob('*'))[:20]}"
-    print(f"GODOT_PACKAGED_{word.upper()}_WINDOWS_OK " + json.dumps(line))
+    print(f"GODOT_PACKAGED_{word.upper()}_{desk.system}_OK " + json.dumps(line))
     sys.stdout.flush()
     return line
 
