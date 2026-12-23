@@ -3,6 +3,7 @@ import io
 import json
 from pathlib import Path
 import re
+import socket
 import sys
 import types
 import unittest
@@ -86,6 +87,10 @@ class Events:
                 self.front, self.fault = 1, "" if self.fault == "moves" else self.fault
         elif place == 48 and self.fault == "leaves":
             self.front = 1
+        elif place == 97 and self.fault == "asks":
+            self.front, self.fault = 1, ""
+        elif place == 36 and self.fault == "swallows":
+            self.front, self.fault = 1, ""
         elif place == 36:
             profile = self.home / WHERE / work.PROFILE
             if self.starts == 1:
@@ -202,8 +207,26 @@ class Carried(unittest.TestCase):
         clean, moved = carried(), carried("moves")
         self.assertEqual((moved[0]["keys"], moved[1].pressed), (clean[0]["keys"], clean[1].pressed))
 
+    def test_a_question_of_the_systems_own_is_told_and_the_app_brought_back(self):
+        clean, asked = carried(), carried("asks")
+        self.assertEqual((asked[0]["keys"], asked[1].pressed), (clean[0]["keys"], clean[1].pressed))
+        self.assertEqual((clean[2].count("PACKAGED_JOURNEY_INTERRUPTED"), asked[2].count("PACKAGED_JOURNEY_INTERRUPTED tiny, ")), (0, 1))
+
+    def test_a_press_that_such_a_question_swallows_is_found_out(self):
+        with self.assertRaises(AssertionError):
+            carried("swallows")
+
+    def test_a_desktop_that_keeps_taking_the_keyboard_stops_the_run(self):
+        with mock.patch.object(mac, "INTERRUPTIONS", 0), self.assertRaisesRegex(AssertionError, "no longer in front: 1"):
+            carried("leaves")
+
+    def test_the_stand_in_model_looks_no_name_up(self):
+        with mock.patch.object(socket, "getfqdn", side_effect=AssertionError("looked up")), mac.StandIn(address=("127.0.0.1", 0)) as model:
+            self.assertEqual(model.server.server_name, "127.0.0.1")
+            self.assertEqual(model.server.server_port, model.server.socket.getsockname()[1])
+
     def test_what_goes_wrong_is_told(self):
-        for fault, words in (("covered", "did not take the keyboard"), ("leaves", "no longer in front"), ("refused", "not allowed to send keystrokes"),
+        for fault, words in (("covered", "did not take the keyboard"), ("refused", "not allowed to send keystrokes"),
                              ("strays", "outside its data folder"), ("error", "reported errors")):
             with self.subTest(fault), self.assertRaises(AssertionError) as wrong:
                 carried(fault)
@@ -236,12 +259,13 @@ class Carried(unittest.TestCase):
 class Choosing(unittest.TestCase):
     """The four desks that work a chooser, with a made-up app that opens a sheet when asked and closes it at the last key."""
 
-    def desk(self, word, shows="LIMINAL OS Godot | AXSheet", closes=True):
+    def desk(self, word, shows="LIMINAL OS Godot | AXSheet", closes=True, swallows=0):
         rest, desk = "LIMINAL OS Godot | ", object.__new__(mac.JOURNEYS[word][3])
         desk.rule = types.SimpleNamespace(remove=lambda *_: None)
         desk.window, desk.keys, desk.sent, desk.starts, desk.at, desk.word, desk.shots = 7, 0, [], 1, "", word, 0
         desk.chooser, desk.chosen, desk.cancelled, desk.files, desk.kept = None, 0, 0, Path("/tmp/files"), None
-        desk.showing = desk.closed = 0.2
+        desk.showing = desk.closed = desk.again = 0.2
+        desk.swallows = swallows
         desk.process = types.SimpleNamespace(poll=lambda: None)
         desk.now, desk.pressed = rest, []
 
@@ -250,7 +274,7 @@ class Choosing(unittest.TestCase):
             if desk.chooser is None:
                 desk.now = shows
             elif closes and commands[-1] in ("key code 53", "key code 36") and len(commands) == 1:
-                desk.now = rest
+                desk.now, desk.swallows = desk.now if desk.swallows > 0 else rest, desk.swallows - 1
             return 7, len(commands), ""
         desk.desktop = mock.Mock(held=lambda: [], press=press, windows=lambda _window: desk.now, with_app=lambda _process: True, front=lambda: (7, "app"))
         desk.need = lambda good, message: self.assertTrue(good, message)
@@ -273,6 +297,32 @@ class Choosing(unittest.TestCase):
             self.send(self.desk("chosen", shows="LIMINAL OS Godot | "), {"key": "Return", "asks": "DEAD SIGNAL"})
         with self.assertRaisesRegex(AssertionError, "did not close"):
             self.send(self.desk("chosen", closes=False), {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "cancel"})
+
+    def test_a_chooser_whose_last_key_was_swallowed_gets_one_more(self):
+        for swallowed, passes in ((1, True), (2, False)):
+            desk = self.desk("chosen", swallows=swallowed)
+            steps = {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": "harbor.py"}
+            if passes:
+                self.send(desk, *steps)
+                self.assertEqual((desk.pressed[-3:], desk.chosen), (["key code 36"] * 3, 1))
+            else:
+                with self.assertRaisesRegex(AssertionError, "did not close"):
+                    self.send(desk, *steps)
+
+    def test_a_chooser_gets_its_next_keys_only_once_the_app_is_back_in_front(self):
+        desk, away = self.desk("chosen"), []
+        press = desk.desktop.press
+
+        def taken(window, commands, gap):
+            self.assertFalse(away)
+            front, pressed, said = press(window, commands, gap)
+            if commands[0] == mac.GO_TO:
+                away.append(1)
+            return 1 if away else front, pressed, said
+        desk.desktop.press, desk.desktop.with_app, desk.desktop.bring = taken, lambda _process: not away, lambda *_: away.clear()
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": "harbor.py"})
+        self.assertEqual((desk.chosen, said.getvalue().count("INTERRUPTED chosen, in the chooser")), (1, 1))
 
     def test_a_path_that_would_end_the_script_is_refused(self):
         desk = self.desk("chosen")

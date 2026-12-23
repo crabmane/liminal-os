@@ -76,6 +76,7 @@ HOLDS = {0x10: "shift down", 0x11: "control down"}
 END, LINE_END = 0x23, "key code 124 using {command down}"
 PASTE = "key code 9 using {command down}"
 GO_TO = "key code 5 using {command down, shift down}"  # The chooser's Go to the Folder.
+INTERRUPTIONS = 3  # How often in one journey something of the desktop's own may take the keyboard after a press.
 AT_ONCE = 40  # The most presses one script sends, so that it ends well before osascript is given up on.
 
 
@@ -165,11 +166,23 @@ class Mac:
 class Desk(journeys.Desk):
     """The Windows desk, with a Mac's folders, keys and pictures."""
     system = "MACOS"
+    interrupted = 0
 
     def folders(self):
         # The data folder follows the home folder on macOS.
         library = self.home / "Library"
         return library / "Application Support", library / "Caches", dict(os.environ, HOME=str(self.home), CFFIXED_USER_HOME=str(self.home))
+
+    def back_in_front(self, front, when):
+        """macOS may put a question of its own over the app, such as whether a program may use the local
+        network, and take the keyboard. It is left unanswered. Every press went to the app; one that did not
+        arrive shows in what the journey reads after its step."""
+        if front == self.window:
+            return
+        self.interrupted += 1
+        print(f"PACKAGED_JOURNEY_INTERRUPTED {self.word}, {when}: process {front} had the keyboard after the press.")
+        self.need(self.interrupted <= INTERRUPTIONS, journeys.NOT_SENT + f"the app was no longer in front: {front}.")
+        self.forward()
 
     def send(self, step):
         commands = [command(events) for events in self.presses(self.rule, step)]
@@ -187,7 +200,7 @@ class Desk(journeys.Desk):
                 self.need(tries < 3, journeys.NOT_SENT + "the app did not stay in front.")
                 self.forward()
         self.sent.append(f"run {self.starts}, {step['name']}: {journeys.named(step)}; in front then: {front}")
-        self.need(front == self.window, journeys.NOT_SENT + f"the app was no longer in front: {front}.")
+        self.back_in_front(front, step["name"])
         self.alive()
 
     def beside(self, when):
@@ -229,8 +242,9 @@ class Chooser:
         held = self.desktop.held()
         self.need(not held, journeys.NOT_SENT + f"held on this desktop before the press: {held}.")
         front, pressed, said = self.desktop.press(self.window, commands, 1)
-        self.need(front == self.window and pressed == len(commands), journeys.NOT_SENT + f"the chooser did not get its keys: {front}, {pressed}, {said}")
+        self.need(pressed == len(commands), journeys.NOT_SENT + f"the chooser did not get its keys: {front}, {pressed}, {said}")
         self.keys += pressed
+        self.back_in_front(front, "in the chooser")
 
     def answer(self, path, name):
         if path is None:
@@ -240,6 +254,9 @@ class Chooser:
         self.hand([GO_TO, f'keystroke "{path}"', "key code 36"])
         self.shot(name)
         self.hand(["key code 36"])
+        # A question of the system's own can swallow that Return. A chooser that is still open gets one more.
+        if not self.until(self.again, self.gone) and self.dialog():
+            self.hand(["key code 36"])
 
     def back(self):
         self.forward()
