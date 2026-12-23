@@ -1455,6 +1455,51 @@ func _hr_department() -> void:
 			action.disabled = profile.read_only
 	features.add_child(_label("%d of 16 custom crew files used, including travelers and former staff." % members.size()))
 	_btn("Back to district",_select.bind("residential"))
+	_btn("Teams and leads",_teams)
+
+func _teams() -> void:
+	var chart: Dictionary = core.organization()
+	if chart.has("error"):
+		status.text = chart.error
+		return
+	_clear_details()
+	title.text = "07  Teams and Leads"
+	info.text = "Personnel desk · Residential District"
+	features.add_child(_label("A lead is a line on the staff file. It gives nobody a permission and starts no job. Task counts are read from the task board."))
+	if not chart.board: features.add_child(_label("The saved task board cannot be read, so no tasks are counted."))
+	for lead: String in chart.teams:
+		features.add_child(_label(lead + "’s team",18))
+		features.add_child(_label("%s, lead%s" % [lead,_task_counts(chart,lead)]))
+		if chart.teams[lead].is_empty(): features.add_child(_label("Nobody reports to %s." % lead))
+		for member: Dictionary in chart.teams[lead]:
+			var who := _memory_name(member.id)
+			features.add_child(_label(who + _task_counts(chart,member.id)))
+			for other: String in chart.teams:
+				if other == lead: continue
+				_btn("Move %s to %s’s team" % [who,other],_lead_review.bind(member,other)).disabled = profile.read_only
+	if not chart.independent.is_empty():
+		features.add_child(_label("Travelers without a lead",18))
+		for member: Dictionary in chart.independent: features.add_child(_label(_memory_name(member.id) + _task_counts(chart,member.id)))
+	_btn("Back to the HR Department",_hr_department)
+
+func _task_counts(chart: Dictionary, crew: String) -> String:
+	if not chart.board: return ""
+	var counts: Dictionary = chart.work.get(crew,{})
+	var parts := PackedStringArray()
+	for state: String in ["running","queued","done","failed","cancelled"]:
+		if counts.has(state): parts.append("%d %s" % [counts[state],state])
+	return " · tasks: " + (", ".join(parts) if not parts.is_empty() else "none")
+
+func _lead_review(member: Dictionary, lead: String) -> void:
+	_clear_details()
+	var who := _memory_name(member.id)
+	features.add_child(_label("Move %s to %s’s team?" % [who,lead],18))
+	features.add_child(_label("They report to %s now. Their permissions, tasks, memory and travel records stay as they are." % member.lead))
+	_btn("Stay with " + member.lead,_teams)
+	_btn("Confirm the move",func() -> void:
+		var result: Dictionary = core.change_lead(member.id,member.revision,lead)
+		status.text = result.get("error","%s reports to %s now." % [who,lead])
+		_teams()).disabled = profile.read_only
 
 func _hr_review(id: String) -> void:
 	var review: Dictionary = core.review_staff(id)

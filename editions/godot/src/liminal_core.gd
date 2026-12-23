@@ -103,6 +103,28 @@ func change_staff(review: Dictionary) -> Dictionary:
 	if update.has("workbench"): workbench.board = update.workbench
 	return {"ok":true}
 
+func change_lead(id: String, revision: String, lead: String) -> Dictionary:
+	if profile.read_only: return {"error":"This instance is read-only."}
+	return permissions.roster.change_lead(id,revision,lead)
+
+## Who reports to whom, with what the task board says of each of them. Nothing here is estimated:
+## the figures count tasks as they are saved, and there are none when the board cannot be read.
+func organization() -> Dictionary:
+	var roster: RefCounted = permissions.roster
+	if roster.unreadable(): return {"error":"The stored crew roster could not be read."}
+	var teams := {}
+	for lead: String in roster.LEADS: teams[lead] = []
+	var independent := []
+	for row: Dictionary in roster.staff():
+		if row.has("lead"): teams[row.lead].append(row)
+		else: independent.append(row)
+	var work := {}
+	if not workbench.unreadable:
+		for job: Dictionary in workbench.tasks():
+			if not work.has(job.crew): work[job.crew] = {}
+			work[job.crew][job.state] = int(work[job.crew].get(job.state,0)) + 1
+	return {"teams":teams,"independent":independent,"work":work,"board":not workbench.unreadable}
+
 func _print_task_trace(id: int) -> void:
 	var report := {"version":1,"operation":"task_trace","edition":"godot",
 		"available":false,"state":null,"recent":[]}
