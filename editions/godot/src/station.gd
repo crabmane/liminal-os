@@ -1924,7 +1924,9 @@ func _task_details(id: int) -> void:
 		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved."))
 		var line := WorkerRun.line()
 		if not line.is_empty():
-			features.add_child(_label("To run it, copy the line below, close this app, open a terminal in the folder it is in and enter the line. An answer can take two minutes. Then open the app again to see it. If the app is read-only then, or still shows this task as running, the worker is not done: close the app and open it later.\n" + line))
+			features.add_child(_label("To run it, copy the line below, open a terminal in the folder this app is in and paste it there. Close this app before you press Enter. Keep the terminal open until the worker has ended; an answer can take two minutes. Then open the app again to see it. If the app is read-only or still shows this task as running, close it and open it later. If that does not pass, the worker was cut off and left a writer lock.\n" + line))
+		elif OS.has_feature("template"):
+			features.add_child(_label("To run it, close this app and give the program a name of letters and digits, for example LiminalOS.exe. Then open it again: this page shows the line to enter."))
 		_btn("Revoke worker approval", func() -> void:
 			var result: Dictionary = core.revoke_worker()
 			status.text = result.get("error","Worker approval revoked.")
@@ -1932,7 +1934,7 @@ func _task_details(id: int) -> void:
 		if not line.is_empty():
 			_btn("Copy this line", func() -> void:
 				DisplayServer.clipboard_set(line)
-				status.text = "Line copied. Close this app before you enter it.")
+				status.text = "Line copied. Paste it in the terminal, then close this app before you press Enter.")
 	elif job.state == "queued":
 		var preview: Dictionary = workbench.preview(id)
 		if preview.has("error"):

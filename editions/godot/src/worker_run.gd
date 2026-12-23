@@ -4,21 +4,31 @@ extends Node
 ## runs no script named on the command line.
 
 const OPTIONS := ["--worker-once","--worker-stop","--wait-until-due"]
+## What else the app itself knows after the two dashes.
+const OTHERS := ["--smoke","--hr-smoke","--crew-http-smoke","--core-http-smoke","--runtime-status",
+	"--worker-preflight","--arcade-preflight","--core-summary","--task-trace"]
 
 var _core: Node
 var _id := 0
 var _stopping := false
 
-## Whether these arguments are meant for the worker, a mistyped one or one without its two dashes
-## included: a start without a window must not turn into a desktop that nobody sees.
-static func asked(options: PackedStringArray) -> bool:
-	for option: String in options:
-		var word := option.to_lower()
-		if (word.begins_with("--worker") and word != "--worker-preflight") or word.begins_with("--wait-until-due"): return true
-	return false
+## Whether a start of the app is the worker's. Its words count in any case, with other dashes or none,
+## and before the two dashes too. Without a window any argument that the app does not know counts as
+## well, so that a mistyped line is refused and does not start a desktop that nobody sees.
+static func asked(engine: PackedStringArray, own: PackedStringArray, windowless: bool) -> bool:
+	for option: String in engine:
+		if _meant(option): return true
+	for option: String in own:
+		if option != "--worker-preflight" and _meant(option): return true
+	return windowless and not "--task-trace" in own and Array(own).any(func(option: String) -> bool: return option not in OTHERS)
+
+static func _meant(option: String) -> bool:
+	var word := option.to_lower().lstrip("-\u2013\u2014\u2212")
+	if word in ["worker-once","worker-stop","wait-until-due"]: return true
+	return word != option.to_lower() and (word.begins_with("worker") or word.begins_with("wait-until-due"))
 
 ## What a person enters in a terminal, in the folder of a packaged app, to start it as the worker.
-## Empty when this is no packaged app. A Mac app is started by the program inside it.
+## Empty when this is no packaged app, or when a Windows program needs a plainer name. A Mac app is started by the program inside it.
 static func line() -> String:
 	if not OS.has_feature("template"): return ""
 	return line_for(OS.get_name(),OS.get_executable_path())
@@ -30,7 +40,7 @@ static func line_for(system: String, path: String) -> String:
 	# The two Windows shells quote a program's name in different ways, so it must need no quotes.
 	var plain := RegEx.new()
 	plain.compile("^[A-Za-z0-9._-]+$")
-	if plain.search(program) == null: return "Give the program a name of letters and digits first, for example LiminalOS.exe."
+	if plain.search(program) == null: return ""
 	return ".\\" + program + " --headless -- --worker-once"
 
 func begin(core: Node) -> void:
@@ -53,7 +63,7 @@ func begin(core: Node) -> void:
 		return
 	var exposed: Error = _core.lease.expose_worker_stop()
 	if exposed != OK:
-		_print_error("The headless worker does not own the profile. Close the app first. If it is not open, a start that was cut off left a writer lock.",1)
+		_print_error("The headless worker does not own the profile. Close the app first. If it is not open, a start that was cut off left a writer lock. GODOT-PORT.md says how to remove it.",1)
 		return
 	# An observer may stop a waiting process or cancel an in-flight request.
 	var monitor := Timer.new()

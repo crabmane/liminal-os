@@ -11,13 +11,20 @@ func _initialize() -> void:
 		["macOS", "/Applications/LIMINAL OS Godot.app/Contents/MacOS/LIMINAL OS Godot", "\"./LIMINAL OS Godot.app/Contents/MacOS/LIMINAL OS Godot\"" + TAIL],
 		["Windows", "C:/Users/a b/LiminalOS.exe", ".\\LiminalOS.exe" + TAIL],
 		["Windows", "C:/a.app/Contents/LiminalOS.exe", ".\\LiminalOS.exe" + TAIL],
-		["Windows", "C:/Users/a/LiminalOS (1).exe", "Give the program a name of letters and digits first, for example LiminalOS.exe."]]:
+		["Windows", "C:/Users/a/LiminalOS (1).exe", ""]]:
 		var got := WorkerRun.line_for(row[0],row[1])
 		if got != row[2]: wrong.append("%s: %s" % [row[1],got])
-	for words: String in ["--worker-once", "--worker-stop", "--worker-onec", "--Worker-Once", "--worker-once=1", "--wait-until-due", "--headless --worker-once"]:
-		if not WorkerRun.asked(words.split(" ")): wrong.append("not the worker's: " + words)
-	for words: String in ["", "--smoke", "--worker-preflight", "--runtime-status", "worker-once"]:
-		if WorkerRun.asked(words.split(" ")): wrong.append("the worker's: " + words)
+	# The engine's words, the app's own words, whether it has no window, whether the worker is meant.
+	for row: Array in [
+		["--headless", "--worker-once", true, true], ["--headless", "--worker-stop", true, true], ["", "--worker-once", false, true],
+		["--headless --worker-once", "", true, true], ["--headless --worker-preflight", "", true, true], ["--headless worker-once", "", true, true],
+		["", "worker-once", false, true], ["", "-worker-once", false, true], ["", "\u2014worker-once", false, true], ["", "--Worker-Once", false, true],
+		["", "--worker-once=1", false, true], ["", "--wait-until-due", false, true], ["--headless", "--woker-once", true, true],
+		["--headless", "--Worker-Preflight", true, true], ["--headless", "--smoke --more", true, true],
+		["", "", false, false], ["--headless", "", true, false], ["--headless", "--smoke", true, false], ["--headless", "--worker-preflight", true, false],
+		["--headless", "--runtime-status", true, false], ["--headless", "--task-trace 1", true, false], ["", "--woker-once", false, false],
+		["--headless --path worker-app", "--smoke", true, false]]:
+		if WorkerRun.asked(row[0].split(" ",false),row[1].split(" ",false),row[2]) != row[3]: wrong.append("wrong: " + str(row))
 	if WorkerRun.line() != "": wrong.append("a line outside a packaged app")
 	for said: String in wrong: printerr(said)
 	if wrong.is_empty(): print("GODOT_WORKER_LINE_OK")

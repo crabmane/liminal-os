@@ -167,7 +167,8 @@ def main():
         # Refused, and nothing changes: not understood, app open, paused, not due.
         folder.write(approved())
         for args in (("--worker-once", "--worker-stop"), ("--worker-once", "--smoke-test"), ("--worker-stop", "--runtime-status"),
-                     ("--worker-onec",), ("--Worker-Once",), ("--worker-once=1",), ("--wait-until-due",)):
+                     ("--worker-onec",), ("--Worker-Once",), ("--worker-once=1",), ("--wait-until-due",),
+                     ("worker-once",), ("-worker-once",), ("--woker-once",), ("--Worker-Preflight",)):
             kept = refused(2, *args, says="Choose exactly one")
             assert folder.profile.read_bytes() == kept and not folder.lease().exists(), args
         # Without its own two dashes the word reaches the app another way. It must still not become a desktop.
