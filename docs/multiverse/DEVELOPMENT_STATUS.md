@@ -1571,7 +1571,7 @@ Pull request 193 has what the hosted runs showed.
 - `tests/safety_stage.gd` holds the sentence to each of the four providers, and the old one to a dropped connection, no response, a time-out and a failed TLS handshake.
 - `tests/test_packaged_silent_expect.py` has 18 unit tests. Outside the repository, ten faults planted one at a time in the rule, the added steps, the stand-in and the fixture each failed them.
 
-The first hosted Windows run stopped at the task that nothing answers: Linux refuses a closed port at once, but the Windows app was still trying after the 15 seconds the rehearsal gave it, and the task still read as running. The two approvals that nobody answers now get up to a minute there, every other step keeps its 15 seconds, and each rehearsal prints how long the app tried, from the task's own two times.
+The first hosted Windows run stopped at the task that nothing answers: Linux refuses a closed port at once, but the Windows app was still trying after the 15 seconds the rehearsal gave it, and the task still read as running. The two approvals that nobody answers now get up to a minute there, every other step keeps its 15 seconds, and each rehearsal prints how long the app tried, from the task's own two times. On the next hosted run that was 30 seconds on Windows and less than one on both Linux machines, so on Windows a person waits half a minute for the sentence.
 
 Limits. That a message was lost shows only on the screen, so the packaged rehearsals give it eight seconds, and 45 on Windows, instead of watching for it. A failed task is not asked again; it is queued anew, as before. No provider on the internet was tried, and no live model. Four more Ctrl+M steps leave text boxes, and go with the others once pull request 152 is merged. No Mac, and no person.
 
@@ -1609,7 +1609,7 @@ The check of row 5 opened a new profile, so nothing had asked what a listener is
 - `tests/packaged_told_linux.py` takes it in the packaged Linux apps on x64 and ARM64. F6, Tab and Enter are real keys, and it goes only by what the app tells: Tab is pressed until the app says that the wanted button has the keyboard. The profile must be the same, byte for byte, at the end.
 - `tests/test_saved_work_told.py` has 13 unit tests. Outside the repository, eleven faults planted one at a time in the rule and the fixture were each caught.
 
-Pull request 196 has what the hosted runs showed.
+The first hosted run toured an empty profile, because the rehearsal had put the saved work in place after the app had read its own; that was the rehearsal's fault, and it now comes first. The next one passed: 654 things told on the 23 pages of the source scene, and 672 in the packaged app on ARM64. Pull request 194 has the runs of the merged change.
 
 Limits. No screen reader ran and nobody listened: this is what one would be given, not how it is spoken. Linux only; Windows and macOS pass the same names on by another route. A page shared with the mall and opened from the World Directory (the Archive, Command Mode, Crew Quarters) keeps the directory's title, so its opening is not spoken by a new title. The tour reads saved work and changes none.
 
