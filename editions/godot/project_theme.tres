@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=18 format=3]
+[gd_resource type="Theme" load_steps=21 format=3]
 
 [sub_resource type="StyleBoxFlat" id="button"]
 content_margin_left = 8.0
@@ -192,6 +192,54 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="track_h"]
+content_margin_left = 4.0
+content_margin_top = 9.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.0549, 0.06275, 0.1373, 1)
+border_width_left = 0
+border_width_top = 5
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0.0549, 0.06275, 0.1373, 0)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="grab_h"]
+content_margin_left = 4.0
+content_margin_top = 9.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.2902, 0.3059, 0.5255, 1)
+border_width_left = 0
+border_width_top = 5
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0.2902, 0.3059, 0.5255, 0)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="grab_hover_h"]
+content_margin_left = 4.0
+content_margin_top = 9.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.5608, 0.5255, 0.8392, 1)
+border_width_left = 0
+border_width_top = 5
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0.5608, 0.5255, 0.8392, 0)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [sub_resource type="DPITexture" id="mark_box"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect x=\"2\" y=\"2\" width=\"12\" height=\"12\" rx=\"2\" fill=\"#0e1023\" stroke=\"#9aa2d8\" stroke-width=\"1.5\"/></svg>"
 
@@ -241,6 +289,10 @@ TextEdit/colors/font_readonly_color = Color(0.875, 0.875, 0.875, 0.75)
 TextEdit/styles/normal = SubResource("field")
 TextEdit/styles/read_only = SubResource("field_quiet")
 VBoxContainer/constants/separation = 6
+HScrollBar/styles/grabber = SubResource("grab_h")
+HScrollBar/styles/grabber_highlight = SubResource("grab_hover_h")
+HScrollBar/styles/grabber_pressed = SubResource("grab_hover_h")
+HScrollBar/styles/scroll = SubResource("track_h")
 VScrollBar/styles/grabber = SubResource("grab")
 VScrollBar/styles/grabber_highlight = SubResource("grab_hover")
 VScrollBar/styles/grabber_pressed = SubResource("grab_hover")

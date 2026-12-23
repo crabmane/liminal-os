@@ -13,7 +13,7 @@ const TERMINAL = Object.freeze(['done', 'failed', 'cancelled']);
 const TYPES = Object.freeze({
   'hr.hired': { name: 's', leadId: 's', rehire: 'b' },
   'hr.fired': { name: 's', leadId: 's', cancelled: 'i', workflows: 'i' },
-  'agent.created': { name: 's', profession: 's', provider: 's' },
+  'agent.created': { name: 's', profession: 's', provider: 's', origin: ['godot', undefined] },
   'agent.updated': { fields: 'o' },
   'agent.state': { state: AGENT_STATES, reason: 's?' },
   'project.created': { name: 's' },
