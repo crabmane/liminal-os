@@ -38,6 +38,14 @@ func _page(station: Node) -> PackedStringArray:
 		elif item is Label or item is Button: lines.append(item.text)
 	return lines
 
+func _unread(station: Node, line: String, note: String) -> void:
+	station._hr_department()
+	var page := _page(station)
+	_need(note in page and not "0 of 16 custom crew files used, including travelers and former staff." in page,"The HR Department counts what it cannot read: " + str(page))
+	station.status.text = ""
+	_press(station,"Teams and leads")
+	_need(station.status.text == line and "Nobody reports to June." not in _page(station),"Teams and leads says: " + station.status.text)
+
 func _check(station: Node) -> void:
 	var core: Node = station.core
 	var roster: RefCounted = core.permissions.roster
@@ -49,13 +57,14 @@ func _check(station: Node) -> void:
 	_need(core.permissions.set_permission(id,"offline_fixture",true).get("ok",false),"The sample was not allowed.")
 	_need(board.add("Sample one","fixture",id).get("ok",false) and board.run(1,board.preview(1).fingerprint).get("ok",false),"The first task did not run.")
 	_need(board.add("Sample two","fixture",id).get("ok",false),"The second task was not queued.")
+	_need(board.add("Sample three","fixture",id).get("ok",false) and board.add("Sample four","fixture","June").get("ok",false),"The other tasks were not queued.")
 	station._hr_department()
 	var firing: Dictionary = core.review_staff(id)
 	_press(station,"Teams and leads")
 	var page := _page(station)
 	_need(station.title.text == "07  Teams and Leads","The page has another title.")
-	_need(who + " · tasks: 1 queued, 1 done" in page,"The tasks are not counted: " + str(page))
-	_need("June, lead · tasks: none" in page and "Nobody reports to Kit." in page and "Nobody reports to June." not in page,"The teams are not listed: " + str(page))
+	_need(who + " · tasks: 2 queued, 1 done" in page,"The tasks are not counted: " + str(page))
+	_need("June, lead · tasks: 1 queued" in page and "Kit, lead · tasks: none" in page and "Nobody reports to Kit." in page and "Nobody reports to June." not in page,"The teams are not listed: " + str(page))
 	_need(station._memory_name(free) + " · tasks: none" in page,"The traveler without a lead is not listed.")
 	_need(not "Move %s to June’s team" % who in page and not "Move %s to Kit’s team" % station._memory_name(free) in page,"A move is offered that cannot be made.")
 	var before: Dictionary = core.profile.state.duplicate(true)
@@ -82,6 +91,14 @@ func _check(station: Node) -> void:
 	for wrong: String in ["",id,"kit","Reef"]:
 		_need(core.change_lead(id,row.revision,wrong).has("error"),"A lead was accepted: " + wrong)
 	_need(core.change_lead(free,"","Kit").has("error") and core.change_lead("June","","Kit").has("error"),"Somebody without a staff file was given a lead.")
+	# A move that is refused when it is confirmed says so.
+	station._teams()
+	_press(station,"Move %s to Moss’s team" % who)
+	_need(core.change_lead(id,row.revision,"June").get("ok",false),"They could not be moved back.")
+	_press(station,"Confirm the move")
+	_need(station.status.text == "The staff file changed. Review it again." and roster.members()[0].lead == "June","An old review was confirmed: " + station.status.text)
+	_need(core.change_lead(id,roster.members()[0].revision,"Kit").get("ok",false),"They could not be moved again.")
+	row = roster.members()[0]
 	core.profile.read_only = true
 	_need(core.change_lead(id,row.revision,"Moss").has("error"),"A read-only copy moved them.")
 	station._teams()
@@ -97,6 +114,13 @@ func _check(station: Node) -> void:
 	var kept: Dictionary = core.profile.state.custom_crew
 	core.profile.state.custom_crew = {"version":2,"members":[]}
 	_need(core.organization().has("error") and core.change_lead(id,"","Moss").has("error"),"A roster in another layout was read.")
+	var broken: Dictionary = core.profile.state.custom_crew.duplicate(true)
+	_unread(station,"The stored crew roster could not be read.","The stored crew roster could not be read. It is left as saved.")
+	_need(core.profile.state.custom_crew == broken,"A roster that cannot be read was changed.")
+	core.profile.state.custom_crew = {}
+	core.profile.load_error = "Local profile is not valid."
+	_unread(station,"Local profile is not valid.","Local profile is not valid.")
+	core.profile.load_error = ""
 	core.profile.state.custom_crew = kept
 	board.unreadable = true
 	station._teams()

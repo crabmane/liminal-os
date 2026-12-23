@@ -110,6 +110,7 @@ func change_lead(id: String, revision: String, lead: String) -> Dictionary:
 ## Who reports to whom, with what the task board says of each of them. Nothing here is estimated:
 ## the figures count tasks as they are saved, and there are none when the board cannot be read.
 func organization() -> Dictionary:
+	if not profile.load_error.is_empty(): return {"error":profile.load_error}
 	var roster: RefCounted = permissions.roster
 	if roster.unreadable(): return {"error":"The stored crew roster could not be read."}
 	var teams := {}

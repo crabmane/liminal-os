@@ -1453,7 +1453,9 @@ func _hr_department() -> void:
 			features.add_child(_label(_memory_name(id) + " · Lead " + member.lead))
 			var action := _btn("Fire sub-agent" if active else "Rehire sub-agent",_hr_review.bind(id))
 			action.disabled = profile.read_only
-	features.add_child(_label("%d of 16 custom crew files used, including travelers and former staff." % members.size()))
+	var unread: String = profile.load_error
+	if unread.is_empty() and multiverse.roster.unreadable(): unread = "The stored crew roster could not be read. It is left as saved."
+	features.add_child(_label(unread if not unread.is_empty() else "%d of 16 custom crew files used, including travelers and former staff." % members.size()))
 	_btn("Back to district",_select.bind("residential"))
 	_btn("Teams and leads",_teams)
 
