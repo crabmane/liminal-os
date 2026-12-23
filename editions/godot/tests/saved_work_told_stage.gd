@@ -1,19 +1,19 @@
 extends "res://tests/screen_reader_x11_stage.gd"
-## The tour of fixtures/saved-work.json for tests/saved_work_told_x11_smoke.py. It puts the fixture's
-## profile in place before the desktop starts, opens each page by the captions the tour names, writes
-## down what can be seen there and waits while the check asks from outside. It judges nothing.
+## The tour of fixtures/saved-work.json for tests/saved_work_told_x11_smoke.py, which puts the fixture's
+## profile in place before it starts this, because the core reads it before any script here runs. Each
+## page is opened by the captions the tour names. The stage writes down what can be seen there and waits
+## while the check asks from outside. It judges nothing.
 
 func _run() -> void:
 	out = OS.get_cmdline_user_args()[1]
-	if DisplayServer.get_name() != "X11" or not AccessibilityServer.is_supported() or FileAccess.file_exists("user://colony-v1.json"):
-		printerr("Saved work stage: X11, accessibility support and a new data folder are needed.")
+	if DisplayServer.get_name() != "X11" or not AccessibilityServer.is_supported() or not FileAccess.file_exists("user://colony-v1.json"):
+		printerr("Saved work stage: X11, accessibility support and the saved profile are needed.")
 		quit(2)
 		return
 	var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/saved-work.json"))
-	var file := FileAccess.open("user://colony-v1.json", FileAccess.WRITE)
-	file.store_string(JSON.stringify(fixture.profile))
-	file.close()
+	var lost := PackedStringArray()
 	var before := FileAccess.get_file_as_bytes("user://colony-v1.json")
+	if not root.get_node("LiminalCore").profile.load_error.is_empty(): lost.append(root.get_node("LiminalCore").profile.load_error)
 	station = Station.instantiate()
 	root.add_child(station)
 	Input.warp_mouse(Vector2(3, 3))
@@ -23,8 +23,14 @@ func _run() -> void:
 		for caption: String in stop.press:
 			if not _press(caption): break
 			await process_frame
-		await _look(stop.screen)
-	if FileAccess.get_file_as_bytes("user://colony-v1.json") != before: problem = "looking changed the saved profile"
+		if problem.is_empty(): await _look(stop.screen)
+		else:
+			# The other pages are still looked at, so that one run tells all that is wrong.
+			lost.append("%s: %s, among %s" % [stop.screen, problem, station.features.get_children().filter(
+				func(control: Node) -> bool: return control is Button).map(func(button: Node) -> String: return button.text)])
+			problem = ""
+	problem = "\n".join(lost)
+	if problem.is_empty() and FileAccess.get_file_as_bytes("user://colony-v1.json") != before: problem = "looking changed the saved profile"
 	if problem.is_empty(): print("SAVED_WORK_STAGE_OK")
 	else: printerr("Saved work stage failed: ", problem)
 	quit(0 if problem.is_empty() else 1)

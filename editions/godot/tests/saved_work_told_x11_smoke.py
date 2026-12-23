@@ -54,7 +54,7 @@ def inside(godot, out):
             app.kill()
             app.wait()
     text = (out / "stage.log").read_text(encoding="utf-8")
-    assert not wrong, "\n".join(wrong + [text[-2000:]])
+    assert not wrong, "\n".join(wrong + [text[-6000:]])
     assert code == 0 and "SAVED_WORK_STAGE_OK" in text and "SCRIPT ERROR" not in text, text
     assert list(told) == list(tour), told
     print(f"GODOT_SAVED_WORK_TOLD_OK:{len(told)} pages, {sum(told.values())} things told")
@@ -71,6 +71,9 @@ def main():
         raise SystemExit("Godot, xvfb-run and dbus-run-session are needed. Usage: saved_work_told_x11_smoke.py [godot]")
     with tempfile.TemporaryDirectory(prefix="liminal-saved-told-") as tmp:
         env = {**os.environ, "HOME": tmp, **{key: tmp for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")}}
+        saved = Path(tmp, "godot", "app_userdata", "LIMINAL OS Godot", "colony-v1.json")
+        saved.parent.mkdir(parents=True)
+        saved.write_text(json.dumps(FIXTURE["profile"], ensure_ascii=False), encoding="utf-8")
         run = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x860x24", "dbus-run-session", "--", sys.executable, str(Path(__file__).resolve()),
                               "--inside", str(Path(found).resolve()), tmp], env=env, capture_output=True, text=True, timeout=200)
     assert run.returncode == 0, run.stdout + run.stderr
