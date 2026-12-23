@@ -6,6 +6,10 @@ const ScopedText = preload("res://src/scoped_text.gd")
 var store: RefCounted
 var profile: RefCounted
 const ASSESSMENTS := {"unknown":"Unknown", "inferred":"Inferred by you", "confirmed_in_source":"Confirmed in source (exact quote)"}
+const LONGER := "A longer file, up to 256 KiB, can be read once and cut at line ends into parts of at most 32 KiB. Each part is reviewed and saved as its own Archive note."
+# A longer file that was read in parts, kept in memory only: its name, its parts and which of them
+# were saved in this sitting. Nothing of it is written anywhere until a part is saved as a note.
+var held := {}
 
 func _init(source: RefCounted) -> void:
 	profile = source
@@ -18,6 +22,8 @@ func open(ui: Control) -> void:
 	if store.unreadable(): ui.features.add_child(ui._label(Store.UNREADABLE))
 	ui._btn("Review pasted source", _import_source.bind(ui,{}))
 	ui._btn("Choose a local text source", _pick_source.bind(ui))
+	if not held.is_empty():
+		ui._btn("Return to the held file (%d of %d parts saved)" % [_saved_parts().size(), held.parts.size()], _parts.bind(ui))
 	var notes: Array = profile.state.notes.keys()
 	notes.sort()
 	if not notes.is_empty():
@@ -38,6 +44,7 @@ func open(ui: Control) -> void:
 			var lines := PackedStringArray()
 			for row: Dictionary in result.matches:
 				lines.append("Line %d: %s" % [row.line, row.excerpt])
+			if result.more: lines.append("More lines match. Only the first %d are listed; add words to narrow the search." % Store.MATCH_LIMIT)
 			matches.text = "No matches." if lines.is_empty() else "\n".join(lines))
 		ui.features.add_child(matches)
 		pick.item_selected.connect(func(_index: int) -> void: matches.text = "")
@@ -122,13 +129,52 @@ func _pick_source(ui: Control) -> void:
 func _review_selected(ui: Control, path: String) -> void:
 	ui._clear_details()
 	ui.title.text = "ABYSSAL · Review selected file"
-	ui.info.text = "No file has been read. Continue to read only this selected UTF-8 text file, up to 8 KiB. Nothing is sent to a model or saved yet."
+	ui.info.text = "No file has been read. Continue to read only this selected UTF-8 text file, up to 32 KiB. Nothing is sent to a model or saved yet."
 	ui.features.add_child(ui._label(path))
 	ui._btn("Read selected source into preview",func() -> void:
-		var source := ScopedText.read_selected(path)
+		var source := ScopedText.read_selected_document(path)
 		if source.has("error"): ui.status.text = source.error
 		else: _import_source(ui,source))
+	ui.features.add_child(ui._label(LONGER))
+	ui._btn("Read a longer file in parts",func() -> void:
+		var source := ScopedText.read_selected_document_parts(path)
+		if source.has("error"): ui.status.text = source.error
+		elif source.parts.size() == 1: _import_source(ui,{"name":source.name,"text":source.parts[0].text,"sha256":source.sha256})
+		else:
+			source["saved"] = {}
+			held = source
+			_parts(ui))
 	ui._btn("Back without reading",open.bind(ui))
+
+# The parts of the held file whose note is still in the Archive as it was saved from here.
+func _saved_parts() -> Dictionary:
+	var found := {}
+	var notes: Variant = profile.state.get("notes")
+	for index: Variant in held.get("saved",{}):
+		var row: Dictionary = held.saved[index]
+		var body: Variant = notes.get(row.note) if notes is Dictionary else null
+		if body is String and body.sha256_text() == row.sha256: found[index] = row.note
+	return found
+
+func _parts(ui: Control) -> void:
+	ui._clear_details()
+	ui.title.text = "ABYSSAL · Parts of a longer file"
+	ui.info.text = "This file was read once and is held in memory only. It will not be read again. Each part becomes its own Archive note when you save it."
+	var count: int = held.parts.size()
+	var saved := _saved_parts()
+	ui.features.add_child(ui._label("%s: %d bytes and %d lines, in %d parts cut at line ends." % [held.name, held.bytes, held.lines, count]))
+	for index: int in count:
+		var part: Dictionary = held.parts[index]
+		if saved.has(index):
+			ui.features.add_child(ui._label("Part %d of %d, lines %d to %d, is saved as: %s" % [index + 1, count, part.first_line, part.last_line, saved[index]]))
+		else:
+			ui._btn("Review part %d of %d (lines %d to %d)" % [index + 1, count, part.first_line, part.last_line],
+				_import_source.bind(ui,{"name":held.name,"text":part.text,"part":index}))
+	ui._btn("Let go of the held file",func() -> void:
+		held = {}
+		ui.status.text = "The held file was let go. Saved notes are unchanged."
+		open(ui))
+	ui._btn("Back to the Evidence Archive",open.bind(ui))
 
 func _import_source(ui: Control, file: Dictionary) -> void:
 	ui._clear_details()
@@ -137,7 +183,12 @@ func _import_source(ui: Control, file: Dictionary) -> void:
 	var name := LineEdit.new()
 	name.placeholder_text = "New Archive title"
 	name.max_length = 240
+	var part := int(file.get("part",-1))
 	if not file.is_empty(): name.text = "Imported " + str(file.name).left(36)
+	if part >= 0:
+		var piece: Dictionary = held.parts[part]
+		name.text += ", part %d of %d" % [part + 1, held.parts.size()]
+		ui.features.add_child(ui._label("Part %d of %d of %s: lines %d to %d of the file. Line 1 of this note is line %d of the file." % [part + 1, held.parts.size(), held.name, piece.first_line, piece.last_line, piece.first_line]))
 	ui.features.add_child(name)
 	var body := TextEdit.new()
 	body.custom_minimum_size.y = 110
@@ -152,10 +203,10 @@ func _import_source(ui: Control, file: Dictionary) -> void:
 		if not scope.ok:
 			ui.status.text = scope.error
 			return
-		_confirm_import(ui, scope))
-	ui._btn("Back without saving", open.bind(ui))
+		_confirm_import(ui, scope, part))
+	ui._btn("Back without saving", (_parts if part >= 0 else open).bind(ui))
 
-func _confirm_import(ui: Control, scope: Dictionary) -> void:
+func _confirm_import(ui: Control, scope: Dictionary, part: int = -1) -> void:
 	ui._clear_details()
 	ui.title.text = "ABYSSAL · Confirm source import"
 	ui.info.text = "Review the exact text to be saved in the shared local Archive."
@@ -171,8 +222,11 @@ func _confirm_import(ui: Control, scope: Dictionary) -> void:
 	ui._btn("Save source locally", func() -> void:
 		var result: Dictionary = store.save_import(scope.note, scope.body, scope.fingerprint)
 		ui.status.text = result.get("error", "Source saved locally. Text matches do not verify claims.")
-		if result.ok: open(ui))
-	ui._btn("Back without saving", open.bind(ui))
+		if result.ok and part >= 0:
+			held.saved[part] = {"note":scope.note, "sha256":str(scope.body).sha256_text()}
+			_parts(ui)
+		elif result.ok: open(ui))
+	ui._btn("Back without saving", (_parts if part >= 0 else open).bind(ui))
 
 func _report(ui: Control) -> void:
 	ui._clear_details()

@@ -359,3 +359,69 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
   the shortcut and checking both after an app restart. Check exact-head GitHub Actions
   for hosted evidence; physical Pi, native Windows interaction on the owner's PC,
   real-model evaluation, and an external worker deployment are separate from this change.
+
+### Upgrade rehearsal for saved worlds (tests only)
+
+- Scope: no source change. `test/fixtures/harness-upgrade/` holds one small world per
+  harness schema (1 to 9), each written by the source revision that last used that schema;
+  `test/harness-upgrade.test.js` (12 tests) opens each with this build and checks that every
+  row is kept, the world keeps working through the command-line tool, an older build refuses
+  the upgraded file, and a recovery copy made beforehand goes back to the earlier schema.
+  It also pins each old upgrade step to the shape the old code built.
+- After adding an upgrade step, run `node test/fixtures/harness-upgrade/capture.js` so the
+  new schema has its fixture; the guard test fails until then.
+- `npm run check`: 384 tests, 383 pass, 1 skipped; rehearse ok. Details, negative checks and
+  limits are in `docs/multiverse/DEVELOPMENT_STATUS.md` under "A colony world saved by an
+  earlier build, opened by this one". A real install, upgrade and rollback on a machine is
+  still owed.
+
+### Identity card for another edition (command line only)
+
+- Scope: `Harness.identityCard(agentId?)` and `agent export --out <file> [--agent <name>]` in
+  `src/harness/cli.js` write who is on staff as `liminal-identity/1`: exactly `id`, `name` and
+  `profession` per agent. No provider, endpoint, key variable name, model, avatar, permission,
+  memory or task history; fired agents are left out. The file is created new with mode 0600 and
+  an existing file is never overwritten. Nothing in the window calls it and it reads no key.
+- The Godot edition reads that file by hand in Crew Quarters and adds one reviewed identity
+  under the same ID with every permission closed. One traveler can come the other way; see the
+  next note.
+- `test/identity-card.test.js` (4 tests). `npm run check`: 388 tests, 387 pass, 1 skipped;
+  rehearse ok. The Godot side, its rehearsal, negative checks and limits are in
+  `docs/multiverse/DEVELOPMENT_STATUS.md` under "A traveler hired in Electron, taken into this
+  edition under the same ID".
+
+### A traveler taken in from the Godot edition (command line only)
+
+- Scope: `agent import --from <file> [--agent <name>] [--profession <P>] --provider <K> …` in
+  `src/harness/cli.js` reads one crew file written by the Godot edition (`liminal-identity/1`,
+  `edition` `godot`, exactly `id` and `name` per traveler) and `Harness.adoptIdentity` adds one
+  agent under the file's ID. The arrival gets what `agent add` gives and nothing more: profession
+  and provider are chosen at import, and no permission, memory or history comes along. The
+  `agent.created` event records `origin: "godot"`.
+- Refused, with nothing written: a file that is not a regular file of at most 64 KiB in strict
+  UTF-8, any other shape, a file written by this edition, a name over 40 characters, an ID on
+  staff, an ID that was let go, and an ID that appears anywhere else in the world's records
+  (`Harness.knowsId`). Nothing in the window calls it and it reads no key. (The next
+  section adds a window screen that calls it.)
+- `test/identity-import.test.js` (6 tests). `npm run check`: 394 tests, 393 pass, 1 skipped;
+  rehearse ok. The Godot side, the cross-edition rehearsal, negative checks and limits are in
+  `docs/multiverse/DEVELOPMENT_STATUS.md` under "A traveler made in this edition, taken into an
+  Electron world under the same ID".
+
+### A traveler taken in from the Godot edition, from the window
+
+- Scope: Command Mode gains a section under "Add agent", "Take in a traveler from the Godot
+  edition". The person chooses a crew file in the system's file dialog; the main process reads it
+  once with `readCrewFile` and `readGodotCard` (the reader `agent import --from` uses) and holds
+  the travelers in memory under a ticket tied to the active world. The window is shown the file's
+  base name, each traveler's ID and name, and why this world would refuse any of them; it sends
+  back only the ticket, one ID from that file, a profession and a provider.
+  `Harness.adoptIdentity` is unchanged.
+- Four allowlisted actions in `src/harness/desktop.js`: `harnessIdentityOpen` (no arguments),
+  `harnessIdentityHeld`, `harnessIdentityImport`, `harnessIdentityClose`. None takes a path.
+- `test/identity-window.test.js` (7 tests) and `test/identity-ui.test.mjs` (1 test); three new
+  checks in `scripts/accept-ui.js` with only the dialog stood in for. `npm run check`: 402 tests,
+  401 pass, 1 skipped; rehearse ok. `accept:ui` could not run where this was built (no Electron
+  binary), so its new checks first run on the hosted acceptance jobs. The deliberate breaks and
+  the limits are in `docs/multiverse/DEVELOPMENT_STATUS.md` under "A window screen for taking a
+  Godot traveler into an Electron world".

@@ -60,6 +60,8 @@ With `"schema": 3` a layout has two more keys, `doors` and `notices`, both requi
 
 Each mark is used once in the map and has exactly one entry; a mark without an entry or an entry without a mark is refused. The review tells where every door leads, with the package ID, and prints every notice before anything is saved.
 
+A saved room is checked against these rules every time the catalog opens. One that no longer passes (saved for another version of its package, larger than the limits, holding another character or key, cut short, or not text at all) is not offered and not loaded, and the catalog says so beside its package: "This build cannot read the tile room saved for <title>, so it is not offered. Approving a new layout replaces it." Opening the catalog leaves the saved room as it is. When a package already has a saved room, readable or not, the approval screen says "This replaces the existing tile layout." before the approval. A room saved under an ID that no installed package has is not listed.
+
 ## Install or update a manifest and tile map together (bundle schema 1)
 
 In the Community Catalog choose **Install or update a manifest + tile bundle**. Paste a JSON object with exactly three keys. **Fill in an example bundle** puts this one, a furnished room, in the field, and **Fill in the room next door** the one behind its door:
@@ -98,6 +100,8 @@ In the Community Catalog choose **Install or update a manifest + tile bundle**. 
 ```
 
 The bundle is limited to 6 KiB, and the nested manifest and layout still obey their individual rules. A higher-version bundle replaces the prior map only after approval. Both the manifest and map commit in one profile update; a failed write keeps the prior pair. Dependency or prior map changes invalidate the review. A valid bundle enables **Enter** in the catalog, not a transit destination or new permissions. Removing a package still checks its dependents and clears its layout. No archives, filesystem paths, scripts, or external assets are supported.
+
+The same bundle can be read from a file instead of pasted. On the bundle screen choose **Choose a bundle file** and pick one `.json` file. Choosing reads nothing: the next screen names the file and asks, and **Read this bundle file** reads it once, up to 6 KiB of UTF-8 text. What was read is checked and reviewed exactly like pasted text, and approval saves the text that was reviewed. The file is not read a second time and is never changed. **Back without reading** leaves it unread. A hidden file, a name without the `.json` extension, a folder, a file over the limit, a file that cannot be opened, text that is not UTF-8 or that starts with a byte order mark, and an empty file are each refused with a sentence on that screen. A bundle still cannot name a file or a path.
 
 ### Export a reviewed room
 

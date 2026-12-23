@@ -11,10 +11,12 @@ const Demo = preload("res://src/demo_check.gd")
 const Workbench = preload("res://src/workbench.gd")
 const WorkerRun = preload("res://src/worker_run.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
+const ReplyWait = preload("res://src/reply_wait.gd")
 const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
 const RecoveryCheck = preload("res://src/recovery_check.gd")
 const ElectronMemory = preload("res://src/electron_memory.gd")
+const CrewCard = preload("res://src/crew_card.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
 const CrewMemory = preload("res://src/crew_memory.gd")
@@ -117,6 +119,10 @@ func _ready() -> void:
 	chatting = "" if crew_chat.on_task() else crew_chat.running
 	core.job_settled.connect(_model_done)
 	for name: String in CrewChat.ROLES: portraits[name] = Portraits.draw(name)
+	# Tab and Shift+Tab leave a text box, as they leave every other control. Left alone, the engine
+	# types a tab into the box, or does nothing in a read-only one, and the keyboard cannot reach
+	# what comes after it. A box that keeps typed tabs says so and gives its own way out.
+	get_tree().node_added.connect(_free_tab_key)
 	_layout()
 	_select("nexus")
 	_set_time()
@@ -131,6 +137,9 @@ func _ready() -> void:
 		_smoke.call_deferred()
 	elif "--crew-http-smoke" in OS.get_cmdline_user_args():
 		_crew_http_smoke.call_deferred()
+
+func _free_tab_key(node: Node) -> void:
+	if node is TextEdit and not node.has_meta("types_tabs"): node.tab_input_mode = false
 
 func _notification(what: int) -> void:
 	if poolnet_panel != null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]:
@@ -496,6 +505,8 @@ func _custom_crew_panel() -> void:
 			var result: Dictionary = multiverse.roster.rename(crew_id,field.text)
 			status.text = result.get("error","Name updated. The identity and journeys are unchanged.")
 			if result.get("ok",false): _custom_crew_panel())
+		if multiverse.roster.on_staff(crew_id):
+			_btn("Export " + str(row.name) + " for the Electron edition",func() -> void: _export_crew_card(crew_id))
 	var name_field := LineEdit.new()
 	name_field.placeholder_text = "New crew display name"
 	name_field.max_length = 64
@@ -504,7 +515,83 @@ func _custom_crew_panel() -> void:
 		var result: Dictionary = multiverse.roster.create(name_field.text)
 		status.text = result.get("error","Local traveler created at the mall. No permissions granted.")
 		if result.get("ok",false): _custom_crew_panel())
+	_btn("Read an Electron crew file",_pick_crew_card)
 	_btn("Back to World Directory",_world_panel)
+
+# A traveler on this roster goes to the Electron edition by hand: the exact text is shown first,
+# and only the press below writes it, to a new folder beside the profile. The ID and the name
+# leave; nothing here changes.
+func _export_crew_card(crew_id: String) -> void:
+	var review := CrewCard.preview_export(multiverse.roster,crew_id)
+	if review.has("error"):
+		status.text = review.error
+		return
+	_clear_details()
+	title.text = "Crew Quarters · Export One Identity"
+	features.add_child(_label("Review one crew file for the Electron edition",18))
+	features.add_child(_label("This file carries the ID and the name of %s and nothing else: no permissions, memories, journeys or history. The Electron edition takes it in with agent import, where a profession and a provider are chosen. The two copies are not linked afterwards, and the file is not signed." % review.name))
+	features.add_child(_label(review.json))
+	_btn("Save crew file for " + str(review.name),func() -> void:
+		var result := CrewCard.save_export(profile,multiverse.roster,crew_id,review.json)
+		if result.has("error"):
+			status.text = result.error
+			return
+		_clear_details()
+		features.add_child(_label("Crew file saved locally. It names one traveler and grants nothing."))
+		features.add_child(_label(result.path))
+		_btn("Copy file path",func() -> void: DisplayServer.clipboard_set(result.path))
+		_btn("Back to Local Identities",_custom_crew_panel))
+	_btn("Back without saving",_custom_crew_panel)
+
+# A traveler from the Electron edition comes in by hand: one chosen file, read once at the
+# press below, one identity reviewed, one approval. Only the ID and the name are saved.
+func _pick_crew_card() -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Electron crew file"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_confirm_read_crew_card(path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+func _confirm_read_crew_card(path: String) -> void:
+	_clear_details()
+	title.text = "Crew Quarters · Electron Crew File"
+	info.text = "A crew file from the Electron edition names who is on staff there. Reading it saves nothing."
+	features.add_child(_label("Read this selected file?\n" + path))
+	_btn("Read this crew file",func() -> void:
+		var card := CrewCard.read_selected(path)
+		if card.has("error"):
+			status.text = card.error
+		else:
+			_crew_card_list(card.entries))
+	_btn("Back without reading",_custom_crew_panel)
+
+func _crew_card_list(entries: Array) -> void:
+	_clear_details()
+	title.text = "Crew Quarters · Electron Crew File"
+	info.text = "Choose one identity to review. Nothing is added until you approve it on the next screen."
+	for entry: Dictionary in entries:
+		if multiverse.roster.has(entry.id):
+			features.add_child(_label("%s (%s) is already on this roster as %s." % [entry.name,entry.profession,multiverse.rider_label(entry.id)]))
+		else:
+			_btn("Review %s (%s)" % [entry.name,entry.profession],_review_crew_card.bind(entry,entries))
+	_btn("Back without adding",_custom_crew_panel)
+
+func _review_crew_card(entry: Dictionary, entries: Array) -> void:
+	_clear_details()
+	title.text = "Crew Quarters · Review Identity"
+	info.text = "Approving adds one local traveler at the mall under the ID this identity has in Electron. It carries no model access, permissions, memory or task history, and nothing is sent to Electron."
+	features.add_child(_label("Name: %s\nProfession in Electron: %s (shown here, not saved)\nElectron ID: %s\nID in this edition: %s" % [entry.name,entry.profession,entry.electron_id,entry.id]))
+	_btn("Add %s as a local traveler" % entry.name,func() -> void:
+		var result: Dictionary = multiverse.roster.adopt(entry.id,entry.name)
+		status.text = result.get("error","Traveler added under its Electron ID. No permissions granted.")
+		if result.get("ok",false): _custom_crew_panel())
+	_btn("Back to the crew file",_crew_card_list.bind(entries))
 
 func _confirm_travel_cancel(rider_id: String, started: float) -> void:
 	_clear_details()
@@ -537,6 +624,11 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 		else: dead_signal_panel.places(self,latest)
 		if latest.has("source_label"):
 			features.add_child(_label("Source label: %s\nSnapshot SHA-256: %s" % [latest.source_label, latest.source_sha256]))
+			if latest.has("checks"):
+				var rows := PackedStringArray(["Four fixed text patterns, checked one line at a time. A line number is a place for a person to read, not a confirmed problem, and no match is not proof that the source is safe."])
+				for id: String in DeadSignal.CHECKS:
+					rows.append("%s: %s" % [DeadSignal.CHECK_NAMES[id],_dead_signal_lines(latest.checks[id])])
+				features.add_child(_label("\n".join(rows)))
 		if not dead_signal.covered(latest).is_empty():
 			_btn("Preview report for copying",_dead_signal_export.bind(latest))
 			_btn("Check a file against this report",_dead_signal_pick_source.bind(true))
@@ -556,10 +648,21 @@ TODO: %d · FIXME: %d · assignment-like lines: %d" %
 			else: status.text = candidate.get("error","Could not preview the note."))
 	_btn("Review pasted source snapshot",_dead_signal_source)
 	_btn("Choose one local source file",_dead_signal_pick_source)
+	dead_signal_panel.folder_buttons(self,"Choose one folder of source files")
 	if not dead_signal_panel.gathered.is_empty():
 		_btn("Continue the review set (%d gathered)" % dead_signal_panel.gathered.size(),dead_signal_panel.open_set.bind(self))
 	_btn("Open shared Archive",_archive)
 	_btn("Back to World Directory",_world_panel)
+
+func _dead_signal_lines(entry: Dictionary) -> String:
+	var count: int = entry.count
+	if count == 0: return "none"
+	var shown := PackedStringArray()
+	for number: int in entry.lines.slice(0,12): shown.append(str(number))
+	var text := ("line " if count == 1 else "lines ") + ", ".join(shown)
+	if count > shown.size(): text += " and %d more" % (count - shown.size())
+	if count > entry.lines.size(): text += " (the report lists the first %d)" % entry.lines.size()
+	return text
 
 func _dead_signal_pick_source(check: bool = false) -> void:
 	var chooser := FileDialog.new()
@@ -575,16 +678,19 @@ func _dead_signal_pick_source(check: bool = false) -> void:
 	chooser.canceled.connect(chooser.queue_free)
 	chooser.popup_centered_ratio(.68)
 
-func _dead_signal_review_file(path: String) -> void:
+## listed: how to read a file that was opened from a folder listing. That reader checks again that
+## the file, and every folder on the way to it from the selected one, is not a link.
+func _dead_signal_review_file(path: String, listed: Callable = Callable()) -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Review selected source file"
 	info.text = "No file has been read. Read only the selected file (up to 8 KiB) into this local preview. Use a pasted, sanitized snapshot instead if it contains sensitive text."
 	features.add_child(_label(path))
 	_btn("Read selected file for local review",func() -> void:
-		var result := ScopedText.read_selected_source(path)
+		var result: Dictionary = listed.call() if listed.is_valid() else ScopedText.read_selected_source(path)
 		if result.has("error"): status.text = result.error
 		else: _dead_signal_source(result.name,result.text,true))
-	_btn("Back without reading",_dead_signal_terminal)
+	if listed.is_valid(): _btn("Back to the folder listing",dead_signal_panel.listing.bind(self))
+	else: _btn("Back without reading",_dead_signal_terminal)
 
 func _dead_signal_source(label: String = "", body: String = "", captured: bool = false) -> void:
 	_clear_details()
@@ -615,7 +721,7 @@ func _dead_signal_source(label: String = "", body: String = "", captured: bool =
 func _dead_signal_confirm(label: String, body: String, preview: Dictionary, captured: bool) -> void:
 	_clear_details()
 	title.text = "DEAD SIGNAL · Approve Snapshot"
-	info.text = "Review exactly this text. Counting saves only the source label, snapshot hash, UTC time, counts and their line numbers."
+	info.text = "Review exactly this text. Approving saves only the source label, snapshot hash, UTC time, counts and their line numbers, and the line numbers that four fixed text patterns match. No source text is saved."
 	features.add_child(_label("Source label: %s\nSnapshot SHA-256: %s" % [label,preview.sha256]))
 	var shown := TextEdit.new()
 	shown.custom_minimum_size = Vector2(0,180)
@@ -1444,6 +1550,7 @@ func _hr_department() -> void:
 		if result.get("ok",false): _hr_department()).disabled = profile.read_only
 	_btn("Crew Permissions", _crew_permissions)
 	_btn("Command Mode · task board", _task_board)
+	_btn("Teams and leads",_teams)
 	var members: Array = multiverse.roster.members()
 	var leads: Dictionary = multiverse.roster.bosses()
 	if multiverse.roster.teams_unreadable(): features.add_child(_label(TEAMS_UNREAD))
@@ -1462,7 +1569,6 @@ func _hr_department() -> void:
 	if unread.is_empty() and multiverse.roster.unreadable(): unread = "The stored crew roster could not be read. It is left as saved."
 	features.add_child(_label(unread if not unread.is_empty() else "%d of 16 custom crew files used, including travelers and former staff." % members.size()))
 	_btn("Back to district",_select.bind("residential"))
-	_btn("Teams and leads",_teams)
 
 const TEAMS_UNREAD := "The saved teams of sub-agents cannot be read. They are left as saved, everybody is listed under the original lead on their staff file, and nobody can be moved."
 
@@ -1833,16 +1939,24 @@ func _chat_preview(agent: String, ready: Dictionary, task_id: int = 0, task_appr
 		features.add_child(_label("Exact attached note (no path sent):"))
 		_warn(str(ready.attachment))
 		features.add_child(_quote(Exact.shown(str(ready.attachment))))
+	# How long this app waits for the reply. It is not sent, so it is not part of the request above.
+	var limit := OptionButton.new()
+	limit.accessibility_name = "Reply time limit"
+	for seconds: int in ReplyWait.SECONDS:
+		limit.add_item(ReplyWait.choice(seconds))
+	features.add_child(limit)
 	_btn("Approve and send once", func() -> void:
 		if workbench.board.paused or not crew_chat.running.is_empty():
 			status.text = "Dispatch is paused or another model is busy."
 			return
 		var result: Dictionary
+		var reply_wait: int = ReplyWait.SECONDS[limit.selected]
 		if task_id > 0:
-			result = core.dispatch_job(task_id,ready.model,ready.prompt,true,ready.provider,task_approval,ready.fingerprint)
+			result = core.dispatch_job(task_id,ready.model,ready.prompt,true,ready.provider,task_approval,ready.fingerprint,reply_wait)
 		else:
-			result = core.send_chat(agent,ready.model,ready.prompt,true,ready.fingerprint,ready.provider)
-		status.text = result.get("error","Approved model reply started.")
+			result = core.send_chat(agent,ready.model,ready.prompt,true,ready.fingerprint,ready.provider,reply_wait)
+		status.text = result.get("error","Approved model reply started." if reply_wait == ReplyWait.DEFAULT
+			else "Approved model reply started. It may take up to %d minutes." % ReplyWait.minutes(reply_wait))
 		if task_id > 0 and result.get("ok",false): _task_details(task_id))
 	if task_id > 0 and (workbench.task(task_id).get("recipe") == "model" or (
 		workbench.task(task_id).get("recipe") == "local_model" and core.permissions.rules(agent).get("local_worker",false))):
@@ -1852,9 +1966,11 @@ func _chat_preview(agent: String, ready: Dictionary, task_id: int = 0, task_appr
 			delay.add_item(label)
 		features.add_child(delay)
 		_btn("Save one approval for headless worker", func() -> void:
+			var reply_wait: int = ReplyWait.SECONDS[limit.selected]
 			var result: Dictionary = core.stage_worker(task_id,ready.model,ready.prompt,true,ready.provider,
-				task_approval,ready.fingerprint,Time.get_unix_time_from_system(),[0,60,120,300][delay.selected])
-			status.text = result.get("error","Worker approval saved for 10 minutes. No request has been sent.")
+				task_approval,ready.fingerprint,Time.get_unix_time_from_system(),[0,60,120,300][delay.selected],reply_wait)
+			status.text = result.get("error","Worker approval saved for 10 minutes. No request has been sent." + (
+				"" if reply_wait == ReplyWait.DEFAULT else " The worker will wait up to %d minutes for the reply." % ReplyWait.minutes(reply_wait)))
 			if result.get("ok",false): _task_details(task_id))
 	_btn("Cancel preview", _show_chat.bind(agent,ready.model,ready.provider,task_id))
 
@@ -2022,10 +2138,12 @@ func _task_details(id: int) -> void:
 		var earliest: float = float(ticket.get("not_before",ticket.get("at",0)))
 		var local_bias: int = Time.get_time_zone_from_system().bias * 60
 		var soon := Time.get_datetime_string_from_unix_time(int(earliest) + local_bias,true)
-		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved."))
+		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved." + (
+			"" if int(ticket.get("wait",ReplyWait.DEFAULT)) == ReplyWait.DEFAULT
+			else " The worker will wait up to %d minutes for the reply." % ReplyWait.minutes(int(ticket.wait)))))
 		var line := WorkerRun.line()
 		if not line.is_empty():
-			features.add_child(_label("To run it, copy the line below, open a terminal in the folder this app is in and paste it there. Close this app before you press Enter. Keep the terminal open until the worker has ended; an answer can take two minutes. Then open the app again to see it. If the app is read-only or still shows this task as running, close it and open it later. If that does not pass, the worker was cut off and left a writer lock.\n" + line))
+			features.add_child(_label("To run it, copy the line below, open a terminal in the folder this app is in and paste it there. Close this app before you press Enter. Keep the terminal open until the worker has ended; an answer can take %d minutes. Then open the app again to see it. If the app is read-only or still shows this task as running, close it and open it later. If that does not pass, the worker was cut off and left a writer lock.\n" % ReplyWait.minutes(int(ticket.get("wait",ReplyWait.DEFAULT))) + line))
 		elif OS.has_feature("template"):
 			features.add_child(_label("To run it, close this app and give the program a name of letters and digits, for example LiminalOS.exe. Then open it again: this page shows the line to enter."))
 		_btn("Revoke worker approval", func() -> void:
@@ -2623,6 +2741,21 @@ func _smoke() -> void:
 	ok = ok and selected_receipt.get("todos") == 1 and FileAccess.get_file_as_string(selected_source) == "# replacement"
 	var raw_profile := FileAccess.get_file_as_string(profile.path)
 	ok = ok and not raw_profile.contains(selected_source) and not raw_profile.contains("synthetic_review_only")
+	ok = ok and selected_receipt.get("check_set") == DeadSignal.CHECK_SET and selected_receipt.get("checks",{}).size() == 4
+	for id: String in DeadSignal.CHECKS: ok = ok and selected_receipt.get("checks",{}).get(id) == {"count":0,"lines":[]}
+	var marked_source := "api_key = \"synthetic-marked-value\"\nrun = eval(text)\nsite = \"http://example.com\"\nfetch(site, verify=False)\nfound = pattern.exec(text)\nhome = \"http://localhost:8080\""
+	var marked_preview: Dictionary = dead_signal.preview_source("src/marked.py",marked_source)
+	var marked: Dictionary = dead_signal.run_source("src/marked.py",marked_source,marked_preview.get("fingerprint","")).get("report",{})
+	ok = ok and marked.get("checks") == {"credential_like":{"count":1,"lines":[1]},"runs_commands":{"count":1,"lines":[2]},
+		"plain_http":{"count":1,"lines":[3]},"tls_off":{"count":1,"lines":[4]}}
+	ok = ok and DeadSignal.new(Profile.new(profile.path)).latest() == marked
+	ok = ok and not FileAccess.get_file_as_string(profile.path).contains("synthetic-marked-value")
+	_dead_signal_terminal()
+	var marked_rows := ""
+	for control: Node in features.get_children():
+		if control is Label and control.text.begins_with("Four fixed text patterns"): marked_rows = control.text
+	ok = ok and marked_rows.contains("A secret-like name given a quoted value: line 1") and marked_rows.contains("Turns off certificate checking: line 4")
+	ok = ok and not marked_rows.contains("synthetic-marked-value")
 	DirAccess.remove_absolute(selected_source)
 	ok = ok and world_registry.route("mall","crossroads") == ["mall","eternal-transit","crossroads"]
 	ok = ok and restored.board("you","eternal-transit",206.0).get("ok",false)

@@ -11,7 +11,7 @@ const blank=()=>({kind:'ollama',model:'',endpoint:'http://127.0.0.1:8080/v1',on:
 const ON_WORKER=['ollama','claude-code','scripted'];
 const COLUMNS={queued:'Queued',working:'Working',waiting:'Waiting for you',done:'Done',stopped:'Stopped'};
 const PRIORITY={low:'Low',normal:'Normal',high:'High'};
-const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',profession:'Engineer',...blank()},look:null,project:'',department:'',
+const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',profession:'Engineer',...blank()},intake:null,take:{id:'',profession:'Engineer',...blank()},look:null,project:'',department:'',
   board:{projectId:'',departmentId:''},draft:{projectId:'',agentId:'',title:'',goal:'',priority:'normal'}};
 
 export function openCommand(agentId){ if(typeof agentId==='string'){cmd.agent=agentId;cmd.look=null;cmd.draft.agentId=agentId;} }
@@ -173,6 +173,50 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     }))));
   if(!state.agents.length||cmd.add.name)add.open=true;
   out.append(add);
+
+  // A traveler made in the Godot edition, taken in from its exported crew file. The person chooses
+  // the file in the system's own dialog and it is read outside this window, which holds a ticket
+  // and sends back only that ticket and an ID from the file.
+  // The section stays as the person left it, open or closed, whether or not a file is held: a live
+  // redraw would otherwise close it under them, or open it again after they closed it.
+  const take=node('details',null,{class:'take-in'});
+  take.addEventListener('toggle',()=>{cmd.takeOpen=take.open;});
+  take.append(node('summary','Take in a traveler from the Godot edition'),
+    text('Choose a crew file exported by the Godot edition. Only each traveler\'s ID and name are read. No permissions, memory or history come with them, and the file is not changed.',true));
+  let held=null;
+  if(cmd.intake){held=await call('harnessIdentityHeld',cmd.intake);if(!held)cmd.intake=null;}
+  const putAway=()=>button('Put the crew file away',()=>act(async()=>{
+    await call('harnessIdentityClose',cmd.intake);cmd.intake=null;cmd.take.id='';say('The crew file was put away. Nothing in it was changed.');
+  }));
+  if(!held){
+    take.append(row(button('Choose a Godot crew file…',()=>act(async()=>{
+      const r=await call('harnessIdentityOpen');
+      if(!r){say('No crew file was chosen.');return;}
+      cmd.intake=r.ticket;cmd.take.id='';
+      const n=r.travelers.length,free=r.travelers.filter((t)=>!t.refusal).length;
+      say(r.file+' holds '+(n===1?'1 traveler':n+' travelers')+'. '+(free===n?(n===1?'They can be taken in.':'All of them can be taken in.'):free+' of them can be taken in.'));
+    }))));
+  }else{
+    const free=held.travelers.filter((t)=>!t.refusal);
+    if(!free.some((t)=>t.id===cmd.take.id))cmd.take.id=free[0]?free[0].id:'';
+    take.append(text('Holding '+held.file+', exported '+held.exportedAt+'.'));
+    const ul=node('ul',null,{class:'tasks travelers','aria-label':'Travelers in the chosen crew file'});
+    for(const t of held.travelers)ul.append(node('li',t.name+' · ID '+t.id+' · '+(t.refusal||'Can be taken in.')));
+    take.append(ul);
+    const chosen=free.find((t)=>t.id===cmd.take.id);
+    if(chosen){
+      take.append(row(pick('Traveler to take in',free.map((t)=>[t.id,t.name]),chosen.id,(v)=>act(async()=>{cmd.take.id=v;})),
+          pick('Traveler profession',Object.entries(state.professions).map(([k,v])=>[k,k+' · '+v]),cmd.take.profession,(v)=>{cmd.take.profession=v;})),
+        providerRow(cmd.take,'Traveler'),
+        row(button('Take in '+chosen.name,()=>act(async()=>{
+          const a=await call('harnessIdentityImport',cmd.intake,chosen.id,{profession:cmd.take.profession,provider:providerConfig(cmd.take)});
+          cmd.take.id='';openCommand(a.id);
+          say('Took in '+a.name+' from the Godot edition as '+a.profession+', using '+a.providerLabel+'. Same ID: '+a.id+'. Identity only: no permissions, memory or history came with them.');
+        })),putAway()));
+    }else take.append(text('No traveler in this file can be taken in here.'),row(putAway()));
+  }
+  if(cmd.takeOpen)take.open=true;
+  out.append(take);
 
   // Departments group agents; the task board and usage can be read per department.
   out.append(node('h3','Departments'));
