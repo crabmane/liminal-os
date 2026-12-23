@@ -1,0 +1,89 @@
+"""A stand-in for the local model server, for journeys through the desktop. It is no model.
+
+It listens where the app sends its Ollama requests, a fixed address on this machine, and
+answers every request with one fixed sentence and fixed token counts. It keeps what it was
+sent, so that a journey can hold the app to the exact requests it was allowed to make. It
+refuses to start where something already answers, a person's own Ollama above all.
+
+`hold` keeps each answer back until `answer` is called, so that what the app saves before an
+answer can be read at leisure. Without it an answer comes after `delay` seconds.
+"""
+import http.server
+import json
+import socket
+import sys
+import threading
+
+ADDRESS = ("127.0.0.1", 11434)
+COUNTS = {"input": 7, "output": 3}
+PATIENCE = 60  # A held answer is given up after this long, so that a failed journey ends.
+
+
+def reply(prompt):
+    return f"A fixed answer to {prompt}."
+
+
+class _Server(http.server.ThreadingHTTPServer):
+    allow_reuse_address = sys.platform != "win32"  # On Windows that option would let two programs share the port.
+    daemon_threads = True
+
+    def server_bind(self):
+        if sys.platform == "win32":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+class StandIn:
+    def __init__(self, hold=False, delay=0.0, address=ADDRESS):
+        self.hold, self.delay, self.address = hold, delay, address
+        self.posts = []  # (path, Authorization or None, body bytes), in the order they came.
+        self.others = []  # Anything that was not a POST.
+        self.free = threading.Semaphore(0)
+
+    def answer(self):
+        """Let one held answer go, now or as soon as its request comes."""
+        self.free.release()
+
+    def __enter__(self):
+        with socket.socket() as probe:
+            probe.settimeout(1)
+            if probe.connect_ex(self.address) == 0:
+                raise SystemExit(f"Something already answers on {self.address[0]}:{self.address[1]}. The stand-in was not started.")
+        stand_in = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                stand_in.posts.append((self.path, self.headers.get("Authorization"), body))
+                if stand_in.hold:
+                    if not stand_in.free.acquire(timeout=PATIENCE):
+                        return
+                else:
+                    threading.Event().wait(stand_in.delay)
+                said = json.dumps({"done": True, "done_reason": "stop", "prompt_eval_count": COUNTS["input"], "eval_count": COUNTS["output"],
+                                   "message": {"role": "assistant", "content": reply(json.loads(body)["messages"][-1]["content"])}}).encode()
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(said)))
+                    self.end_headers()
+                    self.wfile.write(said)
+                except ConnectionError:
+                    pass  # The app has gone; what it saved is the journey's to judge.
+
+            def do_GET(self):
+                stand_in.others.append(self.path)
+                self.send_error(404)
+
+            def log_message(self, *_args):
+                pass
+
+        self.server = _Server(self.address, Handler)
+        self.serving = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.serving.start()
+        return self
+
+    def __exit__(self, *_wrong):
+        self.server.shutdown()
+        self.server.server_close()
+        self.serving.join(timeout=10)
