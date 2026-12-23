@@ -19,6 +19,10 @@ func _press(station: Node, caption: String) -> bool:
 func _fields(station: Node) -> int:
 	return station.features.get_children().filter(func(child: Node) -> bool: return child is LineEdit).size()
 
+func status_line(station: Node, riding: bool) -> void:
+	station.status.text = "Transit"
+	station.status.accessibility_live = AccessibilityServer.LIVE_OFF if riding else AccessibilityServer.LIVE_POLITE
+
 func _run() -> void:
 	if not "--hr-smoke" in OS.get_cmdline_user_args():
 		quit(1)
@@ -76,12 +80,32 @@ func _check(station: Node) -> bool:
 	core.crew_chat.running = ""
 	core.crew_chat.changed.emit()
 	if _fields(station) != 1: return false
+	# Somebody who has gone to another page meanwhile stays there.
+	core.crew_chat.running = id
+	station._show_chat(id,"","ollama",3)
+	station._hr_department()
+	core.crew_chat.running = ""
+	core.crew_chat.changed.emit()
+	if station.viewed_task != 0 or station.title.text != "07  HR Department": return false
+	# How a chat ended is said at once, or after the stops of a ride across the colony.
+	core.crew_chat.last[id] = "Provider returned HTTP 404."
+	for riding: bool in [false,true]:
+		core.crew_chat.running = id
+		core.crew_chat.changed.emit()
+		status_line(station,riding)
+		core.crew_chat.running = ""
+		core.crew_chat.changed.emit()
+		if (station.status.text == "Provider returned HTTP 404.") == riding: return false
+		if ("Provider returned HTTP 404." in station.arrivals) != riding: return false
+	status_line(station,false)
+	station.arrivals.clear()
 	# A reply that is not saved yet is not left behind by a firing.
 	core.crew_chat.held[id] = [{"prompt":"Tide","model":"sample:local","provider":"ollama","answer":"Low.","at":"2026-01-01T00:00:00"}]
 	if not core.change_staff(review).has("error"): return false
 	station._hr_department()
 	if not _press(station,"Fire sub-agent") or not station.status.text.begins_with("Save their unsaved reply"): return false
 	if not _press(station,"Save unsaved replies again") or core.crew_chat.history(id).size() != 1: return false
+	if core.crew_chat.last[id] != "Reply received and saved.": return false
 	# Another crew member's closed switch stays closed.
 	if not policy.set_permission("June","claude",false).get("ok"): return false
 	station._hr_department()
@@ -96,6 +120,9 @@ func _check(station: Node) -> bool:
 	if saved.unreadable or saved.task(1).state != "done" or saved.task(4).state != "queued": return false
 	if saved.task(2).state != "cancelled" or saved.task(3).state != "cancelled": return false
 	if Policy.new(reopened).roster.on_staff(id) or not reopened.state.worker_handoff.is_empty(): return false
+	# An unsaved reply of somebody who has left does not keep them out.
+	core.crew_chat.held[id] = [{"prompt":"Tide","model":"sample:local","provider":"ollama","answer":"High.","at":"2026-01-01T00:00:00"}]
 	if not _press(station,"Rehire sub-agent") or not _press(station,"Confirm rehire"): return false
+	core.crew_chat.held.erase(id)
 	if not roster.on_staff(id) or not core.change_staff(review).has("error"): return false
 	return not policy.rules(id).local_model and not policy.rules(id).local_worker and not policy.rules(id).offline_fixture and board.task(3).state == "cancelled"

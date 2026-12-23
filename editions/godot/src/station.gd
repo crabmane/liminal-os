@@ -1783,7 +1783,10 @@ func _chat_changed() -> void:
 	if not crew_chat.running.is_empty():
 		chatting = "" if crew_chat.on_task() else crew_chat.running
 	elif not chatting.is_empty():
-		status.text = str(crew_chat.last.get(chatting,""))
+		var ended := str(crew_chat.last.get(chatting,""))
+		# As with arrivals: during a ride across the colony the line belongs to its stops.
+		if status.accessibility_live == AccessibilityServer.LIVE_OFF: arrivals.append(ended)
+		else: status.text = ended
 		chatting = ""
 	if crew_chat.running.is_empty() and not waiting_page.is_empty():
 		_show_chat.callv(waiting_page)

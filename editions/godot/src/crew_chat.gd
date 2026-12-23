@@ -165,6 +165,7 @@ func save_held(agent: String) -> bool:
 	if unreadable(agent): return false
 	if profile.set_value("crew_chat",agent,(history(agent) + held[agent]).slice(-LIMIT)) != OK: return false
 	held.erase(agent)
+	if running != agent: last[agent] = "Reply received and saved."
 	return true
 
 func _complete(result: int, code: int, _headers: PackedStringArray, payload: PackedByteArray, ticket: int, agent: String, outgoing: Dictionary) -> void:
