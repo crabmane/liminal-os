@@ -71,6 +71,7 @@ func review_staff(id: String) -> Dictionary:
 	for row: Dictionary in permissions.roster.members():
 		if row.id != id or not row.has("lead"): continue
 		if crew_chat.running == id: return {"error":"Finish or cancel this reply before firing."}
+		if row.active and crew_chat.held.has(id): return {"error":"Save their unsaved reply before firing. It is lost when the app closes."}
 		var queued := []
 		var approval := false
 		for job: Dictionary in workbench.tasks():
