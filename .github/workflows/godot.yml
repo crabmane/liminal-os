@@ -169,6 +169,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_contrast_judge.py
+          python3 -m unittest discover -s "$project/tests" -p test_fetch_debs.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
           python3 "$project/tests/pack_godot_preview.py" "$out/linux-arm64" LiminalOS.arm64 "$out/LIMINAL-OS-Godot-linux-arm64.zip"
           python3 "$project/tests/pack_godot_preview.py" "$out/windows" LiminalOS.exe "$out/LIMINAL-OS-Godot-windows-x64.zip"
@@ -183,7 +184,7 @@ jobs:
           set -euo pipefail
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
-          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          bash editions/godot/tests/fetch_debs.sh "$deps" xdotool libxdo3
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           command -v xvfb-run dbus-run-session xdotool
@@ -193,7 +194,7 @@ jobs:
         run: |
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
-          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 imagemagick-7.q16 imagemagick-7-common libmagickcore-7.q16-10 libmagickwand-7.q16-10 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          bash editions/godot/tests/fetch_debs.sh "$deps" xdotool libxdo3 imagemagick-7.q16 imagemagick-7-common libmagickcore-7.q16-10 libmagickwand-7.q16-10
           for tool in import identify convert; do ln -s "$tool-im7.q16" "$deps/root/usr/bin/$tool"; done
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -494,7 +495,7 @@ jobs:
           esac
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
-          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          bash editions/godot/tests/fetch_debs.sh "$deps" xdotool libxdo3
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           command -v xvfb-run xdotool
@@ -611,7 +612,7 @@ jobs:
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
           # libxdamage1 is the library the at-rest reading asks the display server through for what was drawn in the app's window.
-          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 libxdamage1 libxfixes3 $pictures && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          bash editions/godot/tests/fetch_debs.sh "$deps" xdotool libxdo3 libxdamage1 libxfixes3 $pictures
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           command -v xvfb-run xdotool

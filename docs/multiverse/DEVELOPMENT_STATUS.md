@@ -2581,6 +2581,10 @@ What was run here: the official Godot 4.8 editor for Linux ARM64, whose checksum
 
 Limits. An emulated processor is not a real one; the hosted ARM machine compares the packed archives on every run. The 3D edition's macOS app was made by the ARM editor but not compared with another, and none of these apps was opened on a Mac.
 
+### Release: a stalled package download starts again
+
+One hosted run stopped because the Ubuntu package server sent part of what the graphical 3D check needs and then nothing more for the rest of its minute. Four steps of the hosted Godot checks download packages this way. They now share `editions/godot/tests/fetch_debs.sh`, which stops a download after a minute, throws away what arrived and starts again, three times at most. Nothing a check tests or accepts changed, and a third download that does not finish still fails the job. `test_fetch_debs.py` runs the script against a stand-in for `apt-get` that stalls, fails or answers.
+
 ### An optional Discord status, off by default (main app)
 
 The roadmap's one optional desktop integration, [issue 32](https://github.com/crabmane/liminal-os/issues/32), is built for the main app. **Comfort and display → Discord status** has two switches, both off: one tells the Discord app on the same computer `Has the app open`, the other adds `World: Closing Shift` while that built-in world is the open one. The panel shows both lines before anything is sent, says who can see them, and says what is never shared. [Discord status](../DISCORD.md) has the whole of it.
