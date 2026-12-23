@@ -76,6 +76,8 @@ func _check(station: Node) -> void:
 	_need(JSON.stringify(core.profile.state) == before,"Looking at a handover changed the profile.")
 	var approval: String = board.preview(1).fingerprint
 	_press(station,"Hand down to their team")
+	_need("Only the owner changes. Nothing runs now: the task waits for your approval as before, and an approval given earlier no longer fits." in _page(station),"The page does not say what a handover does.")
+	_need(station.features.get_children().any(func(item: Node) -> bool: return item is OptionButton and item.accessibility_name == "New owner"),"The list has no name for a screen reader.")
 	_choose(station,who.wren)
 	_need("New owner: " + who.wren in _page(station),"The page does not name the new owner.")
 	_press(station,"Confirm the handover")
@@ -100,6 +102,10 @@ func _check(station: Node) -> void:
 	_need(board.task(1).state == "done" and board.task(1).handed.size() == 2,"The last owner could not run it.")
 	_refusals(station,ids,who)
 
+func _shown(station: Node, id: int) -> PackedStringArray:
+	station._hand_down(id)
+	return _page(station)
+
 func _refusals(station: Node, ids: Dictionary, who: Dictionary) -> void:
 	var core: Node = station.core
 	var roster: RefCounted = core.permissions.roster
@@ -122,15 +128,33 @@ func _refusals(station: Node, ids: Dictionary, who: Dictionary) -> void:
 	ready = down.review(kept)
 	core.change_lead(ids.linnet,roster.members()[3].revision,"Kit")
 	_need(down.confirm(kept,ids.wren,ready.proof).has("error") and down.confirm(kept,ids.linnet,ready.proof).has("error"),"An old review stands after the team changed.")
+	# Refused on the page, and said so there. The change comes from outside the page.
+	station._task_details(kept)
+	_press(station,"Hand down to their team")
+	_choose(station,who.wren)
+	policy.set_permission(ids.linnet,"offline_fixture",false)
+	core.change_lead(ids.linnet,roster.members()[3].revision,"June")
+	_press(station,"Confirm the handover")
+	_need(station.status.text == "The task or the team changed. Review it again." and board.task(kept).crew == "June","A refused handover says: " + station.status.text)
+	core.change_lead(ids.linnet,roster.members()[3].revision,"Kit")
 	# A saved worker approval is taken back first, by the person.
 	_need(core.stage_fixture_worker(kept,board.preview(kept).fingerprint,Time.get_unix_time_from_system()).get("ok",false),"The worker approval was not saved.")
 	_need("Revoke" in down.review(kept).get("error",""),"A task approved for the worker can be handed down.")
 	station._task_details(kept)
 	_need(_button(station,"Hand down to their team") == null,"The page offers a task approved for the worker.")
 	core.revoke_worker()
+	station._task_details(board.add("Kit's","fixture","Moss").id)
+	_need(_button(station,"Hand down to their team") == null,"A lead without a team is offered a handover.")
+	# A pin on the old owner's carriage desk is spoken of, and only then.
+	_need(not "carriage desk" in str(_shown(station,kept)),"A pin that is not there is spoken of.")
+	core.profile.state.rail_desks["june"] = {"mode":"Writing desk","notes":"","task":kept}
+	_need("It is pinned at June’s carriage desk. The pin stays behind and shows nothing." in _shown(station,kept),"Nothing is said of the pin: " + str(_page(station)))
+	core.profile.state.rail_desks.erase("june")
 	# A task linked to a department stays in it.
 	var home: String = station.afterhours.assignment("June")
+	ready = down.review(kept)
 	_need(station.afterhours.link_task(home,kept).get("ok",false),"The task could not be linked.")
+	_need(down.confirm(kept,ids.wren,ready.proof).has("error"),"An old review stands after the task was linked.")
 	station._hand_down(kept)
 	_need(who.wren + " does not work in the department this task is linked to." in _page(station) and _button(station,"Confirm the handover").disabled,"A linked task can leave its department: " + str(_page(station)))
 	station.afterhours.assign(ids.wren,home)
@@ -147,18 +171,21 @@ func _refusals(station: Node, ids: Dictionary, who: Dictionary) -> void:
 	ready = down.review(last)
 	core.profile.read_only = true
 	station._task_details(last)
+	station._hand_down(last)
+	_need(_button(station,"Confirm the handover").disabled,"A read-only copy offers the confirmation.")
+	station._task_details(last)
 	_need(_button(station,"Hand down to their team").disabled and down.confirm(last,ids.sorrel,ready.proof).has("error") and board.task(last).crew == ids.wren,"A read-only copy handed a task down.")
 	core.profile.read_only = false
 	var path: String = core.profile.path
 	core.profile.path = "user://no-such-folder/profile.json"
 	_need(down.confirm(last,ids.sorrel,ready.proof).has("error") and board.task(last).crew == ids.wren and not board.task(last).has("handed"),"A failed save handed a task down.")
 	core.profile.path = path
-	for section: String in ["crew_teams","afterhours"]:
+	for section: String in ["crew_teams","afterhours","agent_policy"]:
 		var good: Dictionary = core.profile.state[section].duplicate(true)
 		core.profile.state[section] = {"version":2}
 		station._task_details(last)
 		station.status.text = ""
-		station._hand_down(last)
+		_press(station,"Hand down to their team")
 		_need("could not be read" in station.status.text,"Nothing is said of a section that cannot be read: " + section)
 		core.profile.state[section] = good
 	# A task remembers sixteen owners at most, and a board with anything else there is left alone.

@@ -10,9 +10,12 @@ func _init(workbench: RefCounted, afterhours: RefCounted) -> void:
 	_workbench = workbench
 	_afterhours = afterhours
 
-## Whether somebody on staff reports to this crew member directly.
+## Whether somebody on staff reports to this crew member directly, or might while the saved teams
+## cannot be read; the review then says so.
 func has_team(crew: String) -> bool:
-	return crew in _workbench.policy.roster.bosses().values()
+	var roster: RefCounted = _workbench.policy.roster
+	var leads: Dictionary = roster.bosses()
+	return crew in leads.values() or (roster.teams_unreadable() and leads.has(crew))
 
 ## Who can take a task, why the others cannot, and the proof that a confirmation must bring back.
 func review(id: int) -> Dictionary:
@@ -21,6 +24,7 @@ func review(id: int) -> Dictionary:
 	if not job.recipe in RECIPES: return {"error":"A sub-agent reads no Archive note, so this task stays with its owner."}
 	if _workbench.profile.state.worker_handoff.get("id",0) == id: return {"error":"Revoke the saved worker approval before handing this task down."}
 	var roster: RefCounted = _workbench.policy.roster
+	if roster.unreadable() or _workbench.policy.unreadable(): return {"error":"The saved staff files or permissions could not be read, so nothing was handed down."}
 	if roster.teams_unreadable(): return {"error":"The saved teams could not be read, so nothing was handed down."}
 	if _afterhours.unreadable(): return {"error":"The department ledger could not be read, so nothing was handed down."}
 	var home: String = _afterhours.assignment(job.crew)
