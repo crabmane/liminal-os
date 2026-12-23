@@ -221,6 +221,7 @@ func _visit_saved() -> void:
 		["DEAD SIGNAL > whole folder search lines", folder + ["Look for a word in every listed file", _typing.bind(0, "lamp"), "Open the listed files and look for this word", "Open the listed files again and show the lines that hold it"]],
 		["DEAD SIGNAL > whole folder search by word", folder + ["Look for a word in every listed file", _typing.bind(0, "lamp"), "Open the listed files and look for it as a whole word", "Open the listed files again and show the lines that hold it"]],
 		["DEAD SIGNAL > whole folder search by pattern", folder + ["Look for a word in every listed file", _typing.bind(0, "l?mp"), "Open the listed files and look for it as a pattern", "Open the listed files again and show the lines that hold it"]],
+		["DEAD SIGNAL > whole folder search for either of two words", folder + ["Look for a word in every listed file", _typing.bind(0, "lamp"), _typing.bind(1, "tide"), "Open the listed files and look for this word", "Open the listed files again and show the lines that hold either"]],
 		# A subfolder first: listing the selected folder afresh, in the entry after it, is what leaves it.
 		["DEAD SIGNAL > subfolder listing", folder + ["List this folder's source files", "List subfolder vendor"]],
 		["DEAD SIGNAL > folder listing", folder + ["List this folder's source files"]],

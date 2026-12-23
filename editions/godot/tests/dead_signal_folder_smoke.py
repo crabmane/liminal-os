@@ -427,7 +427,7 @@ def main():
                 if held.is_file():
                     for trace in (b"FOLDER_MARKER_15", b"wire the door", b"pin with tab", b"pin also", b"pin b1 1", b"field site", b"needless to say",
                                   b"the needle is low", b"art-house (art)", b"artful, smart", b"open('a.md", b"concat(a, b)", b"typed c?t as it is",
-                                  b"opened the door", b"a court order", str(work).encode()):
+                                  b"opened the door", b"a court order", b"door_open = true", b"The CAT sat.", b"at the end", str(work).encode()):
                         assert trace not in held.read_bytes(), (held.name, trace)
 
         desktop("lines_site", site, opened={"", "sub", "pkg.gd", *SOURCES},
@@ -465,6 +465,17 @@ def main():
         watch.seen()
         # A pattern that may not be used opens nothing at all, the folder included.
         desktop("pattern_refused", work)
+        unsaved()
+        watch.seen()
+        # Either of two words opens the listed files and no more, once for both; lines stay up, nothing is written.
+        desktop("either_site", work, inside=matching)
+        unsaved()
+        watch.seen()
+        desktop("either_edges", work, inside=matching)
+        unsaved()
+        watch.seen()
+        # A second word that may not be used opens nothing at all, the folder included.
+        desktop("either_refused", work)
         unsaved()
         watch.seen()
 

@@ -120,18 +120,28 @@ static func list_selected_tree(path: String) -> Dictionary:
 # pattern instead, and a line counts where pattern_at finds it in the line without the spaces and
 # control characters at its ends: a ? is exactly one character and a * any run of them. A word or a
 # pattern that may not be used opens nothing.
+# With other, a second thing typed beside the first, a line counts when it holds either of the two,
+# each looked for the same way, and once when it holds both. other_fault says when a second thing
+# may not be used, and then nothing is opened either. An empty one is no second thing at all, and
+# a second thing typed with no first is looked for as the only one.
 # What comes back is names, counts and line numbers, and a line of a file only when show is asked
 # for: then the first found lines of each file come back too, each through found_line, at most
 # SEARCH_LINES_KEPT from one file and SEARCH_LINES_SHOWN in all. Nothing is kept.
-static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false) -> Dictionary:
+static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false, other: String = "") -> Dictionary:
 	var sought := word.strip_edges()
+	var second := other.strip_edges()
+	if sought.is_empty():
+		sought = second
+		second = ""
 	if sought.contains("\n") or sought.contains("\r"): return {"error":"Type the word on one line. Nothing was opened."}
 	if sought.length() < SEARCH_WORD_MIN or sought.length() > SEARCH_WORD_MAX:
 		return {"error":"Type %d to %d characters to look for. Nothing was opened." % [SEARCH_WORD_MIN,SEARCH_WORD_MAX]}
 	if as_pattern and not pattern_fault(sought).is_empty(): return {"error":pattern_fault(sought)}
+	if not other_fault(sought,second,as_pattern).is_empty(): return {"error":other_fault(sought,second,as_pattern)}
 	var walked := list_selected_tree(path)
 	if walked.has("error"): return walked
 	var needle := sought.to_lower()
+	var also := second.to_lower()
 	var rows: Array[Dictionary] = []
 	var read := 0
 	var matched := 0
@@ -158,12 +168,12 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 			for line: String in str(file.text).split("\n"):
 				number += 1
 				var lowered := (line.strip_edges() if as_pattern else line).to_lower()
-				if (pattern_at(lowered,needle) if as_pattern else whole_word_at(lowered,needle) if as_word else lowered.find(needle)) < 0: continue
+				if either_at(lowered,needle,also,as_word,as_pattern) < 0: continue
 				count += 1
 				if at.size() >= SEARCH_LINES_KEPT: continue
 				at.append(number)
 				if not show or shown >= SEARCH_LINES_SHOWN: continue
-				var piece := found_line(line,needle,as_word,as_pattern)
+				var piece := found_line(line,needle,as_word,as_pattern,also)
 				piece.number = number
 				texts.append(piece)
 				shown += 1
@@ -176,6 +186,7 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 		rows.append({"inside":row.inside,"hits":hits,"unread":skipped})
 	walked.rows = rows
 	walked.word = sought
+	walked.other = second
 	walked.as_word = as_word and not as_pattern
 	walked.as_pattern = as_pattern
 	walked.read = read
@@ -191,11 +202,12 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 # dot, so that no line of a file can pass for a row of the screen's own. A line longer than
 # SEARCH_LINE_SHOWN characters is cut to that many around the first place it holds the word, which
 # is always whole inside the cut. needle is the word in lower case, as the search holds it. With
-# as_word that place is the first where the word is not part of a longer one.
-static func found_line(line: String, needle: String, as_word: bool = false, as_pattern: bool = false) -> Dictionary:
+# as_word that place is the first where the word is not part of a longer one. With also, a second
+# thing looked for, in lower case too, it is the earlier of the first places of the two.
+static func found_line(line: String, needle: String, as_word: bool = false, as_pattern: bool = false, also: String = "") -> Dictionary:
 	var whole := line.strip_edges()
 	var lowered := whole.to_lower()
-	var at := maxi(pattern_at(lowered,needle) if as_pattern else whole_word_at(lowered,needle) if as_word else lowered.find(needle),0)
+	var at := maxi(either_at(lowered,needle,also,as_word,as_pattern),0)
 	var first := clampi(at - SEARCH_LINE_LEAD,0,maxi(whole.length() - SEARCH_LINE_SHOWN,0))
 	var cut := whole.substr(first,SEARCH_LINE_SHOWN)
 	var text := ""
@@ -209,10 +221,33 @@ static func found_line(line: String, needle: String, as_word: bool = false, as_p
 		else: text += cut[index]
 	return {"text":text,"first":first + 1,"last":first + cut.length(),"of":whole.length(),"swapped":swapped}
 
-# A file taken from such a list is read only while every folder on the way to it is still a folder
-# of its own, and the file is still a file of its own: not a link, at any step. A hidden name was
-# never on a list, so it is not read. Its name comes back as its path below the chosen folder,
-# which is the label a review would give it.
+# The first place a line, already in lower case, holds needle the way a search looks for it, or -1:
+# as a pattern, or as a whole word, or anywhere in the line.
+static func sought_at(lowered: String, needle: String, as_word: bool, as_pattern: bool) -> int:
+	return pattern_at(lowered,needle) if as_pattern else whole_word_at(lowered,needle) if as_word else lowered.find(needle)
+
+# The same for either of two things looked for: the earlier of their first places, or -1 when the
+# line holds neither. An empty second thing is not looked for.
+static func either_at(lowered: String, needle: String, also: String, as_word: bool, as_pattern: bool) -> int:
+	var at := sought_at(lowered,needle,as_word,as_pattern)
+	if also.is_empty(): return at
+	var second := sought_at(lowered,also,as_word,as_pattern)
+	return second if at < 0 or (second >= 0 and second < at) else at
+
+# Why a second thing may not be looked for beside the first, or nothing when it may. An empty one
+# is no second thing and is never at fault. Any other has to be what the first has to be: on one
+# line, SEARCH_WORD_MIN to SEARCH_WORD_MAX characters, and a pattern where the first is one. The
+# same characters as the first, with upper and lower case taken as the same, are not a second thing.
+static func other_fault(sought: String, second: String, as_pattern: bool) -> String:
+	if second.is_empty(): return ""
+	if second.contains("\n") or second.contains("\r"): return "Type the second word on one line, or leave its box empty. Nothing was opened."
+	if second.length() < SEARCH_WORD_MIN or second.length() > SEARCH_WORD_MAX:
+		return "Type %d to %d characters in the second box, or leave it empty. Nothing was opened." % [SEARCH_WORD_MIN,SEARCH_WORD_MAX]
+	if as_pattern and not pattern_fault(second).is_empty():
+		return "The second box has to hold a pattern too, with a ? or a * and at least %d other characters, or nothing. Nothing was opened." % SEARCH_WORD_MIN
+	if second.to_lower() == sought.to_lower(): return "The second box holds the same as the first. Type something else in it, or leave it empty. Nothing was opened."
+	return ""
+
 # The first place in a line, already in lower case, where needle is not part of a longer word, or
 # -1. A place counts when no word character touches a word character at either end of it: where
 # the needle starts with one, none comes just before the place, and where it ends with one, none
@@ -279,6 +314,10 @@ static func piece_at(lowered: String, piece: String, from: int) -> int:
 		if fits: return at
 	return -1
 
+# A file taken from such a list is read only while every folder on the way to it is still a folder
+# of its own, and the file is still a file of its own: not a link, at any step. A hidden name was
+# never on a list, so it is not read. Its name comes back as its path below the chosen folder,
+# which is the label a review would give it.
 static func read_listed_source(path: String, inside: String, name: String) -> Dictionary:
 	var folder := _below(path,inside)
 	if folder.is_empty() or name.is_empty() or name.begins_with(".") or name.contains("/") or name.contains("\\"): return {"error":"This file could not be opened."}
