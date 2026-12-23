@@ -145,10 +145,12 @@ jobs:
           python3 "$project/tests/packaged_evidence_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_chosen_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_several_source_smoke.py" "$gd"
-          python3 "$project/tests/packaged_folder_source_smoke.py" "$gd"
-          python3 "$project/tests/packaged_brought_source_smoke.py" "$gd"
-          python3 "$project/tests/packaged_rooms_source_smoke.py" "$gd"
-          python3 "$project/tests/packaged_story_source_smoke.py" "$gd"
+          # Each of these prints what its page needs when it fails, so all of them run before the job stops.
+          failed=""
+          for journey in folder brought rooms story; do
+            python3 "$project/tests/packaged_${journey}_source_smoke.py" "$gd" || failed="$failed $journey"
+          done
+          test -z "$failed" || { echo "These journeys failed:$failed"; exit 1; }
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/hr_smoke.gd -- --hr-smoke
