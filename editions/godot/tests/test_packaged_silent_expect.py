@@ -75,6 +75,7 @@ class Fixture(unittest.TestCase):
         for step in self.steps():
             if "wait" in step or "late" in step:
                 self.assertNotIn("key", step)
+                self.assertEqual(windows.Unanswered.presses(expect, step), [], step["name"])
                 continue
             self.assertIn(step["key"], ("F6", "Tab", "shift+Tab", "Return", "Down", "space", "ctrl+m", "type"), step["name"])
             self.assertEqual(len(windows.Unanswered.presses(expect, step)), step["times"], step["name"])
