@@ -58,6 +58,7 @@ def journey(engine, count, fixture=FIXTURE, after=after, word="somnia", shown=("
                 presses += step.get("times", 0)  # A step that waits has none.
                 for field in ("focus", "title", "status"):
                     assert got[field] == step[field], (part, step["name"], field, got[field], step[field])
+                assert got["shows"] == step.get("shows", []), (part, step["name"], "of these words only some are on the page", step["shows"], got["shows"])
                 saved = got["saved"]
                 if "saves" not in step:
                     assert saved == now, (part, step["name"], differences(now or {}, saved or {}))
