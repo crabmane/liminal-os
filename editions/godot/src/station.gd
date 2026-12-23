@@ -63,6 +63,10 @@ var open_chat := ""
 var pending_model := ""
 var pending_provider := "ollama"
 var viewed_task := 0
+## The crew member whose chat is under way, so that the status line can say how it ended.
+var chatting := ""
+## The model page of a queued task, drawn while another request ran: what draws it again once that ends.
+var waiting_page := []
 var portraits := {}
 var map: Control
 var floor_view: Control
@@ -1454,7 +1458,7 @@ func _hr_review(id: String) -> void:
 	var review: Dictionary = core.review_staff(id)
 	if review.has("error"):
 		status.text = review.error
-		if crew_chat.running == id: _show_chat(id,"")
+		if crew_chat.running == id or crew_chat.held.has(id): _show_chat(id,"")
 		return
 	_clear_details()
 	var firing: bool = review.member.active
@@ -1633,6 +1637,7 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 		selected_provider = preferred.get("provider",selected_provider)
 	open_chat = agent if task_id == 0 else ""
 	viewed_task = task_id
+	if task_id > 0 and not crew_chat.running.is_empty(): waiting_page = [agent,model_name,selected_provider,task_id]
 	pending_model = model_name
 	pending_provider = selected_provider
 	var custom: bool = core.permissions.is_custom(agent)
@@ -1773,7 +1778,14 @@ func _model_done(task_id: int, result: Dictionary) -> void:
 	if viewed_task == task_id: _task_details(task_id)
 
 func _chat_changed() -> void:
-	if open_chat == "*":
+	if not crew_chat.running.is_empty():
+		chatting = "" if crew_chat.on_task() else crew_chat.running
+	elif not chatting.is_empty():
+		status.text = str(crew_chat.last.get(chatting,""))
+		chatting = ""
+	if crew_chat.running.is_empty() and not waiting_page.is_empty():
+		_show_chat.callv(waiting_page)
+	elif open_chat == "*":
 		_crew_roster()
 	elif not open_chat.is_empty():
 		_show_chat(open_chat, pending_model, pending_provider)
@@ -2037,6 +2049,7 @@ func _clear_details() -> void:
 	world_clock = null
 	open_chat = ""
 	viewed_task = 0
+	waiting_page = []
 	for child: Node in features.get_children():
 		features.remove_child(child)
 		child.queue_free()

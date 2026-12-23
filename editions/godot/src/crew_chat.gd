@@ -116,6 +116,9 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	changed.emit()
 	return {"ok":true}
 
+## Whether the request under way is a Workbench task's and not a chat's.
+func on_task() -> bool: return _job > 0
+
 func cancel() -> void:
 	if _http == null: return
 	_epoch += 1

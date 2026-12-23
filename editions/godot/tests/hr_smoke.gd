@@ -16,6 +16,9 @@ func _press(station: Node, caption: String) -> bool:
 	push_error("Missing action " + caption)
 	return false
 
+func _fields(station: Node) -> int:
+	return station.features.get_children().filter(func(child: Node) -> bool: return child is LineEdit).size()
+
 func _run() -> void:
 	if not "--hr-smoke" in OS.get_cmdline_user_args():
 		quit(1)
@@ -66,7 +69,24 @@ func _check(station: Node) -> bool:
 	var refused: Dictionary = core.change_staff(review)
 	core.profile.read_only = false
 	if not refused.has("error") or core.profile.state.worker_handoff.is_empty(): return false
+	# A queued task's model page that was drawn while another request ran is drawn again when that ends.
+	core.crew_chat.running = id
+	station._show_chat(id,"","ollama",3)
+	if _fields(station) != 0: return false
+	core.crew_chat.running = ""
+	core.crew_chat.changed.emit()
+	if _fields(station) != 1: return false
+	# A reply that is not saved yet is not left behind by a firing.
+	core.crew_chat.held[id] = [{"prompt":"Tide","model":"sample:local","provider":"ollama","answer":"Low.","at":"2026-01-01T00:00:00"}]
+	if not core.change_staff(review).has("error"): return false
+	station._hr_department()
+	if not _press(station,"Fire sub-agent") or not station.status.text.begins_with("Save their unsaved reply"): return false
+	if not _press(station,"Save unsaved replies again") or core.crew_chat.history(id).size() != 1: return false
+	# Another crew member's closed switch stays closed.
+	if not policy.set_permission("June","claude",false).get("ok"): return false
+	station._hr_department()
 	if not _press(station,"Fire sub-agent") or not _press(station,"Confirm firing"): return false
+	if policy.rules("June").claude: return false
 	if not core.profile.state.worker_handoff.is_empty() or roster.on_staff(id): return false
 	if not roster.on_staff(traveler.id) or id in station.afterhours.crew_ids(): return false
 	if not policy.set_permission(id,"offline_fixture",true).has("error"): return false

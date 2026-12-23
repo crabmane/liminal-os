@@ -1524,3 +1524,15 @@ The owner decided on 23 December 2026 that a packaged app should be able to run 
 Limits. The approval in that test is written by the test, to the same rule that `packaged_traveler_linux.py` and `packaged_traveler_windows.py` hold the app's own approvals to; no test yet presses the keys and then runs the worker on the same profile. No live model was used. On Windows a terminal does not wait for the worker. `tests/worker_line_smoke.gd` checks the line for each system from the source tree, and which words belong to the worker. The copy button and the page's text were not tested in a packaged app. Nothing starts the worker by itself.
 
 Next actionable step: firing a sub-agent while their work runs, in the packaged apps (row 3).
+
+### Three small faults around firing a busy sub-agent
+
+Found while the refusal to fire a sub-agent at work was being tested with real keys. The refusal itself was right.
+
+- After a chat ended, the status line kept its last words, so a refused firing went on saying "Finish or cancel this reply before firing." beside a button that now worked. It now says how the chat ended. The key lists of the traveler and the handoff journey have the new words.
+- A sub-agent could be fired while a reply of theirs had come in but could not be saved. The reply was then out of reach unless they were hired again, and lost when the app closed. The firing is now refused, and the page with "Save unsaved replies again" opens.
+- The model page of a queued task, opened while another request ran, went on showing that request after it ended, with a Cancel button that did nothing. It is now drawn again.
+
+`tests/hr_smoke.gd` checks the unsaved reply and the queued task's page, and that a firing leaves another crew member's switch as it was. The keys of a refused firing in the packaged apps are in another session's open draft (pull request 192) and are left to it.
+
+Limits. The unsaved reply in that test is put there by the test, not by a full disk or profile. No live model was used, and no person has done this.
