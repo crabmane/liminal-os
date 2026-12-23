@@ -7,7 +7,7 @@ const Casebook = preload("res://src/casebook_panel.gd")
 const Factions = preload("res://src/factions.gd")
 const CrewLife = preload("res://src/crew_life_panel.gd")
 const HEADING := "Colony simulation · a game, not real work"
-const NOTE := "Needs, jobs, stock and events are a game layered on June, Kit and Moss. Nothing here starts or changes real work, and nothing moves until you ask. A real task that one of them finishes lifts a mood here, and one that fails lowers it. Colony chat and custom travelers are still in the Electron edition."
+const NOTE := "Needs, jobs, stock and events are a game layered on June, Kit and Moss. Nothing here starts or changes real work, and nothing moves until you ask. A real task that one of them finishes lifts a mood here, and one that fails lowers it. Colony chat is still in the Electron edition."
 const FACTIONS_HEADING := "Factions · a game, not real work"
 const FACTIONS_NONE := "This colony has no factions. With them, the company of others lifts or lowers a mood, factions on bad terms may quarrel, and those on good terms may share a meal. They give nobody a permission and touch no task."
 const FACTIONS_NOTE := "Who is in which faction changes moods and events in the simulation, and nothing else."
@@ -75,6 +75,13 @@ func open(ui: Control, refocus: bool = false) -> void:
 			var result: Dictionary = store.assign_job(id,chosen)
 			ui.status.text = str(result.get("error","%s now works %s (simulation)." % [who,Store.JOBS[chosen]]))
 			open(ui,true))
+		if member.guest: ui._btn("Let %s leave the colony" % who,func() -> void:
+			ui.status.text = str(store.see_off(id).get("error","%s left the colony (simulation)." % who))
+			open(ui,true))
+	for row: Dictionary in colony.waiting:
+		ui._btn("Let %s join the colony" % row.name,func() -> void:
+			ui.status.text = str(store.invite(row.id).get("error","%s joined the colony (simulation)." % row.name))
+			open(ui,true))
 	var events: Array = colony.events
 	if not events.is_empty():
 		ui.features.add_child(ui._label("Recent events (simulation)",18))
@@ -103,26 +110,29 @@ func factions(ui: Control, at: String = "") -> void:
 	elif colony.factions.is_empty():
 		ui.features.add_child(ui._label(FACTIONS_NONE))
 		_act(ui,"Form the first three factions",store.form_factions,"The factions are formed (simulation).")
-	else: _formed(ui,colony.factions,int(colony.owed))
+	else: _formed(ui,colony)
 	ui._btn("Back to the colony simulation",open.bind(ui,true))
 	var focus: Button = null
 	for control: Node in ui.features.get_children():
 		if control is Button and not control is OptionButton and not control.is_queued_for_deletion() and (focus == null or control.text == at): focus = control
 	focus.grab_focus()
 
-func _formed(ui: Control, factions_now: Dictionary, owed: int) -> void:
+func _formed(ui: Control, colony: Dictionary) -> void:
+	var factions_now: Dictionary = colony.factions
+	var owed := int(colony.owed)
 	ui.features.add_child(ui._label(FACTIONS_NOTE))
 	if owed > 0: ui.features.add_child(ui._label("Any change here runs the %d owed %s first." % [owed,"tick" if owed == 1 else "ticks"]))
 	var ids: Array = factions_now.list.map(func(row: Dictionary) -> String: return row.id)
 	for row: Dictionary in factions_now.list:
 		var with := []
-		for id: String in factions_now.members:
-			if factions_now.members[id] == row.id: with.append(Store.Multiverse.CREW[id])
+		for member: Dictionary in colony.crew:
+			if factions_now.members[member.id] == row.id: with.append(member.name)
 		var line := str(row.name)
 		if not row.motto.is_empty(): line += " · " + str(row.motto)
 		ui.features.add_child(ui._label(line + " · " + ("nobody yet" if with.is_empty() else ", ".join(PackedStringArray(with)))))
-	for id: String in Store.Multiverse.CREW:
-		var who: String = Store.Multiverse.CREW[id]
+	for member: Dictionary in colony.crew:
+		var id: String = member.id
+		var who: String = member.name
 		var choices := OptionButton.new()
 		choices.accessibility_name = "Faction for " + who
 		choices.tooltip_text = "Faction for " + who

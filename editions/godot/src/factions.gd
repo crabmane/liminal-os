@@ -47,7 +47,7 @@ static func company(factions: Dictionary, id: String) -> float:
 	var strangers := 0
 	var sum := 0.0
 	var lift := 0.0
-	for other: String in Multiverse.CREW:
+	for other: String in factions.members:
 		if other == id: continue
 		if factions.members[other] == mine: lift = 1.0
 		else:
@@ -72,7 +72,7 @@ static func event(factions: Dictionary, crew: Dictionary, roll: float, pick: flo
 	if among.is_empty(): return ""
 	var two: PackedStringArray = among[mini(among.size() - 1,int(pick * among.size()))]
 	bump(factions,two[0],two[1],-5.0 if quarrel else 5.0)
-	for id: String in Multiverse.CREW:
+	for id: String in factions.members:
 		if factions.members[id] in two: crew[id].mood += -4.0 if quarrel else 3.0
 	return "%s and %s %s." % [name_of(factions,two[0]),name_of(factions,two[1]),"quarreled in the commons" if quarrel else "shared a meal"]
 
@@ -93,12 +93,20 @@ static func add(factions: Dictionary, name: String, motto: String) -> void:
 static func _words(value: Variant, limit: int) -> bool:
 	return value is String and not value.is_empty() and value.length() <= limit and value.strip_edges() == value and Exact.unseen(value) == 0 and not "\n" in value
 
-## A checked copy of what is saved: {} when no factions were formed, null when it cannot be read.
-static func read(raw: Variant) -> Variant:
+## A newcomer starts in the faction with the fewest, the oldest of those.
+static func welcome(factions: Dictionary, id: String) -> void:
+	var least: String = factions.list[0].id
+	for row: Dictionary in factions.list:
+		if factions.members.values().count(row.id) < factions.members.values().count(least): least = row.id
+	factions.members[id] = least
+
+## A checked copy of what is saved for this crew: {} when no factions were formed, null when it cannot
+## be read.
+static func read(raw: Variant, crew: Array = Multiverse.CREW.keys()) -> Variant:
 	if not raw is Dictionary: return null
 	if raw.is_empty(): return {}
 	if raw.size() != 4 or not Exact.is_number(raw.get("version"),1) or not raw.get("list") is Array or not raw.get("members") is Dictionary or not raw.get("relations") is Dictionary: return null
-	if raw.list.is_empty() or raw.list.size() > MOST or raw.members.size() != Multiverse.CREW.size(): return null
+	if raw.list.is_empty() or raw.list.size() > MOST or raw.members.size() != crew.size(): return null
 	var made := {"version":1, "list":[], "members":{}, "relations":{}}
 	var ids := []
 	var names := []
@@ -108,7 +116,7 @@ static func read(raw: Variant) -> Variant:
 		ids.append(row.id)
 		names.append(row.name.to_lower())
 		made.list.append({"id":row.id, "name":row.name, "motto":row.motto})
-	for id: String in Multiverse.CREW:
+	for id: String in crew:
 		if raw.members.get(id) not in ids: return null
 		made.members[id] = raw.members[id]
 	var wanted := 0
