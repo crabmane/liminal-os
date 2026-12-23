@@ -37,6 +37,7 @@ const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
 const CommunityRoom = preload("res://src/community_room.gd")
+const DiscordStatus = preload("res://src/discord_status.gd")
 const ToldScroll = preload("res://src/told_scroll.gd")
 
 var atlas := Atlas.new()
@@ -95,6 +96,8 @@ var arrivals := PackedStringArray()
 var wing := {}
 var block := 0
 var smoke: bool
+var discord: Node
+var discord_note: Label
 
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
@@ -119,6 +122,9 @@ func _ready() -> void:
 	somnia_panel = SomniaPanel.new(profile)
 	colony_panel = ColonyPanel.new(profile,workbench)
 	wings_panel = WingsPanel.new(profile)
+	discord = DiscordStatus.new(profile)
+	discord.changed.connect(_discord_changed)
+	add_child(discord)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	# A desktop can be opened on a core that already has a chat under way.
@@ -314,6 +320,7 @@ func _tick_world() -> void:
 			world_window.second = second
 			world_window.queue_redraw()
 		last_world_second = second
+	discord.enter("" if room_view.visible else ("eternal-transit" if riding else str(you.world)))
 	for id: String in update.get("arrived",[]):
 		arrivals.append("%s arrived at %s." % [multiverse.rider_label(id),world_registry.world(multiverse.visitor(id).world).get("name",multiverse.visitor(id).world)])
 	# The stops of a ride across the colony pass over the line; news waits until it is over.
@@ -1368,9 +1375,55 @@ func _settings() -> void:
 			current_size.text = _reading_size_caption()
 			for label: Label in [title,info,status]: _resize_label(label)
 			_resize_panel_text(features)).disabled = profile.read_only or not profile.load_error.is_empty()
+	_btn("Discord status…", _discord_page)
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+## What Discord would be told stands above the switches, word for word, from the file that sends it.
+func _discord_page() -> void:
+	_clear_details()
+	features.add_child(_label("Discord status",19))
+	features.add_child(_label("Off unless you turn it on. When it is on, the Discord app on this computer shows this on your profile while LIMINAL OS is open:"))
+	features.add_child(_label("First switch:\nPlaying %s\n%s" % [DiscordStatus.APPLICATION_NAME,DiscordStatus.OPEN]))
+	features.add_child(_label("Both switches, in a built-in world:\nPlaying %s\n%s\n%s\nor the name of the one you are in: %s. A community room is never named." % [DiscordStatus.APPLICATION_NAME,DiscordStatus.OPEN,
+		DiscordStatus.activity("somnia").state,", ".join(PackedStringArray(DiscordStatus.WORLDS.values()))]))
+	features.add_child(_label("Who can see it is up to Discord: your friends and people in servers you share, as set in Discord under User Settings, Activity Sharing. Discord also gets this app’s ID and process number, and may keep a recent activity."))
+	features.add_child(_label("Never sent: a note, a task, a crew member, a project, a file, a model or anything typed."))
+	discord_note = _label("")
+	features.add_child(discord_note)
+	var app := _btn("",func() -> void: _discord_choose(not discord.on,discord.with_world))
+	var world := _btn("",func() -> void: _discord_choose(discord.on,not discord.with_world))
+	app.set_meta("discord","app")
+	world.set_meta("discord","world")
+	_btn("Back to comfort settings",_settings)
+	_discord_changed()
+
+func _discord_choose(app: bool, world: bool) -> void:
+	var result: Dictionary = discord.choose(app,world)
+	status.text = result.get("error","Discord status is on." if app else "Discord status is off.")
+
+func _discord_changed() -> void:
+	if not is_instance_valid(discord_note): return
+	discord_note.text = _discord_text()
+	for item: Node in features.get_children():
+		if not item is Button or not item.has_meta("discord"): continue
+		var first: bool = item.get_meta("discord") == "app"
+		item.text = "Show in Discord that this app is open: %s" % _on_off(discord.on) if first else "Also name the built-in world: %s" % _on_off(discord.with_world)
+		item.disabled = not discord.available() or (not first and not discord.on)
+
+func _on_off(value: bool) -> String:
+	return "On" if value else "Off"
+
+func _discord_text() -> String:
+	if DiscordStatus.application_id().is_empty(): return "This build has no Discord application ID yet, so nothing can be shown and the switches cannot be used."
+	if not discord.available(): return "Another LIMINAL OS window is open, or this profile cannot be read, so nothing can be shown from here."
+	match discord.state:
+		"connecting": return "Asking Discord…"
+		"shown": return "Discord took the status and can show it now."
+		"waiting": return "Discord was not found or did not answer. The app looks again every half minute."
+		"refused": return "Discord did not take the status%s. Turn the first switch off and on to try again." % (" (code %d)" % discord.code if discord.code != 0 else "")
+	return "Off. Nothing is sent to Discord."
 
 func _keyboard_focus_caption() -> String:
 	return "Keyboard focus: Strong" if profile.state.strong_focus else "Keyboard focus: Standard"

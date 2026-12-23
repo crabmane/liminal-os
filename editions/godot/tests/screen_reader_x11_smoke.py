@@ -233,7 +233,7 @@ TRAINS = {
     "after a world train": ["You arrived at ETERNAL TRANSIT."],
     "after two trains at once": ["01  The Nexus", "Arrived at The Nexus. June arrived at ETERNAL TRANSIT."],
 }
-SCREENS = 82
+SCREENS = 83
 
 
 def main():
