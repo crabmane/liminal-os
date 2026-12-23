@@ -801,6 +801,7 @@ func _afterhours_floor() -> void:
 	_btn("Measured operations report", _afterhours_report)
 	if not afterhours.review_clearing().get("handoffs",[]).is_empty(): _btn("Clear acknowledged handoffs", _clear_handoffs)
 	_btn("HR Department", _hr_department)
+	_btn("Typed expenses", _typed_expenses)
 	_btn("Assign crew to departments",_assign_departments)
 	_btn("Back to World Directory",_world_panel)
 
@@ -857,6 +858,7 @@ func _afterhours_report() -> void:
 		features.add_child(_label("%s: %d attempts · %d input / %d output tokens reported · %d without a token report" % [
 			Providers.INFO[provider].label,row.attempts,row.input,row.output,row.without_token_report]))
 	features.add_child(_label(requests.coverage))
+	if report.has("typed_expenses"): _typed_labels(report.typed_expenses)
 	features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
 	var payload := Exact.json(report,"  ")
 	features.add_child(_label("Exactly what a saved file holds",18))
@@ -873,6 +875,100 @@ func _afterhours_report() -> void:
 		if result.ok: info.text = "Saved to: " + str(result.path))
 	save.disabled = profile.read_only or not profile.load_error.is_empty()
 	_btn("Back to Operations Floor", _afterhours_floor)
+
+func _typed_labels(typed: Dictionary) -> void:
+	features.add_child(_label("Typed expenses",18))
+	features.add_child(_label("%s, %s" % [_expense_count(typed.entries),
+		typed.first_date if typed.first_date == typed.last_date else "%s to %s" % [typed.first_date,typed.last_date]]))
+	features.add_child(_label("In all: " + _money(typed.totals)))
+	for month: String in typed.by_month: features.add_child(_label("%s: %s" % [month,_money(typed.by_month[month])]))
+	for source: String in typed.by_source: features.add_child(_label("For %s: %s" % [_expense_source(source),_money(typed.by_source[source])]))
+	for id: String in typed.by_department: features.add_child(_label("%s: %s" % [_expense_department(id),_money(typed.by_department[id])]))
+	features.add_child(_label(typed.coverage))
+
+func _expense_count(entries: int) -> String:
+	return "1 expense" if entries == 1 else "%d expenses" % entries
+
+func _money(sums: Dictionary) -> String:
+	return " · ".join(PackedStringArray(sums.keys().map(func(currency: String) -> String: return "%s %s" % [sums[currency],currency])))
+
+func _expense_source(source: String) -> String:
+	return Providers.INFO[source].label if Providers.INFO.has(source) else "something else"
+
+func _expense_department(id: String) -> String:
+	return Afterhours.DEPARTMENTS.get(id,"No department")
+
+func _expense_text(row: Dictionary) -> String:
+	return "%s · %s %s · %s · %s%s" % [row.date,row.amount,row.currency,_expense_source(row.source),_expense_department(row.department),
+		"" if row.note.is_empty() else " · " + row.note]
+
+## Costs the person types in. The newest are listed; older ones are a press away.
+func _typed_expenses(listed: int = 20) -> void:
+	_clear_details()
+	title.text = "AFTERHOURS · Typed Expenses"
+	info.text = "Costs you type in yourself, from a bill or a receipt. The app cannot see prices or bills, so it checks none of this. Nothing is paid and nothing is sent anywhere."
+	var expenses: RefCounted = afterhours.expenses
+	if expenses.unreadable():
+		features.add_child(_label(expenses.UNREADABLE))
+		_btn("Back to Operations Floor",_afterhours_floor)
+		return
+	var rows: Array[Dictionary] = expenses.rows()
+	features.add_child(_label("Type an expense",18))
+	var fields := {}
+	for field: Array in [["date","Date, as year-month-day",10,Time.get_date_string_from_system()],["amount","Amount, such as 12.50",12,""],
+			["currency","Currency, three letters",3,"USD" if rows.is_empty() else rows.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.id > b.id else b).currency]]:
+		fields[field[0]] = _expense_field(field[1],field[2],field[3])
+	# None is chosen beforehand, so that no cost ends up under a provider by oversight.
+	var sources: Array = [""] + Providers.INFO.keys() + ["other"]
+	var source := _expense_list("What it was for",sources.map(func(key: String) -> String: return "Choose one" if key.is_empty() else _expense_source(key)))
+	var departments: Array = [""] + Afterhours.DEPARTMENTS.keys()
+	var department := _expense_list("Department",departments.map(func(key: String) -> String: return _expense_department(key)))
+	var note := _expense_field("Note, if you want one",expenses.NOTE_LIMIT,"")
+	var add := _btn("Add this expense",func() -> void:
+		var result: Dictionary = expenses.add(fields.date.text,fields.amount.text,fields.currency.text,sources[source.selected],departments[department.selected],note.text)
+		if result.ok: _typed_expenses()
+		status.text = result.get("error","Expense saved locally."))
+	add.disabled = profile.read_only or not profile.load_error.is_empty()
+	features.add_child(_label("What you typed",18))
+	if rows.is_empty(): features.add_child(_label("Nothing yet."))
+	else:
+		features.add_child(_label("%s of at most %d. In all: %s" % [_expense_count(rows.size()),expenses.LIMIT,_money(expenses.totals().totals)]))
+		for row: Dictionary in rows.slice(0,listed):
+			features.add_child(_label(_expense_text(row)))
+			var remove := _btn("Remove…",_remove_expense.bind(row))
+			remove.accessibility_name = "Remove " + _expense_text(row)
+			remove.disabled = profile.read_only
+	if rows.size() > listed: _btn("Show older ones (%d more)" % (rows.size() - listed),_typed_expenses.bind(listed + 60))
+	_btn("Measured operations report",_afterhours_report)
+	_btn("Back to Operations Floor",_afterhours_floor)
+
+func _expense_field(caption: String, longest: int, words: String) -> LineEdit:
+	features.add_child(_label(caption))
+	var field := LineEdit.new()
+	field.accessibility_name = caption
+	field.max_length = longest
+	field.text = words
+	features.add_child(field)
+	return field
+
+func _expense_list(caption: String, names: Array) -> OptionButton:
+	features.add_child(_label(caption))
+	var list := OptionButton.new()
+	list.accessibility_name = caption
+	for name: String in names: list.add_item(name)
+	features.add_child(list)
+	return list
+
+func _remove_expense(row: Dictionary) -> void:
+	_clear_details()
+	features.add_child(_label("Remove this expense?",18))
+	features.add_child(_label(_expense_text(row)))
+	features.add_child(_label("It leaves the list and every later report. Reports already saved keep it. This app cannot put it back."))
+	_btn("Remove it",func() -> void:
+		var result: Dictionary = afterhours.expenses.remove(row)
+		_typed_expenses()
+		status.text = result.get("error","Expense removed."))
+	_btn("Keep it",_typed_expenses)
 
 func _measured_labels(row: Dictionary) -> void:
 	features.add_child(_label("Completed model tasks: %d · %d with token counts · %d without" % [row.completed,row.with_usage,row.without_usage]))
