@@ -740,6 +740,16 @@ Different here: Electron offers a scene to a pair saved after one of them review
 
 `fixtures/packaged-life.json` is a journey of 67 key presses and 12 savings: offer two pairs a scene, watch, place and hold for one, skip and store for the other, and after a restart change the second pair's choices and forget both friendships. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 14 unit tests and 33 planted faults, each caught.
 
+### The generated wings have buildings
+
+A wing of the open station can hold one building, as in the Electron edition, and each building is a way in to a real page. This edition has six of Electron's eleven: Command Office, HR Department, Approval Desk, Server Room, Workflow Hall and Colony Commons. The other five are named on the page as still in the Electron edition, because the pages they open are. `src/wing_buildings.gd` keeps them in an optional part of the profile, at most 64, and refuses a hub, the Crew Neighborhood, a wing that does not stand and a second building in one wing in Electron's own words.
+
+The Server Room, `src/server_room.gd`, is measured when it opens: the system, its processor threads and memory in use, how long the app has been open, the memory the engine holds, crew tasks recorded and the day's reported tokens. A number that the system or the build does not give is told as not reported, never as zero. Two things Electron shows are missing: the load average and a list of processes, which the engine does not offer. The signs on a Command Office, an Approval Desk and an HR Department count saved records.
+
+`tests/fixtures/building-parity.json` holds both editions to the same 288 steps of building and demolishing (`test/construction.test.js` and `tests/building_smoke.gd`). `building_smoke.gd` also opens all six buildings on the real scene and checks that nothing but the buildings was saved.
+
+`fixtures/packaged-wings.json` is a journey of 126 key presses and 7 savings: furnish a nook, build and read a Server Room, build and open a Command Office, and after a restart demolish both for a Workflow Hall and a Colony Commons and open those. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 15 unit tests and 36 planted faults, each caught.
+
 ### The missing Platform 13 opens from the colony simulation
 
 The optional case in Electron's `src/core/casebook.js` is in the Godot edition too: a ticket, three leads, the last train and two endings. Its words are in `editions/godot/data/platform13.json`, its rules in `src/casebook.gd` and its page in `src/casebook_panel.gd`. Progress is a few numbers in an optional part of the profile, `casebook`; a part this build cannot read is told and left alone. Every step is taken on the one page, where Electron sends the player to a district.

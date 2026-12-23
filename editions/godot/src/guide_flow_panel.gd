@@ -18,9 +18,12 @@ const NO := "Decline run %d and skip its draft"
 const EXPORT := "Save %s of run %d as a file"
 const CLEAR := "Clear the recipes and their runs"
 const SURE := "Erase every recipe and run"
+const CHECKS := "Back to the sample checks"
 
 var store: RefCounted
 var _back: Callable
+## What the way back is called: the page this one was opened from.
+var _leave := CHECKS
 ## The recipe on the page, and the saved one it came from; 0 for none.
 var data := {}
 var picked := 0
@@ -32,6 +35,10 @@ func _init(profile: RefCounted, workbench: RefCounted, checks: RefCounted) -> vo
 
 ## `at` names the control used last, so that the keyboard stays with it where it is still there.
 ## `sure` is set once after the first press on clearing.
+func enter(ui: Control, back: Callable, leave: String) -> void:
+	_leave = leave
+	open(ui,back)
+
 func open(ui: Control, back: Callable, at: String = "", sure: bool = false) -> void:
 	_back = back
 	ui._clear_details()
@@ -53,7 +60,7 @@ func open(ui: Control, back: Callable, at: String = "", sure: bool = false) -> v
 				ui.status.text = str(result.get("error","The recipes and their runs are cleared."))
 				if result.ok: data = {}
 				return "")
-	ui._btn("Back to the sample checks",back)
+	ui._btn(_leave,back)
 	var focus: Control = null
 	for control: Node in ui.features.get_children():
 		if (control is Button or control is LineEdit) and not control.is_queued_for_deletion() and (focus == null or name_of(control) == at): focus = control

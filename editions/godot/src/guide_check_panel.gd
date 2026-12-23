@@ -49,7 +49,7 @@ func open(ui: Control, at: String = "", sure: bool = false) -> void:
 				ui.status.text = "Clearing erases only these checks%s. Press again to confirm." % _also()
 				open(ui,SURE,true))
 		ui._btn(NIGHT,night.open.bind(ui,open.bind(ui,NIGHT)))
-		ui._btn(FLOW,flow.open.bind(ui,open.bind(ui,FLOW)))
+		ui._btn(FLOW,flow.enter.bind(ui,open.bind(ui,FLOW),FlowPanel.CHECKS))
 	ui._btn("Back to Arcade QA",ui._open_shared_tool.bind(ui._sample))
 	var focus: Button = null
 	for control: Node in ui.features.get_children():

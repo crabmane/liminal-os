@@ -70,10 +70,10 @@ jobs:
           # The newest pages come first, so that a mistake in them shows within minutes. Each journey prints
           # what its page needs when it fails, so all of these run before the job stops.
           failed=""
-          for page in motion research factions casebook guide_check guide_night guide_flow crew_life; do
+          for page in motion research factions casebook guide_check guide_night guide_flow crew_life building; do
             "$gd" --headless --path "$project" --script "res://tests/${page}_smoke.gd" -- --hr-smoke || failed="$failed $page"
           done
-          for journey in folder brought rooms story motion lab factions case guides nights flows life; do
+          for journey in folder brought rooms story motion lab factions case guides nights flows life wings; do
             python3 "$project/tests/packaged_${journey}_source_smoke.py" "$gd" || failed="$failed packaged_$journey"
           done
           test -z "$failed" || { echo "These checks failed:$failed"; exit 1; }
@@ -705,6 +705,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_flows_linux.py "$launcher"
           # A twenty-sixth journey on a data folder of its own: two pairs of the crew offered a scene, each part of the story chosen and changed, and both friendships forgotten.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_life_linux.py "$launcher"
+          # A twenty-seventh journey on a data folder of its own: a nook furnished in the generated wings, four buildings put up and opened, and two of them taken down.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_wings_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -899,6 +901,13 @@ jobs:
           LIMINAL_DISPOSABLE_DESKTOP: '1'
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_life_windows.py extracted/LiminalOS.exe
+      - name: Put up and open the wings' buildings in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_wings_windows.py extracted/LiminalOS.exe
       - name: Follow Windows' own setting for less motion in the packaged Windows x64 app
         if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
