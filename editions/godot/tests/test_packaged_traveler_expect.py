@@ -89,8 +89,8 @@ class Rule(unittest.TestCase):
         model = StandIn()
         model.posts = list(expect.POSTS)
         self.assertEqual(expect.told(end, model)["requests"], 3)
-        for posts in (expect.POSTS[:2], expect.POSTS + [("/api/chat", None, expect.body(expect.PROMPTS[2]))],
-                      [("/api/chat", "Bearer x", post[2]) for post in expect.POSTS]):
+        for posts in (expect.POSTS[:2], expect.POSTS + [("/api/chat", [], expect.body(expect.PROMPTS[2]))],
+                      [("/api/chat", [("Authorization", "Bearer x")], post[2]) for post in expect.POSTS]):
             model.posts = posts
             with self.assertRaises(AssertionError):
                 expect.told(end, model)
@@ -117,6 +117,18 @@ class Rule(unittest.TestCase):
         with self.assertRaises(AssertionError):
             go("approve", profile=before, change=lambda found: found["worker_handoff"].update(expires=found["worker_handoff"]["at"] + 6000))
 
+    def test_a_true_saved_as_a_number_is_refused(self):
+        before = upto("allow ollama")
+        saved = go("allow ollama", profile=before)
+        saved["agent_policy"]["audit"][0]["enabled"] = 1
+        with self.assertRaises(AssertionError):
+            expect.after("allow ollama", before, saved, time.time() - 5)
+
+    def test_an_uncounted_answer_is_told(self):
+        before = upto("answer")
+        with self.assertRaisesRegex(AssertionError, "not counted once"):
+            go("answer", profile=before, change=lambda found: found["model_usage"].update(copy.deepcopy(before["model_usage"])))
+
     def test_an_answer_is_over_only_once_it_is_saved(self):
         for effect in ("answer", "finish"):
             before = upto(effect)
@@ -137,8 +149,12 @@ class Stand(unittest.TestCase):
             free.bind(("127.0.0.1", 0))
             self.address = free.getsockname()
 
-    def ask(self, connection, prompt):
-        connection.request("POST", "/api/chat", expect.body(prompt))
+    def ask(self, connection, prompt, **more):
+        body = expect.body(prompt)
+        connection.putrequest("POST", "/api/chat", skip_accept_encoding=True)
+        for name, value in {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "GodotEngine/4.8", "Content-Length": len(body), **more}.items():
+            connection.putheader(name, value)
+        connection.endheaders(body)
 
     def test_it_answers_what_the_app_accepts_and_keeps_what_it_was_sent(self):
         with StandIn(address=self.address) as model:
@@ -149,6 +165,19 @@ class Stand(unittest.TestCase):
         self.assertEqual((said["done"], said["message"]), (True, {"role": "assistant", "content": reply("hello")}))
         self.assertEqual((said["prompt_eval_count"], said["eval_count"]), (COUNTS["input"], COUNTS["output"]))
         self.assertEqual(model.posts, expect.POSTS[:1])
+
+    def test_it_keeps_a_strange_header_and_every_other_method(self):
+        with StandIn(address=self.address) as model:
+            connection = http.client.HTTPConnection(*self.address, timeout=10)
+            self.ask(connection, "hello", Traveler="rowan")
+            connection.getresponse().read()
+            for method in ("GET", "HEAD", "PUT", "DELETE", "PATCH", "OPTIONS"):
+                connection = http.client.HTTPConnection(*self.address, timeout=10)
+                connection.request(method, "/rowan")
+                connection.getresponse().read()
+                connection.close()
+        self.assertEqual([post[1] for post in model.posts], [[("Traveler", "rowan")]])
+        self.assertEqual(model.others, [(method, "/rowan") for method in ("GET", "HEAD", "PUT", "DELETE", "PATCH", "OPTIONS")])
 
     def test_a_held_answer_comes_only_when_it_is_let_go(self):
         with StandIn(hold=True, address=self.address) as model:

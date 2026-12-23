@@ -28,6 +28,7 @@ import time
 from model_stand_in import COUNTS, reply
 from packaged_crew_expect import CONTROLS, traveler
 import packaged_somnia_expect as outpost
+from packaged_upgrade import exact
 import packaged_work_expect as work
 from packaged_work_expect import PROFILE, check_beside, differences, digest  # noqa: F401 (the callers' names)
 
@@ -51,7 +52,7 @@ def body(prompt):
                       sort_keys=True, separators=(",", ":")).encode()
 
 
-POSTS = [("/api/chat", None, body(prompt)) for prompt in (CHATS[0], PROMPTS[1], CHATS[1])]
+POSTS = [("/api/chat", [], body(prompt)) for prompt in (CHATS[0], PROMPTS[1], CHATS[1])]
 
 
 def sha(text):
@@ -68,6 +69,13 @@ def answered(before, now):
 def after(effect, before, found, since):
     """The whole profile after `effect`, from the one before it (None: no file yet).
     `found` is the profile as saved now; only its new times and random numbers are read, and checked."""
+    want = worked_out(effect, before, found, since)
+    # Python takes 1 for true; the app does not, and would drop such a row.
+    assert found != want or exact(found) == exact(want), "A true or false was saved as a number."
+    return want
+
+
+def worked_out(effect, before, found, since):
     if effect == "create":
         assert before is None, "The traveler is made before anything else is saved."
         want = copy.deepcopy(work.EMPTY)
@@ -86,8 +94,10 @@ def after(effect, before, found, since):
 
     def usage():
         # The day is the app's own at the moment it sent; a journey may cross midnight.
-        day, = (name for name, cells in found["model_usage"]["days"].items()
-                if cells != want["model_usage"].get("days", {}).get(name))
+        changed = [name for name, cells in found["model_usage"].get("days", {}).items()
+                   if cells != want["model_usage"].get("days", {}).get(name)]
+        assert len(changed) == 1, f"The attempt or the answer was not counted once: {found['model_usage']}"
+        day, = changed
         assert day in {time.strftime("%Y-%m-%d", time.gmtime(at)) for at in (since - 120, time.time())}, day
         days = want["model_usage"].setdefault("days", {})
         want["model_usage"].setdefault("caps", {})

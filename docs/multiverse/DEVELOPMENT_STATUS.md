@@ -1417,18 +1417,18 @@ Next actionable step: unchanged. What is left of the release baseline is the own
 
 ### A made crew member at work with a model, in the packaged apps
 
-The ledger's row 3 listed a made traveler's chat, memory, model task and worker run in a packaged app as not shown. The first three are shown now. The model is a stand-in, `tests/model_stand_in.py`: a small server on this machine, at the one address the app uses for Ollama, that answers with fixed sentences. No live model was used.
+The ledger's row 3 listed a made traveler's chat, memory, model task and worker run in a packaged app as not shown. The first three are driven by keys now. This section was written with the code, before its first hosted run; a packaged Linux x64 app went through the journey here. The model is a stand-in, `tests/model_stand_in.py`: a small server on this machine, at the one address the app uses for Ollama, that answers with fixed sentences. No live model was used.
 
 - `tests/fixtures/packaged-traveler.json` is one journey of 507 key presses and 16 savings, with a restart. A traveler is made; an Archive note is written and saved as a memory of theirs; chats, tasks and worker approvals are allowed; a message is sent and answered; a task is queued, approved, sent and answered; a second task is approved for the worker. After the restart that approval is taken back, the finished task and the memory are opened, and a second message is sent.
 - `tests/packaged_traveler_linux.py` and `tests/packaged_traveler_windows.py` send the keys to the packaged apps. After every step the whole profile must be what `tests/packaged_traveler_expect.py` works out. The stand-in holds each answer back until what the app saved before it has been read.
-- The app must have sent three requests in all, each the exact bytes the rule works out. So a preview, a queued task and a saved worker approval send nothing, and no request names the traveler, their identity, their memory or an earlier message.
-- `tests/packaged_traveler_source_smoke.py` checks the same keys on the source scene, with the focus, the title and the status line. Six faults planted in the app, one at a time, each made it fail.
+- The app must have sent three requests to the local model's address, each the exact bytes the rule works out, with no header of its own and nothing else on that port. So a preview, a queued task and a saved worker approval send nothing, and no request names the traveler, their identity, their memory or an earlier message.
+- `tests/packaged_traveler_source_smoke.py` checks the same keys on the source scene, with the focus, the title and the status line, and with the answers, the approval and the memory on the page. Six faults planted in the app, one at a time, each made it fail.
 
 Two things were found and are not changed here.
 
 - **A packaged app offers an approval it cannot use.** "Save one approval for headless worker" is there, but the worker is started with the engine and the source tree, and a packaged app ignores `--script`. Whether a packaged app should be able to run its own approved task without the window is the owner's choice.
-- **Tab does not leave a text box.** The journey gets out with Ctrl+M, the engine's own key for that, which no screen names. An open draft, pull request 152, lets Tab leave these boxes. Once it is merged the five Ctrl+M steps have to go from the fixture, because the key would then turn that off again.
+- **Tab does not leave a text box of several lines.** That is the Archive note's text and the message to a model; one-line boxes are left as usual. The journey gets out with Ctrl+M, the engine's own key for that, which no screen names. An open draft, pull request 152, lets Tab leave these boxes. Once it is merged the five Ctrl+M steps have to go from the fixture, because the key would then turn that off again.
 
-Limits. A stand-in shows what the app sends and saves, not whether a model's answer is any good. No request is refused, cancelled or cut short in this journey. Nothing is pressed on the Mac, and no person has done this in a packaged app.
+Limits. A stand-in shows what the app sends and saves, not whether a model's answer is any good. Requests to any other address are not watched. No request is refused, cancelled or cut short in this journey. Nothing is pressed on the Mac, and no person has done this in a packaged app.
 
 Next actionable step: the owner's choice about the worker in a packaged app.

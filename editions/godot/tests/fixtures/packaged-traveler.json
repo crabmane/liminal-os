@@ -451,7 +451,11 @@
       "focus": "nothing",
       "title": "Multiverse World Directory",
       "status": "Approved model reply started.",
-      "saves": "answer"
+      "saves": "answer",
+      "shows": [
+        "hello",
+        "A fixed answer to hello."
+      ]
     },
     {
       "name": "open the World Directory",
@@ -688,7 +692,11 @@
       "focus": "nothing",
       "title": "Multiverse World Directory",
       "status": "Model task reply saved; source note unchanged.",
-      "saves": "finish"
+      "saves": "finish",
+      "shows": [
+        "dusk",
+        "A fixed answer to dream."
+      ]
     },
     {
       "name": "open the World Directory",
@@ -917,7 +925,11 @@
       "focus": "nothing",
       "title": "Multiverse World Directory",
       "status": "Worker approval saved for 10 minutes. No request has been sent.",
-      "saves": "approve"
+      "saves": "approve",
+      "shows": [
+        "dawn",
+        "Worker approval saved."
+      ]
     }
   ],
   "restart": [
@@ -959,7 +971,11 @@
       "times": 1,
       "focus": "nothing",
       "title": "Multiverse World Directory",
-      "status": "Godot preview · Own local profile"
+      "status": "Godot preview · Own local profile",
+      "shows": [
+        "dawn",
+        "Worker approval saved."
+      ]
     },
     {
       "name": "to the way back",
@@ -1016,7 +1032,11 @@
       "times": 1,
       "focus": "nothing",
       "title": "Multiverse World Directory",
-      "status": "Worker approval revoked."
+      "status": "Worker approval revoked.",
+      "shows": [
+        "dusk",
+        "A fixed answer to dream."
+      ]
     },
     {
       "name": "open the World Directory",
@@ -1064,7 +1084,10 @@
       "times": 1,
       "focus": "nothing",
       "title": "Multiverse World Directory",
-      "status": "Worker approval revoked."
+      "status": "Worker approval revoked.",
+      "shows": [
+        "lamp"
+      ]
     },
     {
       "name": "open the World Directory",
@@ -1203,7 +1226,11 @@
       "focus": "nothing",
       "title": "Multiverse World Directory",
       "status": "Approved model reply started.",
-      "saves": "answer again"
+      "saves": "answer again",
+      "shows": [
+        "A fixed answer to hello.",
+        "A fixed answer to again."
+      ]
     }
   ]
 }
