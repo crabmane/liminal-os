@@ -107,7 +107,7 @@ func _screen(station: Node) -> void:
 	_need(profile.state.casebook.ending == "garden" and CasePanel.SURE in _items(station,Button),"One press started the case over.")
 	_press(station,CasePanel.SURE)
 	_need(Casebook.read(profile.state.casebook) == Casebook.START,"The case did not start over: " + str(profile.state.casebook))
-	var now := profile.state.duplicate(true)
+	var now: Dictionary = profile.state.duplicate(true)
 	now.erase("casebook")
 	_need(JSON.stringify(now,"",true,true) == before,"The case changed another part of the profile.")
 	# What cannot be read is told and left alone.

@@ -708,7 +708,7 @@ Closing Shift's documentation check in Electron's `src/core/shift.js` is in the 
 
 `tests/fixtures/guide-parity.json` holds 269 texts, guides and choices with what Electron's own code makes of each. `test/shift.test.js` holds Electron to it and `tests/guide_check_smoke.gd` the port.
 
-`fixtures/packaged-guides.json` is a journey of 40 key presses and 5 savings: check a sample with one fitting guide and one with two, choose, run the examples, and after a restart check the last sample and clear them all. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 16 unit tests, and 29 planted faults, each caught, one after a gap was closed.
+`fixtures/packaged-guides.json` is a journey of 40 key presses and 5 savings: check a sample with one fitting guide and one with two, choose, run the examples, and after a restart check the last sample and clear them all. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 17 unit tests, and 29 planted faults, each caught, one after a gap was closed.
 
 Opening Arcade QA by keyboard used to leave the keyboard nowhere. It now lands on the page's first button.
 
@@ -720,7 +720,7 @@ The optional case in Electron's `src/core/casebook.js` is in the Godot edition t
 
 `tests/fixtures/casebook-parity.json` holds all 130 states the case can be in, each with what it shows and what 36 inputs say and lead to, worked out by Electron's own rules. `test/casebook.test.js` holds Electron to it and to the words, and `tests/casebook_smoke.gd` holds the port.
 
-`fixtures/packaged-case.json` is a journey of 63 key presses and 17 savings: solve the case with one wrong pick, choose an ending, put it away, and after a restart reopen it, change the ending and start over. Its rule (`packaged_case_expect.py`) is a second model in Python, held to the same 130 states. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 14 unit tests, and 24 planted faults, each caught.
+`fixtures/packaged-case.json` is a journey of 63 key presses and 17 savings: solve the case with one wrong pick, choose an ending, put it away, and after a restart reopen it, change the ending and start over. Its rule (`packaged_case_expect.py`) is a second model in Python, held to the same 130 states. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 15 unit tests, and 24 planted faults, each caught.
 
 ### Factions in the colony simulation
 
@@ -728,7 +728,7 @@ The colony simulation of the Godot edition can have factions, a port of those in
 
 `tests/fixtures/factions-parity.json` holds 72 single ticks worked out by Electron's own rules, with every kind of event among them. `test/colony.test.js` holds Electron to it, and `tests/factions_smoke.gd` holds the port. The draws behind the events differ between the editions, as they did before, so two colonies do not live the same life.
 
-`fixtures/packaged-factions.json` is a journey of 84 key presses and 6 savings: start the clock, form the factions, move Kit, hold a feast, found a fourth faction, be refused a second of its name, and after a restart with ticks owed let June join it. Its rule (`packaged_factions_expect.py`) is a second model in Python, held to the same 72 ticks. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 21 unit tests, and 31 planted faults, each caught.
+`fixtures/packaged-factions.json` is a journey of 84 key presses and 6 savings: start the clock, form the factions, move Kit, hold a feast, found a fourth faction, be refused a second of its name, and after a restart with ticks owed let June join it. Its rule (`packaged_factions_expect.py`) is a second model in Python, held to the same 72 ticks. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 22 unit tests, and 31 planted faults, each caught.
 
 ### The Research Lab opens from the colony simulation
 

@@ -103,7 +103,7 @@ func _screen(station: Node) -> void:
 	_need(profile.state.guide_checks.checks.size() == 12 and _at() == GuidePage.SURE,"One press cleared the checks.")
 	_press(station,GuidePage.SURE)
 	_need(profile.state.guide_checks == {"checks":[]} and _at() == plain[0],"The checks were not cleared.")
-	var now := profile.state.duplicate(true)
+	var now: Dictionary = profile.state.duplicate(true)
 	now.erase("guide_checks")
 	_need(JSON.stringify(now,"",true,true) == before,"The checks changed another part of the profile.")
 	# What cannot be read is told and left alone.

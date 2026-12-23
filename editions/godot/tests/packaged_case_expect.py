@@ -41,7 +41,7 @@ def step(row, effect):
         assert at == "botanical", effect
         return {**row, "rode": 1}
     for lead in open_leads:
-        now = lead["steps"][row["lead_" + lead["id"]]]
+        now = lead["steps"][int(row["lead_" + lead["id"]])]
         if now["at"] == at and (now["answer"] or "") == pick:
             return {**row, "lead_" + lead["id"]: row["lead_" + lead["id"]] + 1}
     raise AssertionError(effect)

@@ -112,6 +112,14 @@ class Fixture(unittest.TestCase):
 
 
 class Rule(unittest.TestCase):
+    def test_every_step_can_start_from_what_the_app_wrote(self):
+        # The app writes every number with a point, so a saved 1 is read here as 1.0.
+        plain = pointed = None
+        for effect in ALL:
+            plain, pointed = go(effect, profile=plain), go(effect, profile=pointed)
+            self.assertEqual(plain, pointed, effect)
+            pointed = json.loads(json.dumps(pointed), parse_int=float)
+
     def test_the_whole_journey_ends_as_told(self):
         self.assertEqual(expect.told(go(*ALL)), {"samples": 3})
 
