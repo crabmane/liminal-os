@@ -78,13 +78,13 @@
     {"name": "preview the request", "key": "Return", "times": 1, "focus": "nothing", "title": "Multiverse World Directory", "status": "Receipt saved locally. No task was started or reassigned."},
     {"name": "to the approval", "key": "Tab", "times": 9, "focus": "Approve and send once", "title": "Multiverse World Directory", "status": "Receipt saved locally. No task was started or reassigned."},
     {"name": "approve and send the message", "key": "Return", "times": 1, "focus": "nothing", "title": "Multiverse World Directory", "status": "Approved model reply started.", "saves": "ask"},
-    {"name": "wait for the answer", "wait": "answer", "focus": "nothing", "title": "Multiverse World Directory", "status": "Approved model reply started.", "saves": "answer", "shows": ["hello", "A fixed answer to hello."]},
-    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory", "status": "Approved model reply started."},
-    {"name": "to the operations floor", "key": "Tab", "times": 5, "focus": "AFTERHOURS operations floor", "title": "Multiverse World Directory", "status": "Approved model reply started."},
-    {"name": "open the operations floor", "key": "Return", "times": 1, "focus": "nothing", "title": "AFTERHOURS · Operations Floor", "status": "Approved model reply started."},
-    {"name": "to the report", "key": "Tab", "times": 13, "focus": "Measured operations report", "title": "AFTERHOURS · Operations Floor", "status": "Approved model reply started."},
-    {"name": "open the report", "key": "Return", "times": 1, "focus": "nothing", "title": "AFTERHOURS · Measured Operations Report", "status": "Approved model reply started.", "shows": ["Handoffs: 1 sent · 0 received · 0 waiting for receipt", "Handoffs: 0 sent · 1 received · 0 waiting for receipt", "Completed model tasks: 1 · 1 with token counts · 0 without", "Ollama · local: 1 tasks · 7 input / 3 output tokens reported", "Ollama · local: 2 attempts · 14 input / 6 output tokens reported · 0 without a token report"]},
-    {"name": "to the save button", "key": "shift+Tab", "times": 2, "focus": "Save this report locally as JSON", "title": "AFTERHOURS · Measured Operations Report", "status": "Approved model reply started."},
+    {"name": "wait for the answer", "wait": "answer", "focus": "nothing", "title": "Multiverse World Directory", "status": "Reply received and saved.", "saves": "answer", "shows": ["hello", "A fixed answer to hello."]},
+    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory", "status": "Reply received and saved."},
+    {"name": "to the operations floor", "key": "Tab", "times": 5, "focus": "AFTERHOURS operations floor", "title": "Multiverse World Directory", "status": "Reply received and saved."},
+    {"name": "open the operations floor", "key": "Return", "times": 1, "focus": "nothing", "title": "AFTERHOURS · Operations Floor", "status": "Reply received and saved."},
+    {"name": "to the report", "key": "Tab", "times": 13, "focus": "Measured operations report", "title": "AFTERHOURS · Operations Floor", "status": "Reply received and saved."},
+    {"name": "open the report", "key": "Return", "times": 1, "focus": "nothing", "title": "AFTERHOURS · Measured Operations Report", "status": "Reply received and saved.", "shows": ["Handoffs: 1 sent · 0 received · 0 waiting for receipt", "Handoffs: 0 sent · 1 received · 0 waiting for receipt", "Completed model tasks: 1 · 1 with token counts · 0 without", "Ollama · local: 1 tasks · 7 input / 3 output tokens reported", "Ollama · local: 2 attempts · 14 input / 6 output tokens reported · 0 without a token report"]},
+    {"name": "to the save button", "key": "shift+Tab", "times": 2, "focus": "Save this report locally as JSON", "title": "AFTERHOURS · Measured Operations Report", "status": "Reply received and saved."},
     {"name": "save the report", "key": "Return", "times": 1, "focus": "Save this report locally as JSON", "title": "AFTERHOURS · Measured Operations Report", "status": "Operations report saved locally.", "reports": 1}
   ]
 }

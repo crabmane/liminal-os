@@ -434,7 +434,7 @@
       "wait": "answer",
       "focus": "nothing",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started.",
+      "status": "Reply received and saved.",
       "saves": "answer",
       "shows": [
         "hello",
@@ -447,7 +447,7 @@
       "times": 1,
       "focus": "picker",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "to Command Mode",
@@ -455,7 +455,7 @@
       "times": 10,
       "focus": "Shared Command Mode",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "open Command Mode",
@@ -463,7 +463,7 @@
       "times": 1,
       "focus": "Crew chat · optional local model",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "to the task form",
@@ -471,7 +471,7 @@
       "times": 3,
       "focus": "Queue a new task",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "open the task form",
@@ -479,7 +479,7 @@
       "times": 1,
       "focus": "nothing",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "to the task title",
@@ -487,7 +487,7 @@
       "times": 8,
       "focus": "LineEdit",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "type the task title",
@@ -496,7 +496,7 @@
       "text": "dusk",
       "focus": "LineEdit",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "to the kinds of task",
@@ -504,7 +504,7 @@
       "times": 1,
       "focus": "Kind of task: Run Arcade QA sample link check",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "open the kinds of task",
@@ -512,7 +512,7 @@
       "times": 1,
       "focus": "Kind of task: Run Arcade QA sample link check",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "down to the traveler kind",
@@ -520,7 +520,7 @@
       "times": 3,
       "focus": "Kind of task: Run Arcade QA sample link check",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "choose the traveler kind",
@@ -528,7 +528,7 @@
       "times": 1,
       "focus": "Kind of task: Ask a custom traveler (Ollama, text only)",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "to the queue button",
@@ -536,7 +536,7 @@
       "times": 3,
       "focus": "Queue task",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started."
+      "status": "Reply received and saved."
     },
     {
       "name": "queue the task",
@@ -1185,7 +1185,7 @@
       "wait": "answer",
       "focus": "nothing",
       "title": "Multiverse World Directory",
-      "status": "Approved model reply started.",
+      "status": "Reply received and saved.",
       "saves": "answer again",
       "shows": [
         "A fixed answer to hello.",
