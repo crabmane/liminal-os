@@ -154,7 +154,7 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
 | R3 | The design's district directory (landmark, what the founder can do, first bay) and a transit ride between stations | verified (v0.45.0) |
 | R4 | Starter crew June, Kit and Moss | verified (v0.46.0) |
 | R5 | Optional case "The missing Platform 13" (never reads private files, changes clocks, fakes errors or runs code) | verified (v0.47.0) |
-| R6 | Four expansion gates (N 10, E 06, S 12, W 09), research programs, and the design's acceptance checks | not started |
+| R6 | Four expansion gates (N 10, E 06, S 12, W 09), research programs, and the design's acceptance checks | verified (v0.48.0) |
 
 ### R1 · Colony map — verified
 

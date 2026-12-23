@@ -31,7 +31,8 @@ a checkout may rewrite line endings, so the export is always made from the commi
 With --working-folder after the two arguments, the project is then exported a second time, from
 the tracked files as this machine's working folder holds them, whatever the checkout did to
 their line endings. SECOND_MACHINE_WORKING_FOLDER says for each archive whether it too has the
-checksum the first machine published, and the run fails when one does not.
+checksum the first machine published, and the run fails when one does not. Files that folder holds
+with other line endings are named before the export, with the way to get the committed ones back.
 
 These are hosted machines, on the same day, with the same templates. They say nothing about a
 machine outside the hosted runners, signing or notarization.
@@ -135,15 +136,42 @@ def checked_out(repo, folder, into):
 
 def other_endings(listing):
     """From `git ls-files --eol`: how many files there are, and how many the checkout holds with other line endings."""
-    files = other = 0
+    files = sum(1 for line in listing.splitlines() if _endings(line))
+    return {"files": files, "with other line endings in this checkout": len(rewritten(listing))}
+
+
+def _endings(line):
+    """One line of that listing as (in the commit, in the working folder), or nothing for any other line."""
+    parts = line.split()
+    if len(parts) < 3 or not parts[0].startswith("i/") or not parts[1].startswith("w/"):
+        return None
+    return parts[0][2:], parts[1][2:]
+
+
+def rewritten(listing):
+    """From the same listing: the files the working folder holds with other line endings, by name."""
+    kinds = ("lf", "crlf", "mixed")
+    names = []
     for line in listing.splitlines():
-        parts = line.split()
-        if len(parts) < 3 or not parts[0].startswith("i/") or not parts[1].startswith("w/"):
-            continue
-        files += 1
-        if parts[0][2:] in ("lf", "crlf", "mixed") and parts[1][2:] in ("lf", "crlf", "mixed") and parts[0][2:] != parts[1][2:]:
-            other += 1
-    return {"files": files, "with other line endings in this checkout": other}
+        found = _endings(line)
+        if found and found[0] in kinds and found[1] in kinds and found[0] != found[1]:
+            names.append(line.partition("\t")[2])
+    return names
+
+
+def advice(names, limit=20):
+    """Which files those are and how to get the committed ones back.
+
+    `git status` can call such a folder clean, and `git checkout` alone then leaves the files as they are.
+    """
+    if not names:
+        return ""
+    more = [f"  and {len(names) - limit} more"] if len(names) > limit else []
+    return "\n".join([f"Files here with other line endings than the commit: {len(names)}"]
+                     + ["  " + name for name in names[:limit]] + more
+                     + ["An export of this folder will not have the published checksums, even when git status shows nothing.",
+                        "To get the committed files back, keep a copy of anything you changed in them, delete them,",
+                        "and run: git checkout -- editions/godot"])
 
 
 def digest(data):
@@ -225,8 +253,11 @@ def main():
         assert result.returncode == 0, f"{args} exited with {result.returncode}\n{result.stdout[-4000:]}{result.stderr[-4000:]}"
         return result.stdout
 
-    endings = other_endings(run(["git", "-C", str(REPO), "ls-files", "--eol", "editions/godot"]))
+    listing = run(["git", "-C", str(REPO), "ls-files", "--eol", "editions/godot"])
+    endings = other_endings(listing)
     print("SECOND_MACHINE_CHECKOUT:" + json.dumps(endings, sort_keys=True))
+    if working_folder and rewritten(listing):
+        print(advice(rewritten(listing)))
 
     def build(project, out):
         """Import one copy of the project from nothing, export every preset and pack the four archives into out."""
