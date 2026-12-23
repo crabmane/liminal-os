@@ -32,11 +32,10 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from chooser_portal import Portal
-import packaged_chosen_expect as rule
+import packaged_chosen_expect as chosen
 from packaged_keys_linux import Listener
 from packaged_work_linux import Packaged
 
-SAVES = sum("saves" in step for part in ("first", "restart") for step in rule.FIXTURE[part])
 ASKED = 10  # How long the app may take to ask the portal.
 ANSWERED = 1  # How long the app is given to show what it does with the answer, which cannot be seen from outside.
 
@@ -46,17 +45,18 @@ def check(desk, room):
     asked = desk.portal.request(ASKED)
     desk.need(asked, "The app asked the desktop for no file chooser.")
     desk.need(asked["window"] == desk.own, f"The chooser was not asked for the app's window {desk.own}: {asked}")
-    desk.need(asked["one"] and asked["file"] and asked["endings"] == rule.SECTIONS[room], f"The chooser was asked for something else: {asked}")
+    desk.need(asked["one"] and asked["file"] and asked["endings"] == chosen.SECTIONS[room], f"The chooser was asked for something else: {asked}")
 
 
 class Chosen(Packaged):
     """The work rehearsal's steps, held to this journey's rule, beside a portal that answers for the chooser."""
-    after = staticmethod(rule.after)
+    rule = chosen
+    after = staticmethod(chosen.after)
     word = "chosen"
 
     def __init__(self, app, folder, portal):
         super().__init__(app, folder)
-        self.portal, self.files = portal, rule.put(folder / "files")
+        self.portal, self.files = portal, self.rule.put(folder / "files")
         self.chosen = self.cancelled = 0
 
     def start(self):
@@ -77,28 +77,32 @@ class Chosen(Packaged):
             check(self, step["asks"])
         elif step["key"] in ("choose", "cancel"):
             time.sleep(ANSWERED)
-        rule.remove(self.files, step)
+        self.rule.remove(self.files, step)
 
 
-def main():
+def main(kind=Chosen, expected=2):
+    """This journey, or another that asks for choosers, by its own kind of rehearsal."""
+    rule = kind.rule
+    saves = sum("saves" in step for part in ("first", "restart") for step in rule.FIXTURE[part])
     if sys.platform != "linux" or not os.environ.get("DISPLAY") or len(sys.argv) != 2 or not Path(sys.argv[1]).is_file():
         raise SystemExit("Run on Linux inside a disposable X11 server and give the packaged app's executable.")
     if not shutil.which("xdotool") or not os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
         raise SystemExit("xdotool and a private message bus (dbus-run-session) are needed.")
-    with tempfile.TemporaryDirectory(prefix="liminal-packaged-chosen-") as tmp:
+    with tempfile.TemporaryDirectory(prefix=f"liminal-packaged-{kind.word}-") as tmp:
         desk = Listener(None)  # Names the close request before the app starts, as a window manager would have.
         portal = Portal()
-        packaged = Chosen(str(Path(sys.argv[1]).resolve()), Path(tmp), portal)
+        packaged = kind(str(Path(sys.argv[1]).resolve()), Path(tmp), portal)
         for steps in (rule.FIXTURE["first"], rule.FIXTURE["restart"], []):
             packaged.run(steps)
         portal.close()
         desk.close()
         text = packaged.log.read_text(encoding="utf-8", errors="replace")
         assert "ERROR:" not in text, f"The app reported errors: {text[-3000:]}"
-        assert packaged.saves == SAVES == 2 and not list(packaged.files.iterdir()), (packaged.saves, sorted(packaged.files.iterdir()))
+        assert packaged.saves == saves == expected and not list(packaged.files.iterdir()), (packaged.saves, sorted(packaged.files.iterdir()))
+        assert packaged.reported == any("reports" in step for part in ("first", "restart") for step in rule.FIXTURE[part]), "No report was saved."
         line = rule.told(json.loads(packaged.kept))
         assert (packaged.chosen, packaged.cancelled, len(portal.asked)) == (line["chosen"], line["cancelled"], line["chosen"] + line["cancelled"]), portal.asked
-    print("GODOT_PACKAGED_CHOSEN_OK " + json.dumps({"keys": packaged.keys, "saves": packaged.saves, "starts": packaged.starts, **line}))
+    print(f"GODOT_PACKAGED_{kind.word.upper()}_OK " + json.dumps({"keys": packaged.keys, "saves": packaged.saves, "starts": packaged.starts, **line}))
 
 
 if __name__ == "__main__":

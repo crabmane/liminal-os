@@ -38,10 +38,10 @@ NOTE = "Imported " + KEPT
 SECTIONS = {"DEAD SIGNAL": ["gd", "js", "ts", "py", "md", "txt"], "ABYSSAL": ["md", "txt", "json", "csv"]}  # What each chooser may offer.
 
 
-def put(folder):
+def put(folder, files=FILES):
     """Write the files as they are told above, byte for byte."""
     folder.mkdir()
-    for name, text in FILES.items():
+    for name, text in files.items():
         (folder / name).write_bytes(text.encode())
     return folder
 

@@ -113,11 +113,11 @@ class Chooser(journeys.Desk):
             self.chooser = self.until(self.showing, self.dialog)
             self.need(self.chooser, "Windows showed no file chooser of the app's.")
             time.sleep(1)  # The chooser fills itself and settles on its name box.
-        chosen.remove(self.files, step)
+        self.rule.remove(self.files, step)
 
 
 def told(desk, end):
-    line = chosen.told(end)
+    line = desk.rule.told(end)
     assert (desk.chosen, desk.cancelled) == (line["chosen"], line["cancelled"]) and not list(desk.files.iterdir()), (desk.chosen, desk.cancelled, sorted(desk.files.iterdir()))
     return line
 

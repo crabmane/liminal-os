@@ -21,42 +21,41 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from packaged_chosen_expect import FIXTURE, after, put, told
+import packaged_chosen_expect as chosen
 from packaged_somnia_source_smoke import PROJECT, journey
 
-SAVES = sum("saves" in step for part in ("first", "restart") for step in FIXTURE[part])
 
-
-def go(engine, count):
+def go(engine, count, rule, word, shown, **own):
     """The journey with files of its own, which it deletes on the way."""
-    with tempfile.TemporaryDirectory(prefix="liminal-chosen-files-") as tmp:
-        folder = put(Path(tmp) / "files")
+    with tempfile.TemporaryDirectory(prefix=f"liminal-{word}-files-") as tmp:
+        folder = rule.put(Path(tmp) / "files")
         os.environ["LIMINAL_CHOSEN_FILES"] = str(folder)
-        ended = journey(engine, count, fixture=FIXTURE, after=after, word="chosen", shown=("notes", "dead_signal"))
+        ended = journey(engine, count, fixture=rule.FIXTURE, after=rule.after, word=word, shown=shown, **own)
         assert count or not list(folder.iterdir()), sorted(folder.iterdir())
         return ended
 
 
-def main():
+def main(rule=chosen, word="chosen", expected=2, shown=("notes", "dead_signal"), **own):
+    """This journey, or another that asks for choosers, with its own rule, word and savings."""
     if sys.platform != "linux":
         raise SystemExit("This source rehearsal requires Linux XDG isolation.")
     count = "--count" in sys.argv[1:]
-    named = [word for word in sys.argv[1:] if word != "--count"]
+    named = [found for found in sys.argv[1:] if found != "--count"]
     found = shutil.which(named[0] if named else "godot")
     if not found:
         raise SystemExit("Godot executable not found.")
-    engine = [str(Path(found).resolve()), "--headless", "--path", str(PROJECT), "--script", "res://tests/packaged_chosen_stage.gd", "--", "--packaged-chosen-stage"]
+    engine = [str(Path(found).resolve()), "--headless", "--path", str(PROJECT), "--script", f"res://tests/packaged_{word}_stage.gd", "--", f"--packaged-{word}-stage"]
     if count:
-        go(engine, True)
+        go(engine, True, rule, word, shown)
         return
     try:
-        presses, saves, now = go(engine, False)
+        presses, saves, now = go(engine, False, rule, word, shown, **own)
     except AssertionError:
         print("The journey did not go as the fixture says. What each step needs now, on a data folder of its own:")
-        go(engine, True)
+        go(engine, True, rule, word, shown)
         raise
-    assert saves == SAVES == 2, saves
-    print("GODOT_PACKAGED_CHOSEN_SOURCE_OK " + json.dumps({"presses": presses, "saves": saves, **told(now)}))
+    assert saves == expected == sum("saves" in step for part in ("first", "restart") for step in rule.FIXTURE[part]), saves
+    print(f"GODOT_PACKAGED_{word.upper()}_SOURCE_OK " + json.dumps({"presses": presses, "saves": saves, **rule.told(now)}))
 
 
 if __name__ == "__main__":

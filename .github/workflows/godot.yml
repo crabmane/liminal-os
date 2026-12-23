@@ -132,6 +132,7 @@ jobs:
           python3 "$project/tests/packaged_silent_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_evidence_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_chosen_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_several_source_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/hr_smoke.gd -- --hr-smoke
@@ -158,6 +159,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_silent_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_evidence_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_chosen_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_several_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_saved_work_told.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
@@ -175,7 +177,7 @@ jobs:
           set -euo pipefail
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
-          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          bash editions/godot/tests/fetch_packages.sh "$deps" xdotool libxdo3
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           command -v xvfb-run dbus-run-session xdotool
@@ -187,7 +189,7 @@ jobs:
         run: |
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
-          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 imagemagick-7.q16 imagemagick-7-common libmagickcore-7.q16-10 libmagickwand-7.q16-10 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          bash editions/godot/tests/fetch_packages.sh "$deps" xdotool libxdo3 imagemagick-7.q16 imagemagick-7-common libmagickcore-7.q16-10 libmagickwand-7.q16-10
           for tool in import identify convert; do ln -s "$tool-im7.q16" "$deps/root/usr/bin/$tool"; done
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -463,7 +465,7 @@ jobs:
           esac
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
-          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          bash editions/godot/tests/fetch_packages.sh "$deps" xdotool libxdo3
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           command -v xvfb-run xdotool
@@ -580,7 +582,7 @@ jobs:
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
           # libxdamage1 is the library the at-rest reading asks the display server through for what was drawn in the app's window.
-          (cd "$deps" && timeout 60 apt-get download xdotool libxdo3 libxdamage1 libxfixes3 $pictures && for package in ./*.deb; do dpkg-deb -x "$package" root; done)
+          bash editions/godot/tests/fetch_packages.sh "$deps" xdotool libxdo3 libxdamage1 libxfixes3 $pictures
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           command -v xvfb-run xdotool
@@ -623,6 +625,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_told_linux.py "$launcher"
           # A fourteenth journey on a data folder of its own: files asked for through the desktop's file portal, whose place a stand-in takes on a private message bus.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_chosen_linux.py "$launcher"
+          # A fifteenth journey on a data folder of its own: several files gathered for one review, and compared with its report after a restart.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_several_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -712,6 +716,15 @@ jobs:
           # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_chosen_windows.py extracted/LiminalOS.exe
+      - name: Gather files for one review, save its report and check files against it in the packaged Windows x64 app with real keys
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_several_windows.py extracted/LiminalOS.exe
       - name: Measure what POOLNET costs at rest in the packaged Windows x64 app, beside the mall
         if: matrix.package == 'windows-x64'
         shell: bash
