@@ -105,6 +105,22 @@ func unlink_task(department: String, id: int) -> Dictionary:
 	data.links.erase(id)
 	return _store(data)
 
+## What the ledger holds of one task: whether it is linked, the state of its handoff, and whether a
+## follow-up to that handoff can still be prepared.
+func ties(id: int) -> Dictionary:
+	var data := _snapshot()
+	var row: Dictionary = data.handoffs.get(str(id),{})
+	var open: bool = row.get("state") == "received" and not row.has("followup") and row.revision == _revision(data,row.source,id)
+	return {"linked":id in data.links,"handoff":row.get("state",""),"open":open}
+
+## The ledger without the links of these tasks, for one save together with the board. Empty when
+## none of them is linked. Handoffs stay: they are the record of what passed between departments.
+func without_links(ids: Array) -> Dictionary:
+	var data := _snapshot()
+	if not data.links.any(func(id: int) -> bool: return id in ids): return {}
+	data.links = data.links.filter(func(id: int) -> bool: return id not in ids)
+	return data
+
 func metrics(department: String) -> Dictionary:
 	var counts := {"queued":0,"running":0,"done":0,"failed":0,"cancelled":0,"inbox":0}
 	for task: Dictionary in tasks(department):
@@ -126,7 +142,7 @@ func linked_usage(department: String) -> Dictionary:
 ## Everything this profile measured, side by side: each department's linked work, completed model
 ## tasks linked to none, and the provider ledger. Counts only: no title, name, prompt or answer.
 ## The task figures and the ledger cover different things and are never subtracted: the ledger
-## keeps seven UTC dates and counts chats and failed requests, tasks stay until the board is full.
+## keeps seven UTC dates and counts chats and failed requests, tasks stay until they are cleared.
 func operations_report(usage: RefCounted) -> Dictionary:
 	if not _profile.load_error.is_empty(): return _failure(_profile.load_error)
 	if unreadable(): return _failure(UNREADABLE)
