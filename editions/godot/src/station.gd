@@ -1687,6 +1687,8 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 		message.placeholder_text = "One instruction for " + label
 		if task_id > 0 and not custom:
 			message.text = "Review the attached text. Summarize it, then point out gaps or corrections. Return an advisory draft."
+		elif task_id == 0:
+			message.text = crew_chat.unanswered.get(agent,"")
 		message.custom_minimum_size.y = 105
 		message.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 		features.add_child(message)

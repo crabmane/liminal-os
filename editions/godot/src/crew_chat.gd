@@ -20,6 +20,9 @@ var running := ""
 var last := {}
 ## Turns whose reply came in but could not be saved, for each crew member, until they are or the app closes.
 var held := {}
+## The question of a chat that ended without an answer, for each crew member, until they are asked again or
+## the app closes, so that it need not be typed again. It is not saved.
+var unanswered := {}
 var _http: HTTPRequest
 var _epoch := 0
 var _job := 0
@@ -113,6 +116,7 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	_job = job
 	running = agent
 	last[agent] = "Waiting for " + str(Providers.INFO[provider].label) + "."
+	if job == 0: unanswered.erase(agent)
 	changed.emit()
 	return {"ok":true}
 
@@ -143,6 +147,8 @@ func unreadable(agent: String) -> bool:
 
 static func decode(result: int, code: int, payload: PackedByteArray, provider: String = "ollama") -> Dictionary:
 	if result != HTTPRequest.RESULT_SUCCESS:
+		if result in [HTTPRequest.RESULT_CANT_CONNECT,HTTPRequest.RESULT_CANT_RESOLVE]:
+			return {"error":Providers.silent(provider)}
 		return {"error":"The model request failed, was redirected, or timed out."}
 	if code != 200:
 		return {"error":"Provider returned HTTP %d. Check model access and provider settings." % code}
@@ -176,6 +182,7 @@ func _complete(result: int, code: int, _headers: PackedStringArray, payload: Pac
 		if not counts.is_empty() and metered.get("ok",false): reply["usage"] = counts
 	if reply.has("error"):
 		last[agent] = reply.error
+		if _job == 0: unanswered[agent] = outgoing.prompt
 	elif _job == 0:
 		var turn := {"prompt":outgoing.prompt,"model":outgoing.model,"provider":outgoing.provider,"answer":reply.answer,
 			"at":Time.get_datetime_string_from_system()}

@@ -5,6 +5,9 @@ answers every request with one fixed sentence and fixed token counts. It keeps w
 sent, so that a journey can hold the app to the exact requests it was allowed to make. It
 refuses to start where something already answers, a person's own Ollama above all.
 
+`start` and `stop` do what a `with` block does, for a journey in which the server is missing at
+first. `alone` only looks whether something else answers there.
+
 `hold` keeps each answer back until `answer` is called, so that what the app saves before an
 answer can be read at leisure. Without it an answer comes after `delay` seconds.
 """
@@ -40,6 +43,7 @@ class StandIn:
         self.others = []  # Whatever else reached the port: (method, path or first line).
         self.over = []  # The paths of the requests it is done with, answered or given up.
         self.free = threading.Semaphore(0)
+        self.server = None
 
     def answer(self):
         """Let one held answer go, now or as soon as its request comes."""
@@ -53,10 +57,21 @@ class StandIn:
                 if value != plain.get(name.lower()) and not (name.lower() == "user-agent" and value.startswith("GodotEngine/"))]
 
     def __enter__(self):
+        self.start()
+        return self
+
+    def __exit__(self, *_wrong):
+        self.stop()
+
+    def alone(self):
+        """End the rehearsal where something already answers at the address."""
         with socket.socket() as probe:
             probe.settimeout(1)
             if probe.connect_ex(self.address) == 0:
                 raise SystemExit(f"Something already answers on {self.address[0]}:{self.address[1]}. The stand-in was not started.")
+
+    def start(self):
+        self.alone()
         stand_in = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -96,9 +111,11 @@ class StandIn:
         self.server = _Server(self.address, Handler)
         self.serving = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.serving.start()
-        return self
 
-    def __exit__(self, *_wrong):
+    def stop(self):
+        if self.server is None:
+            return
         self.server.shutdown()
         self.server.server_close()
         self.serving.join(timeout=10)
+        self.server = None
