@@ -2486,7 +2486,21 @@ The board holds sixty-four tasks and nothing ever took one off, so the sixty-fif
 
 A full board now says that it is full; it asked for "a title, a listed recipe and a crew member" before. `src/board_clearing.gd` decides, and `clear` in `src/workbench.gd` checks again that no task is unfinished or waited for. `tests/clear_finished_smoke.gd` fills the board to sixty-four, clears five through the page and compares the copy, the ledger, the rest of the board and a new start with what they should be. Outside the repository, fifteen faults planted one at a time each failed it.
 
-Limits. The app cannot read the copy back in. The AFTERHOURS and team reports count tasks only while they are on the board; handoffs and model requests already recorded stay counted. The ledger of handoffs has a limit of its own, forty-eight, and acknowledged ones are never taken off it. The model replies in the test are put on the board by the test; no live model was used, no keys were pressed on this page, and it was not opened in a packaged app.
+Limits. The app cannot read the copy back in. The AFTERHOURS and team reports count tasks only while they are on the board; handoffs and model requests already recorded stay counted. The ledger of handoffs has a limit of its own, forty-eight; the next section is about that one. The model replies in the test are put on the board by the test; no live model was used, no keys were pressed on this page, and it was not opened in a packaged app.
+
+### Clearing acknowledged handoffs
+
+The department ledger holds forty-eight handoffs. Only a pending one could be withdrawn, so forty-eight acknowledged ones closed it for good. "Clear acknowledged handoffs" is on the AFTERHOURS Operations Floor as soon as one has been acknowledged, and works as clearing tasks does.
+
+- **You choose.** Every acknowledged handoff has a box; none is ticked at first. Pending ones are counted and stay: the sender can withdraw them, the receiver can acknowledge them.
+- **The copy comes first.** The chosen ones are saved as the ledger has them, with their task titles, to `cleared-handoffs.json` in a new folder beside the profile. If it cannot be saved, nothing is cleared. If the ledger cannot be saved after it, the copy is removed again.
+- **What it changes.** The operations report counts handoffs only while they are on the ledger. A task still on the board can be handed off again. The page says both, and says when no follow-up was queued for such a task. Tasks, links and follow-ups stay as they are.
+
+A full ledger now says how many it holds and what makes room. `review_clearing` and `clear_handoffs` in `src/afterhours.gd` decide; the boxes on both clearing pages come from the same two functions in `src/station.gd`. `tests/clear_handoffs_smoke.gd` fills the ledger to forty-eight, clears three through the page and compares the copy, the rest of the profile, the report and a new start with what they should be. Outside the repository, twenty-one faults planted one at a time each failed it.
+
+The review of this also found an older fault: the handoff of an Archive note count stopped matching its source after a restart, so it could not be acknowledged or followed up. Its whole numbers come back from the saved profile as fractions, and only model results were compared in their saved form. Now every result is. A note count handed off before this change and already not matching has to be withdrawn and sent again.
+
+Limits. The app cannot read the copy back in. No keys were pressed on this page, and it was not opened in a packaged app.
 
 ### The Teams and leads pages with real keys
 
@@ -2497,6 +2511,8 @@ The sections on hiring, moving, handing down and the team report each end by say
 - **What is held.** After every step the whole profile must be what `tests/packaged_teams_expect.py` works out. A move writes a new revision for the one who moved and for nobody else. A firing, in one save, puts wren back under June with a new revision, takes finch's permission and cancels the task still queued, and leaves the finished one with its result and both former owners. The saved report must be the text worked out there from the profile, to the letter, and hold no title of a task.
 
 The identities and revisions are drawn at random by the app; the check takes them as found, requires their shape, and refuses a revision the file had just before. Its own 19 unit tests hold it to a second, hand-written account of each saving, and 60 faults planted one at a time each failed them, after two rounds in which six had not.
+
+On f18a1ce the Intel Mac runner carried 26 of the 27 journeys, this one among them, and stopped one, the colony's factions, at its start: "showed no window or took no writer lease". The picture taken at that moment shows the app drawn, in front, with its lease folder in place. The test asks System Events for the app's windows; one question could wait half a minute and the app had one minute, so two unanswered questions used it all, and the reason was not kept. That this is what happened fits the times but is not proven. A question about a starting app is now given up on after 10 seconds and asked again, for 90 seconds in all as in the lights rehearsal on the same Mac, and a stop says whether the lease was there and what the desktop last answered. Nothing asked of the app changed.
 
 Four files of unit tests for earlier journeys were run by hand only, because the workflow names each file. They are named now, and a test fails when one is not.
 

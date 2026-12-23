@@ -87,6 +87,7 @@ END, LINE_END = 0x23, "key code 124 using {command down}"
 PASTE = "key code 9 using {command down}"
 GO_TO = "key code 5 using {command down, shift down}"  # The chooser's Go to the Folder.
 INTERRUPTIONS = 3  # How often in one journey something of the desktop's own may take the keyboard after a press.
+ANSWER = 10  # How long one question for a starting app's windows is waited for, in seconds, before it is asked again.
 AT_ONCE = 40  # The most presses one script sends, so that it ends well before osascript is given up on.
 
 
@@ -132,7 +133,7 @@ class Mac:
             return subprocess.Popen([app, "--audio-driver", "Dummy"], env=env, stdout=out, stderr=subprocess.STDOUT)
 
     def window(self, process):
-        names, _ = base.windows_of(process.pid)
+        names, self.why = base.windows_of(process.pid, ANSWER)
         return process.pid if names and base.TITLE in names else None
 
     def with_app(self, process):
@@ -177,6 +178,9 @@ class Desk(journeys.Desk):
     """The Windows desk, with a Mac's folders, keys and pictures."""
     system = "MACOS"
     interrupted = 0
+    # As long as the lights rehearsal gives the same app on the same Mac. System Events can leave a question
+    # unanswered: twice half a minute was once all the time an app had, though its window was on the screen.
+    opening = 90
 
     def folders(self):
         # The data folder follows the home folder on macOS.
