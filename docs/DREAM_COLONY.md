@@ -425,3 +425,17 @@ The owner's ask (2026-12-15 23:24Z): "rework the map and app to be more [colony]
   binary), so its new checks first run on the hosted acceptance jobs. The deliberate breaks and
   the limits are in `docs/multiverse/DEVELOPMENT_STATUS.md` under "A window screen for taking a
   Godot traveler into an Electron world".
+
+### An optional Discord status
+
+- Scope: the roadmap's optional integration ([issue 32](https://github.com/crabmane/liminal-os/issues/32)). Two
+  switches in Comfort and display, both off. `src/core/presence.js` sends one of two fixed texts to
+  the Discord app on this computer and takes them back; no other text can reach it. Two allowlisted
+  actions, `presenceGet` (no arguments) and `presenceSet` (two booleans).
+- It cannot be switched on until the owner registers an application with Discord:
+  [DISCORD.md](DISCORD.md) has the steps, what is shared and what is not. Threat T19.
+- `test/presence.test.js` (23 tests), `test/presence-ui.test.mjs` (4 tests), three new checks in
+  `scripts/accept-ui.js`, all against a stand-in. `npm run check`: 469 tests, 468 pass, 1 skipped; rehearse ok;
+  `accept:ui` passes on Linux where this was built.
+- Known issues: never seen in a real Discord app. The deliberate breaks and the limits are in
+  `docs/multiverse/DEVELOPMENT_STATUS.md` under "An optional Discord status, off by default".

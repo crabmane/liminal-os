@@ -173,8 +173,9 @@ test('the newest capture has the layout this build gives a new profile, in every
   const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'desktop', 'main.js'), 'utf8');
   const kept = [...main.matchAll(/const \{([^}]+)\} ?= ?require\('\.\.\/core\/[a-z-]+'\)/g)].flatMap((m) => m[1].split(',').map((x) => x.trim()));
   const built = [...new Set([...main.matchAll(/new ([A-Z]\w+)\(/g)].map((m) => m[1]))].filter((name) => kept.includes(name));
-  // PrivateWorker keeps nothing on disk; Multiverse is opened by open() above.
-  assert.deepEqual(built.filter((name) => !['Multiverse', 'PrivateWorker'].includes(name)).sort(), [...MADE].sort(), 'a store the window opens is not rehearsed here');
+  // PrivateWorker keeps nothing on disk; Multiverse is opened by open() above; Presence keeps no database, only
+  // two switches in a file no older version wrote (test/presence.test.js opens a missing and a damaged one).
+  assert.deepEqual(built.filter((name) => !['Multiverse', 'PrivateWorker', 'Presence'].includes(name)).sort(), [...MADE].sort(), 'a store the window opens is not rehearsed here');
 
   const root = path.join(tempDir('profile-new-'), 'profile');
   const app = open(t, root);

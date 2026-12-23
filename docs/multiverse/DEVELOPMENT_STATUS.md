@@ -2552,4 +2552,16 @@ Ledger row 14 left open whether a machine outside GitHub's hosted runners gives 
 
 `tests/test_second_machine_compare.py` has 19 tests, three of them new; seventeen deliberate breaks of the new option each make them fail. `test/release-check.test.js` has 13, four of them new; twenty deliberate breaks of the line-end rules each make them fail.
 
-Limits. The machine is a virtual one in a data centre with an Intel or AMD processor, and it was run by the project's own tooling. A person has not done it on a computer of their own. The Windows and macOS archives were compared here, not opened or run. Signing and notarization are untouched.
+Limits. The machine is a virtual one in a data centre with an Intel processor, and it was run by the project's own tooling. A person has not done it on a computer of their own. The Windows and macOS archives were compared here, not opened or run. Signing and notarization are untouched.
+
+### An optional Discord status, off by default (main app)
+
+The roadmap's one optional desktop integration, [issue 32](https://github.com/crabmane/liminal-os/issues/32), is built for the main app. **Comfort and display → Discord status** has two switches, both off: one tells the Discord app on the same computer `Has the app open`, the other adds `World: Closing Shift` while that built-in world is the open one. The panel shows both lines before anything is sent, says who can see them, and says what is never shared. [Discord status](../DISCORD.md) has the whole of it.
+
+**Nothing private has a way in.** Both texts are fixed in `src/core/presence.js`. The rest of the app can only pass two switches and whether the built-in world is open, so the name of a world, project, agent or task cannot reach Discord, even by mistake. The app takes the status back when the switch is shut, when another world opens and when it quits.
+
+**It cannot be switched on in this build.** Discord shows a status only for a registered application, and registering one is the owner's to do. `docs/DISCORD.md` gives the steps. An ID can be tried with an environment variable before it goes in the build.
+
+`test/presence.test.js` has 23 tests and `test/presence-ui.test.mjs` four, against a stand-in for Discord on a real local socket (a named pipe on Windows). Fifty-two deliberate breaks of the program, the main process and the panel each make them fail. `npm run accept:ui` has three new checks in the real window: the switches are shut without an ID; the stand-in got exactly the two lines shown, and never the name of a made world; and the status was cleared before the connection ended on quitting.
+
+Limits. The stand-in is not Discord. No real Discord app has shown this status on any system. Discord's own limits for an application it has not approved are untested. A Discord from Flatpak or Snap may not be found. The Godot editions have no Discord status.
