@@ -2,12 +2,15 @@ extends RefCounted
 ## The Greenhouse screen for the colony simulation. Opening it saves nothing.
 
 const Store = preload("res://src/colony.gd")
+const Research = preload("res://src/research_panel.gd")
 const HEADING := "Colony simulation · a game, not real work"
 const NOTE := "Needs, jobs, stock and events are a game layered on June, Kit and Moss. Nothing here starts or changes real work, and nothing moves until you ask. Factions, colony chat and custom travelers are still in the Electron edition."
 var store: RefCounted
+var research: RefCounted
 
 func _init(profile: RefCounted, board: RefCounted) -> void:
 	store = Store.new(profile,board)
+	research = Research.new(profile)
 
 ## `refocus` is set after a button on this screen was used, so the keyboard stays on it.
 func open(ui: Control, refocus: bool = false) -> void:
@@ -70,6 +73,7 @@ func open(ui: Control, refocus: bool = false) -> void:
 	_back(ui,refocus)
 
 func _back(ui: Control, refocus: bool) -> void:
+	ui._btn("Open the Research Lab",func() -> void: research.open(ui,open.bind(ui,true)))
 	ui._btn("Back to district",ui._select.bind(ui.selected))
 	if not refocus: return
 	for control: Node in ui.features.get_children():
