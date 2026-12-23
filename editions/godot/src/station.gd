@@ -2161,7 +2161,7 @@ func _clear_finished() -> void:
 	_clear_details()
 	features.add_child(_label("Clear finished tasks",18))
 	features.add_child(_label("The board holds %d tasks and has %d. The tasks you choose are first saved whole to a file beside this profile, with their replies, and then taken off the board. This app cannot put them back. Nothing is sent anywhere." % [Workbench.TASK_LIMIT,workbench.tasks().size()]))
-	features.add_child(_label("The AFTERHOURS and team reports count only what is on the board, so these tasks leave them."))
+	features.add_child(_label("The AFTERHOURS and team reports count tasks only while they are on the board, so these leave those counts. Handoffs and model requests already recorded are still counted."))
 	var ticks := {}
 	var picked := func() -> Array: return ticks.keys().filter(func(id: int) -> bool: return ticks[id].button_pressed)
 	var set_all := func(on: bool) -> void:
@@ -2172,7 +2172,7 @@ func _clear_finished() -> void:
 	for row: Dictionary in review.tasks:
 		if not row.stays.is_empty(): continue
 		var tick := CheckBox.new()
-		tick.text = "#%d · %s · %s · %s" % [row.id,row.title,_memory_name(row.crew),row.state]
+		tick.text = Exact.shown("#%d · %s · %s · %s" % [row.id,row.title,_memory_name(row.crew),row.state])
 		tick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		features.add_child(tick)
 		ticks[row.id] = tick
@@ -2181,16 +2181,17 @@ func _clear_finished() -> void:
 			if rail_desk.desk(rider).task == row.id: features.add_child(_label("It is pinned at %s’s carriage desk. The pin stays behind and shows nothing." % _lead_name(Multiverse.CREW.get(rider,rider))))
 	var staying: Array = review.tasks.filter(func(row: Dictionary) -> bool: return not row.stays.is_empty())
 	if not staying.is_empty(): features.add_child(_label("Finished, but staying",18))
-	for row: Dictionary in staying: features.add_child(_label("#%d · %s · %s\n%s" % [row.id,row.title,row.state,row.stays]))
+	for row: Dictionary in staying: features.add_child(_label("#%d · %s · %s\n%s" % [row.id,Exact.shown(row.title),row.state,row.stays]))
 	var chosen := _label("")
 	features.add_child(chosen)
 	var clear := _btn("Save a copy and clear the chosen tasks",func() -> void:
+		var many: int = picked.call().size()
 		var result: Dictionary = board_clearing.confirm(picked.call(),review.proof)
 		if result.has("error"):
 			status.text = result.error
 			return
 		_task_board()
-		status.text = "The chosen tasks were cleared off the board."
+		status.text = "1 task was cleared off the board." if many == 1 else "%d tasks were cleared off the board." % many
 		info.text = "Copy saved to: " + str(result.path))
 	var count := func(_on: bool) -> void:
 		chosen.text = "Chosen: %d of %d" % [picked.call().size(),ticks.size()]

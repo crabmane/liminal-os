@@ -5,6 +5,7 @@ extends RefCounted
 const Exact = preload("res://src/exact_text.gd")
 const LocalReport = preload("res://src/local_report.gd")
 const Workbench = preload("res://src/workbench.gd")
+const Somnia = preload("res://src/somnia.gd")
 
 var _profile: RefCounted
 var _workbench: RefCounted
@@ -35,6 +36,8 @@ func review() -> Dictionary:
 		var notes := []
 		if ties.linked: notes.append("Its department link goes too.")
 		if ties.open: notes.append("No follow-up can be prepared for its department handoff afterwards.")
+		if job.title in [Somnia.FOLLOWUP_TITLE,Somnia.MODEL_FOLLOWUP_TITLE] and not _workbench.task(int(job.after)).is_empty():
+			notes.append("SOMNIA can offer another follow-up to task #%d afterwards, if that one stays." % int(job.after))
 		rows.append({"id":id,"title":job.title,"crew":job.crew,"state":job.state,"stays":stays,"notes":notes})
 	return {"ok":true,"tasks":rows,
 		"proof":JSON.stringify(["clear-v1",_workbench.tasks(),_profile.state.afterhours]).sha256_text()}
