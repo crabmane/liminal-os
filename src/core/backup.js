@@ -5,11 +5,13 @@ const {migrate,MIGRATIONS,SCHEMA}=require('../harness/db');
 const {check:eventData}=require('../harness/events');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
+// The tables a database must hold to be taken for that store: the ones its first version made. A table
+// added later is not listed, because a copy written before it is still good and its store adds it on opening.
 const STORES=Object.freeze({
   'mall.db':['runtime','projects','receipts','audit'],
   'staff.db':['staff_profiles','staff_sessions','staff_history'],
   'housing.db':['layout','history'],
-  'colony.db':['colony_state','crew_needs','factions','faction_members','faction_relations','colony_events','colony_seen','crew_chat'],
+  'colony.db':['colony_state','crew_needs','factions','faction_members','faction_relations','colony_events','colony_seen'],
   'ecosystem.sqlite':['pack_versions','pack_actions','studios','studio_receipts','evaluations','promotion_actions'],
   'harness/harness.db':['events','agents','projects','tasks','tool_calls','approvals'],
 });

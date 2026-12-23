@@ -1,0 +1,71 @@
+{
+ "app": "0.2.0",
+ "revision": "aee96a693",
+ "steps": ["claim-single=ok","claim-two=ok","claim-varied=ok","run=ok","run-asks=ok","run-answered=ok","run-varied=ok","night-finished=ok","night-missed=ok","night-cancelled=ok","night-queued=ok","night-series=skipped","worktree=skipped","staff=skipped","staff-second=skipped","staff-task=skipped","staff-active=skipped","staff-transcript=skipped","staff-handoff=skipped","layout-seed=skipped","layout-set=skipped","wing=skipped","wing-many=skipped","building=skipped","pack=skipped","studio=skipped","studio-receipt=skipped","studio-evaluation=skipped","academy=skipped","promotion=skipped","recipe=skipped","recipe-edited=skipped","note=skipped","recipe-run=skipped","release-draft=skipped","graph=skipped","graph-waiting=skipped","graph-finished=skipped","colony=skipped","colony-job=skipped","colony-factions=skipped","colony-chat=skipped","crew-life=skipped","casebook=skipped","passage-gate=skipped","research=skipped","second-world=skipped","archived-world=skipped","display=skipped","recovery-copy=skipped"],
+ "recovery": null,
+ "folders": ["5468ab26-402f-4292-9e39-d09b9795e3e5","5468ab26-402f-4292-9e39-d09b9795e3e5/docs","de931593-43ef-4e95-9c15-616f6c2d9a47","de931593-43ef-4e95-9c15-616f6c2d9a47/docs","f5cae821-8282-49fd-b0fd-40ca93a3ec9a","f5cae821-8282-49fd-b0fd-40ca93a3ec9a/docs"],
+ "files": {
+  "5468ab26-402f-4292-9e39-d09b9795e3e5/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+  "5468ab26-402f-4292-9e39-d09b9795e3e5/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  "5468ab26-402f-4292-9e39-d09b9795e3e5/docs/quick-start.md": "# Quick Start\n\nOpen the directory to find Customer Service.\n",
+  "de931593-43ef-4e95-9c15-616f6c2d9a47/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n",
+  "de931593-43ef-4e95-9c15-616f6c2d9a47/docs/orientation.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  "de931593-43ef-4e95-9c15-616f6c2d9a47/docs/repair-notes.md": "# Maintenance Notes\n\nFor the facilities team only.\n",
+  "f5cae821-8282-49fd-b0fd-40ca93a3ec9a/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+  "f5cae821-8282-49fd-b0fd-40ca93a3ec9a/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n"
+ },
+ "databases": {
+  "mall.db": {
+   "version": 0,
+   "objects": [
+    ["table","runtime","runtime","CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)"],
+    ["table","projects","projects","CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)"],
+    ["table","receipts","receipts","CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)"],
+    ["table","audit","audit","CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))"],
+    ["table","night_jobs","night_jobs","CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT\n      )"],
+    ["index","night_jobs_due","night_jobs","CREATE INDEX night_jobs_due ON night_jobs(status,due,id)"],
+    ["index","night_one_per_slot","night_jobs","CREATE UNIQUE INDEX night_one_per_slot ON night_jobs(project,due) WHERE status IN ('queued','finished')"]
+   ],
+   "rows": {
+    "runtime": [
+     {"id":1,"paused":0}
+    ],
+    "projects": [
+     {"id":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","label":"Relay Electronics","mode":"single","created":1798020324532},
+     {"id":"5468ab26-402f-4292-9e39-d09b9795e3e5","label":"After Hours Annex","mode":"two","created":1798020324533},
+     {"id":"de931593-43ef-4e95-9c15-616f6c2d9a47","label":"Directory Workshop","mode":"varied","created":1798020324533}
+    ],
+    "receipts": [
+     {"id":1,"project":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","parent":null,"choice":null,"payload":"{\"digest\":\"fea3bd1a0148c134fe98c0aa9720c992f7c280e018b341b75beb775156f2c13b\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798020324537,\"elapsedMs\":1.86,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":2,"project":"5468ab26-402f-4292-9e39-d09b9795e3e5","parent":null,"choice":null,"payload":"{\"digest\":\"8eefe2843decbcee582f969205bf94cef2ff8c85c808c57f30fcefd364bdfcf5\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":null,\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":null,\"status\":\"choice\",\"created\":1798020324539,\"elapsedMs\":0.64,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":3,"project":"5468ab26-402f-4292-9e39-d09b9795e3e5","parent":2,"choice":"docs/quick-start.md","payload":"{\"digest\":\"8eefe2843decbcee582f969205bf94cef2ff8c85c808c57f30fcefd364bdfcf5\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/quick-start.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/quick-start.md)\\n\",\"status\":\"review\",\"created\":1798020324540,\"elapsedMs\":0.46,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":4,"project":"de931593-43ef-4e95-9c15-616f6c2d9a47","parent":null,"choice":null,"payload":"{\"digest\":\"f737d4f13e41c0d44692ce46e118f6ebd1d40b1167edaac2167c1f449048fcf2\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1798020324541,\"elapsedMs\":0.67,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":5,"project":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","parent":null,"choice":null,"payload":"{\"digest\":\"fea3bd1a0148c134fe98c0aa9720c992f7c280e018b341b75beb775156f2c13b\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798020331543,\"elapsedMs\":0.34,\"cloudUsd\":0,\"mode\":\"scheduled-offline\",\"model\":null,\"jobId\":1,\"note\":null}"}
+    ],
+    "audit": [
+     {"id":1,"at":1798020324532,"kind":"storefront.claimed","project":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","receipt":null},
+     {"id":2,"at":1798020324533,"kind":"storefront.claimed","project":"5468ab26-402f-4292-9e39-d09b9795e3e5","receipt":null},
+     {"id":3,"at":1798020324533,"kind":"storefront.claimed","project":"de931593-43ef-4e95-9c15-616f6c2d9a47","receipt":null},
+     {"id":4,"at":1798020324537,"kind":"check.review","project":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","receipt":1},
+     {"id":5,"at":1798020324539,"kind":"check.choice","project":"5468ab26-402f-4292-9e39-d09b9795e3e5","receipt":2},
+     {"id":6,"at":1798020324540,"kind":"check.review","project":"5468ab26-402f-4292-9e39-d09b9795e3e5","receipt":3},
+     {"id":7,"at":1798020324541,"kind":"check.review","project":"de931593-43ef-4e95-9c15-616f6c2d9a47","receipt":4},
+     {"id":8,"at":1798020324542,"kind":"night.queued","project":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","receipt":null},
+     {"id":9,"at":1798020331543,"kind":"check.review","project":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","receipt":5},
+     {"id":10,"at":1798020331544,"kind":"night.finished","project":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","receipt":5},
+     {"id":11,"at":1798020331545,"kind":"night.queued","project":"5468ab26-402f-4292-9e39-d09b9795e3e5","receipt":null},
+     {"id":12,"at":1798022131545,"kind":"night.missed","project":"5468ab26-402f-4292-9e39-d09b9795e3e5","receipt":null},
+     {"id":13,"at":1798022131546,"kind":"night.queued","project":"de931593-43ef-4e95-9c15-616f6c2d9a47","receipt":null},
+     {"id":14,"at":1798022131546,"kind":"night.cancelled","project":"de931593-43ef-4e95-9c15-616f6c2d9a47","receipt":null},
+     {"id":15,"at":1798022131547,"kind":"night.queued","project":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","receipt":null}
+    ],
+    "night_jobs": [
+     {"id":1,"project":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","fingerprint":"fea3bd1a0148c134fe98c0aa9720c992f7c280e018b341b75beb775156f2c13b","due":1798020330542,"cutoff":1798021230542,"created":1798020324542,"status":"finished","receipt":5,"reason":null},
+     {"id":2,"project":"5468ab26-402f-4292-9e39-d09b9795e3e5","fingerprint":"8eefe2843decbcee582f969205bf94cef2ff8c85c808c57f30fcefd364bdfcf5","due":1798020337544,"cutoff":1798021237544,"created":1798020331544,"status":"missed","receipt":null,"reason":"The dispatch window closed."},
+     {"id":3,"project":"de931593-43ef-4e95-9c15-616f6c2d9a47","fingerprint":"f737d4f13e41c0d44692ce46e118f6ebd1d40b1167edaac2167c1f449048fcf2","due":1798108531545,"cutoff":1798109431545,"created":1798022131545,"status":"cancelled","receipt":null,"reason":"Cancelled before dispatch."},
+     {"id":4,"project":"f5cae821-8282-49fd-b0fd-40ca93a3ec9a","fingerprint":"fea3bd1a0148c134fe98c0aa9720c992f7c280e018b341b75beb775156f2c13b","due":1798108531547,"cutoff":1798109431547,"created":1798022131547,"status":"queued","receipt":null,"reason":null}
+    ]
+   }
+  }
+ }
+}

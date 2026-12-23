@@ -41,6 +41,7 @@ naming a folder, a picture is kept there after each saving step.
 """
 import base64
 import contextlib
+import json
 import os
 from pathlib import Path
 import re
@@ -88,6 +89,10 @@ PASTE = "key code 9 using {command down}"
 GO_TO = "key code 5 using {command down, shift down}"  # The chooser's Go to the Folder.
 INTERRUPTIONS = 3  # How often in one journey something of the desktop's own may take the keyboard after a press.
 ANSWER = 10  # How long one question for a starting app's windows is waited for, in seconds, before it is asked again.
+REFUSED = "assistive access"  # In what System Events says when macOS lets it know nothing of an app's windows.
+# The same question about an app that always runs: its answer tells whether macOS refuses it for every app or for one.
+OTHER = 'tell application "System Events" to get name of every window of process "Finder"'
+ROOM = 200  # Points a side; the app's own window is larger, and a notice of the system's may not be.
 AT_ONCE = 40  # The most presses one script sends, so that it ends well before osascript is given up on.
 
 
@@ -124,9 +129,15 @@ def refusal(system, switch, arguments, offset, table):
     return None
 
 
+def shows_the_app(windows):
+    """Whether one of these is the app's own window: of a size to work in, and under its title where macOS tells the title."""
+    return any(width >= ROOM and height >= ROOM and (name is None or base.TITLE in name) for name, width, height in windows)
+
+
 class Mac:
     """The desktop the app runs on, through packaged_keys_macos.py. An app's window is known by the app's process id."""
     why = ""  # What System Events complained of when it was last asked for windows.
+    agreed = False  # Whether, in this run, what draws the windows has told of one that System Events named too.
 
     def launch(self, app, env, log):
         with log.open("ab") as out:
@@ -134,7 +145,23 @@ class Mac:
 
     def window(self, process):
         names, self.why = base.windows_of(process.pid, ANSWER)
-        return process.pid if names and base.TITLE in names else None
+        if names is not None:
+            if base.TITLE not in names:
+                return None
+            if not Mac.agreed:
+                seen = base.drawn(process.pid)
+                Mac.agreed = shows_the_app(seen)
+                print("PACKAGED_JOURNEYS_WINDOWS " + json.dumps({"system_events": names, "drawn": seen, "agree": Mac.agreed}))
+            return process.pid
+        # For one start of an app in some eighty, macOS has answered this one question with a refusal, however often it was
+        # asked, while the window was up with the keyboard and the next app was answered. The window is then looked for with
+        # what draws it. That is believed only after both have told of the same window earlier in this run.
+        if REFUSED in self.why and Mac.agreed:
+            seen = base.drawn(process.pid)
+            if shows_the_app(seen):
+                print("PACKAGED_JOURNEYS_WINDOW_REFUSED " + json.dumps({"system_events": self.why, "drawn": seen, "of_another_app": base.osascript(OTHER, patience=ANSWER)}))
+                return process.pid
+        return None
 
     def with_app(self, process):
         return base.front()[0] == process.pid

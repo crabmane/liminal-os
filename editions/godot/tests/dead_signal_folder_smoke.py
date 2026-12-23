@@ -49,8 +49,8 @@ INNER = "# FOLDER_MARKER_15 inner\n"
 LEAF = "# FOLDER_MARKER_15 leaf\n"
 PKG = "# FOLDER_MARKER_15 pkg\nvar kept = 1\n"
 # Folders nothing may ever open: outside the chosen folder, hidden, past the depth limit or named with a backslash.
-SILENT = {"outside", "far", "fardeep", "hidden", "secret", "slashdir", "d9", "past", "fifth"}
-SOURCES = {"README.TXT": README.encode(), "app.gd": APP.encode(), "big.py": b"# pad\n" * 2000, "empty.md": b"",
+SILENT = {"outside", "far", "fardeep", "hidden", "secret", "slashdir", "d9", "past", "fifth", "firstout", "late"}
+SOURCES = {"README.TXT": README.encode(), "app.gd": APP.encode(), "big.py": b"# pad\n" * 11000, "empty.md": b"",
            "my notes.md": SPACED.encode(), "notes.md": NOTES.encode(), "tool.py": b"limit = 3\n", "zero.txt": b"ok\x00ok\n"}
 OTHERS = ("data.json", "image.png", "Makefile", "notes.md.bak", ".env", ".hidden.gd")
 
@@ -238,7 +238,7 @@ def main():
         (seek / "Mixed.md").write_text("Needle first\nnothing\nNEEDLE and needle again\n")
         (seek / "part.txt").write_text("needless to say\n")
         (seek / "quiet.md").write_text("nothing here\n")
-        (seek / "huge.txt").write_text("needle\n" * 2000)
+        (seek / "huge.txt").write_text("needle\n" * 9500)
         (seek / "nul.md").write_bytes(b"needle\x00needle\n")
         (seek / ".needle.gd").write_text("# needle hidden\n")
         (seek / "low" / "deep.py").write_bytes(b"x = 1\r\n# the needle is low\r\n")
@@ -256,7 +256,7 @@ def main():
         (glob / "low").mkdir(parents=True)
         (glob / "shapes.md").write_text("cat\ncut\ncoat\nct\nThe CAT sat.\nconcat(a, b)\nc t\nat the end   \nthe end.\n")
         (glob / "code.gd").write_text("func open_door(key):\ndoor_open = true\n# opened the door\n")
-        (glob / "big.md").write_text("cat cut coat\n" * 800)
+        (glob / "big.md").write_text("cat cut coat\n" * 5100)
         (glob / ".cat.md").write_text("cat hidden\n")
         (glob / "low" / "crlf.py").write_bytes(b"x = cat\r\ny = 2\r\n")
         (glob / "low" / "notes.txt").write_text("typed c?t as it is\nwhat*ever works\ncount 12 to 24\na court order\npartly " + "z" * 150 + " a1b " + "y" * 150 + "\na?b was typed\n")
@@ -265,7 +265,7 @@ def main():
         (marks / "low").mkdir(parents=True)
         (marks / "ask.md").write_text("c?t\ncat\nIs it a C?T or a cat?\nwhat*ever\nwhatever\n5 * 3 = 15\nreally?\nReally? Yes.\n")
         (marks / "paths.txt").write_text("C:\\work\\notes\nC:/work/notes\na\\b\na\\\\b\n\\? is typed\nsure?*\n")
-        (marks / "big.md").write_text("c?t cat\n" * 1200)
+        (marks / "big.md").write_text("c?t cat\n" * 8300)
         (marks / ".hidden.md").write_text("c?t hidden\n")
         (marks / "low" / "crlf.py").write_bytes(b"q = 'c?t'\r\nr = 'cat'\r\n")
         (marks / "low" / "long.txt").write_text("partly " + "z" * 150 + " a?b " + "y" * 150 + "\na1b\na?b was typed\n")
@@ -275,11 +275,64 @@ def main():
         (ends / "low").mkdir(parents=True)
         (ends / "edge.md").write_bytes(b"lamp by the door\n  lamp, indented\nthe old lamp\nthe old lamp  \t\x1b\nlamps in a row\na row of headlamp\n"
                                        b"lamp\nthe lamp is off\nLAMP and Lamp\nclamp the lamp.\n\nla\nlamplight, then a lamp by it\nlamp on a headlamp\n")
-        (ends / "big.md").write_text("lamp\n" * 2000)
+        (ends / "big.md").write_text("lamp\n" * 13200)
         (ends / ".hidden.md").write_text("lamp\n")
         (ends / "low" / "crlf.py").write_bytes(b"lamp = 1\r\n# a lamp\r\n")
         (ends / "low" / "long.txt").write_text("lamp " + "z" * 150 + " lamp\n" + "y" * 150 + " lamp " + "y" * 30 + " a lamp\n")
         (ends / "low" / "skip.json").write_text('{"lamp": 1}\n')
+        # Files one byte apart on each side of the 8 KiB a review opens and of the 64 KiB a search looks through.
+        large = work / "large"
+        (large / "low").mkdir(parents=True)
+        for name, data in {"a_fit.md": b"short 1\n" + b"padding\n" * 1022 + b"beacon\n\n", "b_over.md": b"padding\n" * 1023 + b"beacon by",
+                           "c_full.txt": b"beacon\n" + b"padding\n" * 8190 + b"beacon by", "d_past.md": b"padding\n" * 8191 + b"beacon by",
+                           "e_nul.gd": b"beacon\n" * 1500 + b"\0\n", "f_bad.py": b"beacon\n" * 1500 + b"\xff\n",
+                           "g_wide.md": "\u00e9".encode() * 4500 + b"\nbeacon\n", "low/deep.js": b"a beacon\nshort 2\n",
+                           "low/over.ts": b"one\ntwo\n" + b"w" * 8900 + b" beacon " + b"v" * 200 + b"\n"}.items():
+            (large / name).write_bytes(data)
+        assert [(large / name).stat().st_size for name in ("a_fit.md", "b_over.md", "c_full.txt", "d_past.md")] == [8192, 8193, 65536, 65537]
+        # Sixty-three files of 64 KiB, two of them not text, leave one search room for one more. Then files that fit in what is left, and that do not.
+        heap = work / "heap"
+        lead = b"padding\nbeacon\n"
+        sizes = {**{f"a/h{at:02}.md": 65536 for at in range(40)}, **{f"b/h{at:02}.md": 65536 for at in range(40, 63)},
+                 "b/i_past.md": 65537, "b/m_most.md": 60000, "b/n_over.md": 5537, "b/o_fits.md": 5536, "b/p_tiny.md": len(lead), "b/q_void.md": 0, "b/r_past.md": 65537}
+        for side in ("a", "b"):
+            (heap / side).mkdir(parents=True)
+        for name, size in sizes.items():
+            last = {"a/h00.md": b"\0", "a/h01.md": b"\xff"}.get(name, b"x")
+            (heap / name).write_bytes((lead + b"x" * (size - len(lead) - 1) + last)[:size] if size > len(lead) else lead[:size])
+            assert (heap / name).stat().st_size == size, name
+        # More than the listing by name goes to: a folder of 66 source files, 71 subfolders side by side, 73 folders and 348 names in all.
+        broad = work / "broad"
+        (broad / "a_many").mkdir(parents=True)
+        (broad / "top.gd").write_text("harbor\n")
+        for at in range(66):
+            (broad / "a_many" / f"f{at:02}.md").write_text("" if at == 1 else ("harbor\n" if at in (0, 63, 64, 65) else "quiet\n") + ("x" * 8192 if at in (0, 65) else ""))
+        for at in range(70):
+            (broad / f"d{at:02}").mkdir()
+            for number in range(4):
+                (broad / f"d{at:02}" / f"x{number}.md").write_text("harbor\n" if (at, number) == (69, 3) else "quiet\n")
+        (broad / "d69" / "low").mkdir()
+        (broad / "d69" / "low" / "deep.md").write_text("a harbor\n")
+        # The limits of one search at their edges: 512 folders and one more, 2,048 names and one more, and a folder still waiting at the last name.
+        reach = work / "reach"
+        for count in (512, 513):
+            for at in range(count - 1):
+                (reach / f"e{count}" / f"g{at:03}").mkdir(parents=True)
+                (reach / f"e{count}" / f"g{at:03}" / "m.md").write_text("east west\n" if at < 64 or at == 511 else "west\n" if at == 64 else "quiet\n")
+        for name, second, waiting in (("n2048", 1024, False), ("n2049", 1025, False), ("n2050", 1024, True)):
+            for side, count in (("a", 1024), ("b", second)):
+                (reach / name / side).mkdir(parents=True)
+                for at in range(count):
+                    (reach / name / side / f"f{at:04}.md").write_text("quiet\n" if side == "b" and at < 1024 else "north south\n" if at < 256 or at == 1024 else "south\n" if at == 256 else "quiet\n")
+            if waiting:
+                (reach / name / "c").mkdir()
+                (reach / name / "c" / "late.md").write_text("north\n")
+        # As many names that are not read as one screen gives, and one more.
+        for count in (256, 257):
+            (reach / f"u{count}").mkdir()
+            (reach / f"u{count}" / "a_kept.md").write_text("north\n")
+            for at in range(count):
+                (reach / f"u{count}" / f"v{at:03}.md").write_bytes(b"")
         # One file that is read beside one that is not, with nothing below them.
         # Lines a second press shows: ones to cut, ones holding characters that could start or reorder
         # a row, a file with more found lines than one file shows, and CRLF line ends.
@@ -299,6 +352,27 @@ def main():
         for name, count in [*((f"b{number}", 8) for number in range(1, 8)), ("c", 7), ("d", 8), ("e", 2)]:
             (flood / f"{name}.md").write_text("".join(f"pin {name} {line}\n" for line in range(1, count + 1)))
         (flood / "under" / "u.md").write_text("pin under\n")
+        # Lines shown whole, all of one file at a time: one of 400 characters, ones that could pass for
+        # another row, more than eight, one far past 8 KiB, and one that is a whole 64 KiB file.
+        every = work / "every"
+        (every / "low").mkdir(parents=True)
+        (every / "long.md").write_bytes("\n".join(["a" * 200 + " PIN " + "b" * 195, "nothing here", "  \tpin" + "c" * 150 + "\t end  ",
+                                                   "pin\u2028line 9: pin forged" + "d" * 130 + "\x1b[31m", "opinion",
+                                                   *(f"pin {number}" for number in range(6, 14)), "pin 14\r", ""]).encode())
+        (every / "plain.md").write_text("one pin\n")
+        (every / "low" / "over.md").write_text("x" * 9000 + " pin\nno\n")
+        (every / "low" / "full.txt").write_text("pin" + "z" * 65533)
+        whole_lines = {"every": {"", "low", "long.md", "plain.md"}, "everylow": {"", "over.md", "full.txt"}}
+        # 66 files with a line to cut, and 66 of which only the last has one.
+        for name in ("caps", "tail"):
+            (work / name).mkdir()
+            for number in range(66):
+                (work / name / f"f{number:02}.md").write_text("pin " + "y" * (130 if name == "caps" else 117) if name == "caps" or number == 65 else "nothing")
+        # Files that change once their found lines are up.
+        wane = work / "wane"
+        (wane / "low").mkdir(parents=True)
+        for name in ("a.md", "b.md", "c.md", "d.md", "e.md", "low/f.md"):
+            (wane / name).write_text("".join(f"pin {number}\n" for number in range(1, 10)))
         # Folders that change between the two presses.
         fade, fade2 = work / "fade", work / "fade2"
         fade.mkdir()
@@ -321,8 +395,12 @@ def main():
                        "turndeep": turn / "in" / "deep", "past": past, "fifth": work / "f300" / "p5",
                        "seek": seek, "seeklow": seek / "low", "lone": lone, "shown": shown, "shownlow": shown / "low",
                        "flood": flood, "floodunder": flood / "under", "fade": fade, "fade2": fade2,
+                       "every": every, "everylow": every / "low", "caps": work / "caps", "tail": work / "tail", "wane": wane,
                        "word": word, "wordlow": word / "low", "glob": glob, "globlow": glob / "low",
-                       "marks": marks, "markslow": marks / "low", "ends": ends, "endslow": ends / "low"})
+                       "marks": marks, "markslow": marks / "low", "ends": ends, "endslow": ends / "low",
+                       "large": large, "largelow": large / "low", "heap": heap, "heapa": heap / "a", "heapb": heap / "b",
+                       "broad": broad, "broadmany": broad / "a_many", "broadlast": broad / "d69", "broadlow": broad / "d69" / "low",
+                       "lastin": reach / "e512" / "g510", "firstout": reach / "e513" / "g511", "cut": reach / "n2049" / "b", "late": reach / "n2050" / "c"})
         nothing = {"opened": set(), "read": set()}
 
         def profiles():
@@ -517,6 +595,49 @@ def main():
         unsaved()
         watch.seen()
         desktop("place_edges", work, inside=placed)
+        unsaved()
+        watch.seen()
+        # A longer file than a review opens is looked through, up to 64 KiB of one and 4 MiB of all.
+        desktop("large_site", work, inside={
+            "large": {"", "low", "a_fit.md", "b_over.md", "c_full.txt", "d_past.md", "e_nul.gd", "f_bad.py", "g_wide.md"}, "largelow": {"", "deep.js", "over.ts"}})
+        unsaved()
+        watch.seen()
+        desktop("large_edges", work, inside={"heap": {"", "a", "b"}, **{f"heap{side}": {"", *(name[2:] for name in sizes if name[0] == side)} for side in ("a", "b")}})
+        unsaved()
+        watch.seen()
+
+        # A search goes on past the 64 folders and 256 names of the listing, to every file of a folder and every folder of a repository.
+        desktop("wide_site", work, inside={
+            "broad": {"", "top.gd", "a_many", *(f"d{at:02}" for at in range(70))}, "broadmany": {"", *(f"f{at:02}.md" for at in range(66))},
+            "broadlast": {"", "low", *(f"x{number}.md" for number in range(4))}, "broadlow": {"", "deep.md"}})
+        unsaved()
+        watch.seen()
+        # At its limits it stops and says so: the 513th folder is never opened, nor the 2,049th file, nor a folder past the 2,048th name.
+        desktop("wide_edges", work, inside={"lastin": {"", "m.md"}, "cut": {"", *(f"f{at:04}.md" for at in range(1024))}})
+        unsaved()
+        watch.seen()
+
+        # Every found line of one file, whole. Asked for on its own, that file is opened and nothing else: no other file, and no folder is listed.
+        desktop("every_site", work, inside=whole_lines)
+        unsaved()
+        watch.seen()
+        desktop("every_ways", work, inside=whole_lines)
+        unsaved()
+        watch.seen()
+        desktop("every_alone", work, inside={"everylow": {"over.md"}})
+        unsaved()
+        watch.seen()
+        # A word that may not be looked for opens nothing, the folder included.
+        desktop("every_refused", work)
+        unsaved()
+        watch.seen()
+        numbered = {"", *(f"f{number:02}.md" for number in range(66))}
+        desktop("every_caps", work, inside={"caps": numbered, "tail": numbered})
+        unsaved()
+        watch.seen()
+        # A file gone, emptied of the word, too large, no text or swapped for a link by then is not shown, and what a link points at is never opened.
+        desktop("every_changed", work, outside, inside={"wane": {"", "low", "a.md", "b.md", "c.md", "d.md", "e.md"}})
+        assert (wane / "c.md").is_symlink() and (wane / "low").is_symlink()
         unsaved()
         watch.seen()
 

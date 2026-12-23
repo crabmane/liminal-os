@@ -64,6 +64,11 @@ class Events:
             self.waited.append(patience)
             if self.fault == "mute" or self.fault == "deaf" and len(self.waited) < 3:
                 return 124, "", f"osascript gave no answer in {patience} seconds."
+            if 'process "Finder"' in text:
+                self.waited.pop()
+                return 0, "", ""
+            if self.fault == "barred" or self.fault == "shy" and self.starts == 2:
+                return 1, "", "execution error: osascript is not allowed assistive access. (-1728)"
             return 0, "LIMINAL OS Godot", ""
         if "set frontProcess" in text:
             return 0, f"{self.front} app", ""
@@ -108,11 +113,12 @@ class Events:
                 (self.home / "Documents" / work.PROFILE).write_bytes(b"{}")
 
 
-def carried(fault=""):
+def carried(fault="", drawn=((None, 1100, 740),)):
     events, said = Events(fault), io.StringIO()
+    mac.Mac.agreed = False
     table = {"tiny": (made_up.RULE, 2, lambda _desk, end: {"count": end["count"]}, mac.Desk, ("first", "restart", ""))}
     with contextlib.redirect_stdout(said), mock.patch.object(keys, "osascript", events), mock.patch.object(keys, "held_now", lambda: []), \
-            mock.patch.object(keys, "screen", lambda _path: False), mock.patch.object(mac.subprocess, "Popen", events.launch):
+            mock.patch.object(keys, "screen", lambda _path: False), mock.patch.object(keys, "drawn", lambda _pid: list(drawn)), mock.patch.object(mac.subprocess, "Popen", events.launch):
         line = journeys.carry("LiminalOS", "tiny", mac.Mac(), table)
     return line, events, said.getvalue()
 
@@ -237,6 +243,37 @@ class Carried(unittest.TestCase):
     def test_an_app_whose_window_is_never_told_of_stops_the_run_with_the_reason(self):
         with self.assertRaisesRegex(AssertionError, r"showed no window .* Lease: True\. The desktop said: 'osascript gave no answer in 10 seconds\.'"):
             carried("mute")
+
+    def test_a_window_macos_will_not_name_is_found_by_what_draws_it(self):
+        clean, shy = carried(), carried("shy")
+        self.assertEqual((shy[0]["keys"], shy[1].pressed), (clean[0]["keys"], clean[1].pressed))
+        self.assertEqual((clean[2].count("PACKAGED_JOURNEYS_WINDOWS "), clean[2].count("WINDOW_REFUSED")), (1, 0))
+        self.assertEqual(shy[2].count("PACKAGED_JOURNEYS_WINDOW_REFUSED "), 1)
+        self.assertIn('"of_another_app": [0, "", ""]', shy[2])
+        self.assertEqual(carried("shy", drawn=((None, 30, 22), ("LIMINAL OS Godot", 1100, 740)))[0]["keys"], clean[0]["keys"])
+
+    def test_what_draws_the_windows_is_not_believed_for_less(self):
+        # Refused from the first start; no window drawn; only a small one; a large one under another title.
+        for fault, drawn in (("barred", ((None, 1100, 740),)), ("shy", ()), ("shy", ((None, 1100, 22),)), ("shy", ((None, 22, 740),)), ("shy", (("Problem Reporter", 1100, 740),))):
+            with self.subTest((fault, drawn)), self.assertRaisesRegex(AssertionError, "showed no window .* not allowed assistive access"):
+                carried(fault, drawn)
+
+    def test_once_believed_it_must_still_show_the_apps_own_window(self):
+        self.addCleanup(setattr, mac.Mac, "agreed", False)
+        for named, drawn, good in (((1, "", "is not allowed assistive access"), [("LIMINAL OS Godot", 1100, 740)], True),
+                                   ((1, "", "is not allowed assistive access"), [("Problem Reporter", 1100, 740)], False),
+                                   ((0, "LIMINAL OS Godot", ""), [], True), ((0, "Problem Reporter", ""), [("LIMINAL OS Godot", 1100, 740)], False)):
+            mac.Mac.agreed = True
+            with mock.patch.object(keys, "osascript", lambda *_lines, patience, named=named: named), \
+                    mock.patch.object(keys, "drawn", return_value=drawn), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(mac.Mac().window(Process()), Process.pid if good else None, (named, drawn))
+
+    def test_an_app_that_only_went_unanswered_is_not_taken_from_what_draws_it(self):
+        mac.Mac.agreed = True
+        self.addCleanup(setattr, mac.Mac, "agreed", False)
+        with mock.patch.object(keys, "osascript", lambda *_lines, patience: (124, "", "osascript gave no answer in 10 seconds.")), mock.patch.object(keys, "drawn") as drawn:
+            self.assertIsNone(mac.Mac().window(Process()))
+        drawn.assert_not_called()
 
     def test_a_clean_journey_is_carried_to_its_last_line(self):
         line, events, said = carried()
