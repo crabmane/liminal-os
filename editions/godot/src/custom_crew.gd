@@ -4,6 +4,8 @@ extends RefCounted
 const Exact = preload("res://src/exact_text.gd")
 const LEADS := ["June","Kit","Moss"]
 const LIMIT := 16
+## Who reports to a sub-agent. The section is not in a profile until somebody does.
+const TEAMS := "crew_teams"
 const NAME_LIMIT := 64
 var _profile: RefCounted
 var _crypto := Crypto.new()
@@ -60,33 +62,125 @@ func rename(id: String, name: String) -> Dictionary:
 	row.name = name
 	return _store(data, {"ok":true})
 
-# Return a copy for the core to save together with the queue and policy.
+# Return copies for the core to save together with the queue and policy. Somebody fired leaves
+# their team to the lead they reported to themselves.
 func employment_change(id: String, revision: String) -> Dictionary:
 	var data := _snapshot()
 	var row := _find(data.get("members",[]),id)
 	if not row.has("lead") or row.revision != revision: return {}
+	var leads := bosses()
+	var moved := [id]
+	if row.active:
+		for other: String in leads:
+			if leads[other] == id:
+				leads[other] = leads[id]
+				moved.append(other)
+		leads.erase(id)
+	else:
+		leads[id] = row.lead
 	row.active = not row.active
-	row.revision = _new_id()
-	if not _valid_id(row.revision) or row.revision == revision: return {}
-	return data
+	return _changed(data,leads,moved)
 
 ## A roster in a layout this build cannot read. It is left as saved and nobody is listed from it.
 func unreadable() -> bool:
 	return _snapshot().is_empty()
 
-## Moves a sub-agent on staff to another lead. Only the staff file changes: the lead is a line on
-## it and grants nothing, so permissions, tasks, memory and records are not looked at.
+## Teams led by sub-agents in a layout this build cannot read. They are left as saved, and
+## everybody reports to the original lead on their staff file.
+func teams_unreadable() -> bool:
+	return _under() == null
+
+## Who each sub-agent on staff reports to: one of the original crew, or another sub-agent's ID.
+## A saved line counts only for the staff file it was written with, so that a file changed by a
+## build that knows nothing of these teams falls back to the lead on it. So does a line that leads
+## to nobody on staff, or round in a circle.
+func bosses() -> Dictionary:
+	var rows := {}
+	for row: Dictionary in members():
+		if row.has("lead") and row.active: rows[row.id] = row
+	var under: Variant = _under()
+	var result := {}
+	for id: String in rows:
+		var line: Dictionary = under.get(id,{}) if under is Dictionary else {}
+		result[id] = line.lead if line.get("revision") == rows[id].revision and rows.has(line.lead) else rows[id].lead
+	for id: String in rows:
+		var path := []
+		var at := id
+		while not at in LEADS and not at in path:
+			path.append(at)
+			at = result[at]
+		if at in path:
+			for looped: String in path.slice(path.find(at)): result[looped] = rows[looped].lead
+	return result
+
+## Everybody below a sub-agent, however many teams down.
+func below(id: String) -> Array:
+	var leads := bosses()
+	return leads.keys().filter(func(other: String) -> bool: return other != id and id in _chain(leads,other))
+
+## Moves a sub-agent on staff to another lead, who may be a sub-agent too; their own team stays
+## with them. Only staff files and teams change: a lead grants nothing, so permissions, tasks,
+## memory and records are not looked at.
 func change_lead(id: String, revision: String, lead: String) -> Dictionary:
-	if not lead in LEADS: return _error("Choose a lead from the original crew.")
 	var data := _snapshot()
 	var row := _find(data.get("members",[]),id)
 	if not row.has("lead") or not row.active: return _error("Only sub-agents on staff report to a lead.")
 	if row.revision != revision: return _error("The staff file changed. Review it again.")
-	if row.lead == lead: return _error("They already report to " + lead + ".")
-	row.lead = lead
-	row.revision = _new_id()
-	if not _valid_id(row.revision) or row.revision == revision: return _error("Could not update this staff file.")
-	return _store(data,{"ok":true})
+	var leads := bosses()
+	if not lead in LEADS and not leads.has(lead): return _error("Choose a lead from the original crew or a sub-agent on staff.")
+	if teams_unreadable(): return _error("The saved teams could not be read, so nobody was moved.")
+	if leads[id] == lead: return _error("They already report to this lead.")
+	if lead == id or id in _chain(leads,lead): return _error("Nobody can report to themselves or to somebody on their own team.")
+	leads[id] = lead
+	var changed := _changed(data,leads,[id])
+	if changed.is_empty(): return _error("Could not update this staff file.")
+	var first: bool = changed.has(TEAMS) and not _profile.state.has(TEAMS)
+	if first: _profile.state[TEAMS] = {}
+	if _profile.set_values(changed) != OK:
+		if first: _profile.state.erase(TEAMS)
+		return _error("Could not save the custom crew roster.")
+	return {"ok":true}
+
+# The leads above somebody, nearest first, the original one last.
+func _chain(leads: Dictionary, id: String) -> Array:
+	var path := []
+	while leads.has(id):
+		id = leads[id]
+		path.append(id)
+	return path
+
+# The sections to save for these leads. The staff file keeps the original lead at the top, in the
+# layout older builds read; who stands between is saved beside it. Everybody whose lead or whose
+# original lead changes gets a new revision, so that no earlier review of them still stands.
+func _changed(data: Dictionary, leads: Dictionary, moved: Array) -> Dictionary:
+	var under := {}
+	for row: Dictionary in data.members:
+		if not row.has("lead"): continue
+		var top: String = _chain(leads,row.id)[-1] if leads.has(row.id) else row.lead
+		if row.id in moved or row.lead != top:
+			var fresh := _new_id()
+			if not _valid_id(fresh) or fresh == row.revision: return {}
+			row.lead = top
+			row.revision = fresh
+		if leads.has(row.id) and not leads[row.id] in LEADS:
+			under[row.id] = {"lead":leads[row.id],"revision":row.revision}
+	var sections := {"custom_crew":data}
+	# A profile without such teams stays as it was, and teams that cannot be read are left alone.
+	if not teams_unreadable() and (not under.is_empty() or not _profile.state.get(TEAMS,{}).is_empty()):
+		sections[TEAMS] = {"version":1,"under":under}
+	return sections
+
+# The saved lines, or null when they cannot be read.
+func _under() -> Variant:
+	var raw: Variant = _profile.state.get(TEAMS,{})
+	if not raw is Dictionary: return null
+	if raw.is_empty(): return {}
+	var lines: Variant = raw.get("under")
+	if raw.size() != 2 or not Exact.is_number(raw.get("version"),1) or not lines is Dictionary or lines.size() > LIMIT: return null
+	for id: Variant in lines:
+		var line: Variant = lines[id]
+		if not _valid_id(id) or not line is Dictionary or line.size() != 2 or not _valid_id(line.get("lead")) or not _valid_id(line.get("revision")): return null
+	return lines
 
 func _new_id() -> String:
 	return "crew-" + _crypto.generate_random_bytes(16).hex_encode()

@@ -80,7 +80,9 @@ func review_staff(id: String) -> Dictionary:
 			if job.state == "queued":
 				queued.append({"id":int(job.id),"title":job.title})
 				if profile.state.worker_handoff.get("id") == job.id: approval = true
-		return {"member":row,"queued":queued,"approval":approval}
+		var leads: Dictionary = permissions.roster.bosses()
+		var team := leads.keys().filter(func(other: String) -> bool: return leads[other] == id)
+		return {"member":row,"queued":queued,"approval":approval,"team":team,"lead":leads.get(id,row.lead)}
 	return {"error":"Only sub-agents hired in HR can be fired or rehired."}
 
 func change_staff(review: Dictionary) -> Dictionary:
@@ -91,12 +93,12 @@ func change_staff(review: Dictionary) -> Dictionary:
 	var current := review_staff(id)
 	if current.has("error"): return current
 	if current != review: return {"error":"Assignments or staffing changed. Review the file again."}
-	var roster: Dictionary = permissions.roster.employment_change(id,current.member.revision)
-	if roster.is_empty(): return {"error":"Unable to update this staff file."}
+	var update: Dictionary = permissions.roster.employment_change(id,current.member.revision)
+	if update.is_empty(): return {"error":"Unable to update this staff file."}
 	# Never restore a former permission or one-use approval on rehire.
 	var policy: Dictionary = profile.state.agent_policy.duplicate(true)
 	if policy.get("rules") is Dictionary: policy.rules.erase(id)
-	var update := {"custom_crew":roster,"agent_policy":policy}
+	update.agent_policy = policy
 	if not current.queued.is_empty(): update.workbench = workbench.without_queued_work(id)
 	if current.approval: update.worker_handoff = {}
 	if profile.set_values(update) != OK: return {"error":"Could not save staffing. Nothing changed."}
@@ -113,18 +115,22 @@ func organization() -> Dictionary:
 	if not profile.load_error.is_empty(): return {"error":profile.load_error}
 	var roster: RefCounted = permissions.roster
 	if roster.unreadable(): return {"error":"The stored crew roster could not be read."}
+	var leads: Dictionary = roster.bosses()
 	var teams := {}
 	for lead: String in roster.LEADS: teams[lead] = []
 	var independent := []
 	for row: Dictionary in roster.staff():
-		if row.has("lead"): teams[row.lead].append(row)
-		else: independent.append(row)
+		if not row.has("lead"):
+			independent.append(row)
+			continue
+		if not teams.has(leads[row.id]): teams[leads[row.id]] = []
+		teams[leads[row.id]].append(row)
 	var work := {}
 	if not workbench.unreadable:
 		for job: Dictionary in workbench.tasks():
 			if not work.has(job.crew): work[job.crew] = {}
 			work[job.crew][job.state] = int(work[job.crew].get(job.state,0)) + 1
-	return {"teams":teams,"independent":independent,"work":work,"board":not workbench.unreadable}
+	return {"teams":teams,"leads":leads,"unread":roster.teams_unreadable(),"independent":independent,"work":work,"board":not workbench.unreadable}
 
 func _print_task_trace(id: int) -> void:
 	var report := {"version":1,"operation":"task_trace","edition":"godot",
