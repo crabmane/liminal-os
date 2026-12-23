@@ -9,7 +9,7 @@ LIMINAL OS is a portable desktop app: you unpack a folder and run it. There is n
 | Raspberry Pi 5 (64-bit Raspberry Pi OS) or other Linux arm64 | `LIMINAL-OS-Closing-Shift-<version>-linux-arm64.tar.gz` | `./liminal-os` ([RASPBERRY-PI.md](RASPBERRY-PI.md)) |
 | Any of these, from source | a git checkout and Node.js 24 | [DEVELOPING.md](DEVELOPING.md) |
 
-Packages come from the artifacts of a passing GitHub Actions run on this repository, or you build them yourself (below). Nothing is published anywhere else.
+Packages come from the artifacts of a passing GitHub Actions run on this repository, or you build them yourself (below). Nothing is published anywhere else. GitHub puts each download into a ZIP of its own: open that one first, and the package is inside.
 
 ## 1. Unpack and check the copy
 
@@ -82,6 +82,6 @@ From a source checkout with Node.js 24 (`npm ci` first):
 
 - Linux: `npm run package:linux`, then `node scripts/release-check.js archive release/<folder>` for the reproducible `.tar.gz`.
 - A Pi package from an x64 Linux machine: `node scripts/package-linux.js --arch arm64 --electron-dist <checksum-verified Electron linux-arm64 folder>`.
-- Windows (on Windows): `npm run package:win`; see `docs/M6-packaging.md` for the Windows smoke steps.
+- Windows (on Windows): `npm run package:win`, then `node scripts/release-check.js archive release/<folder>` for the reproducible `.zip`; see `docs/M6-packaging.md` for the Windows smoke steps.
 
-`npm run release:check` checks that the versions agree, audits licences, and builds the Linux package twice to prove the build repeats.
+`npm run release:check` checks that the versions agree, audits licences, and builds the package of the system it runs on (Linux or Windows) twice to prove the build repeats.

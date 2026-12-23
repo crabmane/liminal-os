@@ -42,6 +42,24 @@ test('the Windows job works the real Save As dialog in the packaged build, after
   assert.match(development[0], /\n +LIMINAL_NATIVE_STRICT: '1'/, 'the development run is not strict');
 });
 
+// INSTALL.md sends people to the artifacts of a passing run, so the ZIP kept there has to be the one
+// of the folder that the run tested, and it has to come out the same when it is made again.
+test('the Windows job keeps the ZIP of the folder it tested, after opening it and making it again', () => {
+  const text = fs.readFileSync(path.join(folder, 'windows.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const steps = text.split(/\n      - /).slice(1);
+  const zipped = steps.filter((step) => step.includes('release-check.js archive $package'));
+  assert.equal(zipped.length, 1, 'there should be one step that makes the release ZIP');
+  const [run] = zipped, at = steps.indexOf(run);
+  for (const [i, step] of steps.entries()) if (/smoke-windows\.ps1|accept-native\.js --package/.test(step)) assert.ok(i < at, 'the ZIP is made before the folder is tested');
+  assert.match(run, /archive \$package\n +if \(\$LASTEXITCODE -ne 0\) \{ throw /, 'a ZIP that was not made would not fail the step');
+  assert.match(run, /Expand-Archive -LiteralPath "\$package\.zip" -DestinationPath \$opened\n +node scripts\/package-win\.js --verify \(Join-Path \$opened \(Split-Path \$package -Leaf\)\)\n +if \(\$LASTEXITCODE -ne 0\) \{ throw /, 'the opened copy is not checked');
+  assert.match(run, /\$report = node scripts\/release-check\.js \| Out-String\n +\$failed = \$LASTEXITCODE\n[^]*if \(\$failed -ne 0\) \{ throw /, 'failed release checks would not fail the step');
+  assert.match(run, /\$again = \(\$report \| ConvertFrom-Json\)\.archiveSha256\n +if \(\$tested -ne \$again\) \{ throw /, 'the tested ZIP is not held against the fresh one');
+  const kept = steps[at + 1] || '';
+  assert.match(kept, /^uses: actions\/upload-artifact@[0-9a-f]{40} /);
+  assert.match(kept, /\n +path: release\/\*\.zip\n +if-no-files-found: error\n/, 'the ZIP is not kept, or its absence would pass');
+});
+
 // The Electron runtime is downloaded once per job. One hosted run stopped at that download before
 // any check had started, so each job now goes through scripts/install-electron.js, which tries
 // again. A job that calls the installer directly would be back to one try.

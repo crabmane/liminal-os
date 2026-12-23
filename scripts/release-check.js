@@ -11,12 +11,15 @@
 //                                                  an allowed licence (no npm package ships), and
 //                                                  docs/THIRD_PARTY_LICENSES.md matches the lockfile
 //                                                  (--write makes it again)
-//   node scripts/release-check.js repro            makes the Linux portable folder twice from this
-//                                                  tree, compares every file, then archives both and
-//                                                  compares the archives byte for byte
+//   node scripts/release-check.js repro            makes this system's portable folder twice from
+//                                                  this tree (Linux or Windows), compares every
+//                                                  file, then archives both and compares the
+//                                                  archives byte for byte
 //   node scripts/release-check.js archive <folder> writes <folder>.tar.gz with sorted names, one
 //                                                  fixed time, no owners, and the same modes
-//                                                  whatever the umask (Linux, GNU tar)
+//                                                  whatever the umask (Linux, GNU tar); for a
+//                                                  Windows portable folder it checks every file
+//                                                  first and writes <folder>.zip (any system)
 //
 // The archive time is SOURCE_DATE_EPOCH when set, otherwise the time of the checked-out commit.
 const fs = require('node:fs');
@@ -25,6 +28,8 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
 const { pipeline } = require('node:stream/promises');
+const { writeZip } = require('./zip');
+const win = require('./package-win');
 
 const ROOT = path.resolve(__dirname, '..');
 const MANIFEST = 'SHA256SUMS.json';
@@ -126,10 +131,29 @@ function sourceEpoch(root = ROOT) {
   catch { throw Error('Set SOURCE_DATE_EPOCH or run from a git checkout, so the archive has a fixed time.'); }
 }
 
+function described(out) {
+  return { archive: out, bytes: fs.statSync(out).size, sha256: crypto.createHash('sha256').update(fs.readFileSync(out)).digest('hex') };
+}
+
+// The Windows folder says what it is in its own checksum file. Every file is checked against that
+// before any goes into the ZIP, so a folder that was changed after it was made is never archived.
+function isWindowsFolder(dir) {
+  const manifest = path.join(dir, MANIFEST);
+  return fs.existsSync(manifest) && json(manifest).platform === 'win32';
+}
+function archiveZip(dir, epoch) {
+  const out = dir + '.zip';
+  if (fs.existsSync(out)) throw Error(`${path.basename(out)} already exists; nothing was overwritten.`);
+  win.verifyPortable(dir);
+  writeZip({ out, root: dir, folder: path.basename(dir), files: win.shared.files(dir), epoch });
+  return described(out);
+}
+
 async function archive(folder, epoch) {
-  if (process.platform !== 'linux') throw Error('The release archive is made on Linux with GNU tar.');
   if (!Number.isInteger(epoch) || epoch < 0) throw Error('The archive needs a fixed time.');
   const dir = fs.realpathSync(folder), out = dir + '.tar.gz';
+  if (isWindowsFolder(dir)) return archiveZip(dir, epoch);
+  if (process.platform !== 'linux') throw Error('The Linux release archive is made on Linux with GNU tar.');
   if (fs.existsSync(out)) throw Error(`${path.basename(out)} already exists; nothing was overwritten.`);
   const tar = spawn('tar', ['--sort=name', `--mtime=@${epoch}`, '--owner=0', '--group=0', '--numeric-owner', '--mode=u=rwX,go=rX',
     '--pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime', '--format=pax',
@@ -144,15 +168,15 @@ async function archive(folder, epoch) {
     if (code !== 0) throw Error('tar failed: ' + err.trim());
     fs.renameSync(tmp, out);
   } finally { fs.rmSync(tmp, { force: true }); }
-  const sha256 = crypto.createHash('sha256').update(fs.readFileSync(out)).digest('hex');
-  return { archive: out, bytes: fs.statSync(out).size, sha256 };
+  return described(out);
 }
 
 async function repro(root = ROOT) {
-  if (process.platform !== 'linux') throw Error('The reproducibility check builds the Linux package, so it runs on Linux.');
-  const { assemblePortable } = require('./package-linux');
+  const system = { linux: 'linux', win32: 'win' }[process.platform];
+  if (!system) throw Error('The reproducibility check makes the Linux or the Windows package, so it runs on one of those.');
+  const { assemblePortable } = system === 'win' ? win : require('./package-linux');
   const pkg = json(path.join(root, 'package.json'));
-  const name = `LIMINAL-OS-Closing-Shift-${pkg.version}-linux-${process.arch}`;
+  const name = `LIMINAL-OS-Closing-Shift-${pkg.version}-${system}-${process.arch}`;
   const release = path.join(root, 'release');
   fs.mkdirSync(release, { recursive: true });
   const epoch = sourceEpoch(root);

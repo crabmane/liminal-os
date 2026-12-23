@@ -18,7 +18,7 @@ Tick each line for the exact commit being released. A line run on an earlier com
 - [ ] `npm test` passes (only the skip by design), `npm run rehearse` says ok.
 - [ ] `npm run accept:ui` passes from source and against the packaged folder (`-- --package <folder>`).
 - [ ] `npm audit` reports 0 vulnerabilities.
-- [ ] `npm run release:check` passes: versions agree, the licence audit is clean, [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) is current, and the Linux package built twice gives the same archive byte for byte.
+- [ ] `npm run release:check` passes: versions agree, the licence audit is clean, [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) is current, and the package built twice gives the same archive byte for byte. The hosted Linux and Windows jobs each run it for their own package.
 - [ ] `npm run drill` passes (recovery after kills) and `npm run bench` was run on this commit; [BENCHMARKS.md](BENCHMARKS.md) updated if the numbers moved.
 
 ### Godot preview
@@ -34,7 +34,7 @@ The current export and five packaged smoke jobs cover the **Godot 2D isometric p
 
 ### Electron
 
-- [ ] Windows: the ZIP from the windows-x64 run, on the owner's PC: `smoke-windows.ps1 -VerifyOnly` from a clean shell, first launch, relaunch, Save As, no Firewall, UAC or SmartScreen surprise. Record the edition, build and archive hash ([M6-packaging.md](M6-packaging.md)).
+- [ ] Windows: the ZIP kept by the windows-x64 run (artifact `windows-x64`), on the owner's PC: `smoke-windows.ps1 -VerifyOnly` from a clean shell, first launch, relaunch, Save As, no Firewall, UAC or SmartScreen surprise. Record the edition, build and archive hash ([M6-packaging.md](M6-packaging.md)).
 - [ ] An upgrade from the previous released version on a copy of a real profile, with a backup taken first. Reopening the same version is not an upgrade test.
 - [ ] One real-model task from the window: Command Mode, provider Claude Code (or a local Ollama model with its cloud off), a task that reads, asks to write, is approved, and finishes. This is the last open part of the MVP gate ([E2E_RESULTS.md](E2E_RESULTS.md)).
 - [ ] Raspberry Pi 5 (only if the release claims it): the linux-arm64 archive, first launch with effects Low, a worker joined to a colony on another machine ([RASPBERRY-PI.md](RASPBERRY-PI.md), [WORKERS.md](WORKERS.md)).
