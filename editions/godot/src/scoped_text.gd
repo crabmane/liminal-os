@@ -8,6 +8,12 @@ const SUBFOLDER_LIST_LIMIT := 24
 const FOLDER_DEPTH_LIMIT := 8
 const TREE_FOLDER_LIMIT := 64
 const TREE_FILE_LIMIT := 256
+const REVIEW_LIMIT := 8192
+const REVIEW_TOO_LARGE := "This file is larger than the 8 KiB review limit."
+const SEARCH_FILE_LIMIT := 65536
+const SEARCH_TOTAL_LIMIT := 4194304
+const SEARCH_FOLDER_LIMIT := 512
+const SEARCH_NAME_LIMIT := 2048
 const SEARCH_WORD_MIN := 2
 const SEARCH_WORD_MAX := 40
 const SEARCH_LINES_KEPT := 8
@@ -16,15 +22,17 @@ const SEARCH_LINES_SHOWN := 64
 const SEARCH_LINE_SHOWN := 120
 const SEARCH_LINE_LEAD := 30
 const DOCUMENT_PART_LIMIT := 32768
-const DOCUMENT_PARTS_LIMIT := 8
+const DOCUMENT_PARTS_LIMIT := 64
+const LINE_END := 0x0A
+const SPACE := 0x20
 
 # This function is only reached from an explicit file selection and an additional read confirmation.
 # It never follows paths from note content or provider output, and never walks a workspace by itself.
 # The two listings here are names only: list_selected_folder is one folder at a time, each asked
 # for, and list_selected_tree is one chosen folder with the folders below it, asked for on a
-# screen of its own and held to fixed limits. search_selected_tree opens the files that listing
-# names, for one typed word asked for on a screen of its own, and gives back names, counts and
-# line numbers only.
+# screen of its own and held to fixed limits. search_selected_tree walks the same way with wider
+# limits of its own, opens the files it finds, for one typed word asked for on a screen of its own,
+# and gives back names, counts and line numbers only.
 static func read_selected(path: String) -> Dictionary:
 	return _read(path,["md","txt","json","csv"])
 
@@ -37,7 +45,9 @@ static func read_selected_source(path: String) -> Dictionary:
 # the chosen one, one name a step: it is listed the same way, and only when it is asked for by name.
 # A name that holds a backslash is never offered: the engine would read it as a path, and it could
 # then point outside the chosen folder. A name on the list is read only by read_listed_source.
-static func list_selected_folder(path: String, inside: String = "") -> Dictionary:
+# With wide, which only a search asks for, every name that may be looked at is given back, where a
+# listing for the screen gives the first FOLDER_LIST_LIMIT files and SUBFOLDER_LIST_LIMIT folders.
+static func list_selected_folder(path: String, inside: String = "", wide: bool = false) -> Dictionary:
 	if not path.is_absolute_path() or path.contains("://") or path.get_file().begins_with("."):
 		return {"error":"Choose one non-hidden folder."}
 	var folder := _below(path,inside)
@@ -65,8 +75,9 @@ static func list_selected_folder(path: String, inside: String = "") -> Dictionar
 	dir.list_dir_end()
 	names.sort()
 	folders.sort()
-	var offered := 0 if deepest else SUBFOLDER_LIST_LIMIT
-	return {"files":names.slice(0,FOLDER_LIST_LIMIT),"more":maxi(0,names.size() - FOLDER_LIST_LIMIT),
+	var given := FOLDER_SCAN_LIMIT if wide else FOLDER_LIST_LIMIT
+	var offered := 0 if deepest else FOLDER_SCAN_LIMIT if wide else SUBFOLDER_LIST_LIMIT
+	return {"files":names.slice(0,given),"more":maxi(0,names.size() - given),
 		"folders":folders.slice(0,offered),"more_folders":0 if deepest else maxi(0,folders.size() - offered),
 		"too_deep":folders.size() if deepest else 0,"left_out":left_out}
 
@@ -76,8 +87,12 @@ static func list_selected_folder(path: String, inside: String = "") -> Dictionar
 # a name with a backslash never entered. It stops at 64 folders or 256 file names, enters only the
 # 24 subfolders a listing would offer, and goes 8 folders down and no further. Whatever it did not
 # enter or name is counted, so the result says where it is not whole.
-static func list_selected_tree(path: String) -> Dictionary:
-	var top := list_selected_folder(path)
+# With wide, which only a search asks for, it stops at SEARCH_FOLDER_LIMIT folders or
+# SEARCH_NAME_LIMIT file names instead and takes every subfolder and every file name of a folder.
+static func list_selected_tree(path: String, wide: bool = false) -> Dictionary:
+	var folder_limit := SEARCH_FOLDER_LIMIT if wide else TREE_FOLDER_LIMIT
+	var file_limit := SEARCH_NAME_LIMIT if wide else TREE_FILE_LIMIT
+	var top := list_selected_folder(path,"",wide)
 	if top.has("error"): return top
 	var rows: Array[Dictionary] = []
 	var waiting := PackedStringArray([""])
@@ -89,18 +104,18 @@ static func list_selected_tree(path: String) -> Dictionary:
 	var stopped := ""
 	var at := 0
 	while at < waiting.size():
-		if rows.size() >= TREE_FOLDER_LIMIT: stopped = "folders"
-		elif named >= TREE_FILE_LIMIT: stopped = "files"
+		if rows.size() >= folder_limit: stopped = "folders"
+		elif named >= file_limit: stopped = "files"
 		if not stopped.is_empty(): break
 		var inside := waiting[at]
 		at += 1
-		var listed: Dictionary = top if inside.is_empty() else list_selected_folder(path,inside)
+		var listed: Dictionary = top if inside.is_empty() else list_selected_folder(path,inside,wide)
 		if listed.has("error"):
 			rows.append({"inside":inside,"error":listed.error})
 			continue
 		var files: PackedStringArray = listed.files
-		var cut := maxi(0,files.size() - (TREE_FILE_LIMIT - named))
-		if cut > 0: files = files.slice(0,TREE_FILE_LIMIT - named)
+		var cut := maxi(0,files.size() - (file_limit - named))
+		if cut > 0: files = files.slice(0,file_limit - named)
 		named += files.size()
 		more += listed.more + cut
 		past_offer += listed.more_folders
@@ -112,10 +127,15 @@ static func list_selected_tree(path: String) -> Dictionary:
 	return {"rows":rows,"files":named,"more":more,"left_out":left_out,"past_offer":past_offer,"too_deep":too_deep,
 		"stopped":stopped,"not_entered":waiting.size() - at}
 
-# One typed word, looked for in every source file that list_selected_tree names for a chosen folder,
-# after a confirmation of its own that says what one press opens. Each named file is opened through
+# One typed word, looked for in every source file of a chosen folder and the folders below it, after
+# a confirmation of its own that says what one press opens. The files are found by list_selected_tree
+# with the wider limits of a search: every file and subfolder of a folder is taken, nearest first,
+# and it stops at SEARCH_FOLDER_LIMIT folders or SEARCH_NAME_LIMIT file names. Each named file is opened through
 # read_listed_source, so every rule of a single read holds: no link at any step, no hidden name, no
-# name with a backslash, at most 8 KiB, UTF-8 text only. A match is the typed characters anywhere in
+# name with a backslash, UTF-8 text only. A search only counts and points, so it takes a longer file
+# than a review does: at most SEARCH_FILE_LIMIT bytes of one file, and at most SEARCH_TOTAL_LIMIT of
+# all of them, in the order of the listing. A file that does not fit in what is left of that is not
+# read and says so, and a later one that fits still is. A match is the typed characters anywhere in
 # a line, with upper and lower case taken as the same, or, when as_word is asked for, only where
 # whole_word_at finds them: not part of a longer word. With as_pattern the typed characters are a
 # pattern instead, and a line counts where pattern_at finds it in the line without the spaces and
@@ -130,19 +150,15 @@ static func list_selected_tree(path: String) -> Dictionary:
 # its end, taken without the spaces and control characters there.
 # What comes back is names, counts and line numbers, and a line of a file only when show is asked
 # for: then the first found lines of each file come back too, each through found_line, at most
-# SEARCH_LINES_KEPT from one file and SEARCH_LINES_SHOWN in all. Nothing is kept.
+# SEARCH_LINES_KEPT from one file and SEARCH_LINES_SHOWN in all. A file longer than REVIEW_LIMIT is
+# marked as large, because a review would not open it, and one that its folder's own listing would
+# not name, past the first FOLDER_LIST_LIMIT, as unlisted. Nothing is kept.
 static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> Dictionary:
-	var sought := word.strip_edges()
-	var second := other.strip_edges()
-	if sought.is_empty():
-		sought = second
-		second = ""
-	if sought.contains("\n") or sought.contains("\r"): return {"error":"Type the word on one line. Nothing was opened."}
-	if sought.length() < SEARCH_WORD_MIN or sought.length() > SEARCH_WORD_MAX:
-		return {"error":"Type %d to %d characters to look for. Nothing was opened." % [SEARCH_WORD_MIN,SEARCH_WORD_MAX]}
-	if as_pattern and not pattern_fault(sought).is_empty(): return {"error":pattern_fault(sought)}
-	if not other_fault(sought,second,as_pattern).is_empty(): return {"error":other_fault(sought,second,as_pattern)}
-	var walked := list_selected_tree(path)
+	var typed := typed_words(word,other,as_pattern)
+	if typed.has("error"): return typed
+	var sought: String = typed.word
+	var second: String = typed.other
+	var walked := list_selected_tree(path,true)
 	if walked.has("error"): return walked
 	var needle := sought.to_lower()
 	var also := second.to_lower()
@@ -152,14 +168,19 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 	var lines := 0
 	var unread := 0
 	var shown := 0
+	var spent := {"bytes":0}
 	for row: Dictionary in walked.rows:
 		if row.has("error"):
 			rows.append(row)
 			continue
 		var hits: Array[Dictionary] = []
 		var skipped: Array[Dictionary] = []
+		var order := 0
 		for name: String in row.files:
-			var file := read_listed_source(path,str(row.inside),name)
+			order += 1
+			var before: int = spent.bytes
+			var room := SEARCH_TOTAL_LIMIT - before
+			var file := read_listed_source(path,str(row.inside),name,mini(room,SEARCH_FILE_LIMIT),"This file is larger than the 64 KiB search limit." if room >= SEARCH_FILE_LIMIT else "This file is larger than what is left of the 4 MiB one search reads.",spent)
 			if file.has("error"):
 				skipped.append({"name":name,"error":file.error})
 				unread += 1
@@ -171,8 +192,7 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 			var number := 0
 			for line: String in str(file.text).split("\n"):
 				number += 1
-				var lowered := (line.strip_edges() if as_pattern or not place.is_empty() else line).to_lower()
-				if either_at(lowered,needle,also,as_word,as_pattern,place) < 0: continue
+				if not line_holds(line,needle,also,as_word,as_pattern,place): continue
 				count += 1
 				if at.size() >= SEARCH_LINES_KEPT: continue
 				at.append(number)
@@ -184,7 +204,7 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 			if count == 0: continue
 			matched += 1
 			lines += count
-			var hit := {"name":name,"lines":count,"at":at}
+			var hit := {"name":name,"lines":count,"at":at,"large":spent.bytes - before > REVIEW_LIMIT,"unlisted":order > FOLDER_LIST_LIMIT}
 			if show: hit.shown = texts
 			hits.append(hit)
 		rows.append({"inside":row.inside,"hits":hits,"unread":skipped})
@@ -201,6 +221,47 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 	if show: walked.shown = shown
 	return walked
 
+# The two typed things as a search looks for them, without the spaces and control characters at
+# their ends, or why they may not be looked for. A second one typed with no first is the only one.
+static func typed_words(word: String, other: String, as_pattern: bool) -> Dictionary:
+	var sought := word.strip_edges()
+	var second := other.strip_edges()
+	if sought.is_empty():
+		sought = second
+		second = ""
+	if sought.contains("\n") or sought.contains("\r"): return {"error":"Type the word on one line. Nothing was opened."}
+	if sought.length() < SEARCH_WORD_MIN or sought.length() > SEARCH_WORD_MAX:
+		return {"error":"Type %d to %d characters to look for. Nothing was opened." % [SEARCH_WORD_MIN,SEARCH_WORD_MAX]}
+	if as_pattern and not pattern_fault(sought).is_empty(): return {"error":pattern_fault(sought)}
+	if not other_fault(sought,second,as_pattern).is_empty(): return {"error":other_fault(sought,second,as_pattern)}
+	return {"word":sought,"other":second}
+
+# Whether one line of a file counts, with needle and also in lower case, as every search counts it.
+static func line_holds(line: String, needle: String, also: String, as_word: bool, as_pattern: bool, place: String) -> bool:
+	var lowered := (line.strip_edges() if as_pattern or not place.is_empty() else line).to_lower()
+	return either_at(lowered,needle,also,as_word,as_pattern,place) >= 0
+
+# One file that a search found a line in, opened again on its own: every line of it that counts, the
+# way the same search counts them, each whole through found_line. The file is one more read as a
+# search reads it, no longer than SEARCH_FILE_LIMIT, so that is also the most text that comes back.
+# Nothing is kept.
+static func search_listed_file(path: String, inside: String, name: String, word: String, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> Dictionary:
+	var typed := typed_words(word,other,as_pattern)
+	if typed.has("error"): return typed
+	var file := read_listed_source(path,inside,name,SEARCH_FILE_LIMIT,"This file is larger than the 64 KiB search limit.")
+	if file.has("error"): return file
+	var needle := str(typed.word).to_lower()
+	var also := str(typed.other).to_lower()
+	var shown: Array[Dictionary] = []
+	var number := 0
+	for line: String in str(file.text).split("\n"):
+		number += 1
+		if not line_holds(line,needle,also,as_word,as_pattern,place): continue
+		var piece := found_line(line,needle,as_word,as_pattern,also,place,true)
+		piece.number = number
+		shown.append(piece)
+	return {"name":file.name,"word":typed.word,"other":typed.other,"shown":shown,"of":number,"large":str(file.text).to_utf8_buffer().size() > REVIEW_LIMIT}
+
 # One found line as one row of a screen: without the spaces and control characters at its ends (all
 # that strip_edges takes), a tab as one space, and each character that could start a new row or
 # reorder one (a control character, a line or paragraph separator, a direction mark) as a middle
@@ -208,23 +269,34 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 # SEARCH_LINE_SHOWN characters is cut to that many around the first place it holds the word, which
 # is always whole inside the cut. needle is the word in lower case, as the search holds it. With
 # as_word that place is the first where the word is not part of a longer one. With also, a second
-# thing looked for, in lower case too, it is the earlier of the first places of the two.
-static func found_line(line: String, needle: String, as_word: bool = false, as_pattern: bool = false, also: String = "", place: String = "") -> Dictionary:
+# thing looked for, in lower case too, it is the earlier of the first places of the two. With entire
+# nothing is cut, however long the line is.
+static func found_line(line: String, needle: String, as_word: bool = false, as_pattern: bool = false, also: String = "", place: String = "", entire: bool = false) -> Dictionary:
 	var whole := line.strip_edges()
+	if entire: return _plain(whole,0,whole.length())
 	var lowered := whole.to_lower()
 	var at := maxi(either_at(lowered,needle,also,as_word,as_pattern,place),0)
 	var first := clampi(at - SEARCH_LINE_LEAD,0,maxi(whole.length() - SEARCH_LINE_SHOWN,0))
-	var cut := whole.substr(first,SEARCH_LINE_SHOWN)
-	var text := ""
+	return _plain(whole,first,mini(SEARCH_LINE_SHOWN,whole.length() - first))
+
+# The characters of a line from first on, length of them, with the ones that may not stand on a
+# screen as themselves changed. Made a stretch at a time, because a line can be a whole file long
+# and adding one character to a text costs as much as the text is long.
+static func _plain(whole: String, first: int, length: int) -> Dictionary:
+	var parts := PackedStringArray()
 	var swapped := 0
-	for index in cut.length():
-		var code := cut.unicode_at(index)
-		if code == 9: text += " "
-		elif code < 32 or (code >= 127 and code <= 159) or code == 0x61C or code == 0x200E or code == 0x200F or (code >= 0x2028 and code <= 0x202E) or (code >= 0x2066 and code <= 0x2069):
-			text += "·"
-			swapped += 1
-		else: text += cut[index]
-	return {"text":text,"first":first + 1,"last":first + cut.length(),"of":whole.length(),"swapped":swapped}
+	for from in range(first,first + length,SEARCH_LINE_SHOWN):
+		var cut := whole.substr(from,mini(SEARCH_LINE_SHOWN,first + length - from))
+		var text := ""
+		for index in cut.length():
+			var code := cut.unicode_at(index)
+			if code == 9: text += " "
+			elif code < 32 or (code >= 127 and code <= 159) or code == 0x61C or code == 0x200E or code == 0x200F or (code >= 0x2028 and code <= 0x202E) or (code >= 0x2066 and code <= 0x2069):
+				text += "·"
+				swapped += 1
+			else: text += cut[index]
+		parts.append(text)
+	return {"text":"".join(parts),"first":first + 1,"last":first + length,"of":whole.length(),"swapped":swapped}
 
 # The first place a line, already in lower case, holds needle the way a search looks for it, or -1:
 # as a pattern, or as a whole word, or anywhere in the line. With place, only the one at the line's
@@ -377,14 +449,15 @@ static func piece_at(lowered: String, text: String, shape: String, from: int) ->
 # A file taken from such a list is read only while every folder on the way to it is still a folder
 # of its own, and the file is still a file of its own: not a link, at any step. A hidden name was
 # never on a list, so it is not read. Its name comes back as its path below the chosen folder,
-# which is the label a review would give it.
-static func read_listed_source(path: String, inside: String, name: String) -> Dictionary:
+# which is the label a review would give it. The limit is a review's own unless a search gives its own,
+# and a search also has every byte that was read counted, of a file that was then refused too.
+static func read_listed_source(path: String, inside: String, name: String, limit := REVIEW_LIMIT, too_large := REVIEW_TOO_LARGE, spent: Dictionary = {}) -> Dictionary:
 	var folder := _below(path,inside)
 	if folder.is_empty() or name.is_empty() or name.begins_with(".") or name.contains("/") or name.contains("\\"): return {"error":"This file could not be opened."}
 	var full := folder.path_join(name)
 	var dir := DirAccess.open(folder)
 	if dir == null or dir.is_link(full) or not FileAccess.file_exists(full): return {"error":"This file could not be opened."}
-	var read := _read(full,SOURCE)
+	var read := _read(full,SOURCE,limit,too_large,spent)
 	if not read.has("error") and not inside.is_empty(): read.name = "%s/%s" % [inside,name]
 	return read
 
@@ -411,43 +484,49 @@ static func read_selected_document(path: String) -> Dictionary:
 	return _read(path,["md","txt","json","csv"],32768,"This file is larger than the 32 KiB Archive limit.")
 
 # One chosen document longer than one Archive note may be, after its own explicit selection and a
-# separate confirmation. The file is read once, whole, up to eight notes' worth, and cut at line
-# ends into parts of at most 32 KiB each, in the file's own order. No line is cut, so a file with
-# a line longer than one note is refused. The parts put back together are the text that was read.
+# separate confirmation. The file is read once, whole, up to sixty-four notes' worth, and cut into
+# parts of at most 32 KiB each, in the file's own order. A part ends at the last line end that fits.
+# Only a line too long for one part is cut inside. The parts put back together are the text that was
+# read. `inside` says that a part starts in the middle of the line `first_line`, and `cuts` counts them.
 static func read_selected_document_parts(path: String) -> Dictionary:
-	var whole := _read(path,["md","txt","json","csv"],DOCUMENT_PART_LIMIT * DOCUMENT_PARTS_LIMIT,"This file is larger than the 256 KiB limit for a file read in parts.")
+	var whole := _read(path,["md","txt","json","csv"],DOCUMENT_PART_LIMIT * DOCUMENT_PARTS_LIMIT,"This file is larger than the 2 MiB limit for a file read in parts.")
 	if whole.has("error"): return whole
-	var rows: PackedStringArray = whole.text.split("\n")
-	var last := rows.size() - 1
+	var bytes: PackedByteArray = whole.text.to_utf8_buffer()
 	var parts: Array[Dictionary] = []
-	var text := ""
-	var size := 0
-	var total := 0
-	var first := 1
-	var count := 0
-	for index: int in rows.size():
-		if index == last and rows[index].is_empty(): break
-		var row := rows[index] + ("\n" if index < last else "")
-		var bytes := row.to_utf8_buffer().size()
-		if bytes > DOCUMENT_PART_LIMIT:
-			return {"error":"A line of this file is longer than 32 KiB, so the file cannot be cut at line ends."}
-		if size + bytes > DOCUMENT_PART_LIMIT:
-			parts.append({"text":text,"first_line":first,"last_line":count,"bytes":size})
-			text = ""
-			size = 0
-			first = count + 1
-		text += row
-		size += bytes
-		total += bytes
-		count += 1
-	parts.append({"text":text,"first_line":first,"last_line":count,"bytes":size})
-	return {"name":whole.name,"sha256":whole.sha256,"bytes":total,"lines":count,"parts":parts}
+	var at := 0
+	var line := 1
+	var inside := false
+	var cuts := 0
+	while at < bytes.size():
+		var piece := bytes.slice(at,at + DOCUMENT_PART_LIMIT)
+		if at + piece.size() < bytes.size():
+			var end := piece.rfind(LINE_END) + 1
+			piece = piece.slice(0,end if end > 0 else _cut_inside(piece,bytes[at + piece.size()]))
+		var ended := piece[-1] == LINE_END
+		var ends := piece.count(LINE_END)
+		parts.append({"text":piece.get_string_from_utf8(),"first_line":line,"last_line":line + ends - (1 if ended else 0),"bytes":piece.size(),"inside":inside})
+		if inside: cuts += 1
+		line += ends
+		inside = not ended
+		at += piece.size()
+	return {"name":whole.name,"sha256":whole.sha256,"bytes":bytes.size(),"lines":parts[-1].last_line,"parts":parts,"cuts":cuts}
+
+# Where a part that holds no line end stops: after its last space, when that leaves the part at least
+# half full, and otherwise as late as it can without splitting a letter. `next` is the byte after it.
+static func _cut_inside(piece: PackedByteArray, next: int) -> int:
+	var space := piece.rfind(SPACE) + 1
+	if space * 2 >= piece.size(): return space
+	var end := piece.size()
+	while next & 0xC0 == 0x80:
+		end -= 1
+		next = piece[end]
+	return end
 
 # One chosen community bundle: a .json file no larger than a pasted bundle may be.
 static func read_selected_bundle(path: String) -> Dictionary:
 	return _read(path,["json"],6144,"This file is larger than the 6 KiB bundle limit.")
 
-static func _read(path: String, extensions: Array, limit := 8192, too_large := "This file is larger than the 8 KiB review limit.") -> Dictionary:
+static func _read(path: String, extensions: Array, limit := REVIEW_LIMIT, too_large := REVIEW_TOO_LARGE, spent: Dictionary = {}) -> Dictionary:
 	if not path.is_absolute_path() or path.get_extension().to_lower() not in extensions or path.get_file().begins_with("."):
 		return {"error":"Choose one non-hidden file with a supported text extension."}
 	if Exact.is_link(path): return {"error":"This is a link to another file. Choose the file itself."}
@@ -455,6 +534,7 @@ static func _read(path: String, extensions: Array, limit := 8192, too_large := "
 	if file == null: return {"error":"This file could not be opened."}
 	if file.get_length() > limit: return {"error":too_large}
 	var bytes := file.get_buffer(limit + 1)
+	spent.bytes = int(spent.get("bytes",0)) + bytes.size()
 	if bytes.size() > limit or 0 in bytes: return {"error":"Choose a small UTF-8 text file."}
 	var contents := bytes.get_string_from_utf8()
 	if contents.to_utf8_buffer() != bytes or contents.strip_edges().is_empty():

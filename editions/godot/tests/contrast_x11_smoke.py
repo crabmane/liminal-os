@@ -32,10 +32,12 @@ For each of those screens the saved text named below has to be among the texts m
 
 The same pass opens the screens a chosen file or folder leads to: DEAD SIGNAL's folder listing,
 the question before a whole folder is listed and that listing,
-the question before a word is looked for in every listed file and what that search found,
+the question before a word is looked for in every listed file, what that search found and every
+found line of one file,
 its review of one listed file, a set gathered from the folder and the report of that set, a file
 checked against the report, ABYSSAL's review and import of a chosen document, a longer document
-read in parts with one part read and saved, an Electron crew file and a bundle file. This driver writes those files into its own temporary folder
+read in parts with one part read and saved, a much longer one looked through before any of it is
+saved, an Electron crew file and a bundle file. This driver writes those files into its own temporary folder
 (chosen_files below). The system's chooser is not operated: the stage opens each screen with the
 path the chooser would have handed over. Last, the stage puts three kinds of saved work this
 build cannot read into the profile it holds in memory, as another build or a hand edit could
@@ -47,7 +49,7 @@ size, and the screens listed in the stage. The saved work is one small set made 
 long lists, long names and every other saved state are not covered. Pointer-over and held-down
 states, tooltips, the native file dialogs, text selection, focus outlines and other non-text
 contrast are not measured. A long text is one measurement: its sentences share one colour, and
-the first 600 characters are kept to find them by. Text that a scroll bar covers is hidden, not
+the first 700 characters are kept to find them by. Text that a scroll bar covers is hidden, not
 measured; the theme draws both bars solid so that no text shows through one. The painted world
 scenes are shown by setting the view, not by riding there. It says nothing about a screen
 reader, colour vision, the packaged applications, Windows or macOS.
@@ -86,7 +88,9 @@ SCREENS = {"comfort and display": 1, "discord status": 1, "map": 4, "district": 
 # The screens of the saved-work pass, in order, each with text it must show: the work the fill
 # saved where the screen shows it, else the heading that tells the screen apart.
 READ_ONLY = ["AFTERHOURS > operations report", "DEAD SIGNAL > report preview", "DEAD SIGNAL > file read", "DEAD SIGNAL > approve snapshot",
-             "DEAD SIGNAL > gathered file", "DEAD SIGNAL > set report preview", "ABYSSAL > file read", "ABYSSAL > confirm import",
+             "DEAD SIGNAL > gathered file", "DEAD SIGNAL > set report preview",
+             "DEAD SIGNAL > whole folder search, every line of one file",
+             "ABYSSAL > file read", "ABYSSAL > confirm import",
              "ABYSSAL > a part read",
              "CROSSROADS > canon export", "CROSSROADS > review a branch", "ABYSSAL > citation report",
              "community catalog > bundle export"]
@@ -124,7 +128,7 @@ SAVED = [
                                                  "Open the listed files and look for it as a whole word",
                                                  "Open the listed files and look for it as a pattern", "Back to the selected folder"]),
     ("DEAD SIGNAL > whole folder search", ["DEAD SIGNAL · Whole Folder Search", '"lamp" is on 2 lines, in 1 of the 3 files read in 2 folders.',
-                                           "No line of a file is shown or kept.", "Every subfolder these listings offer was entered.",
+                                           "No line of a file is shown or kept.", "Every subfolder found was entered.",
                                            "app.gd: 2 lines (3, 6)", "List the selected folder on its own",
                                            "the typed characters may be anywhere in a line.", "Open the listed files again and show the lines that hold it",
                                            "Open the listed files again and count whole words only", "Look for another word"]),
@@ -133,6 +137,13 @@ SAVED = [
                                                  "line 3: # TODO wire the lamp timer", "line 6, characters 1 to 120 of 128: var notice :=",
                                                  "Open the listed files again and show line numbers only",
                                                  "Open the listed files again and show whole-word lines only", "Look for another word"]),
+    ("DEAD SIGNAL > whole folder search, every line of one file", ["DEAD SIGNAL · Every Found Line",
+                                                                  '"lamp" is on 2 of the 12 lines of this file, opened again on its own. Both are below, each whole.',
+                                                                  "none is kept or saved.",
+                                                                  "Shown: one row for each line, behind its number, however long the line is: the longest here has 128 characters",
+                                                                  "line 3: # TODO wire the lamp timer line 6: var notice :=",
+                                                                  "Open the listed files again and show the lines that hold it",
+                                                                  "List the selected folder on its own", "Look for another word"]),
     ("DEAD SIGNAL > whole folder search by word", ["DEAD SIGNAL · Whole Folder Search Lines",
                                                    '"lamp" is a whole word on 2 lines, in 1 of the 3 files read in 2 folders. Both are shown below.',
                                                    "a place counts only where the typed characters are not part of a longer word of letters, digits and underscores.",
@@ -198,7 +209,7 @@ SAVED = [
     ("ABYSSAL archive", ["Doors open at nine."]),
     ("ABYSSAL > citation report", ['"claims": {']),
     ("ABYSSAL > chosen file", ["ABYSSAL · Review selected file", "Read selected source into preview",
-                               "A longer file, up to 256 KiB, can be read once", "Read a longer file in parts", "Back without reading"]),
+                               "A longer file, up to 2 MiB, can be read once", "Read a longer file in parts", "Back without reading"]),
     ("ABYSSAL > file read", ["ABYSSAL · Import source", "Imported tide.txt", "Preview source import"]),
     ("ABYSSAL > confirm import", ["ABYSSAL · Confirm source import", "Review the exact text to be saved in the shared local Archive.",
                                   "Save source locally"]),
@@ -212,6 +223,12 @@ SAVED = [
                                "Day 001: the lamp was lit at dusk"]),
     ("ABYSSAL > a part saved", ["Part 1 of 2, lines 1 to 414, is saved as: Imported almanac.txt, part 1 of 2",
                                 "Review part 2 of 2 (lines 415 to 500)", "Source saved locally. Text matches do not verify claims."]),
+    ("ABYSSAL > parts of a much longer file", ["ABYSSAL · Parts of a longer file", "yearbook.txt: 280000 bytes and 3500 lines, in 9 parts cut at line ends.",
+                                               "Find in the held file", "Review part 9 of 9 (lines 3273 to 3500)"]),
+    ("ABYSSAL > found in the held file", ["ABYSSAL · Found in the held file", '"lamp" is on 3500 lines of yearbook.txt, in 9 of its 9 parts.',
+                                          "Part 1, line 1 (line 1 of the file): Day 0001: the lamp was lit at dusk",
+                                          "Only the first 10 lines are listed. The buttons below count every line.",
+                                          "Review part 9 of 9 (lines 3273 to 3500, 228 lines found)", "Back to the parts"]),
     ("ABYSSAL archive > a file still held", ["Return to the held file (1 of 2 parts saved)"]),
     ("POOLNET sanctuary", [" · stopped · "]),
     ("POOLNET > writing room", ["The pool lights hum at two in the morning."]),
@@ -272,6 +289,9 @@ def chosen_files(folder):
     # Longer than one Archive note may be, so it can only be read in parts.
     (folder / "almanac.txt").write_text("".join("Day %03d: the lamp was lit at dusk and the tide was read from the harbour wall.\n" % day
                                                  for day in range(1, 501)), encoding="utf-8")
+    # More parts than fit at a glance, so the held file can be looked through before any of it is saved.
+    (folder / "yearbook.txt").write_text("".join("Day %04d: the lamp was lit at dusk and the tide was read from the harbour wall.\n" % day
+                                                  for day in range(1, 3501)), encoding="utf-8")
     (folder / "tide.txt").write_text("".join("The tide turned at %d past the hour.\n" % minute for minute in range(1, 13)), encoding="utf-8")
     (folder / "crew.json").write_text(json.dumps({"format": "liminal-identity/1", "edition": "electron", "exportedAt": "2026-12-22T09:00:00.000Z", "identities": [
         {"id": "3f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", "name": "Ada", "profession": "Cartographer"},

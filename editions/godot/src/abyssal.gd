@@ -50,19 +50,37 @@ func find_evidence(note_title: String, fragment: String) -> Dictionary:
 		return _failure("Enter one line of text within 240 bytes to find.")
 	var body: Variant = _body(note_title)
 	if not body is String: return _failure("Choose an existing Archive note within 32 KiB.")
+	var rows := _lines_with(body, needle, MATCH_LIMIT + 1)
+	return {"ok":true, "matches":rows.slice(0, MATCH_LIMIT), "more":rows.size() > MATCH_LIMIT}
+
+# The same search over the parts of a file that is held and not saved. Nothing is written. Every part
+# that holds the text is counted; only the first matching lines of the file are listed.
+func find_in_parts(parts: Array, fragment: String) -> Dictionary:
+	var needle := fragment.strip_edges()
+	if not _valid_text(needle, 240) or needle.contains("\n") or needle.contains("\r"):
+		return _failure("Enter one line of text within 240 bytes to find.")
 	var rows: Array[Dictionary] = []
-	var more := false
+	var counts := {}
+	for index: int in parts.size():
+		var found := _lines_with(parts[index].text, needle)
+		if found.is_empty(): continue
+		counts[index] = found.size()
+		for row: Dictionary in found.slice(0, MATCH_LIMIT - rows.size()):
+			rows.append({"part":index, "line":row.line, "file_line":parts[index].first_line + row.line - 1, "excerpt":str(row.excerpt).trim_suffix("\r")})
+	return {"ok":true, "needle":needle, "matches":rows, "counts":counts}
+
+func _lines_with(body: String, needle: String, limit := 0) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	if body.findn(needle) < 0: return rows
 	var line_number := 0
 	for line: String in body.split("\n"):
 		line_number += 1
 		var offset := line.findn(needle)
 		if offset < 0: continue
-		if rows.size() == MATCH_LIMIT:
-			more = true
-			break
 		var start := maxi(0, offset - 60)
 		rows.append({"line":line_number, "excerpt":line.substr(start, offset - start + needle.length() + 60)})
-	return {"ok":true, "matches":rows, "more":more}
+		if rows.size() == limit: break
+	return rows
 
 func preview(note_title: String, claim: String, assessment: String = "unknown", line: int = 0) -> Dictionary:
 	var body: Variant = _body(note_title)

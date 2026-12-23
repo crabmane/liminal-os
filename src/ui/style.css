@@ -289,6 +289,7 @@ html.plugin-theme .world{background:radial-gradient(ellipse at 51% 48%,var(--pan
 .settings legend{padding:0 4px;font-weight:700}
 .settings label{display:inline-flex;gap:6px;align-items:center;margin:2px 14px 2px 0}
 .settings input[type="range"]{width:160px}
+.settings .discord-preview{display:inline-block;vertical-align:top;border:1px solid #2c3a66;margin:0 10px 8px 0;padding:5px 8px}
 .keys{display:grid;grid-template-columns:max-content 1fr;gap:3px 14px;margin:4px 0 0}.keys dt{font-family:var(--pixel);color:var(--cyan)}.keys dd{margin:0}
 #mall-map:focus-visible{outline:2px solid #ffe7a8;outline-offset:-2px}
 /* colony-map:start — the whole Dream Colony seen from above (src/ui/colony-map.mjs) */

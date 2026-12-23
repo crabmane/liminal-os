@@ -194,6 +194,7 @@ func _visit_saved() -> void:
 	var document: Array = evidence + [station.abyssal_panel._review_selected.bind(station, chosen.path_join("tide.txt"))]
 	var importing: Array = document + ["Read selected source into preview", "Preview source import"]
 	var longer: Array = evidence + [station.abyssal_panel._review_selected.bind(station, chosen.path_join("almanac.txt")), "Read a longer file in parts"]
+	var longest: Array = evidence + [station.abyssal_panel._review_selected.bind(station, chosen.path_join("yearbook.txt")), "Read a longer file in parts"]
 	var crew_file: Array = directory + ["Manage local crew identities", station._confirm_read_crew_card.bind(chosen.path_join("crew.json"))]
 	var crew_list: Array = crew_file + ["Read this crew file"]
 	var bundle_file: Array = catalog + [station.world_packages_panel._bundle_file.bind(station, chosen.path_join("quiet.json"))]
@@ -223,6 +224,7 @@ func _visit_saved() -> void:
 		["DEAD SIGNAL > whole folder search asked", folder + ["Look for a word in every listed file"]],
 		["DEAD SIGNAL > whole folder search", folder + ["Look for a word in every listed file", _typing.bind(0, "lamp"), "Open the listed files and look for this word"]],
 		["DEAD SIGNAL > whole folder search lines", folder + ["Look for a word in every listed file", _typing.bind(0, "lamp"), "Open the listed files and look for this word", "Open the listed files again and show the lines that hold it"]],
+		["DEAD SIGNAL > whole folder search, every line of one file", folder + ["Look for a word in every listed file", _typing.bind(0, "lamp"), "Open the listed files and look for this word", "Open the listed files again and show the lines that hold it", "Open app.gd again and show every found line of it"]],
 		["DEAD SIGNAL > whole folder search by word", folder + ["Look for a word in every listed file", _typing.bind(0, "lamp"), "Open the listed files and look for it as a whole word", "Open the listed files again and show the lines that hold it"]],
 		["DEAD SIGNAL > whole folder search by pattern", folder + ["Look for a word in every listed file", _typing.bind(0, "l?mp"), "Open the listed files and look for it as a pattern", "Open the listed files again and show the lines that hold it"]],
 		["DEAD SIGNAL > whole folder search for either of two words", folder + ["Look for a word in every listed file", _typing.bind(0, "lamp"), _typing.bind(1, "tide"), "Open the listed files and look for this word", "Open the listed files again and show the lines that hold either"]],
@@ -269,6 +271,8 @@ func _visit_saved() -> void:
 		["ABYSSAL > parts of a longer file", longer],
 		["ABYSSAL > a part read", longer + ["^Review part 1 of "]],
 		["ABYSSAL > a part saved", longer + ["^Review part 1 of ", "Preview source import", "Save source locally"]],
+		["ABYSSAL > parts of a much longer file", longest],
+		["ABYSSAL > found in the held file", longest + [_typing.bind(0, "lamp"), "Find in the held file"]],
 		["ABYSSAL archive > a file still held", longer + ["^Review part 2 of ", "Preview source import", "Save source locally", "Back to the Evidence Archive"]],
 		["POOLNET sanctuary", sanctuary],
 		["POOLNET > writing room", sanctuary + ["Open quiet writing room"]],
@@ -628,7 +632,7 @@ func _add(found: Array, node: Node, kind: String, words: String, state: String, 
 		# How far below the top of what clips it a text starts, when only its foot is cut off.
 		"cut": box.position.y - clip.position.y if box.position.y >= clip.position.y and box.end.y > clip.end.y + 1.0 else -1.0})
 	# A long text is shown to the reader cut short. The driver looks for its sentences in more of it.
-	if words.length() > 70: found[-1].said = words.replace("\n", " ").substr(0, 600)
+	if words.length() > 70: found[-1].said = words.replace("\n", " ").substr(0, 700)
 
 # One text. pixels: how many of the first frame's pixels in its box are text. behind: every
 # colour the second frame holds under them, commonest first, each with its number of pixels.

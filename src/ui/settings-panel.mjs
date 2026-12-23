@@ -28,7 +28,7 @@ const CUE_LABELS = [['approval', 'When an agent waits for your approval'], ['don
 
 export async function settingsPanel({ call, say, node, button, row, text }) {
   const out = node('div', null, { class: 'settings' });
-  let view = await call('displayGet');
+  let [view, presence] = await Promise.all([call('displayGet'), call('presenceGet')]);
   applyDisplay(view.prefs);
   out.append(text('These choices are for this computer and every world on it. Each one is saved as you change it.', true));
   const save = async (change) => {
@@ -77,10 +77,61 @@ export async function settingsPanel({ call, say, node, button, row, text }) {
   gpu.append(gpuNote);
   out.append(gpu);
 
+  out.append(discord());
+
   const keys = node('dl', null, { class: 'keys' });
   for (const [k, what] of SHORTCUTS) keys.append(node('dt', k), node('dd', what));
   out.append(node('h3', 'Keyboard', { id: 'keyboard-help', tabindex: '-1' }), keys);
   return out;
+
+  // What Discord would show comes from the main process, word for word what it sends, and stands above the switches.
+  function discord() {
+    const set = node('fieldset', null, { 'data-setting': 'discord' });
+    set.append(node('legend', 'Discord status'));
+    const preview = (id, title, lines) => {
+      const box = node('div', null, { id, class: 'discord-preview' });
+      box.append(node('strong', title), ...lines.map((line) => node('div', line)));
+      return box;
+    };
+    set.append(text('Off unless you turn it on. When it is on, the Discord app on this computer shows this on your profile while LIMINAL OS is open:', true),
+      preview('discord-preview-plain', 'With the first switch on', presence.preview.plain),
+      preview('discord-preview-world', 'With both switches on, in the built-in world', presence.preview.world),
+      text('Who can see it is up to Discord: your friends and people in servers you share, as set in Discord under User Settings, Activity Sharing. Discord also gets this app’s ID and process number, and may keep a recent activity.', true),
+      text('Never shared: a world you named, projects, folders, prompts, agents, tasks, notes, model providers or keys.', true));
+    const note = text('', true); note.id = 'discord-state'; note.setAttribute('role', 'status');
+    const inputs = {};
+    const draw = () => {
+      for (const field of ['on', 'world']) {
+        inputs[field].checked = presence.prefs[field];
+        inputs[field].disabled = !presence.available || (field === 'world' && !presence.prefs.on);
+      }
+      note.textContent = discordText(presence);
+    };
+    for (const [field, label] of [['on', 'Show in Discord that LIMINAL OS is open'], ['world', 'Also show the built-in world’s name']]) {
+      const input = inputs[field] = node('input', null, { type: 'checkbox', id: 'discord-' + field });
+      input.addEventListener('change', async () => {
+        try { presence = await call('presenceSet', { [field]: input.checked }); }
+        catch (e) { say(e.message); }
+        draw();
+      });
+      const l = node('label', null, { for: 'discord-' + field }); l.append(input, document.createTextNode(label));
+      set.append(l);
+    }
+    set.append(note);
+    draw();
+    return set;
+  }
+
+  function discordText({ available, state, code }) {
+    if (!available) return 'This build has no Discord application ID yet, so nothing can be shown and the switches are off.';
+    return {
+      off: 'Off. Nothing is sent to Discord.',
+      connecting: 'Asking Discord…',
+      shown: 'Discord took the status and can show it now.',
+      waiting: 'Discord was not found on this computer. The app looks again every half minute.',
+      refused: `Discord did not take the status${code ? ` (code ${code})` : ''}. Turn the switch off and on to try again.`,
+    }[state];
+  }
 
   function gpuText() {
     const g = view.gpu;

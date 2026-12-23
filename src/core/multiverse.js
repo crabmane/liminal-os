@@ -4,6 +4,7 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {Mall} = require('./shift');
 const DEFAULT='default';
+const DEFAULT_LABEL='Closing Shift';
 const WORLD_CAP=12;
 const worldPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const validId=(id)=>typeof id==='string'&&(id===DEFAULT||worldPattern.test(id));
@@ -46,7 +47,7 @@ class Multiverse {
       try{state=JSON.parse(fs.readFileSync(this.catalogue,'utf8'));}catch{throw Error('World catalogue is unreadable. Restore it from a known backup.');}
     }
     if(state?.version!==1||!validId(state.activeId)||!Array.isArray(state.worlds)||state.worlds.length>=WORLD_CAP) throw Error('Unrecognized world catalogue.');
-    this.#records.set(DEFAULT,Object.freeze({id:DEFAULT,label:'Closing Shift',legacy:true,archived:false}));
+    this.#records.set(DEFAULT,Object.freeze({id:DEFAULT,label:DEFAULT_LABEL,legacy:true,archived:false}));
     for(const item of state.worlds){
       if(!item||!validId(item.id)||this.#records.has(item.id)) throw Error('World catalogue contains an invalid or repeated world.');
       const label=labelFor(item.label);
@@ -190,4 +191,4 @@ class Multiverse {
     if(error)throw error;
   }
 }
-module.exports={Multiverse,DEFAULT};
+module.exports={Multiverse,DEFAULT,DEFAULT_LABEL};

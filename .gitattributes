@@ -1,0 +1,8 @@
+# Every checkout gets the bytes that were committed. Git for Windows rewrites the line ends of text
+# files unless a repository says otherwise, and a package made from such a checkout differs from one
+# made on any other machine: scripts/release-check.js names the files. Command files are the one
+# exception, because Windows reads those best with its own line ends.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.wasm binary
