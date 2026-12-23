@@ -2453,7 +2453,7 @@ Next actionable step: unchanged. A folder is the next section. What else is left
 
 ### A folder and a long document in the packaged apps
 
-The two sections above choose single files. `tests/fixtures/packaged-folder.json` is a journey of 291 key presses and 3 savings that gives DEAD SIGNAL a whole folder and ABYSSAL a document too long for one note. The pull request that adds it has what the hosted runs showed.
+The two sections above choose single files. `tests/fixtures/packaged-folder.json` is a journey of 289 key presses and 3 savings that gives DEAD SIGNAL a whole folder and ABYSSAL a document too long for one note. The pull request that adds it has what the hosted runs showed.
 
 - First start, DEAD SIGNAL: one choice is cancelled, then a folder is chosen. Its names and those of the folder below it are listed in one step. One listed file is read on a second yes, reviewed and counted under its path below the folder. Two words are looked for in every listed file, and the lines that hold either are shown. A file is then opened from the listing after it was deleted, which the app must say.
 - After the restart ABYSSAL is given a document of 43 KiB. It is refused as one note, then read once in two parts, and deleted. Each part is reviewed and saved as its own note, and a line is found in the first.
