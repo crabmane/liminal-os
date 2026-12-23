@@ -84,15 +84,15 @@ def rgb(frame, width, height, every=1, coarse=False):
     return wide, tall, data.translate(COARSE) if coarse else data
 
 
-def png(width, height, data):
-    """RGB bytes as a PNG file."""
+def png(width, height, data, packing=9):
+    """RGB bytes as a PNG file. Packing 1 is the quickest and makes the largest file."""
     def chunk(kind, body):
         return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
     stride = width * 3
     assert len(data) == stride * height, (width, height, len(data))
     rows = b"".join(b"\x00" + data[at:at + stride] for at in range(0, stride * height, stride))
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+            + chunk(b"IDAT", zlib.compress(rows, packing)) + chunk(b"IEND", b""))
 
 
 if os.name == "nt":
@@ -130,6 +130,8 @@ if os.name == "nt":
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    GetCurrentProcess = bind(kernel32, "GetCurrentProcess", HANDLE)
+    SetPriorityClass = bind(kernel32, "SetPriorityClass", wintypes.BOOL, HANDLE, wintypes.DWORD)
     CreateFileW = bind(kernel32, "CreateFileW", HANDLE, wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
                        wintypes.DWORD, wintypes.DWORD, HANDLE)
     VISITOR = ctypes.WINFUNCTYPE(wintypes.BOOL, HANDLE, wintypes.LPARAM)

@@ -2484,3 +2484,9 @@ On Windows a person who approved a request with no Ollama or LM Studio running w
 Limits. No live model, no Mac, and no person. A server that takes the connection and then says nothing is still waited for until the reply limit, because a model may take that long.
 
 Next actionable step: unchanged.
+
+### A Windows desktop too busy to be on time for a ride
+
+On one hosted Windows run the staff journey boarded a train, and the next key's check came more than twelve seconds later: the app had ended the ride on time and the cancellation that follows had nothing left to cancel. The app was right and the rehearsal too slow. Between the boarding and that check it had kept a picture of the screen; the picture it took of its own failure took four seconds more, on a machine whose processors the app was drawing with.
+
+`tests/packaged_work_windows.py` now keeps no picture while a ride is under way, packs the others the quickest way, and runs one step above normal priority. The app is started as before, and the ride keeps its twelve seconds. A run slower than that still fails, and should.

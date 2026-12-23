@@ -53,7 +53,7 @@ The keyboard focus and the screen cannot be read from outside the app; the five
 Windows x64 only. No pointer, model, screen reader, installer or signature is exercised.
 
 When LIMINAL_KEYS_SHOTS names a folder, a picture of the screen is kept there after each
-saving step and at a failure, for a person reading the run. The test does not look at the
+saving step and at a failure, for a person reading the run; while a ride is under way none is. The test does not look at the
 pictures. When a step fails, the last steps' keys are printed as PACKAGED_WORK_SENT lines
 and one picture of the screen at that moment is printed small, as base64 lines marked
 PACKAGED_WORK_PICTURE, so the failure can be read from the job log alone.
@@ -163,6 +163,9 @@ class Windows:
 
     def prepare(self):
         base.user32.SetProcessDPIAware()
+        # The app draws on the same few processors and can leave the rehearsal waiting for seconds, and a ride does not
+        # wait for it. This raises the rehearsal alone (ABOVE_NORMAL_PRIORITY_CLASS); the app runs as anybody's would.
+        base.SetPriorityClass(base.GetCurrentProcess(), 0x8000)
 
     def launch(self, app, env, log):
         with log.open("ab") as out:
@@ -278,12 +281,18 @@ class Desk:
                 pass
         return text
 
+    def riding(self):
+        """Whether somebody's ride was under way at the last save. The app ends a ride twelve seconds after it began."""
+        visitors = parsed(self.kept).get("multiverse", {}).get("visitors", {})
+        return any(visitor.get("ride") for visitor in visitors.values())
+
     def shot(self, name):
-        seen = self.desktop.screen() if SHOTS else None
+        # A picture can take seconds on a busy desktop, and nobody presses a key meanwhile: none while a ride is under way.
+        seen = self.desktop.screen() if SHOTS and (name == "failed" or not self.riding()) else None
         if seen:
             self.shots += 1
             slug = "".join(letter if letter.isalnum() else "-" for letter in name.lower())
-            (Path(SHOTS) / f"{self.word}-{self.shots:02d}-{slug}.png").write_bytes(base.png(*base.rgb(seen[2], seen[0], seen[1])))
+            (Path(SHOTS) / f"{self.word}-{self.shots:02d}-{slug}.png").write_bytes(base.png(*base.rgb(seen[2], seen[0], seen[1]), packing=1))
 
     def picture(self):
         # The screen now, small and in few colors, as text in the log.
