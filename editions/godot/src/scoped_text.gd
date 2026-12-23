@@ -115,15 +115,19 @@ static func list_selected_tree(path: String) -> Dictionary:
 # read_listed_source, so every rule of a single read holds: no link at any step, no hidden name, no
 # name with a backslash, at most 8 KiB, UTF-8 text only. A match is the typed characters anywhere in
 # a line, with upper and lower case taken as the same, or, when as_word is asked for, only where
-# whole_word_at finds them: not part of a longer word. A word that may not be used opens nothing.
+# whole_word_at finds them: not part of a longer word. With as_pattern the typed characters are a
+# pattern instead, and a line counts where pattern_at finds it in the line without the spaces and
+# control characters at its ends: a ? is exactly one character and a * any run of them. A word or a
+# pattern that may not be used opens nothing.
 # What comes back is names, counts and line numbers, and a line of a file only when show is asked
 # for: then the first found lines of each file come back too, each through found_line, at most
 # SEARCH_LINES_KEPT from one file and SEARCH_LINES_SHOWN in all. Nothing is kept.
-static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false) -> Dictionary:
+static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false) -> Dictionary:
 	var sought := word.strip_edges()
 	if sought.contains("\n") or sought.contains("\r"): return {"error":"Type the word on one line. Nothing was opened."}
 	if sought.length() < SEARCH_WORD_MIN or sought.length() > SEARCH_WORD_MAX:
 		return {"error":"Type %d to %d characters to look for. Nothing was opened." % [SEARCH_WORD_MIN,SEARCH_WORD_MAX]}
+	if as_pattern and not pattern_fault(sought).is_empty(): return {"error":pattern_fault(sought)}
 	var walked := list_selected_tree(path)
 	if walked.has("error"): return walked
 	var needle := sought.to_lower()
@@ -152,13 +156,13 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 			var number := 0
 			for line: String in str(file.text).split("\n"):
 				number += 1
-				var lowered := line.to_lower()
-				if (whole_word_at(lowered,needle) if as_word else lowered.find(needle)) < 0: continue
+				var lowered := (line.strip_edges() if as_pattern else line).to_lower()
+				if (pattern_at(lowered,needle) if as_pattern else whole_word_at(lowered,needle) if as_word else lowered.find(needle)) < 0: continue
 				count += 1
 				if at.size() >= SEARCH_LINES_KEPT: continue
 				at.append(number)
 				if not show or shown >= SEARCH_LINES_SHOWN: continue
-				var piece := found_line(line,needle,as_word)
+				var piece := found_line(line,needle,as_word,as_pattern)
 				piece.number = number
 				texts.append(piece)
 				shown += 1
@@ -171,7 +175,8 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 		rows.append({"inside":row.inside,"hits":hits,"unread":skipped})
 	walked.rows = rows
 	walked.word = sought
-	walked.as_word = as_word
+	walked.as_word = as_word and not as_pattern
+	walked.as_pattern = as_pattern
 	walked.read = read
 	walked.matched = matched
 	walked.lines = lines
@@ -186,10 +191,10 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 # SEARCH_LINE_SHOWN characters is cut to that many around the first place it holds the word, which
 # is always whole inside the cut. needle is the word in lower case, as the search holds it. With
 # as_word that place is the first where the word is not part of a longer one.
-static func found_line(line: String, needle: String, as_word: bool = false) -> Dictionary:
+static func found_line(line: String, needle: String, as_word: bool = false, as_pattern: bool = false) -> Dictionary:
 	var whole := line.strip_edges()
 	var lowered := whole.to_lower()
-	var at := maxi(whole_word_at(lowered,needle) if as_word else lowered.find(needle),0)
+	var at := maxi(pattern_at(lowered,needle) if as_pattern else whole_word_at(lowered,needle) if as_word else lowered.find(needle),0)
 	var first := clampi(at - SEARCH_LINE_LEAD,0,maxi(whole.length() - SEARCH_LINE_SHOWN,0))
 	var cut := whole.substr(first,SEARCH_LINE_SHOWN)
 	var text := ""
@@ -227,6 +232,51 @@ static func whole_word_at(lowered: String, needle: String) -> int:
 # joins to one. It is the engine's own test for a character inside a Unicode identifier.
 static func word_character(code: int) -> bool:
 	return ("_" + String.chr(code)).is_valid_unicode_identifier()
+
+# What stands for something else in a pattern: a question mark for exactly one character, a star for
+# any run of characters or none. Nothing else in a pattern is special, and neither of the two can be
+# written as itself: the plain search looks for them as typed.
+const PATTERN_ONE := "?"
+const PATTERN_RUN := "*"
+
+# Why typed characters may not be used as a pattern, or nothing when they may. A pattern holds a ?
+# or a *, or it is only a word, and at least SEARCH_WORD_MIN characters that are neither, or nearly
+# every line would match it.
+static func pattern_fault(sought: String) -> String:
+	var plain := sought.replace(PATTERN_ONE,"").replace(PATTERN_RUN,"")
+	if plain.length() == sought.length(): return "Type a ? or a * in a pattern, or look for the word with one of the other buttons. Nothing was opened."
+	if plain.length() < SEARCH_WORD_MIN: return "Type at least %d characters besides ? and * in a pattern. Nothing was opened." % SEARCH_WORD_MIN
+	return ""
+
+# Where a pattern first starts in a line, or -1. The pattern is cut at its stars into pieces, and
+# each piece is looked for from the end of the one before it, at the first place it fits. The first
+# place the first piece fits is where the pattern starts. No piece is ever tried again further back,
+# so the work is at most the line's length times the pattern's, whatever is typed. A star at either
+# end stands for nothing, and so do two together.
+static func pattern_at(lowered: String, pattern: String) -> int:
+	var start := -1
+	var from := 0
+	for piece: String in pattern.split(PATTERN_RUN,false):
+		var at := piece_at(lowered,piece,from)
+		if at < 0: return -1
+		if start < 0: start = at
+		from = at + piece.length()
+	return start
+
+# The first place at or after from where one piece of a pattern fits: each of its characters is the
+# line's character there, or is a ?. A piece with no ? in it is found the way a plain word is.
+static func piece_at(lowered: String, piece: String, from: int) -> int:
+	if not piece.contains(PATTERN_ONE): return lowered.find(piece,from)
+	var one := PATTERN_ONE.unicode_at(0)
+	for at in range(from,lowered.length() - piece.length() + 1):
+		var fits := true
+		for step in piece.length():
+			var want := piece.unicode_at(step)
+			if want != one and want != lowered.unicode_at(at + step):
+				fits = false
+				break
+		if fits: return at
+	return -1
 
 static func read_listed_source(path: String, inside: String, name: String) -> Dictionary:
 	var folder := _below(path,inside)

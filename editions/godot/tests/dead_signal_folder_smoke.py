@@ -12,6 +12,8 @@ chosen folder with every folder below it, by name: the same folders, the same th
 and each limit of that press seen from both sides of its edge.
 One more press looks for a typed word in every file that listing names: those files are read,
 only names, counts and line numbers come back, and a word that may not be used opens nothing.
+The typed characters may be looked for anywhere in a line, as a whole word, or as a pattern in
+which a ? is one character and a * any run of them.
 
 What was opened is not taken from the app. The kernel is asked, through inotify watches on the
 folder, on the folders inside it and on the folders its links point into, which names were opened
@@ -247,6 +249,17 @@ def main():
         (word / "later.txt").write_text("cart art\nartful, smart: art!\npartial\nart's own\npartly " + "z" * 150 + " art " + "y" * 150 + "\n")
         (word / "scripts.md").write_text("\u00e9art art\u00e9\nart\u4e2d\n\u4e2d art \u4e2d\ncafe\u0301 art\nart\u0301\nart\u2019s\n", encoding="utf-8")
         (word / "low" / "code.py").write_text("y = f(x)\nz = of(x)\nopen('a.md')\nopen('a.mdx')\n")
+        # Lines a pattern of ? and * matches or just misses: one character short or over, pieces in the
+        # other order, spaces and a CRLF line end after the last word, a typed ? and *, and a long line.
+        glob = work / "glob"
+        (glob / "low").mkdir(parents=True)
+        (glob / "shapes.md").write_text("cat\ncut\ncoat\nct\nThe CAT sat.\nconcat(a, b)\nc t\nat the end   \nthe end.\n")
+        (glob / "code.gd").write_text("func open_door(key):\ndoor_open = true\n# opened the door\n")
+        (glob / "big.md").write_text("cat cut coat\n" * 800)
+        (glob / ".cat.md").write_text("cat hidden\n")
+        (glob / "low" / "crlf.py").write_bytes(b"x = cat\r\ny = 2\r\n")
+        (glob / "low" / "notes.txt").write_text("typed c?t as it is\nwhat*ever works\ncount 12 to 24\na court order\npartly " + "z" * 150 + " a1b " + "y" * 150 + "\na?b was typed\n")
+        (glob / "low" / "cat.json").write_text('{"cat": 1}\n')
         # One file that is read beside one that is not, with nothing below them.
         # Lines a second press shows: ones to cut, ones holding characters that could start or reorder
         # a row, a file with more found lines than one file shows, and CRLF line ends.
@@ -288,7 +301,7 @@ def main():
                        "turndeep": turn / "in" / "deep", "past": past, "fifth": work / "f300" / "p5",
                        "seek": seek, "seeklow": seek / "low", "lone": lone, "shown": shown, "shownlow": shown / "low",
                        "flood": flood, "floodunder": flood / "under", "fade": fade, "fade2": fade2,
-                       "word": word, "wordlow": word / "low"})
+                       "word": word, "wordlow": word / "low", "glob": glob, "globlow": glob / "low"})
         nothing = {"opened": set(), "read": set()}
 
         def profiles():
@@ -413,7 +426,8 @@ def main():
             for held in home.rglob("*"):
                 if held.is_file():
                     for trace in (b"FOLDER_MARKER_15", b"wire the door", b"pin with tab", b"pin also", b"pin b1 1", b"field site", b"needless to say",
-                                  b"the needle is low", b"art-house (art)", b"artful, smart", b"open('a.md", str(work).encode()):
+                                  b"the needle is low", b"art-house (art)", b"artful, smart", b"open('a.md", b"concat(a, b)", b"typed c?t as it is",
+                                  b"opened the door", b"a court order", str(work).encode()):
                         assert trace not in held.read_bytes(), (held.name, trace)
 
         desktop("lines_site", site, opened={"", "sub", "pkg.gd", *SOURCES},
@@ -439,6 +453,18 @@ def main():
         unsaved()
         watch.seen()
         desktop("word_edges", work, inside={"word": {"", "low", "edges.md", "later.txt", "scripts.md"}, "wordlow": {"", "code.py"}})
+        unsaved()
+        watch.seen()
+        # By pattern the listed files are opened and no more, the hidden one and the JSON one never; lines stay up, nothing is written.
+        matching = {"glob": {"", "low", "big.md", "code.gd", "shapes.md"}, "globlow": {"", "crlf.py", "notes.txt"}}
+        desktop("pattern_site", work, inside=matching)
+        unsaved()
+        watch.seen()
+        desktop("pattern_edges", work, inside=matching)
+        unsaved()
+        watch.seen()
+        # A pattern that may not be used opens nothing at all, the folder included.
+        desktop("pattern_refused", work)
         unsaved()
         watch.seen()
 

@@ -14,7 +14,9 @@ permissions:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Every rehearsal in this job runs one after another and has its own time limits. Together they
+    # took 19 to 25 minutes on hosted runners, and one run was cut off at 25 with no step failed.
+    timeout-minutes: 40
     outputs:
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
       machine: ${{ steps.manifest.outputs.machine }}
