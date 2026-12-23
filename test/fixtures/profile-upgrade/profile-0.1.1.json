@@ -1,0 +1,46 @@
+{
+ "app": "0.1.1",
+ "revision": "918f80df3",
+ "steps": ["claim-single=ok","claim-two=ok","claim-varied=skipped","run=ok","run-asks=ok","run-answered=ok","run-varied=skipped","night-finished=skipped","night-missed=skipped","night-cancelled=skipped","night-queued=skipped","night-series=skipped","worktree=skipped","staff=skipped","staff-second=skipped","staff-task=skipped","staff-active=skipped","staff-transcript=skipped","staff-handoff=skipped","layout-seed=skipped","layout-set=skipped","wing=skipped","wing-many=skipped","building=skipped","pack=skipped","studio=skipped","studio-receipt=skipped","studio-evaluation=skipped","academy=skipped","promotion=skipped","recipe=skipped","recipe-edited=skipped","note=skipped","recipe-run=skipped","release-draft=skipped","graph=skipped","graph-waiting=skipped","graph-finished=skipped","colony=skipped","colony-job=skipped","colony-factions=skipped","colony-chat=skipped","crew-life=skipped","casebook=skipped","passage-gate=skipped","research=skipped","second-world=skipped","archived-world=skipped","display=skipped","recovery-copy=skipped"],
+ "recovery": null,
+ "folders": ["1fff74a2-6a78-47c0-b476-fb80ed87110a","1fff74a2-6a78-47c0-b476-fb80ed87110a/docs","251ee519-547c-481b-bfb0-3bd529365f4f","251ee519-547c-481b-bfb0-3bd529365f4f/docs"],
+ "files": {
+  "1fff74a2-6a78-47c0-b476-fb80ed87110a/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+  "1fff74a2-6a78-47c0-b476-fb80ed87110a/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  "251ee519-547c-481b-bfb0-3bd529365f4f/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+  "251ee519-547c-481b-bfb0-3bd529365f4f/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  "251ee519-547c-481b-bfb0-3bd529365f4f/docs/quick-start.md": "# Quick Start\n\nOpen the directory to find Customer Service.\n"
+ },
+ "databases": {
+  "mall.db": {
+   "version": 0,
+   "objects": [
+    ["table","runtime","runtime","CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)"],
+    ["table","projects","projects","CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)"],
+    ["table","receipts","receipts","CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)"],
+    ["table","audit","audit","CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))"]
+   ],
+   "rows": {
+    "runtime": [
+     {"id":1,"paused":0}
+    ],
+    "projects": [
+     {"id":"1fff74a2-6a78-47c0-b476-fb80ed87110a","label":"Relay Electronics","mode":"single","created":1798020324421},
+     {"id":"251ee519-547c-481b-bfb0-3bd529365f4f","label":"After Hours Annex","mode":"two","created":1798020324422}
+    ],
+    "receipts": [
+     {"id":1,"project":"1fff74a2-6a78-47c0-b476-fb80ed87110a","parent":null,"choice":null,"payload":"{\"digest\":\"639126c93496ebe66a434bcba7fe49384e55cd7fdf2d1df2df5071f3b6c8ff48\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798020324426,\"elapsedMs\":1.8,\"cloudUsd\":0,\"mode\":\"scripted-offline\"}"},
+     {"id":2,"project":"251ee519-547c-481b-bfb0-3bd529365f4f","parent":null,"choice":null,"payload":"{\"digest\":\"d29e911aa79f200fafb69b6ff059abcb3514ed08cd395ea6e937a074ecddc1c9\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":null,\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":null,\"status\":\"choice\",\"created\":1798020324427,\"elapsedMs\":0.57,\"cloudUsd\":0,\"mode\":\"scripted-offline\"}"},
+     {"id":3,"project":"251ee519-547c-481b-bfb0-3bd529365f4f","parent":2,"choice":"docs/quick-start.md","payload":"{\"digest\":\"d29e911aa79f200fafb69b6ff059abcb3514ed08cd395ea6e937a074ecddc1c9\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/quick-start.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/quick-start.md)\\n\",\"status\":\"review\",\"created\":1798020324430,\"elapsedMs\":1.47,\"cloudUsd\":0,\"mode\":\"scripted-offline\"}"}
+    ],
+    "audit": [
+     {"id":1,"at":1798020324421,"kind":"storefront.claimed","project":"1fff74a2-6a78-47c0-b476-fb80ed87110a","receipt":null},
+     {"id":2,"at":1798020324422,"kind":"storefront.claimed","project":"251ee519-547c-481b-bfb0-3bd529365f4f","receipt":null},
+     {"id":3,"at":1798020324426,"kind":"check.review","project":"1fff74a2-6a78-47c0-b476-fb80ed87110a","receipt":1},
+     {"id":4,"at":1798020324427,"kind":"check.choice","project":"251ee519-547c-481b-bfb0-3bd529365f4f","receipt":2},
+     {"id":5,"at":1798020324430,"kind":"check.review","project":"251ee519-547c-481b-bfb0-3bd529365f4f","receipt":3}
+    ]
+   }
+  }
+ }
+}

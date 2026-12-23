@@ -1,0 +1,459 @@
+{
+ "app": "0.39.0",
+ "revision": "90e731988",
+ "steps": ["claim-single=ok","claim-two=ok","claim-varied=ok","run=ok","run-asks=ok","run-answered=ok","run-varied=ok","night-finished=ok","night-missed=ok","night-cancelled=ok","night-queued=ok","night-series=ok","worktree=ok","staff=ok","staff-second=ok","staff-task=ok","staff-active=ok","staff-transcript=ok","staff-handoff=ok","layout-seed=ok","layout-set=ok","wing=ok","wing-many=ok","building=ok","pack=ok","studio=ok","studio-receipt=ok","studio-evaluation=ok","academy=ok","promotion=ok","recipe=ok","recipe-edited=ok","note=ok","recipe-run=ok","release-draft=ok","graph=ok","graph-waiting=ok","graph-finished=ok","colony=ok","colony-job=ok","colony-factions=ok","colony-chat=ok","crew-life=skipped","casebook=skipped","passage-gate=skipped","research=skipped","second-world=ok","archived-world=ok","display=skipped","recovery-copy=ok"],
+ "recovery": {"version":2,"scope":"selected-world","entries":["mall.db","staff.db","housing.db","colony.db","ecosystem.sqlite","f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea/README.md","f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea/docs/orientation.md","f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea/docs/repair-notes.md","1b6d8381-f75e-4ca2-bbba-23e4ec5fd241/README.md","1b6d8381-f75e-4ca2-bbba-23e4ec5fd241/docs/getting-started.md","1b6d8381-f75e-4ca2-bbba-23e4ec5fd241/docs/quick-start.md","ed2f22f1-2eb8-4484-9693-3750d9b44252/README.md","ed2f22f1-2eb8-4484-9693-3750d9b44252/docs/getting-started.md"]},
+ "folders": [".multiverse",".multiverse/30f707a2-d456-4492-976d-ea1b833fcef1",".multiverse/91ffda9d-df31-4b40-838e-c3bf35c6e6d4",".multiverse/91ffda9d-df31-4b40-838e-c3bf35c6e6d4/5f29bbb1-ab7f-4a35-b57c-647f8eeb8ce5",".multiverse/91ffda9d-df31-4b40-838e-c3bf35c6e6d4/5f29bbb1-ab7f-4a35-b57c-647f8eeb8ce5/docs","1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","1b6d8381-f75e-4ca2-bbba-23e4ec5fd241/docs","ed2f22f1-2eb8-4484-9693-3750d9b44252","ed2f22f1-2eb8-4484-9693-3750d9b44252/docs","f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea/docs"],
+ "files": {
+  ".multiverse/91ffda9d-df31-4b40-838e-c3bf35c6e6d4/5f29bbb1-ab7f-4a35-b57c-647f8eeb8ce5/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+  ".multiverse/91ffda9d-df31-4b40-838e-c3bf35c6e6d4/5f29bbb1-ab7f-4a35-b57c-647f8eeb8ce5/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  ".multiverse/catalogue.json": "{\"version\":1,\"activeId\":\"91ffda9d-df31-4b40-838e-c3bf35c6e6d4\",\"worlds\":[{\"id\":\"91ffda9d-df31-4b40-838e-c3bf35c6e6d4\",\"label\":\"Night Annex\",\"archived\":false},{\"id\":\"30f707a2-d456-4492-976d-ea1b833fcef1\",\"label\":\"Old Annex\",\"archived\":true}]}\n",
+  "1b6d8381-f75e-4ca2-bbba-23e4ec5fd241/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+  "1b6d8381-f75e-4ca2-bbba-23e4ec5fd241/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  "1b6d8381-f75e-4ca2-bbba-23e4ec5fd241/docs/quick-start.md": "# Quick Start\n\nOpen the directory to find Customer Service.\n",
+  "ed2f22f1-2eb8-4484-9693-3750d9b44252/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+  "ed2f22f1-2eb8-4484-9693-3750d9b44252/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  "f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n",
+  "f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea/docs/orientation.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  "f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea/docs/repair-notes.md": "# Maintenance Notes\n\nFor the facilities team only.\n"
+ },
+ "databases": {
+  ".multiverse/30f707a2-d456-4492-976d-ea1b833fcef1/mall.db": {
+   "version": 0,
+   "objects": [
+    ["table","runtime","runtime","CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)"],
+    ["table","projects","projects","CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)"],
+    ["table","receipts","receipts","CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)"],
+    ["table","audit","audit","CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))"],
+    ["table","night_jobs","night_jobs","CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )"],
+    ["table","git_attestations","git_attestations","CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )"],
+    ["index","night_jobs_due","night_jobs","CREATE INDEX night_jobs_due ON night_jobs(status,due,id)"],
+    ["index","night_one_per_slot","night_jobs","CREATE UNIQUE INDEX night_one_per_slot ON night_jobs(project,due) WHERE status IN ('queued','finished')"]
+   ],
+   "rows": {
+    "runtime": [
+     {"id":1,"paused":1}
+    ],
+    "audit": [
+     {"id":1,"at":1798022134152,"kind":"dispatch.paused","project":null,"receipt":null}
+    ]
+   }
+  },
+  ".multiverse/91ffda9d-df31-4b40-838e-c3bf35c6e6d4/colony.db": {
+   "version": 0,
+   "objects": [
+    ["table","colony_state","colony_state","CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)"],
+    ["table","crew_needs","crew_needs","CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))"],
+    ["table","factions","factions","CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))"],
+    ["table","faction_members","faction_members","CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))"],
+    ["table","faction_relations","faction_relations","CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))"],
+    ["table","colony_events","colony_events","CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)"],
+    ["table","colony_seen","colony_seen","CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))"],
+    ["table","crew_chat","crew_chat","CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)"],
+    ["index","colony_events_project","colony_events","CREATE INDEX colony_events_project ON colony_events(project,id)"],
+    ["index","crew_chat_staff","crew_chat","CREATE INDEX crew_chat_staff ON crew_chat(project,staff,id)"]
+   ],
+   "rows": {
+
+   }
+  },
+  ".multiverse/91ffda9d-df31-4b40-838e-c3bf35c6e6d4/ecosystem.sqlite": {
+   "version": 0,
+   "objects": [
+    ["table","pack_versions","pack_versions","CREATE TABLE pack_versions (\n        pack TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, manifest TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(pack,version)\n      )"],
+    ["table","pack_actions","pack_actions","CREATE TABLE pack_actions (\n        id INTEGER PRIMARY KEY, pack TEXT NOT NULL, version TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('install','rollback')),\n        at INTEGER NOT NULL, FOREIGN KEY(pack,version) REFERENCES pack_versions(pack,version)\n      )"],
+    ["table","studios","studios","CREATE TABLE studios (\n        id TEXT PRIMARY KEY, template TEXT NOT NULL, label TEXT NOT NULL, project TEXT NOT NULL, at INTEGER NOT NULL\n      )"],
+    ["table","studio_receipts","studio_receipts","CREATE TABLE studio_receipts (\n        studio TEXT NOT NULL REFERENCES studios(id), receipt INTEGER NOT NULL, digest TEXT NOT NULL,\n        evidence TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(studio,receipt)\n      )"],
+    ["table","evaluations","evaluations","CREATE TABLE evaluations (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL, receipt INTEGER NOT NULL, policy TEXT NOT NULL,\n        verdict TEXT NOT NULL CHECK(verdict IN ('pass','fail')), details TEXT NOT NULL, at INTEGER NOT NULL,\n        FOREIGN KEY(studio,receipt) REFERENCES studio_receipts(studio,receipt), UNIQUE(studio,receipt,policy)\n      )"],
+    ["table","promotion_actions","promotion_actions","CREATE TABLE promotion_actions (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL REFERENCES studios(id),\n        evaluation INTEGER REFERENCES evaluations(id), kind TEXT NOT NULL CHECK(kind IN ('promotion','rollback')),\n        previous INTEGER REFERENCES evaluations(id), at INTEGER NOT NULL\n      )"],
+    ["table","academy_enrollments","academy_enrollments","CREATE TABLE academy_enrollments (\n        studio TEXT PRIMARY KEY REFERENCES studios(id), at INTEGER NOT NULL\n      )"],
+    ["table","academy_attempts","academy_attempts","CREATE TABLE academy_attempts (\n        studio TEXT NOT NULL REFERENCES academy_enrollments(studio),\n        evaluation INTEGER NOT NULL REFERENCES evaluations(id), policy TEXT NOT NULL,\n        payload TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(studio,evaluation,policy)\n      )"],
+    ["trigger","prevent_UPDATE_pack_versions","pack_versions","CREATE TRIGGER prevent_UPDATE_pack_versions BEFORE UPDATE ON pack_versions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_pack_versions","pack_versions","CREATE TRIGGER prevent_DELETE_pack_versions BEFORE DELETE ON pack_versions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_pack_actions","pack_actions","CREATE TRIGGER prevent_UPDATE_pack_actions BEFORE UPDATE ON pack_actions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_pack_actions","pack_actions","CREATE TRIGGER prevent_DELETE_pack_actions BEFORE DELETE ON pack_actions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_studios","studios","CREATE TRIGGER prevent_UPDATE_studios BEFORE UPDATE ON studios\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_studios","studios","CREATE TRIGGER prevent_DELETE_studios BEFORE DELETE ON studios\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_studio_receipts","studio_receipts","CREATE TRIGGER prevent_UPDATE_studio_receipts BEFORE UPDATE ON studio_receipts\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_studio_receipts","studio_receipts","CREATE TRIGGER prevent_DELETE_studio_receipts BEFORE DELETE ON studio_receipts\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_evaluations","evaluations","CREATE TRIGGER prevent_UPDATE_evaluations BEFORE UPDATE ON evaluations\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_evaluations","evaluations","CREATE TRIGGER prevent_DELETE_evaluations BEFORE DELETE ON evaluations\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_promotion_actions","promotion_actions","CREATE TRIGGER prevent_UPDATE_promotion_actions BEFORE UPDATE ON promotion_actions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_promotion_actions","promotion_actions","CREATE TRIGGER prevent_DELETE_promotion_actions BEFORE DELETE ON promotion_actions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_academy_enrollments","academy_enrollments","CREATE TRIGGER prevent_UPDATE_academy_enrollments BEFORE UPDATE ON academy_enrollments\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_academy_enrollments","academy_enrollments","CREATE TRIGGER prevent_DELETE_academy_enrollments BEFORE DELETE ON academy_enrollments\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_academy_attempts","academy_attempts","CREATE TRIGGER prevent_UPDATE_academy_attempts BEFORE UPDATE ON academy_attempts\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_academy_attempts","academy_attempts","CREATE TRIGGER prevent_DELETE_academy_attempts BEFORE DELETE ON academy_attempts\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"]
+   ],
+   "rows": {
+
+   }
+  },
+  ".multiverse/91ffda9d-df31-4b40-838e-c3bf35c6e6d4/housing.db": {
+   "version": 0,
+   "objects": [
+    ["table","layout","layout","CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)"],
+    ["table","history","history","CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)"],
+    ["table","wing_furnishing","wing_furnishing","CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID"],
+    ["table","wing_bulk_undo","wing_bulk_undo","CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID"],
+    ["table","building","building","CREATE TABLE building (\n      seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, kind TEXT NOT NULL, project_id TEXT, built_at TEXT NOT NULL,\n      PRIMARY KEY (seed,x,y)) WITHOUT ROWID"]
+   ],
+   "rows": {
+    "layout": [
+     {"singleton":1,"body":"{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"sofa\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"}
+    ],
+    "history": [
+     {"id":1,"body":"{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"}
+    ]
+   }
+  },
+  ".multiverse/91ffda9d-df31-4b40-838e-c3bf35c6e6d4/mall.db": {
+   "version": 0,
+   "objects": [
+    ["table","runtime","runtime","CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)"],
+    ["table","projects","projects","CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)"],
+    ["table","receipts","receipts","CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)"],
+    ["table","audit","audit","CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))"],
+    ["table","night_jobs","night_jobs","CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )"],
+    ["table","git_attestations","git_attestations","CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )"],
+    ["index","night_jobs_due","night_jobs","CREATE INDEX night_jobs_due ON night_jobs(status,due,id)"],
+    ["index","night_one_per_slot","night_jobs","CREATE UNIQUE INDEX night_one_per_slot ON night_jobs(project,due) WHERE status IN ('queued','finished')"],
+    ["table","wf_recipes","wf_recipes","CREATE TABLE wf_recipes (\n        id INTEGER PRIMARY KEY, name TEXT NOT NULL, criterion TEXT NOT NULL,\n        version INTEGER NOT NULL, predecessor INTEGER REFERENCES wf_recipes(id), at INTEGER NOT NULL\n      )"],
+    ["table","wf_runs","wf_runs","CREATE TABLE wf_runs (\n        id INTEGER PRIMARY KEY, recipe INTEGER NOT NULL REFERENCES wf_recipes(id), project TEXT NOT NULL,\n        receipt INTEGER NOT NULL UNIQUE REFERENCES receipts(id), at INTEGER NOT NULL\n      )"],
+    ["table","release_drafts","release_drafts","CREATE TABLE release_drafts (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), receipt INTEGER NOT NULL REFERENCES receipts(id),\n        markdown TEXT NOT NULL, flags TEXT NOT NULL, at INTEGER NOT NULL\n      )"],
+    ["table","project_notes","project_notes","CREATE TABLE project_notes (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        text TEXT NOT NULL, at INTEGER NOT NULL\n      )"],
+    ["table","graph_versions","graph_versions","CREATE TABLE graph_versions(id INTEGER PRIMARY KEY, parent INTEGER REFERENCES graph_versions(id), revision INTEGER NOT NULL,\n        definition TEXT NOT NULL, sha TEXT NOT NULL, created INTEGER NOT NULL)"],
+    ["table","graph_runs","graph_runs","CREATE TABLE graph_runs(id INTEGER PRIMARY KEY, graph INTEGER NOT NULL REFERENCES graph_versions(id), project TEXT NOT NULL REFERENCES projects(id),\n        fingerprint TEXT NOT NULL, receipt INTEGER UNIQUE REFERENCES receipts(id), status TEXT NOT NULL, created INTEGER NOT NULL)"],
+    ["table","graph_steps","graph_steps","CREATE TABLE graph_steps(run_id INTEGER NOT NULL REFERENCES graph_runs(id), step TEXT NOT NULL,\n        status TEXT NOT NULL, evidence TEXT, at INTEGER NOT NULL, PRIMARY KEY(run_id,step))"],
+    ["trigger","graph_versions_no_update","graph_versions","CREATE TRIGGER graph_versions_no_update BEFORE UPDATE ON graph_versions\n        BEGIN SELECT RAISE(ABORT,'Workflow versions are immutable.'); END"]
+   ],
+   "rows": {
+    "runtime": [
+     {"id":1,"paused":1}
+    ],
+    "projects": [
+     {"id":"5f29bbb1-ab7f-4a35-b57c-647f8eeb8ce5","label":"Relay Electronics","mode":"single","created":1798020327115}
+    ],
+    "receipts": [
+     {"id":1,"project":"5f29bbb1-ab7f-4a35-b57c-647f8eeb8ce5","parent":null,"choice":null,"payload":"{\"digest\":\"03ed3a3bd9877a6462230ea74125dd3e7084bf4760efbfc3418cbae264326398\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798022134116,\"elapsedMs\":0.33,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"}
+    ],
+    "audit": [
+     {"id":1,"at":1798022134112,"kind":"dispatch.paused","project":null,"receipt":null},
+     {"id":2,"at":1798022134115,"kind":"storefront.claimed","project":"5f29bbb1-ab7f-4a35-b57c-647f8eeb8ce5","receipt":null},
+     {"id":3,"at":1798022134115,"kind":"dispatch.resumed","project":null,"receipt":null},
+     {"id":4,"at":1798022134116,"kind":"check.review","project":"5f29bbb1-ab7f-4a35-b57c-647f8eeb8ce5","receipt":1},
+     {"id":5,"at":1798022134117,"kind":"dispatch.paused","project":null,"receipt":null}
+    ]
+   }
+  },
+  ".multiverse/91ffda9d-df31-4b40-838e-c3bf35c6e6d4/staff.db": {
+   "version": 0,
+   "objects": [
+    ["table","staff_profiles","staff_profiles","CREATE TABLE staff_profiles(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, label TEXT NOT NULL COLLATE NOCASE,\n        role TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(project,label)\n      )"],
+    ["table","staff_sessions","staff_sessions","CREATE TABLE staff_sessions(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL REFERENCES staff_profiles(id),\n        title TEXT NOT NULL, scope TEXT NOT NULL, receipt INTEGER NOT NULL, status TEXT NOT NULL\n          CHECK(status IN ('queued','active','blocked','review','done')), created INTEGER NOT NULL\n      )"],
+    ["table","staff_history","staff_history","CREATE TABLE staff_history(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        at INTEGER NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('assigned','status','handoff')),\n        staff TEXT NOT NULL REFERENCES staff_profiles(id), status TEXT NOT NULL,\n        receipt INTEGER NOT NULL, note TEXT NOT NULL, prior TEXT REFERENCES staff_profiles(id)\n      )"],
+    ["table","staff_trace_summaries","staff_trace_summaries","CREATE TABLE staff_trace_summaries(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        history INTEGER NOT NULL REFERENCES staff_history(id), imported INTEGER NOT NULL,\n        aggregate TEXT NOT NULL\n      )"],
+    ["index","staff_trace_session","staff_trace_summaries","CREATE INDEX staff_trace_session ON staff_trace_summaries(session,id)"],
+    ["index","staff_session_project","staff_sessions","CREATE INDEX staff_session_project ON staff_sessions(project,created)"],
+    ["index","staff_history_session","staff_history","CREATE INDEX staff_history_session ON staff_history(session,id)"]
+   ],
+   "rows": {
+    "staff_profiles": [
+     {"id":"936ec41b-e402-466d-9079-a107b8f7b79c","project":"5f29bbb1-ab7f-4a35-b57c-647f8eeb8ce5","label":"Cy","role":"Researcher","created":1798020327148}
+    ]
+   }
+  },
+  "colony.db": {
+   "version": 0,
+   "objects": [
+    ["table","colony_state","colony_state","CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)"],
+    ["table","crew_needs","crew_needs","CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))"],
+    ["table","factions","factions","CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))"],
+    ["table","faction_members","faction_members","CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))"],
+    ["table","faction_relations","faction_relations","CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))"],
+    ["table","colony_events","colony_events","CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)"],
+    ["table","colony_seen","colony_seen","CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))"],
+    ["table","crew_chat","crew_chat","CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)"],
+    ["index","colony_events_project","colony_events","CREATE INDEX colony_events_project ON colony_events(project,id)"],
+    ["index","crew_chat_staff","crew_chat","CREATE INDEX crew_chat_staff ON crew_chat(project,staff,id)"]
+   ],
+   "rows": {
+    "colony_state": [
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","tick":0,"at":1798020327093,"rations":40,"power":40,"parts":6}
+    ],
+    "crew_needs": [
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","staff":"d6bcf8e8-59e4-4dab-9cec-db9e2faf3e94","energy":80,"mood":62,"social":75,"duty":"job","job":"generator"},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","staff":"3ce5bc50-daf3-4b5a-961e-bcfc549960cb","energy":80,"mood":60,"social":60,"duty":"job","job":"auto"}
+    ],
+    "factions": [
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","id":"lantern","name":"Lantern Guild","color":"#ffcf6e","motto":"We keep the lights on.","created":1798020327093},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","id":"tidewater","name":"Tidewater Circle","color":"#6ee7d8","motto":"Slow water carves stone.","created":1798020327094},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","id":"choir","name":"Static Choir","color":"#c792ff","motto":"Every signal is a song.","created":1798020327095},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","id":"f-592fadfa","name":"Lanterns","color":"#ffcc66","motto":"Leave a light on.","created":1798020327100},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","id":"f-d0b369ae","name":"Tide Table","color":"#66ccff","motto":"","created":1798020327102}
+    ],
+    "faction_members": [
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","staff":"d6bcf8e8-59e4-4dab-9cec-db9e2faf3e94","faction":"f-592fadfa"},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","staff":"3ce5bc50-daf3-4b5a-961e-bcfc549960cb","faction":"tidewater"}
+    ],
+    "faction_relations": [
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","a":"lantern","b":"tidewater","value":10},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","a":"choir","b":"lantern","value":-10},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","a":"choir","b":"tidewater","value":0},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","a":"choir","b":"f-592fadfa","value":0},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","a":"f-592fadfa","b":"lantern","value":0},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","a":"f-592fadfa","b":"tidewater","value":0},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","a":"choir","b":"f-d0b369ae","value":0},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","a":"f-592fadfa","b":"f-d0b369ae","value":0},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","a":"f-d0b369ae","b":"lantern","value":0},
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","a":"f-d0b369ae","b":"tidewater","value":0}
+    ],
+    "colony_events": [
+     {"id":1,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","tick":0,"at":1798020327100,"kind":"sim","text":"A new faction formed: Lanterns."},
+     {"id":2,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","tick":0,"at":1798020327102,"kind":"sim","text":"A new faction formed: Tide Table."}
+    ],
+    "colony_seen": [
+     {"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","session":"5b189b41-c404-43f7-aa50-8da12bede32b","status":"queued"}
+    ],
+    "crew_chat": [
+     {"id":1,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","staff":"d6bcf8e8-59e4-4dab-9cec-db9e2faf3e94","at":1798020327106,"who":"you","route":"none","model":"none","text":"How is the generator?"},
+     {"id":2,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","staff":"d6bcf8e8-59e4-4dab-9cec-db9e2faf3e94","at":1798020327106,"who":"crew","route":"none","model":"none","text":"Warm, and a little loud."}
+    ]
+   }
+  },
+  "ecosystem.sqlite": {
+   "version": 0,
+   "objects": [
+    ["table","pack_versions","pack_versions","CREATE TABLE pack_versions (\n        pack TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, manifest TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(pack,version)\n      )"],
+    ["table","pack_actions","pack_actions","CREATE TABLE pack_actions (\n        id INTEGER PRIMARY KEY, pack TEXT NOT NULL, version TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('install','rollback')),\n        at INTEGER NOT NULL, FOREIGN KEY(pack,version) REFERENCES pack_versions(pack,version)\n      )"],
+    ["table","studios","studios","CREATE TABLE studios (\n        id TEXT PRIMARY KEY, template TEXT NOT NULL, label TEXT NOT NULL, project TEXT NOT NULL, at INTEGER NOT NULL\n      )"],
+    ["table","studio_receipts","studio_receipts","CREATE TABLE studio_receipts (\n        studio TEXT NOT NULL REFERENCES studios(id), receipt INTEGER NOT NULL, digest TEXT NOT NULL,\n        evidence TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(studio,receipt)\n      )"],
+    ["table","evaluations","evaluations","CREATE TABLE evaluations (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL, receipt INTEGER NOT NULL, policy TEXT NOT NULL,\n        verdict TEXT NOT NULL CHECK(verdict IN ('pass','fail')), details TEXT NOT NULL, at INTEGER NOT NULL,\n        FOREIGN KEY(studio,receipt) REFERENCES studio_receipts(studio,receipt), UNIQUE(studio,receipt,policy)\n      )"],
+    ["table","promotion_actions","promotion_actions","CREATE TABLE promotion_actions (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL REFERENCES studios(id),\n        evaluation INTEGER REFERENCES evaluations(id), kind TEXT NOT NULL CHECK(kind IN ('promotion','rollback')),\n        previous INTEGER REFERENCES evaluations(id), at INTEGER NOT NULL\n      )"],
+    ["table","academy_enrollments","academy_enrollments","CREATE TABLE academy_enrollments (\n        studio TEXT PRIMARY KEY REFERENCES studios(id), at INTEGER NOT NULL\n      )"],
+    ["table","academy_attempts","academy_attempts","CREATE TABLE academy_attempts (\n        studio TEXT NOT NULL REFERENCES academy_enrollments(studio),\n        evaluation INTEGER NOT NULL REFERENCES evaluations(id), policy TEXT NOT NULL,\n        payload TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(studio,evaluation,policy)\n      )"],
+    ["trigger","prevent_UPDATE_pack_versions","pack_versions","CREATE TRIGGER prevent_UPDATE_pack_versions BEFORE UPDATE ON pack_versions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_pack_versions","pack_versions","CREATE TRIGGER prevent_DELETE_pack_versions BEFORE DELETE ON pack_versions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_pack_actions","pack_actions","CREATE TRIGGER prevent_UPDATE_pack_actions BEFORE UPDATE ON pack_actions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_pack_actions","pack_actions","CREATE TRIGGER prevent_DELETE_pack_actions BEFORE DELETE ON pack_actions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_studios","studios","CREATE TRIGGER prevent_UPDATE_studios BEFORE UPDATE ON studios\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_studios","studios","CREATE TRIGGER prevent_DELETE_studios BEFORE DELETE ON studios\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_studio_receipts","studio_receipts","CREATE TRIGGER prevent_UPDATE_studio_receipts BEFORE UPDATE ON studio_receipts\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_studio_receipts","studio_receipts","CREATE TRIGGER prevent_DELETE_studio_receipts BEFORE DELETE ON studio_receipts\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_evaluations","evaluations","CREATE TRIGGER prevent_UPDATE_evaluations BEFORE UPDATE ON evaluations\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_evaluations","evaluations","CREATE TRIGGER prevent_DELETE_evaluations BEFORE DELETE ON evaluations\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_promotion_actions","promotion_actions","CREATE TRIGGER prevent_UPDATE_promotion_actions BEFORE UPDATE ON promotion_actions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_promotion_actions","promotion_actions","CREATE TRIGGER prevent_DELETE_promotion_actions BEFORE DELETE ON promotion_actions\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_academy_enrollments","academy_enrollments","CREATE TRIGGER prevent_UPDATE_academy_enrollments BEFORE UPDATE ON academy_enrollments\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_academy_enrollments","academy_enrollments","CREATE TRIGGER prevent_DELETE_academy_enrollments BEFORE DELETE ON academy_enrollments\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_UPDATE_academy_attempts","academy_attempts","CREATE TRIGGER prevent_UPDATE_academy_attempts BEFORE UPDATE ON academy_attempts\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"],
+    ["trigger","prevent_DELETE_academy_attempts","academy_attempts","CREATE TRIGGER prevent_DELETE_academy_attempts BEFORE DELETE ON academy_attempts\n          BEGIN SELECT RAISE(ABORT,'Append-only ecosystem record.'); END"]
+   ],
+   "rows": {
+    "pack_versions": [
+     {"pack":"closing-shift-kit","version":"1.0.0","digest":"efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee","manifest":"{\"schema\":1,\"id\":\"closing-shift-kit\",\"version\":\"1.0.0\",\"name\":\"Closing Shift Kit\",\"description\":\"A local reference card for a documentation handoff.\",\"permissions\":[\"notes:read\"],\"assets\":[{\"path\":\"handoff.txt\",\"text\":\"Read the source receipt. Verify the proposed change. Preserve the original.\"}]}","at":1798020327070},
+     {"pack":"closing-shift-kit","version":"1.1.0","digest":"4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210","manifest":"{\"schema\":1,\"id\":\"closing-shift-kit\",\"version\":\"1.1.0\",\"name\":\"Closing Shift Kit\",\"description\":\"Two local reference notes for production reviews.\",\"permissions\":[\"notes:read\",\"template:read\"],\"assets\":[{\"path\":\"checklist.md\",\"text\":\"# Review\\n\\n- Inspect the linked receipt.\\n- Keep publication manual.\"},{\"path\":\"handoff.txt\",\"text\":\"Read the source receipt. Verify the proposed change. Preserve the original.\"}]}","at":1798020327071}
+    ],
+    "pack_actions": [
+     {"id":1,"pack":"closing-shift-kit","version":"1.0.0","kind":"install","at":1798020327070},
+     {"id":2,"pack":"closing-shift-kit","version":"1.1.0","kind":"install","at":1798020327071}
+    ],
+    "studios": [
+     {"id":"063e0974-8777-44f9-82b2-f6f36a8b5543","template":"documentation-release","label":"Release desk","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","at":1798020327072}
+    ],
+    "studio_receipts": [
+     {"studio":"063e0974-8777-44f9-82b2-f6f36a8b5543","receipt":1,"digest":"da24a1274f5e99629dbb421892b14dfffef19b6a2902b74cb879730781de6195","evidence":"{\"id\":1,\"project\":\"ed2f22f1-2eb8-4484-9693-3750d9b44252\",\"sourceDigest\":\"18aa0d3320e641e437b232422e6fb28c9768f9de19ebbe00564681289fc8b19c\",\"status\":\"review\",\"mode\":\"scripted-offline\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true}],\"patchDigest\":\"a639836babe5090d99445a79f0211bb6e97dcfff1a8712243d6764412ca5c837\"}","at":1798020327073}
+    ],
+    "evaluations": [
+     {"id":1,"studio":"063e0974-8777-44f9-82b2-f6f36a8b5543","receipt":1,"policy":"documentation-handoff-v1","verdict":"pass","details":"{\"scope\":\"Documentation evidence only\",\"checks\":{\"patchReview\":true,\"validPatchFingerprint\":true,\"exactlyOneMissingBefore\":true,\"allLinksFoundAfter\":true,\"unchangedKnownLinks\":true},\"sourceMode\":\"scripted-offline\",\"linkedDigest\":\"da24a1274f5e99629dbb421892b14dfffef19b6a2902b74cb879730781de6195\"}","at":1798020327074}
+    ],
+    "promotion_actions": [
+     {"id":1,"studio":"063e0974-8777-44f9-82b2-f6f36a8b5543","evaluation":1,"kind":"promotion","previous":null,"at":1798020327077}
+    ],
+    "academy_enrollments": [
+     {"studio":"063e0974-8777-44f9-82b2-f6f36a8b5543","at":1798020327075}
+    ],
+    "academy_attempts": [
+     {"studio":"063e0974-8777-44f9-82b2-f6f36a8b5543","evaluation":1,"policy":"academy-documentation-holdout-v1","payload":"{\"policy\":\"academy-documentation-holdout-v1\",\"fixtureDigest\":\"50779579ffa95460542e23741f24c30bb71ee60e1e0939dee36d7fb8ff3243a8\",\"results\":[{\"id\":\"observatory-renamed-guide\",\"sourceDigest\":\"2a9b153012b17aa903532e7ac6a8780875b7d58e4055eb6252c707771d2f75eb\",\"status\":\"review\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}},{\"id\":\"greenhouse-ambiguous-guides\",\"sourceDigest\":\"a80ada55f63561cd223e226e7a170bfd9a7e3fab0197e6228372af4843edf114\",\"status\":\"choice\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}},{\"id\":\"weather-station-multiple-missing\",\"sourceDigest\":\"212dd6ce9030a5abc210672ede47e8b7ea69a3d4baed813808735064f5622b03\",\"status\":\"blocked\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}}],\"verdict\":\"pass\",\"evaluation\":1,\"linkedDigest\":\"da24a1274f5e99629dbb421892b14dfffef19b6a2902b74cb879730781de6195\"}","at":1798020327076}
+    ]
+   }
+  },
+  "housing.db": {
+   "version": 0,
+   "objects": [
+    ["table","layout","layout","CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)"],
+    ["table","history","history","CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)"],
+    ["table","wing_furnishing","wing_furnishing","CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID"],
+    ["table","wing_bulk_undo","wing_bulk_undo","CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID"],
+    ["table","building","building","CREATE TABLE building (\n      seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, kind TEXT NOT NULL, project_id TEXT, built_at TEXT NOT NULL,\n      PRIMARY KEY (seed,x,y)) WITHOUT ROWID"]
+   ],
+   "rows": {
+    "layout": [
+     {"singleton":1,"body":"{\"version\":1,\"seed\":\"glass-atrium\",\"rooms\":{\"a\":\"sofa\",\"b\":\"lamp\",\"c\":\"plant\",\"d\":\"plant\"}}"}
+    ],
+    "history": [
+     {"id":1,"body":"{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"},
+     {"id":2,"body":"{\"version\":1,\"seed\":\"glass-atrium\",\"rooms\":{\"a\":\"sofa\",\"b\":\"plant\",\"c\":\"lamp\",\"d\":\"plant\"}}"},
+     {"id":3,"body":"{\"version\":1,\"seed\":\"glass-atrium\",\"rooms\":{\"a\":\"sofa\",\"b\":\"lamp\",\"c\":\"lamp\",\"d\":\"plant\"}}"}
+    ],
+    "wing_furnishing": [
+     {"seed":"glass-atrium","x":3,"y":-2,"furnishing":"plant"},
+     {"seed":"glass-atrium","x":4,"y":-2,"furnishing":"lamp"},
+     {"seed":"glass-atrium","x":5,"y":-2,"furnishing":"plant"},
+     {"seed":"glass-atrium","x":6,"y":-2,"furnishing":"plant"}
+    ],
+    "wing_bulk_undo": [
+     {"seed":"glass-atrium","x":3,"y":-2,"prior":"sofa","applied":"plant"},
+     {"seed":"glass-atrium","x":5,"y":-2,"prior":"empty","applied":"plant"},
+     {"seed":"glass-atrium","x":6,"y":-2,"prior":"empty","applied":"plant"}
+    ],
+    "building": [
+     {"seed":"glass-atrium","x":7,"y":3,"kind":"server_room","project_id":null,"built_at":"2026-12-23T10:05:27.067Z"},
+     {"seed":"glass-atrium","x":8,"y":3,"kind":"commons","project_id":null,"built_at":"2026-12-23T10:05:27.068Z"}
+    ]
+   }
+  },
+  "mall.db": {
+   "version": 0,
+   "objects": [
+    ["table","runtime","runtime","CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)"],
+    ["table","projects","projects","CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)"],
+    ["table","receipts","receipts","CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)"],
+    ["table","audit","audit","CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))"],
+    ["table","night_jobs","night_jobs","CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )"],
+    ["table","git_attestations","git_attestations","CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )"],
+    ["index","night_jobs_due","night_jobs","CREATE INDEX night_jobs_due ON night_jobs(status,due,id)"],
+    ["index","night_one_per_slot","night_jobs","CREATE UNIQUE INDEX night_one_per_slot ON night_jobs(project,due) WHERE status IN ('queued','finished')"],
+    ["table","wf_recipes","wf_recipes","CREATE TABLE wf_recipes (\n        id INTEGER PRIMARY KEY, name TEXT NOT NULL, criterion TEXT NOT NULL,\n        version INTEGER NOT NULL, predecessor INTEGER REFERENCES wf_recipes(id), at INTEGER NOT NULL\n      )"],
+    ["table","wf_runs","wf_runs","CREATE TABLE wf_runs (\n        id INTEGER PRIMARY KEY, recipe INTEGER NOT NULL REFERENCES wf_recipes(id), project TEXT NOT NULL,\n        receipt INTEGER NOT NULL UNIQUE REFERENCES receipts(id), at INTEGER NOT NULL\n      )"],
+    ["table","release_drafts","release_drafts","CREATE TABLE release_drafts (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), receipt INTEGER NOT NULL REFERENCES receipts(id),\n        markdown TEXT NOT NULL, flags TEXT NOT NULL, at INTEGER NOT NULL\n      )"],
+    ["table","project_notes","project_notes","CREATE TABLE project_notes (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        text TEXT NOT NULL, at INTEGER NOT NULL\n      )"],
+    ["table","graph_versions","graph_versions","CREATE TABLE graph_versions(id INTEGER PRIMARY KEY, parent INTEGER REFERENCES graph_versions(id), revision INTEGER NOT NULL,\n        definition TEXT NOT NULL, sha TEXT NOT NULL, created INTEGER NOT NULL)"],
+    ["table","graph_runs","graph_runs","CREATE TABLE graph_runs(id INTEGER PRIMARY KEY, graph INTEGER NOT NULL REFERENCES graph_versions(id), project TEXT NOT NULL REFERENCES projects(id),\n        fingerprint TEXT NOT NULL, receipt INTEGER UNIQUE REFERENCES receipts(id), status TEXT NOT NULL, created INTEGER NOT NULL)"],
+    ["table","graph_steps","graph_steps","CREATE TABLE graph_steps(run_id INTEGER NOT NULL REFERENCES graph_runs(id), step TEXT NOT NULL,\n        status TEXT NOT NULL, evidence TEXT, at INTEGER NOT NULL, PRIMARY KEY(run_id,step))"],
+    ["trigger","graph_versions_no_update","graph_versions","CREATE TRIGGER graph_versions_no_update BEFORE UPDATE ON graph_versions\n        BEGIN SELECT RAISE(ABORT,'Workflow versions are immutable.'); END"]
+   ],
+   "rows": {
+    "runtime": [
+     {"id":1,"paused":0}
+    ],
+    "projects": [
+     {"id":"ed2f22f1-2eb8-4484-9693-3750d9b44252","label":"Relay Electronics","mode":"single","created":1798020326737},
+     {"id":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","label":"After Hours Annex","mode":"two","created":1798020326738},
+     {"id":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","label":"Directory Workshop","mode":"varied","created":1798020326739}
+    ],
+    "receipts": [
+     {"id":1,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","parent":null,"choice":null,"payload":"{\"digest\":\"18aa0d3320e641e437b232422e6fb28c9768f9de19ebbe00564681289fc8b19c\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798020326742,\"elapsedMs\":1.87,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":2,"project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","parent":null,"choice":null,"payload":"{\"digest\":\"062bdd2696257e07d0f2f6b92b3ec5e96beb14ee0fe345ed06a2ee867efab077\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":null,\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":null,\"status\":\"choice\",\"created\":1798020326743,\"elapsedMs\":0.58,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":3,"project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","parent":2,"choice":"docs/quick-start.md","payload":"{\"digest\":\"062bdd2696257e07d0f2f6b92b3ec5e96beb14ee0fe345ed06a2ee867efab077\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/quick-start.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/quick-start.md)\\n\",\"status\":\"review\",\"created\":1798020326744,\"elapsedMs\":0.48,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":4,"project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","parent":null,"choice":null,"payload":"{\"digest\":\"8d62804e2524cf8611ec06a931276c2cb427c1cbab2a109953e5ca971a66c6f6\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1798020326745,\"elapsedMs\":0.53,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":5,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","parent":null,"choice":null,"payload":"{\"digest\":\"18aa0d3320e641e437b232422e6fb28c9768f9de19ebbe00564681289fc8b19c\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798020333747,\"elapsedMs\":0.33,\"cloudUsd\":0,\"mode\":\"scheduled-offline\",\"model\":null,\"jobId\":1,\"note\":null}"},
+     {"id":6,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","parent":null,"choice":null,"payload":"{\"digest\":\"18aa0d3320e641e437b232422e6fb28c9768f9de19ebbe00564681289fc8b19c\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798022134080,\"elapsedMs\":0.5,\"cloudUsd\":0,\"mode\":\"workflow-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":7,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","parent":null,"choice":null,"payload":"{\"digest\":\"18aa0d3320e641e437b232422e6fb28c9768f9de19ebbe00564681289fc8b19c\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798022134086,\"elapsedMs\":0.01,\"cloudUsd\":0,\"mode\":\"workflow-graph\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":8,"project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","parent":null,"choice":null,"payload":"{\"digest\":\"8d62804e2524cf8611ec06a931276c2cb427c1cbab2a109953e5ca971a66c6f6\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1798022134088,\"elapsedMs\":0.01,\"cloudUsd\":0,\"mode\":\"workflow-graph\",\"model\":null,\"jobId\":null,\"note\":null}"}
+    ],
+    "audit": [
+     {"id":1,"at":1798020326737,"kind":"storefront.claimed","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":null},
+     {"id":2,"at":1798020326738,"kind":"storefront.claimed","project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","receipt":null},
+     {"id":3,"at":1798020326739,"kind":"storefront.claimed","project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","receipt":null},
+     {"id":4,"at":1798020326742,"kind":"check.review","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":1},
+     {"id":5,"at":1798020326743,"kind":"check.choice","project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","receipt":2},
+     {"id":6,"at":1798020326744,"kind":"check.review","project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","receipt":3},
+     {"id":7,"at":1798020326745,"kind":"check.review","project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","receipt":4},
+     {"id":8,"at":1798020326746,"kind":"night.queued","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":null},
+     {"id":9,"at":1798020333747,"kind":"check.review","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":5},
+     {"id":10,"at":1798020333747,"kind":"night.finished","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":5},
+     {"id":11,"at":1798020333748,"kind":"night.queued","project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","receipt":null},
+     {"id":12,"at":1798022133749,"kind":"night.missed","project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","receipt":null},
+     {"id":13,"at":1798022133751,"kind":"night.queued","project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","receipt":null},
+     {"id":14,"at":1798022133752,"kind":"night.cancelled","project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","receipt":null},
+     {"id":15,"at":1798022133753,"kind":"night.queued","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":null},
+     {"id":16,"at":1798022133754,"kind":"night.series.queued","project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","receipt":null},
+     {"id":17,"at":1798022134015,"kind":"worktree.verified","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":1},
+     {"id":18,"at":1798022134080,"kind":"check.review","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":6},
+     {"id":19,"at":1798022134080,"kind":"workflow.finished","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":6},
+     {"id":20,"at":1798022134081,"kind":"studio.release_draft","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":1},
+     {"id":21,"at":1798022134086,"kind":"check.review","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":7},
+     {"id":22,"at":1798022134087,"kind":"workflow.graph.waiting","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":7},
+     {"id":23,"at":1798022134088,"kind":"check.review","project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","receipt":8},
+     {"id":24,"at":1798022134089,"kind":"workflow.graph.waiting","project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","receipt":8},
+     {"id":25,"at":1798022134091,"kind":"workflow.graph.complete","project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","receipt":8}
+    ],
+    "night_jobs": [
+     {"id":1,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","fingerprint":"18aa0d3320e641e437b232422e6fb28c9768f9de19ebbe00564681289fc8b19c","due":1798020332745,"cutoff":1798021232745,"created":1798020326746,"status":"finished","receipt":5,"reason":null,"series":null},
+     {"id":2,"project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","fingerprint":"062bdd2696257e07d0f2f6b92b3ec5e96beb14ee0fe345ed06a2ee867efab077","due":1798020339748,"cutoff":1798021239748,"created":1798020333748,"status":"missed","receipt":null,"reason":"The dispatch window closed.","series":null},
+     {"id":3,"project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","fingerprint":"8d62804e2524cf8611ec06a931276c2cb427c1cbab2a109953e5ca971a66c6f6","due":1798108533749,"cutoff":1798109433749,"created":1798022133749,"status":"cancelled","receipt":null,"reason":"Cancelled before dispatch.","series":null},
+     {"id":4,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","fingerprint":"18aa0d3320e641e437b232422e6fb28c9768f9de19ebbe00564681289fc8b19c","due":1798108533752,"cutoff":1798109433752,"created":1798022133752,"status":"queued","receipt":null,"reason":null,"series":null},
+     {"id":5,"project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","fingerprint":"062bdd2696257e07d0f2f6b92b3ec5e96beb14ee0fe345ed06a2ee867efab077","due":1798108533753,"cutoff":1798109433753,"created":1798022133753,"status":"queued","receipt":null,"reason":null,"series":5},
+     {"id":6,"project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","fingerprint":"062bdd2696257e07d0f2f6b92b3ec5e96beb14ee0fe345ed06a2ee867efab077","due":1798194933753,"cutoff":1798195833753,"created":1798022133753,"status":"queued","receipt":null,"reason":null,"series":5},
+     {"id":7,"project":"1b6d8381-f75e-4ca2-bbba-23e4ec5fd241","fingerprint":"062bdd2696257e07d0f2f6b92b3ec5e96beb14ee0fe345ed06a2ee867efab077","due":1798281333753,"cutoff":1798282233753,"created":1798022133753,"status":"queued","receipt":null,"reason":null,"series":5}
+    ],
+    "git_attestations": [
+     {"receipt":1,"evidence":"{\"engine\":\"git-worktree\",\"changedPaths\":[\"README.md\"],\"originalUnchanged\":true,\"cleanupComplete\":true,\"stagedSha256\":\"b34ab364586caf92bcc1a49c40bc586475801596077de2e146340cc3dc4dcbc6\"}","at":1798022134015}
+    ],
+    "wf_recipes": [
+     {"id":1,"name":"Check the links","criterion":"Every link in the README opens.","version":1,"predecessor":null,"at":1798022134078},
+     {"id":2,"name":"Check the links","criterion":"Every link opens and has a name.","version":2,"predecessor":1,"at":1798022134079}
+    ],
+    "wf_runs": [
+     {"id":1,"recipe":1,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":6,"at":1798022134080}
+    ],
+    "release_drafts": [
+     {"id":1,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","receipt":1,"markdown":"# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- The opening checklist link works again.\n","flags":"[]","at":1798022134081}
+    ],
+    "project_notes": [
+     {"id":1,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","text":"The service desk opens at eleven.","at":1798022134079}
+    ],
+    "graph_versions": [
+     {"id":1,"parent":null,"revision":1,"definition":"{\"name\":\"Documentation handoff\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}","sha":"9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9","created":1798022134083},
+     {"id":2,"parent":1,"revision":2,"definition":"{\"name\":\"Handoff, second try\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}","sha":"9a44b9afe76f3328383abbb001693113bb27fe0aa8f76c8e3d0d09fa19ed7616","created":1798022134084}
+    ],
+    "graph_runs": [
+     {"id":1,"graph":2,"project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","fingerprint":"18aa0d3320e641e437b232422e6fb28c9768f9de19ebbe00564681289fc8b19c","receipt":7,"status":"waiting","created":1798022134086},
+     {"id":2,"graph":2,"project":"f3cdab4c-aeb1-446c-b5d5-3fb8703b1eea","fingerprint":"8d62804e2524cf8611ec06a931276c2cb427c1cbab2a109953e5ca971a66c6f6","receipt":8,"status":"complete","created":1798022134088}
+    ],
+    "graph_steps": [
+     {"run_id":1,"step":"check-links","status":"done","evidence":"{\"receipt\":7,\"outcome\":\"review\"}","at":1798022134086},
+     {"run_id":1,"step":"verify-patch","status":"done","evidence":"{\"receipt\":7,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}","at":1798022134087},
+     {"run_id":1,"step":"review-scope","status":"done","evidence":"{\"receipt\":7,\"sampleOnly\":true,\"network\":false,\"originalWrites\":false}","at":1798022134087},
+     {"run_id":1,"step":"owner-review","status":"waiting","evidence":"{\"receipt\":7,\"reason\":\"Review the verified patch and approve the local draft.\"}","at":1798022134087},
+     {"run_id":2,"step":"check-links","status":"done","evidence":"{\"receipt\":8,\"outcome\":\"review\"}","at":1798022134089},
+     {"run_id":2,"step":"verify-patch","status":"done","evidence":"{\"receipt\":8,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}","at":1798022134089},
+     {"run_id":2,"step":"review-scope","status":"done","evidence":"{\"receipt\":8,\"sampleOnly\":true,\"network\":false,\"originalWrites\":false}","at":1798022134089},
+     {"run_id":2,"step":"owner-review","status":"done","evidence":"{\"receipt\":8,\"reason\":\"Owner approved the verified evidence.\"}","at":1798022134090},
+     {"run_id":2,"step":"handoff-draft","status":"done","evidence":"{\"receipt\":8,\"markdown\":\"# Documentation handoff\\n\\nDraft for human review. No changes were applied.\\n\\n- Verified receipt #8\\n- Broken documentation links before: 1\\n- Links verified in the proposed copy: 1\\n- Review approval recorded in workflow #2\\n\",\"sha256\":\"c1fd2bc2ecfd8ca273a33b417c176362e2af098844ac2d6de8380b344bde2c1f\"}","at":1798022134091},
+     {"run_id":2,"step":"outbox","status":"done","evidence":"{\"receipt\":8,\"artifacts\":[{\"step\":\"handoff-draft\",\"sha256\":\"c1fd2bc2ecfd8ca273a33b417c176362e2af098844ac2d6de8380b344bde2c1f\"}]}","at":1798022134091}
+    ]
+   }
+  },
+  "staff.db": {
+   "version": 0,
+   "objects": [
+    ["table","staff_profiles","staff_profiles","CREATE TABLE staff_profiles(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, label TEXT NOT NULL COLLATE NOCASE,\n        role TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(project,label)\n      )"],
+    ["table","staff_sessions","staff_sessions","CREATE TABLE staff_sessions(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL REFERENCES staff_profiles(id),\n        title TEXT NOT NULL, scope TEXT NOT NULL, receipt INTEGER NOT NULL, status TEXT NOT NULL\n          CHECK(status IN ('queued','active','blocked','review','done')), created INTEGER NOT NULL\n      )"],
+    ["table","staff_history","staff_history","CREATE TABLE staff_history(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        at INTEGER NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('assigned','status','handoff')),\n        staff TEXT NOT NULL REFERENCES staff_profiles(id), status TEXT NOT NULL,\n        receipt INTEGER NOT NULL, note TEXT NOT NULL, prior TEXT REFERENCES staff_profiles(id)\n      )"],
+    ["table","staff_trace_summaries","staff_trace_summaries","CREATE TABLE staff_trace_summaries(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        history INTEGER NOT NULL REFERENCES staff_history(id), imported INTEGER NOT NULL,\n        aggregate TEXT NOT NULL\n      )"],
+    ["index","staff_trace_session","staff_trace_summaries","CREATE INDEX staff_trace_session ON staff_trace_summaries(session,id)"],
+    ["index","staff_session_project","staff_sessions","CREATE INDEX staff_session_project ON staff_sessions(project,created)"],
+    ["index","staff_history_session","staff_history","CREATE INDEX staff_history_session ON staff_history(session,id)"]
+   ],
+   "rows": {
+    "staff_profiles": [
+     {"id":"d6bcf8e8-59e4-4dab-9cec-db9e2faf3e94","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","label":"Ada","role":"Builder","created":1798020327052},
+     {"id":"3ce5bc50-daf3-4b5a-961e-bcfc549960cb","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","label":"Bo","role":"Reviewer","created":1798020327053}
+    ],
+    "staff_sessions": [
+     {"id":"5b189b41-c404-43f7-aa50-8da12bede32b","project":"ed2f22f1-2eb8-4484-9693-3750d9b44252","staff":"3ce5bc50-daf3-4b5a-961e-bcfc549960cb","title":"Read the checklist","scope":"Only the README of this sample.","receipt":1,"status":"queued","created":1798020327054}
+    ],
+    "staff_history": [
+     {"id":1,"session":"5b189b41-c404-43f7-aa50-8da12bede32b","at":1798020327055,"kind":"assigned","staff":"d6bcf8e8-59e4-4dab-9cec-db9e2faf3e94","status":"queued","receipt":1,"note":"Only the README of this sample.","prior":null},
+     {"id":2,"session":"5b189b41-c404-43f7-aa50-8da12bede32b","at":1798020327057,"kind":"status","staff":"d6bcf8e8-59e4-4dab-9cec-db9e2faf3e94","status":"active","receipt":1,"note":"Started reading.","prior":null},
+     {"id":3,"session":"5b189b41-c404-43f7-aa50-8da12bede32b","at":1798020327061,"kind":"handoff","staff":"3ce5bc50-daf3-4b5a-961e-bcfc549960cb","status":"queued","receipt":1,"note":"Please check the link.","prior":"d6bcf8e8-59e4-4dab-9cec-db9e2faf3e94"}
+    ],
+    "staff_trace_summaries": [
+     {"id":1,"session":"5b189b41-c404-43f7-aa50-8da12bede32b","history":2,"imported":1798020327060,"aggregate":"{\"format\":\"claude-stream-jsonl\",\"events\":{\"system\":1,\"result\":1},\"unknownEvents\":0,\"totalEvents\":2,\"timestampCount\":0,\"successfulResults\":0,\"errorResults\":0,\"firstTimestamp\":null,\"lastTimestamp\":null}"}
+    ]
+   }
+  }
+ }
+}

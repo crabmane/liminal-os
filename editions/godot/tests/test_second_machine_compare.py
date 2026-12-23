@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -110,13 +112,17 @@ class SecondMachineCompare(unittest.TestCase):
         with self.assertRaises(AssertionError):
             compare.checked_out(repo, "no-such-folder", self.dir / "nothing")
 
-    def test_only_the_working_folder_word_may_follow_the_two_arguments(self):
+    def test_only_the_two_known_words_may_follow_the_two_arguments(self):
         editor = self.dir / "editor"
         editor.write_bytes(b"")
-        result = subprocess.run([sys.executable, str(Path(compare.__file__)), str(editor), str(self.dir), "--something-else"],
-                                capture_output=True, text=True, env=WITHOUT_FIRST)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("--working-folder", result.stderr)
+        for words in (["--something-else"], ["--working-folder", "--working-folder"], ["--own-machine", "--own-machine"],
+                      ["--working-folder", "--something-else"], ["--own-machine", "extra"]):
+            result = subprocess.run([sys.executable, str(Path(compare.__file__)), str(editor), str(self.dir), *words],
+                                    capture_output=True, text=True, env=WITHOUT_FIRST)
+            self.assertNotEqual(result.returncode, 0, words)
+            self.assertIn("Give the editor and the folder", result.stderr, words)
+            self.assertIn("--working-folder", result.stderr)
+            self.assertIn("--own-machine", result.stderr)
         # With the word itself the arguments are taken, and the run stops at the next thing it needs.
         result = subprocess.run([sys.executable, str(Path(compare.__file__)), str(editor), str(self.dir), "--working-folder"],
                                 capture_output=True, text=True, env=WITHOUT_FIRST)
@@ -151,6 +157,60 @@ class SecondMachineCompare(unittest.TestCase):
             counted = compare.other_endings(git(repo, "ls-files", "--eol"))
             self.assertEqual(counted["with other line endings in this checkout"], 0 if files else 1, name)
 
+    def test_a_folder_git_calls_clean_is_named_and_the_advice_brings_the_committed_files_back(self):
+        def git(*args):
+            return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                                  capture_output=True, text=True, check=True, env=WITHOUT_FIRST).stdout
+        repo = self.dir / "clean"
+        source = repo / "editions" / "godot" / "src"
+        source.mkdir(parents=True)
+        self.assertTrue(repo.resolve().is_relative_to(self.dir.resolve()))
+        git("init", "-q")
+        (repo / "editions" / "godot" / ".gitattributes").write_bytes((compare.PROJECT / ".gitattributes").read_bytes())
+        for name in ("station.gd", "kept.gd"):
+            (source / name).write_bytes(b"one\ntwo\n")
+        git("add", "-A")
+        git("commit", "-q", "-m", "one")
+        # A program saves one script with Windows line endings, and it is staged.
+        (source / "station.gd").write_bytes(b"one\r\ntwo\r\n")
+        git("add", "-A")
+        self.assertEqual(git("status", "--porcelain"), "")
+        git("checkout", "--", "editions/godot")
+        self.assertEqual((source / "station.gd").read_bytes(), b"one\r\ntwo\r\n")
+        named = compare.rewritten(git("ls-files", "--eol", "editions/godot"))
+        self.assertEqual(named, ["editions/godot/src/station.gd"])
+
+        # The comparison says so before it exports anything, and only when that folder is to be exported.
+        first = {"FIRST_MACHINE": json.dumps({"system": "Another system"})}
+        for words, told in (([], False), (["--working-folder"], True)):
+            shown = io.StringIO()
+            with mock.patch.object(compare, "REPO", repo), mock.patch.dict(os.environ, first), \
+                    mock.patch.object(sys, "argv", ["compare", sys.executable, str(self.dir), *words]), \
+                    contextlib.redirect_stdout(shown), self.assertRaises(AssertionError):
+                compare.main()
+            self.assertIn('"with other line endings in this checkout": 1', shown.getvalue())
+            self.assertEqual(compare.advice(named) in shown.getvalue(), told, words)
+
+        (source / "station.gd").unlink()
+        self.assertTrue(compare.advice(named).endswith("and run: git checkout -- editions/godot"))
+        git("checkout", "--", "editions/godot")
+        self.assertEqual((source / "station.gd").read_bytes(), b"one\ntwo\n")
+        self.assertEqual(compare.rewritten(git("ls-files", "--eol", "editions/godot")), [])
+
+    def test_the_advice_lists_twenty_files_and_counts_the_rest(self):
+        names = [f"editions/godot/src/part {number:02}.gd" for number in range(1, 23)]
+        listing = "".join(f"i/lf    w/crlf  attr/text=auto eol=lf \t{name}\n" for name in names)
+        self.assertEqual(compare.rewritten(listing), names)
+        for count, last in ((0, None), (1, None), (20, None), (21, "  and 1 more"), (22, "  and 2 more")):
+            said = compare.advice(names[:count]).splitlines()
+            if not count:
+                self.assertEqual(said, [])
+                continue
+            self.assertEqual(said[0], f"Files here with other line endings than the commit: {count}")
+            self.assertEqual(said[1:1 + min(count, 20)], ["  " + name for name in names[:min(count, 20)]])
+            self.assertEqual([line for line in said if line.startswith("  and ")], [last] if last else [])
+            self.assertIn("keep a copy of anything you changed in them, delete them,", said[-2])
+
     def test_files_checked_out_with_other_line_endings_are_counted(self):
         listing = ("i/lf    w/lf    attr/                 \teditions/godot/project.godot\n"
                    "i/lf    w/crlf  attr/                 \teditions/godot/src/station.gd\n"
@@ -160,6 +220,7 @@ class SecondMachineCompare(unittest.TestCase):
                    "i/lf    w/mixed attr/                 \teditions/godot/src/odd.gd\n"
                    "not a listing line\n")
         self.assertEqual(compare.other_endings(listing), {"files": 6, "with other line endings in this checkout": 2})
+        self.assertEqual(compare.rewritten(listing), ["editions/godot/src/station.gd", "editions/godot/src/odd.gd"])
         self.assertEqual(compare.other_endings(""), {"files": 0, "with other line endings in this checkout": 0})
 
     def test_a_download_must_be_the_pinned_one(self):
@@ -217,6 +278,59 @@ class SecondMachineCompare(unittest.TestCase):
                                 env=WITHOUT_FIRST)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("FIRST_MACHINE does not hold", result.stderr)
+
+    def own_machine(self, *words, first=None):
+        """Run the comparison as on a person's own computer, with everything after the first listing left out."""
+        shown = io.StringIO()
+        asked = []
+
+        def ran(args, **_):
+            asked.append(args)
+            stop = args[:1] == [str(Path(sys.executable).resolve())]
+            return subprocess.CompletedProcess(args, 1 if stop else 0, "0123abcd\n" if "rev-parse" in args else "", "")
+        environment = {**WITHOUT_FIRST, **({"FIRST_MACHINE": first} if first is not None else {})}
+        with mock.patch.dict(os.environ, environment, clear=True), mock.patch.object(compare.subprocess, "run", ran), \
+                mock.patch.object(compare, "committed", lambda *_: None), \
+                mock.patch.object(sys, "argv", ["compare", sys.executable, str(self.dir), *words]), \
+                contextlib.redirect_stdout(shown), self.assertRaises(AssertionError) as stopped:
+            compare.main()
+        return shown.getvalue(), str(stopped.exception), asked
+
+    def test_a_person_needs_no_word_about_the_first_machine(self):
+        for name in compare.ARCHIVES:
+            (self.dir / name).write_bytes(b"")
+        same = json.dumps(compare.describe())
+        for words in (["--own-machine"], ["--own-machine", "--working-folder"], ["--working-folder", "--own-machine"]):
+            for first in (None, "", "not JSON", same):
+                shown, stopped, asked = self.own_machine(*words, first=first)
+                # It gets as far as starting the editor, with the commit named first.
+                self.assertIn("--import", stopped)
+                self.assertIn("SECOND_MACHINE_COMMIT:0123abcd is checked out here", shown)
+                self.assertIn("the machine that made the downloaded archives", shown)
+                self.assertIn("Leave every other export of this project until this has ended", shown)
+                self.assertEqual(asked[0], ["git", "-C", str(compare.REPO), "rev-parse", "HEAD"])
+
+    def test_a_person_is_told_which_archive_is_missing(self):
+        for name in compare.ARCHIVES[1:]:
+            (self.dir / name).write_bytes(b"")
+        shown, stopped, asked = self.own_machine("--own-machine")
+        self.assertIn(f"does not hold ['{compare.ARCHIVES[0]}']", stopped)
+        self.assertEqual((shown, asked), ("", []))
+
+    def test_the_hosted_runs_do_not_take_the_word_for_it(self):
+        workflow = (compare.REPO / ".github" / "workflows" / "godot.yml").read_text(encoding="utf-8")
+        self.assertIn("second_machine_compare.py", workflow)
+        self.assertNotIn("--own-machine", workflow)
+
+    def test_a_mac_preset_names_the_texture_formats_it_needs(self):
+        """An editor's own default is the format of its processor, so an ARM editor refused the macOS preset, which has an Intel half."""
+        editions = Path(compare.__file__).resolve().parents[2]
+        with_mac = [presets.parent for presets in sorted(editions.glob("*/export_presets.cfg"))
+                    if 'platform="macOS"' in presets.read_text(encoding="utf-8")]
+        self.assertEqual([project.name for project in with_mac], ["godot", "godot-3d"])
+        for project in with_mac:
+            settings = (project / "project.godot").read_text(encoding="utf-8").split("[rendering]\n")[1].split("\n[")[0].splitlines()
+            self.assertIn("textures/vram_compression/import_s3tc_bptc=true", settings, project.name)
 
     def test_same_system_is_refused(self):
         result = subprocess.run([sys.executable, str(Path(compare.__file__)), sys.executable, str(self.dir)], capture_output=True, text=True,

@@ -360,7 +360,8 @@ class Desk:
             window = self.desktop.window(self.process)
             # The lease is under the folder made for this run, so the app is keeping its data there.
             self.window = window if window and self.leased() else None
-        self.need(self.window, "The packaged app showed no window or took no writer lease in the run's folder.")
+        self.need(self.window, "The packaged app showed no window or took no writer lease in the run's folder. "
+                  f"Lease: {bool(self.leased())}. The desktop said: {getattr(self.desktop, 'why', '')!r}.")
         self.forward()
         time.sleep(self.settle)
         self.alive()

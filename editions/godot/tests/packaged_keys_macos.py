@@ -92,15 +92,15 @@ def refusal(system, switch, arguments):
     return None
 
 
-def osascript(*lines):
+def osascript(*lines, patience=30):
     """Run AppleScript lines. Returns (exit code, what it printed, what it complained of)."""
     command = ["/usr/bin/osascript"]
     for line in lines:
         command += ["-e", line]
     try:
-        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=patience)
     except subprocess.TimeoutExpired:
-        return 124, "", "osascript gave no answer in 30 seconds."
+        return 124, "", f"osascript gave no answer in {patience} seconds."
     return result.returncode, result.stdout.strip(), result.stderr.strip()
 
 
@@ -114,10 +114,86 @@ def front():
     return (int(number), name) if code == 0 and number.isdigit() else (None, error or out)
 
 
-def windows_of(pid):
+def windows_of(pid, patience=30):
     """The names of one process's windows as System Events gives them; (None, why) where it cannot."""
-    code, out, error = osascript(f'tell application "System Events" to get name of every window of (first process whose unix id is {int(pid)})')
+    code, out, error = osascript(f'tell application "System Events" to get name of every window of (first process whose unix id is {int(pid)})', patience=patience)
     return (out, "") if code == 0 else (None, error)
+
+
+class Refusals:
+    """Tells a Mac that does not allow osascript from one that refused an ask in passing.
+
+    System Events can refuse to name the windows of an app that has only just started, on a Mac where the same
+    osascript pressed keys moments before. So one refusal decides nothing: only refusals on end, for as long as
+    `patience` names, say that the Mac's owner has not allowed it. Waiting longer than that changes nothing.
+    """
+
+    def __init__(self, patience=20.0, clock=time.monotonic):
+        self.patience, self.clock = patience, clock
+        self.since, self.asks = None, 0
+
+    def last(self, error):
+        """Take what System Events complained of ("" where it answered). True once refusals have lasted."""
+        now = self.clock()
+        if "assistive access" not in error:
+            if self.asks:
+                print(f"SYSTEM_EVENTS_REFUSED {self.asks} asks in {now - self.since:.1f} s, then no longer")
+            self.since, self.asks = None, 0
+            return False
+        if self.since is None:
+            self.since = now
+        self.asks += 1
+        return now - self.since >= self.patience
+
+
+def drawn(pid, quartz=None, basic=None):
+    """One process's ordinary windows on the screen, from what draws them and not from the app: [(name or None, width, height)].
+    The name is None where macOS keeps it back. Nothing here needs the permission System Events needs."""
+    quartz = quartz or ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+    basic = basic or ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    pointer = ctypes.c_void_p
+    quartz.CGWindowListCopyWindowInfo.restype = pointer
+    quartz.CGWindowListCopyWindowInfo.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+    quartz.CGRectMakeWithDictionaryRepresentation.restype = ctypes.c_bool
+    quartz.CGRectMakeWithDictionaryRepresentation.argtypes = [pointer, pointer]
+    basic.CFArrayGetCount.restype = ctypes.c_long
+    basic.CFArrayGetCount.argtypes = [pointer]
+    basic.CFArrayGetValueAtIndex.restype = pointer
+    basic.CFArrayGetValueAtIndex.argtypes = [pointer, ctypes.c_long]
+    basic.CFDictionaryGetValue.restype = pointer
+    basic.CFDictionaryGetValue.argtypes = [pointer, pointer]
+    basic.CFNumberGetValue.restype = ctypes.c_bool
+    basic.CFNumberGetValue.argtypes = [pointer, ctypes.c_long, pointer]
+    basic.CFStringGetCString.restype = ctypes.c_bool
+    basic.CFStringGetCString.argtypes = [pointer, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+    basic.CFRelease.restype = None
+    basic.CFRelease.argtypes = [pointer]
+
+    def value(window, name):
+        return basic.CFDictionaryGetValue(window, pointer.in_dll(quartz, name).value)
+
+    def number(window, name):
+        found, kept = ctypes.c_int64(-1), value(window, name)
+        return found.value if kept and basic.CFNumberGetValue(kept, 4, ctypes.byref(found)) else None  # 4 is a 64-bit number.
+
+    windows = quartz.CGWindowListCopyWindowInfo(1 | 16, 0)  # On the screen, without the desktop's own.
+    if not windows:
+        return []
+    result = []
+    try:
+        for index in range(basic.CFArrayGetCount(windows)):
+            window = basic.CFArrayGetValueAtIndex(windows, index)
+            if number(window, "kCGWindowOwnerPID") != pid or number(window, "kCGWindowLayer") != 0:
+                continue
+            place, kept, text = (ctypes.c_double * 4)(), value(window, "kCGWindowBounds"), value(window, "kCGWindowName")
+            if not kept or not quartz.CGRectMakeWithDictionaryRepresentation(kept, place):
+                continue
+            name = ctypes.create_string_buffer(1024)
+            known = text and basic.CFStringGetCString(text, name, len(name), 0x08000100)  # UTF-8.
+            result.append((name.value.decode("utf-8", "replace") if known else None, int(place[2]), int(place[3])))
+    finally:
+        basic.CFRelease(windows)
+    return result
 
 
 def held_now():
@@ -245,15 +321,16 @@ def main():
             out = log.open("ab")
             process = subprocess.Popen([app, "--audio-driver", "Dummy"], env=env, stdout=out, stderr=subprocess.STDOUT)
             out.close()
-            shown, seen = False, (None, "")
+            shown, seen, refusals = False, (None, ""), Refusals()
             deadline = time.monotonic() + 90
             while time.monotonic() < deadline and process.poll() is None:
                 seen = windows_of(process.pid)
+                lasting = refusals.last(seen[1])
                 # The lease is under the folder made for this run, so the app is keeping its data there.
                 if seen[0] and TITLE in seen[0] and leases():
                     shown = True
                     break
-                if "assistive access" in seen[1]:
+                if lasting:
                     break  # The Mac's owner has not allowed osascript to use the keyboard; waiting changes nothing.
                 time.sleep(0.5)
             if not shown:

@@ -91,7 +91,9 @@ class Files(unittest.TestCase):
                 expect.remove(folder, {"removes": ["gone.txt"]})
 
     def test_only_the_long_one_is_past_the_limit_by_one_byte(self):
-        limit = int(re.search(r"func _read\(path: String, extensions: Array, limit := (\d+),", (SOURCE / "scoped_text.gd").read_text(encoding="utf-8"))[1])
+        code = (SOURCE / "scoped_text.gd").read_text(encoding="utf-8")
+        self.assertRegex(code, r"func _read\(path: String, extensions: Array, limit := REVIEW_LIMIT,")
+        limit = int(re.search(r"^const REVIEW_LIMIT := (\d+)$", code, re.M)[1])
         self.assertEqual([name for name, text in expect.FILES.items() if len(text.encode()) > limit], ["long.txt"])
         self.assertEqual(len(expect.FILES["long.txt"]), limit + 1)
 
