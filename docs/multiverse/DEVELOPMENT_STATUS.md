@@ -702,6 +702,18 @@ Two tests cover it, and both compare the app with a second model of the same rul
 
 This is source-level evidence on a hosted Linux x64 runner, recorded for the exact head in the pull request. In the desktop rehearsal the clock is set by the test, and the job and the district are chosen on their own controls. No packaged app, screen reader or pointer run opens the colony's own buttons. The Passage Gate's port is the next section.
 
+### The sample guide checks open from Arcade QA
+
+Closing Shift's documentation check in Electron's `src/core/shift.js` is in the Godot edition too: three made-up storefronts whose README has one link that leads nowhere, a patch when exactly one guide fits, and a choice that stays with the person when two do. The three fixed examples of `src/core/academy.js` are run by the same code. The rules and the texts are in `editions/godot/src/guide_check.gd`, the page in `src/guide_check_panel.gd`. What is saved, in an optional part of the profile called `guide_checks`, is which sample was checked and which guide was chosen; the evidence is worked out again each time. A part this build cannot read is told and left alone, and no check runs while dispatch is paused.
+
+`tests/fixtures/guide-parity.json` holds 269 texts, guides and choices with what Electron's own code makes of each. `test/shift.test.js` holds Electron to it and `tests/guide_check_smoke.gd` the port.
+
+`fixtures/packaged-guides.json` is a journey of 40 key presses and 5 savings: check a sample with one fitting guide and one with two, choose, run the examples, and after a restart check the last sample and clear them all. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 16 unit tests, and 29 planted faults, each caught, one after a gap was closed.
+
+Opening Arcade QA by keyboard used to leave the keyboard nowhere. It now lands on the page's first button.
+
+Not ported: scheduling a check, saving a patch as a file, and the scratch Git handoff. No run presses the copy button in a packaged app.
+
 ### The missing Platform 13 opens from the colony simulation
 
 The optional case in Electron's `src/core/casebook.js` is in the Godot edition too: a ticket, three leads, the last train and two endings. Its words are in `editions/godot/data/platform13.json`, its rules in `src/casebook.gd` and its page in `src/casebook_panel.gd`. Progress is a few numbers in an optional part of the profile, `casebook`; a part this build cannot read is told and left alone. Every step is taken on the one page, where Electron sends the player to a district.

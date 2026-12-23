@@ -1,0 +1,17 @@
+"""Run, choose and clear the sample guide checks in the packaged Windows x64 app with real keys.
+
+The argument is the packaged app's own executable. The journey, its rule and what it does not
+show are told in packaged_guides_linux.py; the app, its starts, its keys, its closing and where
+this may run are packaged_work_windows.py's.
+"""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import packaged_guides_expect as guides
+import packaged_work_windows as journeys
+
+JOURNEYS = {"guides": (guides, 5, lambda _desk, end: guides.told(end), journeys.Desk, ("first", "restart", ""))}
+
+if __name__ == "__main__":
+    journeys.main(JOURNEYS)

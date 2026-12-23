@@ -28,6 +28,7 @@ const AbyssalPanel = preload("res://src/abyssal_panel.gd")
 const PoolnetPanel = preload("res://src/poolnet_panel.gd")
 const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
 const SomniaPanel = preload("res://src/somnia_panel.gd")
+const GuideCheckPanel = preload("res://src/guide_check_panel.gd")
 const ColonyPanel = preload("res://src/colony_panel.gd")
 const WingsPanel = preload("res://src/wings_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
@@ -48,6 +49,7 @@ var poolnet_panel: RefCounted
 var world_packages_panel: RefCounted
 var somnia_panel: RefCounted
 var colony_panel: RefCounted
+var guide_check_panel: RefCounted
 var wings_panel: RefCounted
 var world_window: Control
 var world_button: Button
@@ -112,6 +114,7 @@ func _ready() -> void:
 	world_packages_panel = WorldPackagesPanel.new(profile)
 	somnia_panel = SomniaPanel.new(profile)
 	colony_panel = ColonyPanel.new(profile,workbench)
+	guide_check_panel = GuideCheckPanel.new(profile,workbench)
 	wings_panel = WingsPanel.new(profile)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
@@ -1202,7 +1205,7 @@ func _select(id: String) -> void:
 		"nexus":
 			_btn("Command Mode · task board", _task_board)
 			_btn("Comfort and display", _settings)
-			_btn("Offline sample check (not AI)", _sample)
+			_btn("Offline sample check (not AI)", _open_shared_tool.bind(_sample))
 		"archive": _btn("Open local Archive", _archive)
 		"hypernet":
 			_btn("World Directory · Eternal Transit", _world_panel)
@@ -1211,7 +1214,7 @@ func _select(id: String) -> void:
 			_btn("HR Department", _hr_department)
 			_btn("Crew chat · June, Kit, and Moss", _crew_roster)
 		"industrial": _btn("Workflows · task dependencies", _task_board)
-		"engineering": _btn("Open Arcade QA fixture", _sample)
+		"engineering": _btn("Open Arcade QA fixture", _open_shared_tool.bind(_sample))
 		"mall": _btn("Open latest receipt", _receipt)
 		"botanical": _btn("Colony simulation", colony_panel.open.bind(self,true))
 		"backrooms": _btn("Generated wings", wings_panel.open.bind(self,true))
@@ -2191,6 +2194,7 @@ func _sample() -> void:
 			return
 		_write("receipt", "", out, "Offline check finished; fixture left intact.")
 		_receipt())
+	_btn("Open the sample guide checks", func() -> void: guide_check_panel.open(self))
 	_btn("Back to district", _select.bind(selected))
 
 func _receipt() -> void:

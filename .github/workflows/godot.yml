@@ -70,10 +70,10 @@ jobs:
           # The newest pages come first, so that a mistake in them shows within minutes. Each journey prints
           # what its page needs when it fails, so all of these run before the job stops.
           failed=""
-          for page in motion research factions casebook; do
+          for page in motion research factions casebook guide_check; do
             "$gd" --headless --path "$project" --script "res://tests/${page}_smoke.gd" -- --hr-smoke || failed="$failed $page"
           done
-          for journey in folder brought rooms story motion lab factions case; do
+          for journey in folder brought rooms story motion lab factions case guides; do
             python3 "$project/tests/packaged_${journey}_source_smoke.py" "$gd" || failed="$failed packaged_$journey"
           done
           test -z "$failed" || { echo "These checks failed:$failed"; exit 1; }
@@ -194,6 +194,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_lab_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_factions_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_case_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_guides_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_motion_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_saved_work_told.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
@@ -695,6 +696,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_factions_linux.py "$launcher"
           # A twenty-second journey on a data folder of its own: the case of Platform 13 solved, ended, put away, reopened and started over.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_case_linux.py "$launcher"
+          # A twenty-third journey on a data folder of its own: the sample guide checks run, one of two fitting guides chosen, and all of them cleared.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_guides_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -856,6 +859,15 @@ jobs:
           # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_case_windows.py extracted/LiminalOS.exe
+      - name: Run, choose and clear the sample guide checks in the packaged Windows x64 app
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_guides_windows.py extracted/LiminalOS.exe
       - name: Follow Windows' own setting for less motion in the packaged Windows x64 app
         if: matrix.package == 'windows-x64'
         shell: bash
