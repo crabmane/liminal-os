@@ -13,7 +13,8 @@ profile byte for byte until the keys choose another light.
 The keyboard focus cannot be read from outside the app. packaged_keys_source_smoke.py checks
 the same fixture on the source scene, where it can. The wait before the first key is a fixed
 pause after the window and the writer lease appear; nothing here reads the screen. Linux x64
-only. No pointer, screen reader, installer or signature is exercised.
+and ARM64, each on its own hosted runner. No pointer, screen reader, installer or signature is
+exercised.
 
 When LIMINAL_KEYS_SHOTS names a folder and ImageMagick's import is on the path, a picture of
 the screen is kept there after each start and each step, for a person reading the run. The

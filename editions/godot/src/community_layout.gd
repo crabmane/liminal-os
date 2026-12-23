@@ -196,6 +196,10 @@ func save(id: String, raw: String, proof: String) -> Dictionary:
 	if _profile.set_value("world_layouts",id,raw) != OK: return {"error":"Could not save the local layout."}
 	return {"ok":true}
 
+## True when anything is saved as this package's room, whether this build can read it or not.
+func saved(id: String) -> bool:
+	return _profile.state.world_layouts.has(id)
+
 func load_room(id: String) -> Dictionary:
 	var raw: Variant = _profile.state.world_layouts.get(id)
 	if not raw is String: return {}

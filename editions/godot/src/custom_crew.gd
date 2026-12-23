@@ -49,6 +49,21 @@ func _add(name: String, lead: String) -> Dictionary:
 		return _store(data, {"ok":true, "id":id})
 	return _error("Could not generate a unique crew identity.")
 
+## Takes in an identity made elsewhere under the ID it already has. Like create, it grants
+## nothing. An ID this profile already holds anything under is refused, so that whatever was
+## once saved for it (a switch, a trip, a note) cannot come back to life with the newcomer.
+func adopt(id: String, name: String) -> Dictionary:
+	name = name.strip_edges()
+	if not _valid_id(id): return _error("That identity's ID cannot be used here.")
+	if not _valid_name(name): return _error("Enter a single-line name up to 64 UTF-8 bytes.")
+	var data := _snapshot()
+	if data.is_empty(): return _error("The stored crew roster could not be read.")
+	if not _find(data.members, id).is_empty(): return _error("That identity is already on this roster.")
+	if JSON.stringify(_profile.state).contains(id): return _error("This profile already holds records under that ID, so it was not added.")
+	if data.members.size() >= LIMIT: return _error("The custom crew limit was reached.")
+	data.members.append({"id":id,"name":name})
+	return _store(data, {"ok":true, "id":id})
+
 func rename(id: String, name: String) -> Dictionary:
 	name = name.strip_edges()
 	if not _valid_name(name): return _error("Enter a single-line name up to 64 UTF-8 bytes.")
@@ -70,6 +85,13 @@ func employment_change(id: String, revision: String) -> Dictionary:
 	if not _valid_id(row.revision) or row.revision == revision: return {}
 	return data
 
+## The roster's own rules, for a reader that must judge a name or an ID before anything is saved.
+static func allows_id(id: Variant) -> bool:
+	return _valid_id(id)
+
+static func allows_name(name: Variant) -> bool:
+	return _valid_name(name)
+
 func _new_id() -> String:
 	return "crew-" + _crypto.generate_random_bytes(16).hex_encode()
 
@@ -78,13 +100,13 @@ func _find(rows: Array, id: String) -> Dictionary:
 		if row.id == id: return row
 	return {}
 
-func _valid_id(id: Variant) -> bool:
+static func _valid_id(id: Variant) -> bool:
 	if not id is String or id.length() != 37 or not id.begins_with("crew-"): return false
 	for index in range(5, 37):
 		if not "0123456789abcdef".contains(id[index]): return false
 	return true
 
-func _valid_name(name: Variant) -> bool:
+static func _valid_name(name: Variant) -> bool:
 	if not name is String or name.is_empty() or name.length() > NAME_LIMIT or name.to_utf8_buffer().size() > NAME_LIMIT or name.strip_edges() != name: return false
 	for index in name.length():
 		var code: int = name.unicode_at(index)

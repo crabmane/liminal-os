@@ -18,7 +18,9 @@ env:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Every rehearsal in this job runs one after another and has its own time limits. Together they
+    # took 19 to 25 minutes on hosted runners, and one run was cut off at 25 with no step failed.
+    timeout-minutes: 40
     outputs:
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
       machine: ${{ steps.manifest.outputs.machine }}
@@ -75,6 +77,7 @@ jobs:
           python3 "$project/tests/arcade_restart_smoke.py" "$gd"
           python3 "$project/tests/model_interrupt_smoke.py" "$gd"
           python3 "$project/tests/model_parity_smoke.py" "$gd"
+          python3 "$project/tests/model_reply_guard_smoke.py" "$gd"
           python3 "$project/tests/recovery_restore_smoke.py" "$gd"
           python3 "$project/tests/profile_rollforward_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/crossroads_smoke.gd
@@ -98,9 +101,14 @@ jobs:
           python3 "$project/tests/saved_rows_guard_smoke.py" "$gd"
           python3 "$project/tests/community_catalog_smoke.py" "$gd"
           python3 "$project/tests/dead_signal_desktop_smoke.py" "$gd"
+          python3 "$project/tests/dead_signal_folder_smoke.py" "$gd"
           python3 "$project/tests/crossroads_desktop_smoke.py" "$gd"
           python3 "$project/tests/abyssal_desktop_smoke.py" "$gd"
+          python3 "$project/tests/abyssal_long_document_smoke.py" "$gd"
+          python3 "$project/tests/abyssal_document_parts_smoke.py" "$gd"
           python3 "$project/tests/clipboard_x11_smoke.py" "$gd"
+          python3 "$project/tests/community_bundle_x11_smoke.py" "$gd"
+          python3 "$project/tests/community_bundle_file_smoke.py" "$gd"
           python3 "$project/tests/contrast_x11_smoke.py" "$gd"
           python3 "$project/tests/colony_map_x11_smoke.py" "$gd"
           python3 "$project/tests/mall_floor_x11_smoke.py" "$gd"
@@ -108,6 +116,8 @@ jobs:
           python3 "$project/tests/concourse_x11_smoke.py" "$gd"
           python3 "$project/tests/community_room_x11_smoke.py" "$gd"
           python3 "$project/tests/electron_memory_smoke.py" "$gd"
+          python3 "$project/tests/crew_card_smoke.py" "$gd"
+          python3 "$project/tests/crew_card_export_smoke.py" "$gd"
           python3 "$project/tests/poolnet_desktop_smoke.py" "$gd"
           python3 "$project/tests/poolnet_idle_sample.py" "$gd"
           python3 "$project/tests/poolnet_load_sample.py" "$gd"
@@ -120,6 +130,7 @@ jobs:
           "$gd" --headless --path "$project" --script res://tests/concourse_smoke.gd
           python3 "$project/tests/concourse_desktop_smoke.py" "$gd"
           python3 "$project/tests/packaged_keys_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_clipboard_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_poolnet_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_ride_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_somnia_source_smoke.py" "$gd"
@@ -140,6 +151,8 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_work_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_upgrade_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clock_windows.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_macos.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_clipboard.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest_windows.py
@@ -152,6 +165,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_handoff_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
+          python3 -m unittest discover -s "$project/tests" -p test_contrast_judge.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
           python3 "$project/tests/pack_godot_preview.py" "$out/linux-arm64" LiminalOS.arm64 "$out/LIMINAL-OS-Godot-linux-arm64.zip"
           python3 "$project/tests/pack_godot_preview.py" "$out/windows" LiminalOS.exe "$out/LIMINAL-OS-Godot-windows-x64.zip"
@@ -252,6 +266,21 @@ jobs:
           python3 "$project/tests/verify_godot_release.py" previews --manifest-sha256 "$EXPECTED_MANIFEST_SHA256"
           python3 -m unittest discover -s "$project/tests" -p test_second_machine_compare.py
           python3 "$project/tests/second_machine_compare.py" "$RUNNER_TEMP/godot" previews
+      - name: Leave two approved model requests unanswered until the request deadline ends them
+        shell: bash
+        run: |
+          set -euo pipefail
+          project="$GITHUB_WORKSPACE/editions/godot"
+          # The comparison above exported a copy; this checkout has no import cache yet.
+          "$RUNNER_TEMP/godot" --headless --path "$project" --editor --import
+          python3 "$project/tests/model_reply_guard_smoke.py" "$RUNNER_TEMP/godot" --unanswered
+      - name: Wait longer than two minutes for an approved model reply when a longer limit was chosen
+        shell: bash
+        run: |
+          set -euo pipefail
+          project="$GITHUB_WORKSPACE/editions/godot"
+          # Real time, a little over five minutes. The import cache is there from the step above.
+          python3 "$project/tests/model_long_wait_smoke.py" "$RUNNER_TEMP/godot"
 
   other-system:
     needs: export
@@ -556,7 +585,7 @@ jobs:
           # One approved task, run without a window, with a stand-in for the local model on the runner itself.
           "$python_cmd" editions/godot/tests/packaged_worker_smoke.py "$launcher"
 
-      - name: Drive the packaged Linux app with real X11 keys
+      - name: Drive the packaged Linux app with real X11 keys, then copy from it
         if: matrix.package == 'linux-x64' || matrix.package == 'linux-arm64'
         shell: bash
         run: |
@@ -581,6 +610,8 @@ jobs:
             mkdir -p "$LIMINAL_KEYS_SHOTS"
           fi
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py "$launcher"
+          # The Copy buttons, reached and pressed with real keys; the clipboard is read by a second X client.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_clipboard.py "$launcher"
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_work_linux.py "$launcher"
           # Another journey on a data folder of its own: into POOLNET, a volume, two focus sessions and a draft.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_poolnet_linux.py "$launcher"
@@ -671,6 +702,52 @@ jobs:
           path: ${{ runner.temp }}/packaged-keys-shots-windows/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Copy from the packaged Windows x64 app with real keys
+        if: matrix.package == 'windows-x64'
+        shell: bash
+        timeout-minutes: 10
+        env:
+          # The rehearsal sends real keys to the runner's own desktop and empties its clipboard.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+        run: python editions/godot/tests/packaged_clipboard.py extracted/LiminalOS.exe
+      - name: Drive the packaged macOS app with real keys
+        if: matrix.package == 'macos'
+        shell: bash
+        timeout-minutes: 5
+        env:
+          # The rehearsal sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-macos-${{ matrix.mac_arch }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$MAC_ARCH"
+          app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
+          test -n "$app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          python3 editions/godot/tests/packaged_keys_macos.py "$app/Contents/MacOS/$executable"
+      - name: Keep the packaged macOS keyboard rehearsal's screen pictures
+        if: always() && matrix.package == 'macos'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: packaged-keys-shots-macos-${{ matrix.mac_arch }}
+          path: ${{ runner.temp }}/packaged-keys-shots-macos-${{ matrix.mac_arch }}/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Copy from the packaged macOS app with real keys
+        if: matrix.package == 'macos'
+        shell: bash
+        timeout-minutes: 10
+        env:
+          # The rehearsal sends real keys to the runner's own desktop and empties its clipboard.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$MAC_ARCH"
+          app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
+          test -n "$app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          python3 editions/godot/tests/packaged_clipboard.py "$app/Contents/MacOS/$executable"
       - name: Exercise the standalone 3D Windows preview
         if: matrix.package == 'windows-x64'
         shell: bash

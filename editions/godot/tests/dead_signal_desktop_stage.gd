@@ -3,6 +3,9 @@ extends SceneTree
 ## Every stage loads the real desktop scene and presses its own buttons. The native file chooser
 ## has no window headless, so its answer is given for it: a path from the command line. What the
 ## answer leads to, and the read itself, are still the screen's own.
+## The later stages review sources that the four fixed defensive checks match: the terminal and the
+## report name line numbers only, a saved report file is the previewed report, and a saved report
+## whose check results this version could not have written is not shown.
 
 const Station = preload("res://Main.tscn")
 const TERMINAL := "DEAD SIGNAL local review terminal"
@@ -14,6 +17,15 @@ const ADD := "Add to a review of several files"
 const LABEL_HELP := "Enter a relative source label such as src/app.gd. No hidden folders, spaces or absolute paths."
 const NO_COUNTS_NOTE := "These are local text counts, not vulnerabilities or verified secrets. The report stores no source text."
 const SNIPPET := "# PASTE_MARKER_91 config\ntoken = \"PASTE_MARKER_91\"\n# TODO rotate"
+const CHECK_HELP := "Four fixed text patterns, checked one line at a time. A line number is a place for a person to read, not a confirmed problem, and no match is not proof that the source is safe."
+const APPROVAL := "Review exactly this text. Approving saves only the source label, snapshot hash, UTC time, counts and their line numbers, and the line numbers that four fixed text patterns match. No source text is saved."
+const SET_HELP := "Each file was checked against four fixed text patterns, one line at a time. A line number is a place for a person to read, not a confirmed problem, and no match is not proof that a file is safe."
+const SET_APPROVAL := "4 of 8 files gathered. Their text is kept only while this window is open. One approval counts them all and checks each against the four fixed text patterns."
+const NO_MATCH := "No line matches the four patterns."
+const PREVIEW := "DEAD SIGNAL · Report Preview"
+const CLEAN := ["none","none","none","none"]
+const REVIEWED := ["lines 2, 4","lines 9, 11, 13","line 5","line 8"]
+const MANY := 70
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -21,8 +33,8 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var core := root.get_node_or_null("LiminalCore")
-	if core == null or args.size() < 2 or args.size() > 5 or args[0] != "--dead-signal-desktop-stage" or core.profile.read_only:
-		printerr("Dead signal desktop stage needs one stage name, up to three paths, and must own the profile.")
+	if core == null or args.size() < 2 or args.size() > 6 or args[0] != "--dead-signal-desktop-stage" or core.profile.read_only:
+		printerr("Dead signal desktop stage needs one stage name, up to four paths, and must own the profile.")
 		quit(2)
 		return
 	var station: Node = Station.instantiate()
@@ -44,6 +56,10 @@ func _run() -> void:
 		"names": ok = _names(station,args.slice(2))
 		"glance": ok = _glance(station)
 		"reopened": ok = _reopened(station)
+		"many": ok = _many(station)
+		"checks": ok = _reviewed(station,path)
+		"shown": ok = _shown(station)
+		"tampered": ok = _tampered(station)
 	if ok: print("DEAD_SIGNAL_DESKTOP_OK:" + args[1])
 	else: printerr("Dead signal desktop stage failed: ", args[1], " | ", station.title.text, " | ", station.status.text)
 	quit(0 if ok else 1)
@@ -76,6 +92,7 @@ func _note(station: Node) -> bool:
 	if not _press(station,"Preview one-note review") or not _shows(station,"Approve an offline text count"): return false
 	if not _mentions(station,"Selected note: " + NOTE) or not _mentions(station,"No text or credentials are copied into the report."): return false
 	if not _press(station,"Approve exact revision and count") or station.status.text != "Saved a redacted local report.": return false
+	if _mentions(station,"Four fixed text patterns"): return false
 	return station.title.text == REVIEW and _last(station) and _shows(station,_counts(8,2,1,2,1,2)) and _shows(station,NO_COUNTS_NOTE)
 
 # After a restart the note report is still shown. Labels that are not plain relative names, an
@@ -96,18 +113,20 @@ func _refused(station: Node) -> bool:
 func _source(station: Node) -> bool:
 	if not _terminal(station) or not _paste(station,"src/app.gd",SNIPPET): return false
 	var named := "Source label: src/app.gd\nSnapshot SHA-256: " + SNIPPET.sha256_text()
-	if station.title.text != "DEAD SIGNAL · Approve Snapshot" or not _shows(station,named): return false
+	if station.title.text != "DEAD SIGNAL · Approve Snapshot" or not _shows(station,named) or station.info.text != APPROVAL: return false
 	var exact := _text(station)
 	if exact == null or exact.editable or exact.text != SNIPPET: return false
 	if not _press(station,"Approve exact source and count") or station.status.text != "Saved a redacted local source report.": return false
 	if station.title.text != REVIEW or not _shows(station,_counts(3,2,0,1,0,1)) or not _shows(station,named): return false
+	# The one line that gives a secret-like name a quoted value is named by its number only.
+	if not _shows(station,_checks(["line 2","none","none","none"])) or not _shows(station,NO_COUNTS_NOTE): return false
 	# The report offered for copying is the saved report and holds none of the reviewed text.
-	if not _press(station,"Preview report for copying") or station.title.text != "DEAD SIGNAL · Report Preview": return false
+	if not _press(station,"Preview report for copying") or station.title.text != PREVIEW: return false
 	var shown := _text(station)
 	if shown == null or shown.editable or "PASTE_MARKER_91" in shown.text: return false
 	var report: Variant = JSON.parse_string(shown.text)
 	if not report is Dictionary or report.get("source_label") != "src/app.gd" or report.get("source_sha256") != SNIPPET.sha256_text(): return false
-	if report.size() != 10 or int(report.get("line_count",0)) != 3: return false
+	if report.size() != 12 or int(report.get("line_count",0)) != 3 or shown.text != JSON.stringify(station.dead_signal.latest(),"  "): return false
 	return _press(station,"Back to Local Review") and station.title.text == REVIEW
 
 # Review one explicitly selected file: files that are too large, hidden or of another kind are
@@ -131,15 +150,61 @@ func _file(station: Node, path: String) -> bool:
 	var digest := captured.text.sha256_text()
 	if not _press(station,"Preview source review") or not _shows(station,"Source label: %s\nSnapshot SHA-256: %s" % [path.get_file(),digest]): return false
 	if not _press(station,"Approve exact source and count") or station.status.text != "Saved a redacted local source report.": return false
-	return station.title.text == REVIEW and _shows(station,_counts(4,1,0,0,1,1))
+	return station.title.text == REVIEW and _shows(station,_counts(4,1,0,0,1,1)) and _shows(station,_checks(CLEAN))
 
-# After a last restart the file report is still the one shown, and the Archive note is as written.
+# After a restart the file report is still the one shown, and the Archive note is as written.
 func _reopened(station: Node) -> bool:
 	if not _terminal(station) or not _shows(station,_counts(4,1,0,0,1,1)) or not _mentions(station,"Source label: door.gd"): return false
+	if not _shows(station,_checks(CLEAN)): return false
 	station._archive()
 	if not _press(station,NOTE): return false
 	var body := _text(station)
 	return body != null and body.text.begins_with("# Plan\n## Steps\nTODO: wire the door") and body.text.ends_with("plain line")
+
+# More matching lines than a report lists: the count is exact, the list stops at its cap, and the
+# terminal says both.
+func _many(station: Node) -> bool:
+	var lines := PackedStringArray()
+	for index: int in MANY: lines.append("eval(x)")
+	if not _terminal(station) or not _paste(station,"src/many.py","\n".join(lines)) or station.info.text != APPROVAL: return false
+	if not _press(station,"Approve exact source and count") or station.status.text != "Saved a redacted local source report.": return false
+	var shown := "lines 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 58 more (the report lists the first 64)"
+	if not _shows(station,_counts(MANY,0,0,0,0,0)) or not _shows(station,_checks(["none",shown,"none","none"])): return false
+	if not _press(station,"Preview report for copying") or _text(station) == null: return false
+	var report: Variant = JSON.parse_string(_text(station).text)
+	if not report is Dictionary or not report.get("checks") is Dictionary: return false
+	var found: Dictionary = report.checks.runs_commands
+	return int(found.count) == MANY and found.lines.size() == 64 and int(found.lines[0]) == 1 and int(found.lines[63]) == 64
+
+# One selected file that holds each kind of line the four checks look for, beside lines that
+# only look alike. The terminal names line numbers; the saved file is the previewed report.
+func _reviewed(station: Node, path: String) -> bool:
+	if path.is_empty() or not _terminal(station): return false
+	station._dead_signal_review_file(path)
+	if not _press(station,"Read selected file for local review") or station.title.text != SNAPSHOT: return false
+	if not _press(station,"Preview source review") or station.info.text != APPROVAL: return false
+	if not _press(station,"Approve exact source and count") or station.status.text != "Saved a redacted local source report.": return false
+	if not _shows(station,_counts(14,1,0,0,0,8)) or not _shows(station,_checks(REVIEWED)): return false
+	if not _press(station,"Preview report for copying") or station.title.text != PREVIEW: return false
+	var shown := _text(station)
+	if shown == null or shown.editable or "CHECK_MARKER_63" in shown.text or shown.text != JSON.stringify(station.dead_signal.latest(),"  "): return false
+	# The driver finds the saved file and holds it against the text that was on this screen.
+	print("DEAD_SIGNAL_DESKTOP_SEEN:" + JSON.stringify({"preview_sha256":shown.text.sha256_text()}))
+	return _press(station,"Save this report locally as JSON") and station.status.text == "Report saved locally."
+
+# After a restart the same line numbers are shown and the report can still be previewed.
+func _shown(station: Node) -> bool:
+	if not _terminal(station) or not _shows(station,_counts(14,1,0,0,0,8)) or not _shows(station,_checks(REVIEWED)): return false
+	if not _mentions(station,"Source label: review.py") or not _press(station,"Preview report for copying"): return false
+	var shown := _text(station)
+	return shown != null and not shown.editable and not ("CHECK_MARKER_63" in shown.text) and _button(station,"Save this report locally as JSON")
+
+# A saved report whose check results this version could not have written is not shown at all:
+# no counts, no line numbers and nothing to copy or save. The terminal says that it cannot read it.
+func _tampered(station: Node) -> bool:
+	if not _terminal(station) or _last(station) or _mentions(station,"Four fixed text patterns") or _mentions(station,"Source label"): return false
+	if not _mentions(station,"This build cannot read the last report, so it is not shown."): return false
+	return not _button(station,"Preview report for copying") and station.dead_signal.latest().is_empty() and _button(station,"Review pasted source snapshot")
 
 # Gather files one by one, each shown exactly before it is added. Two files cannot share a label.
 # Look at one again, leave one out, then discard the rest.
@@ -172,11 +237,13 @@ func _gather(station: Node, paths: Array) -> bool:
 	return _collect(station,paths[0],"src/door.gd") and _press(station,"Back to Local Review") and _button(station,"Continue the review set (1 gathered)")
 
 func _count_set(station: Node, paths: Array) -> bool:
-	if paths.size() != 3 or not _terminal(station): return false
-	var labels := ["src/door.gd","notes.txt","long.py"]
-	for index in 3:
+	if paths.size() != 4 or not _terminal(station): return false
+	var labels := ["src/door.gd","notes.txt","long.py","review.py"]
+	for index in 4:
 		if not _collect(station,paths[index],labels[index]): return false
-	if not _press(station,"Approve these exact files and count (3)") or station.status.text != "Saved a redacted report of the gathered files.": return false
+	# What one approval does is said before it is given.
+	if station.title.text != SET or station.info.text != SET_APPROVAL: return false
+	if not _press(station,"Approve these exact files and count (4)") or station.status.text != "Saved a redacted report of the gathered files.": return false
 	return station.title.text == REVIEW and not _mentions_button(station,"Continue the review set") and _located(station)
 
 func _trace(station: Node, paths: Array) -> bool:
@@ -232,14 +299,32 @@ func _eight(station: Node, paths: Array) -> bool:
 func _names(station: Node, paths: Array) -> bool:
 	if paths.size() != 3 or not _terminal(station): return false
 	for shown: String in ["a/util.py · 1 lines","b/util.py · 1 lines","win/notes.txt · 6 lines","part-0.gd · 1 lines","part-4.gd · 1 lines"]:
-		if not _shows(station,shown): return false
+		if not _shows(station,shown) or _matched(station,shown) != NO_MATCH: return false
+	if not _shows(station,SET_HELP): return false
 	return (_checked(station,paths[2],"The same text as when it was reviewed, apart from its line ends: win/notes.txt.")
 		and _checked(station,paths[0],"Not the text that was reviewed as a/util.py or b/util.py.","# changed")
 		and _checked(station,paths[1],"The same text as when it was reviewed: b/util.py."))
 
-# What the terminal says of the three files, line by line.
+# What the four patterns matched in one file of a set: the label that closes that file's part of
+# the report, after its heading, its hash and where its counted things are.
+func _matched(station: Node, heading: String) -> String:
+	var labels: Array = station.features.get_children().filter(func(control: Node) -> bool: return control is Label)
+	for index in labels.size() - 3:
+		if labels[index].text == heading: return labels[index + 3].text
+	return ""
+
+# What the terminal says of the four files, line by line. The patterns are named once, and each
+# file says what they matched in it: three files nothing, one file each of the four.
 func _located(station: Node) -> bool:
 	var first_forty := ", ".join(PackedStringArray(range(1,41).map(str)))
+	if not _shows(station,SET_HELP) or _mentions(station,"Four fixed text patterns"): return false
+	for clean: String in ["src/door.gd · 4 lines","notes.txt · 6 lines","long.py · 48 lines"]:
+		if _matched(station,clean) != NO_MATCH: return false
+	if not _shows(station,"review.py · 14 lines") or not _shows(station,"Headings · line 1\nAssignment-like lines · lines 2, 3, 5, 6, 7, 10, 11, 12"): return false
+	if _matched(station,"review.py · 14 lines") != "\n".join(["A secret-like name given a quoted value: lines 2, 4",
+			"Runs a command or evaluates text as code: lines 9, 11, 13",
+			"Address that starts with http:// (not this computer): line 5",
+			"Turns off certificate checking: line 8"]): return false
 	return (_shows(station,"src/door.gd · 4 lines") and _shows(station,"Headings · line 2\nFIXME · line 2\nAssignment-like lines · line 4")
 		and _shows(station,"notes.txt · 6 lines") and _shows(station,"Headings · line 1\nTODO · line 2\nLong lines · line 4")
 		and _shows(station,"long.py · 48 lines")
@@ -292,6 +377,13 @@ func _paste(station: Node, label: String, body: String) -> bool:
 func _counts(lines: int, headings: int, long: int, todos: int, fixmes: int, assignments: int) -> String:
 	return "Lines: %d · headings: %d · long lines: %d\nTODO: %d · FIXME: %d · assignment-like lines: %d" % [
 		lines,headings,long,todos,fixmes,assignments]
+
+# The one label the terminal shows for the four fixed checks, in their fixed order.
+func _checks(found: Array) -> String:
+	return "\n".join([CHECK_HELP,"A secret-like name given a quoted value: " + found[0],
+		"Runs a command or evaluates text as code: " + found[1],
+		"Address that starts with http:// (not this computer): " + found[2],
+		"Turns off certificate checking: " + found[3]])
 
 func _last(station: Node) -> bool:
 	for control: Node in station.features.get_children():
