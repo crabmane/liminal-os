@@ -26,7 +26,7 @@ CREW = ("June", "Kit", "Moss")
 STATES = ("queued", "running", "done", "failed", "cancelled")
 TITLES = ("dusk", "dawn")
 COVERAGE = ("A task counts for whoever has it now. A team inside another team is counted in both, so add up only the teams of June, Kit and Moss "
-            "and the last row. Chats are not tasks and are not here.")
+            "and the last row. Chats are not tasks and are not here, nor are tasks that were cleared off the board.")
 EXPENSES = "unavailable: this app sees token counts, not prices or bills"
 
 
