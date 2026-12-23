@@ -2490,7 +2490,7 @@ Limits. The app cannot read the copy back in. The AFTERHOURS and team reports co
 
 ### The Teams and leads pages with real keys
 
-The four sections above each end by saying that no keys were pressed on their pages. `tests/fixtures/packaged-teams.json` is a journey through all of them, 257 key presses and 12 savings, for the source scene and for the packaged Linux, Windows and macOS apps.
+The sections on hiring, moving, handing down and the team report each end by saying that no keys were pressed on their pages. `tests/fixtures/packaged-teams.json` is a journey through all of them, 257 key presses and 12 savings, for the source scene and for the packaged Linux, Windows and macOS apps.
 
 - **First run.** finch and wren are hired under June, and wren is moved under finch. Both are allowed the offline Arcade sample. A sample is queued for June, handed down to finch, handed down again to wren, and approved and run there. A second one is queued for finch.
 - **After a restart.** finch is fired, wren is moved to Moss, and the team report is opened and saved.
