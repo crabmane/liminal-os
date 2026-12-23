@@ -190,3 +190,29 @@ test('the casebook loads no module, reads no clock and can start nothing', () =>
   for (const word of [/\brequire\s*\(/, /\bimport\b/, /\bprocess\b/, /\bDate\b/, /\beval\b/, /\bFunction\b/, /\bfetch\b/, /\bsetTimeout\b|\bsetInterval\b/, /\bglobalThis\b/, /child_process|node:/])
     assert.ok(!word.test(src), 'casebook.js must not use ' + word);
 });
+
+test('the story file and every state of the case are what the fixture shared with the Godot edition says', () => {
+  // editions/godot/tests/casebook_smoke.gd holds the Godot port to the same two files.
+  const shared = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, '../editions/godot', name), 'utf8'));
+  const story = shared('data/platform13.json'), plain = (value) => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(story.places, plain(PLACES));
+  assert.deepEqual(story.endings, plain(ENDINGS));
+  assert.deepEqual(story.leads, plain(LEADS).map(({ id, name, item, steps }) => ({ id, name, item, steps })));
+  const { inputs, said, states } = shared('tests/fixtures/casebook-parity.json');
+  const names = ['ticket', 'lead_where', 'lead_when', 'lead_how', 'rode', 'ending', 'shelved'];
+  const { DatabaseSync } = require('node:sqlite'), db = new DatabaseSync(':memory:'), book = new Casebook(db);
+  const put = (row) => book.save(Object.fromEntries(names.map((name, i) => [name, row[i]])));
+  assert.equal(states.length, 130);
+  for (const { row, now, gives } of states) {
+    put(row);
+    assert.deepEqual(book.open(book.row()).map((m) => [m.at, m.lead, m.label, m.prompt, m.options && m.options.map((o) => o.id)]),
+      now.map(([at, lead, label, prompt, options]) => [at, lead, said[label], said[prompt], options]));
+    inputs.forEach((input, i) => {
+      put(row);
+      let words;
+      try { words = book.step(input).said; } catch (error) { words = error.message; }
+      assert.deepEqual([words, names.map((name) => book.row()[name])], [said[gives[i][0]], states[gives[i][1]].row]);
+    });
+  }
+  db.close();
+});

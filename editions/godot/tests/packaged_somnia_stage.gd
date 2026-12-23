@@ -5,7 +5,8 @@ extends "res://tests/packaged_keys_stage.gd"
 ## same journey but presses each Tab stretch until the focus named by the fixture is reached and
 ## prints how many presses that took, so a changed screen shows its new counts. A step with
 ## "wait" sends no key: the stage waits for the profile file to change, which the app does by
-## itself when a ride is due.
+## itself when a ride is due. A step with "late" sends no key either: an answer nobody waits for
+## any more is let come, and the stage watches for a second.
 ## packaged_afterhours_stage.gd is this stage with another word, and so another fixture.
 
 # The journey's word: it names the fixture, the argument and the lines printed.
@@ -29,11 +30,15 @@ func _run() -> void:
 		var times := int(step.get("times",0))
 		if step.has("wait"):
 			# The app saves an arrival by itself once the ride is due; give it twice the ride.
+			_answer()
 			var before := _raw()
 			var tries := 0
 			while _raw() == before and tries < 96:
 				await create_timer(0.25).timeout
 				tries += 1
+		elif step.has("late"):
+			_answer()
+			await create_timer(1.0).timeout
 		elif args[1].begins_with("count:") and step.key.ends_with("Tab"):
 			times = 0
 			while times == 0 or (_where(station) != step.focus and times < 90):
@@ -49,11 +54,19 @@ func _run() -> void:
 				await process_frame
 		await process_frame
 		await process_frame
+		await _asked(step)
 		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROFILE)) if FileAccess.file_exists(PROFILE) else null
 		print(tag + "SEEN:" + JSON.stringify({"name":step.name, "times":times, "focus":_where(station), "title":station.title.text,
 			"status":station.status.text, "saved":saved, "shows":step.get("shows",[]).filter(func(words: String) -> bool: return words in _shown(station.features))}))
 	print(tag + "STAGE_OK:" + args[1])
 	quit(0)
+
+# For a journey whose stand-in holds its answers: let one go, and see that a step's request has come.
+func _answer() -> void:
+	pass
+
+func _asked(_step: Dictionary) -> void:
+	pass
 
 # The words on the screen's page, for the few steps whose fixture names some.
 func _shown(page: Node) -> String:

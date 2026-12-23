@@ -37,6 +37,9 @@ func _init(location: String = "user://colony-v1.json") -> void:
 	if saved.has("reduce_motion") and not saved.reduce_motion is bool:
 		load_error = "Local profile contains an invalid motion setting. The app will not write it."
 		return
+	if saved.has("full_motion") and not saved.full_motion is bool:
+		load_error = "Local profile contains an invalid motion setting. The app will not write it."
+		return
 	if saved.has("low_effects") and not saved.low_effects is bool:
 		load_error = "Local profile contains an invalid effects setting. The app will not write it."
 		return
@@ -64,20 +67,24 @@ func save() -> Error:
 	return Exact.save(path + ".tmp",path,payload)
 
 func set_value(section: String, key: String, value: Variant) -> Error:
-	var old: Variant = state[section].duplicate(true) if state[section] is Dictionary else state[section]
+	var had := state.has(section)
+	var old: Variant = state.get(section)
+	if old is Dictionary: old = old.duplicate(true)
 	if key.is_empty():
 		state[section] = value
 	else:
 		state[section][key] = value
 	var err := save()
 	if err != OK:
-		state[section] = old
+		if had: state[section] = old
+		else: state.erase(section)
 	return err
 
-# A catalog update and its layout invalidation must be saved together.
+# A catalog update and its layout invalidation must be saved together. A section may be new. A name
+# that was given with a dot, as in update.workbench, is a StringName.
 func set_values(sections: Dictionary) -> Error:
 	for key: Variant in sections:
-		if not state.has(key) or not state[key] is Dictionary or not sections[key] is Dictionary:
+		if not (key is String or key is StringName) or not state.get(key,{}) is Dictionary or not sections[key] is Dictionary:
 			return ERR_INVALID_PARAMETER
 	var old := state.duplicate(true)
 	state.merge(sections,true)

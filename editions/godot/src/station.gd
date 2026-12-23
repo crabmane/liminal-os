@@ -25,10 +25,13 @@ const DeadSignal = preload("res://src/dead_signal.gd")
 const DeadSignalPanel = preload("res://src/dead_signal_panel.gd")
 const CrossroadsPanel = preload("res://src/crossroads_panel.gd")
 const AbyssalPanel = preload("res://src/abyssal_panel.gd")
+const HandDown = preload("res://src/hand_down.gd")
 const PoolnetPanel = preload("res://src/poolnet_panel.gd")
 const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
 const SomniaPanel = preload("res://src/somnia_panel.gd")
+const GuideCheckPanel = preload("res://src/guide_check_panel.gd")
 const ColonyPanel = preload("res://src/colony_panel.gd")
+const CapturePanel = preload("res://src/session_capture_panel.gd")
 const WingsPanel = preload("res://src/wings_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
@@ -40,6 +43,7 @@ var atlas := Atlas.new()
 var world_registry := WorldRegistry.new()
 var multiverse: RefCounted
 var afterhours: RefCounted
+var hand_down: RefCounted
 var dead_signal: RefCounted
 var dead_signal_panel: RefCounted
 var crossroads_panel: RefCounted
@@ -48,6 +52,8 @@ var poolnet_panel: RefCounted
 var world_packages_panel: RefCounted
 var somnia_panel: RefCounted
 var colony_panel: RefCounted
+var capture_panel := CapturePanel.new()
+var guide_check_panel: RefCounted
 var wings_panel: RefCounted
 var world_window: Control
 var world_button: Button
@@ -74,6 +80,9 @@ var map: Control
 var floor_view: Control
 var concourse_view: Control
 var room_view: Control
+var motion_button: Button
+## Whether the computer itself is set to reduce motion. Godot knows on Windows and macOS; elsewhere it answers no.
+var system_still := func() -> bool: return DisplayServer.accessibility_should_reduce_animation() == 1
 ## What the community room stands in front of.
 var behind_room: Control
 var time_label: Label
@@ -101,6 +110,7 @@ func _ready() -> void:
 	rail_desk = RailDesk.new(profile,multiverse,core.workbench)
 	workbench = core.workbench
 	afterhours = Afterhours.new(profile,workbench)
+	hand_down = HandDown.new(workbench,afterhours)
 	dead_signal = DeadSignal.new(profile)
 	dead_signal_panel = DeadSignalPanel.new(profile,dead_signal)
 	crossroads_panel = CrossroadsPanel.new(profile)
@@ -109,6 +119,7 @@ func _ready() -> void:
 	world_packages_panel = WorldPackagesPanel.new(profile)
 	somnia_panel = SomniaPanel.new(profile)
 	colony_panel = ColonyPanel.new(profile,workbench)
+	guide_check_panel = GuideCheckPanel.new(profile,workbench)
 	wings_panel = WingsPanel.new(profile)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
@@ -128,6 +139,7 @@ func _ready() -> void:
 	timer.wait_time = 1
 	timer.timeout.connect(_set_time)
 	timer.timeout.connect(_tick_world)
+	timer.timeout.connect(func() -> void: guide_check_panel.night.tick(self))
 	timer.autostart = true
 	add_child(timer)
 	if smoke:
@@ -143,6 +155,8 @@ func _notification(what: int) -> void:
 		poolnet_panel.focus_changed(what == NOTIFICATION_APPLICATION_FOCUS_IN)
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):
 		_set_time()
+		# The computer's own setting can have changed while another app was in front.
+		_apply_motion()
 
 func _layout() -> void:
 	_apply_keyboard_focus()
@@ -204,19 +218,19 @@ func _layout() -> void:
 	left.add_child(map)
 	floor_view = Floor.new()
 	floor_view.atlas = atlas
-	floor_view.reduce_motion = profile.state.reduce_motion
+	floor_view.reduce_motion = still()
 	floor_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	floor_view.room_opened.connect(_open_room)
 	floor_view.hide()
 	left.add_child(floor_view)
 	concourse_view = Concourse.new()
-	concourse_view.reduce_motion = profile.state.reduce_motion
+	concourse_view.reduce_motion = still()
 	concourse_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	concourse_view.used.connect(_concourse_used)
 	concourse_view.hide()
 	left.add_child(concourse_view)
 	room_view = CommunityRoom.new()
-	room_view.reduce_motion = profile.state.reduce_motion
+	room_view.reduce_motion = still()
 	room_view.low_effects = profile.state.low_effects
 	room_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	room_view.left.connect(_room_left)
@@ -297,7 +311,7 @@ func _tick_world() -> void:
 		floor_button.text = "Local floor"
 	if outside:
 		var view: String = "eternal-transit" if riding else you.world
-		var second := 0 if profile.state.reduce_motion else floori(float(Time.get_ticks_msec()) / 1000.0)
+		var second := 0 if still() else floori(float(Time.get_ticks_msec()) / 1000.0)
 		if view != world_window.view or riding != world_window.moving or (riding and second != last_world_second):
 			world_window.view = view
 			if view == "somnia": world_window.outpost = somnia_panel.store.layout()
@@ -1197,7 +1211,7 @@ func _select(id: String) -> void:
 		"nexus":
 			_btn("Command Mode · task board", _task_board)
 			_btn("Comfort and display", _settings)
-			_btn("Offline sample check (not AI)", _sample)
+			_btn("Offline sample check (not AI)", _open_shared_tool.bind(_sample))
 		"archive": _btn("Open local Archive", _archive)
 		"hypernet":
 			_btn("World Directory · Eternal Transit", _world_panel)
@@ -1206,10 +1220,12 @@ func _select(id: String) -> void:
 			_btn("HR Department", _hr_department)
 			_btn("Crew chat · June, Kit, and Moss", _crew_roster)
 		"industrial": _btn("Workflows · task dependencies", _task_board)
-		"engineering": _btn("Open Arcade QA fixture", _sample)
+		"engineering": _btn("Open Arcade QA fixture", _open_shared_tool.bind(_sample))
 		"mall": _btn("Open latest receipt", _receipt)
 		"botanical": _btn("Colony simulation", colony_panel.open.bind(self,true))
 		"backrooms": _btn("Generated wings", wings_panel.open.bind(self,true))
+	var beyond: String = colony_panel.research.store.shortcut(id)
+	if not beyond.is_empty(): _btn("Take the garden shortcut to " + str(atlas.districts[beyond].name),_select.bind(beyond))
 	for gate: Dictionary in atlas.data.gates:
 		if gate.from == id:
 			_btn("Enter " + str(gate.name), _enter_wing.bind(gate))
@@ -1262,18 +1278,12 @@ func _settings() -> void:
 			_write("lighting", "", mode, "Lighting: " + mode)
 			_set_time())
 	features.add_child(_label("Motion",19))
-	features.add_child(_label("Reduce motion skips the mall walking animation and keeps the ETERNAL TRANSIT scenery still. Journey times and arrivals are unchanged."))
-	var motion := Button.new()
-	motion.text = _motion_caption()
-	features.add_child(motion)
-	motion.disabled = profile.read_only or not profile.load_error.is_empty()
-	motion.pressed.connect(func() -> void:
-		_write("reduce_motion","",not profile.state.reduce_motion,"Motion preference saved.")
-		motion.text = _motion_caption()
-		floor_view.reduce_motion = profile.state.reduce_motion
-		concourse_view.reduce_motion = profile.state.reduce_motion
-		room_view.reduce_motion = profile.state.reduce_motion
-		_tick_world())
+	features.add_child(_label("Reduce motion skips the mall walking animation and keeps the ETERNAL TRANSIT scenery still. Journey times and arrivals are unchanged. Where Windows or macOS is set to reduce motion, it starts on here too, and you can turn it off."))
+	motion_button = Button.new()
+	motion_button.text = _motion_caption()
+	features.add_child(motion_button)
+	motion_button.disabled = profile.read_only or not profile.load_error.is_empty()
+	motion_button.pressed.connect(_switch_motion)
 	features.add_child(_label("Effects",19))
 	var effects := Button.new()
 	effects.text = _effects_caption()
@@ -1343,7 +1353,29 @@ func _reading_size_caption() -> String:
 	return "Current reading size: %d%%" % int(profile.state.reading_size)
 
 func _motion_caption() -> String:
-	return "Reduce motion: On" if profile.state.reduce_motion else "Reduce motion: Off"
+	if not still(): return "Reduce motion: Off"
+	return "Reduce motion: On" if profile.state.reduce_motion else "Reduce motion: On, from this computer"
+
+## Whether scenery and walks keep still: the person's own choice, else what the computer is set to.
+func still() -> bool:
+	if profile.state.get("full_motion",false): return false
+	return profile.state.reduce_motion or system_still.call()
+
+## `full_motion` is saved only by a person who wants motion on a computer set to reduce it.
+func _switch_motion() -> void:
+	var said := "Motion preference saved."
+	if still():
+		if profile.state.reduce_motion: _write("reduce_motion","",false,said)
+		if still(): _write("full_motion","",true,said)
+	else:
+		if profile.state.get("full_motion",false): _write("full_motion","",false,said)
+		if not still(): _write("reduce_motion","",true,said)
+	_apply_motion()
+	_tick_world()
+
+func _apply_motion() -> void:
+	for view: Control in [floor_view,concourse_view,room_view]: view.reduce_motion = still()
+	if is_instance_valid(motion_button): motion_button.text = _motion_caption()
 
 func _pick_recovery_copy() -> void:
 	var chooser := FileDialog.new()
@@ -1549,6 +1581,8 @@ func _hr_department() -> void:
 	_btn("Command Mode · task board", _task_board)
 	_btn("Teams and leads",_teams)
 	var members: Array = multiverse.roster.members()
+	var leads: Dictionary = multiverse.roster.bosses()
+	if multiverse.roster.teams_unreadable(): features.add_child(_label(TEAMS_UNREAD))
 	for active: bool in [true,false]:
 		var heading := "On staff" if active else "Former staff"
 		var count := 0
@@ -1557,13 +1591,15 @@ func _hr_department() -> void:
 			if count == 0: features.add_child(_label(heading,18))
 			count += 1
 			var id := str(member.id)
-			features.add_child(_label(_memory_name(id) + " · Lead " + member.lead))
+			features.add_child(_label(_memory_name(id) + " · Lead " + _lead_name(leads.get(id,member.lead))))
 			var action := _btn("Fire sub-agent" if active else "Rehire sub-agent",_hr_review.bind(id))
 			action.disabled = profile.read_only
 	var unread: String = profile.load_error
 	if unread.is_empty() and multiverse.roster.unreadable(): unread = "The stored crew roster could not be read. It is left as saved."
 	features.add_child(_label(unread if not unread.is_empty() else "%d of 16 custom crew files used, including travelers and former staff." % members.size()))
 	_btn("Back to district",_select.bind("residential"))
+
+const TEAMS_UNREAD := "The saved teams of sub-agents cannot be read. They are left as saved, everybody is listed under the original lead on their staff file, and nobody can be moved."
 
 func _teams() -> void:
 	var chart: Dictionary = core.organization()
@@ -1575,18 +1611,18 @@ func _teams() -> void:
 	info.text = "Personnel desk · Residential District"
 	features.add_child(_label("A lead is a line on the staff file. It gives nobody a permission and starts no job. Task counts are read from the task board."))
 	if not chart.board: features.add_child(_label("The saved task board cannot be read, so no tasks are counted."))
+	if chart.unread: features.add_child(_label(TEAMS_UNREAD))
 	for lead: String in chart.teams:
-		features.add_child(_label(lead + "’s team",18))
-		features.add_child(_label("%s, lead%s" % [lead,_task_counts(chart,lead)]))
-		if chart.teams[lead].is_empty(): features.add_child(_label("Nobody reports to %s." % lead))
+		var leader := _lead_name(lead)
+		features.add_child(_label(leader + "’s team",18))
+		features.add_child(_label("%s, lead%s%s" % [leader," · reports to " + _lead_name(chart.leads[lead]) if chart.leads.has(lead) else "",_task_counts(chart,lead)]))
+		if chart.teams[lead].is_empty(): features.add_child(_label("Nobody reports to %s." % leader))
 		for member: Dictionary in chart.teams[lead]:
 			var who := _memory_name(member.id)
 			features.add_child(_label(who + _task_counts(chart,member.id)))
-			for other: String in chart.teams:
-				if other == lead: continue
-				var move := _btn("Move to %s’s team" % other,_lead_review.bind(member,other))
-				move.accessibility_name = "Move %s to %s’s team" % [who,other]
-				move.disabled = profile.read_only
+			var move := _btn("Change lead",_lead_review.bind(member,lead))
+			move.accessibility_name = "Change the lead of " + who
+			move.disabled = profile.read_only or chart.unread
 	if not chart.independent.is_empty():
 		features.add_child(_label("Travelers without a lead",18))
 		for member: Dictionary in chart.independent: features.add_child(_label(_memory_name(member.id) + _task_counts(chart,member.id)))
@@ -1600,15 +1636,40 @@ func _task_counts(chart: Dictionary, crew: String) -> String:
 		if counts.has(state): parts.append("%d %s" % [counts[state],state])
 	return " · tasks: " + (", ".join(parts) if not parts.is_empty() else "none")
 
-func _lead_review(member: Dictionary, lead: String) -> void:
+func _lead_name(lead: String) -> String:
+	return lead if lead in CrewChat.ROLES else _memory_name(lead)
+
+func _lead_review(member: Dictionary, now: String) -> void:
 	_clear_details()
 	var who := _memory_name(member.id)
-	features.add_child(_label("Move %s to %s’s team?" % [who,lead],18))
-	features.add_child(_label("They report to %s now. Their permissions, tasks, memory and travel records stay as they are." % member.lead))
-	_btn("Stay with " + member.lead,_teams)
+	var roster: RefCounted = core.permissions.roster
+	features.add_child(_label("Who should %s report to?" % who,18))
+	features.add_child(_label("They report to %s now. Their permissions, tasks, memory and travel records stay as they are." % _lead_name(now)))
+	var team: Array = roster.below(member.id)
+	if not team.is_empty(): features.add_child(_label("Their own team goes with them: %s." % ", ".join(team.map(_memory_name))))
+	var choice := OptionButton.new()
+	choice.accessibility_name = "New lead"
+	# A long name is cut short in the closed list rather than pushing the page off the window.
+	choice.fit_to_longest_item = false
+	choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	choice.add_item("Choose a lead")
+	choice.set_item_metadata(0,"")
+	for lead: String in roster.LEADS + roster.bosses().keys():
+		if lead == now or lead == member.id or lead in team: continue
+		choice.add_item(_lead_name(lead))
+		choice.set_item_metadata(choice.item_count - 1,lead)
+	features.add_child(choice)
+	var chosen := _label("")
+	features.add_child(chosen)
+	choice.item_selected.connect(func(index: int) -> void: chosen.text = "New lead: " + choice.get_item_text(index) if index > 0 else "")
+	_btn("Keep the lead",_teams)
 	_btn("Confirm the move",func() -> void:
+		var lead: String = choice.get_item_metadata(choice.selected)
+		if lead.is_empty():
+			status.text = "Choose a lead first."
+			return
 		var result: Dictionary = core.change_lead(member.id,member.revision,lead)
-		status.text = result.get("error","%s reports to %s now." % [who,lead])
+		status.text = result.get("error","%s reports to %s now." % [who,_lead_name(lead)])
 		_teams()).disabled = profile.read_only
 
 func _hr_review(id: String) -> void:
@@ -1625,6 +1686,8 @@ func _hr_review(id: String) -> void:
 		for item: Dictionary in review.queued:
 			features.add_child(_label("Cancel #%d · %s" % [item.id,item.title]))
 		if review.approval: features.add_child(_label("Revoke this worker approval."))
+		if core.permissions.roster.teams_unreadable(): features.add_child(_label("The saved teams of sub-agents cannot be read, so it is not known who reports to them. The teams are left as saved."))
+		if not review.team.is_empty(): features.add_child(_label("Their team reports to %s from then on: %s." % [_lead_name(review.lead),", ".join(review.team.map(_memory_name))]))
 	else:
 		features.add_child(_label("Restore this identity with permissions off. Cancelled work stays closed."))
 	_btn("Keep on staff" if firing else "Keep off staff", _hr_department)
@@ -1759,6 +1822,7 @@ func _crew_permissions() -> void:
 			if key in ["offline_fixture","local_model","local_worker"]: continue
 			var action := CheckButton.new()
 			action.text = labels[key]
+			action.accessibility_name = agent
 			action.button_pressed = rules[key]
 			action.disabled = profile.read_only
 			features.add_child(action)
@@ -1853,6 +1917,8 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 		message.placeholder_text = "One instruction for " + label
 		if task_id > 0 and not custom:
 			message.text = "Review the attached text. Summarize it, then point out gaps or corrections. Return an advisory draft."
+		elif task_id == 0:
+			message.text = crew_chat.unanswered.get(agent,"")
 		message.custom_minimum_size.y = 105
 		message.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 		features.add_child(message)
@@ -1982,6 +2048,7 @@ func _usage_panel() -> void:
 			var result: Dictionary = core.usage.set_limit(provider,int(setting.value))
 			status.text = result.get("error","Daily request limit saved.")
 			_usage_panel())
+	_btn(capture_panel.HEADING,capture_panel.open.bind(self))
 	_btn("Back to Command Mode", _task_board)
 
 func _task_board() -> void:
@@ -2073,6 +2140,7 @@ func _task_details(id: int) -> void:
 		return
 	features.add_child(_label(job.title, 18))
 	features.add_child(_label("#%d · %s · %s" % [id, _memory_name(job.crew), job.state]))
+	if job.has("handed"): features.add_child(_label("Handed down by " + ", then ".join(job.handed.map(_lead_name)) + "."))
 	if not job.get("memory_ref",{}).is_empty():
 		features.add_child(_label("Reviewed Crew Memory: " + str(job.note)))
 	if int(job.after) > 0:
@@ -2139,7 +2207,47 @@ func _task_details(id: int) -> void:
 					status.text = result.get("error","Worker approval saved. No task ran yet.")
 					_task_details(id))
 		_btn("Cancel queued task", func() -> void: _board_result(workbench.cancel(id), "Queued task cancelled."))
+		if hand_down.has_team(job.crew): _btn("Hand down to their team",_hand_down.bind(id)).disabled = profile.read_only
 	_btn("Back to board", _task_board)
+
+func _hand_down(id: int) -> void:
+	var review: Dictionary = hand_down.review(id)
+	if review.has("error"):
+		status.text = review.error
+		return
+	_clear_details()
+	var from := _lead_name(review.from)
+	features.add_child(_label("Who should take this task from %s?" % from,18))
+	features.add_child(_label("#%d · %s · %s" % [id,review.title,Workbench.RECIPES[review.recipe]]))
+	features.add_child(_label("Only the owner changes. Nothing runs now: the task waits for your approval as before, and an approval given earlier no longer fits."))
+	for rider: String in multiverse.rider_ids():
+		if Multiverse.CREW.get(rider,rider) == review.from and rail_desk.desk(rider).task == id:
+			features.add_child(_label("It is pinned at %s’s carriage desk. The pin stays behind and shows nothing." % from))
+	var choice := OptionButton.new()
+	choice.accessibility_name = "New owner"
+	choice.fit_to_longest_item = false
+	choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	choice.add_item("Choose somebody on the team")
+	choice.set_item_metadata(0,"")
+	for member: Dictionary in review.team:
+		if member.reason.is_empty():
+			choice.add_item(_memory_name(member.id))
+			choice.set_item_metadata(choice.item_count - 1,member.id)
+		else: features.add_child(_label("%s %s." % [_memory_name(member.id),member.reason]))
+	features.add_child(choice)
+	var chosen := _label("")
+	features.add_child(chosen)
+	choice.item_selected.connect(func(index: int) -> void: chosen.text = "New owner: " + choice.get_item_text(index) if index > 0 else "")
+	_btn("Keep the task with them",_task_details.bind(id))
+	var hand := _btn("Confirm the handover",func() -> void:
+		var to: String = choice.get_item_metadata(choice.selected)
+		if to.is_empty():
+			status.text = "Choose somebody first."
+			return
+		var result: Dictionary = hand_down.confirm(id,to,review.proof)
+		status.text = result.get("error","Task #%d is with %s now. Nothing ran." % [id,_memory_name(to)])
+		_task_details(id))
+	hand.disabled = profile.read_only or choice.item_count == 1
 
 func _task_events() -> void:
 	_clear_details()
@@ -2167,6 +2275,7 @@ func _sample() -> void:
 			return
 		_write("receipt", "", out, "Offline check finished; fixture left intact.")
 		_receipt())
+	_btn("Open the sample guide checks", func() -> void: guide_check_panel.open(self))
 	_btn("Back to district", _select.bind(selected))
 
 func _receipt() -> void:
@@ -2264,6 +2373,8 @@ func _quote(words: String, font_size: int = 15) -> Label:
 	bar.border_width_left = 3
 	bar.content_margin_left = 12
 	label.add_theme_stylebox_override("normal",bar)
+	# The bar cannot be heard, so it is said as well.
+	label.accessibility_description = "Quoted. Not the application's own words."
 	return label
 
 ## Says it when a text has characters that cannot be seen.

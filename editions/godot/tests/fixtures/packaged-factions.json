@@ -1,0 +1,397 @@
+{
+ "about": "One keyboard journey through the colony simulation's factions, checked twice: by packaged_factions_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_factions_linux.py, packaged_factions_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: start the colony's clock, form the first three factions, move Kit to another, host a feast for two on bad terms, found a fourth faction, and be refused a second one of its name. The second run begins more than thirty seconds later, so at least one tick is owed: June joins the new faction, and the ticks owed run first.",
+ "first": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Botanical District",
+   "key": "Down",
+   "times": 7,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the colony",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Colony simulation",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the colony",
+   "key": "Return",
+   "times": 1,
+   "focus": "Start the colony clock",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "start the colony's clock",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "Colony clock started (simulation).",
+   "saves": "start"
+  },
+  {
+   "name": "on to the factions",
+   "key": "Tab",
+   "times": 6,
+   "focus": "Open the factions",
+   "title": "08  Botanical District",
+   "status": "Colony clock started (simulation)."
+  },
+  {
+   "name": "open the factions",
+   "key": "Return",
+   "times": 1,
+   "focus": "Form the first three factions",
+   "title": "08  Botanical District",
+   "status": "Colony clock started (simulation).",
+   "shows": [
+    "This colony has no factions."
+   ]
+  },
+  {
+   "name": "form the first three",
+   "key": "Return",
+   "times": 1,
+   "focus": "Save faction for June",
+   "title": "08  Botanical District",
+   "status": "The factions are formed (simulation).",
+   "saves": "form",
+   "shows": [
+    "Lantern Guild · We keep the lights on. · Kit",
+    "Static Choir · Every signal is a song. · June",
+    "Lantern Guild and Static Choir: -10"
+   ]
+  },
+  {
+   "name": "on to Kit's faction",
+   "key": "Tab",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "The factions are formed (simulation)."
+  },
+  {
+   "name": "open Kit's list",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "The factions are formed (simulation)."
+  },
+  {
+   "name": "down to the Tidewater Circle",
+   "key": "Down",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "The factions are formed (simulation)."
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "The factions are formed (simulation)."
+  },
+  {
+   "name": "on to saving it",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Save faction for Kit",
+   "title": "08  Botanical District",
+   "status": "The factions are formed (simulation)."
+  },
+  {
+   "name": "save Kit's faction",
+   "key": "Return",
+   "times": 1,
+   "focus": "Save faction for Kit",
+   "title": "08  Botanical District",
+   "status": "Kit changed company (simulation).",
+   "saves": "join kit tidewater",
+   "shows": [
+    "Tidewater Circle · Slow water carves stone. · Kit, Moss",
+    "Lantern Guild · We keep the lights on. · nobody yet"
+   ]
+  },
+  {
+   "name": "on to the feast",
+   "key": "Tab",
+   "times": 4,
+   "focus": "Host a feast for Lantern Guild and Static Choir (10 rations)",
+   "title": "08  Botanical District",
+   "status": "Kit changed company (simulation)."
+  },
+  {
+   "name": "host the feast",
+   "key": "Return",
+   "times": 1,
+   "focus": "Host a feast for Lantern Guild and Static Choir (10 rations)",
+   "title": "08  Botanical District",
+   "status": "The feast was held (simulation).",
+   "saves": "feast choir lantern",
+   "shows": [
+    "Lantern Guild and Static Choir: 5"
+   ]
+  },
+  {
+   "name": "on to a new faction's name",
+   "key": "Tab",
+   "times": 2,
+   "focus": "LineEdit",
+   "title": "08  Botanical District",
+   "status": "The feast was held (simulation)."
+  },
+  {
+   "name": "type the name",
+   "key": "type",
+   "times": 5,
+   "focus": "LineEdit",
+   "title": "08  Botanical District",
+   "status": "The feast was held (simulation).",
+   "text": "ember"
+  },
+  {
+   "name": "on to its motto",
+   "key": "Tab",
+   "times": 1,
+   "focus": "LineEdit",
+   "title": "08  Botanical District",
+   "status": "The feast was held (simulation)."
+  },
+  {
+   "name": "type the motto",
+   "key": "type",
+   "times": 4,
+   "focus": "LineEdit",
+   "title": "08  Botanical District",
+   "status": "The feast was held (simulation).",
+   "text": "glow"
+  },
+  {
+   "name": "on to founding it",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Found this faction",
+   "title": "08  Botanical District",
+   "status": "The feast was held (simulation)."
+  },
+  {
+   "name": "found it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Found this faction",
+   "title": "08  Botanical District",
+   "status": "The faction is founded (simulation).",
+   "saves": "found ember",
+   "shows": [
+    "ember · glow · nobody yet"
+   ]
+  },
+  {
+   "name": "back to the name",
+   "key": "shift+Tab",
+   "times": 2,
+   "focus": "LineEdit",
+   "title": "08  Botanical District",
+   "status": "The faction is founded (simulation)."
+  },
+  {
+   "name": "type the same name again",
+   "key": "type",
+   "times": 5,
+   "focus": "LineEdit",
+   "title": "08  Botanical District",
+   "status": "The faction is founded (simulation).",
+   "text": "ember"
+  },
+  {
+   "name": "on to founding it again",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Found this faction",
+   "title": "08  Botanical District",
+   "status": "The faction is founded (simulation)."
+  },
+  {
+   "name": "be refused",
+   "key": "Return",
+   "times": 1,
+   "focus": "Found this faction",
+   "title": "08  Botanical District",
+   "status": "That faction already exists."
+  }
+ ],
+ "restart": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Botanical District",
+   "key": "Down",
+   "times": 7,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the colony",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Colony simulation",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the colony",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run the owed ticks",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "owed since the last save."
+   ]
+  },
+  {
+   "name": "on to the factions",
+   "key": "Tab",
+   "times": 7,
+   "focus": "Open the factions",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the factions",
+   "key": "Return",
+   "times": 1,
+   "focus": "Save faction for June",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Lantern Guild and Static Choir: 5",
+    "ember · glow · nobody yet"
+   ]
+  },
+  {
+   "name": "back to June's list",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open June's list",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the new faction",
+   "key": "Down",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to saving it",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Save faction for June",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "save June's faction",
+   "key": "Return",
+   "times": 1,
+   "focus": "Save faction for June",
+   "title": "08  Botanical District",
+   "status": "June changed company (simulation).",
+   "saves": "join june ember",
+   "shows": [
+    "ember · glow · June",
+    "Static Choir · Every signal is a song. · nobody yet"
+   ]
+  }
+ ]
+}

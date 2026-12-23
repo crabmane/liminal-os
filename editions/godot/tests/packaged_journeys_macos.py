@@ -1,0 +1,345 @@
+"""Carry the key journeys through the packaged macOS app with real keys.
+
+The first argument is the packaged app's own executable, inside its .app folder. Any further
+arguments name the journeys to run: work, somnia, afterhours, crew, staff, poolnet, ride,
+traveler, handoff, busy, silent, evidence, chosen, several, folder, brought, rooms, story, lab, factions, case,
+guides, nights, flows, life, wings;
+with none named, all of them run, each on a home folder of its own, and one that fails does not keep the rest from
+running. Run only on a disposable macOS desktop whose clock is set to UTC, with
+LIMINAL_DISPOSABLE_DESKTOP=1: the keys are real, and macOS gives them to whichever app is in
+front. The app is started as shipped, in a window; nothing names a script.
+
+The keys are those of the fixtures the Linux and Windows runs press, and the rules are theirs:
+after every step the whole saved profile must be what the journey's own rule works out, and a
+step that saves nothing must leave the file byte for byte. What each journey does, holds and
+does not show is told in packaged_work_windows.py and in the journey's own Linux file. The
+steps are taken by the Windows desks; this file gives them a Mac to work on.
+
+A key is pressed by System Events through osascript, as in packaged_keys_macos.py, and named
+here by its place on the keyboard, so the desktop must have the US layout. The presses of a
+step go out in one script, which checks before each of them that the app is the frontmost
+process. Shift, Control, Option and Command must all be up before a step, and the app must
+still be in front after it. The End key moves to the end of a document on a Mac, so where a
+fixture says End the end of the line is asked for as a Mac asks for it, with Command and the
+right arrow. The app is asked to quit with Command+Q.
+
+The app is given a home folder of its own. Its data must stay in Library/Application Support
+there, with nothing beside the profile but a report the journey saved; no profile and no
+report may be anywhere else in that home. What macOS itself puts there is not looked at.
+
+The last four choose files and folders in the Mac's own chooser, by its Go to the Folder box:
+Command, Shift and G, the path, Return, and Return again. That a chooser is open is known by the
+app having another window or sheet than before it was asked for one.
+
+No screen reader, pointer, live model, installer, signature or Gatekeeper prompt is exercised,
+and nobody watches. The keyboard focus cannot be read from outside the app; the *_source_smoke.py files
+check it on the source scene.
+
+When a step fails, the last steps' keys are printed as PACKAGED_WORK_SENT lines and one small
+picture of the screen as base64 lines marked PACKAGED_WORK_PICTURE. With LIMINAL_KEYS_SHOTS
+naming a folder, a picture is kept there after each saving step.
+"""
+import base64
+import contextlib
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from model_stand_in import StandIn
+import packaged_brought_windows as brought
+import packaged_busy_windows as busy
+import packaged_chosen_windows as chosen
+import packaged_clock_windows as clock
+import packaged_evidence_windows as evidence
+import packaged_case_windows as case
+import packaged_factions_windows as factions
+import packaged_flows_windows as flows
+import packaged_life_windows as life
+import packaged_wings_windows as wings
+import packaged_folder_windows as folder
+import packaged_guides_windows as guides
+import packaged_handoff_windows as handoff
+import packaged_keys_macos as base
+import packaged_lab_windows as lab
+import packaged_nights_windows as nights
+import packaged_rooms_windows as rooms
+import packaged_several_windows as several
+import packaged_silent_expect as silence
+import packaged_silent_windows as silent
+import packaged_story_windows as story
+import packaged_traveler_windows as traveler
+import packaged_work_windows as journeys
+
+# The Windows desks name a key by its Windows virtual key. Each is one place on a Mac's US keyboard.
+PLACES = {**{ord(letter): place for letter, place in zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (
+              0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35, 12, 15, 1, 17, 32, 9, 13, 7, 16, 6))},
+          **{ord(digit): place for digit, place in zip("0123456789", (29, 18, 19, 20, 21, 23, 22, 26, 28, 25))},
+          0x75: 97, 0x09: 48, 0x0D: 36, 0x1B: 53, 0x20: 49,  # F6, Tab, Return, Escape and the space bar.
+          0x25: 123, 0x27: 124, 0x28: 125, 0x26: 126, 0x2E: 117}  # Left, right, down, up and the forward Delete.
+HOLDS = {0x10: "shift down", 0x11: "control down"}
+END, LINE_END = 0x23, "key code 124 using {command down}"
+PASTE = "key code 9 using {command down}"
+GO_TO = "key code 5 using {command down, shift down}"  # The chooser's Go to the Folder.
+INTERRUPTIONS = 3  # How often in one journey something of the desktop's own may take the keyboard after a press.
+AT_ONCE = 40  # The most presses one script sends, so that it ends well before osascript is given up on.
+
+
+def command(events):
+    """One press, given as the Windows desks give it, as the System Events command that presses it."""
+    *held, key = [code for code, released in events if not released]
+    if key == END and not held:
+        return LINE_END
+    if events == rooms.PASTE:
+        return PASTE
+    if key not in PLACES or any(code not in HOLDS for code in held):
+        raise ValueError(f"The macOS rehearsal has no key for {events!r}.")
+    return f"key code {PLACES[key]}" + (" using {" + ", ".join(HOLDS[code] for code in held) + "}" if held else "")
+
+
+def script(pid, commands, gap):
+    """AppleScript lines that press these keys, each only while this process is frontmost, and return who is in front at the end."""
+    front = "unix id of first process whose frontmost is true"
+    lines = ['tell application "System Events"']
+    for number, line in enumerate(commands):
+        lines += [f'if ({front}) is not {int(pid)} then error "{base.NOT_FRONT} {number}"', line, f"delay {gap}"]
+    return [*lines, f"return {front}", "end tell"]
+
+
+def refusal(system, switch, arguments, offset, table):
+    """Why this run may not start, or None."""
+    words = arguments[1:]
+    if base.refusal(system, switch, arguments[:1]) or any(word not in table for word in words) or len(set(words)) != len(words):
+        return ("Run on a disposable macOS desktop: set LIMINAL_DISPOSABLE_DESKTOP=1, give the packaged app's executable, "
+                "and after it any of: " + " ".join(table) + ".")
+    if offset:
+        return ("Set the disposable desktop's clock to UTC. The app writes some of its times as the desktop's local time, "
+                "and the expected profile reads them as UTC.")
+    return None
+
+
+class Mac:
+    """The desktop the app runs on, through packaged_keys_macos.py. An app's window is known by the app's process id."""
+    why = ""  # What System Events complained of when it was last asked for windows.
+
+    def launch(self, app, env, log):
+        with log.open("ab") as out:
+            return subprocess.Popen([app, "--audio-driver", "Dummy"], env=env, stdout=out, stderr=subprocess.STDOUT)
+
+    def window(self, process):
+        names, _ = base.windows_of(process.pid)
+        return process.pid if names and base.TITLE in names else None
+
+    def with_app(self, process):
+        return base.front()[0] == process.pid
+
+    def bring(self, window, _nudge):
+        base.osascript(f'tell application "System Events" to set frontmost of (first process whose unix id is {window}) to true')
+
+    def front(self):
+        return base.front()
+
+    def held(self):
+        return base.held_now()
+
+    def press(self, window, commands, gap):
+        """Press these keys in order. Returns (who was in front at the end, or None; how many were pressed; what System Events said)."""
+        code, out, error = base.osascript(*script(window, commands, gap))
+        if code == 0:
+            return (int(out) if out.isdigit() else None), len(commands), out
+        stopped = re.search(base.NOT_FRONT + r" (\d+)", error)
+        return None, int(stopped[1]) if stopped else None, error
+
+    def windows(self, window):
+        """The app's windows now, by name, and every sheet they have open; None where they cannot be asked, with the reason in `why`."""
+        names, self.why = base.windows_of(window)
+        if names is None:
+            return None
+        code, sheets, self.why = base.osascript(f'tell application "System Events" to get role of every sheet of every window of (first process whose unix id is {int(window)})')
+        return f"{names} | {sheets}" if code == 0 else None
+
+    def ask_to_close(self, window):
+        return base.osascript(*base.guarded(window, base.QUIT))[0] == 0
+
+    def read(self, path):
+        try:
+            return path.read_bytes()
+        except FileNotFoundError:
+            return None  # Between the old file going and the new one arriving.
+
+
+class Desk(journeys.Desk):
+    """The Windows desk, with a Mac's folders, keys and pictures."""
+    system = "MACOS"
+    interrupted = 0
+
+    def folders(self):
+        # The data folder follows the home folder on macOS.
+        library = self.home / "Library"
+        return library / "Application Support", library / "Caches", dict(os.environ, HOME=str(self.home), CFFIXED_USER_HOME=str(self.home))
+
+    def back_in_front(self, front, when):
+        """macOS may put a question of its own over the app, such as whether a program may use the local
+        network, and take the keyboard. It is left unanswered. Every press went to the app; one that did not
+        arrive shows in what the journey reads after its step."""
+        if front == self.window:
+            return
+        self.interrupted += 1
+        print(f"PACKAGED_JOURNEY_INTERRUPTED {self.word}, {when}: process {front} had the keyboard after the press.")
+        self.need(self.interrupted <= INTERRUPTIONS, journeys.NOT_SENT + f"the app was no longer in front: {front}.")
+        self.forward()
+
+    def send(self, step):
+        commands = [command(events) for events in self.presses(self.rule, step)]
+        front, tries = self.window, 0
+        while commands:
+            self.alive()
+            held = self.desktop.held()
+            self.need(not held, journeys.NOT_SENT + f"held on this desktop before the press: {held}.")
+            front, pressed, said = self.desktop.press(self.window, commands[:AT_ONCE], self.gap)
+            self.need(pressed is not None, journeys.NOT_SENT + f"System Events did not press the key: {said}")
+            self.keys += pressed
+            commands = commands[pressed:]
+            if front is None and commands:
+                tries += 1
+                self.need(tries < 3, journeys.NOT_SENT + "the app did not stay in front.")
+                self.forward()
+        self.sent.append(f"run {self.starts}, {step['name']}: {journeys.named(step)}; in front then: {front}")
+        self.back_in_front(front, step["name"])
+        self.alive()
+
+    def beside(self, when):
+        super().beside(when)
+        names = (journeys.work.PROFILE, self.kind.split("/")[1])
+        stray = sorted(str(path.relative_to(self.home)) for path in self.home.rglob("*") if path.name in names and self.data not in path.parents)
+        self.need(not stray, f"{when}: the app's own files are outside its data folder: {stray}")
+
+    def shot(self, name):
+        if journeys.SHOTS and (name == "failed" or not self.riding()):
+            self.shots += 1
+            slug = "".join(letter if letter.isalnum() else "-" for letter in name.lower())
+            base.screen(Path(journeys.SHOTS) / f"{self.word}-{self.shots:02d}-{slug}.png")
+
+    def picture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            whole, small = Path(tmp) / "failed.png", Path(tmp) / "failed.jpg"
+            if not (base.screen(whole) and base.shrink(whole, small)):
+                print(f"PACKAGED_WORK_PICTURE {self.word}-failed.jpg unavailable")
+                return
+            text = base64.b64encode(small.read_bytes()).decode("ascii")
+        for index in range(0, len(text), 3000):
+            print(f"PACKAGED_WORK_PICTURE {self.word}-failed.jpg {index // 3000:04d} {text[index:index + 3000]}")
+
+
+class Chooser:
+    """The Mac's own file chooser, for a desk whose steps ask for one."""
+    alone = None  # The app's windows while no chooser is open.
+
+    def dialog(self):
+        now = self.desktop.windows(self.window)
+        return now if now and now != self.alone else None
+
+    def gone(self):
+        return self.desktop.windows(self.window) == self.alone
+
+    def hand(self, commands):
+        """Send these to the chooser. It belongs to the app, so the app stays the frontmost process."""
+        held = self.desktop.held()
+        self.need(not held, journeys.NOT_SENT + f"held on this desktop before the press: {held}.")
+        front, pressed, said = self.desktop.press(self.window, commands, 1)
+        self.need(pressed == len(commands), journeys.NOT_SENT + f"the chooser did not get its keys: {front}, {pressed}, {said}")
+        self.keys += pressed
+        self.back_in_front(front, "in the chooser")
+
+    def answer(self, path, name):
+        if path is None:
+            self.hand(["key code 53"])
+            return
+        self.need(re.fullmatch(r"[A-Za-z0-9_./-]+", path), f"This path cannot be typed as it stands: {path}")
+        self.hand([GO_TO, f'keystroke "{path}"', "key code 36"])
+        self.shot(name)
+        self.hand(["key code 36"])
+        # A question of the system's own can swallow that Return. A chooser that is still open gets one more.
+        if not self.until(self.again, self.gone) and self.dialog():
+            self.hand(["key code 36"])
+
+    def back(self):
+        self.forward()
+
+    def send(self, step):
+        if "asks" in step and self.chooser is None:
+            self.alone = self.desktop.windows(self.window)
+            self.need(self.alone, f"System Events did not say what windows the app has: {self.desktop.why}")
+        super().send(step)
+
+
+def on_mac(kind):
+    """A Windows desk on a Mac: its own way with a step first, then this file's keys and folders."""
+    if kind is journeys.Desk:
+        return Desk
+    return type(kind.__name__, ((Chooser,) if issubclass(kind, chosen.Chooser) else ()) + (kind, Desk), {"__doc__": kind.__doc__})
+
+
+def table():
+    """Every journey: its rule, how many of its steps save, what its last line tells, its desk on a Mac and its runs."""
+    made = {}
+    # The ones that work the Mac's own chooser go first, so that a chooser they do not know shows early.
+    for module in (chosen, several, folder, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings):
+        for word, (rule, saves, told, *own) in module.JOURNEYS.items():
+            kind, parts = own or (journeys.Desk, ("first", "restart", ""))
+            made[word] = (rule, saves, told, on_mac(kind), parts)
+    return made
+
+
+JOURNEYS = table()
+
+
+@contextlib.contextmanager
+def model(kind):
+    """The stand-in model of a journey that has one, up from the start unless the journey starts it itself."""
+    if not issubclass(kind, traveler.Quarters):
+        yield
+        return
+    kind.model = stand_in = StandIn(hold=True)
+    if issubclass(kind, silence.Alone):
+        stand_in.alone()
+    else:
+        stand_in.start()
+    try:
+        yield
+    finally:
+        stand_in.stop()
+
+
+def main():
+    stopped = refusal(sys.platform, os.environ.get("LIMINAL_DISPOSABLE_DESKTOP"), sys.argv[1:], time.localtime().tm_gmtoff, JOURNEYS)
+    if stopped:
+        raise SystemExit(stopped)
+    words = sys.argv[2:] or list(JOURNEYS)
+    for word in words:
+        rule, _saves, _told, kind, _parts = JOURNEYS[word]
+        for step in rule.FIXTURE["first"] + rule.FIXTURE["restart"]:
+            for events in kind.presses(rule, step):
+                command(events)  # A key this run cannot press stops it before the app starts.
+    if journeys.SHOTS:
+        Path(journeys.SHOTS).mkdir(parents=True, exist_ok=True)
+    app = str(Path(sys.argv[1]).resolve())
+    failed = []
+    for word in words:
+        try:
+            with model(JOURNEYS[word][3]):
+                journeys.carry(app, word, Mac(), JOURNEYS)
+        except AssertionError as wrong:
+            failed.append(word)
+            print(f"PACKAGED_JOURNEY_FAILED {word}: {wrong}")
+            sys.stdout.flush()
+    if failed:
+        raise SystemExit("These journeys failed: " + ", ".join(failed))
+
+
+if __name__ == "__main__":
+    main()

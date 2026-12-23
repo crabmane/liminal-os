@@ -7,7 +7,7 @@ text and what stands in the text boxes is in it, everything that takes the keybo
 everything painted says what it shows. A train across the colony and one to a world are ridden, and
 real keys walk the mall floor, the concourse and a community room; what the application asks to have spoken then is
 compared word for word. It also reads the source: every input made there must be given a
-name or a placeholder, because screens that hold saved work are not opened here.
+name or a placeholder. Pages that hold saved work are opened by saved_work_told_x11_smoke.py.
 
 It does not run a screen reader, so it says nothing about how any of them pronounces, orders or
 interrupts this, about Windows Narrator, NVDA or VoiceOver, or whether a blind person finds it usable.
@@ -77,9 +77,9 @@ def deck_words(rows):
     return "; ".join(lines)
 
 
-def judge(seen, rows):
-    """What is wrong with the tree on one screen."""
-    screen, wrong = seen["screen"], []
+def words(seen, rows):
+    """What can be read on a screen and is told differently or not at all."""
+    wrong = []
     names = [plain(row["name"]) for row in rows]
     for kind in ("buttons", "labels"):
         for text in seen[kind]:
@@ -93,14 +93,19 @@ def judge(seen, rows):
     for name, text in seen["texts"].items():
         if text not in [row["text"] for row in rows if row["name"] == name]:
             wrong.append(f"what stands in '{name}' is told differently or not at all")
-    wrong += [f"the list of '{text}' has no name" for text in seen["silent"]]
+    return wrong + [f"the list of '{text}' has no name" for text in seen["silent"]]
+
+
+def judge(seen, rows):
+    """What is wrong with the tree on one screen."""
+    screen, wrong = seen["screen"], words(seen, rows)
     views = [row for row in rows if row["role"] in (IMAGE, REGION)]
     if len(views) != seen["painted"] or not views:
         return wrong + [f"{len(views)} painted views told, not {seen['painted']}"]
     if seen["deck"]:
-        words = deck_words(seen["deck"])
-        if views[1]["name"] != "Picture: the deck from above" or not views[1]["more"].endswith(f": {words}."):
-            wrong.append(f"the deck says: {views[1]['more']}, not {words}")
+        open_tiles = deck_words(seen["deck"])
+        if views[1]["name"] != "Picture: the deck from above" or not views[1]["more"].endswith(f": {open_tiles}."):
+            wrong.append(f"the deck says: {views[1]['more']}, not {open_tiles}")
     view = views[0]
     if seen["view"] == "map.gd":
         number = int(screen[-2:]) if screen.startswith("district 0") or re.fullmatch(r"district 1\d", screen) else 1 if screen.startswith(("map", "district picker")) else 0

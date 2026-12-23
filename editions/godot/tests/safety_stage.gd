@@ -104,6 +104,14 @@ func replies() -> void:
 		check(core.crew_chat.decode(HTTPRequest.RESULT_SUCCESS,200,JSON.stringify(odd).to_utf8_buffer()).has("error"),"A reply with another type of role is refused.")
 		var parts := {"stop_reason":"end_turn","content":[{"type":wrong,"text":"No."}]}
 		check(core.crew_chat.decode(HTTPRequest.RESULT_SUCCESS,200,JSON.stringify(parts).to_utf8_buffer(),"claude").has("error"),"A reply with another type of part is refused.")
+	# A server that is not there is told apart from one that answers badly or late, and by its name.
+	for provider: String in ["ollama","lmstudio","claude","openai"]:
+		var label: String = core.crew_chat.Providers.INFO[provider].label
+		var way := "Start it" if provider in ["ollama","lmstudio"] else "Check the connection"
+		for nobody: int in [HTTPRequest.RESULT_CANT_CONNECT,HTTPRequest.RESULT_CANT_RESOLVE]:
+			check(core.crew_chat.decode(nobody,0,PackedByteArray(),provider) == {"error":"Nothing answered at %s, so nothing was sent. %s, then ask again." % [label,way]},"A server that is not there is named.")
+		for other: int in [HTTPRequest.RESULT_CONNECTION_ERROR,HTTPRequest.RESULT_NO_RESPONSE,HTTPRequest.RESULT_TIMEOUT,HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR]:
+			check(core.crew_chat.decode(other,0,PackedByteArray(),provider) == {"error":"The model request failed, was redirected, or timed out."},"A request that may have gone out is not called unsent.")
 	good.message.content = "x".repeat(5001)
 	var long: Dictionary = core.crew_chat.decode(HTTPRequest.RESULT_SUCCESS,200,JSON.stringify(good).to_utf8_buffer())
 	check(long.answer.length() == 5000 and long.get("cut_short") == true,"A long reply is cut, and says so.")

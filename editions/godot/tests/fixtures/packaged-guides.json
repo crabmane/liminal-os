@@ -1,0 +1,315 @@
+{
+ "about": "One keyboard journey through the sample guide checks, checked twice: by packaged_guides_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_guides_linux.py, packaged_guides_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: open Arcade QA from the Engineering District, check a sample with one guide that fits, check one with two, choose between them, save the patch as a file, and run the Academy's three examples. After the restart: read the three checks again, check the last sample, and clear them all with a second press.",
+ "first": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Engineering District",
+   "key": "Down",
+   "times": 2,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to Arcade QA",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open Arcade QA fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open Arcade QA",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve and run exact fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Nothing in your workspace is read or changed."
+   ]
+  },
+  {
+   "name": "on to the sample checks",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open the sample guide checks",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the sample checks",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Relay Electronics",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Sample guide checks · fixed texts, no model",
+    "It reads none of your files and changes nothing: a patch is only shown, copied, or saved as a new file."
+   ]
+  },
+  {
+   "name": "check Relay Electronics",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Relay Electronics",
+   "title": "03  Engineering District",
+   "status": "Checked Relay Electronics. Nothing was changed.",
+   "saves": "run single",
+   "shows": [
+    "Check 1 · Relay Electronics",
+    "One guide fits. The patch below is for you to read; nothing was changed.",
+    "Line 4 leads to docs/start.md, which is missing.",
+    "-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)"
+   ]
+  },
+  {
+   "name": "on to After Hours Annex",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Check After Hours Annex",
+   "title": "03  Engineering District",
+   "status": "Checked Relay Electronics. Nothing was changed."
+  },
+  {
+   "name": "check After Hours Annex",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check After Hours Annex",
+   "title": "03  Engineering District",
+   "status": "Checked After Hours Annex. Nothing was changed.",
+   "saves": "run two",
+   "shows": [
+    "Check 2 · After Hours Annex",
+    "Two guides fit, so no patch was made. The choice is yours."
+   ]
+  },
+  {
+   "name": "on to the second guide",
+   "key": "Tab",
+   "times": 4,
+   "focus": "Choose docs/quick-start.md for check 2",
+   "title": "03  Engineering District",
+   "status": "Checked After Hours Annex. Nothing was changed."
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Copy the patch of check 3",
+   "title": "03  Engineering District",
+   "status": "Your choice is saved as a check of its own.",
+   "saves": "choose 2 docs/quick-start.md",
+   "shows": [
+    "Check 3 · After Hours Annex",
+    "You chose docs/quick-start.md for check 2.",
+    "+[Opening checklist](docs/quick-start.md)",
+    "Your choice is check 3."
+   ]
+  },
+  {
+   "name": "on to saving it",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Save the patch of check 3 as a file",
+   "title": "03  Engineering District",
+   "status": "Your choice is saved as a check of its own."
+  },
+  {
+   "name": "save the patch",
+   "key": "Return",
+   "times": 1,
+   "focus": "Save the patch of check 3 as a file",
+   "title": "03  Engineering District",
+   "status": "Patch saved as a file. Nothing was applied.",
+   "reports": true
+  },
+  {
+   "name": "back to the examples",
+   "key": "shift+Tab",
+   "times": 2,
+   "focus": "Run the Academy’s three examples",
+   "title": "03  Engineering District",
+   "status": "Patch saved as a file. Nothing was applied."
+  },
+  {
+   "name": "run the three examples",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run the Academy’s three examples",
+   "title": "03  Engineering District",
+   "status": "3 of 3 examples came out as written down beforehand.",
+   "shows": [
+    "A renamed guide: review · as expected",
+    "Two guides that fit: choice · as expected",
+    "Two links that lead nowhere: blocked · as expected"
+   ]
+  }
+ ],
+ "restart": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Engineering District",
+   "key": "Down",
+   "times": 2,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to Arcade QA",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open Arcade QA fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open Arcade QA",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve and run exact fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Nothing in your workspace is read or changed."
+   ]
+  },
+  {
+   "name": "on to the sample checks",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open the sample guide checks",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the sample checks",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Relay Electronics",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Check 3 · After Hours Annex",
+    "You chose docs/quick-start.md for check 2.",
+    "Your choice is check 3.",
+    "Check 1 · Relay Electronics"
+   ]
+  },
+  {
+   "name": "on to Directory Workshop",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Check Directory Workshop",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "check Directory Workshop",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Directory Workshop",
+   "title": "03  Engineering District",
+   "status": "Checked Directory Workshop. Nothing was changed.",
+   "saves": "run varied",
+   "shows": [
+    "Check 4 · Directory Workshop",
+    "One guide fits. The patch below is for you to read; nothing was changed.",
+    "Line 4 leads to docs/old-directory.md, which is missing.",
+    "+[Opening checklist](docs/orientation.md)"
+   ]
+  },
+  {
+   "name": "on to clearing",
+   "key": "Tab",
+   "times": 8,
+   "focus": "Clear the saved checks",
+   "title": "03  Engineering District",
+   "status": "Checked Directory Workshop. Nothing was changed."
+  },
+  {
+   "name": "ask to clear",
+   "key": "Return",
+   "times": 1,
+   "focus": "Erase every saved check",
+   "title": "03  Engineering District",
+   "status": "Clearing erases only these checks. Press again to confirm.",
+   "shows": [
+    "Check 1 · Relay Electronics"
+   ]
+  },
+  {
+   "name": "clear the checks",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Relay Electronics",
+   "title": "03  Engineering District",
+   "status": "The saved checks are cleared.",
+   "saves": "clear"
+  }
+ ]
+}

@@ -53,7 +53,7 @@ The keyboard focus and the screen cannot be read from outside the app; the five
 Windows x64 only. No pointer, model, screen reader, installer or signature is exercised.
 
 When LIMINAL_KEYS_SHOTS names a folder, a picture of the screen is kept there after each
-saving step and at a failure, for a person reading the run. The test does not look at the
+saving step and at a failure, for a person reading the run; while a ride is under way none is. The test does not look at the
 pictures. When a step fails, the last steps' keys are printed as PACKAGED_WORK_SENT lines
 and one picture of the screen at that moment is printed small, as base64 lines marked
 PACKAGED_WORK_PICTURE, so the failure can be read from the job log alone.
@@ -79,7 +79,6 @@ import packaged_work_expect as work
 
 SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 ROOT = "Godot"  # The engine's own folder under APPDATA.
-REPORT = "operations-report.json"
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
 NOT_SENT = "Not sent as named, a fault of the rehearsal and not of the app: "
 
@@ -92,8 +91,8 @@ def letter_key(letter):
 
 
 def strokes(step):
-    """The step's presses in order, each as (virtual key, released) pairs in the order sent; none for a step that only waits."""
-    if "wait" in step:
+    """The step's presses in order, each as (virtual key, released) pairs in the order sent; none for a step that sends no key."""
+    if "wait" in step or "late" in step:
         return []
     if step["key"] != "type":
         return [base.presses(step["key"])] * step["times"]
@@ -164,6 +163,9 @@ class Windows:
 
     def prepare(self):
         base.user32.SetProcessDPIAware()
+        # The app draws on the same few processors and can leave the rehearsal waiting for seconds, and a ride does not
+        # wait for it. This raises the rehearsal alone (ABOVE_NORMAL_PRIORITY_CLASS); the app runs as anybody's would.
+        base.SetPriorityClass(base.GetCurrentProcess(), 0x8000)
 
     def launch(self, app, env, log):
         with log.open("ab") as out:
@@ -226,20 +228,26 @@ class Desk:
     closing = 30
     turn = 0.2  # How long the window is given to take the keyboard, up to 25 times.
     absent = 2  # How long a missing profile is read again.
+    kind = work.REPORT  # What a journey with another report changes.
+    system = "WINDOWS"  # For the last line; packaged_journeys_macos.py has a desk of its own.
 
     def __init__(self, app, folder, word, rule, desktop):
         self.app, self.word, self.rule, self.desktop = app, word, rule, desktop
         self.home, self.log = folder / "home", folder / "app.log"
-        self.data, self.cache = self.home / "data", self.home / "cache"
+        self.data, self.cache, self.env = self.folders()
         self.data.mkdir(parents=True)
-        self.cache.mkdir()
-        self.env = dict(os.environ, APPDATA=str(self.data), LOCALAPPDATA=str(self.cache))
+        self.cache.mkdir(parents=True)
         self.process = self.window = None
         self.starts = self.shots = self.keys = self.saves = 0
         self.at = ""  # The run and the step, for a message.
         self.kept = None  # The profile's bytes after the last step; None while there is no file.
         self.reported = False
         self.sent = []
+
+    def folders(self):
+        """Where the app keeps its data, where its caches go, and the environment that makes it so."""
+        data, cache = self.home / "data", self.home / "cache"
+        return data, cache, dict(os.environ, APPDATA=str(data), LOCALAPPDATA=str(cache))
 
     @staticmethod
     def presses(_rule, step):
@@ -263,7 +271,7 @@ class Desk:
         return any(path.parent.name == work.PROFILE + ".writer" for path in self.data.rglob("owner"))
 
     def report_saved(self):
-        return any(self.data.rglob(REPORT))
+        return any(self.data.rglob(self.kind.split("/")[1]))
 
     def listing(self):
         return sorted(str(path.relative_to(self.home)) for path in self.home.rglob("*"))
@@ -278,12 +286,18 @@ class Desk:
                 pass
         return text
 
+    def riding(self):
+        """Whether somebody's ride was under way at the last save. The app ends a ride twelve seconds after it began."""
+        visitors = parsed(self.kept).get("multiverse", {}).get("visitors", {})
+        return any(visitor.get("ride") for visitor in visitors.values())
+
     def shot(self, name):
-        seen = self.desktop.screen() if SHOTS else None
+        # A picture can take seconds on a busy desktop, and nobody presses a key meanwhile: none while a ride is under way.
+        seen = self.desktop.screen() if SHOTS and (name == "failed" or not self.riding()) else None
         if seen:
             self.shots += 1
             slug = "".join(letter if letter.isalnum() else "-" for letter in name.lower())
-            (Path(SHOTS) / f"{self.word}-{self.shots:02d}-{slug}.png").write_bytes(base.png(*base.rgb(seen[2], seen[0], seen[1])))
+            (Path(SHOTS) / f"{self.word}-{self.shots:02d}-{slug}.png").write_bytes(base.png(*base.rgb(seen[2], seen[0], seen[1]), packing=1))
 
     def picture(self):
         # The screen now, small and in few colors, as text in the log.
@@ -323,8 +337,8 @@ class Desk:
         return None
 
     def beside(self, when):
-        self.checked(work.check_beside, self.data, self.reported, when, ROOT, self.report())
-        stray = sorted(str(path.relative_to(self.cache)) for path in self.cache.rglob("*") if path.name in (work.PROFILE, REPORT))
+        self.checked(work.check_beside, self.data, self.reported, when, ROOT, self.report(), self.kind)
+        stray = sorted(str(path.relative_to(self.cache)) for path in self.cache.rglob("*") if path.name in (work.PROFILE, self.kind.split("/")[1]))
         self.need(not stray, f"{when}: the app's own files are in the folder for caches: {stray}")
 
     def forward(self):
@@ -362,8 +376,12 @@ class Desk:
             self.keys += 1
             time.sleep(self.gap)
         self.sent.append(f"run {self.starts}, {step['name']}: {named(step)}; keyboard then with {self.desktop.front()!r}")
-        self.need(self.desktop.with_app(self.process), NOT_SENT + "the keyboard left the app's windows.")
+        self.need(self.kept_keyboard(), NOT_SENT + "the keyboard left the app's windows.")
         self.alive()
+
+    def kept_keyboard(self):
+        """Whether one of the app's windows has the keyboard after a step's keys; a desk whose app opens another window may wait for it."""
+        return self.desktop.with_app(self.process)
 
     def take(self, number, step):
         self.at = f"run {self.starts}, step {number}, {step['name']}"
@@ -453,7 +471,7 @@ def carry(app, word, desktop, table=None):
                 break
             time.sleep(0.2)
     assert not Path(tmp).exists(), f"{word}: the run's folder could not be removed: {sorted(str(path) for path in Path(tmp).rglob('*'))[:20]}"
-    print(f"GODOT_PACKAGED_{word.upper()}_WINDOWS_OK " + json.dumps(line))
+    print(f"GODOT_PACKAGED_{word.upper()}_{desk.system}_OK " + json.dumps(line))
     sys.stdout.flush()
     return line
 

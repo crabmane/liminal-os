@@ -35,6 +35,9 @@ func _init(p: RefCounted, recover_on_open: bool = true) -> void:
 			if not _number(entry.id) or known.has(entry.id) or entry.id < 1 or entry.id >= saved.next or not _number(entry.after):
 				valid = false
 				break
+			if entry.has("handed") and not _handed(entry.handed):
+				valid = false
+				break
 			known[entry.id] = true
 		if not _number(saved.next): valid = false
 		for entry: Variant in saved.events:
@@ -63,6 +66,12 @@ func _saved_owner(id: Variant, recipe: Variant) -> bool:
 	for index in range(5,37):
 		if not "0123456789abcdef".contains(id[index]): return false
 	return true
+
+# Who had a task before its owner, first to last.
+const HANDED_LIMIT := 16
+func _handed(owners: Variant) -> bool:
+	if not owners is Array or owners.is_empty() or owners.size() > HANDED_LIMIT: return false
+	return owners.all(func(owner: Variant) -> bool: return _saved_owner(owner,"fixture"))
 
 func eligible(crew: String, recipe: String) -> bool:
 	if crew in CREW: return recipe != "local_model"
@@ -188,6 +197,19 @@ func cancel(id: int) -> Dictionary:
 			item.state = "cancelled"
 			break
 	return _store(next, id, "cancelled")
+
+# Internal step of hand_down.gd, which decides who may pass what to whom. The new owner is part of
+# what an approval covers, so none given before still fits.
+func hand_over(id: int, from: String, to: String) -> Dictionary:
+	var job := task(id)
+	if job.get("state") != "queued" or job.crew != from or to == from: return {"error":"Only a queued task can be handed down."}
+	var next: Dictionary = board.duplicate(true)
+	for item: Dictionary in next.tasks:
+		if int(item.id) == id:
+			item.crew = to
+			item.handed = (item.get("handed",[]) + [from]).slice(-HANDED_LIMIT)
+			break
+	return _store(next,id,"handed down")
 
 func pause(paused: bool) -> Dictionary:
 	if board.paused == paused: return {"ok":true}

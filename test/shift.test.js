@@ -96,3 +96,17 @@ test('receipt is rolled back if the paired audit event cannot be stored', (t)=>{
   assert.throws(()=>mall.run(p.id,true),/audit failed/);
   assert.equal(mall.summary().receipts.length,0);
 });
+
+test('what the sample check makes of a text, its guides and a choice is what the fixture shared with the Godot edition says', () => {
+  // editions/godot/tests/guide_check_smoke.gd holds the Godot port to the same file.
+  const { stage } = require('../src/core/shift');
+  const { texts, guides, choices, cases } = JSON.parse(fs.readFileSync(path.join(__dirname, '../editions/godot/tests/fixtures/guide-parity.json'), 'utf8'));
+  const listed = (links) => links && links.map((x) => [x.line, x.target, x.exists, x.offset]);
+  assert.equal(cases.length, 269);
+  for (const [text, shelf, pick, want] of cases) {
+    let made = null;
+    try { made = stage({ readme: texts[text], docs: guides[shelf], digest: 'fixture' }, choices[pick]); }
+    catch (error) { assert.match(error.message, /not an approved candidate/); }
+    assert.deepEqual(made && [made.status, listed(made.before), listed(made.after), made.candidates, made.patch, made.proposed], want);
+  }
+});
