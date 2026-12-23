@@ -69,7 +69,7 @@ About half of the entries in a package are this project's test scripts. The rele
 - **Libraries beside the program.** The system, not the app, decides which it loads. Unpack into a new, empty folder.
 - **No signature.** Packages are not signed by a known identity and the Mac app is not notarized, so nothing proves who made one apart from the run it came from.
 - **A folder that is a link.** Only the chosen name is checked, because system folders are links on some systems.
-- **The worker.** A reply it cannot save is lost when it ends; it says that saving failed.
+- **The worker.** A reply it cannot save is lost when it ends; it says that saving failed. A packaged app can be the worker too, since the owner asked for it on 23 December 2026: started with `--headless -- --worker-once` it sends one request that was approved in the window in the last ten minutes, without showing one. It takes nothing else on the command line, and refuses while the app is open or dispatch is paused. Whoever can start programs in the person's account can start it, but only what was approved is sent, once.
 - **An older build** does not know what is new here: it saves over a travel record's unknown parts, and it cannot open a profile with a vertical tab that it wrote itself.
 - **Somebody with the person's own account** can change every file, approvals included. Nothing here is meant to stop that.
 
