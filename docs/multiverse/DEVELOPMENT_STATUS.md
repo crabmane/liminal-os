@@ -2637,6 +2637,10 @@ Three new unit tests cover a refusal that passes, one that lasts and an error of
 
 Limits. The cause inside macOS is not known, and the refusal cannot be made to happen on demand, so only a stand-in has shown the second question.
 
+### Release: the Mac check has twenty minutes
+
+The packaged checks of one Mac had ten minutes in all. In seven hosted runs of the same steps the Intel Mac needed between six and a half and nine and a quarter of them. On `c6969475` it got a slow machine: every rehearsal passed, and the job was cut off in its last step, the 3D preview. The limit is twenty minutes now. The limits of the single steps and everything they check are as they were.
+
 ### An optional Discord status, off by default (main app)
 
 The roadmap's one optional desktop integration, [issue 32](https://github.com/crabmane/liminal-os/issues/32), is built for the main app. **Comfort and display → Discord status** has two switches, both off: one tells the Discord app on the same computer `Has the app open`, the other adds `World: Closing Shift` while that built-in world is the open one. The panel shows both lines before anything is sent, says who can see them, and says what is never shared. [Discord status](../DISCORD.md) has the whole of it.

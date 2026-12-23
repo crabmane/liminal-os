@@ -532,8 +532,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     # The Windows and Linux entries carry nine real-key journeys and one measurement after their smoke test. With eight,
     # Windows took up to fourteen minutes of twenty and Linux up to nine and a half of twelve, and the ninth is a long one,
-    # so they have twenty-five and sixteen. macOS keeps ten.
-    timeout-minutes: ${{ matrix.package == 'windows-x64' && 25 || startsWith(matrix.package, 'linux') && 16 || 10 }}
+    # so they have twenty-five and sixteen. The Intel Mac took up to nine and a quarter minutes of ten and was then cut off
+    # on a slow machine with only the 3D preview left, so macOS has twenty.
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 25 || startsWith(matrix.package, 'linux') && 16 || 20 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
