@@ -73,7 +73,7 @@ jobs:
           for page in motion research factions casebook guide_check guide_night guide_flow crew_life building session_capture; do
             "$gd" --headless --path "$project" --script "res://tests/${page}_smoke.gd" -- --hr-smoke || failed="$failed $page"
           done
-          for journey in folder brought rooms story motion lab factions case guides nights flows life wings; do
+          for journey in folder brought rooms story motion lab factions case guides nights flows life wings teams; do
             python3 "$project/tests/packaged_${journey}_source_smoke.py" "$gd" || failed="$failed packaged_$journey"
           done
           test -z "$failed" || { echo "These checks failed:$failed"; exit 1; }
@@ -161,6 +161,7 @@ jobs:
           "$gd" --headless --path "$project" --script res://tests/teams_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --script res://tests/hand_down_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --script res://tests/team_report_smoke.gd -- --hr-smoke
+          "$gd" --headless --path "$project" --script res://tests/clear_finished_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
           "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
           "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"
@@ -176,6 +177,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest_windows.py
+          python3 -m unittest discover -s "$project/tests" -p test_dxgi_presents.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_ride_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_somnia_expect.py
@@ -198,6 +200,11 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_case_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_guides_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_motion_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_nights_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_flows_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_life_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_wings_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_teams_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_saved_work_told.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
@@ -709,6 +716,8 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_life_linux.py "$launcher"
           # A twenty-seventh journey on a data folder of its own: a nook furnished in the generated wings, four buildings put up and opened, and two of them taken down.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_wings_linux.py "$launcher"
+          # A twenty-eighth journey on a data folder of its own: a sub-agent put under another, a task handed down to them twice and run, their lead fired, and the team report saved.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_teams_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -910,6 +919,13 @@ jobs:
           LIMINAL_DISPOSABLE_DESKTOP: '1'
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_wings_windows.py extracted/LiminalOS.exe
+      - name: Change leads, hand a task down and save the team report in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_teams_windows.py extracted/LiminalOS.exe
       - name: Follow Windows' own setting for less motion in the packaged Windows x64 app
         if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
