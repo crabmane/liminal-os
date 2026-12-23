@@ -27,7 +27,7 @@ The current export and five packaged smoke jobs cover the **Godot 2D isometric p
 
 - [ ] Godot export passed on the exact commit, including the repeat-export checksum comparison.
 - [ ] The exact commit's five packaged smoke jobs passed: Windows x64, Linux x64 and ARM64, macOS Intel and Apple Silicon. These verify archive integrity before extraction and start the actual builds. They are not a test of interactive installation.
-- [ ] A separate runner reproduced the archives for the same commit using the pinned editor, templates and repository packaging scripts. Check the GitHub Actions artifact metadata for the exact head, verify the downloaded artifact digest before extraction, then compare the rebuilt ZIPs with the corresponding SHA-256 entries in the CI manifest. Record mismatches as failures even if the app launches. See the historical evidence below; do not substitute it for a new commit's result.
+- [ ] A separate machine, best of all a person's own computer ([steps](REPEAT_A_BUILD.md)), reproduced the archives for the same commit using the pinned editor, templates and repository packaging scripts. Check the GitHub Actions artifact metadata for the exact head, verify the downloaded artifact digest before extraction, then compare the rebuilt ZIPs with the corresponding SHA-256 entries in the CI manifest. Record mismatches as failures even if the app launches. See the historical evidence below; do not substitute it for a new commit's result.
 - [ ] The independent review covers what ships inside the Godot package, including whether diagnostic/test scripts and override files are appropriate in distribution. Record the decision and any outstanding findings.
 
 ## 3. On real machines

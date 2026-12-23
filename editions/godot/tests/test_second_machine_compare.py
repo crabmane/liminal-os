@@ -112,13 +112,17 @@ class SecondMachineCompare(unittest.TestCase):
         with self.assertRaises(AssertionError):
             compare.checked_out(repo, "no-such-folder", self.dir / "nothing")
 
-    def test_only_the_working_folder_word_may_follow_the_two_arguments(self):
+    def test_only_the_two_known_words_may_follow_the_two_arguments(self):
         editor = self.dir / "editor"
         editor.write_bytes(b"")
-        result = subprocess.run([sys.executable, str(Path(compare.__file__)), str(editor), str(self.dir), "--something-else"],
-                                capture_output=True, text=True, env=WITHOUT_FIRST)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("--working-folder", result.stderr)
+        for words in (["--something-else"], ["--working-folder", "--working-folder"], ["--own-machine", "--own-machine"],
+                      ["--working-folder", "--something-else"], ["--own-machine", "extra"]):
+            result = subprocess.run([sys.executable, str(Path(compare.__file__)), str(editor), str(self.dir), *words],
+                                    capture_output=True, text=True, env=WITHOUT_FIRST)
+            self.assertNotEqual(result.returncode, 0, words)
+            self.assertIn("Give the editor and the folder", result.stderr, words)
+            self.assertIn("--working-folder", result.stderr)
+            self.assertIn("--own-machine", result.stderr)
         # With the word itself the arguments are taken, and the run stops at the next thing it needs.
         result = subprocess.run([sys.executable, str(Path(compare.__file__)), str(editor), str(self.dir), "--working-folder"],
                                 capture_output=True, text=True, env=WITHOUT_FIRST)
@@ -274,6 +278,49 @@ class SecondMachineCompare(unittest.TestCase):
                                 env=WITHOUT_FIRST)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("FIRST_MACHINE does not hold", result.stderr)
+
+    def own_machine(self, *words, first=None):
+        """Run the comparison as on a person's own computer, with everything after the first listing left out."""
+        shown = io.StringIO()
+        asked = []
+
+        def ran(args, **_):
+            asked.append(args)
+            stop = args[:1] == [str(Path(sys.executable).resolve())]
+            return subprocess.CompletedProcess(args, 1 if stop else 0, "0123abcd\n" if "rev-parse" in args else "", "")
+        environment = {**WITHOUT_FIRST, **({"FIRST_MACHINE": first} if first is not None else {})}
+        with mock.patch.dict(os.environ, environment, clear=True), mock.patch.object(compare.subprocess, "run", ran), \
+                mock.patch.object(compare, "committed", lambda *_: None), \
+                mock.patch.object(sys, "argv", ["compare", sys.executable, str(self.dir), *words]), \
+                contextlib.redirect_stdout(shown), self.assertRaises(AssertionError) as stopped:
+            compare.main()
+        return shown.getvalue(), str(stopped.exception), asked
+
+    def test_a_person_needs_no_word_about_the_first_machine(self):
+        for name in compare.ARCHIVES:
+            (self.dir / name).write_bytes(b"")
+        same = json.dumps(compare.describe())
+        for words in (["--own-machine"], ["--own-machine", "--working-folder"], ["--working-folder", "--own-machine"]):
+            for first in (None, "", "not JSON", same):
+                shown, stopped, asked = self.own_machine(*words, first=first)
+                # It gets as far as starting the editor, with the commit named first.
+                self.assertIn("--import", stopped)
+                self.assertIn("SECOND_MACHINE_COMMIT:0123abcd is checked out here", shown)
+                self.assertIn("the machine that made the downloaded archives", shown)
+                self.assertIn("Leave every other export of this project until this has ended", shown)
+                self.assertEqual(asked[0], ["git", "-C", str(compare.REPO), "rev-parse", "HEAD"])
+
+    def test_a_person_is_told_which_archive_is_missing(self):
+        for name in compare.ARCHIVES[1:]:
+            (self.dir / name).write_bytes(b"")
+        shown, stopped, asked = self.own_machine("--own-machine")
+        self.assertIn(f"does not hold ['{compare.ARCHIVES[0]}']", stopped)
+        self.assertEqual((shown, asked), ("", []))
+
+    def test_the_hosted_runs_do_not_take_the_word_for_it(self):
+        workflow = (compare.REPO / ".github" / "workflows" / "godot.yml").read_text(encoding="utf-8")
+        self.assertIn("second_machine_compare.py", workflow)
+        self.assertNotIn("--own-machine", workflow)
 
     def test_same_system_is_refused(self):
         result = subprocess.run([sys.executable, str(Path(compare.__file__)), sys.executable, str(self.dir)], capture_output=True, text=True,

@@ -21,6 +21,9 @@
 //                                                  Windows portable folder it checks every file
 //                                                  first and writes <folder>.zip (any system)
 //
+// repro and archive also name the project's files whose line ends the checkout rewrote: a package
+// with such files cannot be made again on another machine.
+//
 // The archive time is SOURCE_DATE_EPOCH when set, otherwise the time of the checked-out commit.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -101,6 +104,22 @@ function licenses(root = ROOT, { write = false } = {}) {
 
 function packageNotices(folder) {
   return NOTICES.filter(f => !fs.existsSync(path.join(folder, f))).map(f => `The package has no ${f}.`);
+}
+
+// What the packagers copy out of the repository. A checkout that rewrote the line ends of these files
+// (Git for Windows does where nothing tells it otherwise) makes a package that works, but whose bytes
+// are not the commit's, so nobody can make the same archive on another machine.
+const OWN = /^(resources\/app\/|PORTABLE-READ-ME\.md$|smoke-windows\.ps1$)/;
+function lineEnds(folder) {
+  const manifest = path.join(folder, MANIFEST);
+  if (!fs.existsSync(manifest)) return [];
+  const changed = json(manifest).files.map(r => r.file).filter(f => OWN.test(f)).filter((f) => {
+    const bytes = fs.readFileSync(path.join(folder, ...f.split('/')));
+    return !bytes.includes(0) && bytes.includes('\r\n');
+  });
+  if (!changed.length) return [];
+  const more = changed.length > 3 ? ` and ${changed.length - 3} more` : '';
+  return [`This checkout has other line ends than the commit in ${changed.slice(0, 3).join(', ')}${more}, so the archive is not the one another machine makes. Package from a fresh clone.`];
 }
 
 function compareManifests(a, b) {
@@ -186,7 +205,7 @@ async function repro(root = ROOT) {
     for (const dir of runs) {
       fs.mkdirSync(dir);
       const out = assemblePortable({ projectRoot: root, arch: process.arch, electronDist: path.join(root, 'node_modules', 'electron', 'dist'), output: path.join(dir, name) });
-      built.push({ manifest: json(path.join(out.output, MANIFEST)), notices: packageNotices(out.output), archive: await archive(out.output, epoch) });
+      built.push({ manifest: json(path.join(out.output, MANIFEST)), notices: [...packageNotices(out.output), ...lineEnds(out.output)], archive: await archive(out.output, epoch) });
     }
     const problems = [...built[0].notices, ...compareManifests(built[0].manifest, built[1].manifest)];
     if (built[0].archive.sha256 !== built[1].archive.sha256) problems.push('The two archives differ although every file matched.');
@@ -201,7 +220,7 @@ async function cli(args) {
   if (cmd === 'versions') return versions();
   if (cmd === 'licenses') return licenses(ROOT, { write: rest.includes('--write') });
   if (cmd === 'repro') return repro();
-  if (cmd === 'archive' && rest.length === 1) return archive(rest[0], sourceEpoch());
+  if (cmd === 'archive' && rest.length === 1) return { ...await archive(rest[0], sourceEpoch()), problems: lineEnds(rest[0]) };
   if (cmd !== 'all') throw Error('Usage: node scripts/release-check.js [versions | licenses [--write] | repro | archive <folder>]');
   const v = versions(), l = licenses(), r = await repro();
   return { version: v.version, packages: l.packages, licences: l.licences, files: r.files, archiveSha256: r.archiveSha256, problems: [...v.problems, ...l.problems, ...r.problems] };
@@ -213,4 +232,4 @@ if (require.main === module) {
     if (r.problems?.length) process.exitCode = 1;
   }, (e) => { console.error(e.message); process.exitCode = 1; });
 }
-module.exports = { versions, auditLock, notice, licenses, packageNotices, compareManifests, sourceEpoch, archive, repro, ALLOWED };
+module.exports = { versions, auditLock, notice, licenses, packageNotices, lineEnds, compareManifests, sourceEpoch, archive, repro, ALLOWED };

@@ -15,6 +15,11 @@ on systems that have no sha512sum.
 FIRST_MACHINE holds what the export job reported about itself with --describe. This machine
 must report another system release, or the run shows nothing about a second machine.
 
+With --own-machine after the two arguments, a person runs it on a computer of their own, with archives
+they downloaded and checked. FIRST_MACHINE is then neither needed nor read: that this is another
+machine than the first is the person's own word, and may be the same system release. The commit
+checked out here is printed, because it must be the commit of the run the archives came from.
+
 For the macOS archive the run also prints, as SECOND_MACHINE_MAC_ORDER, the order in which the
 editor here listed the app's files into its own archive, the order of the files in the signed
 list (_CodeSignature/CodeResources) as the editor here wrote it, and the order in each
@@ -58,6 +63,7 @@ REPO = PROJECT.parents[1]
 FLAT = [("Linux x64", "linux", "LiminalOS.x86_64", "LIMINAL-OS-Godot-linux-x64.zip"),
         ("Linux ARM64", "linux-arm64", "LiminalOS.arm64", "LIMINAL-OS-Godot-linux-arm64.zip"),
         ("Windows x64", "windows", "LiminalOS.exe", "LIMINAL-OS-Godot-windows-x64.zip")]
+OPTIONS = ("--working-folder", "--own-machine")
 MAC = "LIMINAL-OS-Godot-macos.zip"
 ARCHIVES = [row[3] for row in FLAT] + [MAC]
 
@@ -236,15 +242,23 @@ def main():
     if len(sys.argv) >= 4 and sys.argv[1] == "--pinned" and len(sys.argv) % 2 == 0:
         pinned(zip(sys.argv[2::2], sys.argv[3::2]))
         return
-    working_folder = sys.argv[3:] == ["--working-folder"]
-    if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and not working_folder) or not Path(sys.argv[1]).is_file() or not Path(sys.argv[2]).is_dir():
+    options = sys.argv[3:]
+    if len(sys.argv) < 3 or any(options.count(word) != 1 or word not in OPTIONS for word in options) or not Path(sys.argv[1]).is_file() or not Path(sys.argv[2]).is_dir():
         raise SystemExit("Give the editor and the folder of the first machine's archives, with --working-folder after them to export "
-                         "the working folder as well; or --describe; or --pinned with each download and its SHA-512.")
+                         "the working folder as well and --own-machine on a computer of your own; or --describe; or --pinned with each "
+                         "download and its SHA-512.")
+    working_folder = "--working-folder" in options
+    own_machine = "--own-machine" in options
     editor = [str(Path(sys.argv[1]).resolve()), "--headless", "--path"]
     published = Path(sys.argv[2])
     here = describe()
-    first = json.loads(os.environ.get("FIRST_MACHINE", "") or "null")
-    assert isinstance(first, dict) and first.get("system"), "FIRST_MACHINE does not hold the export job's description of itself."
+    if own_machine:
+        missing = [name for name in ARCHIVES if not (published / name).is_file()]
+        assert not missing, f"The folder of downloaded archives does not hold {missing}."
+        first = {"system": "the machine that made the downloaded archives"}
+    else:
+        first = json.loads(os.environ.get("FIRST_MACHINE", "") or "null")
+        assert isinstance(first, dict) and first.get("system"), "FIRST_MACHINE does not hold the export job's description of itself."
     print("SECOND_MACHINE_MACHINES:" + json.dumps({"first": first, "second": here}, sort_keys=True))
     assert first["system"] != here["system"], f"Both runs were on {here['system']}; this shows nothing about a second machine."
 
@@ -253,6 +267,11 @@ def main():
         assert result.returncode == 0, f"{args} exited with {result.returncode}\n{result.stdout[-4000:]}{result.stderr[-4000:]}"
         return result.stdout
 
+    if own_machine:
+        print("SECOND_MACHINE_COMMIT:" + run(["git", "-C", str(REPO), "rev-parse", "HEAD"]).strip()
+              + " is checked out here, and must be the commit of the run that made the archives.")
+        # Two exports at once mix their macOS apps, and the archives then differ for no other reason.
+        print("Leave every other export of this project until this has ended: the editor puts each macOS app together in the same temporary folder.")
     listing = run(["git", "-C", str(REPO), "ls-files", "--eol", "editions/godot"])
     endings = other_endings(listing)
     print("SECOND_MACHINE_CHECKOUT:" + json.dumps(endings, sort_keys=True))

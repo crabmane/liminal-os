@@ -10,6 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
+const { execFileSync, spawnSync } = require('node:child_process');
 const rc = require('../scripts/release-check');
 const { writeZip } = require('../scripts/zip');
 const { assemblePortable } = require('../scripts/package-win');
@@ -95,7 +96,7 @@ test('M13: the release archive is the same bytes whatever the file times, owners
 });
 
 // A made Windows portable folder: small files, a real checksum file, no Electron.
-function windowsFolder(t, parent) {
+function windowsFolder(t, parent, own = {}) {
   const base = path.join(tmp(t), parent);
   const put = (rel, data) => { const f = path.join(base, ...rel.split('/')); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
   const PE = Buffer.alloc(70); PE.writeUInt16LE(0x5a4d); PE.writeUInt32LE(64, 60); PE.writeUInt32LE(0x4550, 64); PE.writeUInt16LE(0x8664, 68);
@@ -106,7 +107,7 @@ function windowsFolder(t, parent) {
   put('electron/version', '45.6.1');
   put('project/package.json', JSON.stringify({ name: 'liminal-test', version: '0.2.0', main: 'src/desktop/main.js', devDependencies: { electron: '45.6.1' } }));
   put('project/package-lock.json', JSON.stringify({ packages: { 'node_modules/electron': { version: '45.6.1' } } }));
-  for (const f of ['src/core/shift.js', 'src/harness/index.js', 'src/harness/worker-cli.js', 'src/plugins/demo/liminal-plugin.json', 'src/desktop/main.js', 'src/desktop/preload.js', 'src/ui/index.html', 'scripts/smoke-windows.ps1', 'docs/M6-packaging.md']) put('project/' + f, 'made: ' + f);
+  for (const f of ['src/core/shift.js', 'src/harness/index.js', 'src/harness/worker-cli.js', 'src/plugins/demo/liminal-plugin.json', 'src/desktop/main.js', 'src/desktop/preload.js', 'src/ui/index.html', 'scripts/smoke-windows.ps1', 'docs/M6-packaging.md']) put('project/' + f, own[f] ?? 'made: ' + f);
   return assemblePortable({ projectRoot: path.join(base, 'project'), electronDist: path.join(base, 'electron'), output: path.join(base, 'Pkg-win-x64'), arch: 'x64' }).output;
 }
 
@@ -196,4 +197,70 @@ test('M13: the ZIP writer refuses a name that could land outside its folder, or 
   assert.deepStrictEqual(fs.readdirSync(root), ['a.txt']);
   write(['a.txt']);
   assert.deepStrictEqual(readZip(out).order, ['Pkg/a.txt']);
+});
+
+test('M13: a package made from a checkout that rewrote line ends is named, file by file', (t) => {
+  const said = (own) => rc.lineEnds(windowsFolder(t, 'one', own));
+  assert.deepStrictEqual(said({}), [], 'the command files that the packager writes keep their Windows line ends and are not named');
+  assert.deepStrictEqual(said({ 'src/core/shift.js': 'a\nb\r' }), [], 'one carriage return is not a Windows line end');
+  assert.deepStrictEqual(said({ 'src/ui/index.html': Buffer.from('\0a\r\nb') }), [], 'a file that is not text is left alone');
+  const one = said({ 'src/core/shift.js': 'a\r\nb\n' });
+  assert.strictEqual(one.length, 1);
+  assert.match(one[0], /than the commit in resources\/app\/src\/core\/shift\.js, so .* fresh clone\.$/);
+  assert.match(said({ 'docs/M6-packaging.md': 'a\r\n', 'scripts/smoke-windows.ps1': 'b\r\n' })[0], /in PORTABLE-READ-ME\.md, smoke-windows\.ps1, so/);
+  const five = Object.fromEntries(['src/core/shift.js', 'src/desktop/main.js', 'src/desktop/preload.js', 'src/harness/index.js', 'src/ui/index.html'].map((f) => [f, 'x\r\n']));
+  assert.match(said(five)[0], /core\/shift\.js, .*main\.js, .*preload\.js and 2 more, so/);
+  assert.deepStrictEqual(rc.lineEnds(tmp(t)), [], 'a folder with no checksum file has nothing to name');
+});
+
+test('M13: archiving a folder from the command line fails when line ends were rewritten, and still makes the ZIP', (t) => {
+  const run = (own) => {
+    const dir = windowsFolder(t, 'one', own);
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'release-check.js'), 'archive', dir], { env: { ...process.env, SOURCE_DATE_EPOCH: '1700000000' }, encoding: 'utf8' });
+    const said = JSON.parse(r.stdout);
+    assert.strictEqual(said.sha256, sha(dir + '.zip'));
+    return [r.status, said.problems.length];
+  };
+  assert.deepStrictEqual(run({}), [0, 0]);
+  assert.deepStrictEqual(run({ 'src/core/shift.js': 'a\r\n' }), [1, 1]);
+});
+
+test('M13: the package made twice names a missing licence and rewritten line ends', { skip: process.platform !== 'linux' && 'makes the Linux package' }, async (t) => {
+  const root = tmp(t), dist = 'node_modules/electron/dist/', set = process.env.SOURCE_DATE_EPOCH;
+  const put = (rel, data = 'made\n', mode = 0o644) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); fs.chmodSync(f, mode); };
+  const elf = Buffer.alloc(64); elf.writeUInt32BE(0x7f454c46); elf[4] = 2; elf[5] = 1; elf.writeUInt16LE({ x64: 0x3e, arm64: 0xb7 }[process.arch], 18);
+  put(dist + 'electron', elf, 0o755);
+  for (const f of ['chrome-sandbox', 'chrome_crashpad_handler']) put(dist + f, 'made', 0o755);
+  for (const f of ['LICENSE', 'LICENSES.chromium.html', 'icudtl.dat']) put(dist + f, 'made\r\n');
+  put(dist + 'version', '45.6.1\n');
+  put('package.json', JSON.stringify({ name: 'liminal-test', version: '0.2.0', main: 'src/desktop/main.js', devDependencies: { electron: '45.6.1' } }));
+  put('package-lock.json', JSON.stringify({ packages: { 'node_modules/electron': { version: '45.6.1' } } }));
+  for (const f of ['LICENSE', 'docs/RASPBERRY-PI.md', 'src/core/shift.js', 'src/harness/index.js', 'src/harness/worker-cli.js', 'src/plugins/demo/liminal-plugin.json', 'src/desktop/main.js', 'src/desktop/preload.js', 'src/ui/index.html']) put(f);
+  process.env.SOURCE_DATE_EPOCH = '1700000000';
+  try {
+    assert.deepStrictEqual((await rc.repro(root)).problems, [], "Electron's own files may have any line ends");
+    put('src/core/shift.js', 'made\r\n');
+    fs.rmSync(path.join(root, dist, 'LICENSES.chromium.html'));
+    const { problems } = await rc.repro(root);
+    assert.strictEqual(problems.length, 2);
+    assert.match(problems[0], /no LICENSES\.chromium\.html/);
+    assert.match(problems[1], /in resources\/app\/src\/core\/shift\.js, so/);
+  } finally { if (set === undefined) delete process.env.SOURCE_DATE_EPOCH; else process.env.SOURCE_DATE_EPOCH = set; }
+});
+
+test('M13: every checkout gets the committed line ends, also with the settings Git for Windows installs', (t) => {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  const dir = tmp(t), git = (...args) => execFileSync('git', ['-C', dir, '-c', 'core.autocrlf=true', '-c', 'core.eol=crlf', '-c', 'core.safecrlf=false', ...args], { env, encoding: 'utf8' });
+  git('init', '-q');
+  assert.strictEqual(fs.realpathSync.native(git('rev-parse', '--show-toplevel').trim()), fs.realpathSync.native(dir));
+  const files = { 'src/a.js': 'one\ntwo\n', 'docs/b.md': 'one\ntwo\n', 'smoke.ps1': 'one\ntwo\n', LICENSE: 'one\ntwo\n', 'Start.cmd': 'one\ntwo\n', 'p.png': 'one\r\ntwo\n', 'q.wasm': 'one\r\ntwo\n' };
+  const put = (rel, data) => { const f = path.join(dir, ...rel.split('/')); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
+  const again = () => { for (const f of Object.keys(files)) fs.rmSync(path.join(dir, ...f.split('/'))); git('checkout', '-q', '--', '.'); return Object.fromEntries(Object.keys(files).map((f) => [f, fs.readFileSync(path.join(dir, ...f.split('/')), 'utf8')])); };
+  for (const [f, data] of Object.entries(files)) put(f, data);
+  git('add', '.');
+  assert.strictEqual(again()['src/a.js'], 'one\r\ntwo\r\n', 'without the file this checkout rewrites text, so the test below proves something');
+  put('.gitattributes', fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8'));
+  for (const [f, data] of Object.entries(files)) put(f, data);
+  git('add', '--renormalize', '.');
+  assert.deepStrictEqual(again(), { ...files, 'Start.cmd': 'one\r\ntwo\r\n' });
 });
