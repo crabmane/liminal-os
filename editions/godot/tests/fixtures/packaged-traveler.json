@@ -118,14 +118,6 @@
       "status": "Local traveler created at the mall. No permissions granted."
     },
     {
-      "name": "let Tab leave the text",
-      "key": "ctrl+m",
-      "times": 1,
-      "focus": "TextEdit",
-      "title": "Multiverse World Directory",
-      "status": "Local traveler created at the mall. No permissions granted."
-    },
-    {
       "name": "to the save button",
       "key": "Tab",
       "times": 1,
@@ -389,14 +381,6 @@
       "status": "Permission saved. Each run still needs approval."
     },
     {
-      "name": "let Tab leave the message",
-      "key": "ctrl+m",
-      "times": 1,
-      "focus": "TextEdit",
-      "title": "Multiverse World Directory",
-      "status": "Permission saved. Each run still needs approval."
-    },
-    {
       "name": "to the consent box",
       "key": "Tab",
       "times": 1,
@@ -431,7 +415,7 @@
     {
       "name": "to the approval",
       "key": "Tab",
-      "times": 8,
+      "times": 9,
       "focus": "Approve and send once",
       "title": "Multiverse World Directory",
       "status": "Permission saved. Each run still needs approval."
@@ -630,14 +614,6 @@
       "status": "Task queued; nothing ran."
     },
     {
-      "name": "let Tab leave the message",
-      "key": "ctrl+m",
-      "times": 1,
-      "focus": "TextEdit",
-      "title": "Multiverse World Directory",
-      "status": "Task queued; nothing ran."
-    },
-    {
       "name": "to the consent box",
       "key": "Tab",
       "times": 1,
@@ -672,7 +648,7 @@
     {
       "name": "to the approval",
       "key": "Tab",
-      "times": 8,
+      "times": 9,
       "focus": "Approve and send once",
       "title": "Multiverse World Directory",
       "status": "Task queued; nothing ran."
@@ -871,14 +847,6 @@
       "status": "Task queued; nothing ran."
     },
     {
-      "name": "let Tab leave the message",
-      "key": "ctrl+m",
-      "times": 1,
-      "focus": "TextEdit",
-      "title": "Multiverse World Directory",
-      "status": "Task queued; nothing ran."
-    },
-    {
       "name": "to the consent box",
       "key": "Tab",
       "times": 1,
@@ -913,7 +881,7 @@
     {
       "name": "to the worker approval",
       "key": "Tab",
-      "times": 10,
+      "times": 11,
       "focus": "Save one approval for headless worker",
       "title": "Multiverse World Directory",
       "status": "Task queued; nothing ran."
@@ -1164,14 +1132,6 @@
       "status": "Worker approval revoked."
     },
     {
-      "name": "let Tab leave the message",
-      "key": "ctrl+m",
-      "times": 1,
-      "focus": "TextEdit",
-      "title": "Multiverse World Directory",
-      "status": "Worker approval revoked."
-    },
-    {
       "name": "to the consent box",
       "key": "Tab",
       "times": 1,
@@ -1206,7 +1166,7 @@
     {
       "name": "to the approval",
       "key": "Tab",
-      "times": 8,
+      "times": 9,
       "focus": "Approve and send once",
       "title": "Multiverse World Directory",
       "status": "Worker approval revoked."

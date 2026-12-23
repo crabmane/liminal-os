@@ -6,6 +6,17 @@ const NOTE_LIMIT := 32768
 const LONG_LINE_LIMIT := 100
 const PATH_LIMIT := 160
 const METRICS := ["line_count", "headings", "todos", "fixmes", "long_lines", "assignment_lines"]
+## Four fixed text patterns a defender would want to read around. Each is matched one line at a
+## time and the report keeps line numbers only. A match is a place to read, not a finding.
+const CHECK_SET := "dead-signal-defensive-v1"
+const CHECK_LINE_CAP := 64
+const CHECKS := ["credential_like", "runs_commands", "plain_http", "tls_off"]
+const CHECK_NAMES := {
+	"credential_like": "A secret-like name given a quoted value",
+	"runs_commands": "Runs a command or evaluates text as code",
+	"plain_http": "Address that starts with http:// (not this computer)",
+	"tls_off": "Turns off certificate checking",
+}
 
 const LOCATED := ["headings", "todos", "fixmes", "long_lines", "assignment_lines"]
 const LINES_KEPT := 40
@@ -16,6 +27,12 @@ var _todo := RegEx.create_from_string("(?i)\\bTODO\\b")
 var _fixme := RegEx.create_from_string("(?i)\\bFIXME\\b")
 var _heading := RegEx.create_from_string("^#{1,6}[ \\t]+\\S")
 var _assignment := RegEx.create_from_string("^(?:export[ \\t]+)?[A-Za-z_][A-Za-z0-9_]*[ \\t]*=.*$")
+var _rules := {
+	"credential_like": RegEx.create_from_string("(?i)(?:password|passwd|secret|token|api_?key|private_?key)[A-Za-z0-9_]*[\"']?(?:[ \\t]*:[ \\t]*[A-Za-z_][A-Za-z0-9_.]*)?[ \\t]*(?::=|=|:)[ \\t]*[\"'][^\"'\\r\\n]{4,}[\"']"),
+	"runs_commands": RegEx.create_from_string("(?<![.\\w])(?:eval|exec|execSync|execFile|system|popen|spawn|spawnSync)[ \\t]*\\(|\\bos\\.(?:system|popen|exec[a-z]*|spawn[a-z]*)[ \\t]*\\(|\\bOS\\.(?:execute|execute_with_pipe|create_process|shell_open)[ \\t]*\\(|\\bsubprocess\\.|\\bchild_process\\b|\\bnew[ \\t]+Function[ \\t]*\\(|shell[ \\t]*=[ \\t]*True"),
+	"plain_http": RegEx.create_from_string("(?i)\\bhttp://(?!localhost\\b|127\\.0\\.0\\.1\\b|\\[::1\\]|0\\.0\\.0\\.0\\b|www\\.w3\\.org/)"),
+	"tls_off": RegEx.create_from_string("(?i)verify[ \\t]*=[ \\t]*False|rejectUnauthorized[ \\t]*:[ \\t]*false|NODE_TLS_REJECT_UNAUTHORIZED|InsecureSkipVerify|CERT_NONE|_create_unverified_context|TLSOptions\\.client_unsafe|check_hostname[ \\t]*=[ \\t]*False|--insecure\\b"),
+}
 
 func _init(profile: RefCounted) -> void:
 	_profile = profile
@@ -59,7 +76,23 @@ func run_source(label: String, body: String, fingerprint: String) -> Dictionary:
 	var report := _count(body)
 	report.source_label = reviewed.label
 	report.source_sha256 = reviewed.sha256
+	report.check_set = CHECK_SET
+	report.checks = _check(body)
 	return _save_report(report)
+
+## Line numbers only, counted the way _count counts lines. No matched text leaves this function.
+func _check(body: String) -> Dictionary:
+	var found := {}
+	for id: String in CHECKS: found[id] = {"count":0, "lines":[]}
+	var number := 0
+	for raw: String in body.split("\n"):
+		var line := raw.trim_suffix("\r")
+		number += 1
+		for id: String in CHECKS:
+			if _rules[id].search(line) == null: continue
+			found[id].count += 1
+			if found[id].lines.size() < CHECK_LINE_CAP: found[id].lines.append(number)
+	return found
 
 ## Several snapshots, each looked at and gathered by the person, approved together.
 func preview_set(files: Array) -> Dictionary:
@@ -86,6 +119,8 @@ func run_set(files: Array, fingerprint: String) -> Dictionary:
 		counted.erase("utc")
 		counted.source_label = file.label
 		counted.source_sha256 = str(file.body).sha256_text()
+		counted.check_set = CHECK_SET
+		counted.checks = _check(file.body)
 		for key: String in METRICS: report[key] += counted[key]
 		report.files.append(counted)
 	return _save_report(report)
@@ -121,7 +156,7 @@ func latest() -> Dictionary:
 	if not utc is String or utc.length() != 20 or not utc.ends_with("Z"): return {}
 	var report := {"utc":utc}
 	if not stored.has("files"):
-		var counted := _restore_counts(stored,["utc"])
+		var counted := _restore_counts(stored,["utc","check_set","checks"])
 		if counted.is_empty(): return {}
 		report.merge(counted)
 		return report
@@ -131,11 +166,16 @@ func latest() -> Dictionary:
 	var totals := {}
 	for key: String in METRICS: totals[key] = 0
 	var seen := {}
+	var checked := -1
 	report.files = []
 	for item: Variant in files:
 		if not item is Dictionary: return {}
-		var counted := _restore_counts(item)
+		var counted := _restore_counts(item,["check_set","checks"])
 		if not counted.has("source_label") or not counted.has("lines") or seen.has(counted.source_label): return {}
+		# A set this build writes has the four pattern checks on every file. A set written
+		# before sets were checked has them on none. No build writes anything between.
+		if checked == -1: checked = int(counted.has("checks"))
+		elif checked != int(counted.has("checks")): return {}
 		seen[counted.source_label] = true
 		for key: String in METRICS: totals[key] += counted[key]
 		report.files.append(counted)
@@ -182,7 +222,34 @@ func _restore_counts(stored: Dictionary, besides: Array = []) -> Dictionary:
 			if not "0123456789abcdef".contains(digest[at]): return {}
 		report.source_label = label
 		report.source_sha256 = digest
+	if stored.has("check_set") or stored.has("checks"):
+		var name: Variant = stored.get("check_set")
+		var checks: Variant = stored.get("checks")
+		if not report.has("source_label") or not name is String or name != CHECK_SET: return {}
+		if not checks is Dictionary or checks.size() != CHECKS.size(): return {}
+		var rebuilt := {}
+		for id: String in CHECKS:
+			var entry: Variant = checks.get(id)
+			if not entry is Dictionary or entry.size() != 2: return {}
+			var count := _whole(entry.get("count"),0,report.line_count)
+			var lines: Variant = entry.get("lines")
+			if count < 0 or not lines is Array or lines.size() != mini(count,CHECK_LINE_CAP): return {}
+			var numbers := []
+			var last := 0
+			for value: Variant in lines:
+				last = _whole(value,last + 1,report.line_count)
+				if last < 0: return {}
+				numbers.append(last)
+			rebuilt[id] = {"count":count, "lines":numbers}
+		report.check_set = CHECK_SET
+		report.checks = rebuilt
 	return report
+
+## A whole number between low and high, or -1. JSON hands every number back as a float.
+func _whole(value: Variant, low: int, high: int) -> int:
+	if not (value is int or value is float) or not is_finite(float(value)): return -1
+	if floor(float(value)) != value or value < low or value > high: return -1
+	return int(value)
 
 # Line numbers in order, each once, and no more of them than were counted. Null if not so.
 func _restore_lines(raw: Variant, counted: int, line_count: int) -> Variant:

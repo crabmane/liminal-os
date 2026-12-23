@@ -7,7 +7,7 @@ const { findExecutable } = require('../core/staff');
 const os = require('node:os');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
-const { Harness, PRIORITIES } = require('./index');
+const { Harness, PRIORITIES, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
 const providers = require('./providers');
 const { ensureToken } = require('./auth');
@@ -28,6 +28,11 @@ Commands
             [--key-env VAR] [--remote] [--script file.json]
             [--on-worker any|NAME]   K is ollama, openai-compatible, claude-code or scripted;
                                   --on-worker runs ollama, claude-code or scripted on a worker machine
+  agent list | agent export --out F [--agent N]
+                                  export writes who is on staff (ID, name, profession) and nothing else
+  agent import --from F [--agent N] [--profession P] --provider K ...
+                                  takes in one traveler from a Godot edition crew file under the same
+                                  ID; the provider options are those of agent add, chosen here
   project add --name N
   task add --project N --agent N --title T --goal G [--max-steps n] [--max-tokens n]
             [--priority low|normal|high]
@@ -101,6 +106,7 @@ function whole(raw, label) {
   if (!/^\d{1,9}$/.test(raw)) throw Error(`--${label} takes a whole number.`);
   return Number(raw);
 }
+// One chosen crew file, read once: a regular file (never a link), small, and strict UTF-8.
 // --on-worker any|<name> runs the model on a worker machine (Relay Tower) instead of here.
 function providerFrom(o, h = null) {
   const local = localProvider(o);
@@ -619,7 +625,26 @@ async function main(argv, out = console.log) {
       }
       case 'agent': {
         if (sub === 'list') { for (const a of h.agents()) out(`${a.id}  ${a.name} (${a.profession}) ${a.providerLabel}`); return 0; }
-        if (sub !== 'add') throw Error('Use: agent add … or agent list');
+        if (sub === 'export') {
+          if (!o.out) throw Error('Use: agent export --out F [--agent N]');
+          const card = h.identityCard(o.agent === undefined ? undefined : byName(h.agents(), o.agent, 'agent').id);
+          try { fs.writeFileSync(o.out, JSON.stringify(card, null, 2), { encoding: 'utf8', flag: 'wx', mode: 0o600 }); }
+          catch (e) { if (e.code === 'EEXIST') throw Error(`${o.out} already exists; choose a new file name.`); throw e; }
+          const n = card.identities.length;
+          out(`Exported ${n} ${n === 1 ? 'identity' : 'identities'} to ${o.out}. Identity only: no provider, permissions, memory or task history.`);
+          return 0;
+        }
+        if (sub === 'import') {
+          if (!o.from) throw Error('Use: agent import --from F [--agent N] [--profession P] --provider K');
+          const rows = readGodotCard(readCrewFile(o.from)).identities;
+          if (rows.length > 1 && o.agent === undefined)
+            throw Error(`This file holds ${rows.length} travelers (${rows.map(r => r.name).join(', ')}). Choose one with --agent N.`);
+          const row = o.agent === undefined ? rows[0] : byName(rows, o.agent, 'traveler in this file');
+          const a = h.adoptIdentity(row, { profession: o.profession, provider: providerFrom(o, h) });
+          out(`Took in ${a.name} from the Godot edition as ${a.profession}, using ${a.providerLabel}. Same ID: ${a.id}. Identity only: no permissions, memory or history came with them.`);
+          return 0;
+        }
+        if (sub !== 'add') throw Error('Use: agent add …, agent list, agent export --out F or agent import --from F');
         const a = h.createAgent({ name: o.name, profession: o.profession, provider: providerFrom(o, h) });
         out(`Added ${a.name}, ${a.profession}, using ${a.providerLabel}.`);
         return 0;

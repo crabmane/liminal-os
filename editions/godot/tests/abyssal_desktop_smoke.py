@@ -11,6 +11,10 @@ revision but none of the source text; the report keeps confirmed, inferred and u
 apart and reports a changed or missing source as unknown; the document on disk is never
 changed. Last, saved citations this build cannot read must be shown as unreadable, list
 nothing and be left exactly as saved.
+Two fresh profiles then do the import, three citations and the saved report on documents that
+were not composed for this test: an attributed excerpt, and a whole published file that nobody
+on this project wrote, kept byte for byte and pinned by its SHA-256. For the published file
+the searches, the refusals and the claims are derived here from its bytes.
 The native file chooser cannot be driven headless, so the document's path is handed to the
 read confirmation screen. The clipboard copy is not exercised here: the headless desktop has
 none, and clipboard_x11_smoke.py presses that button on a private X11 display.
@@ -36,6 +40,17 @@ QUOTE = "12 lanterns were issued to the night crew"
 INFER = "Three lanterns went missing during the night."
 OPEN = "Who signed the ledger is not recorded."
 LATER = "The gate latch was not inspected."
+# NOAA NCEI's readme for the GHCN-Daily by-year files, exactly as served on 2026-12-22 by
+# https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_year/readme-by_year.txt. It is a work of the
+# United States government (17 U.S.C. 105). The digest pins those bytes, trailing spaces and all.
+PUBLISHED = PROJECT / "tests" / "fixtures" / "published" / "ghcn-daily-by-year-readme.txt"
+PUBLISHED_SHA256 = "645e3d8a7573f734e595187d24287551ad5a58b6f4719a444b1a0d1a1d0af1a5"
+PUBLISHED_NOTE = "NOAA NCEI GHCN-Daily by-year readme"
+PUBLISHED_QUOTE = "11 character station identification code"
+PUBLISHED_INFER = "A full date takes eight characters."
+PUBLISHED_UNKNOWN = "Which units does DATA VALUE use?"
+NOT_A_QUOTE = "Confirmed in source requires the claim to be an exact quote on that line."
+NO_SUCH_LINE = "Choose an existing nonempty source line."
 
 
 def main():
@@ -94,7 +109,7 @@ def main():
         # In ABYSSAL: one document, beside files the reader must refuse. None of them is changed.
         folder = Path(tmp) / "evidence"
         folder.mkdir()
-        files = {"ledger.md": DOCUMENT.encode(), "big.md": b"# filler\n" * 1000, ".hidden.md": b"hidden",
+        files = {"ledger.md": DOCUMENT.encode(), "big.md": b"# filler\n" * 4000, ".hidden.md": b"hidden",
                  "ledger.gd": b"extends Node", "blank.txt": b"  \n", "binary.txt": b"abc\x00def"}
         for name, data in files.items():
             (folder / name).write_bytes(data)
@@ -244,6 +259,72 @@ def main():
         assert "undersea volcanic eruptions" not in payload and str(source) not in payload
         claims = json.loads(payload)["claims"]
         assert [claims[k][0]["source_line"] for k in ("confirmed_in_source", "inferred", "unknown")] == [2, 2, 0]
+
+        # The published file. Everything asked of the archive below is worked out from its bytes.
+        raw = PUBLISHED.read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == PUBLISHED_SHA256, "the published fixture is not the file that was retrieved"
+        text = raw.decode("utf-8")
+        lines = text.split("\n")
+
+        def only_line(piece):
+            found = [number for number, line in enumerate(lines, 1) if piece in line]
+            assert len(found) == 1, piece
+            return found[0]
+
+        def listed(fragment):
+            # A search lists each matching line, cut sixty characters either side of the match.
+            rows = []
+            for number, line in enumerate(lines, 1):
+                at = line.lower().find(fragment.lower())
+                if at >= 0:
+                    rows.append(f"Line {number}: {line[max(0, at - 60):at + len(fragment) + 60]}")
+            assert 0 < len(rows) <= 10, fragment
+            return "\n".join(rows)
+
+        quoted, inferred = only_line(PUBLISHED_QUOTE), only_line("YYYYMMDD")
+        blank = lines.index("") + 1
+        # A sentence that runs over a line break is in the document but is a quote of neither line.
+        spans = "These files are updated daily"
+        assert spans in text.replace("\n", "") and not any(spans in line for line in lines)
+        many = listed("character")
+        assert many.count("\n") == 7 and not many.endswith(lines[only_line("OBS-TIME =") - 1]), "the search no longer shows a cut line"
+        plan = {"source": str(PUBLISHED), "note": PUBLISHED_NOTE,
+                "finds": [[piece, listed(piece)] for piece in ("station identification", "character")],
+                "refusals": [[PUBLISHED_QUOTE, 2, inferred, NOT_A_QUOTE], [spans, 2, 1, NOT_A_QUOTE], [spans, 2, 2, NOT_A_QUOTE],
+                             [PUBLISHED_INFER, 1, 0, "An inference needs a supporting line number."],
+                             [PUBLISHED_UNKNOWN, 0, blank, NO_SUCH_LINE], [PUBLISHED_UNKNOWN, 0, len(lines) + 1, NO_SUCH_LINE]],
+                "claims": [[PUBLISHED_QUOTE, 2, quoted, lines[quoted - 1]], [PUBLISHED_INFER, 1, inferred, lines[inferred - 1]],
+                           [PUBLISHED_UNKNOWN, 0, 0, ""]]}
+        plan_file = home.parent / "published-plan.json"
+        plan_file.write_text(json.dumps(plan), encoding="utf-8")
+        published = home.parent / "published-profile"
+        published.mkdir()
+        env.update({key: str(published) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
+        fixture_stamp = PUBLISHED.stat().st_mtime_ns
+        desktop(env, "published-cite", str(plan_file))
+        published_profile, = published.rglob("colony-v1.json")
+        saved = published_profile.read_bytes()
+        saved_stamp = published_profile.stat().st_mtime_ns
+        assert json.loads(saved)["notes"] == {PUBLISHED_NOTE: text}, "the saved source is not the published text"
+        assert not list(published.rglob("abyssal-report-*")), "citation approval created an export"
+        passed, logs, output = run(env, "published-export", str(plan_file))
+        assert passed, output
+        payload, = [json.loads(line.partition(":")[2]) for line in logs if line.startswith("ABYSSAL_PUBLIC_EXPORT:")]
+        reports = sorted(published.rglob("citation-report.json"))
+        assert len(reports) == 2 and reports[0].parent != reports[1].parent
+        assert all(report.read_bytes() == payload.encode() for report in reports)
+        assert all(report.parent.parent == published_profile.parent for report in reports)
+        assert not list(published.rglob("report.tmp"))
+        assert PUBLISHED.read_bytes() == raw and PUBLISHED.stat().st_mtime_ns == fixture_stamp
+        assert published_profile.read_bytes() == saved and published_profile.stat().st_mtime_ns == saved_stamp
+        # The report names the claims and where they point. It carries no source text beyond the quote and no path.
+        assert "HOMR station history database" not in payload and str(PUBLISHED) not in payload and str(plan_file) not in payload
+        revision = json.dumps(["abyssal-archive-revision-v1", PUBLISHED_NOTE, text], ensure_ascii=False, separators=(",", ":"))
+        digest = hashlib.sha256(revision.encode("utf-8")).hexdigest()
+        rows = [json.loads(payload)["claims"][group] for group in ("confirmed_in_source", "inferred", "unknown")]
+        assert [len(group) for group in rows] == [1, 1, 1]
+        assert [group[0]["source_line"] for group in rows] == [quoted, inferred, 0] == [7, 8, 0]
+        assert all(group[0]["note"] == PUBLISHED_NOTE and group[0]["source_revision_sha256"] == digest for group in rows)
     print("GODOT_ABYSSAL_DESKTOP_OK")
 
 

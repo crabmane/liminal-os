@@ -7,6 +7,7 @@ const NOTE_LIMIT := 32768
 const TITLE_LIMIT := 240
 const CLAIM_LIMIT := 2000
 const MAX_CITATIONS := 64
+const MATCH_LIMIT := 10
 const CLAIM_TYPES := ["unknown", "inferred", "confirmed_in_source"]
 const MAX_ID := 2147483646
 const UNREADABLE := "The saved ABYSSAL citations use a format this build cannot read. None of them is listed, and nothing will be saved over them."
@@ -50,15 +51,18 @@ func find_evidence(note_title: String, fragment: String) -> Dictionary:
 	var body: Variant = _body(note_title)
 	if not body is String: return _failure("Choose an existing Archive note within 32 KiB.")
 	var rows: Array[Dictionary] = []
+	var more := false
 	var line_number := 0
 	for line: String in body.split("\n"):
 		line_number += 1
 		var offset := line.findn(needle)
 		if offset < 0: continue
+		if rows.size() == MATCH_LIMIT:
+			more = true
+			break
 		var start := maxi(0, offset - 60)
 		rows.append({"line":line_number, "excerpt":line.substr(start, offset - start + needle.length() + 60)})
-		if rows.size() == 10: break
-	return {"ok":true, "matches":rows}
+	return {"ok":true, "matches":rows, "more":more}
 
 func preview(note_title: String, claim: String, assessment: String = "unknown", line: int = 0) -> Dictionary:
 	var body: Variant = _body(note_title)
