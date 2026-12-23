@@ -6,7 +6,7 @@ extends RefCounted
 ## job changes only when asked. Factions (src/factions.gd) are formed only when asked, and are saved
 ## beside the colony. A task that ended for one of the crew is heard of once, when the colony next
 ## changes. Travelers on staff may join as guests, and one who leaves the staff leaves the colony.
-## Not ported: colony chat.
+## Each saved Crew chat reply is company for whoever gave it. Not ported: that the model is told of moods here.
 
 const Exact = preload("res://src/exact_text.gd")
 const Multiverse = preload("res://src/multiverse.gd")
@@ -14,7 +14,8 @@ const Workbench = preload("res://src/workbench.gd")
 const Factions = preload("res://src/factions.gd")
 const CustomCrew = preload("res://src/custom_crew.gd")
 const SECTION := "colony_sim"
-## The numbers of the ended tasks the colony has heard of, once there are any.
+## What the colony has heard of, once there is any: the numbers of the ended tasks, and for each of the
+## crew when the last crew chat reply was saved.
 const HEARD := "colony_heard"
 const TICK_SECONDS := 30.0
 const CATCH_UP := 120
@@ -75,7 +76,8 @@ func start() -> Dictionary:
 	if _started(): return {"ok":true}
 	data.at = float(clock.call())
 	# What ended before the colony began is no news to it.
-	data.heard = _ended().map(func(job: Dictionary) -> int: return int(job.id))
+	data.heard.tasks = _ended().map(func(job: Dictionary) -> int: return int(job.id))
+	for id: String in data.crew: _talks(data.heard.talks,id)
 	return _store(data,{"ok":true})
 
 ## Run the ticks owed since the last save: one for every 30 seconds, at most 120. With the
@@ -106,6 +108,7 @@ func invite(id: String) -> Dictionary:
 	return _of_factions(false,func(data: Dictionary) -> String:
 		if data.crew.has(id) or not data.names.has(id): return NO_GUEST
 		data.crew[id] = _newcomer()
+		_talks(data.heard.talks,id)
 		if not data.factions.is_empty(): Factions.welcome(data.factions,id)
 		return "")
 
@@ -188,7 +191,7 @@ func _hear(data: Dictionary) -> bool:
 	var ended := _ended()
 	var news := false
 	for job: Dictionary in ended:
-		if int(job.id) in data.heard: continue
+		if int(job.id) in data.heard.tasks: continue
 		news = true
 		var id := str(job.get("crew","")).to_lower()
 		if job.state == "cancelled" or not data.crew.has(id): continue
@@ -196,8 +199,31 @@ func _hear(data: Dictionary) -> bool:
 		data.crew[id].mood = clampf(float(data.crew[id].mood) + (20.0 if done else -8.0),0.0,100.0)
 		_tell(data,("%s %s: %s" % [_named(data,id),"finished a real task" if done else "hit a block in a real task",str(job.get("title",""))]).left(EVENT_TEXT_LIMIT))
 		if done and not data.factions.is_empty(): _handed_on(data.factions,id,job)
-	if news: data.heard = ended.map(func(job: Dictionary) -> int: return int(job.id))
+	if news: data.heard.tasks = ended.map(func(job: Dictionary) -> int: return int(job.id))
+	# Being talked to is company, as in Electron: 15 social and 2 mood for each saved crew chat reply.
+	for id: String in data.crew:
+		var talks := _talks(data.heard.talks,id)
+		if talks == 0: continue
+		news = true
+		data.crew[id].social = clampf(float(data.crew[id].social) + 15.0 * talks,0.0,100.0)
+		data.crew[id].mood = clampf(float(data.crew[id].mood) + 2.0 * talks,0.0,100.0)
 	return news
+
+## How many saved crew chat replies of this one are new, and marks them as heard of in `heard`. Only the
+## times they were saved are kept, never a word of the chat. The clock may be set back, so the last one
+## heard of is looked up and not compared.
+func _talks(heard: Dictionary, id: String) -> int:
+	var saved: Variant = _profile.state.get("crew_chat",{})
+	var turns: Variant = saved.get(Multiverse.CREW.get(id,id),[]) if saved is Dictionary else []
+	if not turns is Array: return 0
+	var times: Array = turns.filter(func(turn: Variant) -> bool: return turn is Dictionary and _moment(turn.get("at"))).map(func(turn: Dictionary) -> String: return turn.at)
+	if times.is_empty(): return 0
+	var count := times.size() - 1 - times.rfind(heard.get(id,""))
+	heard[id] = times.back()
+	return count
+
+static func _moment(value: Variant) -> bool:
+	return value is String and not value.is_empty() and value.length() <= 40
 
 func _handed_on(factions: Dictionary, id: String, job: Dictionary) -> void:
 	for earlier: Dictionary in _ended():
@@ -340,7 +366,7 @@ static func _newcomer() -> Dictionary:
 static func _fresh() -> Dictionary:
 	var crew := {}
 	for id: String in Multiverse.CREW: crew[id] = _newcomer()
-	return {"version":1, "tick":0, "at":0.0, "stock":{"rations":40.0, "power":40.0, "parts":6.0}, "crew":crew, "events":[], "factions":{}, "heard":[]}
+	return {"version":1, "tick":0, "at":0.0, "stock":{"rations":40.0, "power":40.0, "parts":6.0}, "crew":crew, "events":[], "factions":{}, "heard":{"tasks":[], "talks":{}}}
 
 static func _number(value: Variant, low: float, high: float) -> bool:
 	return (value is float or value is int) and is_finite(float(value)) and float(value) >= low and float(value) <= high
@@ -357,7 +383,7 @@ func _snapshot() -> Dictionary:
 	var names := Multiverse.CREW.duplicate()
 	for row: Dictionary in _staff(): names[row.id] = row.name
 	if raw.is_empty():
-		if not _profile.state.get(Factions.SECTION,{}) is Dictionary or not _profile.state.get(Factions.SECTION,{}).is_empty() or not heard.is_empty(): return {}
+		if not _profile.state.get(Factions.SECTION,{}) is Dictionary or not _profile.state.get(Factions.SECTION,{}).is_empty() or heard != {"tasks":[], "talks":{}}: return {}
 		return _fresh().merged({"names":names})
 	if raw.size() != 6 or not (Exact.is_number(raw.get("version"),1) or Exact.is_number(raw.get("version"),2)): return {}
 	var tick: Variant = raw.get("tick")
@@ -396,24 +422,34 @@ func _company(saved: Dictionary, version: int) -> bool:
 	if version == 1: return guests.is_empty()
 	return not guests.is_empty() and guests.size() <= CustomCrew.LIMIT and guests.all(CustomCrew._valid_id) and not CustomCrew.new(_profile).unreadable()
 
-## The tasks heard of, or null when that part cannot be read.
+## What was heard of, or null when that part cannot be read.
 func _read_heard() -> Variant:
 	var raw: Variant = _profile.state.get(HEARD,{})
 	if not raw is Dictionary: return null
-	if raw.is_empty(): return []
-	if raw.size() != 1 or not raw.get("tasks") is Array or raw.tasks.is_empty() or not raw.tasks.all(_whole): return null
-	return raw.tasks.map(func(id: Variant) -> int: return int(id))
+	var heard := {"tasks":[], "talks":{}}
+	for part: Variant in raw:
+		if not part in heard or typeof(raw[part]) != typeof(heard[part]) or raw[part].is_empty(): return null
+	if not raw.get("tasks",[]).all(_whole): return null
+	heard.tasks = raw.get("tasks",[]).map(func(id: Variant) -> int: return int(id))
+	for id: Variant in raw.get("talks",{}):
+		if not (Multiverse.CREW.has(id) or CustomCrew._valid_id(id)) or not _moment(raw.talks[id]): return null
+		heard.talks[id] = raw.talks[id]
+	return heard
 
 func _store(data: Dictionary, result: Dictionary) -> Dictionary:
 	var factions: Dictionary = data.factions
-	var heard: Array = data.heard
+	var heard: Dictionary = data.heard
+	for id: String in heard.talks.keys():
+		if not data.crew.has(id): heard.talks.erase(id)
+	for part: String in heard.keys():
+		if heard[part].is_empty(): heard.erase(part)
 	data.erase("factions")
 	data.erase("heard")
 	data.erase("names")
 	data.version = 1 if data.crew.size() == Multiverse.CREW.size() else 2
 	var parts := {SECTION:data}
 	if not factions.is_empty(): parts[Factions.SECTION] = factions
-	if not heard.is_empty(): parts[HEARD] = {"tasks":heard}
+	if not heard.is_empty(): parts[HEARD] = heard
 	var err: Error = _profile.set_values(parts)
 	if err != OK:
 		return _failure("Could not save the colony.")
