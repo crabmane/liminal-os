@@ -39,7 +39,7 @@ const LINES_ONLY := " The lines are on this screen only, until it closes: none i
 const LINES_HOW := "\nShown: each line without the spaces and control characters at its ends, a tab as one space, and a character that could start or reorder a row as a middle dot. A line over 120 characters is cut to the 120 around the first place it holds the typed characters, and says which those are."
 const LINES_PAST := "Found and not shown, past the 64 lines one screen shows:\n"
 const SEEK_BOX := "Word to look for"
-const SEEK_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
+const SEEK_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. One press then opens every source file the whole listing names in the selected folder and the folders below it, at most 256 files of at most 8 KiB each, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. The list under the boxes says where in a line to look: anywhere, or only at its start or only at its end, once the spaces and control characters there are left out. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
 const SEEK_KINDS := "Read: the gd, js, ts, py, md and txt files the whole listing names in the selected folder and the folders below it, each at most 8 KiB. Upper and lower case count as the same, and the typed characters may be anywhere in a line."
 const SEEK_HITS := "Lines that hold it, by file, with line numbers in brackets:\n"
 const SEEK_KEPT := " No line of a file is shown or kept."
@@ -47,6 +47,11 @@ const SEEK_OPEN := " List a folder on its own to open a file from it."
 const SEEK_WORD := "Type 2 to 40 characters to look for. Nothing was opened."
 const SEEK_LINE := "Type the word on one line. Nothing was opened."
 const SEEK_OTHER := "Second word, or leave empty"
+const SEEK_WHERE := "Where in a line to look"
+const SEEK_PLACES := ["Anywhere in a line","Only at the start of a line","Only at the end of a line"]
+const PLACES := ["","start","end"]
+const WHERE := "\nWhere: only what is at the %s of a line counts, once the spaces and control characters there are left out."
+const WHERE_RUN := " A pattern that %s with a * fits at the %s of any line it fits in."
 const EITHER := "\nEither: a line counts when it holds either of the two, each looked for the same way, and once when it holds both."
 const SEEK_HITS_EITHER := "Lines that hold either, by file, with line numbers in brackets:\n"
 const SEEK_SHOW_EITHER := "Open the listed files again and show the lines that hold either"
@@ -153,6 +158,8 @@ func _run() -> void:
 		"literal_site": ok = _literal_site(station,path)
 		"literal_edges": ok = _literal_edges(station,path)
 		"literal_refused": ok = _literal_refused(station,path)
+		"place_site": ok = _place_site(station,path)
+		"place_edges": ok = _place_edges(station,path)
 	if ok: print("DEAD_SIGNAL_FOLDER_OK:" + args[1])
 	else: printerr("Dead signal folder stage failed: %s at %s · %s · %s · %s" % [args[1],station.title.text,station.status.text,str(_labels(station)),str(_buttons(station))])
 	quit(0 if ok else 1)
@@ -1317,6 +1324,88 @@ func _literal_refused(station: Node, work: String) -> bool:
 	return _press(station,ASK_BACK) and _press(station,"Back without listing") and station.title.text == REVIEW and not _mentions(station,"List ")
 
 # The search screen and the lines screen of a pattern, each checked whole.
+# A search kept to the start or the end of a line, on the screen: the choice in the list, the counts,
+# the lines on a second press, and every other press there keeping the place that was asked for.
+func _place_site(station: Node, work: String) -> bool:
+	var folder := work.path_join("ends")
+	var notes := "\n1 listed file was not read. The reason is beside its name." + ALL + "\nLeft out: 0 links, 1 other name."
+	var read := "the 3 files read in 2 folders."
+	var skipped := ["big.md: This file is larger than the 8 KiB review limit."]
+	var own := ["","low"]
+	var numbers := SEEK_KEPT + SEEK_OPEN
+	# At the start: as a part of a longer word too, and then as a whole word only.
+	var said := "\"lamp\" is at the start of 9 lines, in 3 of " + read
+	var hits := ["edge.md: 7 lines (1, 2, 5, 7, 9, 13, 14)","low/crlf.py: 1 line (1)","low/long.txt: 1 line (1)"]
+	var word := "\"lamp\" is a whole word at the start of 7 lines, in 3 of " + read
+	var word_hits := ["edge.md: 5 lines (1, 2, 7, 9, 14)","low/crlf.py: 1 line (1)","low/long.txt: 1 line (1)"]
+	var long := "low/long.txt: 1 line\nline 1, characters 1 to 120 of 160: lamp " + "z".repeat(115)
+	var files := ["edge.md: 7 lines\nline 1: lamp by the door\nline 2: lamp, indented\nline 5: lamps in a row\nline 7: lamp\nline 9: LAMP and Lamp\nline 13: lamplight, then a lamp by it\nline 14: lamp on a headlamp","low/crlf.py: 1 line\nline 1: lamp = 1",long]
+	var word_files := ["edge.md: 5 lines\nline 1: lamp by the door\nline 2: lamp, indented\nline 7: lamp\nline 9: LAMP and Lamp\nline 14: lamp on a headlamp","low/crlf.py: 1 line\nline 1: lamp = 1",long]
+	if not _seek(station,folder,"lamp",false,false,"","start") or not _found(station,folder,said + numbers,notes,hits,skipped,own,TAIL,false,false,false,"start"): return false
+	if not _press(station,SEEK_SHOW + " at the start") or not _shown(station,folder,said + " All 9 are shown below." + LINES_ONLY + SEEK_OPEN,notes,files,[],skipped,own,0,TAIL,false,false,false,"start"): return false
+	if not _press(station,LINES_WHOLE) or not _shown(station,folder,word + " All 7 are shown below." + LINES_ONLY + SEEK_OPEN,notes,word_files,[],skipped,own,0,TAIL,true,false,false,"start"): return false
+	if not _press(station,"Open the listed files again and show lines that hold it at the start, inside a longer word too") or not _shown(station,folder,said + " All 9 are shown below." + LINES_ONLY + SEEK_OPEN,notes,files,[],skipped,own,0,TAIL,false,false,false,"start"): return false
+	if not _press(station,SEEK_NUMBERS) or not _found(station,folder,said + numbers,notes,hits,skipped,own,TAIL,false,false,false,"start"): return false
+	if not _press(station,SEEK_WHOLE) or not _found(station,folder,word + numbers,notes,word_hits,skipped,own,TAIL,true,false,false,"start"): return false
+	if not _press(station,"Open the listed files again and count it at the start of a line, inside a longer word too") or not _found(station,folder,said + numbers,notes,hits,skipped,own,TAIL,false,false,false,"start"): return false
+	# At the end, as a whole word: the spaces, the tab and the escape after it are left out, and a long line is cut to the place that counts.
+	word = "\"lamp\" is a whole word at the end of 7 lines, in 3 of " + read
+	word_hits = ["edge.md: 4 lines (3, 4, 7, 9)","low/crlf.py: 1 line (2)","low/long.txt: 2 lines (1, 2)"]
+	word_files = ["edge.md: 4 lines\nline 3: the old lamp\nline 4: the old lamp\nline 7: lamp\nline 9: LAMP and Lamp","low/crlf.py: 1 line\nline 2: # a lamp",
+		"low/long.txt: 2 lines\nline 1, characters 41 to 160 of 160: " + "z".repeat(115) + " lamp\nline 2, characters 74 to 193 of 193: " + "y".repeat(77) + " lamp " + "y".repeat(30) + " a lamp"]
+	if not _seek(station,folder,"lamp",true,false,"","end") or not _found(station,folder,word + numbers,notes,word_hits,skipped,own,TAIL,true,false,false,"end"): return false
+	if not _press(station,SEEK_SHOW + " at the end") or not _shown(station,folder,word + " All 7 are shown below." + LINES_ONLY + SEEK_OPEN,notes,word_files,[],skipped,own,0,TAIL,true,false,false,"end"): return false
+	# Either of two words at the end, each one looked for there.
+	said = "\"door\" or \"lamp\" is at the end of 10 lines, in 3 of " + read
+	if not _seek(station,folder,"door",false,false,"lamp","end") or not _found(station,folder,said + numbers,notes,["edge.md: 7 lines (1, 3, 4, 6, 7, 9, 14)","low/crlf.py: 1 line (2)","low/long.txt: 2 lines (1, 2)"],skipped,own,TAIL,false,false,true,"end"): return false
+	if not _press(station,SEEK_WHOLE): return false
+	said = "\"door\" or \"lamp\" is a whole word at the end of 8 lines, in 3 of " + read
+	if not _found(station,folder,said + numbers,notes,["edge.md: 5 lines (1, 3, 4, 7, 9)","low/crlf.py: 1 line (2)","low/long.txt: 2 lines (1, 2)"],skipped,own,TAIL,true,false,true,"end"): return false
+	# A pattern at the start, with a place kept when its lines are shown and when they are counted again.
+	said = "\"l?mp*o\" matches as a pattern at the start of 3 lines, in 1 of " + read
+	hits = ["edge.md: 3 lines (1, 5, 14)"]
+	if not _seek(station,folder,"l?mp*o",false,true,"","start") or not _found(station,folder,said + numbers,notes,hits,skipped,[""],TAIL,false,true,false,"start"): return false
+	files = ["edge.md: 3 lines\nline 1: lamp by the door\nline 5: lamps in a row\nline 14: lamp on a headlamp"]
+	if not _press(station,SEEK_SHOW + " at the start") or not _shown(station,folder,said + " All 3 are shown below." + LINES_ONLY + SEEK_OPEN,notes,files,[],skipped,[""],0,TAIL,false,true,false,"start"): return false
+	if not _press(station,SEEK_NUMBERS) or not _found(station,folder,said + numbers,notes,hits,skipped,[""],TAIL,false,true,false,"start"): return false
+	# The next ask starts from anywhere again: no place is kept from one search to the next.
+	if not _press(station,SEEK_AGAIN) or _lists(station).size() != 1 or _lists(station)[0].selected != 0: return false
+	# Nowhere: the three ways of saying so name the place.
+	if not _seek(station,folder,"door",false,false,"","start") or not _found(station,folder,"No line holds \"door\" at its start in " + read + SEEK_KEPT,notes,[],skipped,[],TAIL,false,false,false,"start"): return false
+	if not _seek(station,folder,"headl",true,false,"","end") or not _found(station,folder,"No line holds \"headl\" as a whole word at its end in " + read + SEEK_KEPT,notes,[],skipped,[],TAIL,true,false,false,"end"): return false
+	return _seek(station,folder,"b?*door*x",false,true,"","end") and _found(station,folder,"No line matches \"b?*door*x\" as a pattern at its end in " + read + SEEK_KEPT,notes,[],skipped,[],TAIL,false,true,false,"end")
+
+# Where a word, a whole word and a pattern count when only a line's start or its end does.
+func _place_edges(station: Node, work: String) -> bool:
+	# [line in lower case, needle, whole word, at the start, at the end]: the place that counts, or -1.
+	for row: Array in [["lamp","lamp",false,0,0],["lamps","lamp",false,0,-1],["headlamp","lamp",false,-1,4],["a lamp b","lamp",false,-1,-1],["lam","lamp",false,-1,-1],["","lamp",false,-1,-1],
+		["lamplamp","lamp",false,0,4],["lamp","lamp",true,0,0],["lamps lamp","lamp",true,-1,6],["lamp headlamp","lamp",true,0,-1],["headlamp","lamp",true,-1,-1],["a lamp.","lamp.",true,-1,2],[".lamp x",".lamp",true,0,-1],
+		["aaa","aa",false,0,1],["aa aaa","aa",true,0,-1]]:
+		for place: String in ["start","end"]:
+			if ScopedText.sought_at(row[0],row[1],row[2],false,place) != row[3 if place == "start" else 4]: return false
+	# [line in lower case, pattern, at the start, at the end]: a * at the side that counts lets it fit in any line.
+	for row: Array in [["cat","c?t",0,0],["a cat","c?t",-1,2],["cats","c?t",0,-1],["cat cot","c?t",0,4],["cat and dog","c?t*dog",0,0],["a cat and dog","c?t*dog",-1,2],["cat dog x","c?t*dog",0,-1],["cat dog x dog","c?t*dog",0,0],
+		["a cat x","*c?t",2,-1],["a cat x","c?t*",-1,2],["a cat","*c?t",2,2],["cat a","c?t*",0,0],["abcab","ab*ab",0,0],["abab","ab*ab",0,0],["aba","ab*ba",-1,-1],["ab","?b",0,0],["b","?b",-1,-1],
+		["what? a?","\\?*a\\?",-1,4],["a?b","a\\?*",0,0],["x a?","*a\\?",2,2],["x a?.","*a\\?",2,-1],["x a* b","x?a\\*",0,-1],["b x a*","x?a\\*",-1,2]]:
+		for place: String in ["start","end"]:
+			if ScopedText.pattern_at(row[0],row[1],place) != row[2 if place == "start" else 3]: return false
+	# Either of two: the earlier of the places that count, and nothing where neither is at that side.
+	if ScopedText.either_at("lamp by the door","door","lamp",false,false,"start") != 0 or ScopedText.either_at("lamp by the door","door","lamp",false,false,"end") != 12: return false
+	if ScopedText.either_at("a lamp by the door","or","door",false,false,"end") != 14 or ScopedText.either_at("a lamp by a door.","door","lamp",false,false,"end") != -1: return false
+	# A long line is cut around the place that counts, and the same line around its first place when any counts.
+	var line := "lamp " + "z".repeat(150) + " lamp"
+	var cut := ScopedText.found_line(line,"lamp",true,false,"","end")
+	if cut.first != 41 or cut.last != 160 or cut.of != 160 or not str(cut.text).ends_with("z lamp"): return false
+	if ScopedText.found_line(line,"lamp",true).first != 1 or ScopedText.found_line(line,"lamp",false,false,"","start").first != 1: return false
+	# The whole folder, asked without the screen: the place comes back as it was asked for, and with none the same word counts anywhere.
+	var folder := work.path_join("ends")
+	for row: Array in [["",16],["start",9],["end",9]]:
+		var found := ScopedText.search_selected_tree(folder,"lamp",false,false,false,"",row[0])
+		if found.has("error") or found.place != row[0] or found.lines != row[1] or found.matched != 3 or found.read != 3: return false
+	# A word that may not be looked for is refused at either end just as it is anywhere.
+	return _refusal(ScopedText.search_selected_tree(folder,"l",false,false,false,"","end"),SEEK_WORD) and _refusal(ScopedText.search_selected_tree(folder,"lamp",false,false,true,"","start"),PATTERN_NONE)
+
+
 func _matched(station: Node, here: String, info: String, notes: String, hits: Array, unread: Array, own: Array) -> bool:
 	return _found(station,here,info,notes,hits,unread,own,TAIL,false,true)
 
@@ -1333,11 +1422,17 @@ func _seek_ask(station: Node, folder: String) -> bool:
 	for at in 2:
 		var box: LineEdit = boxes[at]
 		if box.text != "" or box.placeholder_text != names[at] or box.accessibility_name != names[at] or box.max_length != 40: return false
+	# One list under them, for where in a line to look, named too and set to anywhere.
+	var lists := _lists(station)
+	if lists.size() != 1 or lists[0].accessibility_name != SEEK_WHERE or lists[0].selected != 0 or lists[0].item_count != SEEK_PLACES.size(): return false
+	for at in SEEK_PLACES.size():
+		if lists[0].get_item_text(at) != SEEK_PLACES[at]: return false
 	return station.title.text == SEEK_ASK and station.info.text == SEEK_HELP and _labels(station) == [folder] and _buttons(station) == [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]
 
 # The same, then the typed word and the one press: anywhere in a line, as a whole word, or as a pattern.
-func _seek(station: Node, folder: String, word: String, as_word: bool = false, as_pattern: bool = false, other: String = "") -> bool:
+func _seek(station: Node, folder: String, word: String, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> bool:
 	if not _seek_ask(station,folder): return false
+	_lists(station)[0].select(PLACES.find(place))
 	_line(station).text = word
 	_lines(station)[1].text = other
 	station.status.text = ""
@@ -1349,22 +1444,23 @@ func _seek(station: Node, folder: String, word: String, as_word: bool = false, a
 # left on the screen. One more button counts the other way: whole words only where a line was found
 # anywhere, and anywhere in a line wherever a file was read as whole words. A pattern has no
 # other way of counting, and no button for one.
-func _found(station: Node, here: String, info: String, notes: String, hits: Array, unread: Array, own: Array, tail: Array = TAIL, as_word: bool = false, as_pattern: bool = false, two: bool = false) -> bool:
-	var labels: Array = [here,(PATTERN_KINDS if as_pattern else WORD_KINDS if as_word else SEEK_KINDS) + (EITHER if two else "") + notes]
-	var other: Array = [] if as_pattern else ([] if info.begins_with("No file was read") else [SEEK_ANY_EITHER if two else SEEK_ANY]) if as_word else ([] if hits.is_empty() else [SEEK_WHOLE])
-	if not hits.is_empty(): labels.append((SEEK_HITS_EITHER if two else SEEK_HITS) + "\n".join(PackedStringArray(hits)))
+func _found(station: Node, here: String, info: String, notes: String, hits: Array, unread: Array, own: Array, tail: Array = TAIL, as_word: bool = false, as_pattern: bool = false, two: bool = false, place: String = "") -> bool:
+	var labels: Array = [here,_kinds(as_word,as_pattern,two,place) + notes]
+	var other: Array = [] if as_pattern else ([] if info.begins_with("No file was read") else [(SEEK_ANY_EITHER if two else SEEK_ANY) if place.is_empty() else "Open the listed files again and count %s at the %s of a line, inside a longer word too" % ["either" if two else "it",place]]) if as_word else ([] if hits.is_empty() else [SEEK_WHOLE])
+	if not hits.is_empty(): labels.append((SEEK_HITS_EITHER if two else SEEK_HITS).replace(", by file",_at(place) + ", by file") + "\n".join(PackedStringArray(hits)))
 	if not unread.is_empty(): labels.append("Not read:\n" + "\n".join(PackedStringArray(unread)))
 	var want: Array = []
 	for inside: String in own: want.append(OWN if inside.is_empty() else "List %s on its own" % inside)
-	return station.title.text == SEEK_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + ([] if hits.is_empty() else [SEEK_SHOW_EITHER if two else SEEK_SHOW]) + other + [SEEK_AGAIN] + tail and _line(station) == null
+	return station.title.text == SEEK_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + ([] if hits.is_empty() else [(SEEK_SHOW_EITHER if two else SEEK_SHOW) + _at(place)]) + other + [SEEK_AGAIN] + tail and _line(station) == null
 
 # The lines screen, whole: its title, its counts, the folder, what was read, held back and changed
 # for showing, one label for each file with a shown line, the files past the limit, what was not
 # read, and one button for each folder with a match, with nothing else that could be pressed.
-func _shown(station: Node, here: String, info: String, notes: String, files: Array, past: Array, unread: Array, own: Array, dots: int = 0, tail: Array = TAIL, as_word: bool = false, as_pattern: bool = false, two: bool = false) -> bool:
+func _shown(station: Node, here: String, info: String, notes: String, files: Array, past: Array, unread: Array, own: Array, dots: int = 0, tail: Array = TAIL, as_word: bool = false, as_pattern: bool = false, two: bool = false, place: String = "") -> bool:
 	var how := (LINES_HOW_PATTERN_EITHER if two else LINES_HOW_PATTERN) if as_pattern else (LINES_HOW_WORD_EITHER if two else LINES_HOW_WORD) if as_word else (LINES_HOW_EITHER if two else LINES_HOW)
+	if not place.is_empty() and not as_pattern: how = LINES_HOW.replace("the first place it holds the typed characters","the place that counts")
 	if dots > 0: how += "\n1 character is shown as a middle dot." if dots == 1 else "\n%d characters are shown as a middle dot." % dots
-	var labels: Array = [here,(PATTERN_KINDS if as_pattern else WORD_KINDS if as_word else SEEK_KINDS) + (EITHER if two else "") + notes + how] + files
+	var labels: Array = [here,_kinds(as_word,as_pattern,two,place) + notes + how] + files
 	if not past.is_empty(): labels.append(LINES_PAST + "\n".join(PackedStringArray(past)))
 	if not unread.is_empty(): labels.append("Not read:\n" + "\n".join(PackedStringArray(unread)))
 	for said: String in files:
@@ -1372,7 +1468,21 @@ func _shown(station: Node, here: String, info: String, notes: String, files: Arr
 			if station.status.text.contains(row) or station.status.text.contains(row.get_slice(": ",1)): return false
 	var want: Array = []
 	for inside: String in own: want.append(OWN if inside.is_empty() else "List %s on its own" % inside)
-	return station.title.text == LINES_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + [SEEK_NUMBERS] + ([] if as_pattern else [(LINES_ANY_EITHER if two else LINES_ANY) if as_word else LINES_WHOLE]) + [SEEK_AGAIN] + tail and _line(station) == null
+	return station.title.text == LINES_TITLE and station.info.text == info and _labels(station) == labels and _buttons(station) == want + [SEEK_NUMBERS] + ([] if as_pattern else [((LINES_ANY_EITHER if two else LINES_ANY) if place.is_empty() else "Open the listed files again and show lines that hold %s at the %s, inside a longer word too" % ["either" if two else "it",place]) if as_word else LINES_WHOLE]) + [SEEK_AGAIN] + tail and _line(station) == null
+
+# What a result says it read and how it looked, with the place in a line when one was asked for.
+func _kinds(as_word: bool, as_pattern: bool, two: bool, place: String) -> String:
+	var said := PATTERN_KINDS if as_pattern else WORD_KINDS if as_word else SEEK_KINDS
+	if not place.is_empty():
+		if as_pattern: said = said.replace(", anywhere in a line but for the spaces and control characters at its ends.",".")
+		elif not as_word: said = said.replace("may be anywhere in a line.","may be part of a longer word.")
+	if two: said += EITHER
+	if place.is_empty(): return said
+	said += WHERE % place
+	return said + (WHERE_RUN % ["begins" if place == "start" else "ends",place] if as_pattern else "")
+
+func _at(place: String) -> String:
+	return "" if place.is_empty() else " at the %s" % place
 
 # From the terminal to the whole listing of one chosen folder: the chooser, the ask, the one press.
 func _walk(station: Node, folder: String) -> bool:
@@ -1468,6 +1578,13 @@ func _line(station: Node) -> LineEdit:
 	for control: Node in station.features.get_children():
 		if control is LineEdit: return control
 	return null
+
+# Every list to choose from on the screen.
+func _lists(station: Node) -> Array:
+	var found: Array = []
+	for control: Node in station.features.get_children():
+		if control is OptionButton: found.append(control)
+	return found
 
 # Every box on the screen, in the order the screen holds them.
 func _lines(station: Node) -> Array:

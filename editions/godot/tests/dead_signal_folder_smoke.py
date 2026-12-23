@@ -270,6 +270,16 @@ def main():
         (marks / "low" / "crlf.py").write_bytes(b"q = 'c?t'\r\nr = 'cat'\r\n")
         (marks / "low" / "long.txt").write_text("partly " + "z" * 150 + " a?b " + "y" * 150 + "\na1b\na?b was typed\n")
         (marks / "low" / "skip.json").write_text('{"c?t": 1}\n')
+        # Lines that begin or end with "lamp", with it as a word and inside a longer one, and with spaces, a tab and an escape at their ends.
+        ends = work / "ends"
+        (ends / "low").mkdir(parents=True)
+        (ends / "edge.md").write_bytes(b"lamp by the door\n  lamp, indented\nthe old lamp\nthe old lamp  \t\x1b\nlamps in a row\na row of headlamp\n"
+                                       b"lamp\nthe lamp is off\nLAMP and Lamp\nclamp the lamp.\n\nla\nlamplight, then a lamp by it\nlamp on a headlamp\n")
+        (ends / "big.md").write_text("lamp\n" * 2000)
+        (ends / ".hidden.md").write_text("lamp\n")
+        (ends / "low" / "crlf.py").write_bytes(b"lamp = 1\r\n# a lamp\r\n")
+        (ends / "low" / "long.txt").write_text("lamp " + "z" * 150 + " lamp\n" + "y" * 150 + " lamp " + "y" * 30 + " a lamp\n")
+        (ends / "low" / "skip.json").write_text('{"lamp": 1}\n')
         # One file that is read beside one that is not, with nothing below them.
         # Lines a second press shows: ones to cut, ones holding characters that could start or reorder
         # a row, a file with more found lines than one file shows, and CRLF line ends.
@@ -312,7 +322,7 @@ def main():
                        "seek": seek, "seeklow": seek / "low", "lone": lone, "shown": shown, "shownlow": shown / "low",
                        "flood": flood, "floodunder": flood / "under", "fade": fade, "fade2": fade2,
                        "word": word, "wordlow": word / "low", "glob": glob, "globlow": glob / "low",
-                       "marks": marks, "markslow": marks / "low"})
+                       "marks": marks, "markslow": marks / "low", "ends": ends, "endslow": ends / "low"})
         nothing = {"opened": set(), "read": set()}
 
         def profiles():
@@ -438,7 +448,7 @@ def main():
                 if held.is_file():
                     for trace in (b"FOLDER_MARKER_15", b"wire the door", b"pin with tab", b"pin also", b"pin b1 1", b"field site", b"needless to say",
                                   b"the needle is low", b"art-house (art)", b"artful, smart", b"open('a.md", b"concat(a, b)", b"typed c?t as it is",
-                                  b"opened the door", b"a court order", b"door_open = true", b"The CAT sat.", b"at the end", str(work).encode()):
+                                  b"opened the door", b"a court order", b"door_open = true", b"The CAT sat.", b"at the end", b"lamp by the door", b"the old lamp", str(work).encode()):
                         assert trace not in held.read_bytes(), (held.name, trace)
 
         desktop("lines_site", site, opened={"", "sub", "pkg.gd", *SOURCES},
@@ -499,6 +509,14 @@ def main():
         watch.seen()
         # A pattern whose backslash may not be used opens nothing at all, the folder included.
         desktop("literal_refused", work)
+        unsaved()
+        watch.seen()
+        # A search kept to a line's start or its end opens the same files and no more, and nothing is written.
+        placed = {"ends": {"", "low", "big.md", "edge.md"}, "endslow": {"", "crlf.py", "long.txt"}}
+        desktop("place_site", work, inside=placed)
+        unsaved()
+        watch.seen()
+        desktop("place_edges", work, inside=placed)
         unsaved()
         watch.seen()
 

@@ -11,6 +11,7 @@ const TREE_FILE_LIMIT := 256
 const SEARCH_WORD_MIN := 2
 const SEARCH_WORD_MAX := 40
 const SEARCH_LINES_KEPT := 8
+const SEARCH_PLACES := ["","start","end"]
 const SEARCH_LINES_SHOWN := 64
 const SEARCH_LINE_SHOWN := 120
 const SEARCH_LINE_LEAD := 30
@@ -125,10 +126,12 @@ static func list_selected_tree(path: String) -> Dictionary:
 # each looked for the same way, and once when it holds both. other_fault says when a second thing
 # may not be used, and then nothing is opened either. An empty one is no second thing at all, and
 # a second thing typed with no first is looked for as the only one.
+# With place, one of SEARCH_PLACES, a line counts only when what is looked for is at its start or at
+# its end, taken without the spaces and control characters there.
 # What comes back is names, counts and line numbers, and a line of a file only when show is asked
 # for: then the first found lines of each file come back too, each through found_line, at most
 # SEARCH_LINES_KEPT from one file and SEARCH_LINES_SHOWN in all. Nothing is kept.
-static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false, other: String = "") -> Dictionary:
+static func search_selected_tree(path: String, word: String, show: bool = false, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> Dictionary:
 	var sought := word.strip_edges()
 	var second := other.strip_edges()
 	if sought.is_empty():
@@ -168,13 +171,13 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 			var number := 0
 			for line: String in str(file.text).split("\n"):
 				number += 1
-				var lowered := (line.strip_edges() if as_pattern else line).to_lower()
-				if either_at(lowered,needle,also,as_word,as_pattern) < 0: continue
+				var lowered := (line.strip_edges() if as_pattern or not place.is_empty() else line).to_lower()
+				if either_at(lowered,needle,also,as_word,as_pattern,place) < 0: continue
 				count += 1
 				if at.size() >= SEARCH_LINES_KEPT: continue
 				at.append(number)
 				if not show or shown >= SEARCH_LINES_SHOWN: continue
-				var piece := found_line(line,needle,as_word,as_pattern,also)
+				var piece := found_line(line,needle,as_word,as_pattern,also,place)
 				piece.number = number
 				texts.append(piece)
 				shown += 1
@@ -190,6 +193,7 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 	walked.other = second
 	walked.as_word = as_word and not as_pattern
 	walked.as_pattern = as_pattern
+	walked.place = place
 	walked.read = read
 	walked.matched = matched
 	walked.lines = lines
@@ -205,10 +209,10 @@ static func search_selected_tree(path: String, word: String, show: bool = false,
 # is always whole inside the cut. needle is the word in lower case, as the search holds it. With
 # as_word that place is the first where the word is not part of a longer one. With also, a second
 # thing looked for, in lower case too, it is the earlier of the first places of the two.
-static func found_line(line: String, needle: String, as_word: bool = false, as_pattern: bool = false, also: String = "") -> Dictionary:
+static func found_line(line: String, needle: String, as_word: bool = false, as_pattern: bool = false, also: String = "", place: String = "") -> Dictionary:
 	var whole := line.strip_edges()
 	var lowered := whole.to_lower()
-	var at := maxi(either_at(lowered,needle,also,as_word,as_pattern),0)
+	var at := maxi(either_at(lowered,needle,also,as_word,as_pattern,place),0)
 	var first := clampi(at - SEARCH_LINE_LEAD,0,maxi(whole.length() - SEARCH_LINE_SHOWN,0))
 	var cut := whole.substr(first,SEARCH_LINE_SHOWN)
 	var text := ""
@@ -223,16 +227,20 @@ static func found_line(line: String, needle: String, as_word: bool = false, as_p
 	return {"text":text,"first":first + 1,"last":first + cut.length(),"of":whole.length(),"swapped":swapped}
 
 # The first place a line, already in lower case, holds needle the way a search looks for it, or -1:
-# as a pattern, or as a whole word, or anywhere in the line.
-static func sought_at(lowered: String, needle: String, as_word: bool, as_pattern: bool) -> int:
-	return pattern_at(lowered,needle) if as_pattern else whole_word_at(lowered,needle) if as_word else lowered.find(needle)
+# as a pattern, or as a whole word, or anywhere in the line. With place, only the one at the line's
+# start or the one at its end counts.
+static func sought_at(lowered: String, needle: String, as_word: bool, as_pattern: bool, place: String = "") -> int:
+	if as_pattern: return pattern_at(lowered,needle,place)
+	var from := maxi(lowered.length() - needle.length(),0) if place == "end" else 0
+	var at := whole_word_at(lowered,needle,from) if as_word else lowered.find(needle,from)
+	return -1 if at > 0 and place == "start" else at
 
 # The same for either of two things looked for: the earlier of their first places, or -1 when the
 # line holds neither. An empty second thing is not looked for.
-static func either_at(lowered: String, needle: String, also: String, as_word: bool, as_pattern: bool) -> int:
-	var at := sought_at(lowered,needle,as_word,as_pattern)
+static func either_at(lowered: String, needle: String, also: String, as_word: bool, as_pattern: bool, place: String = "") -> int:
+	var at := sought_at(lowered,needle,as_word,as_pattern,place)
 	if also.is_empty(): return at
-	var second := sought_at(lowered,also,as_word,as_pattern)
+	var second := sought_at(lowered,also,as_word,as_pattern,place)
 	return second if at < 0 or (second >= 0 and second < at) else at
 
 # Why a second thing may not be looked for beside the first, or nothing when it may. An empty one
@@ -255,11 +263,11 @@ static func other_fault(sought: String, second: String, as_pattern: bool) -> Str
 # the needle starts with one, none comes just before the place, and where it ends with one, none
 # comes just after. So "art" is found in "the art." and "art-house" and not in "start", "arts" or
 # "art_2", and "f(" is found in "f(x)" and not in "of(x)". Later places in the same line are tried.
-static func whole_word_at(lowered: String, needle: String) -> int:
+static func whole_word_at(lowered: String, needle: String, from: int = 0) -> int:
 	if needle.is_empty(): return -1
 	var opens := word_character(needle.unicode_at(0))
 	var closes := word_character(needle.unicode_at(needle.length() - 1))
-	var at := lowered.find(needle)
+	var at := lowered.find(needle,from)
 	while at >= 0:
 		var end := at + needle.length()
 		if not (opens and at > 0 and word_character(lowered.unicode_at(at - 1))) and not (closes and end < lowered.length() and word_character(lowered.unicode_at(end))): return at
@@ -330,14 +338,23 @@ static func pattern_fault(sought: String) -> String:
 # No piece is ever tried again further back, so the work is at most the line's length times the
 # pattern's, whatever is typed. A star at either end stands for nothing, and so do two together. A
 # pattern without a backslash is its own marked form, and each of its pieces its own text and shape.
-static func pattern_at(lowered: String, pattern: String) -> int:
+# Held to a line's start, the first piece has to fit there, and held to its end, the last piece has
+# to end there, so it is tried at that one place. A star that stands for a run at that end of the
+# pattern takes whatever the line has there, so then nothing is held.
+static func pattern_at(lowered: String, pattern: String, place: String = "") -> int:
 	var kept := pattern.contains(PATTERN_AS_TYPED)
+	var marked := pattern_marked(pattern) if kept else pattern
+	var from_start := place == "start" and not marked.begins_with(PATTERN_RUN)
+	var to_end := place == "end" and not marked.ends_with(PATTERN_RUN)
 	var start := -1
 	var from := 0
-	for piece: String in (pattern_marked(pattern) if kept else pattern).split(PATTERN_RUN,false):
+	var pieces := marked.split(PATTERN_RUN,false)
+	for index in pieces.size():
+		var piece := pieces[index]
 		var text := piece_text(piece) if kept else piece
+		if to_end and index == pieces.size() - 1: from = maxi(from,lowered.length() - text.length())
 		var at := piece_at(lowered,text,piece_shape(piece) if kept else piece,from)
-		if at < 0: return -1
+		if at < 0 or (from_start and index == 0 and at > 0): return -1
 		if start < 0: start = at
 		from = at + text.length()
 	return start
