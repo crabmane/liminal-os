@@ -168,6 +168,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest_windows.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_ride_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_somnia_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_afterhours_expect.py
@@ -880,6 +881,20 @@ jobs:
           esac
           # Unquoted on purpose: no words means every journey.
           python3 editions/godot/tests/packaged_journeys_macos.py "$app/Contents/MacOS/$executable" $words
+      - name: Measure what POOLNET costs at rest in the packaged macOS app, beside the mall
+        if: matrix.package == 'macos'
+        shell: bash
+        timeout-minutes: 6
+        env:
+          # The measurement reaches its states with real keys on the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$MAC_ARCH"
+          app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
+          test -n "$app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          python3 editions/godot/tests/packaged_poolnet_rest_macos.py "$app/Contents/MacOS/$executable"
       - name: Copy from the packaged macOS app with real keys
         if: matrix.package == 'macos'
         shell: bash
