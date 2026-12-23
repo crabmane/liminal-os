@@ -1,7 +1,7 @@
 extends RefCounted
 ## Costs the person using this app types in, from a bill or a receipt. The app sees token counts, not
-## prices, so nothing here is measured, looked up, estimated or checked. Amounts are kept as the
-## decimal text that was typed and added up in whole ten-thousandths, one currency at a time.
+## prices, so nothing here is measured, looked up, estimated or checked. Amounts are kept as exact
+## decimals and added up in whole ten-thousandths, one currency at a time.
 
 const Exact = preload("res://src/exact_text.gd")
 const Providers = preload("res://src/providers.gd")
@@ -49,7 +49,8 @@ func add(date: String, amount: String, currency: String, source: String, departm
 	if not _note(row.note): return _failure("A note is one line of at most %d characters, all of which can be seen." % NOTE_LIMIT)
 	var data := _read()
 	if data.is_empty(): data = {"next":1,"rows":[]}
-	if data.rows.size() >= LIMIT: return _failure("The list is full: %d expenses. Save a report, then remove some first." % LIMIT)
+	if data.rows.size() >= LIMIT: return _failure("The list is full: %d expenses. Remove some first. A saved report keeps only their sums." % LIMIT)
+	if not _whole(data.next + 1): return _failure("The list has no more numbers to give. Nothing was changed.")
 	row.id = data.next
 	data.next += 1
 	data.rows.append(row)

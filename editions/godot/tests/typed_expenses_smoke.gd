@@ -26,11 +26,13 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	await process_frame
 	if not "--hr-smoke" in OS.get_cmdline_user_args():
 		quit(1)
 		return
 	var station := Station.instantiate()
 	root.add_child(station)
+	await _keys(station)
 	_check(station)
 	# A script error ends the check early and says nothing by itself.
 	_need(finished,"The check did not reach its end.")
@@ -68,9 +70,12 @@ func _open(station: Node) -> void:
 	_press(station,"Typed expenses")
 	_need(station.title.text == "AFTERHOURS · Typed Expenses","The page did not open: " + station.title.text)
 
-func _type(station: Node, date: String, amount: String, currency: String, source: int, department: int, note: String) -> void:
+func _type(station: Node, date: String, amount: String, currency: String, source: int, department: int, note: String, pasted: String = "", words: String = "") -> void:
 	for pair: Array in [["Date, as year-month-day",date],["Amount, such as 12.50",amount],["Currency, three letters",currency],["Note, if you want one",note]]:
 		_field(station,pair[0]).text = pair[1]
+	if not pasted.is_empty():
+		_field(station,pasted).clear()
+		_field(station,pasted).insert_text_at_caret(words)
 	_field(station,"What it was for").select(source)
 	_field(station,"Department").select(department)
 	_press(station,ADD)
@@ -87,6 +92,8 @@ func _check(station: Node) -> void:
 	_open(station)
 	_need(_field(station,"Date, as year-month-day").text == Time.get_date_string_from_system() and _field(station,"Currency, three letters").text == "USD","Other first values")
 	_need("Nothing yet." in _lines(station),"An empty list says something else")
+	_need("cannot see prices or bills" in station.info.text and "checks none of this" in station.info.text and TypedExpenses.COVERAGE.begins_with("Typed in by the person using this app. Not measured, not checked against a bill"),"A typed cost is said to be measured")
+	_need(_field(station,"What it was for").get_item_text(0) == "Choose one" and _field(station,"What it was for").selected == 0,"A purpose is chosen beforehand")
 
 	# What is refused stays on the page as it was typed, and nothing is saved.
 	var before := FileAccess.get_file_as_string(profile.path)
@@ -106,6 +113,16 @@ func _check(station: Node) -> void:
 		_need(not expenses.add("2026-01-01","1","USD",wrong[0],wrong[1],"").ok,"An unknown choice was taken: %s" % [wrong])
 	_need("note" in expenses.add("2026-01-01","1","USD","other","","n".repeat(81)).get("error","") and "note" in expenses.add("2026-01-01","1","USD","other","","two\nlines").get("error",""),"A long note was taken")
 	_need(FileAccess.get_file_as_string(profile.path) == before,"A refused expense changed the profile")
+
+	# Too long for the field's own sense is not cut to something else: it is judged whole.
+	for pasted: Array in [["Amount, such as 12.50","1234567.12345","amount"],["Currency, three letters","USDT","currency"],["Date, as year-month-day","2026-01-011","date"],["Note, if you want one","n".repeat(81),"note"]]:
+		_type(station,"2026-01-01","1","USD",1,0,"",pasted[0],pasted[1])
+		_need(pasted[2] in station.status.text.to_lower() and expenses.rows().is_empty() and _field(station,pasted[0]).text == pasted[1],"Cut: %s: %s" % [pasted,station.status.text])
+	_type(station,"2026-01-01","1","USD",5,0,"","Amount, such as 12.50","          12.50")
+	_need(expenses.rows().size() == 1 and expenses.rows()[0].amount == "12.50" and expenses.remove(expenses.rows()[0]).ok,"An amount with spaces before it: %s" % [expenses.rows()])
+	# The proposed day is taken.
+	_type(station,Time.get_date_string_from_system(),"1","USD",5,0,"")
+	_need(expenses.rows().size() == 1 and expenses.remove(expenses.rows()[0]).ok,"Today was refused: " + station.status.text)
 
 	# Typed on the page, shown newest first.
 	for row: Array in TYPED:
@@ -127,6 +144,7 @@ func _check(station: Node) -> void:
 	for line: String in ["Typed expenses","5 expenses, 2024-02-29 to 2026-03-01","In all: 9999999 JPY · 7.0305 EUR · 12.80 USD","2026-03: 9999999 JPY · 7.0305 EUR · 0.10 USD","2026-02: 12.50 USD",
 			"For GPT · OpenAI API: 0.30 USD","For something else: 7.0305 EUR","Research: 12.50 USD","No department: 0.10 USD",TypedExpenses.COVERAGE,UNAVAILABLE]:
 		_need(line in lines,"Not in the report: %s: %s" % [line,lines])
+	_need(lines[lines.find("Typed expenses") + 1] == TypedExpenses.COVERAGE and "typed in, not measured" in station.info.text,"The report does not say first that these were typed in")
 	var payload := ""
 	for item in station.features.get_children():
 		if item is TextEdit: payload = item.text
@@ -150,7 +168,7 @@ func _check(station: Node) -> void:
 	_open(station)
 	var late := "2026-03-02 · 1 USD · something else · No department · Late"
 	_press(station,"Remove…","Remove " + late)
-	_need(late in _lines(station),"The question does not name the expense")
+	_need(late in _lines(station) and "cannot put it back" in "".join(_lines(station)),"The question does not name the expense")
 	_press(station,"Keep it")
 	_press(station,"Remove…","Remove " + TYPED[0][6])
 	_need(TYPED[0][6] in _lines(station),"The question names another expense")
@@ -161,7 +179,11 @@ func _check(station: Node) -> void:
 	_press(station,"Remove it")
 	_need(station.status.text == "Expense removed." and expenses.rows().size() == 5 and not late in _lines(station),"Not removed: " + station.status.text)
 	_need(not expenses.remove(row).ok and expenses.rows().size() == 5,"Removed twice")
-	_need(expenses.add("2026-03-02","1","USD","other","","").ok and expenses.rows()[0].id == 7 and expenses.remove(expenses.rows()[0]).ok,"A number was given out again")
+	# The next form starts with the currency typed last, not with that of the latest date.
+	_need(expenses.add("2024-01-01","1","CHF","other","","").ok,"Not added: an old one")
+	_open(station)
+	_need(_field(station,"Currency, three letters").text == "CHF" and expenses.remove(expenses.rows().back()).ok,"Another currency is proposed")
+	_need(expenses.add("2026-03-02","1","USD","other","","").ok and expenses.rows()[0].id == 10 and expenses.remove(expenses.rows()[0]).ok,"A number was given out again")
 
 	# A save that fails changes nothing, also the first one of a profile.
 	var blocked := ProjectSettings.globalize_path(profile.path + ".tmp")
@@ -169,7 +191,9 @@ func _check(station: Node) -> void:
 	_open(station)
 	_type(station,"2026-03-03","3","USD",1,0,"")
 	_need("Could not save" in station.status.text and expenses.rows().size() == 5 and _field(station,"Amount, such as 12.50").text == "3","A failed save: " + station.status.text)
-	_need("Could not save" in expenses.remove(expenses.rows()[0]).get("error","") and expenses.rows().size() == 5,"A failed removal")
+	_press(station,"Remove…","Remove " + TYPED[0][6])
+	_press(station,"Remove it")
+	_need("Could not save" in station.status.text and TYPED[0][6] in _lines(station) and expenses.rows().size() == 5,"A failed removal: " + station.status.text)
 	var kept: Dictionary = profile.state.expenses
 	profile.state.erase("expenses")
 	_need(not expenses.add("2026-03-03","3","USD","other","","").ok and not profile.state.has("expenses"),"A failed first save left something")
@@ -178,7 +202,7 @@ func _check(station: Node) -> void:
 
 	# Saved in another form: shown as such, nothing saved over it, and no report made from it.
 	var good: Dictionary = profile.state.expenses.duplicate(true)
-	for damage: Callable in [func(d: Dictionary) -> void: d.more = 1, func(d: Dictionary) -> void: d.next = 5, func(d: Dictionary) -> void: d.next = "9", func(d: Dictionary) -> void: d.rows = {},
+	for damage: Callable in [func(d: Dictionary) -> void: d.more = 1, func(d: Dictionary) -> void: d.next = 5, func(d: Dictionary) -> void: d.next = "9", func(d: Dictionary) -> void: d.next = 99.5, func(d: Dictionary) -> void: d.rows = {},
 			func(d: Dictionary) -> void: d.rows[0].id = d.rows[1].id, func(d: Dictionary) -> void: d.rows[0].id = 1.5, func(d: Dictionary) -> void: d.rows[0].amount = 12.5, func(d: Dictionary) -> void: d.rows[0].amount = "12.5",
 			func(d: Dictionary) -> void: d.rows[0].amount = "-4", func(d: Dictionary) -> void: d.rows[0].currency = "usd", func(d: Dictionary) -> void: d.rows[0].source = "gemini", func(d: Dictionary) -> void: d.rows[0].department = "sales",
 			func(d: Dictionary) -> void: d.rows[0].date = "2026-02-30", func(d: Dictionary) -> void: d.rows[0].tax = "1", func(d: Dictionary) -> void: d.rows[0].erase("note"), func(d: Dictionary) -> void: d.rows[0].note = "a\u202eb", func(d: Dictionary) -> void: d.rows[0] = "x"]:
@@ -187,7 +211,15 @@ func _check(station: Node) -> void:
 		_refused(station,broken)
 	_refused(station,["a list"])
 	_refused(station,5)
+	profile.state.expenses = good.duplicate(true)
+	profile.state.expenses.next = 9007199254740991
+	_need("no more numbers" in expenses.add("2026-01-01","1","USD","other","","").get("error","") and not expenses.unreadable(),"The last number was given out")
 	profile.state.expenses = good
+	# A profile that cannot be read is not shown as an empty list.
+	profile.load_error = "Local profile is not valid JSON."
+	_open(station)
+	_need(profile.load_error in _lines(station) and _button(station,ADD) == null and _button(station,"Back to Operations Floor") != null,"An unreadable profile looks empty")
+	profile.load_error = ""
 
 	# At the limit nothing is added, and older ones are a press away.
 	for number: int in range(TypedExpenses.LIMIT - good.rows.size()):
@@ -201,7 +233,19 @@ func _check(station: Node) -> void:
 	_press(station,"Show older ones (180 more)")
 	_press(station,"Show older ones (120 more)")
 	_press(station,"Show older ones (60 more)")
+	var old := "2025-01-01 · 1 USD · something else · No department · 7"
+	for answer: String in ["Keep it","Remove it"]:
+		_press(station,"Remove…","Remove " + old)
+		_press(station,answer)
+		_need(_rows(station) == TypedExpenses.LIMIT - int(answer == "Remove it"),"%s: %d are listed" % [answer,_rows(station)])
+	_need(expenses.add("2025-01-01","1","USD","other","","").ok,"No room after a removal")
+	_typed(station)
 	_need(_rows(station) == TypedExpenses.LIMIT,"Not all can be listed: %d" % _rows(station))
+
+	var crowded: Dictionary = good.duplicate(true)
+	crowded.rows.append({"id":int(good.next) - 1,"date":"2025-01-01","amount":"1","currency":"USD","source":"other","department":"","note":""})
+	_refused(station,crowded)
+	profile.state.expenses = good
 
 	# A window that may not save shows the list and changes nothing.
 	profile.read_only = true
@@ -210,6 +254,33 @@ func _check(station: Node) -> void:
 	_need(not expenses.add("2026-03-03","3","USD","other","","").ok and "read-only" in expenses.remove(expenses.rows()[0]).get("error",""),"A second window changed the list")
 	profile.read_only = false
 	finished = true
+
+func _typed(station: Node) -> void:
+	station._typed_expenses(TypedExpenses.LIMIT)
+
+## The form worked with keys alone: Tab into a field that already holds something, and type.
+func _keys(station: Node) -> void:
+	_open(station)
+	_field(station,"Date, as year-month-day").grab_focus()
+	for words: String in ["2026-01-05","12.50","EUR"]:
+		for letter: String in words: await _key(KEY_NONE,letter.unicode_at(0))
+		await _key(KEY_TAB)
+	_field(station,"What it was for").select(5)
+	_button(station,ADD).grab_focus()
+	await _key(KEY_ENTER)
+	var rows: Array = station.afterhours.expenses.rows()
+	_need(rows.size() == 1 and [rows[0].date,rows[0].amount,rows[0].currency] == ["2026-01-05","12.50","EUR"],"Typed with keys: %s %s" % [rows,station.status.text])
+	if rows.size() == 1: _need(station.afterhours.expenses.remove(rows[0]).ok,"Not removed after the keys")
+	station.profile.state.erase("expenses")
+
+func _key(code: Key, letter: int = 0) -> void:
+	for down: bool in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.unicode = letter
+		event.pressed = down
+		Input.parse_input_event(event)
+		await process_frame
 
 func _rows(station: Node) -> int:
 	return station.features.get_children().filter(func(item: Node) -> bool: return item is Button and item.text == "Remove…").size()
@@ -220,5 +291,5 @@ func _refused(station: Node, broken: Variant) -> void:
 	_need(expenses.unreadable() and not expenses.add("2026-01-01","1","USD","other","","").ok and not expenses.remove({}).ok,"Read as whole: %s" % [broken])
 	_need(is_same(station.profile.state.expenses,broken),"Changed: %s" % [broken])
 	_open(station)
-	_need(TypedExpenses.UNREADABLE in _lines(station) and _button(station,ADD) == null,"The page does not say so: %s" % [broken])
+	_need(TypedExpenses.UNREADABLE in _lines(station) and _button(station,ADD) == null and _button(station,"Back to Operations Floor") != null,"The page does not say so: %s" % [broken])
 	_need("saved expenses" in station.afterhours.operations_report(station.core.usage).get("error",""),"A report was made from %s" % [broken])
