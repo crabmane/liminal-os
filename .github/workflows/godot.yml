@@ -541,10 +541,10 @@ jobs:
             mac_arch: x86_64
     runs-on: ${{ matrix.runner }}
     # The Windows and Linux entries carry their real-key journeys, and Linux one measurement and one tour by ear, after
-    # their smoke test. Before the last five steps Linux took seventeen minutes and Windows twenty-two, so they have
-    # thirty-six and forty-two. The Intel Mac carries every journey, and Apple Silicon three of
+    # their smoke test. With eighteen of the journeys Linux took twenty-three minutes and Windows was still on its
+    # way after twenty-three, so they have forty and sixty. The Intel Mac carries every journey, and Apple Silicon three of
     # them: the app is one file for both, and Apple Silicon runners are few, so none is held longer than it needs.
-    timeout-minutes: ${{ matrix.package == 'windows-x64' && 42 || startsWith(matrix.package, 'linux') && 36 || matrix.mac_arch == 'x86_64' && 65 || 25 }}
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 60 || startsWith(matrix.package, 'linux') && 40 || matrix.mac_arch == 'x86_64' && 65 || 25 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
@@ -699,7 +699,8 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_keys_windows.py extracted/LiminalOS.exe
       - name: Carry the work, SOMNIA, AFTERHOURS, crew and staff journeys through the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        # Each journey has a data folder of its own, so one that fails does not keep the next from being tried. The job still fails.
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journeys send real keys to the runner's own desktop.
@@ -708,7 +709,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_work_windows.py extracted/LiminalOS.exe
       - name: Use POOLNET and ride a train in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journeys send real keys to the runner's own desktop.
@@ -717,7 +718,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_clock_windows.py extracted/LiminalOS.exe
       - name: Chat with a made crew member and give them model tasks in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop. The model is a stand-in on the runner itself.
@@ -726,7 +727,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_traveler_windows.py extracted/LiminalOS.exe
       - name: Hand over a model task and save its report in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop. The model is a stand-in on the runner itself.
@@ -735,7 +736,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_handoff_windows.py extracted/LiminalOS.exe
       - name: Try to fire a sub-agent while a model request of theirs is out in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop. The model is a stand-in on the runner itself.
@@ -744,7 +745,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_busy_windows.py extracted/LiminalOS.exe
       - name: Approve model requests with no model server running in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop. The model it starts later is a stand-in on the runner itself.
@@ -753,7 +754,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_silent_windows.py extracted/LiminalOS.exe
       - name: Paste, count, search and cite a source and save the citation report in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop.
@@ -762,7 +763,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_evidence_windows.py extracted/LiminalOS.exe
       - name: Choose files in Windows' own file chooser, count one and keep one, in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop.
@@ -771,7 +772,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_chosen_windows.py extracted/LiminalOS.exe
       - name: Gather files for one review, save its report and check files against it in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop.
@@ -780,7 +781,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_several_windows.py extracted/LiminalOS.exe
       - name: List and search a whole folder, count one file of it, and keep a long document in two parts in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop.
@@ -789,7 +790,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_folder_windows.py extracted/LiminalOS.exe
       - name: Write an observation and a department's brief, then take in a traveler and a community room from chosen files in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop.
@@ -798,7 +799,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_brought_windows.py extracted/LiminalOS.exe
       - name: Install, update, copy out and remove two community rooms in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop.
@@ -807,7 +808,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_rooms_windows.py extracted/LiminalOS.exe
       - name: Write, approve, branch and bring home fictional canon in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop.
@@ -816,7 +817,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_story_windows.py extracted/LiminalOS.exe
       - name: Measure what POOLNET costs at rest in the packaged Windows x64 app, beside the mall
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The measurement reaches its states with real keys on the runner's own desktop.
