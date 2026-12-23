@@ -14,6 +14,7 @@ second time; so the stand-in must be sent the first message's exact words.
 
 The note, the task, the chat turn and the request are packaged_handoff_expect.py's.
 """
+import calendar
 import copy
 import json
 from pathlib import Path
@@ -29,7 +30,6 @@ FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-s
 SAID = "Nothing answered at Ollama · local, so nothing was sent. Start it, then ask again."
 SENDS = ("ask",)  # The two approvals before it reach nobody.
 POSTS = handoff.POSTS[1:]
-SILENCE = 8  # Seconds given to a refused connection that leaves no trace on disk. Windows tries for about two.
 
 
 def failed(raw):
@@ -73,6 +73,7 @@ def after(effect, before, found, since):
 
 class Alone:
     """What this journey adds to a desk: an approval that nothing answers, and the model being started."""
+    silence = 8  # Seconds given to a refused connection that leaves no trace on disk.
     fails = None  # What the step in hand loses for want of a model: "task", "message" or nothing.
 
     def send(self, step):
@@ -88,7 +89,14 @@ class Alone:
         if self.fails == "task":
             super().wait(lambda: failed(self.saved()))
         elif self.fails:
-            time.sleep(SILENCE)  # That the message was lost is only on the screen; the attempt was saved before.
+            time.sleep(self.silence)  # That the message was lost is only on the screen; the attempt was saved before.
+
+
+def tried(events):
+    """How many seconds the app kept trying before it saved the task as failed, from its own two times."""
+    start, end = (calendar.timegm(time.strptime(row["time"], "%Y-%m-%dT%H:%M:%S"))
+                  for action in ("model dispatch started", "failed") for row in events if row["action"] == action)
+    return end - start
 
 
 def told(end, stand_in):
@@ -101,4 +109,5 @@ def told(end, stand_in):
     spent = [cells["ollama"] for cells in end["model_usage"]["days"].values()]
     figures = {name: sum(cell[name] for cell in spent) for name in ("attempts", "reported", "input", "output")}
     assert figures == {"attempts": 3, "reported": 1, **COUNTS}, figures
-    return {"approved": figures["attempts"], "reached": len(POSTS), "failed_tasks": 1, "answered": 1}
+    return {"approved": figures["attempts"], "reached": len(POSTS), "failed_tasks": 1, "answered": 1,
+            "tried_seconds": tried(end["workbench"]["events"])}
