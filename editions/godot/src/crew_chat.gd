@@ -112,11 +112,11 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	if err != OK:
 		http.queue_free()
 		return {"error":"Could not start the model request: " + error_string(err)}
+	if job == 0: unanswered.erase(agent)
 	_http = http
 	_job = job
 	running = agent
 	last[agent] = "Waiting for " + str(Providers.INFO[provider].label) + "."
-	if job == 0: unanswered.erase(agent)
 	changed.emit()
 	return {"ok":true}
 
