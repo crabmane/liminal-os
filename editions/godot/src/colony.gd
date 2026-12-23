@@ -4,13 +4,16 @@ extends RefCounted
 ## to see who has a task running and is never changed. Nothing runs in the background and
 ## looking saves nothing: the clock starts, the ticks owed since the last save are run, and a
 ## job changes only when asked. Factions (src/factions.gd) are formed only when asked, and are saved
-## beside the colony. Not ported: colony chat, moods nudged by task results, and custom travelers.
+## beside the colony. A task that ended for one of the crew is heard of once, when the colony next
+## changes. Not ported: colony chat and custom travelers.
 
 const Exact = preload("res://src/exact_text.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const Workbench = preload("res://src/workbench.gd")
 const Factions = preload("res://src/factions.gd")
 const SECTION := "colony_sim"
+## The numbers of the ended tasks the colony has heard of, once there are any.
+const HEARD := "colony_heard"
 const TICK_SECONDS := 30.0
 const CATCH_UP := 120
 const EVENT_KEEP := 12
@@ -67,6 +70,8 @@ func start() -> Dictionary:
 	if data.is_empty(): return _failure(UNREADABLE)
 	if _started(): return {"ok":true}
 	data.at = float(clock.call())
+	# What ended before the colony began is no news to it.
+	data.heard = _ended().map(func(job: Dictionary) -> int: return int(job.id))
 	return _store(data,{"ok":true})
 
 ## Run the ticks owed since the last save: one for every 30 seconds, at most 120. With the
@@ -150,6 +155,32 @@ func working() -> Array[String]:
 		var id := str(job.get("crew","")).to_lower()
 		if Multiverse.CREW.has(id) and id not in busy: busy.append(id)
 	return busy
+
+func _ended() -> Array:
+	return [] if _board == null else _board.tasks().filter(func(job: Variant) -> bool: return job is Dictionary and job.get("state") in ["done","failed","cancelled"] and _whole(job.get("id")))
+
+## Each task that ended since the last time is heard of once. A finished one lifts the mood of whoever did
+## it, a failed one lowers it, and work handed on between two factions brings those closer. It tells
+## what is on the task board and changes nothing there.
+func _hear(data: Dictionary) -> bool:
+	var ended := _ended()
+	var news := false
+	for job: Dictionary in ended:
+		if int(job.id) in data.heard: continue
+		news = true
+		var id := str(job.get("crew","")).to_lower()
+		if job.state == "cancelled" or not Multiverse.CREW.has(id): continue
+		var done: bool = job.state == "done"
+		data.crew[id].mood = clampf(float(data.crew[id].mood) + (20.0 if done else -8.0),0.0,100.0)
+		_tell(data,("%s %s: %s" % [Multiverse.CREW[id],"finished a real task" if done else "hit a block in a real task",str(job.get("title",""))]).left(EVENT_TEXT_LIMIT))
+		if done and not data.factions.is_empty(): _handed_on(data.factions,id,job)
+	if news: data.heard = ended.map(func(job: Dictionary) -> int: return int(job.id))
+	return news
+
+func _handed_on(factions: Dictionary, id: String, job: Dictionary) -> void:
+	for earlier: Dictionary in _ended():
+		var from := str(earlier.get("crew","")).to_lower()
+		if earlier.id == job.get("after") and Multiverse.CREW.has(from): Factions.bump(factions,factions.members[from],factions.members[id],6.0)
 
 static func role(id: String) -> String:
 	return str(Workbench.CREW.get(Multiverse.CREW.get(id,""),""))
@@ -256,6 +287,7 @@ func _due(elapsed: float) -> int:
 	return int(minf(floorf(elapsed / TICK_SECONDS),1.0e9))
 
 func _settle(data: Dictionary) -> Dictionary:
+	var news := _hear(data)
 	var now := float(clock.call())
 	var elapsed := now - float(data.at)
 	if elapsed < 0.0:
@@ -268,7 +300,7 @@ func _settle(data: Dictionary) -> Dictionary:
 	# After a long absence the rest is dropped and the count starts again. Otherwise the part
 	# of a tick already waited is kept.
 	data.at = now if due > CATCH_UP else float(data.at) + float(ticks) * TICK_SECONDS
-	return {"ticks":ticks, "dropped":due - ticks, "changed":ticks > 0}
+	return {"ticks":ticks, "dropped":due - ticks, "changed":ticks > 0 or news}
 
 func _started() -> bool:
 	var raw: Variant = _profile.state.get(SECTION,{})
@@ -278,18 +310,22 @@ static func _fresh() -> Dictionary:
 	var crew := {}
 	for id: String in Multiverse.CREW:
 		crew[id] = {"energy":80.0, "mood":60.0, "social":60.0, "duty":"job", "job":"auto"}
-	return {"version":1, "tick":0, "at":0.0, "stock":{"rations":40.0, "power":40.0, "parts":6.0}, "crew":crew, "events":[], "factions":{}}
+	return {"version":1, "tick":0, "at":0.0, "stock":{"rations":40.0, "power":40.0, "parts":6.0}, "crew":crew, "events":[], "factions":{}, "heard":[]}
 
 static func _number(value: Variant, low: float, high: float) -> bool:
 	return (value is float or value is int) and is_finite(float(value)) and float(value) >= low and float(value) <= high
+
+static func _whole(value: Variant) -> bool:
+	return _number(value,1.0,TICK_LIMIT) and float(value) == floorf(float(value))
 
 ## A checked copy of the saved colony, the starting colony when none is saved, or nothing
 ## when what is saved cannot be read.
 func _snapshot() -> Dictionary:
 	var raw: Variant = _profile.state.get(SECTION,{})
 	var formed: Variant = Factions.read(_profile.state.get(Factions.SECTION,{}))
-	if not raw is Dictionary or formed == null: return {}
-	if raw.is_empty(): return _fresh() if formed.is_empty() else {}
+	var heard: Variant = _read_heard()
+	if not raw is Dictionary or formed == null or heard == null: return {}
+	if raw.is_empty(): return _fresh() if formed.is_empty() and heard.is_empty() else {}
 	if raw.size() != 6 or not Exact.is_number(raw.get("version"),1): return {}
 	var tick: Variant = raw.get("tick")
 	var kept: Variant = raw.get("stock")
@@ -298,7 +334,7 @@ func _snapshot() -> Dictionary:
 	if not _number(tick,0.0,TICK_LIMIT) or float(tick) != floorf(float(tick)) or not _number(raw.get("at"),0.0,1.0e12): return {}
 	if not kept is Dictionary or kept.size() != STOCK.size() or not saved is Dictionary or saved.size() != Multiverse.CREW.size(): return {}
 	if not told is Array or told.size() > EVENT_KEEP: return {}
-	var data := {"version":1, "tick":int(tick), "at":float(raw.at), "stock":{}, "crew":{}, "events":[], "factions":formed}
+	var data := {"version":1, "tick":int(tick), "at":float(raw.at), "stock":{}, "crew":{}, "events":[], "factions":formed, "heard":heard}
 	for kind: String in STOCK:
 		if not _number(kept.get(kind),0.0,999.0): return {}
 		data.stock[kind] = float(kept[kind])
@@ -315,10 +351,23 @@ func _snapshot() -> Dictionary:
 		data.events.append({"tick":int(event.tick), "text":event.text})
 	return data
 
+## The tasks heard of, or null when that part cannot be read.
+func _read_heard() -> Variant:
+	var raw: Variant = _profile.state.get(HEARD,{})
+	if not raw is Dictionary: return null
+	if raw.is_empty(): return []
+	if raw.size() != 1 or not raw.get("tasks") is Array or raw.tasks.is_empty() or not raw.tasks.all(_whole): return null
+	return raw.tasks.map(func(id: Variant) -> int: return int(id))
+
 func _store(data: Dictionary, result: Dictionary) -> Dictionary:
 	var factions: Dictionary = data.factions
+	var heard: Array = data.heard
 	data.erase("factions")
-	var err: Error = _profile.set_value(SECTION,"",data) if factions.is_empty() else _profile.set_values({SECTION:data, Factions.SECTION:factions})
+	data.erase("heard")
+	var parts := {SECTION:data}
+	if not factions.is_empty(): parts[Factions.SECTION] = factions
+	if not heard.is_empty(): parts[HEARD] = {"tasks":heard}
+	var err: Error = _profile.set_values(parts)
 	if err != OK:
 		return _failure("Could not save the colony.")
 	return result

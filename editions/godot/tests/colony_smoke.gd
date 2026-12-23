@@ -170,5 +170,40 @@ func _initialize() -> void:
 	profile.state.colony_sim = good
 	check(colony.view().get("ok",false), "the readable colony is read again")
 	DirAccess.remove_absolute(saved)
+	_real_tasks()
 	print("GODOT_COLONY_OK" if not failed else "GODOT_COLONY_FAILED")
 	quit(1 if failed else 0)
+
+## A real task that ended is heard of once: a finished one lifts a mood by 20, a failed one lowers it by 8,
+## and work handed on between two factions brings those 6 closer. The task board is only read.
+func _real_tasks() -> void:
+	var path := "user://colony-tasks-test-%s.json" % OS.get_process_id()
+	var saved := ProjectSettings.globalize_path(path)
+	var board := Board.new()
+	var row := func(id: float, crew_name: String, state: String, after: float = 0.0) -> Dictionary:
+		return {"id":id, "title":"Task %d" % int(id), "crew":crew_name, "state":state, "after":after}
+	board.rows = [row.call(1.0,"June","done"), row.call(2.0,"Kit","queued")]
+	stamp = 1000.0
+	var clock := func() -> float: return stamp
+	var profile := Profile.new(path)
+	var colony := Colony.new(profile,board,clock)
+	check(colony.start().ok and profile.state.colony_heard == {"tasks":[1]} and crew(colony,"june").mood == 60.0, "what ended before the colony began is no news")
+	check(colony.form_factions().ok and colony.view().events.is_empty(), "the factions are formed")
+	board.rows = [row.call(1.0,"June","done"), row.call(2.0,"Kit","done",1.0), row.call(3.0,"Moss","failed"), row.call(4.0,"Moss","cancelled"), row.call(5.0,"Nova","done"), row.call(6.0,"June","running")]
+	var rows := board.rows.duplicate(true)
+	var bytes := FileAccess.get_file_as_bytes(path)
+	check(crew(colony,"kit").mood == 60.0 and FileAccess.get_file_as_bytes(path) == bytes, "looking hears nothing")
+	check(colony.catch_up().ok and crew(colony,"kit").mood == 80.0 and crew(colony,"moss").mood == 52.0 and crew(colony,"june").mood == 60.0, "moods after the news: %s %s" % [crew(colony,"kit").mood,crew(colony,"moss").mood])
+	check(colony.view().events == [{"tick":0, "text":"Kit finished a real task: Task 2"}, {"tick":0, "text":"Moss hit a block in a real task: Task 3"}], "the news is told: %s" % [colony.view().events])
+	check(profile.state.colony_heard == {"tasks":[1,2,3,4,5]} and board.rows == rows, "what was heard of")
+	check(profile.state.colony_factions.relations == {"choir|lantern":-4.0, "choir|tidewater":0.0, "lantern|tidewater":10.0}, "work handed on brings two factions closer")
+	bytes = FileAccess.get_file_as_bytes(path)
+	check(colony.catch_up().ok and FileAccess.get_file_as_bytes(path) == bytes and Colony.new(Profile.new(path),board,clock).catch_up().ok and FileAccess.get_file_as_bytes(path) == bytes, "news is told once, also after a restart")
+	# It comes before the ticks, and a mood stays between 0 and 100.
+	board.rows.append_array([row.call(7.0,"Kit","done"), row.call(8.0,"Kit","done")])
+	check(colony.assign_job("kit","workshop").ok and crew(colony,"kit").mood == 100.0, "a mood has a top")
+	# Another form of what was heard is told and kept.
+	for bad: Variant in [[], {"tasks":[]}, {"tasks":[1.5]}, {"tasks":["1"]}, {"tasks":[0]}, {"tasks":[1], "more":1}, {"other":[1]}]:
+		profile.state.colony_heard = bad
+		check(colony.view().get("error") == Colony.UNREADABLE and colony.catch_up().get("error") == Colony.UNREADABLE and profile.state.colony_heard == bad, "this was read: %s" % str(bad))
+	DirAccess.remove_absolute(saved)
