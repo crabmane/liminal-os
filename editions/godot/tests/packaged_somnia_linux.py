@@ -35,15 +35,13 @@ import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import tempfile
-import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from packaged_keys_linux import Listener
-from packaged_work_linux import QUIET, SHOTS, Packaged
-from packaged_somnia_expect import FIXTURE, after, check_beside, differences
+from packaged_work_linux import Packaged
+from packaged_somnia_expect import FIXTURE, after
 
 SAVES = sum("saves" in step for part in ("first", "restart") for step in FIXTURE[part])
 
@@ -53,33 +51,6 @@ class Outpost(Packaged):
     packaged_afterhours_linux.py gives another rule and another word."""
     after = staticmethod(after)
     word = "somnia"
-
-    def shot(self, name):
-        if SHOTS and shutil.which("import"):
-            self.shots += 1
-            slug = "".join(letter if letter.isalnum() else "-" for letter in name.lower())
-            subprocess.run(["import", "-window", "root", str(Path(SHOTS) / f"{self.word}-{self.shots:02d}-{slug}.png")],
-                           capture_output=True, timeout=30, check=False)
-
-    def take(self, number, step):
-        self.at = f"run {self.starts}, step {number}, {step['name']}"
-        since = time.time()
-        self.send(step)
-        if "saves" in step:
-            self.wait(lambda: self.saved() != self.kept)
-        time.sleep(QUIET)
-        now = self.saved()
-        before = None if self.kept is None else json.loads(self.kept)
-        if "saves" in step:
-            self.need(now != self.kept, "Nothing was saved.")
-            found = json.loads(now)
-            want = self.checked(self.after, step["saves"], before, found, since)
-            self.need(found == want, f"Something else was saved: {differences(want, found)}")
-            self.kept, self.saves = now, self.saves + 1
-            self.shot(step["name"])
-        self.need(now == self.kept, f"The saved profile changed: {differences(before or {}, json.loads(now or b'{}'))}")
-        self.checked(check_beside, self.home, False, "after the step")
-        self.alive()
 
 
 def main():

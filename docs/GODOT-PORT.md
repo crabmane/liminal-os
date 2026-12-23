@@ -37,7 +37,11 @@ June, Kit, and Moss can chat or take a reviewed model task. The provider default
 
 **Model defaults:** In Crew Chat, select a provider and model and choose **Save this agent’s model default**. Future chat previews prefill it (only supported providers in task previews), but you can override it and must still acknowledge the provider and approve each exact request. Work remains owned by the runtime if a world scene is replaced. The desktop core runs while its app process lives; the one-shot worker below is separate, and there is no background daemon.
 
-**Run one approved task without the desktop:** On a model task preview, use **Save one approval for headless worker**. It saves the approved text locally for ten minutes and makes no request. Close the desktop, then run from the repository:
+**Run one approved task without the desktop:** On a model task preview, use **Save one approval for headless worker**. It saves the approved text locally for ten minutes and makes no request. Close the desktop. In a packaged app, open a terminal in the app's own folder and enter the line the task page shows, for example on Linux:
+
+    "./LiminalOS.x86_64" --headless -- --worker-once
+
+On Windows it is `.\LiminalOS.exe --headless -- --worker-once`, and the terminal there does not wait for the app. The page has a button that copies the line; paste it before you close the app, because on some systems the copy is gone once the app is closed. Keep the terminal open until the worker has ended. An answer can take two minutes, or the five or ten chosen as the reply time limit when the task was approved; open the app again to see it, and if it is read-only or still shows the task as running, close it and open it later. If that does not pass, the worker was cut off and left a writer lock: with every LIMINAL OS instance and worker closed, delete the folder `colony-v1.json.writer` beside the profile. From the repository:
 
     godot --headless --path editions/godot --script res://src/worker_once.gd -- --worker-once
 
@@ -46,6 +50,8 @@ Use the same OS account/profile and the chosen provider's normal environment var
 To request a stop from a second terminal while a headless worker is waiting or active:
 
     godot --headless --path editions/godot --script res://src/worker_once.gd -- --worker-stop
+
+A packaged app takes `--worker-stop` the same way, in place of `--worker-once`.
 
 This targets only the worker associated with the current local profile lease, not the desktop or a future worker. It revokes a waiting approval or cancels LIMINAL OS's in-flight HTTP request. A remote model provider may still finish or bill a request it already received. The stop path has no network listener and does not grant the second process permission to write the profile.
 

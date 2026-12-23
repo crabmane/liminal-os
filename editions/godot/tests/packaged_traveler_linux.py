@@ -24,8 +24,8 @@ After every step the whole saved profile must be what packaged_traveler_expect.p
 so a step may change its own part and nothing else, and a step that saves nothing must
 leave the file byte for byte. Each start and each close must leave the profile as it was.
 
-Not shown: the worker's run. A packaged app cannot be the worker; it needs the engine and
-the source tree, so the journey stops at the approval. Also not shown: a live model, a
+Not shown: the worker's run, which packaged_worker_smoke.py makes with an approval of its
+own; this journey takes its approval back. Also not shown: a live model, a
 cancelled or refused request, and a traveler whose permission is taken away while they work.
 The keyboard focus and the screen cannot be read from outside the app:
 packaged_traveler_source_smoke.py checks the same fixture on the source scene, where they
@@ -50,14 +50,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from model_stand_in import StandIn
 from packaged_keys_linux import Listener
 from packaged_somnia_linux import Outpost
-from packaged_traveler_expect import FIXTURE, POSTS, SENDS, after, answered, told
+import packaged_traveler_expect as traveler
+from packaged_traveler_expect import FIXTURE, after, told
 
 SAVES = sum("saves" in step for part in ("first", "restart") for step in FIXTURE[part])
 ANSWERING = 60  # Seconds an answer is given to be saved once it is let go.
 
 
 class Quarters(Outpost):
-    """The SOMNIA rehearsal's steps, held to this journey's rule and to what the stand-in was sent."""
+    """The SOMNIA rehearsal's steps, held to this journey's rule and to what the stand-in was sent.
+    packaged_handoff_linux.py gives another rule and another word."""
+    rule = traveler
     after = staticmethod(after)
     word = "traveler"
     waiting = False  # Whether the step in hand sends no key and waits for an answer to be saved.
@@ -77,16 +80,16 @@ class Quarters(Outpost):
             super().wait(done)
             return
         before, deadline = json.loads(self.kept), time.monotonic() + ANSWERING
-        while not answered(before, json.loads(self.saved())) and self.process.poll() is None and time.monotonic() < deadline:
+        while not self.rule.answered(before, json.loads(self.saved())) and self.process.poll() is None and time.monotonic() < deadline:
             time.sleep(0.1)
         heard = self.ear.read()
         self.need(not heard, f"A key reached the app while none was sent, a fault of the rehearsal and not of the app: {heard}")
 
     def take(self, number, step):
         super().take(number, step)
-        self.sent += step.get("saves") in SENDS
+        self.sent += step.get("saves") in self.rule.SENDS
         super().wait(lambda: len(self.model.posts) >= self.sent)
-        self.need(self.model.posts == POSTS[:self.sent] and not self.model.others,
+        self.need(self.model.posts == self.rule.POSTS[:self.sent] and not self.model.others,
                   f"The app sent something else than the {self.sent} allowed: {self.model.posts} {self.model.others}")
 
 
