@@ -78,9 +78,7 @@ func set_permission(agent: String, key: String, allow: bool) -> Dictionary:
 			if epoch.length() != 32: return {"error":"Could not update the local worker approval generation."}
 		if not epoch.is_empty(): user.worker_epoch = epoch
 	next.rules[agent] = user
-	next.audit.append({"agent":agent,"permission":key,"enabled":allow,"utc":Time.get_datetime_string_from_system(true)})
-	while next.audit.size() > LOG_LIMIT:
-		next.audit.pop_front()
+	_log(next.audit,agent,key,allow)
 	var err: Error
 	if _invalidates_built_in_ticket(agent,key):
 		# Save the permission change and approval removal together. This
@@ -90,6 +88,23 @@ func set_permission(agent: String, key: String, allow: bool) -> Dictionary:
 		err = profile.set_value("agent_policy","",next)
 	if err != OK: return {"error":"Could not save agent permissions: " + error_string(err)}
 	return {"ok":true}
+
+## The saved record without one sub-agent's switches, for the core to save together with their staff
+## file. Every switch that was on gets its line in the change log, as when it is turned off by hand.
+func without(agent: String) -> Dictionary:
+	var next: Dictionary = profile.state.agent_policy.duplicate(true)
+	if not next.get("rules") is Dictionary: return next
+	var open := rules(agent)
+	next.rules.erase(agent)
+	var lines: Array = next.audit if next.get("audit") is Array else []
+	for key: String in CONTROLS:
+		if open.get(key,false): _log(lines,agent,key,false)
+	if not lines.is_empty(): next.audit = lines
+	return next
+
+func _log(lines: Array, agent: String, key: String, allow: bool) -> void:
+	lines.append({"agent":agent,"permission":key,"enabled":allow,"utc":Time.get_datetime_string_from_system(true)})
+	while lines.size() > LOG_LIMIT: lines.pop_front()
 
 func _invalidates_built_in_ticket(agent: String, key: String) -> bool:
 	if agent not in AGENTS: return false

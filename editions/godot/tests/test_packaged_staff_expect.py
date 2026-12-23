@@ -37,6 +37,8 @@ def app(effect, profile, who=WHO, at=None, mark=None, due=expect.RIDE_SECONDS):
     else:
         if effect in MARKS:
             found["custom_crew"]["members"][0]["revision"] = MARKS[effect] if mark is None else mark
+        if effect == "fire":
+            found["agent_policy"].setdefault("audit", []).append({"utc": stamp(at)})
         if effect != "rehire":
             board = found["workbench"]
             board.setdefault("events", []).append({"time": stamp(at)})
@@ -347,7 +349,9 @@ class After(unittest.TestCase):
         self.assertEqual(list(work.differences(before, want)), ["agent_policy", "custom_crew", "workbench"])
         self.assertEqual(want["custom_crew"]["members"], [{"id": WHO, "name": "wren", "lead": "Kit", "active": False, "revision": MARKS["fire"]}])
         self.assertEqual(want["agent_policy"]["rules"], {})
-        self.assertEqual(want["agent_policy"]["audit"], before["agent_policy"]["audit"])
+        *earlier, line = want["agent_policy"]["audit"]
+        self.assertEqual(earlier, before["agent_policy"]["audit"])
+        self.assertEqual({**line, "utc": ""}, {"agent": WHO, "permission": "offline_fixture", "enabled": False, "utc": ""})
         self.assertEqual([task["state"] for task in want["workbench"]["tasks"]], ["done", "cancelled"])
         self.assertEqual(want["workbench"]["tasks"][0], before["workbench"]["tasks"][0])
         self.assertEqual(want["workbench"]["tasks"][1]["result"], {})
@@ -386,6 +390,11 @@ class After(unittest.TestCase):
         del on["agent_policy"]["rules"][WHO]
         with self.assertRaises(AssertionError):
             go("rehire", profile=on)
+        # On staff with nothing left to take back: the change log would have no line to add.
+        closed = upto("fire")
+        closed["agent_policy"]["rules"][WHO]["offline_fixture"] = False
+        with self.assertRaises(AssertionError):
+            go("fire", profile=closed)
         # Off staff with a permission and a queued task put back: everything a firing checks afterwards would pass.
         off = upto("rehire")
         off["agent_policy"]["rules"][WHO] = {key: key == "offline_fixture" for key in expect.CONTROLS}
@@ -424,7 +433,7 @@ class After(unittest.TestCase):
 
     def test_allowed_again_the_same_identity_is_given_work(self):
         again = upto("queue last")
-        self.assertEqual([(line["agent"], line["enabled"]) for line in again["agent_policy"]["audit"]], [(WHO, True), (WHO, True)])
+        self.assertEqual([(line["agent"], line["enabled"]) for line in again["agent_policy"]["audit"]], [(WHO, True), (WHO, False), (WHO, True)])
         self.assertTrue(expect.allowed(again))
         end = go("queue last", profile=again)
         task = end["workbench"]["tasks"][3]
@@ -457,6 +466,7 @@ class After(unittest.TestCase):
             lambda end: end["custom_crew"]["members"][0].update(lead="June"),
             lambda end: end["agent_policy"]["rules"].clear(),
             lambda end: end["agent_policy"]["audit"].append({"agent": WHO, "permission": "offline_fixture", "enabled": False, "utc": stamp()}),
+            lambda end: end["agent_policy"]["audit"].pop(1),
             lambda end: end["workbench"]["tasks"][2].update(crew=WHO),
             lambda end: end["workbench"]["tasks"][1].update(state="queued"),
             lambda end: end["multiverse"]["log"].pop(),

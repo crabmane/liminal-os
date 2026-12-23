@@ -88,7 +88,7 @@ def after(effect, before, found, since):
     board, policy = want["workbench"], want["agent_policy"]
     if effect in ("allow", "allow again"):
         assert row["active"] and not allowed(want) and who not in policy.get("rules", {}), "The switch is turned on for a sub-agent on staff who has none."
-        assert len(policy.get("audit", [])) == ("allow", "allow again").index(effect), effect
+        assert len(policy.get("audit", [])) == {"allow": 0, "allow again": 2}[effect], effect
         # Every switch is written out, the sample's alone on; nothing here opens a model or a worker.
         policy.setdefault("rules", {})[who] = {key: key == SAMPLE for key in CONTROLS}
         log = policy.setdefault("audit", [])
@@ -163,9 +163,11 @@ def after(effect, before, found, since):
         assert drawn not in (who, row["revision"]), "A new revision is one the staff file has not carried."
         row.update(active=not firing, revision=drawn)
         if firing:
-            # The permission goes with the place on staff, and no line of the change log says so.
-            assert who in policy["rules"], policy
-            del policy["rules"][who]
+            # The permission goes with the place on staff, and the change log says so.
+            assert policy["rules"].pop(who)[SAMPLE], policy
+            log = policy["audit"]
+            log.append({"agent": who, "permission": SAMPLE, "enabled": False,
+                        "utc": outpost.moment(found["agent_policy"]["audit"][len(log)]["utc"], since)})
             events = board["events"]
             for task in board["tasks"]:
                 if task["crew"] == who and task["state"] == "queued":
@@ -189,7 +191,7 @@ def told(end):
     assert (row["name"], row["lead"], row["active"]) == (NAME, LEAD, True) and mark(row["revision"]) != who and len(row) == 5, row
     assert [(task["crew"], task["state"], bool(task["result"])) for task in board["tasks"]] == [
         (who, "done", True), (who, "cancelled", False), (FIRST, "queued", False), (who, "queued", False)], board
-    assert allowed(end) and [(line["agent"], line["enabled"]) for line in end["agent_policy"]["audit"]] == [(who, True), (who, True)], end["agent_policy"]
+    assert allowed(end) and [(line["agent"], line["enabled"]) for line in end["agent_policy"]["audit"]] == [(who, True), (who, False), (who, True)], end["agent_policy"]
     assert travel["visitors"] == {**{rider: HOME for rider in RIDERS}, who: {"world": STOP, "ride": {}}}, travel
     assert [(line["rider"], line["name"], line["world"]) for line in travel["log"]] == [
         (who, "departed", "mall"), (who, "cancelled", "mall"), (who, "departed", "mall"), (who, "arrived", STOP)], travel

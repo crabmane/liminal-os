@@ -142,8 +142,11 @@ def after(effect, before, found, since):
         chart.update(dict.fromkeys(team, above))
         staff(want, name)["active"] = False
         rewrite(want, chart, (one, *team), found)
-        # The permission goes with the place on staff, and so does the work still queued. What others did stays.
-        del policy["rules"][one]
+        # The permission goes with the place on staff, as the change log says, and so does the work still queued.
+        # What others did stays.
+        if policy["rules"].pop(one)[SAMPLE]:
+            log = policy["audit"]
+            log.append({"agent": one, "permission": SAMPLE, "enabled": False, "utc": outpost.moment(found["agent_policy"]["audit"][len(log)]["utc"], since)})
         for task in board["tasks"]:
             if task["crew"] == one and task["state"] == "queued":
                 task["state"] = "cancelled"

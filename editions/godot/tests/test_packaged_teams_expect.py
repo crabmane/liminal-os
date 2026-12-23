@@ -74,7 +74,8 @@ class App:
             rows["finch"].update(active=False, revision=self.draw())
             rows["wren"]["revision"] = self.draw()
             found["crew_teams"] = {"version": 1, "under": {}}
-            del found["agent_policy"]["rules"][rows["finch"]["id"]]
+            if found["agent_policy"]["rules"].pop(rows["finch"]["id"])["offline_fixture"]:
+                found["agent_policy"]["audit"].append({"agent": rows["finch"]["id"], "permission": "offline_fixture", "enabled": False, "utc": NOW})
             if len(board["tasks"]) > 1:
                 board["tasks"][1]["state"] = "cancelled"
                 log("cancelled", 2)
@@ -214,6 +215,7 @@ class Rule(unittest.TestCase):
                 ("run dusk", "an earlier line of the log changed", lambda found: found["workbench"]["events"][1].update(action="queued")),
                 ("fire finch", "wren still under finch", lambda found: found["crew_teams"]["under"].update({wren(found)["id"]: {"lead": finch(found)["id"], "revision": wren(found)["revision"]}})),
                 ("fire finch", "the permission kept", lambda found: found["agent_policy"]["rules"].update({finch(found)["id"]: {}})),
+                ("fire finch", "the change log silent", lambda found: found["agent_policy"]["audit"].pop()),
                 ("fire finch", "wren's permission taken", lambda found: found["agent_policy"]["rules"].clear()),
                 ("fire finch", "the queued task left", lambda found: found["workbench"]["tasks"][1].update(state="queued")),
                 ("fire finch", "the finished task cancelled", lambda found: found["workbench"]["tasks"][0].update(state="cancelled")),

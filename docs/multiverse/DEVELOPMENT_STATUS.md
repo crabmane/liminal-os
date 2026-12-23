@@ -1333,7 +1333,7 @@ The made traveler of the section above is never hired through HR, never boards a
 
 - Hiring saves the sub-agent as a name, a lead, an identity drawn by the app, a standing of active and a first revision, and writes no permission.
 - Boarding writes the travel record with you, June, Kit and Moss at home and the sub-agent under way for twelve seconds; cancelling puts the sub-agent back at the departure stop inside those twelve seconds and adds one line to the travel log.
-- Firing must do four things in one save: mark the sub-agent inactive under a new revision, erase every switch the sub-agent had, cancel the queued sample with an event that says so, and leave the finished sample, its result and the travel record as they were. The permissions change log gets no line for it, which is what the app does today and is noted below.
+- Firing must do five things in one save: mark the sub-agent inactive under a new revision, erase every switch the sub-agent had, cancel the queued sample with an event that says so, and leave the finished sample, its result and the travel record as they were. The fifth is one line in the permissions change log for the switch that was on; until 23 December 2026 the app wrote none.
 - Rehiring must bring back the standing and nothing else. No switch returns. The fixture shows that from outside the app: the three Down presses that chose the sub-agent in the crew list before the firing now come round to June, because the list no longer offers the sub-agent, and the third sample is saved as June's. After the switch is turned on again the same presses choose the sub-agent.
 
 The rule refuses a fixture that asks for anything the app would refuse or that would hide a fault: a queue for the sub-agent without the permission, a firing with a task running, a ride cancelled after it arrived, a rehire of someone on staff, a revision carried over a firing, a permission that survives one.
@@ -1348,7 +1348,7 @@ On each of those heads 10 of the 12 checks passed. GitHub did not start the two 
 
 Those two runs took the Windows POOLNET reading a third and fourth time. The mall used about 327 and 238 percent of one core and the World Directory 350 and 280; POOLNET's three states at rest used between 1 and 14.1, and memory stayed between 189 and 197 MiB. Four readings on four runners now put the mall anywhere from 141 to 327 and POOLNET at rest never above 14.1.
 
-Seen while reading the screens, and left as it is: firing takes a sub-agent's permissions away without a line in the permissions change log, though turning one switch off by hand writes a line; and a fired sub-agent still appears in the World Directory's riders' list.
+Seen while reading the screens, and since corrected: firing took a sub-agent's permissions away without a line in the permissions change log, though turning one switch off by hand writes a line; and a fired sub-agent could still be sent on the train. See "What a firing leaves behind".
 
 Limits. Hosted runners and a virtual display or a runner's desktop, not a person. One sub-agent, one name of small letters, one lead, the bundled offline sample only. In those runs the ride was cancelled, not ridden to its stop; the section below adds a ride that arrives. No task is running when the sub-agent is fired. The sub-agent gets no chat, no model task, no worker run and no memory. The packaged macOS app is not covered, and none of this is a hands-on install.
 
@@ -2499,3 +2499,14 @@ On the hosted runner the app draws through Direct3D, and gives each finished pic
 Nine new unit tests in `tests/test_dxgi_presents.py` and two more in `tests/test_packaged_poolnet_rest_windows.py` run in the `export` job. They cover lines of other processes and providers, Windows' clock against Python's, the two ways Windows may write the table, a table without what is read from it, the two ends of a reading, the exact words given to Windows' programs, a program that refuses, and a table that never names the app, whose first lines are printed for whoever reads the run. Outside the repository, 32 faults planted one at a time each failed those tests.
 
 Limits. Written without a Windows machine: only the hosted packaged job shows whether Windows' programs answer as the tests expect. A picture handed over is not known to have been seen, since Windows may show one twice or skip one. An app that draws through an OpenGL driver of its own, as on many computers with a graphics card, never passes DXGI and would count as none, which fails the run and does not pass it. Starting such writing needs an administrator. One runner, software drawing, six seconds a state. The packaged macOS apps are still not counted.
+
+### What a firing leaves behind
+
+Two gaps around a firing were noted when its journey was written, and left as they were. Both are closed.
+
+- **The permissions change log.** Turning a switch off by hand writes a line with the time; a firing took every switch away and wrote none, so the log's last word on that sub-agent could be "on". Each switch that was on now gets its line in the same save as the firing, in the order of the switches. A switch that was off gets none, and hiring somebody again turns nothing on and adds no line. The log keeps its last 48 lines, as before.
+- **The train.** A sub-agent off staff could still board. They now board no train, and the World Directory says so in place of the boarding buttons. They stay in its riders' list, marked as off staff, with their place, their journeys, their carriage desk and a plan they saved, and a train they were on when fired still arrives. Hired again, they may ride.
+
+`tests/hr_smoke.gd` checks both on the source scene: three switches that were on give three lines in order after another crew member's own, the fired sub-agent's boarding is refused and theirs alone, the page shows the sentence and no boarding button, and once hired again the log is the same and they board. The rules of the three packaged journeys that fire somebody (`packaged_staff_expect.py`, `packaged_busy_expect.py` and `packaged_teams_expect.py`) now require the lines, so the packaged apps are held to them with real keys. No key press of those journeys changed.
+
+Limits. A profile saved by an earlier build keeps its log as it was: lines a firing never wrote are not made up. The hosted runs of the pull request that adds this section are its first run in Godot.

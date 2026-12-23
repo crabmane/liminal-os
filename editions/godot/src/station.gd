@@ -357,7 +357,8 @@ func _world_panel() -> void:
 	features.add_child(names)
 	var riders: Array = multiverse.rider_ids()
 	if traveler not in riders: traveler = "you"
-	for id: String in riders: names.add_item(multiverse.rider_label(id))
+	var rider_name := func(id: String) -> String: return multiverse.rider_label(id) + ("" if multiverse.may_board(id) else " · off staff")
+	for id: String in riders: names.add_item(rider_name.call(id))
 	names.select(riders.find(traveler))
 	names.item_selected.connect(func(i: int) -> void:
 		traveler = riders[i]
@@ -367,7 +368,8 @@ func _world_panel() -> void:
 	if multiverse.unreadable:
 		features.add_child(_label("The saved travel record uses a format this build cannot read. Travelers are shown at the mall and nothing will be saved over that record."))
 	var actor: Dictionary = multiverse.visitor(traveler)
-	if actor.ride.is_empty():
+	if actor.ride.is_empty() and not multiverse.may_board(traveler): features.add_child(_label(multiverse.OFF_STAFF))
+	elif actor.ride.is_empty():
 		for stop: String in world_registry.connections(actor.world):
 			var name: String = world_registry.world(stop).name
 			_btn("Board to " + name, func() -> void:
@@ -387,7 +389,7 @@ func _world_panel() -> void:
 	# The traveler's desk opens from here wherever they are. Riding the train is optional.
 	_btn("Open ETERNAL TRANSIT carriage desk",_rail_workspace.bind(traveler))
 	for id: String in riders:
-		if id != "you": features.add_child(_label(multiverse.rider_label(id) + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
+		if id != "you": features.add_child(_label(rider_name.call(id) + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
 	# Each world's own room opens from here wherever the traveler is. Riding there is optional.
 	_btn("SOMNIA field journal", _somnia)
 	_btn("AFTERHOURS operations floor", _afterhours_floor)
