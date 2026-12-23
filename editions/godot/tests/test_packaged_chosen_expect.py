@@ -139,6 +139,11 @@ class Rule(unittest.TestCase):
 class Portal(unittest.TestCase):
     def test_a_filter_is_read_as_file_endings_and_nothing_wider(self):
         self.assertEqual(portal.extensions([["Small", [[0, "*.[gG][dD]"], [0, "*.[tT][xX][tT]"]]]]), ["gd", "txt"])
+        named, every = ["Small", [[0, "*.[mM][dD]"]]], ["All Files", [[0, "*"]]]
+        self.assertEqual(portal.extensions([named, every]), ["md"])  # The engine's own last filter.
+        for wider in ([every], [every, named], [named, every, every], [named, ["All Files", [[0, "*"], [0, "*.*"]]]]):
+            with self.assertRaises(AssertionError, msg=wider):
+                portal.extensions(wider)
         for pattern in ([0, "*"], [0, "*.*"], [1, "text/plain"], [0, "*.[gG][dDx]"]):
             with self.assertRaises(AssertionError, msg=pattern):
                 portal.extensions([["Small", [pattern]]])

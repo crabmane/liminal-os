@@ -20,8 +20,14 @@ ERROR = "org.freedesktop.DBus.Error."
 
 
 def extensions(filters):
-    """The file endings a list of filters lets through: "*.[tT][xX][tT]" is txt."""
+    """The file endings a list of filters lets through: "*.[tT][xX][tT]" is txt.
+
+    Godot adds a last filter of its own, "All Files", behind the ones an application names. It is
+    left out here, so choosing it is still open to a person, and refusing the file is up to the app.
+    """
     found = []
+    if len(filters) > 1 and [list(pattern) for pattern in filters[-1][1]] == [[0, "*"]]:
+        filters = filters[:-1]
     for _name, patterns in filters:
         for kind, pattern in patterns:
             plain = re.sub(r"\[(.)(.)\]", lambda pair: pair[1] if pair[1] == pair[2].lower() else pair[0], pattern)
