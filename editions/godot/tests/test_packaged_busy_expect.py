@@ -68,7 +68,7 @@ class Fixture(unittest.TestCase):
                 refused.append((step["refused"], step["status"]))
             out += (step.get("saves") in expect.SENDS) - ("wait" in step or "late" in step)
         self.assertEqual(out, 0)
-        self.assertEqual(refused, [("task", "Finish or cancel the running task before firing."), ("reply", "Finish or cancel this reply before firing.")])
+        self.assertEqual(refused, [(what, "Finish or cancel this reply before firing.") for what in ("task", "reply")])
 
     def test_the_same_keys_are_refused_and_later_open_the_review(self):
         steps = expect.FIXTURE["restart"]

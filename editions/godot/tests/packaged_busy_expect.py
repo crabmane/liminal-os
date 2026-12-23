@@ -10,9 +10,11 @@ A sub-agent is hired and allowed chats and tasks with a model. Firing them is as
 while a request of theirs is out, once for a task and once for a chat message, and the app must
 refuse both: those two steps save nothing, so the caller requires the profile byte for byte as
 it was, with the sub-agent on staff, their permissions on and the request still counted as an
-attempt without an answer. The task's answer then comes and is saved as any other. The chat
-message is cancelled, and its answer, which comes later all the same, must change nothing.
-Only then are they fired, which takes their permissions and leaves the finished task.
+attempt without an answer. The app refuses both in the same words, because it looks for an open
+request before it looks at the board, and it shows the page where that request can be cancelled.
+The task's answer then comes and is saved as any other. The chat message is cancelled, and its
+answer, which comes later all the same, must change nothing. Only then are they fired, which
+takes their permissions and leaves the finished task.
 
 The hiring is packaged_staff_expect.py's, the permissions, the task and the attempts are
 packaged_traveler_expect.py's, and the model is model_stand_in.py.

@@ -56,8 +56,8 @@
     {"name": "to the HR Department", "key": "Tab", "times": 1, "focus": "HR Department", "title": "Multiverse World Directory", "status": "Approved model reply started."},
     {"name": "open the HR Department", "key": "Return", "times": 1, "focus": "nothing", "title": "07  HR Department", "status": "Approved model reply started."},
     {"name": "back to the staff file's button", "key": "shift+Tab", "times": 2, "focus": "Fire sub-agent", "title": "07  HR Department", "status": "Approved model reply started."},
-    {"name": "be refused while the task runs", "key": "Return", "times": 1, "focus": "Fire sub-agent", "title": "07  HR Department", "status": "Finish or cancel the running task before firing.", "refused": "task"},
-    {"name": "wait for the task to finish", "wait": "answer", "focus": "Fire sub-agent", "title": "07  HR Department", "status": "Model task reply saved; source note unchanged.", "saves": "finish"}
+    {"name": "be refused while the task runs", "key": "Return", "times": 1, "focus": "nothing", "title": "07  HR Department", "status": "Finish or cancel this reply before firing.", "refused": "task", "shows": ["replying", "Waiting for Ollama · local.", "Cancel current reply"]},
+    {"name": "wait for the task to finish", "wait": "answer", "focus": "nothing", "title": "07  HR Department", "status": "Model task reply saved; source note unchanged.", "saves": "finish", "shows": ["Task reply received."]}
   ],
   "restart": [
     {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
