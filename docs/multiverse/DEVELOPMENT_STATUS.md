@@ -2783,6 +2783,18 @@ The upgrade runs hand one profile between this app and a build of an earlier com
 
 Limits. A profile saved by an earlier build keeps its log as it was: lines a firing never wrote are not made up. The hosted runs of the pull request that adds this section are its first run in Godot.
 
+### A wide folder and a longer document in the packaged apps
+
+Rows 9 and 11 had their wider limits shown on the source scene only. The folder journey uses small files, a folder of two and a document of two parts. `tests/fixtures/packaged-wide.json` is a second one, 227 key presses and 2 savings, for the source scene and for the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps.
+
+- **First run.** ABYSSAL is given `tides.txt`, 316,954 bytes with one line of 42,019 characters. It is read once and deleted. A word is looked for in the eleven parts that are held: three lines in two of them. The part with two is opened from what was found, saved, and the page goes back to what was found. Then the part that starts inside the long line is saved.
+- **After a restart.** DEAD SIGNAL is given `coast`: 26 subfolders where a listing offers 24, 65 files in one of them where a listing names 64, a file of 10 KB where a review opens 8, and one a byte longer than a search opens. A word is found on 14 lines of 3 files out of 91. The lines are shown, then all 12 of the long file, whole. The files are deleted and the same search, asked for again, finds nothing.
+- **What is held.** After every step the whole profile must be what `tests/packaged_wide_expect.py` works out from the files: two notes, byte for byte, and nothing else. The search saves nothing, and no line, name or path of what was only searched may be in the profile.
+
+Its 23 unit tests run in the `export` job. They hold the rule's limits to the ones in the app's source, so a limit that moves there fails here. 43 faults planted one at a time are each caught.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. What a page says and where the focus is are read on the source scene, not from outside a packaged app. The limits of 512 folders, 2,048 names and 4 MiB in all are shown on the source scene only. No person has used these pages.
+
 ### How often the packaged macOS app hands over a picture at rest
 
 Row 12 still named frames counted in the packaged macOS app. `tests/packaged_poolnet_rest_macos.py` read processor time and memory there and said that nothing counted the pictures.

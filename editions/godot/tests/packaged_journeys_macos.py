@@ -2,7 +2,7 @@
 
 The first argument is the packaged app's own executable, inside its .app folder. Any further
 arguments name the journeys to run: work, somnia, afterhours, crew, staff, poolnet, ride,
-traveler, handoff, busy, silent, evidence, chosen, several, folder, brought, rooms, story, lab, factions, case,
+traveler, handoff, busy, silent, evidence, chosen, several, folder, wide, brought, rooms, story, lab, factions, case,
 guides, nights, flows, life, wings, teams;
 with none named, all of them run, each on a home folder of its own, and one that fails does not keep the rest from
 running. Run only on a disposable macOS desktop whose clock is set to UTC, with
@@ -27,7 +27,7 @@ The app is given a home folder of its own. Its data must stay in Library/Applica
 there, with nothing beside the profile but a report the journey saved; no profile and no
 report may be anywhere else in that home. What macOS itself puts there is not looked at.
 
-The last four choose files and folders in the Mac's own chooser, by its Go to the Folder box:
+The ones that go first choose files and folders in the Mac's own chooser, by its Go to the Folder box:
 Command, Shift and G, the path, Return, and Return again. That a chooser is open is known by the
 app having another window or sheet than before it was asked for one.
 
@@ -61,6 +61,7 @@ import packaged_case_windows as case
 import packaged_factions_windows as factions
 import packaged_flows_windows as flows
 import packaged_life_windows as life
+import packaged_wide_windows as wide
 import packaged_wings_windows as wings
 import packaged_folder_windows as folder
 import packaged_guides_windows as guides
@@ -320,7 +321,7 @@ def table():
     """Every journey: its rule, how many of its steps save, what its last line tells, its desk on a Mac and its runs."""
     made = {}
     # The ones that work the Mac's own chooser go first, so that a chooser they do not know shows early.
-    for module in (chosen, several, folder, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings, teams):
+    for module in (chosen, several, folder, wide, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings, teams):
         for word, (rule, saves, told, *own) in module.JOURNEYS.items():
             kind, parts = own or (journeys.Desk, ("first", "restart", ""))
             made[word] = (rule, saves, told, on_mac(kind), parts)
