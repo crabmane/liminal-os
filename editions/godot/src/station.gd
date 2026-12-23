@@ -9,6 +9,7 @@ const RailDesk = preload("res://src/rail_desk.gd")
 const Profile = preload("res://src/profile.gd")
 const Demo = preload("res://src/demo_check.gd")
 const Workbench = preload("res://src/workbench.gd")
+const WorkerRun = preload("res://src/worker_run.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
 const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
@@ -1767,15 +1768,6 @@ func _chat_preview(agent: String, ready: Dictionary, task_id: int = 0, task_appr
 			if result.get("ok",false): _task_details(task_id))
 	_btn("Cancel preview", _show_chat.bind(agent,ready.model,ready.provider,task_id))
 
-# A packaged app is its own worker. A Mac app is started by the program inside it.
-func _worker_command() -> String:
-	if not OS.has_feature("template"): return ""
-	var program := OS.get_executable_path()
-	var bundle := program.find(".app/")
-	program = program.get_file() if bundle < 0 else program.substr(program.rfind("/",bundle) + 1)
-	program = ".\\" + program if OS.get_name() == "Windows" else "\"./" + program + "\""
-	return "\nTo run it, close this app, open a terminal in the folder it is in and enter the next line. Then open the app again to see the result.\n" + program + " --headless -- --worker-once"
-
 func _model_done(task_id: int, result: Dictionary) -> void:
 	status.text = result.get("error","Model task reply saved; source note unchanged.")
 	if viewed_task == task_id: _task_details(task_id)
@@ -1929,11 +1921,18 @@ func _task_details(id: int) -> void:
 		var earliest: float = float(ticket.get("not_before",ticket.get("at",0)))
 		var local_bias: int = Time.get_time_zone_from_system().bias * 60
 		var soon := Time.get_datetime_string_from_unix_time(int(earliest) + local_bias,true)
-		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved." + _worker_command()))
+		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved."))
+		var line := WorkerRun.line()
+		if not line.is_empty():
+			features.add_child(_label("To run it, copy the line below, close this app, open a terminal in the folder it is in and enter the line. An answer can take two minutes. Then open the app again to see it. If the app is read-only then, or still shows this task as running, the worker is not done: close the app and open it later.\n" + line))
 		_btn("Revoke worker approval", func() -> void:
 			var result: Dictionary = core.revoke_worker()
 			status.text = result.get("error","Worker approval revoked.")
 			_task_details(id))
+		if not line.is_empty():
+			_btn("Copy this line", func() -> void:
+				DisplayServer.clipboard_set(line)
+				status.text = "Line copied. Close this app before you enter it.")
 	elif job.state == "queued":
 		var preview: Dictionary = workbench.preview(id)
 		if preview.has("error"):

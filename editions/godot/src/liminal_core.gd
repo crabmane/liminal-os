@@ -31,7 +31,7 @@ var held := {}
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	# worker_once.gd and the tests bring a main loop of their own; the app as shipped has the engine's.
-	worker = get_tree().get_script() == null and WorkerRun.asked(arguments)
+	worker = get_tree().get_script() == null and WorkerRun.asked(OS.get_cmdline_args() + arguments)
 	var isolated := "--smoke" in arguments or "--hr-smoke" in arguments or "--crew-http-smoke" in arguments or "--core-http-smoke" in arguments
 	observer = "--runtime-status" in arguments or "--worker-stop" in arguments or "--worker-preflight" in arguments or "--arcade-preflight" in arguments or "--core-summary" in arguments or "--task-trace" in arguments
 	var path := "user://smoke-%d.json" % OS.get_process_id() if isolated else "user://colony-v1.json"

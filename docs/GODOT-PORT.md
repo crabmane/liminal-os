@@ -41,7 +41,7 @@ June, Kit, and Moss can chat or take a reviewed model task. The provider default
 
     "./LiminalOS.x86_64" --headless -- --worker-once
 
-On Windows it is `.\LiminalOS.exe --headless -- --worker-once`, and a terminal there shows no result: open the app again to see it. From the repository:
+On Windows it is `.\LiminalOS.exe --headless -- --worker-once`, and the terminal there does not wait for the app. The page has a button that copies the line. An answer can take two minutes; open the app again to see it, and if it is read-only or still shows the task as running, close it and open it later. From the repository:
 
     godot --headless --path editions/godot --script res://src/worker_once.gd -- --worker-once
 

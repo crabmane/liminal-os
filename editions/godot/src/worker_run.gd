@@ -9,16 +9,36 @@ var _core: Node
 var _id := 0
 var _stopping := false
 
-## Whether these arguments start the app as the worker and not as the desktop.
+## Whether these arguments are meant for the worker, a mistyped one or one without its two dashes
+## included: a start without a window must not turn into a desktop that nobody sees.
 static func asked(options: PackedStringArray) -> bool:
-	return "--worker-once" in options or "--worker-stop" in options
+	for option: String in options:
+		var word := option.to_lower()
+		if (word.begins_with("--worker") and word != "--worker-preflight") or word.begins_with("--wait-until-due"): return true
+	return false
+
+## What a person enters in a terminal, in the folder of a packaged app, to start it as the worker.
+## Empty when this is no packaged app. A Mac app is started by the program inside it.
+static func line() -> String:
+	if not OS.has_feature("template"): return ""
+	return line_for(OS.get_name(),OS.get_executable_path())
+
+static func line_for(system: String, path: String) -> String:
+	var bundle := path.rfind(".app/Contents/") if system == "macOS" else -1
+	var program := path.get_file() if bundle < 0 else path.substr(path.rfind("/",bundle) + 1)
+	if system != "Windows": return "\"./" + program + "\" --headless -- --worker-once"
+	# The two Windows shells quote a program's name in different ways, so it must need no quotes.
+	var plain := RegEx.new()
+	plain.compile("^[A-Za-z0-9._-]+$")
+	if plain.search(program) == null: return "Give the program a name of letters and digits first, for example LiminalOS.exe."
+	return ".\\" + program + " --headless -- --worker-once"
 
 func begin(core: Node) -> void:
 	_core = core
 	var options := OS.get_cmdline_user_args()
 	var stop := "--worker-stop" in options
 	if stop == ("--worker-once" in options) or Array(options).any(func(option: String) -> bool: return option not in OPTIONS):
-		_print_error("Choose exactly one of --worker-once or --worker-stop.",2)
+		_print_error("Choose exactly one of --worker-once or --worker-stop. It goes after two dashes of its own.",2,line())
 		return
 	if DisplayServer.get_name() != "headless":
 		_print_error("Start the worker with --headless before the two dashes.",2)
@@ -33,7 +53,7 @@ func begin(core: Node) -> void:
 		return
 	var exposed: Error = _core.lease.expose_worker_stop()
 	if exposed != OK:
-		_print_error("The headless worker does not own the profile. Close the app first.",1)
+		_print_error("The headless worker does not own the profile. Close the app first. If it is not open, a start that was cut off left a writer lock.",1)
 		return
 	# An observer may stop a waiting process or cancel an in-flight request.
 	var monitor := Timer.new()
@@ -100,6 +120,8 @@ func _timeout() -> void:
 	_core.crew_chat.cancel()
 	_print_error("Worker exceeded its execution window.",1)
 
-func _print_error(message: String, code: int) -> void:
-	print(JSON.stringify({"version":1,"ok":false,"error":message}))
+func _print_error(message: String, code: int, enter: String = "") -> void:
+	var said := {"version":1,"ok":false,"error":message}
+	if not enter.is_empty(): said.line = enter
+	print(JSON.stringify(said))
 	get_tree().quit(code)

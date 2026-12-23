@@ -69,6 +69,7 @@ jobs:
           python3 "$project/tests/lmstudio_smoke.py" "$gd"
           python3 "$project/tests/profile_lease_smoke.py" "$gd"
           python3 "$project/tests/worker_preflight_smoke.py" "$gd"
+          "$gd" --headless --path "$project" --script res://tests/worker_line_smoke.gd
           python3 "$project/tests/arcade_node_smoke.py" "$gd"
           python3 "$project/tests/arcade_parity_smoke.py" "$gd"
           python3 "$project/tests/arcade_restart_smoke.py" "$gd"

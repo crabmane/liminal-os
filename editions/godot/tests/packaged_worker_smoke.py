@@ -13,9 +13,9 @@ when the app is open, when the approval is too old, not yet due or was signed be
 traveler's permission changed, when dispatch is paused, and when its arguments are not
 understood. An old approval and a changed one are used up; one that is not due is kept, and
 with --wait-until-due it is then waited for. While it waits for an answer a second process
-can stop it, and the task is then cancelled and not sent again. The line that the app's task
-page shows for starting the worker is entered in the system's own shell, for an approval that
-is too old. The profile holds a ride that is over, which the desktop would settle and the
+can stop it, and the task is then cancelled and not sent again. The line that the app shows for
+starting the worker, which it also gives when it does not understand its arguments, is
+entered in the system's own shell, for an approval that is too old. The profile holds a ride that is over, which the desktop would settle and the
 worker must leave alone.
 
 No live model, window, key, installer or signature is exercised.
@@ -63,16 +63,19 @@ class Folder:
     """The data folder, and the packaged app started on it without a window."""
 
     def __init__(self, app, home):
-        self.app, self.home, self.profile = app, home, None
+        self.app, self.home, self.profile, self.starts = app, home, None, 0
         home.mkdir()
         self.env = dict(os.environ, **{key: str(home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "APPDATA",
                                                                   "LOCALAPPDATA", "HOME", "CFFIXED_USER_HOME")})
 
     def start(self, *args):
-        return subprocess.Popen([self.app, "--headless", "--", *args], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        # A log of its own for every start: two of them may run at once, and the output may not reach the pipe.
+        self.starts += 1
+        self.log = self.home.with_name(f"start-{self.starts}.log")
+        return subprocess.Popen([self.app, "--headless", "--log-file", str(self.log), "--", *args], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 encoding="utf-8", errors="replace")
 
-    def end(self, process, code):
+    def end(self, process, code, log=None):
         """Wait for a start to end with `code`. Returns the one line it said."""
         try:
             said, _none = process.communicate(timeout=STEP)
@@ -81,8 +84,7 @@ class Folder:
             raise AssertionError(f"{process.args[1:]} did not end in {STEP} s: {process.communicate()[0]}") from None
         lines = [line for line in said.splitlines() if line.startswith("{")]
         if not lines:  # Where the app's output does not reach a pipe, its own log has it.
-            log, = self.home.rglob("godot.log")
-            said = log.read_text(encoding="utf-8", errors="replace")
+            said = (log or self.log).read_text(encoding="utf-8", errors="replace")
             lines = [line for line in said.splitlines() if line.startswith("{")]
         assert process.returncode == code and lines and "ERROR" not in said, f"{process.args[1:]} ended with {process.returncode}: {said}"
         return json.loads(lines[-1])
@@ -102,14 +104,11 @@ class Folder:
         return self.profile.with_name(work.PROFILE + ".writer")
 
 
-def typed(app):
-    """The app's own folder, and the line its task page tells a person to enter there, as their shell takes it."""
+def shell(app, line):
+    """The folder a person stands in to enter the app's line, and their shell given that line."""
     app = Path(app)
     bundle = next((path for path in app.parents if path.suffix == ".app"), app)
-    program = bundle.name + ("" if bundle == app else "/" + app.relative_to(bundle).as_posix())
-    if os.name == "nt":
-        return bundle.parent, ["powershell", "-NoProfile", "-Command", f".\\{program} --headless -- --worker-once"]
-    return bundle.parent, ["sh", "-c", f'"./{program}" --headless -- --worker-once']
+    return bundle.parent, ["powershell", "-NoProfile", "-Command", line] if os.name == "nt" else ["sh", "-c", line]
 
 
 def until(done, what):
@@ -167,9 +166,13 @@ def main():
 
         # Refused, and nothing changes: not understood, app open, paused, not due.
         folder.write(approved())
-        for args in (("--worker-once", "--worker-stop"), ("--worker-once", "--smoke-test"), ("--worker-stop", "--runtime-status")):
+        for args in (("--worker-once", "--worker-stop"), ("--worker-once", "--smoke-test"), ("--worker-stop", "--runtime-status"),
+                     ("--worker-onec",), ("--Worker-Once",), ("--worker-once=1",), ("--wait-until-due",)):
             kept = refused(2, *args, says="Choose exactly one")
             assert folder.profile.read_bytes() == kept and not folder.lease().exists(), args
+        # Without its own two dashes the word reaches the app another way. It must still not become a desktop.
+        bare = subprocess.run([folder.app, "--headless", "--worker-once"], env=folder.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=STEP, check=False)
+        assert bare.returncode == 2 and folder.profile.read_bytes() == kept and not folder.lease().exists(), bare
         # The desktop has nothing to save by itself here, so the profile must stay as it is while it is open.
         quiet = approved()
         quiet["multiverse"]["visitors"]["you"]["ride"], quiet["multiverse"]["log"] = {}, []
@@ -200,24 +203,40 @@ def main():
             assert folder.read() == {**value, "worker_handoff": {}}, says
 
         # The same, by the line the app shows, entered in a shell. A shell may not wait for a windowed program.
+        line = folder.run(2, "--worker-once", "--worker-stop")["line"]
         old = folder.write(approved(age=601))
-        where, line = typed(folder.app)
-        subprocess.run(line, cwd=where, env=folder.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=STEP, check=False)
-        until(lambda: json.loads(folder.profile.read_bytes() or b"{}").get("worker_handoff") == {} and not folder.lease().exists(), "the line entered in a shell")
+        stamp = folder.profile.stat().st_mtime_ns
+        where, command = shell(folder.app, line)
+        subprocess.run(command, cwd=where, env=folder.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=STEP, check=False)
+
+        def saved():
+            # Looked at, not opened: an open file could get in the way of the app's own save on Windows.
+            try:
+                return folder.profile.stat().st_mtime_ns != stamp and not folder.lease().exists()
+            except OSError:
+                return False
+        until(saved, f"what {line!r} does in a shell")
         assert folder.read() == {**old, "worker_handoff": {}} and len(model.posts) == 1
 
         # Not due yet, and waited for.
-        folder.write(approved(age=55, delay=60))
+        early = folder.write(approved(age=40, delay=60))
+        due = early["worker_handoff"]["not_before"]
         worker = folder.start("--worker-once", "--wait-until-due")
+        until(lambda: (folder.lease() / "owner").is_file() or worker.poll() is not None, "the waiting worker")
+        time.sleep(2)
+        assert time.time() < due and worker.poll() is None and len(model.posts) == 1, "The worker did not wait, or started too slowly to tell."
+        assert folder.profile.read_bytes() == json.dumps(early).encode(), "The waiting worker changed the profile."
+        until(lambda: len(model.posts) == 2 or worker.poll() is not None, "the request that was waited for")
+        assert time.time() >= due, "The request was sent before it was due."
         model.answer()
         assert folder.end(worker, 0)["state"] == "done" and model.posts == [SENT] * 2, model.posts
 
         # Stopped by a second process while it waits for the answer.
         before = folder.write(approved())
-        worker = folder.start("--worker-once")
+        worker, log = folder.start("--worker-once"), folder.log
         until(lambda: len(model.posts) == 3 or worker.poll() is not None, "the request that is stopped")
         assert folder.run(0, "--worker-stop")["state"] == "stop_requested"
-        assert folder.end(worker, 0) == {"version": 1, "ok": True, "task": 1, "state": "stopped"}
+        assert folder.end(worker, 0, log) == {"version": 1, "ok": True, "task": 1, "state": "stopped"}
         found = folder.read()
         finished(before, found, "cancelled", {"error": "Cancelled by user.", "cancelled": True}, ["model dispatch started", "cancelled"])
         refused(1, "--worker-once", says="No approved worker job")
