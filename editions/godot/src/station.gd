@@ -25,6 +25,7 @@ const DeadSignal = preload("res://src/dead_signal.gd")
 const DeadSignalPanel = preload("res://src/dead_signal_panel.gd")
 const CrossroadsPanel = preload("res://src/crossroads_panel.gd")
 const AbyssalPanel = preload("res://src/abyssal_panel.gd")
+const HandDown = preload("res://src/hand_down.gd")
 const PoolnetPanel = preload("res://src/poolnet_panel.gd")
 const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
 const SomniaPanel = preload("res://src/somnia_panel.gd")
@@ -40,6 +41,7 @@ var atlas := Atlas.new()
 var world_registry := WorldRegistry.new()
 var multiverse: RefCounted
 var afterhours: RefCounted
+var hand_down: RefCounted
 var dead_signal: RefCounted
 var dead_signal_panel: RefCounted
 var crossroads_panel: RefCounted
@@ -101,6 +103,7 @@ func _ready() -> void:
 	rail_desk = RailDesk.new(profile,multiverse,core.workbench)
 	workbench = core.workbench
 	afterhours = Afterhours.new(profile,workbench)
+	hand_down = HandDown.new(workbench,afterhours)
 	dead_signal = DeadSignal.new(profile)
 	dead_signal_panel = DeadSignalPanel.new(profile,dead_signal)
 	crossroads_panel = CrossroadsPanel.new(profile)
@@ -2104,6 +2107,7 @@ func _task_details(id: int) -> void:
 		return
 	features.add_child(_label(job.title, 18))
 	features.add_child(_label("#%d · %s · %s" % [id, _memory_name(job.crew), job.state]))
+	if job.has("handed"): features.add_child(_label("Handed down by " + ", then ".join(job.handed.map(_lead_name)) + "."))
 	if not job.get("memory_ref",{}).is_empty():
 		features.add_child(_label("Reviewed Crew Memory: " + str(job.note)))
 	if int(job.after) > 0:
@@ -2170,7 +2174,47 @@ func _task_details(id: int) -> void:
 					status.text = result.get("error","Worker approval saved. No task ran yet.")
 					_task_details(id))
 		_btn("Cancel queued task", func() -> void: _board_result(workbench.cancel(id), "Queued task cancelled."))
+		if hand_down.has_team(job.crew): _btn("Hand down to their team",_hand_down.bind(id)).disabled = profile.read_only
 	_btn("Back to board", _task_board)
+
+func _hand_down(id: int) -> void:
+	var review: Dictionary = hand_down.review(id)
+	if review.has("error"):
+		status.text = review.error
+		return
+	_clear_details()
+	var from := _lead_name(review.from)
+	features.add_child(_label("Who should take this task from %s?" % from,18))
+	features.add_child(_label("#%d · %s · %s" % [id,review.title,Workbench.RECIPES[review.recipe]]))
+	features.add_child(_label("Only the owner changes. Nothing runs now: the task waits for your approval as before, and an approval given earlier no longer fits."))
+	for rider: String in multiverse.rider_ids():
+		if Multiverse.CREW.get(rider,rider) == review.from and rail_desk.desk(rider).task == id:
+			features.add_child(_label("It is pinned at %s’s carriage desk. The pin stays behind and shows nothing." % from))
+	var choice := OptionButton.new()
+	choice.accessibility_name = "New owner"
+	choice.fit_to_longest_item = false
+	choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	choice.add_item("Choose somebody on the team")
+	choice.set_item_metadata(0,"")
+	for member: Dictionary in review.team:
+		if member.reason.is_empty():
+			choice.add_item(_memory_name(member.id))
+			choice.set_item_metadata(choice.item_count - 1,member.id)
+		else: features.add_child(_label("%s %s." % [_memory_name(member.id),member.reason]))
+	features.add_child(choice)
+	var chosen := _label("")
+	features.add_child(chosen)
+	choice.item_selected.connect(func(index: int) -> void: chosen.text = "New owner: " + choice.get_item_text(index) if index > 0 else "")
+	_btn("Keep the task with them",_task_details.bind(id))
+	var hand := _btn("Confirm the handover",func() -> void:
+		var to: String = choice.get_item_metadata(choice.selected)
+		if to.is_empty():
+			status.text = "Choose somebody first."
+			return
+		var result: Dictionary = hand_down.confirm(id,to,review.proof)
+		status.text = result.get("error","Task #%d is with %s now. Nothing ran." % [id,_memory_name(to)])
+		_task_details(id))
+	hand.disabled = profile.read_only or choice.item_count == 1
 
 func _task_events() -> void:
 	_clear_details()
