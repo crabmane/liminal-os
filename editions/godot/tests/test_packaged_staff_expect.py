@@ -2,6 +2,7 @@
 import copy
 import time
 import unittest
+from unittest import mock
 
 import packaged_staff_expect as expect
 import packaged_work_expect as work
@@ -454,6 +455,16 @@ class After(unittest.TestCase):
         end = go(*ORDER)
         self.assertEqual(expect.told(end), {"sub_agent": "wren", "lead": "Kit", "tasks": 4, "finished": 1, "cancelled": 1, "queued": 2,
                                             "rides_cancelled": 1, "rides_finished": 1, "at": "eternal-transit"})
+
+    def test_a_build_from_before_a_firing_was_logged_is_held_to_its_own_silence(self):
+        with mock.patch.object(expect, "LOGGED", False):
+            before = upto("fire")
+            self.assertEqual(go("fire", profile=before)["agent_policy"], {"rules": {}, "audit": before["agent_policy"]["audit"]})
+            end = go(*ORDER)
+            self.assertEqual([line["enabled"] for line in end["agent_policy"]["audit"]], [True, True])
+            self.assertEqual(expect.told(end), expect.told(copy.deepcopy(end)))
+        with self.assertRaises(AssertionError):
+            expect.told(end)
 
     def test_another_end_is_not_told_as_good(self):
         def spoil(change):

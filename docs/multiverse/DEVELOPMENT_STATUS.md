@@ -2509,4 +2509,6 @@ Two gaps around a firing were noted when its journey was written, and left as th
 
 `tests/hr_smoke.gd` checks both on the source scene: three switches that were on give three lines in order after another crew member's own, the fired sub-agent's boarding is refused and theirs alone, the page shows the sentence and no boarding button, and once hired again the log is the same and they board. The rules of the three packaged journeys that fire somebody (`packaged_staff_expect.py`, `packaged_busy_expect.py` and `packaged_teams_expect.py`) now require the lines, so the packaged apps are held to them with real keys. No key press of those journeys changed.
 
+The upgrade runs hand one profile between this app and a build of an earlier commit, and there the first app of each order does the firing. In an upgrade that is the earlier build, which writes no line, and the first run of this change stopped at that difference on Windows (accb272). The staff rule is now told which of the two fires: the earlier build is held to its silence, this one to its line, and each must keep the log the other left.
+
 Limits. A profile saved by an earlier build keeps its log as it was: lines a firing never wrote are not made up. The hosted runs of the pull request that adds this section are its first run in Godot.
