@@ -2421,8 +2421,6 @@ Limits. A line is what ends in a line break, so a sentence that runs over two li
 
 A sub-agent was hired under June, Kit or Moss and stayed there for good: the lead was a line on the staff file that nothing could change. The HR Department named it beside each of them, and no page listed a team together. Row 3 listed richer organizations as open; this is one step.
 
-- **The page.** "Teams and leads", in the HR Department above the staff files, lists each lead with the sub-agents on staff who report to them, and the travelers without a lead. Beside each name are their tasks by state, counted from the saved board. A profile, a roster or a board that cannot be read is said to be so and nothing is counted from it, on the HR Department's own page too, which said "0 of 16" before.
-- **The move.** Each sub-agent has a button for each other lead. It opens a page that says what stays, and nothing is saved until "Confirm the move". Only the lead and the staff file's revision change. A firing reviewed before the move no longer stands, and the other way round.
 - **The page.** "Teams and leads", at the end of the HR Department, lists each lead with the sub-agents on staff who report to them, and the travelers without a lead. Beside each name are their tasks by state, counted from the saved board. A profile, a roster or a board that cannot be read is said to be so and nothing is counted from it, on the HR Department's own page too, which said "0 of 16" before.
 - **The move.** Nothing is saved until "Confirm the move". Only the lead and the staff file's revision change, for somebody without a team of their own. A firing reviewed before the move no longer stands, and the other way round. The page had a button for each other lead at first; the next section replaced them with one list.
 - **What a lead is.** Still a line on the file. It gives nobody a permission, passes on no work and starts no job, and the page says so.
@@ -2430,7 +2428,6 @@ A sub-agent was hired under June, Kit or Moss and stayed there for good: the lea
 
 `tests/teams_smoke.gd` uses the page's own buttons on the source scene for the counts, a move looked at and left, one confirmed and read back from the disk with nothing else changed, one refused because the file had changed, and a profile and a roster that cannot be read. Old firing reviews, wrong leads, the read-only refusal, and somebody fired and hired again are asked of the core directly. The button stands where no key journey counts it: the upgrade test presses one list of keys in this app and in an earlier one, and a button at the end of the page had that list miss the staff file in the earlier app.
 
-Limits. Every lead is one of the three original crew members; a sub-agent or a traveler cannot lead. No keys were pressed on this page, and it was not opened in a packaged app.
 Limits. Every lead in this section is one of the three original crew members; the next section lets a sub-agent lead. No keys were pressed on this page, and it was not opened in a packaged app. The same extra Tab is needed in the journey of pull request 192, whichever of the two goes in second.
 
 ### Teams led by sub-agents
@@ -2476,3 +2473,17 @@ The owner asked for this after the section above. "Team report", on the Teams an
 `src/team_report.gd` only reads. The token counting is the one of the AFTERHOURS report, `measured` in `src/afterhours.gd`, which had a private name before. `tests/team_report_smoke.gd` checks three levels of teams against figures of its own, on the page and in the file read back, and that saving leaves the profile as it was. Outside the repository, eight faults planted one at a time each failed it.
 
 Limits. The model replies in that test are put on the board by the test; no live model was used. The board holds sixty-four tasks and takes no more after that, so the report covers no more than those. No keys were pressed on this page, and it was not opened in a packaged app.
+
+### The Teams and leads pages with real keys
+
+The four sections above each end by saying that no keys were pressed on their pages. `tests/fixtures/packaged-teams.json` is a journey through all of them, 257 key presses and 12 savings, for the source scene and for the packaged Linux, Windows and macOS apps.
+
+- **First run.** finch and wren are hired under June, and wren is moved under finch. Both are allowed the offline Arcade sample. A sample is queued for June, handed down to finch, handed down again to wren, and approved and run there. A second one is queued for finch.
+- **After a restart.** finch is fired, wren is moved to Moss, and the team report is opened and saved.
+- **What is held.** After every step the whole profile must be what `tests/packaged_teams_expect.py` works out. A move writes a new revision for the one who moved and for nobody else. A firing, in one save, puts wren back under June with a new revision, takes finch's permission and cancels the task still queued, and leaves the finished one with its result and both former owners. The saved report must be the text worked out there from the profile, to the letter, and hold no title of a task.
+
+The identities and revisions are drawn at random by the app; the check takes them as found, requires their shape, and refuses a revision the file had just before. Its own 19 unit tests hold it to a second, hand-written account of each saving, and 60 faults planted one at a time each failed them, after two rounds in which six had not.
+
+Four files of unit tests for earlier journeys were run by hand only, because the workflow names each file. They are named now, and a test fails when one is not.
+
+Limits. The new lead and the new owner are chosen from short lists. Nobody is on a train or answering when the staff files change, no model task is handed down, and no report has a token count in it. What a page says and where the focus is are read on the source scene only.

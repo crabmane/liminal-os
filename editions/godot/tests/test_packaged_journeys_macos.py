@@ -157,10 +157,16 @@ class Table(unittest.TestCase):
     def test_every_windows_journey_is_here_with_its_own_rule(self):
         self.assertEqual(list(mac.JOURNEYS), ["chosen", "several", "folder", "brought", "rooms", "work", "somnia", "afterhours", "crew", "staff", "poolnet", "ride",
                                                "traveler", "handoff", "busy", "silent", "evidence", "story", "lab", "factions", "case", "guides",
-                                               "nights", "flows", "life", "wings"])
-        for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence, mac.chosen, mac.several, mac.folder, mac.brought, mac.rooms, mac.story, mac.lab, mac.factions, mac.case, mac.guides, mac.nights, mac.flows, mac.life, mac.wings):
+                                               "nights", "flows", "life", "wings", "teams"])
+        for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence, mac.chosen, mac.several, mac.folder, mac.brought, mac.rooms, mac.story, mac.lab, mac.factions, mac.case, mac.guides, mac.nights, mac.flows, mac.life, mac.wings, mac.teams):
             for word, (rule, saves, told, *_own) in module.JOURNEYS.items():
                 self.assertEqual(mac.JOURNEYS[word][:3], (rule, saves, told), word)
+
+    def test_the_hosted_check_runs_every_unit_test_file(self):
+        """Four files of journeys were once run only by hand."""
+        workflows = Path(__file__).resolve().parents[3] / ".github" / "workflows"
+        named = "\n".join(path.read_text(encoding="utf-8") for path in workflows.glob("*.yml"))
+        self.assertEqual([path.name for path in sorted(Path(__file__).resolve().parent.glob("test_*.py")) if f" {path.name}\n" not in named], [])
 
     def test_a_desk_keeps_its_own_way_with_a_step_and_has_a_macs_keys_and_folders(self):
         for word, (_rule, _saves, _told, kind, _parts) in mac.JOURNEYS.items():
