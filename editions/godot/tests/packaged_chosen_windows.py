@@ -54,6 +54,7 @@ class Chooser(journeys.Desk):
     """This journey's desk: it also lets Tab leave a text box, and works the chooser that a step asks for."""
     showing = 30  # How long Windows may take to show a chooser, the first one above all.
     closed = 15  # How long it may take to close one.
+    again = 4  # How long a folder's chooser may take to close before it gets the next press.
 
     def __init__(self, app, folder, word, rule, desktop):
         super().__init__(app, folder, word, rule, desktop)
@@ -90,6 +91,18 @@ class Chooser(journeys.Desk):
             self.keys += 1
             time.sleep(0.05)
 
+    def gone(self):
+        return not base.user32.IsWindow(ctypes.c_void_p(self.chooser))
+
+    def into_folder(self):
+        """Windows' chooser for a folder first goes to the folder whose path was typed, and gives it to the
+        app on a second Return, or on its own button, which is a Tab further. Only a chooser that is still
+        open and still has the keyboard gets another press."""
+        for presses in (["Return"], ["Tab", "space"]):
+            if self.until(self.again, self.gone):
+                return
+            self.hand([base.presses(key) for key in presses])
+
     def send(self, step):
         self.need((self.chooser is not None) == (step["key"] in ("choose", "cancel")), "A chooser is open where none was asked for, or the other way round.")
         if self.chooser is None:
@@ -100,7 +113,9 @@ class Chooser(journeys.Desk):
             time.sleep(0.5)  # The name box offers completions while a path is typed.
             self.shot(step["name"])
             self.hand([base.presses("Return" if path else "Escape")])
-            self.need(self.until(self.closed, lambda: not base.user32.IsWindow(ctypes.c_void_p(self.chooser))), "The chooser did not close.")
+            if path and Path(path).is_dir():
+                self.into_folder()
+            self.need(self.until(self.closed, self.gone), "The chooser did not close.")
             self.chooser = None
             back = lambda: base.GetForegroundWindow() == self.window
             if not self.until(3, back):  # The app takes the keyboard back by itself; if it does not, a person would click it.

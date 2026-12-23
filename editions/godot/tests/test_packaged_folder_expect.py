@@ -7,6 +7,7 @@ import tempfile
 import time
 import types
 import unittest
+from unittest import mock
 
 import packaged_chosen_linux as chosen_linux
 import packaged_folder_expect as expect
@@ -132,6 +133,31 @@ class Rule(unittest.TestCase):
     def test_both_apps_are_held_to_this_rule(self):
         self.assertEqual((linux.Folder.rule, linux.Folder.after, linux.Folder.word), (expect, expect.after, "folder"))
         self.assertEqual(windows.JOURNEYS["folder"][:2], (expect, 3))
+
+
+class WindowsChooser(unittest.TestCase):
+    """Windows' chooser for a folder, which takes the typed path as a place to go to first."""
+    def presses(self, closes_after):
+        kind, sent = windows.chosen.Chooser, []
+        desk = kind.__new__(kind)
+        desk.again = 0
+        desk.gone = lambda: len(sent) >= closes_after
+        desk.until = lambda _seconds, done: done()
+        desk.hand = lambda presses: sent.extend(presses)
+        with mock.patch.object(windows.chosen.base, "presses", side_effect=lambda key: key):
+            desk.into_folder()
+        return sent
+
+    def test_it_gets_no_more_presses_than_it_needs(self):
+        self.assertEqual([self.presses(count) for count in (0, 1, 3, 9)], [[], ["Return"], ["Return", "Tab", "space"], ["Return", "Tab", "space"]])
+
+    def test_only_a_chosen_folder_gets_them(self):
+        kind = windows.chosen.Chooser
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(windows.chosen, "base"), mock.patch.object(windows.chosen, "typed", return_value=[]), mock.patch.object(windows.chosen.time, "sleep"):
+            for step, folder in (({"key": "choose", "file": "harbor"}, True), ({"key": "choose", "file": "pilot.md"}, False), ({"key": "cancel"}, False)):
+                desk = mock.Mock(files=expect.put(Path(tmp) / str(len(step["key"] + step.get("file", "")))), rule=expect, chosen=0, cancelled=0, sent=[], starts=1)
+                kind.send(desk, {"name": "answer", **step})
+                self.assertEqual(desk.into_folder.called, folder, step)
 
 
 class Asked(unittest.TestCase):
