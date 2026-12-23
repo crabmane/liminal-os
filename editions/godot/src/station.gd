@@ -30,6 +30,7 @@ const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
 const SomniaPanel = preload("res://src/somnia_panel.gd")
 const GuideCheckPanel = preload("res://src/guide_check_panel.gd")
 const ColonyPanel = preload("res://src/colony_panel.gd")
+const CapturePanel = preload("res://src/session_capture_panel.gd")
 const WingsPanel = preload("res://src/wings_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
@@ -49,6 +50,7 @@ var poolnet_panel: RefCounted
 var world_packages_panel: RefCounted
 var somnia_panel: RefCounted
 var colony_panel: RefCounted
+var capture_panel := CapturePanel.new()
 var guide_check_panel: RefCounted
 var wings_panel: RefCounted
 var world_window: Control
@@ -2043,6 +2045,7 @@ func _usage_panel() -> void:
 			var result: Dictionary = core.usage.set_limit(provider,int(setting.value))
 			status.text = result.get("error","Daily request limit saved.")
 			_usage_panel())
+	_btn(capture_panel.HEADING,capture_panel.open.bind(self))
 	_btn("Back to Command Mode", _task_board)
 
 func _task_board() -> void:

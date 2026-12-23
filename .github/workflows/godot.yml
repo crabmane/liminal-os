@@ -70,7 +70,7 @@ jobs:
           # The newest pages come first, so that a mistake in them shows within minutes. Each journey prints
           # what its page needs when it fails, so all of these run before the job stops.
           failed=""
-          for page in motion research factions casebook guide_check guide_night guide_flow crew_life building; do
+          for page in motion research factions casebook guide_check guide_night guide_flow crew_life building session_capture; do
             "$gd" --headless --path "$project" --script "res://tests/${page}_smoke.gd" -- --hr-smoke || failed="$failed $page"
           done
           for journey in folder brought rooms story motion lab factions case guides nights flows life wings; do

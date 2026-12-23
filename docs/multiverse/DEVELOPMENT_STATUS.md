@@ -774,6 +774,12 @@ The colony simulation of the Godot edition can have factions, a port of those in
 
 `fixtures/packaged-factions.json` is a journey of 84 key presses and 6 savings: start the clock, form the factions, move Kit, hold a feast, found a fourth faction, be refused a second of its name, and after a restart with ticks owed let June join it. Its rule (`packaged_factions_expect.py`) is a second model in Python, held to the same 72 ticks. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 22 unit tests, and 31 planted faults, each caught.
 
+### An exported session file can be counted
+
+**Usage and request limits** has a page that counts one exported capture of Claude Code or Codex, a port of Electron's `src/core/session-import.js` in `src/session_capture.gd`. It reads one chosen `.jsonl` file after a confirmation of its own, up to 1 MiB, 5,000 lines and 128 KiB a line, and tells the kinds of records with their number, the ends that went well or not, and the first and last time. Nothing from the file is kept, and an error names a line by its number only.
+
+`tests/fixtures/capture-parity.json` holds 38 made-up captures with what Electron counts in them. `test/session-import.test.js` holds Electron to that file and `tests/session_capture_smoke.gd` holds the port to it, together with the limits, links and the page. Two differences: the engine cannot tell a hard link, which Electron refuses, and its JSON reader accepts some text that strict JSON does not, such as a comma before a closing bracket. The system's own file chooser is not pressed on this page in a packaged app. Attaching the counts to a staff session is not ported.
+
 ### The Research Lab opens from the colony simulation
 
 The colony page of the Godot edition has a button to the Research Lab, a port of the four experiments in Electron's `src/core/colony-research.js`. They run on fixed made-up samples inside `src/research.gd`: ten questions to ten lines ranked as Electron's index ranks them, six requests against a scratch list of effects, six trips on two transit layouts, and a review of five issues by one or two checklists. `tests/fixtures/research-parity.json` holds what Electron's programs find. `test/colony-research.test.js` holds Electron to that file and `tests/research_smoke.gd` holds the port to it, so neither can change alone. Timings are left out, because they differ on every computer.
