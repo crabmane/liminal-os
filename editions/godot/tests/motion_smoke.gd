@@ -53,6 +53,10 @@ func _shows(station: Node, when: String, caption: String, kept: Array) -> void:
 
 func _check(station: Node) -> void:
 	_need(station.profile.path.begins_with("user://smoke-"),"The profile is not a new one.")
+	# A name given with a dot is a StringName, and is saved as any other.
+	var update := {}
+	update.crossroads = station.profile.state.crossroads.duplicate(true)
+	_need(station.profile.set_values(update) == OK and station.profile.set_values({7:{}}) == ERR_INVALID_PARAMETER,"Values named with a dot were not saved, or values with no name were.")
 	_need(not station.system_still.call(),"This desktop should not ask for reduced motion.")
 	station.system_still = func() -> bool: return asked
 	station._settings()

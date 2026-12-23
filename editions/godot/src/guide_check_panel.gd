@@ -2,6 +2,7 @@ extends RefCounted
 ## The screen of the sample guide checks, opened from Arcade QA. Opening it saves nothing.
 
 const Store = preload("res://src/guide_check.gd")
+const NightPanel = preload("res://src/guide_night_panel.gd")
 const HEADING := "Sample guide checks · fixed texts, no model"
 const NOTE := "Three made-up storefronts each have a README with one link that leads nowhere. A check finds it and, when exactly one guide fits, shows a patch. It reads none of your files and changes nothing: a patch is only shown, copied, or saved as a new file."
 const VERDICTS := {"review":"One guide fits. The patch below is for you to read; nothing was changed.", "choice":"Two guides fit, so no patch was made. The choice is yours.", "blocked":"No guide fits, so no patch was made."}
@@ -9,14 +10,17 @@ const EXAMPLES := "Run the Academy’s three examples"
 const COPY := "Copy the patch of check %d"
 const SAVE := "Save the patch of check %d as a file"
 const CLEAR := "Clear the saved checks"
+const NIGHT := "Night Shift for these checks"
 const SURE := "Erase every saved check"
 
 var store: RefCounted
+var night: RefCounted
 ## Whether the Academy's examples are shown, until the app closes.
 var examples := false
 
 func _init(profile: RefCounted, workbench: RefCounted) -> void:
 	store = Store.new(profile,workbench)
+	night = NightPanel.new(profile,workbench,store)
 
 ## `at` is the caption of the button used last, so that the keyboard stays with it where it is still
 ## there. `sure` is set once after the first press on clearing.
@@ -35,11 +39,12 @@ func open(ui: Control, at: String = "", sure: bool = false) -> void:
 		if not now.checks.is_empty():
 			ui._btn(SURE if sure else CLEAR,func() -> void:
 				if sure:
-					ui.status.text = str(store.clear().get("error","The saved checks are cleared."))
+					ui.status.text = str(night.store.clear_checks().get("error","The saved checks are cleared."))
 					open(ui)
 					return
-				ui.status.text = "Clearing erases only these checks. Press again to confirm."
+				ui.status.text = "Clearing erases only these checks%s. Press again to confirm." % night.also()
 				open(ui,SURE,true))
+		ui._btn(NIGHT,night.open.bind(ui,open.bind(ui,NIGHT)))
 	ui._btn("Back to Arcade QA",ui._open_shared_tool.bind(ui._sample))
 	var focus: Button = null
 	for control: Node in ui.features.get_children():

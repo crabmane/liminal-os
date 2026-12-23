@@ -712,6 +712,14 @@ Closing Shift's documentation check in Electron's `src/core/shift.js` is in the 
 
 Opening Arcade QA by keyboard used to leave the keyboard nowhere. It now lands on the page's first button.
 
+### Night Shift opens from the sample guide checks
+
+Electron's Night Shift (`schedule`, `cancelJob`, `cancelSeries` and `tick` in `src/core/shift.js`) runs one of the same three samples in the Godot edition at an hour the person approves, once or on up to seven nights, only while the app is open. The rules are in `editions/godot/src/guide_night.gd`, the page in `src/guide_night_panel.gd`, and what is saved in an optional part of the profile called `guide_nights`. An approval keeps a fingerprint of the sample; a night whose sample has changed is blocked, one more than 15 minutes late is missed and never made up, and one that finds 12 checks already kept does not run and says so. That last rule and the short start in 15 seconds are this edition's own. Clearing the checks also clears the ended nights that name them.
+
+`tests/fixtures/night-parity.json` holds 80 lists of steps, 781 in all, with what Electron's own code answered and kept after each. `test/m2.test.js` holds Electron to it and `tests/guide_night_smoke.gd` the port, with a clock of the test's own.
+
+`fixtures/packaged-nights.json` is a journey of 70 key presses and 6 savings: approve a check in 15 seconds and leave the app alone until it has run it, approve another on three nights, cancel the second, and after a restart cancel the rest and clear. The starts are held to the clock on the wall when the key was sent. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 20 unit tests and 44 planted faults, each caught, three after gaps were closed. No packaged run waits for a real full hour or for a second night.
+
 Not ported: scheduling a check, saving a patch as a file, and the scratch Git handoff. No run presses the copy button in a packaged app.
 
 ### The missing Platform 13 opens from the colony simulation

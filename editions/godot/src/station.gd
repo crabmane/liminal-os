@@ -134,6 +134,7 @@ func _ready() -> void:
 	timer.wait_time = 1
 	timer.timeout.connect(_set_time)
 	timer.timeout.connect(_tick_world)
+	timer.timeout.connect(func() -> void: guide_check_panel.night.tick(self))
 	timer.autostart = true
 	add_child(timer)
 	if smoke:

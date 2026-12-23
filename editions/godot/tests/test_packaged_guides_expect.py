@@ -106,7 +106,7 @@ class Fixture(unittest.TestCase):
             self.assertIn(f'_btn("{caption}"', STATION)
         for step in steps():
             if "saves" not in step and step["key"] == "Return" and step["focus"] == "Erase every saved check":
-                self.assertIn(step["status"], PANEL)
+                self.assertIn(step["status"].replace("checks.", "checks%s."), PANEL)
 
     def test_the_patches_shown_are_electrons(self):
         shown = {step["saves"]: "\n".join(step["shows"]) for step in steps() if step.get("saves", "clear") != "clear"}

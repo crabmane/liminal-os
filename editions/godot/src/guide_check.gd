@@ -9,6 +9,7 @@ const Exact = preload("res://src/exact_text.gd")
 const LocalReport = preload("res://src/local_report.gd")
 const SECTION := "guide_checks"
 const LIMIT := 12
+const FULL := "12 checks are kept. Clear them before the next one."
 const UNREADABLE := "The saved guide checks cannot be read by this build, so they are left as they are."
 const README := "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](%s)\n"
 const STARTED := "# Getting Started\n\nWalk from the atrium to the shop.\n"
@@ -135,13 +136,19 @@ func clear() -> Dictionary:
 	return {"ok":true} if _profile.set_value(SECTION,"",{"checks":[]}) == OK else _failure("Could not save the checks.")
 
 func _add(sample: String, parent: Variant, choice: Variant) -> Dictionary:
+	if _rows() != null and _workbench.board.paused: return _failure("Dispatch is paused. Resume it on the task board first.")
+	var made: Variant = another(sample,parent,choice)
+	if made is String: return _failure(made)
+	return {"ok":true, "id":made.checks[-1].id} if _profile.set_value(SECTION,"",made) == OK else _failure("Could not save the check.")
+
+## The checks with one more at their end, for guide_night.gd to save together with its own part, or
+## why there cannot be one more.
+func another(sample: String, parent: Variant = null, choice: Variant = null) -> Variant:
 	var rows: Variant = _rows()
-	if rows == null: return _failure(UNREADABLE)
-	if _workbench.board.paused: return _failure("Dispatch is paused. Resume it on the task board first.")
-	if rows.size() >= LIMIT: return _failure("%d checks are kept. Clear them before the next one." % LIMIT)
-	var id: int = rows.size() + 1
-	rows.append({"id":id, "sample":sample, "parent":parent, "choice":choice})
-	return {"ok":true, "id":id} if _profile.set_value(SECTION,"",{"checks":rows}) == OK else _failure("Could not save the check.")
+	if rows == null: return UNREADABLE
+	if rows.size() >= LIMIT: return FULL
+	rows.append({"id":rows.size() + 1, "sample":sample, "parent":parent, "choice":choice})
+	return {"checks":rows}
 
 ## A checked copy of what is saved, oldest first, or null when it cannot be read.
 func _rows() -> Variant:

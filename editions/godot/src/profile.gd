@@ -80,10 +80,11 @@ func set_value(section: String, key: String, value: Variant) -> Error:
 		else: state.erase(section)
 	return err
 
-# A catalog update and its layout invalidation must be saved together. A section may be new.
+# A catalog update and its layout invalidation must be saved together. A section may be new. A name
+# that was given with a dot, as in update.workbench, is a StringName.
 func set_values(sections: Dictionary) -> Error:
 	for key: Variant in sections:
-		if not key is String or not state.get(key,{}) is Dictionary or not sections[key] is Dictionary:
+		if not (key is String or key is StringName) or not state.get(key,{}) is Dictionary or not sections[key] is Dictionary:
 			return ERR_INVALID_PARAMETER
 	var old := state.duplicate(true)
 	state.merge(sections,true)
