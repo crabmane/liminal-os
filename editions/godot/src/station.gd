@@ -26,6 +26,7 @@ const DeadSignalPanel = preload("res://src/dead_signal_panel.gd")
 const CrossroadsPanel = preload("res://src/crossroads_panel.gd")
 const AbyssalPanel = preload("res://src/abyssal_panel.gd")
 const HandDown = preload("res://src/hand_down.gd")
+const TeamReport = preload("res://src/team_report.gd")
 const PoolnetPanel = preload("res://src/poolnet_panel.gd")
 const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
 const SomniaPanel = preload("res://src/somnia_panel.gd")
@@ -42,6 +43,7 @@ var world_registry := WorldRegistry.new()
 var multiverse: RefCounted
 var afterhours: RefCounted
 var hand_down: RefCounted
+var team_report: RefCounted
 var dead_signal: RefCounted
 var dead_signal_panel: RefCounted
 var crossroads_panel: RefCounted
@@ -104,6 +106,7 @@ func _ready() -> void:
 	workbench = core.workbench
 	afterhours = Afterhours.new(profile,workbench)
 	hand_down = HandDown.new(workbench,afterhours)
+	team_report = TeamReport.new(profile,workbench,afterhours)
 	dead_signal = DeadSignal.new(profile)
 	dead_signal_panel = DeadSignalPanel.new(profile,dead_signal)
 	crossroads_panel = CrossroadsPanel.new(profile)
@@ -1597,7 +1600,53 @@ func _teams() -> void:
 	if not chart.independent.is_empty():
 		features.add_child(_label("Travelers without a lead",18))
 		for member: Dictionary in chart.independent: features.add_child(_label(_memory_name(member.id) + _task_counts(chart,member.id)))
+	_btn("Team report",_team_report)
 	_btn("Back to the HR Department",_hr_department)
+
+func _team_report() -> void:
+	_clear_details()
+	title.text = "07  Team Report"
+	info.text = "Counts from this local profile, as %s. Names of your sub-agents are included; no task title, note, prompt or answer is. Nothing is sent anywhere." % (
+		"this window read it when it started; another window may have changed it since" if profile.read_only else "saved now")
+	var report: Dictionary = team_report.report()
+	if report.has("error"):
+		features.add_child(_label(report.error))
+		_btn("Back to teams and leads",_teams)
+		return
+	for team: Dictionary in report.teams:
+		features.add_child(_label(team.lead + "’s team",18))
+		if not team.reports_to.is_empty(): features.add_child(_label("%s reports to %s." % [team.lead,team.reports_to]))
+		_figure_labels(team.lead + ", lead",team.lead_work)
+		for member: Dictionary in team.members: _figure_labels(member.name,member.work)
+		if team.members.is_empty(): features.add_child(_label("Nobody reports to %s." % team.lead))
+		else: _figure_labels("Whole team, %d people with everybody further down" % team.people,team.whole_team)
+	features.add_child(_label("In no team",18))
+	_figure_labels("Travelers and former staff",report.in_no_team)
+	features.add_child(_label(report.coverage))
+	features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
+	var payload := Exact.json(report,"  ")
+	features.add_child(_label("Exactly what a saved file holds",18))
+	_warn(payload)
+	var preview := TextEdit.new()
+	preview.editable = false
+	preview.custom_minimum_size.y = 192
+	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	preview.accessibility_name = "Report as it would be saved"
+	preview.text = Exact.shown(payload)
+	features.add_child(preview)
+	_btn("Save this report locally as JSON",func() -> void:
+		var result: Dictionary = team_report.save(payload)
+		status.text = result.get("error","Team report saved locally.")
+		if result.ok: info.text = "Saved to: " + str(result.path)).disabled = profile.read_only
+	_btn("Back to teams and leads",_teams)
+
+func _figure_labels(who: String, work: Dictionary) -> void:
+	var parts := PackedStringArray()
+	for state: String in work.tasks:
+		if work.tasks[state] > 0: parts.append("%d %s" % [work.tasks[state],state])
+	if work.handed_to_others > 0: parts.append("%d handed to others" % work.handed_to_others)
+	features.add_child(_label("%s: %s" % [who,", ".join(parts) if not parts.is_empty() else "no tasks"]))
+	if work.completed_model_tasks.completed > 0: _measured_labels(work.completed_model_tasks)
 
 func _task_counts(chart: Dictionary, crew: String) -> String:
 	if not chart.board: return ""
