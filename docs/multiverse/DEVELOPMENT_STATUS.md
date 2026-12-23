@@ -702,6 +702,14 @@ Two tests cover it, and both compare the app with a second model of the same rul
 
 This is source-level evidence on a hosted Linux x64 runner, recorded for the exact head in the pull request. In the desktop rehearsal the clock is set by the test, and the job and the district are chosen on their own controls. No packaged app, screen reader or pointer run opens the colony's own buttons. The Passage Gate's port is the next section.
 
+### Factions in the colony simulation
+
+The colony simulation of the Godot edition can have factions, a port of those in Electron's `src/core/colony.js`: three to begin with, up to six, with a standing between each two. They are formed only when the person asks, so a colony already saved goes on as it was. `src/factions.gd` holds their rules. They are saved in an optional part of the profile, `colony_factions`, together with the colony or not at all, and a part this build cannot read is told and left alone. Electron's faction colors are not ported, because this edition draws no faction.
+
+`tests/fixtures/factions-parity.json` holds 72 single ticks worked out by Electron's own rules, with every kind of event among them. `test/colony.test.js` holds Electron to it, and `tests/factions_smoke.gd` holds the port. The draws behind the events differ between the editions, as they did before, so two colonies do not live the same life.
+
+`fixtures/packaged-factions.json` is a journey of 84 key presses and 6 savings: start the clock, form the factions, move Kit, hold a feast, found a fourth faction, be refused a second of its name, and after a restart with ticks owed let June join it. Its rule (`packaged_factions_expect.py`) is a second model in Python, held to the same 72 ticks. It is written for the source scene and for the packaged Linux, Windows and macOS apps; 21 unit tests, and thirty planted faults, each caught.
+
 ### The Research Lab opens from the colony simulation
 
 The colony page of the Godot edition has a button to the Research Lab, a port of the four experiments in Electron's `src/core/colony-research.js`. They run on fixed made-up samples inside `src/research.gd`: ten questions to ten lines ranked as Electron's index ranks them, six requests against a scratch list of effects, six trips on two transit layouts, and a review of five issues by one or two checklists. `tests/fixtures/research-parity.json` holds what Electron's programs find. `test/colony-research.test.js` holds Electron to that file and `tests/research_smoke.gd` holds the port to it, so neither can change alone. Timings are left out, because they differ on every computer.

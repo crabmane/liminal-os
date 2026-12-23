@@ -3,12 +3,13 @@ extends RefCounted
 ## Everything here is a game: needs, duties, jobs, stock and events. The task board is read
 ## to see who has a task running and is never changed. Nothing runs in the background and
 ## looking saves nothing: the clock starts, the ticks owed since the last save are run, and a
-## job changes only when asked. Not ported: factions, colony chat, moods nudged by task
-## results, and custom travelers.
+## job changes only when asked. Factions (src/factions.gd) are formed only when asked, and are saved
+## beside the colony. Not ported: colony chat, moods nudged by task results, and custom travelers.
 
 const Exact = preload("res://src/exact_text.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const Workbench = preload("res://src/workbench.gd")
+const Factions = preload("res://src/factions.gd")
 const SECTION := "colony_sim"
 const TICK_SECONDS := 30.0
 const CATCH_UP := 120
@@ -22,6 +23,7 @@ const NEEDS := ["energy", "mood", "social"]
 const STOCK := ["rations", "power", "parts"]
 const UNREADABLE := "The saved colony uses a format this build cannot read. Nothing was changed."
 const NOT_STARTED := "Start the colony clock first."
+const NOT_FORMED := "Form the factions first."
 
 var _profile: RefCounted
 var _board: RefCounted
@@ -56,7 +58,7 @@ func view() -> Dictionary:
 		var member: Dictionary = data.crew[id]
 		rows.append({"id":id, "name":Multiverse.CREW[id], "role":role(id), "working":id in busy,
 			"duty":member.duty, "job":member.job, "energy":member.energy, "mood":member.mood, "social":member.social})
-	return {"ok":true, "started":started, "tick":data.tick, "stock":data.stock, "crew":rows, "events":data.events,
+	return {"ok":true, "started":started, "tick":data.tick, "stock":data.stock, "crew":rows, "events":data.events, "factions":data.factions,
 		"owed":owed, "dropped":dropped, "behind":behind}
 
 ## Save the starting colony and begin counting ticks from now.
@@ -89,6 +91,56 @@ func assign_job(id: String, job: String) -> Dictionary:
 	data.crew[id].job = job
 	return _store(data,{"ok":true})
 
+## Give the colony its first three factions, each with one of the crew. The ticks already owed are
+## run without them first.
+func form_factions() -> Dictionary:
+	return _of_factions(false,func(data: Dictionary) -> String:
+		if not data.factions.is_empty(): return "The factions are formed already."
+		data.factions = Factions.fresh()
+		return "")
+
+func found_faction(name: String, motto: String) -> Dictionary:
+	name = name.strip_edges()
+	motto = motto.strip_edges()
+	return _of_factions(true,func(data: Dictionary) -> String:
+		var refused := Factions.refusal(data.factions,name,motto)
+		if not refused.is_empty(): return refused
+		Factions.add(data.factions,name,motto)
+		_tell(data,"A new faction formed: %s." % name)
+		return "")
+
+func join_faction(id: String, faction: String) -> Dictionary:
+	if not Multiverse.CREW.has(id): return _failure("Choose June, Kit or Moss.")
+	return _of_factions(true,func(data: Dictionary) -> String:
+		if not data.factions.list.any(func(row: Dictionary) -> bool: return row.id == faction): return "Choose a faction in this colony."
+		data.factions.members[id] = faction
+		return "")
+
+## A truce is bought with rations, so it is a choice with a cost and not a free reset.
+func host_feast(a: String, b: String) -> Dictionary:
+	return _of_factions(true,func(data: Dictionary) -> String:
+		if not data.factions.relations.has(Factions.pair(a,b)): return "Choose two different factions."
+		if data.stock.rations < Factions.FEAST: return "A truce feast needs %d rations." % int(Factions.FEAST)
+		data.stock.rations -= Factions.FEAST
+		Factions.bump(data.factions,a,b,15.0)
+		var two := Factions.pair(a,b).split("|")
+		_tell(data,"You hosted a truce feast for %s and %s." % [Factions.name_of(data.factions,two[0]),Factions.name_of(data.factions,two[1])])
+		return "")
+
+## Runs the ticks owed, then `act` on the colony, and saves both together. `act` says why not.
+func _of_factions(formed: bool, act: Callable) -> Dictionary:
+	var data := _snapshot()
+	if data.is_empty(): return _failure(UNREADABLE)
+	if not _started(): return _failure(NOT_STARTED)
+	if formed and data.factions.is_empty(): return _failure(NOT_FORMED)
+	_settle(data)
+	var refused: String = act.call(data)
+	return _store(data,{"ok":true}) if refused.is_empty() else _failure(refused)
+
+static func _tell(data: Dictionary, text: String) -> void:
+	data.events.append({"tick":int(data.tick), "text":text})
+	while data.events.size() > EVENT_KEEP: data.events.pop_front()
+
 ## Crew with a task running on the task board. Read only.
 func working() -> Array[String]:
 	var busy: Array[String] = []
@@ -106,11 +158,15 @@ static func job_of(id: String, job: String) -> String:
 	return str(ROLE_JOB.get(role(id),"archive")) if job == "auto" else job
 
 ## One tick on plain data: duties and jobs, upkeep, moods, then at most one seeded event.
-## A real task always wins over a simulated duty.
-static func step(data: Dictionary, busy: Array) -> void:
+## A real task always wins over a simulated duty. Without factions the whole crew is one company.
+## `drawn` holds the numbers behind the event; only a test passes its own.
+static func step(data: Dictionary, busy: Array, drawn: Array = []) -> void:
 	var tick := int(data.tick)
+	var draws: Array = [_draw(tick,0),_draw(tick,1),_draw(tick,2)] if drawn.is_empty() else drawn
 	var crew: Dictionary = data.crew
 	var stock: Dictionary = data.stock
+	var factions: Dictionary = data.get("factions",{})
+	var together := []
 	var said: Array[String] = []
 	var at_work := 0
 	for id: String in Multiverse.CREW:
@@ -132,6 +188,7 @@ static func step(data: Dictionary, busy: Array) -> void:
 			"socialize":
 				member.social += 10.0
 				member.mood += 1.0
+				together.append(id)
 			"wander":
 				member.mood += 4.0
 				member.energy -= 1.0
@@ -143,13 +200,15 @@ static func step(data: Dictionary, busy: Array) -> void:
 					"generator": stock.power += 4.0
 					"workshop": stock.parts += 1.0
 					_:
-						for other: String in Multiverse.CREW: crew[other].mood += 1.0
+						for other: String in Multiverse.CREW:
+							if factions.is_empty() or factions.members[other] == factions.members[id]: crew[other].mood += 1.0
+	if not factions.is_empty(): Factions.met(factions,together)
 	var count := float(Multiverse.CREW.size())
 	stock.rations -= 0.5 * count
 	stock.power -= 0.5 * count + float(at_work)
 	for id: String in Multiverse.CREW:
 		var member: Dictionary = crew[id]
-		member.mood += 1.0
+		member.mood += 1.0 if factions.is_empty() else Factions.company(factions,id)
 		if stock.rations <= 0.0: member.mood -= 3.0
 		if stock.power <= 0.0:
 			member.mood -= 2.0
@@ -157,8 +216,8 @@ static func step(data: Dictionary, busy: Array) -> void:
 		if member.energy < 15.0: member.mood -= 2.0
 		if member.social < 15.0: member.mood -= 1.0
 		member.social -= 1.0
-	if _draw(tick,0) < 0.06:
-		var roll := _draw(tick,1)
+	if draws[0] < 0.06:
+		var roll: float = draws[1]
 		if roll < 0.25:
 			stock.rations += 15.0
 			stock.parts += 2.0
@@ -176,9 +235,12 @@ static func step(data: Dictionary, busy: Array) -> void:
 				said.append("A pump broke down and there were no parts to fix it.")
 		elif roll < 0.75:
 			var ids: Array = Multiverse.CREW.keys()
-			var lucky: String = ids[mini(ids.size() - 1,int(_draw(tick,2) * ids.size()))]
+			var lucky: String = ids[mini(ids.size() - 1,int(draws[2] * ids.size()))]
 			crew[lucky].mood += 15.0
 			said.append(str(Multiverse.CREW[lucky]) + " had a burst of inspiration.")
+		elif not factions.is_empty():
+			var between := Factions.event(factions,crew,roll,draws[2])
+			if not between.is_empty(): said.append(between)
 	for id: String in Multiverse.CREW:
 		for need: String in NEEDS: crew[id][need] = clampf(float(crew[id][need]),0.0,100.0)
 	for kind: String in STOCK: stock[kind] = clampf(float(stock[kind]),0.0,999.0)
@@ -216,7 +278,7 @@ static func _fresh() -> Dictionary:
 	var crew := {}
 	for id: String in Multiverse.CREW:
 		crew[id] = {"energy":80.0, "mood":60.0, "social":60.0, "duty":"job", "job":"auto"}
-	return {"version":1, "tick":0, "at":0.0, "stock":{"rations":40.0, "power":40.0, "parts":6.0}, "crew":crew, "events":[]}
+	return {"version":1, "tick":0, "at":0.0, "stock":{"rations":40.0, "power":40.0, "parts":6.0}, "crew":crew, "events":[], "factions":{}}
 
 static func _number(value: Variant, low: float, high: float) -> bool:
 	return (value is float or value is int) and is_finite(float(value)) and float(value) >= low and float(value) <= high
@@ -225,8 +287,9 @@ static func _number(value: Variant, low: float, high: float) -> bool:
 ## when what is saved cannot be read.
 func _snapshot() -> Dictionary:
 	var raw: Variant = _profile.state.get(SECTION,{})
-	if not raw is Dictionary: return {}
-	if raw.is_empty(): return _fresh()
+	var formed: Variant = Factions.read(_profile.state.get(Factions.SECTION,{}))
+	if not raw is Dictionary or formed == null: return {}
+	if raw.is_empty(): return _fresh() if formed.is_empty() else {}
 	if raw.size() != 6 or not Exact.is_number(raw.get("version"),1): return {}
 	var tick: Variant = raw.get("tick")
 	var kept: Variant = raw.get("stock")
@@ -235,7 +298,7 @@ func _snapshot() -> Dictionary:
 	if not _number(tick,0.0,TICK_LIMIT) or float(tick) != floorf(float(tick)) or not _number(raw.get("at"),0.0,1.0e12): return {}
 	if not kept is Dictionary or kept.size() != STOCK.size() or not saved is Dictionary or saved.size() != Multiverse.CREW.size(): return {}
 	if not told is Array or told.size() > EVENT_KEEP: return {}
-	var data := {"version":1, "tick":int(tick), "at":float(raw.at), "stock":{}, "crew":{}, "events":[]}
+	var data := {"version":1, "tick":int(tick), "at":float(raw.at), "stock":{}, "crew":{}, "events":[], "factions":formed}
 	for kind: String in STOCK:
 		if not _number(kept.get(kind),0.0,999.0): return {}
 		data.stock[kind] = float(kept[kind])
@@ -253,7 +316,10 @@ func _snapshot() -> Dictionary:
 	return data
 
 func _store(data: Dictionary, result: Dictionary) -> Dictionary:
-	if _profile.set_value(SECTION,"",data) != OK:
+	var factions: Dictionary = data.factions
+	data.erase("factions")
+	var err: Error = _profile.set_value(SECTION,"",data) if factions.is_empty() else _profile.set_values({SECTION:data, Factions.SECTION:factions})
+	if err != OK:
 		return _failure("Could not save the colony.")
 	return result
 

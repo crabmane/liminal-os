@@ -113,3 +113,18 @@ test('the step function rests tired crew until they recover and never leaves nee
   for(const n of ['energy','mood','social'])assert.ok(s.crew[0][n]>=0&&s.crew[0][n]<=100);
   assert.equal(rng(7)(),rng(7)());
 });
+
+test('a tick with factions gives what the fixture shared with the Godot edition says',()=>{
+  // editions/godot/tests/factions_smoke.gd holds the Godot port to the same file.
+  const {names,cases}=JSON.parse(fs.readFileSync(path.join(__dirname,'../editions/godot/tests/fixtures/factions-parity.json'),'utf8'));
+  const labels={june:'June',kit:'Kit',moss:'Moss'};
+  assert.equal(cases.length,72);
+  for(const {drawn,before,after} of cases){
+    const s={tick:before.tick,res:{...before.stock},relations:{...before.factions.relations},factions:names,
+      crew:Object.entries(before.crew).map(([id,c])=>({id,label:labels[id],role:'Builder',faction:before.factions.members[id],working:before.busy.includes(id),...c}))};
+    let n=0;
+    const events=step(s,()=>drawn[n++]??0);
+    assert.deepEqual({tick:s.tick,stock:s.res,relations:s.relations,events:events.map((e)=>e.text),
+      crew:Object.fromEntries(s.crew.map(({id,energy,mood,social,duty})=>[id,{energy,mood,social,duty}]))},after);
+  }
+});
