@@ -143,13 +143,13 @@ class Packaged:
     def send(self, step):
         """Send the step's keys by keycode, and check that the window was given exactly those."""
         *held, name = step["key"].split("+")
-        assert held in ([], ["shift"]) and (name != "type" or len(step["text"]) == step["times"]), step
+        assert held in ([], ["shift"], ["ctrl"]) and (name != "type" or len(step["text"]) == step["times"]), step
         codes = [self.ear.code(letter) for letter in (step["text"] if name == "type" else [name] * step["times"])]
         self.ear.read()
         self.tool("key", "--clearmodifiers", "--delay", "60", *("+".join([*held, str(code)]) for code in codes))
         heard = self.ear.read()
         self.alive()
-        given = [code for pressed, code, state in heard if pressed and code in codes and state & HELD == bool(held)]
+        given = [code for pressed, code, state in heard if pressed and code in codes and state & HELD == {"": 0, "shift": 1, "ctrl": 4}["".join(held)]]
         self.need(given == codes, f"Not delivered as named, a fault of the rehearsal and not of the app: {heard}")
         self.keys += len(codes)
 
