@@ -18,7 +18,7 @@ env:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     outputs:
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
       machine: ${{ steps.manifest.outputs.machine }}
@@ -156,6 +156,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_busy_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_silent_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_evidence_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_saved_work_told.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
@@ -177,6 +178,8 @@ jobs:
           export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           command -v xvfb-run dbus-run-session xdotool
           python3 editions/godot/tests/screen_reader_x11_smoke.py "$RUNNER_TEMP/godot"
+          # The pages that hold saved work, on a profile full of it.
+          python3 editions/godot/tests/saved_work_told_x11_smoke.py "$RUNNER_TEMP/godot"
       - name: Exercise the standalone 3D Linux preview (headless and graphical)
         shell: bash
         run: |
@@ -490,10 +493,10 @@ jobs:
             package: macos
             mac_arch: x86_64
     runs-on: ${{ matrix.runner }}
-    # The Windows and Linux entries carry thirteen real-key journeys, and Linux one measurement, after their smoke test.
+    # The Windows and Linux entries carry thirteen real-key journeys, and Linux one measurement and one tour by ear, after their smoke test.
     # With twelve, Linux took up to fourteen minutes of sixteen, and with eleven Windows took seventeen of twenty-five,
-    # so they have thirty-five and twenty-four. macOS keeps ten.
-    timeout-minutes: ${{ matrix.package == 'windows-x64' && 35 || startsWith(matrix.package, 'linux') && 24 || 10 }}
+    # so they have thirty-five and twenty-eight. macOS keeps ten.
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 35 || startsWith(matrix.package, 'linux') && 28 || 10 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
@@ -613,6 +616,9 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_silent_linux.py "$launcher"
           # A thirteenth journey on a data folder of its own: a source pasted into ABYSSAL, counted in DEAD SIGNAL, searched, cited three ways and reported.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_evidence_linux.py "$launcher"
+          # The pages that hold saved work, reached with Tab and Enter by what the app tells an accessibility desktop on a private message bus.
+          command -v dbus-run-session
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_told_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

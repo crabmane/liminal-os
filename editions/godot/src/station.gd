@@ -1604,6 +1604,7 @@ func _crew_permissions() -> void:
 			if key in ["offline_fixture","local_model","local_worker"]: continue
 			var action := CheckButton.new()
 			action.text = labels[key]
+			action.accessibility_name = agent
 			action.button_pressed = rules[key]
 			action.disabled = profile.read_only
 			features.add_child(action)
@@ -2099,6 +2100,8 @@ func _quote(words: String, font_size: int = 15) -> Label:
 	bar.border_width_left = 3
 	bar.content_margin_left = 12
 	label.add_theme_stylebox_override("normal",bar)
+	# The bar cannot be heard, so it is said as well.
+	label.accessibility_description = "Quoted. Not the application's own words."
 	return label
 
 ## Says it when a text has characters that cannot be seen.

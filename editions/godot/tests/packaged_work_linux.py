@@ -78,6 +78,7 @@ class Packaged:
     after = staticmethod(after)
     word = "work"
     kind = REPORT
+    pause = staticmethod(time.sleep)  # How a start is waited for; a run that must answer the app meanwhile gives its own.
 
     def __init__(self, app, folder):
         self.app, self.home, self.log = app, folder / "home", folder / "app.log"
@@ -134,14 +135,14 @@ class Packaged:
                                             env=self.env, stdout=out, stderr=subprocess.STDOUT)
         window, deadline = "", time.monotonic() + 60
         while not window and time.monotonic() < deadline and self.process.poll() is None:
-            time.sleep(0.2)
+            self.pause(0.2)
             found = subprocess.run(["xdotool", "search", "--onlyvisible", "--pid", str(self.process.pid), "--name", TITLE],
                                    capture_output=True, text=True, timeout=30).stdout.split()
             window = found[0] if found and self.leased() else ""
         self.need(window, "The packaged app showed no window or took no writer lease.")
         self.tool("windowfocus", "--sync", window)
         self.ear = Ear(window)
-        time.sleep(SETTLE)
+        self.pause(SETTLE)
         self.alive()
         self.need(self.saved() == self.kept, "Starting the app changed the saved profile.")
 

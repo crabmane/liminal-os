@@ -106,11 +106,15 @@ class Desktop:
         assert self.link.recv(1024).startswith(b"OK "), "the private bus refused this check"
         self.link.sendall(b"BEGIN\r\n")
         self.data, self.serial = b"", 0
-        self.apps, self.spoken = [], []
+        self.apps, self.spoken, self.focus = [], [], None
         self.name = self.bus("Hello")
         for name in ("org.a11y.Bus", "org.a11y.atspi.Registry"):
             assert self.bus("RequestName", "su", name, 4) == 1, "another desktop already answers on this bus"
         self.bus("AddMatch", "s", "type='signal',interface='org.a11y.atspi.Event.Object',member='Announcement'")
+
+    def follow(self):
+        """From now on, keep in `focus` which thing the application last said took the keyboard."""
+        self.bus("AddMatch", "s", "type='signal',interface='org.a11y.atspi.Event.Object',member='StateChanged',arg0='focused'")
 
     def bus(self, member, signature="", *values):
         return self.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", member, signature, *values)
@@ -161,6 +165,8 @@ class Desktop:
     def answer(self, kind, head, values):
         if kind == 4 and head.get(3) == "Announcement":
             self.spoken.append(values[3])
+        if kind == 4 and head.get(3) == "StateChanged" and values[0] == "focused" and values[1]:
+            self.focus = (head[7], head[1])
         if kind != 1:
             return
         signature, result = {
@@ -201,16 +207,22 @@ class Desktop:
                 self.listen(.1)
         raise AssertionError("the application's tree does not hold still")
 
-    def branch(self, name, path):
+    def one(self, name, path):
+        """One thing the application offers. `on` is a switch or box that is set, `lines` a text field of several lines."""
         low, high = self.call(name, path, ACCESSIBLE, "GetState")
-        rows = [{"role": self.call(name, path, ACCESSIBLE, "GetRole"),
-                 "name": self.call(name, path, PROPERTIES, "Get", "ss", ACCESSIBLE, "Name"),
-                 "more": self.call(name, path, PROPERTIES, "Get", "ss", ACCESSIBLE, "Description"),
-                 "text": "",
-                 "can_focus": bool(low >> 11 & 1), "focused": bool(low >> 12 & 1)}]
-        if rows[0]["role"] == TEXT_FIELD:
+        row = {"role": self.call(name, path, ACCESSIBLE, "GetRole"),
+               "name": self.call(name, path, PROPERTIES, "Get", "ss", ACCESSIBLE, "Name"),
+               "more": self.call(name, path, PROPERTIES, "Get", "ss", ACCESSIBLE, "Description"),
+               "text": "",
+               "can_focus": bool(low >> 11 & 1), "focused": bool(low >> 12 & 1),
+               "on": bool(low >> 4 & 1 or low >> 20 & 1), "lines": bool(low >> 17 & 1)}
+        if row["role"] == TEXT_FIELD:
             count = self.call(name, path, PROPERTIES, "Get", "ss", TEXT, "CharacterCount")
-            rows[0]["text"] = self.call(name, path, TEXT, "GetText", "ii", 0, count)
+            row["text"] = self.call(name, path, TEXT, "GetText", "ii", 0, count)
+        return row
+
+    def branch(self, name, path):
+        rows = [self.one(name, path)]
         for child_name, child_path in self.call(name, path, ACCESSIBLE, "GetChildren"):
             rows += self.branch(child_name, child_path)
         return rows
