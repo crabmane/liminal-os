@@ -1,0 +1,3 @@
+# Keep line endings as committed on every system. A checkout that rewrites them gives other exported
+# archives than the commit does: tests/second_machine_compare.py --working-folder shows it.
+* text=auto eol=lf
