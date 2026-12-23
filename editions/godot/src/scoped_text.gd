@@ -22,7 +22,9 @@ const SEARCH_LINES_SHOWN := 64
 const SEARCH_LINE_SHOWN := 120
 const SEARCH_LINE_LEAD := 30
 const DOCUMENT_PART_LIMIT := 32768
-const DOCUMENT_PARTS_LIMIT := 8
+const DOCUMENT_PARTS_LIMIT := 64
+const LINE_END := 0x0A
+const SPACE := 0x20
 
 # This function is only reached from an explicit file selection and an additional read confirmation.
 # It never follows paths from note content or provider output, and never walks a workspace by itself.
@@ -482,37 +484,43 @@ static func read_selected_document(path: String) -> Dictionary:
 	return _read(path,["md","txt","json","csv"],32768,"This file is larger than the 32 KiB Archive limit.")
 
 # One chosen document longer than one Archive note may be, after its own explicit selection and a
-# separate confirmation. The file is read once, whole, up to eight notes' worth, and cut at line
-# ends into parts of at most 32 KiB each, in the file's own order. No line is cut, so a file with
-# a line longer than one note is refused. The parts put back together are the text that was read.
+# separate confirmation. The file is read once, whole, up to sixty-four notes' worth, and cut into
+# parts of at most 32 KiB each, in the file's own order. A part ends at the last line end that fits.
+# Only a line too long for one part is cut inside. The parts put back together are the text that was
+# read. `inside` says that a part starts in the middle of the line `first_line`, and `cuts` counts them.
 static func read_selected_document_parts(path: String) -> Dictionary:
-	var whole := _read(path,["md","txt","json","csv"],DOCUMENT_PART_LIMIT * DOCUMENT_PARTS_LIMIT,"This file is larger than the 256 KiB limit for a file read in parts.")
+	var whole := _read(path,["md","txt","json","csv"],DOCUMENT_PART_LIMIT * DOCUMENT_PARTS_LIMIT,"This file is larger than the 2 MiB limit for a file read in parts.")
 	if whole.has("error"): return whole
-	var rows: PackedStringArray = whole.text.split("\n")
-	var last := rows.size() - 1
+	var bytes: PackedByteArray = whole.text.to_utf8_buffer()
 	var parts: Array[Dictionary] = []
-	var text := ""
-	var size := 0
-	var total := 0
-	var first := 1
-	var count := 0
-	for index: int in rows.size():
-		if index == last and rows[index].is_empty(): break
-		var row := rows[index] + ("\n" if index < last else "")
-		var bytes := row.to_utf8_buffer().size()
-		if bytes > DOCUMENT_PART_LIMIT:
-			return {"error":"A line of this file is longer than 32 KiB, so the file cannot be cut at line ends."}
-		if size + bytes > DOCUMENT_PART_LIMIT:
-			parts.append({"text":text,"first_line":first,"last_line":count,"bytes":size})
-			text = ""
-			size = 0
-			first = count + 1
-		text += row
-		size += bytes
-		total += bytes
-		count += 1
-	parts.append({"text":text,"first_line":first,"last_line":count,"bytes":size})
-	return {"name":whole.name,"sha256":whole.sha256,"bytes":total,"lines":count,"parts":parts}
+	var at := 0
+	var line := 1
+	var inside := false
+	var cuts := 0
+	while at < bytes.size():
+		var piece := bytes.slice(at,at + DOCUMENT_PART_LIMIT)
+		if at + piece.size() < bytes.size():
+			var end := piece.rfind(LINE_END) + 1
+			piece = piece.slice(0,end if end > 0 else _cut_inside(piece,bytes[at + piece.size()]))
+		var ended := piece[-1] == LINE_END
+		var ends := piece.count(LINE_END)
+		parts.append({"text":piece.get_string_from_utf8(),"first_line":line,"last_line":line + ends - (1 if ended else 0),"bytes":piece.size(),"inside":inside})
+		if inside: cuts += 1
+		line += ends
+		inside = not ended
+		at += piece.size()
+	return {"name":whole.name,"sha256":whole.sha256,"bytes":bytes.size(),"lines":parts[-1].last_line,"parts":parts,"cuts":cuts}
+
+# Where a part that holds no line end stops: after its last space, when that leaves the part at least
+# half full, and otherwise as late as it can without splitting a letter. `next` is the byte after it.
+static func _cut_inside(piece: PackedByteArray, next: int) -> int:
+	var space := piece.rfind(SPACE) + 1
+	if space * 2 >= piece.size(): return space
+	var end := piece.size()
+	while next & 0xC0 == 0x80:
+		end -= 1
+		next = piece[end]
+	return end
 
 # One chosen community bundle: a .json file no larger than a pasted bundle may be.
 static func read_selected_bundle(path: String) -> Dictionary:

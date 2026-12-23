@@ -6,7 +6,12 @@ const ScopedText = preload("res://src/scoped_text.gd")
 var store: RefCounted
 var profile: RefCounted
 const ASSESSMENTS := {"unknown":"Unknown", "inferred":"Inferred by you", "confirmed_in_source":"Confirmed in source (exact quote)"}
-const LONGER := "A longer file, up to 256 KiB, can be read once and cut at line ends into parts of at most 32 KiB. Each part is reviewed and saved as its own Archive note."
+const LONGER := "A longer file, up to 2 MiB, can be read once and cut at line ends into parts of at most 32 KiB. Only a line longer than that is cut inside. Each part is reviewed and saved as its own Archive note."
+# A file in more parts than this is too long to look through one button at a time, so its parts can be
+# searched, and the screen says that they may not all fit.
+const PARTS_AT_A_GLANCE := 8
+const ROOM := "All Archive notes share one save file of at most 1 MiB, so save only the parts you need."
+const ACROSS := "This search looks inside each part. Words that run across a cut inside a line are not found."
 # A longer file that was read in parts, kept in memory only: its name, its parts and which of them
 # were saved in this sitting. Nothing of it is written anywhere until a part is saved as a note.
 var held := {}
@@ -157,24 +162,78 @@ func _saved_parts() -> Dictionary:
 	return found
 
 func _parts(ui: Control) -> void:
+	held["find"] = ""
 	ui._clear_details()
 	ui.title.text = "ABYSSAL · Parts of a longer file"
 	ui.info.text = "This file was read once and is held in memory only. It will not be read again. Each part becomes its own Archive note when you save it."
 	var count: int = held.parts.size()
 	var saved := _saved_parts()
-	ui.features.add_child(ui._label("%s: %d bytes and %d lines, in %d parts cut at line ends." % [held.name, held.bytes, held.lines, count]))
-	for index: int in count:
-		var part: Dictionary = held.parts[index]
-		if saved.has(index):
-			ui.features.add_child(ui._label("Part %d of %d, lines %d to %d, is saved as: %s" % [index + 1, count, part.first_line, part.last_line, saved[index]]))
-		else:
-			ui._btn("Review part %d of %d (lines %d to %d)" % [index + 1, count, part.first_line, part.last_line],
-				_import_source.bind(ui,{"name":held.name,"text":part.text,"part":index}))
+	var cut := "cut at line ends." if held.cuts == 0 else "cut at line ends, and %d %s inside a line longer than 32 KiB." % [held.cuts, "time" if held.cuts == 1 else "times"]
+	ui.features.add_child(ui._label("%s: %d bytes and %s, in %d parts %s" % [held.name, held.bytes, _lines(held.lines), count, cut]))
+	if count > PARTS_AT_A_GLANCE:
+		ui.features.add_child(ui._label(ROOM))
+		_finder(ui)
+	for index: int in count: _part_row(ui, index, saved)
 	ui._btn("Let go of the held file",func() -> void:
 		held = {}
 		ui.status.text = "The held file was let go. Saved notes are unchanged."
 		open(ui))
 	ui._btn("Back to the Evidence Archive",open.bind(ui))
+
+# One part of the held file: a button that opens it for review, or the note it is saved as.
+func _part_row(ui: Control, index: int, saved: Dictionary, found := "") -> void:
+	var part: Dictionary = held.parts[index]
+	var count: int = held.parts.size()
+	if saved.has(index):
+		ui.features.add_child(ui._label("Part %d of %d, lines %d to %d%s, is saved as: %s" % [index + 1, count, part.first_line, part.last_line, found, saved[index]]))
+	else:
+		ui._btn("Review part %d of %d (lines %d to %d%s)" % [index + 1, count, part.first_line, part.last_line, found],
+			_import_source.bind(ui,{"name":held.name,"text":part.text,"part":index}))
+
+func _finder(ui: Control, typed := "") -> void:
+	var word := LineEdit.new()
+	word.accessibility_name = "Text to find in the held file"
+	word.placeholder_text = "Text to find in the held file"
+	word.max_length = 240
+	word.text = typed
+	ui.features.add_child(word)
+	ui._btn("Find in the held file",func() -> void:
+		var found: Dictionary = store.find_in_parts(held.parts, word.text)
+		if not found.ok: ui.status.text = found.error
+		else: _found(ui, found))
+
+# Which parts of the held file hold the typed text, so that only those need to be opened. The search
+# reads what is held in memory; the file is not opened again and nothing is saved.
+func _found(ui: Control, found: Dictionary) -> void:
+	ui._clear_details()
+	held["find"] = found.needle
+	ui.title.text = "ABYSSAL · Found in the held file"
+	ui.info.text = "Only the text held in memory was searched. The file was not read again, and nothing is saved."
+	var count: int = held.parts.size()
+	var total := 0
+	for index: int in found.counts: total += int(found.counts[index])
+	ui.features.add_child(ui._label("\"%s\" is on %s of %s, in %d of its %d parts." % [Exact.shown(found.needle), _lines(total), Exact.shown(held.name), found.counts.size(), count]))
+	if held.cuts > 0: ui.features.add_child(ui._label(ACROSS))
+	var rows := PackedStringArray()
+	for row: Dictionary in found.matches:
+		rows.append("Part %d, line %d (line %d of the file): %s" % [row.part + 1, row.line, row.file_line, row.excerpt])
+	if not rows.is_empty():
+		ui._warn("\n".join(rows))
+		ui.features.add_child(ui._quote(Exact.shown("\n".join(rows))))
+	if total > found.matches.size(): ui.features.add_child(ui._label("Only the first %d lines are listed. The buttons below count every line." % found.matches.size()))
+	var saved := _saved_parts()
+	for index: int in found.counts: _part_row(ui, index, saved, ", " + _lines(found.counts[index]) + " found")
+	_finder(ui, found.needle)
+	ui._btn("Back to the parts", _parts.bind(ui))
+
+# After a part is saved or left: back to what was found, if a search led to it, or to all the parts.
+func _parts_again(ui: Control) -> void:
+	var found: Dictionary = store.find_in_parts(held.parts, held.get("find",""))
+	if found.ok: _found(ui, found)
+	else: _parts(ui)
+
+func _lines(count: int) -> String:
+	return "%d line%s" % [count, "" if count == 1 else "s"]
 
 func _import_source(ui: Control, file: Dictionary) -> void:
 	ui._clear_details()
@@ -188,7 +247,10 @@ func _import_source(ui: Control, file: Dictionary) -> void:
 	if part >= 0:
 		var piece: Dictionary = held.parts[part]
 		name.text += ", part %d of %d" % [part + 1, held.parts.size()]
-		ui.features.add_child(ui._label("Part %d of %d of %s: lines %d to %d of the file. Line 1 of this note is line %d of the file." % [part + 1, held.parts.size(), held.name, piece.first_line, piece.last_line, piece.first_line]))
+		var first := "the rest of line" if piece.inside else "line"
+		var where := "Part %d of %d of %s: lines %d to %d of the file. Line 1 of this note is %s %d of the file." % [part + 1, held.parts.size(), held.name, piece.first_line, piece.last_line, first, piece.first_line]
+		if part + 1 < held.parts.size() and held.parts[part + 1].inside: where += " Its last line goes on in part %d." % (part + 2)
+		ui.features.add_child(ui._label(where))
 	ui.features.add_child(name)
 	var body := TextEdit.new()
 	body.custom_minimum_size.y = 110
@@ -204,7 +266,7 @@ func _import_source(ui: Control, file: Dictionary) -> void:
 			ui.status.text = scope.error
 			return
 		_confirm_import(ui, scope, part))
-	ui._btn("Back without saving", (_parts if part >= 0 else open).bind(ui))
+	ui._btn("Back without saving", (_parts_again if part >= 0 else open).bind(ui))
 
 func _confirm_import(ui: Control, scope: Dictionary, part: int = -1) -> void:
 	ui._clear_details()
@@ -224,9 +286,9 @@ func _confirm_import(ui: Control, scope: Dictionary, part: int = -1) -> void:
 		ui.status.text = result.get("error", "Source saved locally. Text matches do not verify claims.")
 		if result.ok and part >= 0:
 			held.saved[part] = {"note":scope.note, "sha256":str(scope.body).sha256_text()}
-			_parts(ui)
+			_parts_again(ui)
 		elif result.ok: open(ui))
-	ui._btn("Back without saving", (_parts if part >= 0 else open).bind(ui))
+	ui._btn("Back without saving", (_parts_again if part >= 0 else open).bind(ui))
 
 func _report(ui: Control) -> void:
 	ui._clear_details()

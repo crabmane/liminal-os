@@ -36,7 +36,8 @@ the question before a word is looked for in every listed file, what that search 
 found line of one file,
 its review of one listed file, a set gathered from the folder and the report of that set, a file
 checked against the report, ABYSSAL's review and import of a chosen document, a longer document
-read in parts with one part read and saved, an Electron crew file and a bundle file. This driver writes those files into its own temporary folder
+read in parts with one part read and saved, a much longer one looked through before any of it is
+saved, an Electron crew file and a bundle file. This driver writes those files into its own temporary folder
 (chosen_files below). The system's chooser is not operated: the stage opens each screen with the
 path the chooser would have handed over. Last, the stage puts three kinds of saved work this
 build cannot read into the profile it holds in memory, as another build or a hand edit could
@@ -208,7 +209,7 @@ SAVED = [
     ("ABYSSAL archive", ["Doors open at nine."]),
     ("ABYSSAL > citation report", ['"claims": {']),
     ("ABYSSAL > chosen file", ["ABYSSAL · Review selected file", "Read selected source into preview",
-                               "A longer file, up to 256 KiB, can be read once", "Read a longer file in parts", "Back without reading"]),
+                               "A longer file, up to 2 MiB, can be read once", "Read a longer file in parts", "Back without reading"]),
     ("ABYSSAL > file read", ["ABYSSAL · Import source", "Imported tide.txt", "Preview source import"]),
     ("ABYSSAL > confirm import", ["ABYSSAL · Confirm source import", "Review the exact text to be saved in the shared local Archive.",
                                   "Save source locally"]),
@@ -222,6 +223,12 @@ SAVED = [
                                "Day 001: the lamp was lit at dusk"]),
     ("ABYSSAL > a part saved", ["Part 1 of 2, lines 1 to 414, is saved as: Imported almanac.txt, part 1 of 2",
                                 "Review part 2 of 2 (lines 415 to 500)", "Source saved locally. Text matches do not verify claims."]),
+    ("ABYSSAL > parts of a much longer file", ["ABYSSAL · Parts of a longer file", "yearbook.txt: 280000 bytes and 3500 lines, in 9 parts cut at line ends.",
+                                               "Find in the held file", "Review part 9 of 9 (lines 3273 to 3500)"]),
+    ("ABYSSAL > found in the held file", ["ABYSSAL · Found in the held file", '"lamp" is on 3500 lines of yearbook.txt, in 9 of its 9 parts.',
+                                          "Part 1, line 1 (line 1 of the file): Day 0001: the lamp was lit at dusk",
+                                          "Only the first 10 lines are listed. The buttons below count every line.",
+                                          "Review part 9 of 9 (lines 3273 to 3500, 228 lines found)", "Back to the parts"]),
     ("ABYSSAL archive > a file still held", ["Return to the held file (1 of 2 parts saved)"]),
     ("POOLNET sanctuary", [" · stopped · "]),
     ("POOLNET > writing room", ["The pool lights hum at two in the morning."]),
@@ -282,6 +289,9 @@ def chosen_files(folder):
     # Longer than one Archive note may be, so it can only be read in parts.
     (folder / "almanac.txt").write_text("".join("Day %03d: the lamp was lit at dusk and the tide was read from the harbour wall.\n" % day
                                                  for day in range(1, 501)), encoding="utf-8")
+    # More parts than fit at a glance, so the held file can be looked through before any of it is saved.
+    (folder / "yearbook.txt").write_text("".join("Day %04d: the lamp was lit at dusk and the tide was read from the harbour wall.\n" % day
+                                                  for day in range(1, 3501)), encoding="utf-8")
     (folder / "tide.txt").write_text("".join("The tide turned at %d past the hour.\n" % minute for minute in range(1, 13)), encoding="utf-8")
     (folder / "crew.json").write_text(json.dumps({"format": "liminal-identity/1", "edition": "electron", "exportedAt": "2026-12-22T09:00:00.000Z", "identities": [
         {"id": "3f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", "name": "Ada", "profession": "Cartographer"},
