@@ -12,8 +12,8 @@ import packaged_poolnet_rest_windows as windows
 rest, expect, clock = windows.rest, windows.expect, windows.clock
 
 
-def reading(all_=10.0, rss=300.0, own=150.0):
-    return {"all": all_, "rss": rss, "own": own}
+def reading(all_=10.0, rss=300.0, own=150.0, shown=30.0):
+    return {"all": all_, "rss": rss, "own": own, "shown": shown}
 
 
 class Stopped(Exception):
@@ -162,9 +162,10 @@ class PackagedPoolnetRestWindows(unittest.TestCase):
         # Half a second of processor time over a window that took 2.5 s instead of 2: a fifth of one core.
         with mock.patch.object(windows, "spent", side_effect=[1.0, 1.5]) as spent, \
                 mock.patch.object(windows, "memory", return_value=(301.5, 140.25)), \
+                mock.patch.object(windows.time, "time", side_effect=[5000.0, 5002.5]), \
                 mock.patch.object(windows.time, "monotonic", side_effect=[100.0, 102.5]):
             found = windows.read("handle")
-        self.assertEqual(found, {"all": 20.0, "rss": 301.5, "own": 140.25})
+        self.assertEqual(found, {"all": 20.0, "rss": 301.5, "own": 140.25, "between": (5000.0, 5002.5)})
         self.assertEqual(spent.call_args_list, [mock.call("handle")] * 2)
         self.slept.assert_called_once_with(windows.WINDOW)
         self.assertEqual(windows.WINDOW, 2.0)
@@ -225,7 +226,29 @@ class PackagedPoolnetRestWindows(unittest.TestCase):
 
     def test_the_table_gives_the_middle_the_lowest_and_the_highest(self):
         found = windows.table({"mall": [reading(30, 310, 150), reading(20, 300, 140), reading(25, 305, 160)]})
-        self.assertEqual(found, {"mall": {"all": [25.0, 20.0, 30.0], "rss": [305.0, 300.0, 310.0], "own": [150.0, 140.0, 160.0]}})
+        self.assertEqual(found, {"mall": {"all": [25.0, 20.0, 30.0], "rss": [305.0, 300.0, 310.0], "own": [150.0, 140.0, 160.0], "shown": [30.0, 30.0, 30.0]}})
+
+    def test_the_pictures_of_a_reading_are_those_between_its_two_ends(self):
+        readings = {"mall": [{"all": 1.0, "rss": 2.0, "own": 3.0, "between": (100.0, 102.0)}, {"all": 1.0, "rss": 2.0, "own": 3.0, "between": (102.0, 104.0)}]}
+        handed = [(99.9, 42), (100.0, 42), (100.5, 43), (101.0, 42), (102.0, 42), (103.0, 55), (103.5, 42), (104.0, 42)]
+        found = windows.with_frames(readings, handed)
+        self.assertEqual(found, {"mall": [{"all": 1.0, "rss": 2.0, "own": 3.0, "shown": 1.0}, {"all": 1.0, "rss": 2.0, "own": 3.0, "shown": 1.5}]})
+        self.assertEqual(windows.table(found)["mall"]["shown"], [1.2, 1.0, 1.5])
+
+    def test_drawing_is_judged_as_on_linux_and_a_count_that_saw_nothing_fails(self):
+        def found(**rooms):
+            given = {"mall": 60.0, "directory": 60.0, "sanctuary": 1.0, "counting": 2.0, "writing": 2.0, **rooms}
+            return windows.table({state: [reading(100.0 if state in ("mall", "directory") else 5.0, shown=shown)] * 3 for state, shown in given.items()})
+        self.assertEqual(windows.problems(found()), [])
+        self.assertEqual(windows.problems(found(sanctuary=0.0, writing=29.9)), [])
+        for room in rest.AT_REST:
+            self.assertEqual(windows.problems(found(**{room: 30.0})),
+                             [f"{room} at rest had its window drawn 30.0 times a second, which is not under half of the mall's 60.0"])
+        self.assertEqual(windows.problems(found(mall=0.0)), ["the mall's window was drawn 0.0 times a second, so nothing was compared with it"])
+        self.assertEqual(windows.problems(found(counting=0.0)), ["no picture was counted while a clock ran on screen, so the count saw nothing"])
+        busy = found()
+        busy["writing"]["all"][0] = 90.0
+        self.assertEqual(len(windows.problems(busy)), 1)
 
     def test_the_linux_rule_judges_the_windows_table(self):
         def found(**rooms):
@@ -239,14 +262,14 @@ class PackagedPoolnetRestWindows(unittest.TestCase):
                              [f"{room} at rest used 60.0 percent of one core, which is not under half of the mall's 120.0"])
         self.assertEqual(rest.problems(found(mall=0.0)), ["the mall used no processor time, so nothing was compared with it"])
 
-    def test_the_printed_lines_name_every_state_with_its_three_numbers(self):
+    def test_the_printed_lines_name_every_state_with_its_four_numbers(self):
         printed = list(windows.lines(windows.table({"mall": [reading(30, 310, 150), reading(20, 300, 140), reading(25, 305, 160)],
                                                     "sanctuary": [reading(3), reading(2), reading(4)]})))
         self.assertEqual(len(printed), 4)
         self.assertTrue(printed[0].startswith("PACKAGED_POOLNET_REST_WINDOWS, "))
-        self.assertEqual(printed[1].split(), ["state", "processor", "working", "set", "MiB", "private", "MiB"])
-        self.assertEqual(" ".join(printed[2].split()), "mall 25.0 (20.0 to 30.0) 305.0 (300.0 to 310.0) 150.0 (140.0 to 160.0)")
-        self.assertEqual(" ".join(printed[3].split()), "sanctuary 3.0 (2.0 to 4.0) 300.0 (300.0 to 300.0) 150.0 (150.0 to 150.0)")
+        self.assertEqual(printed[1].split(), ["state", "processor", "working", "set", "MiB", "private", "MiB", "pictures", "a", "second"])
+        self.assertEqual(" ".join(printed[2].split()), "mall 25.0 (20.0 to 30.0) 305.0 (300.0 to 310.0) 150.0 (140.0 to 160.0) 30.0 (30.0 to 30.0)")
+        self.assertEqual(" ".join(printed[3].split()), "sanctuary 3.0 (2.0 to 4.0) 300.0 (300.0 to 300.0) 150.0 (150.0 to 150.0) 30.0 (30.0 to 30.0)")
 
     def test_anything_but_a_disposable_windows_desktop_and_one_app_is_refused(self):
         with tempfile.NamedTemporaryFile() as app:
