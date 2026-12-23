@@ -9,6 +9,7 @@ const RailDesk = preload("res://src/rail_desk.gd")
 const Profile = preload("res://src/profile.gd")
 const Demo = preload("res://src/demo_check.gd")
 const Workbench = preload("res://src/workbench.gd")
+const WorkerRun = preload("res://src/worker_run.gd")
 const CrewChat = preload("res://src/crew_chat.gd")
 const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
@@ -86,6 +87,9 @@ var smoke: bool
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
 	core = get_node("/root/LiminalCore")
+	if core.worker:
+		queue_free()
+		return
 	profile = core.profile
 	multiverse = Multiverse.new(profile,world_registry)
 	rail_desk = RailDesk.new(profile,multiverse,core.workbench)
@@ -1920,10 +1924,19 @@ func _task_details(id: int) -> void:
 		var local_bias: int = Time.get_time_zone_from_system().bias * 60
 		var soon := Time.get_datetime_string_from_unix_time(int(earliest) + local_bias,true)
 		features.add_child(_label("Worker approval saved. Earliest local start: " + soon + ". Close this app before running the worker. The approval expires 10 minutes after it was saved."))
+		var line := WorkerRun.line()
+		if not line.is_empty():
+			features.add_child(_label("To run it, copy the line below, open a terminal in the folder this app is in and paste it there. Close this app before you press Enter. Keep the terminal open until the worker has ended; an answer can take two minutes. Then open the app again to see it. If the app is read-only or still shows this task as running, close it and open it later. If that does not pass, the worker was cut off and left a writer lock.\n" + line))
+		elif OS.has_feature("template"):
+			features.add_child(_label("To run it, close this app and give the program a name of letters and digits, for example LiminalOS.exe. Then open it again: this page shows the line to enter."))
 		_btn("Revoke worker approval", func() -> void:
 			var result: Dictionary = core.revoke_worker()
 			status.text = result.get("error","Worker approval revoked.")
 			_task_details(id))
+		if not line.is_empty():
+			_btn("Copy this line", func() -> void:
+				DisplayServer.clipboard_set(line)
+				status.text = "Line copied. Paste it in the terminal, then close this app before you press Enter.")
 	elif job.state == "queued":
 		var preview: Dictionary = workbench.preview(id)
 		if preview.has("error"):

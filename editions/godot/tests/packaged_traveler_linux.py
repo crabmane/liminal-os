@@ -24,8 +24,8 @@ After every step the whole saved profile must be what packaged_traveler_expect.p
 so a step may change its own part and nothing else, and a step that saves nothing must
 leave the file byte for byte. Each start and each close must leave the profile as it was.
 
-Not shown: the worker's run. A packaged app cannot be the worker; it needs the engine and
-the source tree, so the journey stops at the approval. Also not shown: a live model, a
+Not shown: the worker's run, which packaged_worker_smoke.py makes with an approval of its
+own; this journey takes its approval back. Also not shown: a live model, a
 cancelled or refused request, and a traveler whose permission is taken away while they work.
 The keyboard focus and the screen cannot be read from outside the app:
 packaged_traveler_source_smoke.py checks the same fixture on the source scene, where they
