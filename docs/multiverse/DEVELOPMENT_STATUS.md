@@ -2542,3 +2542,15 @@ Two gaps around a firing were noted when its journey was written, and left as th
 The upgrade runs hand one profile between this app and a build of an earlier commit, and there the first app of each order does the firing. In an upgrade that is the earlier build, which writes no line, and the first run of this change stopped at that difference on Windows (accb272). The staff rule is now told which of the two fires: the earlier build is held to its silence, this one to its line, and each must keep the log the other left.
 
 Limits. A profile saved by an earlier build keeps its log as it was: lines a firing never wrote are not made up. The hosted runs of the pull request that adds this section are its first run in Godot.
+
+### How often the packaged macOS app hands over a picture at rest
+
+Row 12 still named frames counted in the packaged macOS app. `tests/packaged_poolnet_rest_macos.py` read processor time and memory there and said that nothing counted the pictures.
+
+macOS lets a test see what is on the screen only with a person's permission to record it. So the app is counted from inside: `tests/mac_shown.c`, a library of sixty lines, is built on the runner with Apple's compiler and loaded beside the app for this one measurement. It wraps the two calls that can end a picture, `flushBuffer` for OpenGL, which Godot's Compatibility renderer makes, and `nextDrawable` for Metal, in case Godot draws OpenGL through Metal. Each does what it did and adds one to a number in the run's own folder. Of the two ways only the one the app uses is reported. The packaged files are not changed, and every key journey still starts the app as shipped.
+
+The rules are the Windows measurement's own: each POOLNET state at rest must hand over less than half as many pictures a second as the mall, and a count that saw none while a clock ran on screen fails. Before the app starts, `tests/mac_shown_known.m` hands over thirty pictures by OpenGL and seven by Metal, each only where the machine has it, says how many it did, and the count must be exactly that.
+
+Eight unit tests are new and two are changed; they run in the `export` job. The library itself is built there against a made-up Objective-C runtime and must count each picture once, still hand it over, leave a refused drawable out, and do nothing without its file. 27 faults planted one at a time are each caught.
+
+Limits. Written without a Mac: only the hosted packaged jobs show whether the app takes the library and which of the two ways it uses. A picture handed over is not known to have been shown. The app carries two short extra calls a picture while it is measured, so its processor time there is not to the last tenth the shipped app's. No graphics card of its own, no Raspberry Pi and no person are in this.
