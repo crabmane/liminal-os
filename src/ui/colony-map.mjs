@@ -28,11 +28,11 @@ const D=(id,n,name,short,at,r,color,ground,role,o={})=>freeze({id,n,name,short,a
 // enter: [label, room] rooms of the local map; 'hood' is the Crew Neighborhood south of the atrium.
 export const DISTRICTS=freeze([
   D('nexus','01','The Nexus','THE NEXUS',[0,8],6,'#7fe9ff','#4b447f','Colony administration: AI agents, projects, tasks, approvals and settings.',
-    {tool:freeze(['Command Mode','command']),more:freeze([freeze(['Comfort and display','settings'])]),enter:freeze([freeze(['Atrium','atrium'])])}),
+    {tool:freeze(['Command Mode','command']),more:freeze([freeze(['Station desktop','desktop']),freeze(['Comfort and display','settings'])]),enter:freeze([freeze(['Atrium','atrium'])])}),
   D('mall','02','Infinite Mall','INFINITE MALL',[165,162],4.5,'#ffb86b','#8d84b6','Plugin stores, themes, sample storefronts and the receipt counter.',
     {tool:freeze(['Plugin Store','market']),more:freeze([freeze(['Ecosystem Wing','ecosystem'])]),enter:freeze([freeze(['Storefront','shop']),freeze(['Customer Service','outbox'])])}),
   D('engineering','03','Engineering District','ENGINEERING',[130,-85],4.2,'#6fb0ff','#39456b','Developer offices: repositories, checks and the offline test bench.',
-    {tool:freeze(['Engineering Lab','lab']),enter:freeze([freeze(['Arcade QA','arcade'])])}),
+    {tool:freeze(['Engineering Lab','lab']),more:freeze([freeze(['Employee Office','office'])]),enter:freeze([freeze(['Arcade QA','arcade'])])}),
   D('archive','04','The Archive','ARCHIVE',[-130,-85],4.2,'#c7a6ff','#58507f','Colony memory and documents: search, edit, export.',
     {tool:freeze(['Memory Archive','memory']),enter:freeze([freeze(['Archive','archive'])])}),
   D('observatory','05','The Observatory','OBSERVATORY',[250,-180],4.2,'#bcd0ff','#3b4468','System resources on this device, model usage and costs.',
@@ -44,7 +44,7 @@ export const DISTRICTS=freeze([
   D('botanical','08','Botanical District','BOTANICAL',[-165,162],4.5,'#8ff0b0','#47825c','Gardens and the colony simulation: stock, moods and factions.',
     {tool:freeze(['Colony simulation','colony']),enter:freeze([freeze(['Greenhouse','garden'])])}),
   D('midnight','09','Midnight District','MIDNIGHT',[-335,-60],4,'#ff6fd8','#262240','After-hours work and diagnostics: Night Shift and verified backups.',
-    {tool:freeze(['Maintenance','maintenance']),enter:freeze([freeze(['Night Shift desk','arcade'])])}),
+    {tool:freeze(['Maintenance','maintenance']),more:freeze([freeze(['Midnight Bureau · fiction','case'])]),enter:freeze([freeze(['Night Shift desk','arcade'])])}),
   D('dreamscape','10','The Dreamscape','DREAMSCAPE',[0,-195],4.5,'#ffa6e8','#b88fd0','Experiments and worldbuilding: furnish and theme the colony.',
     {tool:freeze(['Layout Studio','layout'])}),
   D('backrooms','11','Backrooms Sandbox','BACKROOMS',[-250,-180],4.2,'#f2d36b','#b39638','The sandbox: generated wings, nooks and construction past the Passage Gate.',

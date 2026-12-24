@@ -3,6 +3,8 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{cre
 const {DatabaseSync}=require('node:sqlite');
 const {migrate,MIGRATIONS,SCHEMA}=require('../harness/db');
 const {check:eventData}=require('../harness/events');
+const {officeBackupRecord}=require('../harness/office');
+const {restoreClasses}=require('../harness/classes');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
 // The tables a database must hold to be taken for that store: the ones its first version made. A table
@@ -104,7 +106,8 @@ function verifyHarness(db){
 // A restored harness starts with nothing armed: work in flight is cancelled, every grant and
 // pending approval is void, checks (each confirmed in a native dialog) and plugins (their files are
 // not in a backup) are removed, schedules are off, workers are revoked and the worker link stays off.
-// Remote model endpoints have to be switched on again by the person.
+// Remote model endpoints have to be switched on again by the person. Only a schema-validated
+// data-only employee desk may survive the settings wipe; it grants no authority.
 function disarmHarness(file,now=Date.now()){
   const db=new DatabaseSync(file);
   const counts={tasks:0,approvals:0,checks:0,workflows:0,plugins:0,workers:0,agents:0};
@@ -117,18 +120,25 @@ function disarmHarness(file,now=Date.now()){
     counts.tasks=run("UPDATE tasks SET status='cancelled',error=?,finished_at=COALESCE(finished_at,?),updated_at=? WHERE status NOT IN ('done','failed','cancelled')",why,now,now);
     run("UPDATE tool_calls SET state='error',output=?,updated_at=? WHERE state IN ('planned','invalid','pending','approved','denied','waiting','running')",why,now);
     counts.approvals=run("UPDATE approvals SET status='void',decided_at=COALESCE(decided_at,?) WHERE status IN ('pending','approved')",now);
-    run("UPDATE agents SET state='idle',updated_at=? WHERE state<>'idle'",now);
+    const schema=db.prepare('PRAGMA user_version').get().user_version,employment=schema>=9;
+    if(employment)run("UPDATE agents SET state=CASE WHEN fired_at IS NULL THEN 'idle' ELSE 'offline' END,updated_at=? WHERE state<>CASE WHEN fired_at IS NULL THEN 'idle' ELSE 'offline' END",now);
+    else run("UPDATE agents SET state='idle',updated_at=? WHERE state<>'idle'",now);
     for(const a of db.prepare('SELECT id,provider FROM agents').all()){
       let p;try{p=JSON.parse(a.provider);}catch{p=null;}
       if(p?.kind==='openai-compatible'&&p.remote!==false){p.remote=false;run('UPDATE agents SET provider=?,updated_at=? WHERE id=?',JSON.stringify(p),now,a.id);counts.agents++;}
     }
+    if(schema>=10)restoreClasses(db);
     if(has('checks')){counts.checks=run('DELETE FROM checks');run("UPDATE check_runs SET status='interrupted',finished_at=COALESCE(finished_at,?) WHERE status='running'",now);}
     if(has('workflows')){
       counts.workflows=run('UPDATE workflows SET enabled=0,next_run_at=NULL WHERE enabled<>0 OR next_run_at IS NOT NULL');
       run("UPDATE workflow_runs SET status='cancelled' WHERE status IN ('running','waiting')");
       run("UPDATE workflow_steps SET status='cancelled' WHERE status IN ('pending','running','waiting')");
     }
-    if(has('plugins')){counts.plugins=run('DELETE FROM plugins');run('DELETE FROM plugin_versions');run('DELETE FROM settings');}
+    if(has('plugins')){
+      const office=employment?officeBackupRecord(db):null;
+      counts.plugins=run('DELETE FROM plugins');run('DELETE FROM plugin_versions');run('DELETE FROM settings');
+      if(office)run('INSERT INTO settings(key,value) VALUES(?,?)',office.key,office.value);
+    }
     if(has('workers')){counts.workers=run("UPDATE workers SET status='revoked',revoked_at=COALESCE(revoked_at,?) WHERE status='active'",now);
       run("UPDATE worker_jobs SET status='cancelled',finished_at=COALESCE(finished_at,?) WHERE status IN ('queued','leased')",now);}
     db.prepare("INSERT INTO events(at,type,agent_id,task_id,data) VALUES(?,'harness.restored',NULL,NULL,?)").run(now,eventData('harness.restored',counts));

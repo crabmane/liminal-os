@@ -44,3 +44,7 @@ The first 3D code PR can be independent: add an isolated Godot project and one b
 ## Optional desktop integrations
 
 - [Discord Rich Presence](https://github.com/crabmane/liminal-os/issues/32): opt-in app presence, with a separate switch for the current built-in world. No private project, agent, or task details are shared. This is not a dependency for the core release gates. **Built on 23 December 2026 for the main app, off by default** ([what it shares](../DISCORD.md)), and for the isometric Godot edition ([Discord status](../GODOT-PORT.md)). It cannot be switched on until the owner registers an application with Discord and puts its public ID in the build, and it has not been seen in a real Discord app.
+
+## Living Hypernet expansion (2026-12-24)
+
+[Living Hypernet architecture, roadmap and completion criteria](LIVING_HYPERNET.md) extend the existing 14 gates without replacing them. Start with one real employee, one physical office and usable terminal tied to the same task/memory/usage records; keep fictional society and real operations separate. Consult the [feature manifest](LIVING_HYPERNET_STATUS.json) for expansion-specific evidence, not a release percentage.
