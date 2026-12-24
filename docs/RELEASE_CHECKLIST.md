@@ -41,7 +41,7 @@ The current export and five packaged smoke jobs cover the **Godot 2D isometric p
 
 ### Godot preview
 
-Test on an otherwise clean OS account or disposable test machine, never on the only copy of a working profile. These previews are portable archives, not installers.
+Test on an otherwise clean OS account or disposable test machine, never on the only copy of a working profile. These previews are portable archives, not installers. [What only a person can check](multiverse/HANDS_ON.md) goes through the preview page by page.
 
 - [ ] Record edition, candidate commit, archive checksum, OS version, hardware architecture, and any OS security prompt. Check Windows x64, Linux x64 and ARM64, macOS Intel and Apple Silicon individually. A physical Raspberry Pi is separate from a generic Linux ARM64 runner.
 - [ ] Extract to a fresh directory and launch with normal platform security enabled. Verify the mall, keyboard and pointer navigation, and write a synthetic Archive note. Close and reopen, check the note and one completed offline Workbench task, and check that nothing runs automatically.

@@ -205,6 +205,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_wide_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_full_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_sought_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_hands_on_list.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_brought_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_rooms_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_story_expect.py
