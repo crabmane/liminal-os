@@ -5,6 +5,7 @@ const CustomCrew = preload("res://src/custom_crew.gd")
 const CREW := {"june":"June", "kit":"Kit", "moss":"Moss"}
 const MALL := "mall"
 const RIDERS := ["you", "june", "kit", "moss"]
+const OFF_STAFF := "A sub-agent off staff boards no train. Rehire them in the HR Department first."
 const RIDE_SECONDS := 12.0
 const UNREADABLE := "The saved travel record uses a format this build cannot read. Nothing was changed."
 var registry: RefCounted
@@ -77,6 +78,10 @@ func rider_label(id: String) -> String:
 		if member.id == id: return member.name
 	return "Unknown traveler"
 
+## A sub-agent off staff keeps their place, their journeys and a train they are on, and boards no other.
+func may_board(id: String) -> bool:
+	return id in RIDERS or roster.on_staff(id)
+
 func visitor(id: String) -> Dictionary:
 	if ledger.visitors.has(id): return ledger.visitors[id].duplicate(true)
 	if roster.has(id): return {"world":MALL,"ride":{}}
@@ -85,6 +90,7 @@ func visitor(id: String) -> Dictionary:
 func board(id: String, destination: String, now: float, ticks: int = -1) -> Dictionary:
 	var rider := visitor(id)
 	if rider.is_empty() or not is_finite(now) or now < 0: return {"error":"Unknown traveler or invalid system time."}
+	if not may_board(id): return {"error":OFF_STAFF}
 	if not rider.ride.is_empty(): return {"error":"This traveler already has a train journey."}
 	if not registry.can_travel(rider.world, destination):
 		return {"error":"Travel must use a registered connection."}

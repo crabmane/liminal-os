@@ -156,6 +156,7 @@ function drive(source, profile) {
   step('casebook', !!m.casebook, () => {
     for (const move of [{ at: 'hypernet' }, { at: 'nexus' }, { at: 'residential' }]) m.casebook.step({ do: 'act', ...move });
   });
+  step('midnight-folio', can(m.casebook, 'bureauStep'), () => m.casebook.bureauStep({ do: 'bureau-enable' }, () => null));
   step('passage-gate', !!m.expansion, () => {
     m.expansion.change(SEED, { action: 'visit', side: 'N', block: 2 });
     m.expansion.change(SEED, { action: 'discover', side: 'N', block: 2, room: 1 });

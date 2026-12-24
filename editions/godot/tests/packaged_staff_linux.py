@@ -24,7 +24,7 @@ once, where the sub-agent is hired, and every later record must carry it. The fi
 do three things in one save and no fourth: take the sub-agent off staff under a new
 revision, remove their permissions, and cancel the one task they have queued. The finished
 task with its result and the travel record with both its lines must come through it
-unchanged, and the change log gets no line. The rehire must put the sub-agent back on staff
+unchanged, and the change log says the permission went. The rehire must put the sub-agent back on staff
 under another new revision and change nothing else: no permission returns and the cancelled
 task stays cancelled. That is seen from outside as well. Three Down presses in the crew
 list reached the sub-agent before the firing; after the rehire the same presses come round

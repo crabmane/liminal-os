@@ -1,0 +1,835 @@
+{
+ "about": "One keyboard journey through the generated wings and their buildings, checked twice: by packaged_wings_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_wings_linux.py, packaged_wings_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: open the wings from the Backrooms Sandbox, walk east, put a fern in the nook, build a Server Room and read it, walk on, build a Command Office and open it. After the restart: demolish both, build and open a Workflow Hall and a Colony Commons, walk through the Crew Neighborhood, and furnish, clear and undo whole blocks of nooks.",
+ "first": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Backrooms Sandbox",
+   "key": "Down",
+   "times": 10,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the wings",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Generated wings",
+   "title": "11  Backrooms Sandbox",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the wings",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk north",
+   "title": "11  Backrooms Sandbox",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Generated wings · the open station past the gate",
+    "Passage hub · ",
+    "The passage hub keeps no nook."
+   ]
+  },
+  {
+   "name": "on to the way east",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "walk east",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 east. Walking saves nothing.",
+   "shows": [
+    "Wing 1 east · Server Annex · ",
+    "Nook · Empty",
+    "Construction · one building in each wing.",
+    "The crew's tasks (Command Mode).",
+    "because this one lacks what they open: Project Lab, "
+   ]
+  },
+  {
+   "name": "back to the list",
+   "key": "shift+Tab",
+   "times": 5,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 east. Walking saves nothing."
+  },
+  {
+   "name": "open the list",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 east. Walking saves nothing."
+  },
+  {
+   "name": "down to the fern",
+   "key": "Down",
+   "times": 2,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 east. Walking saves nothing."
+  },
+  {
+   "name": "choose the fern",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 east. Walking saves nothing."
+  },
+  {
+   "name": "on to the button",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Save wing nook",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 east. Walking saves nothing."
+  },
+  {
+   "name": "save the nook",
+   "key": "Return",
+   "times": 1,
+   "focus": "Save wing nook",
+   "title": "11  Backrooms Sandbox",
+   "status": "Nook saved: Fern.",
+   "saves": "nook 1,0 plant",
+   "shows": [
+    "Nook · Fern"
+   ]
+  },
+  {
+   "name": "on to the buildings",
+   "key": "Tab",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Nook saved: Fern."
+  },
+  {
+   "name": "open the list",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Nook saved: Fern."
+  },
+  {
+   "name": "down to the Server Room",
+   "key": "Down",
+   "times": 3,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Nook saved: Fern."
+  },
+  {
+   "name": "choose the Server Room",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Nook saved: Fern."
+  },
+  {
+   "name": "on to the button",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Build here",
+   "title": "11  Backrooms Sandbox",
+   "status": "Nook saved: Fern."
+  },
+  {
+   "name": "build the Server Room",
+   "key": "Return",
+   "times": 1,
+   "focus": "Open Server Room",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Server Room.",
+   "saves": "build 1,0 server_room",
+   "shows": [
+    "This wing has a Server Room. Measured memory, this app's own numbers and tokens used on this device."
+   ]
+  },
+  {
+   "name": "open the Server Room",
+   "key": "Return",
+   "times": 1,
+   "focus": "Measure again",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Server Room.",
+   "shows": [
+    "Server Room · measured on this device, not a simulation",
+    " processor threads",
+    "Load average: not measured in this edition.",
+    "Crew tasks recorded: 0",
+    " 0 in · 0 out"
+   ]
+  },
+  {
+   "name": "measure again",
+   "key": "Return",
+   "times": 1,
+   "focus": "Measure again",
+   "title": "11  Backrooms Sandbox",
+   "status": "Measured again."
+  },
+  {
+   "name": "on to the way back",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Back to the wing",
+   "title": "11  Backrooms Sandbox",
+   "status": "Measured again."
+  },
+  {
+   "name": "go back to the wing",
+   "key": "Return",
+   "times": 1,
+   "focus": "Open Server Room",
+   "title": "11  Backrooms Sandbox",
+   "status": "Measured again.",
+   "shows": [
+    "Wing 1 east · Server Annex · "
+   ]
+  },
+  {
+   "name": "on to the way east again",
+   "key": "Tab",
+   "times": 3,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Measured again."
+  },
+  {
+   "name": "walk on east",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 2 east. Walking saves nothing.",
+   "shows": [
+    "Wing 2 east · ",
+    "Nook · Empty"
+   ]
+  },
+  {
+   "name": "back to building",
+   "key": "shift+Tab",
+   "times": 2,
+   "focus": "Build here",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 2 east. Walking saves nothing."
+  },
+  {
+   "name": "build the Command Office",
+   "key": "Return",
+   "times": 1,
+   "focus": "Open Command Office",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Command Office.",
+   "saves": "build 2,0 command_office",
+   "shows": [
+    "This wing has a Command Office · 0 tasks · 0 running. The crew's tasks (Command Mode)."
+   ]
+  },
+  {
+   "name": "open the Command Office",
+   "key": "Return",
+   "times": 1,
+   "focus": "Crew chat · optional local model",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Command Office.",
+   "shows": [
+    "Command Mode · local recipes (not AI)"
+   ]
+  }
+ ],
+ "restart": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Backrooms Sandbox",
+   "key": "Down",
+   "times": 10,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the wings",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Generated wings",
+   "title": "11  Backrooms Sandbox",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the wings",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk north",
+   "title": "11  Backrooms Sandbox",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Generated wings · the open station past the gate",
+    "Passage hub · ",
+    "The passage hub keeps no nook."
+   ]
+  },
+  {
+   "name": "on to the way east",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "walk east",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 east. Walking saves nothing.",
+   "shows": [
+    "Nook · Fern",
+    "This wing has a Server Room. "
+   ]
+  },
+  {
+   "name": "walk on east",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 2 east. Walking saves nothing.",
+   "shows": [
+    "This wing has a Command Office · 0 tasks · 0 running. "
+   ]
+  },
+  {
+   "name": "back to demolishing",
+   "key": "shift+Tab",
+   "times": 2,
+   "focus": "Demolish the building",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 2 east. Walking saves nothing."
+  },
+  {
+   "name": "demolish the Command Office",
+   "key": "Return",
+   "times": 1,
+   "focus": "Build here",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it.",
+   "saves": "demolish 2,0",
+   "shows": [
+    "Still in the Electron edition, "
+   ]
+  },
+  {
+   "name": "back to the list",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it."
+  },
+  {
+   "name": "open the list",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it."
+  },
+  {
+   "name": "down to the Workflow Hall",
+   "key": "Down",
+   "times": 4,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it."
+  },
+  {
+   "name": "choose the Workflow Hall",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it."
+  },
+  {
+   "name": "on to the button",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Build here",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it."
+  },
+  {
+   "name": "build the Workflow Hall",
+   "key": "Return",
+   "times": 1,
+   "focus": "Open Workflow Hall",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Workflow Hall.",
+   "saves": "build 2,0 workflow_hall",
+   "shows": [
+    "This wing has a Workflow Hall. Your saved workflows for the sample checks."
+   ]
+  },
+  {
+   "name": "open the Workflow Hall",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Workflow Hall.",
+   "shows": [
+    "Workflows for these checks · no model"
+   ]
+  },
+  {
+   "name": "on to the way back",
+   "key": "Tab",
+   "times": 22,
+   "focus": "Back to the wing",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Workflow Hall."
+  },
+  {
+   "name": "go back to the wing",
+   "key": "Return",
+   "times": 1,
+   "focus": "Open Workflow Hall",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Workflow Hall."
+  },
+  {
+   "name": "on to the way home",
+   "key": "Tab",
+   "times": 6,
+   "focus": "Return to the Atrium",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Workflow Hall."
+  },
+  {
+   "name": "return to the Atrium",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Passage hub. Walking saves nothing.",
+   "shows": [
+    "The passage hub keeps no nook."
+   ]
+  },
+  {
+   "name": "on to the way south",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Walk south",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Passage hub. Walking saves nothing."
+  },
+  {
+   "name": "walk south",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk south",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 south. Walking saves nothing.",
+   "shows": [
+    "Wing 1 south · "
+   ]
+  },
+  {
+   "name": "on to the way west",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Walk west",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 south. Walking saves nothing."
+  },
+  {
+   "name": "walk into the Crew Neighborhood",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk west",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 west, 1 south. Walking saves nothing.",
+   "shows": [
+    "Wing 1 west, 1 south · Crew Neighborhood",
+    "It is a simulation: nobody's task waits for them to walk home.",
+    "Also here: Garden plot (hydroponics job), Library (archive job), "
+   ]
+  },
+  {
+   "name": "walk past the first homes",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk west",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 2 west, 1 south. Walking saves nothing.",
+   "shows": [
+    "Home 1: June.",
+    "Home 2: Kit.",
+    "Home 5: nobody yet."
+   ]
+  },
+  {
+   "name": "on to the way home again",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Return to the Atrium",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 2 west, 1 south. Walking saves nothing."
+  },
+  {
+   "name": "return to the Atrium again",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Passage hub. Walking saves nothing."
+  },
+  {
+   "name": "walk east again",
+   "key": "Return",
+   "times": 1,
+   "focus": "Walk east",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 east. Walking saves nothing.",
+   "shows": [
+    "This wing has a Server Room. "
+   ]
+  },
+  {
+   "name": "back to demolishing again",
+   "key": "shift+Tab",
+   "times": 2,
+   "focus": "Demolish the building",
+   "title": "11  Backrooms Sandbox",
+   "status": "Now in Wing 1 east. Walking saves nothing."
+  },
+  {
+   "name": "demolish the Server Room",
+   "key": "Return",
+   "times": 1,
+   "focus": "Build here",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it.",
+   "saves": "demolish 1,0",
+   "shows": [
+    "Nook · Fern"
+   ]
+  },
+  {
+   "name": "back to the list",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it."
+  },
+  {
+   "name": "open the list",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it."
+  },
+  {
+   "name": "down to the Colony Commons",
+   "key": "Down",
+   "times": 5,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it."
+  },
+  {
+   "name": "choose the Colony Commons",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it."
+  },
+  {
+   "name": "on to the button",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Build here",
+   "title": "11  Backrooms Sandbox",
+   "status": "Demolished. The wing is back to how the seed made it."
+  },
+  {
+   "name": "build the Colony Commons",
+   "key": "Return",
+   "times": 1,
+   "focus": "Open Colony Commons",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons.",
+   "saves": "build 1,0 commons",
+   "shows": [
+    "This wing has a Colony Commons. The colony simulation, labelled as a game."
+   ]
+  },
+  {
+   "name": "back to the furnishings",
+   "key": "shift+Tab",
+   "times": 2,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons."
+  },
+  {
+   "name": "open the list",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons."
+  },
+  {
+   "name": "down to the lamp",
+   "key": "Down",
+   "times": 2,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons."
+  },
+  {
+   "name": "choose the lamp",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons."
+  },
+  {
+   "name": "on to the whole block",
+   "key": "Tab",
+   "times": 10,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Built a Colony Commons."
+  },
+  {
+   "name": "furnish the block",
+   "key": "Return",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Furnished 8 nooks with Reading lamp.",
+   "saves": "fill 1,0 1 lamp",
+   "shows": [
+    "Nook · Reading lamp",
+    "Furnished nooks · 8 in this seed, 8 of 256 in this world"
+   ]
+  },
+  {
+   "name": "on to the undo",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Undo last bulk change",
+   "title": "11  Backrooms Sandbox",
+   "status": "Furnished 8 nooks with Reading lamp."
+  },
+  {
+   "name": "undo it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back.",
+   "saves": "undo",
+   "shows": [
+    "Nook · Fern",
+    "Furnished nooks · 1 in this seed, 1 of 256 in this world"
+   ]
+  },
+  {
+   "name": "back to the block's size",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back."
+  },
+  {
+   "name": "open the sizes",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back."
+  },
+  {
+   "name": "down to the wide block",
+   "key": "Down",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back."
+  },
+  {
+   "name": "choose the wide block",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back."
+  },
+  {
+   "name": "on to the button",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 8 nooks put back."
+  },
+  {
+   "name": "furnish the wide block",
+   "key": "Return",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Furnished 18 nooks with Fern.",
+   "saves": "fill 1,0 2 plant",
+   "shows": [
+    "Furnished nooks · 19 in this seed, 19 of 256 in this world"
+   ]
+  },
+  {
+   "name": "on to clearing",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Clear every nook in this seed",
+   "title": "11  Backrooms Sandbox",
+   "status": "Furnished 18 nooks with Fern."
+  },
+  {
+   "name": "clear every nook",
+   "key": "Return",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Cleared 19 nooks in this seed.",
+   "saves": "clear",
+   "shows": [
+    "Nook · Empty"
+   ]
+  },
+  {
+   "name": "on to the undo again",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Undo last bulk change",
+   "title": "11  Backrooms Sandbox",
+   "status": "Cleared 19 nooks in this seed."
+  },
+  {
+   "name": "undo the clearing",
+   "key": "Return",
+   "times": 1,
+   "focus": "Furnish the block",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 19 nooks put back.",
+   "saves": "undo",
+   "shows": [
+    "Nook · Fern"
+   ]
+  },
+  {
+   "name": "back to the building",
+   "key": "shift+Tab",
+   "times": 8,
+   "focus": "Open Colony Commons",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 19 nooks put back."
+  },
+  {
+   "name": "open the Colony Commons",
+   "key": "Return",
+   "times": 1,
+   "focus": "Start the colony clock",
+   "title": "11  Backrooms Sandbox",
+   "status": "Undid the last bulk change: 19 nooks put back.",
+   "shows": [
+    "Colony simulation · "
+   ]
+  }
+ ]
+}

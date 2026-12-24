@@ -1,0 +1,536 @@
+{
+ "about": "One keyboard journey through the workflows for the sample guide checks, checked twice: by packaged_flows_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_flows_linux.py, packaged_flows_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: rename the recipe on the page and save it, run it on a sample with one fitting guide, approve the evidence, save the draft as a file, run it on a sample where two guides fit, which stops it, add a step and save that as the next revision. After the restart: run the revision on the last sample, decline its draft, clear the checks, which takes the runs with them, and clear the recipes.",
+ "first": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Engineering District",
+   "key": "Down",
+   "times": 2,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to Arcade QA",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open Arcade QA fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open Arcade QA",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve and run exact fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Nothing in your workspace is read or changed."
+   ]
+  },
+  {
+   "name": "on to the sample checks",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open the sample guide checks",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the sample checks",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Relay Electronics",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the workflows",
+   "key": "Tab",
+   "times": 5,
+   "focus": "Workflows for these checks",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the workflows",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Workflows for these checks · no model",
+    "Every draft waits for your review.",
+    "Check links · check-links · the start",
+    "Collect artifacts · outbox"
+   ]
+  },
+  {
+   "name": "on to the name",
+   "key": "Tab",
+   "times": 1,
+   "focus": "LineEdit",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "make it handoffs",
+   "key": "type",
+   "times": 1,
+   "focus": "LineEdit",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "text": "s"
+  },
+  {
+   "name": "on to saving",
+   "key": "Tab",
+   "times": 20,
+   "focus": "Save as a new recipe",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "save the recipe",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve and run recipe 1",
+   "title": "03  Engineering District",
+   "status": "Saved as recipe 1. Nothing has run.",
+   "saves": "save s",
+   "shows": [
+    "Run recipe 1 · Documentation handoffs",
+    "Owner review · owner-review · after verify-patch, review-scope"
+   ]
+  },
+  {
+   "name": "run it on Relay Electronics",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve the evidence of run 1",
+   "title": "03  Engineering District",
+   "status": "Run 1 waits for your review.",
+   "saves": "run 1 single",
+   "shows": [
+    "Run 1 · recipe 1 · Relay Electronics · waiting",
+    "owner-review: waiting · Review the verified patch and approve the local draft.",
+    "+[Opening checklist](docs/getting-started.md)"
+   ]
+  },
+  {
+   "name": "approve the evidence",
+   "key": "Return",
+   "times": 1,
+   "focus": "Save handoff-draft of run 1 as a file",
+   "title": "03  Engineering District",
+   "status": "Owner approved the verified evidence.",
+   "saves": "approve 1",
+   "shows": [
+    "Run 1 · recipe 1 · Relay Electronics · complete",
+    "Draft for human review. No changes were applied.",
+    "- Review approval recorded in workflow #1"
+   ]
+  },
+  {
+   "name": "save the draft",
+   "key": "Return",
+   "times": 1,
+   "focus": "Save handoff-draft of run 1 as a file",
+   "title": "03  Engineering District",
+   "status": "Draft saved as a file. Nothing was sent.",
+   "reports": true
+  },
+  {
+   "name": "back to the samples",
+   "key": "shift+Tab",
+   "times": 2,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Draft saved as a file. Nothing was sent."
+  },
+  {
+   "name": "open the samples",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Draft saved as a file. Nothing was sent."
+  },
+  {
+   "name": "down to After Hours Annex",
+   "key": "Down",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Draft saved as a file. Nothing was sent."
+  },
+  {
+   "name": "take it",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Draft saved as a file. Nothing was sent."
+  },
+  {
+   "name": "on to running it",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Approve and run recipe 1",
+   "title": "03  Engineering District",
+   "status": "Draft saved as a file. Nothing was sent."
+  },
+  {
+   "name": "run it on After Hours Annex",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve and run recipe 1",
+   "title": "03  Engineering District",
+   "status": "Run 2 stopped: a step did not pass.",
+   "saves": "run 1 two",
+   "shows": [
+    "Run 2 · recipe 1 · After Hours Annex · blocked",
+    "check-links: failed · The check came to: choice.",
+    "handoff-draft: skipped · A dependency did not pass."
+   ]
+  },
+  {
+   "name": "back to adding a step",
+   "key": "shift+Tab",
+   "times": 4,
+   "focus": "Add this step",
+   "title": "03  Engineering District",
+   "status": "Run 2 stopped: a step did not pass."
+  },
+  {
+   "name": "add a step",
+   "key": "Return",
+   "times": 1,
+   "focus": "Add this step",
+   "title": "03  Engineering District",
+   "status": "Added inspect. Save the recipe to have it checked.",
+   "shows": [
+    "Inspect scope · inspect"
+   ]
+  },
+  {
+   "name": "on to the next revision",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Save as the next revision of recipe 1",
+   "title": "03  Engineering District",
+   "status": "Added inspect. Save the recipe to have it checked."
+  },
+  {
+   "name": "save the revision",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve and run recipe 2",
+   "title": "03  Engineering District",
+   "status": "Saved as recipe 2. Nothing has run.",
+   "saves": "revise 1 inspect",
+   "shows": [
+    "Run recipe 2 · Documentation handoffs",
+    "Owner review · owner-review · after verify-patch, review-scope, inspect"
+   ]
+  }
+ ],
+ "restart": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Engineering District",
+   "key": "Down",
+   "times": 2,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to Arcade QA",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open Arcade QA fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open Arcade QA",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve and run exact fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Nothing in your workspace is read or changed."
+   ]
+  },
+  {
+   "name": "on to the sample checks",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open the sample guide checks",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the sample checks",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Relay Electronics",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Check 1 · Relay Electronics",
+    "Check 2 · After Hours Annex"
+   ]
+  },
+  {
+   "name": "on to the workflows",
+   "key": "Tab",
+   "times": 10,
+   "focus": "Workflows for these checks",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the workflows",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Run recipe 2 · Documentation handoffs",
+    "Run 2 · recipe 1 · After Hours Annex · blocked",
+    "Run 1 · recipe 1 · Relay Electronics · complete",
+    "- Verified receipt #1"
+   ]
+  },
+  {
+   "name": "on to the samples",
+   "key": "Tab",
+   "times": 32,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the samples",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to Directory Workshop",
+   "key": "Down",
+   "times": 2,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "take it",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to running it",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Approve and run recipe 2",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "run it on Directory Workshop",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve the evidence of run 3",
+   "title": "03  Engineering District",
+   "status": "Run 3 waits for your review.",
+   "saves": "run 2 varied",
+   "shows": [
+    "Run 3 · recipe 2 · Directory Workshop · waiting",
+    "inspect: done"
+   ]
+  },
+  {
+   "name": "on to declining",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Decline run 3 and skip its draft",
+   "title": "03  Engineering District",
+   "status": "Run 3 waits for your review."
+  },
+  {
+   "name": "decline the draft",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve and run recipe 2",
+   "title": "03  Engineering District",
+   "status": "Owner declined the draft.",
+   "saves": "decline 3",
+   "shows": [
+    "Run 3 · recipe 2 · Directory Workshop · blocked",
+    "owner-review: denied · Owner declined the draft."
+   ]
+  },
+  {
+   "name": "on to the way back",
+   "key": "Tab",
+   "times": 3,
+   "focus": "Back to the sample checks",
+   "title": "03  Engineering District",
+   "status": "Owner declined the draft."
+  },
+  {
+   "name": "go back",
+   "key": "Return",
+   "times": 1,
+   "focus": "Workflows for these checks",
+   "title": "03  Engineering District",
+   "status": "Owner declined the draft."
+  },
+  {
+   "name": "back to clearing the checks",
+   "key": "shift+Tab",
+   "times": 2,
+   "focus": "Clear the saved checks",
+   "title": "03  Engineering District",
+   "status": "Owner declined the draft."
+  },
+  {
+   "name": "ask to clear the checks",
+   "key": "Return",
+   "times": 1,
+   "focus": "Erase every saved check",
+   "title": "03  Engineering District",
+   "status": "Clearing erases only these checks and the workflow runs. Press again to confirm.",
+   "shows": [
+    "Check 3 · Directory Workshop"
+   ]
+  },
+  {
+   "name": "clear the checks",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Relay Electronics",
+   "title": "03  Engineering District",
+   "status": "The saved checks are cleared.",
+   "saves": "clear checks"
+  },
+  {
+   "name": "on to the workflows again",
+   "key": "Tab",
+   "times": 5,
+   "focus": "Workflows for these checks",
+   "title": "03  Engineering District",
+   "status": "The saved checks are cleared."
+  },
+  {
+   "name": "open the workflows again",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "The saved checks are cleared.",
+   "shows": [
+    "Run recipe 2 · Documentation handoffs"
+   ]
+  },
+  {
+   "name": "on to clearing the recipes",
+   "key": "Tab",
+   "times": 34,
+   "focus": "Clear the recipes and their runs",
+   "title": "03  Engineering District",
+   "status": "The saved checks are cleared."
+  },
+  {
+   "name": "ask to clear the recipes",
+   "key": "Return",
+   "times": 1,
+   "focus": "Erase every recipe and run",
+   "title": "03  Engineering District",
+   "status": "Clearing erases every saved recipe and run, and leaves the checks. Press again to confirm."
+  },
+  {
+   "name": "clear the recipes",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "The recipes and their runs are cleared.",
+   "saves": "clear recipes"
+  }
+ ]
+}

@@ -83,3 +83,38 @@ test('the graph check and durable step output roll back together on storage fail
   assert.equal(mall.summary().receipts.length,0);
   assert.equal(graph.list(p.id).runs.length,0);
 });
+
+test('recipes and runs come out as the evidence shared with the Godot edition says',t=>{
+  const {recipes,runs}=require('../editions/godot/tests/fixtures/flow-parity.json');
+  assert.deepEqual([recipes.length,runs.length],[240,94]);
+  const {dir,mall,graph}=setup(t);
+  for(const [raw,want] of recipes){
+    if(typeof want==='string'){assert.throws(()=>normalize(raw),{message:want});assert.throws(()=>graph.save({definition:raw}),{message:want});continue;}
+    const saved=graph.save({definition:raw});
+    assert.deepEqual([saved.definition.name,saved.definition.steps.map(s=>s.id),saved.sha,saved.id],want);
+  }
+  const claimed={};
+  for(const [at,sample,decision,receipt,number,status,steps,words] of runs){
+    const [, ,sha,version]=recipes[at][1], p=claimed[sample]??=mall.claim(sample).id;
+    let run=graph.start(p,{version,sha,approved:true});
+    if(decision){
+      const readme=path.join(dir,p,'README.md'), old=fs.readFileSync(readme);
+      if(decision==='changed')fs.appendFileSync(readme,'More.\n');
+      run=graph.decide(p,{run:run.id,step:run.steps.find(s=>s.status==='waiting').step,approved:decision!=='declined'});
+      fs.writeFileSync(readme,old);
+    }
+    assert.deepEqual([run.receipt,run.id,run.status],[receipt,number,status]);
+    assert.deepEqual(run.steps.map(s=>[s.step,s.status,s.evidence?.reason??null]),steps);
+    assert.deepEqual([...new Set(run.steps.map(s=>s.evidence?.markdown).filter(Boolean))],words===null?[]:[words]);
+  }
+});
+
+test('its editor changes a recipe as the evidence shared with the Godot edition says',async()=>{
+  const {recipes,edits}=require('../editions/godot/tests/fixtures/flow-parity.json');
+  const {drive}=await import('./graph-editor-driver.mjs');
+  assert.deepEqual([edits.length,edits.flat().length],[12,108]);
+  for(const walk of edits){
+    const editor=drive(recipes[0][0]);
+    for(const [act,...want] of walk){editor.act(act);assert.deepEqual([editor.steps(),...editor.shown()],want);}
+  }
+});

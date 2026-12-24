@@ -1,0 +1,450 @@
+{
+ "about": "What the Electron edition's four research programs find on their fixed samples, without the timings. test/colony-research.test.js and editions/godot/tests/research_smoke.gd both hold their edition to this file.",
+ "programs": {
+  "memory": {
+   "title": "Memory retrieval",
+   "artifact": "Archive search preset",
+   "baseline": "Top result",
+   "variant": "Top three results",
+   "baseline_passed": 10,
+   "variant_passed": 10,
+   "cases": [
+    {
+     "label": "brass directory",
+     "source": "brass directory maps mall fountain",
+     "expected": "directory",
+     "baseline": [
+      "directory"
+     ],
+     "variant": [
+      "directory",
+      "manual"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "violet orchid",
+     "source": "violet orchid garden lamp",
+     "expected": "plant",
+     "baseline": [
+      "plant"
+     ],
+     "variant": [
+      "plant"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "freight elevator",
+     "source": "freight elevator safety schedule",
+     "expected": "elevator",
+     "baseline": [
+      "elevator"
+     ],
+     "variant": [
+      "elevator",
+      "manual"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "garden fountain",
+     "source": "garden fountain afterhours switch",
+     "expected": "marker",
+     "baseline": [
+      "marker"
+     ],
+     "variant": [
+      "marker",
+      "plant",
+      "directory"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "midnight cinema",
+     "source": "midnight cinema poster train",
+     "expected": "poster",
+     "baseline": [
+      "poster"
+     ],
+     "variant": [
+      "poster"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "brass lock",
+     "source": "elevator brass lock inspection",
+     "expected": "manual",
+     "baseline": [
+      "manual"
+     ],
+     "variant": [
+      "manual",
+      "directory"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "planetarium skylight",
+     "source": "planetarium skylight shutter wiring",
+     "expected": "dome",
+     "baseline": [
+      "dome"
+     ],
+     "variant": [
+      "dome"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "punched ticket",
+     "source": "transit punched ticket silver",
+     "expected": "tickets",
+     "baseline": [
+      "tickets"
+     ],
+     "variant": [
+      "tickets"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "glass shuttle",
+     "source": "glass shuttle transfer hours",
+     "expected": "transfer",
+     "baseline": [
+      "transfer"
+     ],
+     "variant": [
+      "transfer"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "service bridge",
+     "source": "service bridge west platform",
+     "expected": "bridge",
+     "baseline": [
+      "bridge"
+     ],
+     "variant": [
+      "bridge"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    }
+   ]
+  },
+  "automation": {
+   "title": "Automation recovery",
+   "artifact": "Review-gated workflow recipe",
+   "baseline": "Naive retry",
+   "variant": "Reviewed + idempotent retry",
+   "baseline_passed": 5,
+   "variant_passed": 7,
+   "cases": [
+    {
+     "label": "Valid input",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "Complete"
+     ],
+     "variant": [
+      "Complete"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "Missing input",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "Invalid input: no effect"
+     ],
+     "variant": [
+      "Invalid input: no effect"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "Unapproved input",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "Complete"
+     ],
+     "variant": [
+      "Held for review"
+     ],
+     "baseline_ok": false,
+     "variant_ok": true
+    },
+    {
+     "label": "Interrupted after simulated effect",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "Interrupted after effect"
+     ],
+     "variant": [
+      "Interrupted after effect"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "Retry same fixture",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "Complete"
+     ],
+     "variant": [
+      "Complete"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "Duplicate approval",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "Complete"
+     ],
+     "variant": [
+      "Complete"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "Unique effects",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "5 writes total; expected 2"
+     ],
+     "variant": [
+      "2 writes total; expected 2"
+     ],
+     "baseline_ok": false,
+     "variant_ok": true
+    }
+   ]
+  },
+  "transit": {
+   "title": "Transit layout",
+   "artifact": "Botanical ⇄ Hypernet walking shortcut (simulation)",
+   "baseline": "Original concourse",
+   "variant": "Garden shortcut",
+   "baseline_passed": 7,
+   "variant_passed": 7,
+   "cases": [
+    {
+     "label": "residential to hypernet",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "residential → nexus → hypernet",
+      "10 tiles"
+     ],
+     "variant": [
+      "residential → botanical → hypernet",
+      "7 tiles"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "botanical to hypernet",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "botanical → nexus → hypernet",
+      "11 tiles"
+     ],
+     "variant": [
+      "botanical → hypernet",
+      "3 tiles"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "botanical to hypernet",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "botanical → nexus → hypernet",
+      "11 tiles"
+     ],
+     "variant": [
+      "botanical → hypernet",
+      "3 tiles"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "hypernet to residential",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "hypernet → nexus → residential",
+      "10 tiles"
+     ],
+     "variant": [
+      "hypernet → botanical → residential",
+      "7 tiles"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "botanical to nexus",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "botanical → nexus",
+      "6 tiles"
+     ],
+     "variant": [
+      "botanical → nexus",
+      "6 tiles"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "hypernet to botanical",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "hypernet → nexus → botanical",
+      "11 tiles"
+     ],
+     "variant": [
+      "hypernet → botanical",
+      "3 tiles"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "Shift totals",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "59 walking tiles",
+      "Peak intermediate footfall: 5"
+     ],
+     "variant": [
+      "29 walking tiles",
+      "Peak intermediate footfall: 2"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    }
+   ]
+  },
+  "crew": {
+   "title": "Crew review",
+   "artifact": "Reviewer pairing checklist",
+   "baseline": "One reviewer: links",
+   "variant": "Pair: links + structure + ownership",
+   "baseline_passed": 2,
+   "variant_passed": 5,
+   "cases": [
+    {
+     "label": "link",
+     "source": "README contains a link to a removed guide",
+     "expected": "links",
+     "baseline": [
+      "links"
+     ],
+     "variant": [
+      "links"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "heading",
+     "source": "The guide skips an outline level",
+     "expected": "structure",
+     "baseline": [],
+     "variant": [
+      "structure"
+     ],
+     "baseline_ok": false,
+     "variant_ok": true
+    },
+    {
+     "label": "owner",
+     "source": "A change has no designated reviewer",
+     "expected": "ownership",
+     "baseline": [],
+     "variant": [
+      "ownership"
+     ],
+     "baseline_ok": false,
+     "variant_ok": true
+    },
+    {
+     "label": "stale",
+     "source": "A cross-reference points to a renamed file",
+     "expected": "links",
+     "baseline": [
+      "links"
+     ],
+     "variant": [
+      "links"
+     ],
+     "baseline_ok": true,
+     "variant_ok": true
+    },
+    {
+     "label": "toc",
+     "source": "The index and outline disagree",
+     "expected": "structure",
+     "baseline": [],
+     "variant": [
+      "structure"
+     ],
+     "baseline_ok": false,
+     "variant_ok": true
+    },
+    {
+     "label": "Review effort (scripted)",
+     "source": null,
+     "expected": null,
+     "baseline": [
+      "5 criterion checks",
+      "3 issues missed"
+     ],
+     "variant": [
+      "15 criterion checks across two roles",
+      "0 issues missed"
+     ],
+     "baseline_ok": null,
+     "variant_ok": null
+    }
+   ]
+  }
+ }
+}

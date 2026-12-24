@@ -142,3 +142,33 @@ test('work starts at once whatever the story says, and the harness never loads t
     assert.doesNotMatch(src, /require\(['"][^'"]*(crew-life|crew-routines|core\/colony|\.\.\/ui\/)/, f);
   }
 });
+
+test('the story comes out as the evidence shared with the Godot edition says', async (t) => {
+  const { crew, doing, scenes, walks, full } = require('../editions/godot/tests/fixtures/crew-life-parity.json');
+  const { routineFor } = await import('../src/ui/crew-routines.mjs');
+  assert.deepEqual([crew.length, scenes.length, walks.flat().length, full.length], [8, 56, 300, 64]);
+  for (const [name, hours] of Object.entries(doing)) assert.deepEqual(hours.map((_, hour) => routineFor({ name }, hour).doing), hours);
+  const by = Object.fromEntries(crew.map(c => [c.id, c]));
+  for (const [a, b, want] of scenes) {
+    const { id, ...told } = scene(by[a], by[b]);
+    assert.ok(id);
+    assert.deepEqual(told, want);
+  }
+  const { DatabaseSync } = require('node:sqlite');
+  const step = (life, { do: act, ...rest }) => {
+    try { if ((act === 'forget' ? life.forget(rest) : life[act](rest)) === false) return 'Nothing has been offered to that pair.'; } catch (e) { return e.message; }
+    return null;
+  };
+  const open = () => { let at = 0; const db = new DatabaseSync(':memory:'); t.after(() => db.close()); return new CrewLife(db, { now: () => ++at }); };
+  for (const walk of walks) {
+    const life = open();
+    let rows = [];
+    for (const [input, error, after] of walk) {
+      assert.equal(step(life, input), error);
+      rows = after ?? rows;
+      assert.deepEqual(life.bonds().map(r => [r.a, r.b, r.scene, r.decoration, r.bench]), rows);
+    }
+  }
+  const life = open();
+  for (const [input, error, count] of full) assert.deepEqual([step(life, input), life.bonds().length], [error, count]);
+});

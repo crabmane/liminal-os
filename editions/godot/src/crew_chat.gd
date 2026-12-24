@@ -13,6 +13,9 @@ const ROLES := {
 }
 const MODELS := "^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,79}$"
 const LIMIT := 5
+## How long a server on this computer may take to accept the connection, in seconds. One that runs does so
+## at once. Where none runs, Windows keeps the engine trying for its own half minute.
+const LOCAL_CONNECT := 5.0
 const UNREADABLE := "The saved chat of this crew member uses a format this build cannot read. Nothing was changed."
 var profile: RefCounted
 var usage_ledger: RefCounted
@@ -23,6 +26,9 @@ var waiting := 0
 var last := {}
 ## Turns whose reply came in but could not be saved, for each crew member, until they are or the app closes.
 var held := {}
+## The question of a chat that ended without an answer, for each crew member, until they are asked again or
+## the app closes, so that it need not be typed again. It is not saved.
+var unanswered := {}
 var _http: HTTPRequest
 var _epoch := 0
 var _job := 0
@@ -117,6 +123,9 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 	if err != OK:
 		http.queue_free()
 		return {"error":"Could not start the model request: " + error_string(err)}
+	if Providers.here(provider):
+		get_tree().create_timer(LOCAL_CONNECT).timeout.connect(_unreached.bind(ticket,agent,outgoing))
+	if job == 0: unanswered.erase(agent)
 	_http = http
 	_job = job
 	running = agent
@@ -125,6 +134,12 @@ func send(agent: String, model: String, prompt: String, consent: bool, expected:
 		"." if reply_wait == ReplyWait.DEFAULT else ", for at most %d minutes." % ReplyWait.minutes(reply_wait))
 	changed.emit()
 	return {"ok":true}
+
+# Nothing has been sent while the connection is still being made, so giving up then loses no reply.
+func _unreached(ticket: int, agent: String, outgoing: Dictionary) -> void:
+	if _http == null or _epoch != ticket or _http.get_http_client_status() != HTTPClient.STATUS_CONNECTING: return
+	_http.cancel_request()
+	_complete(HTTPRequest.RESULT_CANT_CONNECT,0,PackedStringArray(),PackedByteArray(),ticket,agent,outgoing)
 
 ## Whether the request under way is a Workbench task's and not a chat's.
 func on_task() -> bool: return _job > 0
@@ -160,6 +175,8 @@ static func decode(result: int, code: int, payload: PackedByteArray, provider: S
 		# The transport stops at the limit, so a reply over it never arrives as a payload to measure.
 		return {"error":"The response exceeded the size limit."}
 	if result != HTTPRequest.RESULT_SUCCESS:
+		if result in [HTTPRequest.RESULT_CANT_CONNECT,HTTPRequest.RESULT_CANT_RESOLVE]:
+			return {"error":Providers.silent(provider)}
 		return {"error":"The model request failed, was redirected, or timed out."}
 	if code != 200:
 		return {"error":"Provider returned HTTP %d. Check model access and provider settings." % code}
@@ -195,6 +212,7 @@ func _complete(result: int, code: int, _headers: PackedStringArray, payload: Pac
 		if not counts.is_empty() and metered.get("ok",false): reply["usage"] = counts
 	if reply.has("error"):
 		last[agent] = reply.error
+		if _job == 0: unanswered[agent] = outgoing.prompt
 	elif _job == 0:
 		var turn := {"prompt":outgoing.prompt,"model":outgoing.model,"provider":outgoing.provider,"answer":reply.answer,
 			"at":Time.get_datetime_string_from_system()}

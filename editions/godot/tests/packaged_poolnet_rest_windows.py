@@ -22,6 +22,13 @@ read one by one, so the time is not split into drawing and everything else as it
 Linux. A reading covers two seconds; Windows counts processor time in steps of about a
 sixtieth of a second.
 
+Frames are counted too. Linux asks the display server what was drawn in the window. Here
+dxgi_presents.py has Windows write down each picture a process hands over to be shown, from
+before the app starts until it has ended, and the pictures between the two ends of a reading
+are the reading's. Each state at rest must hand over less than half as many as the mall. A mall
+that handed over none fails, and so does a focus session counting on screen, whose clock
+changes every second: then the count saw nothing.
+
 The app, its two folders, its start, its keys and its closing are packaged_work_windows.py's,
 and each step is held to packaged_clock_windows.py's rules for POOLNET: a step the fixture
 gives no "saves" must leave the profile byte for byte, and a step that saves must save
@@ -30,8 +37,8 @@ close must end the app by itself with its writer lease released and the profile 
 and the app's log must hold no error.
 
 Windows x64 only, on a hosted runner's desktop, with whatever draws for the app there. No
-graphics card, battery or macOS is measured, nothing counts the frames drawn, and nobody
-hears a sound: the Play button is never pressed.
+graphics card, battery or macOS is measured, a picture handed over is not known to have been
+seen, and nobody hears a sound: the Play button is never pressed.
 """
 import ctypes
 import json
@@ -44,6 +51,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dxgi_presents as presents
 import packaged_clock_windows as clock
 import packaged_keys_windows as base
 import packaged_poolnet_expect as expect
@@ -113,12 +121,14 @@ def memory(handle):
 
 
 def read(handle):
-    """One reading: percent of one core over the window, and memory at its end."""
+    """One reading: percent of one core over the window, memory at its end, and when it began and ended by the clock Windows writes events with."""
+    since = time.time()
     began, first = time.monotonic(), spent(handle)
     time.sleep(WINDOW)
     last, elapsed = spent(handle), time.monotonic() - began
+    until = time.time()
     whole, own = memory(handle)
-    return {"all": 100 * (last - first) / elapsed, "rss": whole, "own": own}
+    return {"all": 100 * (last - first) / elapsed, "rss": whole, "own": own, "between": (since, until)}
 
 
 class Meter:
@@ -169,18 +179,30 @@ def measure(desk, steps, meter=Meter):
     return readings
 
 
+def with_frames(readings, found):
+    """The readings with the pictures handed over a second during each, in place of when it was."""
+    return {state: [{**{what: row[what] for what in WHAT}, "shown": presents.shown(found, *row["between"])} for row in rows]
+            for state, rows in readings.items()}
+
+
+def problems(found):
+    """What the judged rules have against a table: the two on use and on drawing, and a count that saw nothing."""
+    blind = [] if found["counting"]["shown"][0] > 0 else ["no picture was counted while a clock ran on screen, so the count saw nothing"]
+    return rest.problems(found) + rest.shown_problems(found) + blind
+
+
 def table(readings):
     """{state: {what: [middle, lowest, highest]}} from {state: [reading, ...]}."""
-    return {state: {what: [round(float(pick([row[what] for row in rows])), 1) for pick in (statistics.median, min, max)] for what in WHAT}
+    return {state: {what: [round(float(pick([row[what] for row in rows])), 1) for pick in (statistics.median, min, max)] for what in rows[0]}
             for state, rows in readings.items()}
 
 
 def lines(found):
-    yield "PACKAGED_POOLNET_REST_WINDOWS, one process, three readings a state, middle (lowest to highest). Processor: percent of one core."
-    yield f"{'state':<10} {'processor':>24} {'working set MiB':>24} {'private MiB':>24}"
+    yield "PACKAGED_POOLNET_REST_WINDOWS, one process, three readings a state, middle (lowest to highest). Processor: percent of one core. Pictures: handed over to be shown, a second."
+    yield f"{'state':<10} {'processor':>24} {'working set MiB':>24} {'private MiB':>24} {'pictures a second':>24}"
     for state, row in found.items():
         cells = [f"{mid} ({low} to {high})" for mid, low, high in row.values()]
-        yield f"{state:<10} {cells[0]:>24} {cells[1]:>24} {cells[2]:>24}"
+        yield f"{state:<10} {cells[0]:>24} {cells[1]:>24} {cells[2]:>24} {cells[3]:>24}"
 
 
 def refusal(system, switch, arguments):
@@ -205,8 +227,16 @@ def main():
         Path(journeys.SHOTS).mkdir(parents=True, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix="liminal-packaged-poolnet-rest-")
     try:
-        desk = clock.Sanctuary(str(Path(sys.argv[1]).resolve()), Path(tmp), WORD, expect, desktop)
-        readings = measure(desk, steps)
+        (Path(tmp) / "app").mkdir()
+        (Path(tmp) / "trace").mkdir()
+        desk = clock.Sanctuary(str(Path(sys.argv[1]).resolve()), Path(tmp) / "app", WORD, expect, desktop)
+        trace = presents.Trace(Path(tmp) / "trace")
+        trace.start()
+        try:
+            readings = measure(desk, steps)
+        finally:
+            trace.stop()
+        handed = trace.calls(desk.process.pid)
         text = desk.logged()
         assert "ERROR:" not in text, f"The app reported errors: {text[-3000:]}"
         keys, saves = desk.keys, desk.saves
@@ -218,17 +248,19 @@ def main():
                 break
             time.sleep(0.2)
     assert not Path(tmp).exists(), f"The run's folder could not be removed: {sorted(str(path) for path in Path(tmp).rglob('*'))[:20]}"
-    found = table(readings)
+    print("PACKAGED_POOLNET_REST_WINDOWS_EVENTS " + json.dumps(presents.kinds(handed)))
+    found = table(with_frames(readings, handed))
     assert tuple(found) == rest.STATES, list(found)
     for line in lines(found):
         print(line)
     sys.stdout.flush()
-    wrong = rest.problems(found)
+    wrong = problems(found)
     assert not wrong, "; ".join(wrong)
     print("GODOT_PACKAGED_POOLNET_REST_WINDOWS_OK " + json.dumps({
         "keys": keys, "saves": saves, "states": len(found), "readings": rest.READINGS,
         "processor": {state: row["all"][0] for state, row in found.items()},
-        "working_set_mib": {state: row["rss"][0] for state, row in found.items()}}))
+        "working_set_mib": {state: row["rss"][0] for state, row in found.items()},
+        "pictures_a_second": {state: row["shown"][0] for state, row in found.items()}}))
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ extends SceneTree
 const Station = preload("res://Main.tscn")
 const FIXTURE := "res://tests/fixtures/packaged-keys.json"
 const PROFILE := "user://colony-v1.json"
-const KEYS := {"F6": [KEY_F6,false], "Tab": [KEY_TAB,false], "shift+Tab": [KEY_TAB,true], "Return": [KEY_ENTER,false]}
+const KEYS := {"F6": [KEY_F6,false], "Tab": [KEY_TAB,false], "shift+Tab": [KEY_TAB,true], "Return": [KEY_ENTER,false], "Right": [KEY_RIGHT,false], "Left": [KEY_LEFT,false], "Up": [KEY_UP,false], "Down": [KEY_DOWN,false]}
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -40,6 +40,7 @@ func _journey(station: Node, steps: Array, watched: Array) -> bool:
 		await process_frame
 		var seen := {"name":step.name, "focus":_where(station), "saved":_saved(watched), "title":station.title.text, "status":station.status.text}
 		print("PACKAGED_KEYS_SEEN:" + JSON.stringify(seen))
+		if step.has("window") and station.get_window().title != step.window: return false
 		if seen.focus != step.focus or JSON.stringify(seen.saved) != JSON.stringify(step.saved): return false
 	return true
 
