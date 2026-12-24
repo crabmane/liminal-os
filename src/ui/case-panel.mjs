@@ -28,6 +28,7 @@ export async function casePanel({call,act,say,node,button,row,text,box,go}){
   const step=(input,after)=>()=>act(async()=>{const r=await call('caseStep',input);after?.(r);say(r.said);});
   const goTo=(m)=>named('Go to '+m.n,()=>go?.(m.at),'Go to '+m.n+' '+m.place);
   out.append(text('Optional story · fiction. '+v.safety,true));
+  out.append(bureauBox({node,button,row,text,box}, v.bureau??{enabled:false},step));
 
   if(v.shelved){
     out.append(box(node('strong','The case is put away.'),node('span','Nothing is lost: the ticket, the leads and the casebook are as you left them. No district shows a case step while it is put away.')),
@@ -93,6 +94,40 @@ export async function casePanel({call,act,say,node,button,row,text,box,go}){
   out.append(node('h3','Put away or start over'),row(named('Put the case away',step({do:'shelve'},endScene)),reset,keep),
     text('Putting the case away hides its steps from every district and keeps your progress. Neither button touches a task, a project or a file.',true));
   return out;
+}
+
+// Separate real local source evidence from the optional fictional field account. The rendering
+// never turns an imagined clue into an incident, task, alert or project memory.
+function bureauBox({node,button,row,text,box},v,step){
+  const panel=box(node('h3','Midnight Bureau · optional fiction'),
+    text('A fictional investigation may be inspired by a recorded task completion. This is not an actual incident, check result, task report or security event.',true));
+  panel.setAttribute('data-midnight-bureau','');
+  if(!v.enabled){
+    panel.append(text('The folio is off. No account is displayed or filed.',true),
+      row(button('Enable fictional folio',step({do:'bureau-enable'}))));
+    return panel;
+  }
+  panel.append(row(button('Put fictional folio away',step({do:'bureau-disable'}))));
+  if(v.phase==='empty'||v.phase==='unavailable'){
+    panel.append(text(v.phase==='unavailable'?'The saved source is unavailable. No anomaly is presented as linked to work.':'No fictional account has been filed.',true),
+      row(button('File latest recorded completion',step({do:'bureau-file'}))));
+    return panel;
+  }
+  const evidence=box(node('strong','Recorded local source · actual task status'),
+    text('Completion event #'+v.source.eventId+' · task '+v.source.taskId+' · done'),
+    text('Recorded timestamp (ms): '+v.source.at+' · Evidence matches this profile; it is not proof of correctness or AI use.',true));
+  evidence.setAttribute('data-bureau-evidence','');
+  const fiction=box(node('strong','Fiction · '+v.fiction.title),text(v.fiction.line));
+  fiction.setAttribute('data-bureau-fiction','');
+  if(v.fiction.clue)fiction.append(text(v.fiction.clue));
+  if(v.fiction.ending)fiction.append(text(v.fiction.ending));
+  panel.append(evidence,fiction);
+  if(v.phase==='filed')panel.append(row(button('Examine fictional clue',step({do:'bureau-examine'}))));
+  if(v.phase==='examined')panel.append(row(button('Archive fictional account',step({do:'bureau-decide',choice:'archive'})),
+    button('Seal fictional account',step({do:'bureau-decide',choice:'seal'}))));
+  if(v.phase==='resolved')panel.append(row(button('File latest recorded completion',step({do:'bureau-file'}))),
+    text('Filing another completion replaces only this fictional folio; no actual evidence or task history is removed.',true));
+  return panel;
 }
 
 // The scene, a line at a time. It can be paused, played, stepped, skipped and replayed, and it is

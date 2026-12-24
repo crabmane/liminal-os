@@ -3,9 +3,27 @@ extends Node3D
 const NOTE := "user://archive-preview-v1.txt"
 const MAX_BYTES := 8192
 const Traveler = preload("res://traveler.gd")
+const Atrium = preload("res://atrium.gd")
+const Snapshot = preload("res://core_snapshot.gd")
+const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
 var desk: Vector3 = Vector3(0, 0, -2.6)
 var archive_button: Button
+var location_label: Label
+var directory_button: Button
+var clock_label: Label
+var clock_elapsed := 0.0
+var directory_panel: VBoxContainer
+var directory_room: Label
+var active_room := "archive"
+var snapshot_panel: VBoxContainer
+var snapshot_status: Label
+var snapshot_choose: Button
+var snapshot_close: Button
+var observer_port: LineEdit
+var observer_token: LineEdit
+var observer_read: Button
+var observer_request: HTTPRequest
 var panel: VBoxContainer
 var note: TextEdit
 var status: Label
@@ -34,7 +52,11 @@ func _ready() -> void:
 	add_child(env)
 	_solid(Vector3(0,-0.15,0),Vector3(10,0.3,10),Color("#535751"))
 	_solid(Vector3(0,1.5,-5),Vector3(10,3,0.3),Color("#667168"))
-	_solid(Vector3(0,1.5,5),Vector3(10,3,0.3),Color("#667168"))
+	# Keep the Archive and its front view intact. Open a real doorway behind the visitor.
+	for side in [-1,1]:
+		_solid(Vector3(side*3.2,1.5,5),Vector3(3.6,3,0.3),Color("#667168"))
+	_solid(Vector3(0,2.85,5),Vector3(2.8,0.3,0.3),Color("#667168"))
+	add_child(Atrium.new())
 	for side in [-1, 1]:
 		_solid(Vector3(side*5,1.5,0),Vector3(0.3,3,10),Color("#596561"))
 		for i in range(3):
@@ -59,7 +81,7 @@ func _ready() -> void:
 	visitor.position = Vector3(0,1.9,-4.8)
 	add_child(visitor)
 	walker = CharacterBody3D.new()
-	walker.position = Vector3(0,0.9,3.2)
+	walker.position = ARCHIVE_START
 	var shape := CollisionShape3D.new()
 	shape.shape = CapsuleShape3D.new()
 	shape.shape.radius = 0.28
@@ -99,10 +121,14 @@ func _build_ui() -> void:
 	hud.position = Vector2(20,20)
 	hud.size.x = 440
 	overlay.add_child(hud)
-	var heading := Label.new()
+	location_label = Label.new()
+	var heading := location_label
 	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls · Esc closes panel"
 	heading.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	hud.add_child(heading)
+	clock_label = Label.new()
+	hud.add_child(clock_label)
+	_update_clock()
 	archive_button = Button.new()
 	archive_button.text = "Open Archive"
 	archive_button.pressed.connect(_open)
@@ -114,6 +140,10 @@ func _build_ui() -> void:
 	card_button.text = "Traveler card"
 	card_button.pressed.connect(_open_card)
 	row.add_child(card_button)
+	directory_button = Button.new()
+	directory_button.text = "Mall directory"
+	directory_button.pressed.connect(_open_directory)
+	row.add_child(directory_button)
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	panel = VBoxContainer.new()
@@ -151,6 +181,8 @@ func _build_ui() -> void:
 	panel.hide()
 	background.hide()
 	_build_card(hud)
+	_build_directory(hud)
+	_build_snapshot(hud)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -182,6 +214,8 @@ func _card_action(text: String, action: Callable) -> Button:
 
 func _open_card() -> void:
 	if card_panel.visible: return
+	if snapshot_panel.visible: _close_snapshot()
+	if directory_panel.visible: _close_directory()
 	if panel.visible: _close()
 	card_panel.get_parent().show()
 	card_panel.show()
@@ -284,6 +318,8 @@ func _show_visitor() -> void:
 
 func _open() -> void:
 	if panel.visible: return
+	if snapshot_panel.visible: _close_snapshot()
+	if directory_panel.visible: _close_directory()
 	if card_panel.visible: _close_card()
 	if not _has_draft():
 		_read_note()
@@ -351,8 +387,18 @@ func _save() -> void:
 		saved_text = note.text
 	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
+func _process(delta: float) -> void:
+	clock_elapsed += delta
+	if clock_elapsed >= 1.0:
+		clock_elapsed = 0.0
+		_update_clock()
+
+func _update_clock() -> void:
+	# Always read the OS wall clock; do not advance a fictional timer from frame count.
+	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
+
 func _physics_process(delta: float) -> void:
-	if panel.visible or card_panel.visible: return
+	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
 	var axis := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
@@ -361,8 +407,17 @@ func _physics_process(delta: float) -> void:
 func _move(axis: Vector3) -> void:
 	walker.velocity = walker.basis * axis.normalized() * 3.0
 	walker.move_and_slide()
+	_update_room()
 
 func _input(event: InputEvent) -> void:
+	if snapshot_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_close_snapshot()
+		return
+	if directory_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_close_directory()
+		return
 	if card_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_card()
@@ -379,7 +434,208 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
+		elif walker.position.distance_to(Atrium.DIRECTORY) < 2.1:
+			_open_directory()
+		elif walker.position.distance_to(Atrium.OBSERVATION) < 2.1:
+			_open_snapshot()
 
+
+## The physical doorway and accessible shortcuts use one visitor and one set of tools.
+func _update_room() -> void:
+	var next := "atrium" if walker.position.z > Atrium.THRESHOLD else "archive"
+	if next == active_room: return
+	active_room = next
+	var first := "CENTRAL ATRIUM  /  3D PREVIEW" if next == "atrium" else "ARCHIVE 01  /  3D PREVIEW"
+	location_label.text = first + "\nWASD move · Q/E turn · F at desk / kiosks · Tab / Enter use controls · Esc closes panel"
+	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
+
+func _build_directory(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	directory_panel = VBoxContainer.new()
+	background.add_child(directory_panel)
+	directory_room = Label.new()
+	directory_panel.add_child(directory_room)
+	var notice := Label.new()
+	notice.text = "Two open rooms. Walk through the doorway or use these shortcuts.\nOther wings are closed. CORE reports are read-only snapshots; no agents run here."
+	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notice.custom_minimum_size.x = 400
+	directory_panel.add_child(notice)
+	var stops: Array[Control] = []
+	for entry: Array in [
+		["Visit Central Atrium", _visit.bind("atrium")],
+		["Return to Archive 01", _visit.bind("archive")],
+		["Open notebook here", _open],
+		["Open traveler card here", _open_card],
+		["Inspect CORE report", _open_snapshot],
+		["Close directory", _close_directory],
+	]:
+		var action := Button.new()
+		action.text = entry[0]
+		action.pressed.connect(entry[1])
+		directory_panel.add_child(action)
+		stops.append(action)
+	for i in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
+	background.hide()
+	directory_panel.hide()
+
+func _open_directory() -> void:
+	if directory_panel.visible: return
+	if snapshot_panel.visible: _close_snapshot()
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	directory_room.text = "You are in: " + ("Central Atrium" if active_room == "atrium" else "Archive 01")
+	directory_panel.get_parent().show()
+	directory_panel.show()
+	directory_panel.get_child(2).grab_focus()
+	_rehearsal_state("directory", directory_panel.is_visible_in_tree(), directory_panel.get_child(2).has_focus())
+
+func _close_directory() -> void:
+	directory_panel.hide()
+	directory_panel.get_parent().hide()
+	directory_button.grab_focus()
+	_rehearsal_state("directory_closed", not directory_panel.is_visible_in_tree(), directory_button.has_focus())
+
+func _visit(room: String) -> void:
+	if room not in ["atrium","archive"]: return
+	walker.position = Atrium.START if room == "atrium" else ARCHIVE_START
+	walker.rotation = Vector3.ZERO
+	walker.velocity = Vector3.ZERO
+	_update_room()
+	_close_directory()
+	_rehearsal_state(active_room, not directory_panel.is_visible_in_tree(), directory_button.has_focus())
+
+
+## A local report is an observed historical snapshot, never a live task.
+func _build_snapshot(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	snapshot_panel = VBoxContainer.new()
+	background.add_child(snapshot_panel)
+	snapshot_status = Label.new()
+	snapshot_status.custom_minimum_size.x = 400
+	snapshot_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	snapshot_panel.add_child(snapshot_status)
+	snapshot_choose = Button.new()
+	snapshot_choose.text = "Choose CORE report…"
+	snapshot_choose.pressed.connect(_choose_snapshot)
+	snapshot_panel.add_child(snapshot_choose)
+	var observer_notice := Label.new()
+	observer_notice.text = "Optional Electron observer • localhost only"
+	snapshot_panel.add_child(observer_notice)
+	observer_port = LineEdit.new()
+	observer_port.placeholder_text = "Observer port from serve command"
+	observer_port.max_length = 5
+	snapshot_panel.add_child(observer_port)
+	observer_token = LineEdit.new()
+	observer_token.placeholder_text = "Read-only observer token (never saved)"
+	observer_token.secret = true
+	observer_token.max_length = 64
+	snapshot_panel.add_child(observer_token)
+	observer_read = Button.new()
+	observer_read.text = "Read current task counts"
+	observer_read.pressed.connect(_read_observer)
+	snapshot_panel.add_child(observer_read)
+	snapshot_close = Button.new()
+	snapshot_close.text = "Close CORE report"
+	snapshot_close.pressed.connect(_close_snapshot)
+	snapshot_panel.add_child(snapshot_close)
+	var stops: Array[Control] = [snapshot_choose,observer_port,observer_token,observer_read,snapshot_close]
+	for i in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
+	background.hide()
+	snapshot_panel.hide()
+
+func _open_snapshot() -> void:
+	if snapshot_panel.visible: return
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	if directory_panel.visible: _close_directory()
+	snapshot_status.text = "Choose a CORE report file or explicitly read the local Electron observer. No automatic requests; reports are never saved."
+	snapshot_panel.get_parent().show()
+	snapshot_panel.show()
+	snapshot_choose.grab_focus()
+
+func _close_snapshot() -> void:
+	_cancel_observer()
+	observer_port.clear()
+	observer_token.clear()
+	snapshot_status.text = ""
+	snapshot_panel.hide()
+	snapshot_panel.get_parent().hide()
+	directory_button.grab_focus()
+
+func _choose_snapshot() -> void:
+	_cancel_observer()
+	observer_token.clear()
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; CORE report"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_read_snapshot(path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.8)
+
+func _read_snapshot(path: String) -> void:
+	if not snapshot_panel.visible: return
+	var report := Snapshot.read_file(path)
+	snapshot_status.text = report.error if report.has("error") else Snapshot.describe(report)
+	snapshot_choose.grab_focus()
+
+
+## The only network action in 3D is an explicit, read-only loopback GET.
+## No redirects, model requests, account tokens or stored credentials.
+func _read_observer() -> void:
+	if not snapshot_panel.visible or observer_request != null: return
+	var port_text := observer_port.text
+	var token := observer_token.text
+	observer_token.clear()
+	var port := int(port_text)
+	if str(port) != port_text or port < 1 or port > 65535 or RegEx.create_from_string("^[a-f0-9]{64}$").search(token) == null:
+		snapshot_status.text = "Enter the local observer port and its 64-character read-only token."
+		return
+	var pending := HTTPRequest.new()
+	pending.timeout = 5.0
+	pending.body_size_limit = Snapshot.LIMIT
+	pending.max_redirects = 0
+	pending.accept_gzip = false
+	add_child(pending)
+	observer_request = pending
+	observer_read.disabled = true
+	snapshot_status.text = "Reading the local observer…"
+	pending.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+		if observer_request != pending: return
+		_cancel_observer()
+		if not snapshot_panel.visible: return
+		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			snapshot_status.text = "Local observer unavailable or refused the request. No counts inferred."
+			return
+		var report := Snapshot.from_bytes(body)
+		if report.has("error") or report.edition != "electron" or report.operation != "core_summary":
+			snapshot_status.text = "Local observer returned an unsupported report. No counts inferred."
+			return
+		snapshot_status.text = Snapshot.describe(report,Time.get_datetime_string_from_system(false,true)))
+	var err := pending.request("http://127.0.0.1:%d/v1/core-summary" % port, PackedStringArray(["Authorization: Bearer " + token,"Accept: application/json"]),HTTPClient.METHOD_GET)
+	if err != OK:
+		_cancel_observer()
+		snapshot_status.text = "Could not start local observer request. No counts inferred."
+
+func _cancel_observer() -> void:
+	if observer_request != null:
+		var pending := observer_request
+		observer_request = null
+		pending.cancel_request()
+		pending.queue_free()
+	observer_read.disabled = false

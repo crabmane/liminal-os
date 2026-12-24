@@ -41,7 +41,7 @@ Only with the Discord app on the same computer, through its local socket (Linux,
 2. Copy its **Application ID**. It is public. No bot, token or client secret is needed, and none may be put in this repository.
 3. Try it first without changing the program: start the app with the environment variable `LIMINAL_DISCORD_APPLICATION_ID` set to that ID.
 4. Look at your status in Discord with both switches in turn, on each system you want to claim.
-5. Put the ID in `APPLICATION_ID` in `src/core/presence.js`, and write down which systems were seen working.
+5. Put the ID in `APPLICATION_ID` in `src/core/presence.js`, and write down which systems were seen working. The isometric Godot edition has its own copy of this, with the same variable, and takes the same ID in `editions/godot/src/discord_status.gd`.
 
 Discord's [page on this connection](https://docs.discord.com/developers/topics/rpc) says that an application it has not approved can be used only by its owner and invited testers. Whether that also holds back a plain status has to be found out in step 4, with a second account that is not a tester.
 

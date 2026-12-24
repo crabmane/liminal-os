@@ -38,7 +38,8 @@ TITLES = ("dusk", "dawn", "moon", "tide")
 # The crew list's first name, where three Down presses come round to when the sub-agent is not on the list.
 FIRST = "June"
 QUEUES = ("queue", "queue again", "queue round", "queue last")
-CONTROLS = ("ollama", "claude", "openai", "lmstudio", "archive_context", "offline_fixture", "local_model", "local_worker")
+LEGACY_CONTROLS = ("ollama", "claude", "openai", "lmstudio", "archive_context", "offline_fixture", "local_model", "local_worker")
+CONTROLS = LEGACY_CONTROLS + ("magnitude",)
 SAMPLE = "offline_fixture"
 STOP = "eternal-transit"
 RIDE_SECONDS = 12.0
@@ -72,7 +73,7 @@ def reading(value, since):
     return value
 
 
-def after(effect, before, found, since):
+def after(effect, before, found, since, *, legacy=False):
     """The whole profile after `effect`, from the one before it (None: no file yet).
     `found` is the profile as saved now; only its new times, identity and revisions are read, and checked."""
     if effect == "hire":
@@ -90,7 +91,7 @@ def after(effect, before, found, since):
         assert row["active"] and not allowed(want) and who not in policy.get("rules", {}), "The switch is turned on for a sub-agent on staff who has none."
         assert len(policy.get("audit", [])) == ("allow", "allow again").index(effect), effect
         # Every switch is written out, the sample's alone on; nothing here opens a model or a worker.
-        policy.setdefault("rules", {})[who] = {key: key == SAMPLE for key in CONTROLS}
+        policy.setdefault("rules", {})[who] = {key: key == SAMPLE for key in (LEGACY_CONTROLS if legacy else CONTROLS)}
         log = policy.setdefault("audit", [])
         log.append({"agent": who, "permission": SAMPLE, "enabled": True,
                     "utc": outpost.moment(found["agent_policy"]["audit"][len(log)]["utc"], since)})

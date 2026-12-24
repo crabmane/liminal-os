@@ -1,0 +1,98 @@
+extends Node3D
+## Original, static geometry for a small mall concourse. No runtime, profile or
+## external assets belong to this scene. Meter-scale coordinates match Archive 01.
+const START := Vector3(0,0.9,24.0)
+const DIRECTORY := Vector3(3.7,0,9.4)
+const OBSERVATION := Vector3(-3.7,0,9.4)
+const THRESHOLD := 5.0
+
+func _ready() -> void:
+	# One continuous floor from the Archive doorway, inside solid perimeter walls.
+	_block(Vector3(0,-0.15,16),Vector3(18,0.3,22),Color("#6b716c"))
+	_block(Vector3(0,2.5,27),Vector3(18,5,0.3),Color("#5e675e"))
+	for side in [-1,1]:
+		_block(Vector3(side*9,2.5,16),Vector3(0.3,5,22),Color("#69736b"))
+		_block(Vector3(side*7,2.5,5),Vector3(4,5,0.3),Color("#748079"))
+		# Recessed-looking shopfronts, with closed shutters and warm sign bands.
+		for i in range(3):
+			var z := 9.0 + i*6.5
+			_block(Vector3(side*8.73,1.6,z),Vector3(0.20,3.1,4.3),Color("#354448"))
+			_mesh(Vector3(side*8.60,3.36,z),Vector3(0.22,0.40,4.3),Color("#bea984"),true)
+			for slat in range(7):
+				_mesh(Vector3(side*8.57,0.45+slat*0.38,z),Vector3(0.06,0.035,4.1),Color("#637574"))
+			_block(Vector3(side*6.0,2.45,z-2.7),Vector3(0.52,4.9,0.52),Color("#b1afa1"))
+			_mesh(Vector3(side*6.0,0.2,z-2.7),Vector3(0.69,0.4,0.69),Color("#4b625d"))
+			_mesh(Vector3(side*6.0,4.72,z-2.7),Vector3(0.72,0.35,0.72),Color("#4b625d"))
+		# Geometric terrazzo borders, no per-tile collision bodies.
+		_mesh(Vector3(side*4.9,0.006,16),Vector3(0.22,0.012,21.5),Color("#a7a794"))
+		_mesh(Vector3(side*5.2,0.008,16),Vector3(0.12,0.014,21.5),Color("#354c46"))
+		for i in range(10):
+			_mesh(Vector3(side*6.0,0.008,6.0+i*2),Vector3(1.8,0.014,0.025),Color("#454c47"))
+	_block(Vector3(0,4.0,5),Vector3(10,2,0.3),Color("#748079"))
+	# Ceiling and softly luminous strips: no costly dynamic shadows or flashing effects.
+	_mesh(Vector3(0,5.03,16),Vector3(18,0.15,22),Color("#414947"))
+	for i in range(5):
+		var z := 7.5+i*4.3
+		_mesh(Vector3(0,4.90,z),Vector3(7.8,0.08,0.12),Color("#b6b7a2"))
+		_mesh(Vector3(0,4.78,z),Vector3(3.2,0.12,0.28),Color("#d8d5b4"),true)
+	# Tiled still-water basin, with solid boundaries and a dry, wide route around it.
+	_block(Vector3(0,0.30,15),Vector3(4.6,0.60,3.4),Color("#8a9c91"))
+	_mesh(Vector3(0,0.614,15),Vector3(4.05,0.024,2.85),Color("#3e6c6c"),true)
+	for i in range(5):
+		_mesh(Vector3(-1.65+i*0.82,0.63,15),Vector3(0.018,0.009,2.78),Color("#659b90"))
+	_mesh(Vector3(0,0.65,15),Vector3(0.45,0.12,0.45),Color("#bcc0a9"))
+	# Seating and the real directory kiosk. Only the latter opens a tool.
+	for side in [-1,1]:
+		_block(Vector3(side*6.8,0.24,20),Vector3(2.2,0.48,0.64),Color("#706856"))
+		_mesh(Vector3(side*6.8,0.52,20),Vector3(2.2,0.07,0.64),Color("#af9b77"))
+	_block(DIRECTORY+Vector3(0,0.65,0),Vector3(0.78,1.3,0.45),Color("#3a4a49"))
+	_mesh(DIRECTORY+Vector3(0,1.25,0.24),Vector3(0.67,0.42,0.05),Color("#93b7aa"),true)
+	_sign("DIRECTORY", DIRECTORY+Vector3(0,1.76,0.26),0.005)
+	# A separate physical observation desk exposes the read-only CORE import.
+	_block(OBSERVATION+Vector3(0,0.55,0),Vector3(1.25,1.1,0.55),Color("#414f4c"))
+	_mesh(OBSERVATION+Vector3(0,1.13,0.28),Vector3(1.05,0.54,0.05),Color("#6f9480"),true)
+	_sign("CORE", OBSERVATION+Vector3(0,1.77,0.30),0.006)
+	_sign("OFFLINE REPORT", OBSERVATION+Vector3(0,1.53,0.31),0.004)
+	_sign("LIMINAL OS  /  CENTRAL ATRIUM",Vector3(0,3.7,5.20),0.009)
+	_sign("ARCHIVE 01",Vector3(0,2.75,5.19),0.006)
+	_sign("CLOSED WINGS",Vector3(0,2.8,26.79),0.007,PI)
+	# Door casing marks the physical passage without obstructing it.
+	for side in [-1,1]:
+		_mesh(Vector3(side*1.36,1.35,5.2),Vector3(0.20,2.7,0.16),Color("#aeab91"))
+	_mesh(Vector3(0,2.68,5.2),Vector3(2.9,0.18,0.16),Color("#aeab91"))
+
+func _sign(words: String, at: Vector3, pixels: float, yaw: float = 0.0) -> void:
+	var label := Label3D.new()
+	label.text = words
+	label.font_size = 56
+	label.pixel_size = pixels
+	label.modulate = Color("#dee5cf")
+	label.outline_size = 6
+	label.position = at
+	label.rotation.y = yaw
+	add_child(label)
+
+func _mesh(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -> MeshInstance3D:
+	var visual := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = dimensions
+	visual.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	if unlit: material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	visual.material_override = material
+	visual.position = at
+	add_child(visual)
+	return visual
+
+func _block(at: Vector3, dimensions: Vector3, tint: Color) -> void:
+	var body := StaticBody3D.new()
+	body.position = at
+	var visual := _mesh(Vector3.ZERO,dimensions,tint)
+	remove_child(visual)
+	body.add_child(visual)
+	var hit := CollisionShape3D.new()
+	hit.shape = BoxShape3D.new()
+	hit.shape.size = dimensions
+	body.add_child(hit)
+	add_child(body)

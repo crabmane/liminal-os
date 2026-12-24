@@ -69,6 +69,7 @@ jobs:
           "$gd" --headless --path "$project" -- --smoke
           python3 "$project/tests/crew_http_smoke.py" "$gd"
           python3 "$project/tests/lmstudio_smoke.py" "$gd"
+          python3 "$project/tests/magnitude_smoke.py" "$gd"
           python3 "$project/tests/profile_lease_smoke.py" "$gd"
           python3 "$project/tests/worker_preflight_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/worker_line_smoke.gd
@@ -120,6 +121,8 @@ jobs:
           python3 "$project/tests/crew_card_smoke.py" "$gd"
           python3 "$project/tests/crew_card_export_smoke.py" "$gd"
           python3 editions/godot-3d/smoke-traveler.py "$gd"
+          python3 editions/godot-3d/smoke-core-snapshot.py "$gd"
+          python3 editions/godot-3d/smoke-core-live.py "$gd"
           python3 "$project/tests/poolnet_desktop_smoke.py" "$gd"
           python3 "$project/tests/poolnet_idle_sample.py" "$gd"
           python3 "$project/tests/poolnet_load_sample.py" "$gd"
@@ -160,6 +163,8 @@ jobs:
           "$gd" --headless --path "$project" --script res://tests/team_report_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --script res://tests/clear_finished_smoke.gd -- --hr-smoke
           "$gd" --headless --path "$project" --script res://tests/clear_handoffs_smoke.gd -- --hr-smoke
+          "$gd" --headless --path "$project" --script res://tests/typed_expenses_smoke.gd -- --hr-smoke
+          python3 "$project/tests/discord_status_smoke.py" "$gd"
           "$gd" --headless --path "$project" --export-release "Linux x64" "$out/linux/LiminalOS.x86_64"
           "$gd" --headless --path "$project" --export-release "Linux ARM64" "$out/linux-arm64/LiminalOS.arm64"
           "$gd" --headless --path "$project" --export-release "Windows x64" "$out/windows/LiminalOS.exe"
@@ -251,6 +256,30 @@ jobs:
             ${{ runner.temp }}/liminal-godot/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
+
+  # On Windows the Discord status goes through a named pipe, which no other job here opens.
+  discord-windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Say what the Discord app is told, to a stand-in on its named pipe
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          editor=Godot_v4.8-stable_win64.exe.zip
+          curl --fail --location --retry 3 --max-time 360 -o "$editor" "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/$editor"
+          printf '%s  %s\n' '77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a' "$editor" | sha512sum --check --strict
+          python -m zipfile -e "$editor" .
+          gd="$RUNNER_TEMP/Godot_v4.8-stable_win64_console.exe"
+          "$gd" --headless --path "$GITHUB_WORKSPACE/editions/godot" --editor --import
+          python "$GITHUB_WORKSPACE/editions/godot/tests/discord_status_smoke.py" "$gd"
 
   second-machine:
     needs: export

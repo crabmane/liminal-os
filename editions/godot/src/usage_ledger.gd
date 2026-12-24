@@ -1,6 +1,6 @@
 extends RefCounted
 
-const DEFAULTS := {"ollama":50,"claude":10,"openai":10,"lmstudio":10}
+const DEFAULTS := {"ollama":50,"claude":10,"openai":10,"lmstudio":10,"magnitude":10}
 const MAX_LIMIT := 100
 const UNREADABLE := "The saved usage record uses a format this build cannot read. Nothing was changed and no new request will start."
 var profile: RefCounted

@@ -64,14 +64,18 @@ func save() -> Error:
 	return Exact.save(path + ".tmp",path,payload)
 
 func set_value(section: String, key: String, value: Variant) -> Error:
-	var old: Variant = state[section].duplicate(true) if state[section] is Dictionary else state[section]
+	# A section that is only there once it is used, so that a profile without it stays as it was.
+	var known := state.has(section)
+	var old: Variant = state.get(section)
+	if old is Dictionary: old = old.duplicate(true)
 	if key.is_empty():
 		state[section] = value
 	else:
 		state[section][key] = value
 	var err := save()
 	if err != OK:
-		state[section] = old
+		if known: state[section] = old
+		else: state.erase(section)
 	return err
 
 # A catalog update and its layout invalidation must be saved together.
