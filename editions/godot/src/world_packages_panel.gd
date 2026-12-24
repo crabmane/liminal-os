@@ -160,8 +160,10 @@ func _preview(ui: Control, raw: String, reviewed: Dictionary) -> void:
 	var row: Dictionary = reviewed.manifest
 	_named(ui,row)
 	ui.features.add_child(ui._label("Minimum dependencies: " + JSON.stringify(row.dependencies)))
-	if not layouts.load_room(row.id).is_empty():
+	if reviewed.replaces_layout:
 		ui.features.add_child(ui._label("This removes the tile layout saved for the installed version. The new version needs its own."))
+		if layouts.load_room(row.id).is_empty():
+			ui.features.add_child(ui._label("The saved tile layout cannot be read by this build; it will still be removed."))
 	ui._btn("Approve local " + str(reviewed.action),func() -> void:
 		var result: Dictionary = store.apply(raw,str(reviewed.fingerprint))
 		ui.status.text = result.get("error","Manifest saved to the local catalog.")
@@ -169,12 +171,45 @@ func _preview(ui: Control, raw: String, reviewed: Dictionary) -> void:
 	ui._btn("Back without saving",open.bind(ui))
 
 func _remove(ui: Control, row: Dictionary) -> void:
+	# Use the current record, not the one the catalog button was bound to.
+	var id := str(row.id)
+	var reviewed: Dictionary = store.preview_removal(id)
 	ui._clear_details()
 	ui.title.text = "HYPERNET · Remove manifest"
-	ui.info.text = "This removes the local catalog entry and its attached tile layout. A package required by another installed manifest cannot be removed."
-	ui.features.add_child(ui._label(str(row.title) + " · " + str(row.id)))
+	ui.info.text = "Review the exact local catalog entry and attached tile layout to remove. No other file, account, tool or permissions are affected."
+	if not reviewed.ok:
+		ui.status.text = reviewed.error
+		if reviewed.has("dependents"):
+			ui.features.add_child(ui._label("Required by: " + ", ".join(PackedStringArray(reviewed.dependents))))
+		ui._btn("Keep catalog entry",open.bind(ui))
+		return
+	_named(ui,reviewed.manifest)
+	var room: Dictionary = layouts.load_room(id)
+	if reviewed.has_layout:
+		if room.is_empty():
+			ui.features.add_child(ui._label("The saved tile layout cannot be read by this build. Removal discards that saved layout too."))
+		else:
+			ui.features.add_child(ui._label("Tile layout to be removed:\n" + "\n".join(room.rows)))
+			_contents(ui,room)
+			ui.features.add_child(ui._label("To keep a copy of this room, go back and preview its bundle export before removing it."))
+	else:
+		ui.features.add_child(ui._label("No tile layout is saved for this package."))
+	# Doors are not dependencies; removing this room shuts incoming doors, without
+	# modifying their source layouts. List only reviewed, supported local data.
+	var incoming: Array[String] = []
+	for item: Dictionary in store.installed():
+		if item.id == id: continue
+		var other: Dictionary = layouts.load_room(str(item.id))
+		if other.is_empty(): continue
+		for mark: String in other.doors:
+			if other.doors[mark] == id:
+				incoming.append("%s door %s" % [item.id,mark])
+	if not incoming.is_empty():
+		incoming.sort()
+		var message := "These door links will remain shut: " if room.is_empty() else "These doors will be shut, not deleted: "
+		ui.features.add_child(ui._label(message + ", ".join(PackedStringArray(incoming))))
 	ui._btn("Remove this catalog entry",func() -> void:
-		var result: Dictionary = store.remove(str(row.id))
+		var result: Dictionary = store.remove(id,str(reviewed.proof))
 		ui.status.text = result.get("error","Local catalog entry removed.")
 		if result.get("ok",false): open(ui))
 	ui._btn("Keep catalog entry",open.bind(ui))
