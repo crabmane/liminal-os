@@ -40,7 +40,8 @@ export async function officePanel({call,act,say,open,node,button,row,text,box}) 
   for(const t of view.tasks)out.append(box(node('strong',t.title+' · '+t.status),
     text('Token limit: '+t.budget.maxTokens+' · Used: '+(t.usage.tokensIn+t.usage.tokensOut)+(t.usage.estimated?' (includes estimates)':'')+
       ' · Recorded remaining: '+Math.max(0,t.budget.maxTokens-t.usage.tokensIn-t.usage.tokensOut)),
-    text('Step limit: '+t.budget.maxSteps+' · Used: '+t.usage.steps+' · Time limit: '+t.budget.maxMs+' ms · Recorded: '+t.usage.ms+' ms',true)));
+    text(t.dispatchBudget?.available?'Dispatch attempts: '+t.dispatchBudget.attemptsUsed+' / '+t.dispatchBudget.attemptLimit+' · '+t.dispatchBudget.recordedReplies+' recorded replies · '+t.dispatchBudget.unreturnedReservations+' without a recorded reply':(t.dispatchBudget?.reason??'Dispatch budget unavailable.'),true),
+    text('Time guard: '+t.budget.maxMs+' ms · Recorded: '+t.usage.ms+' ms. Neither token nor time guard guarantees provider usage or cost.',true)));
   out.append(node('h3','Task reports in the Memory Archive ('+view.memories.length+' of '+view.memoryCount+')'));
   if(!view.memories.length)out.append(text('No attributed task reports for this employee yet.',true));
   for(const m of view.memories)out.append(box(node('strong',m.title),text(m.attribution,true),text(m.excerpt),

@@ -19,6 +19,7 @@ const { Workers } = require('./workers');
 const { Crew } = require('./crew');
 const { HumanResources } = require('./hr');
 const { historicalLedger } = require('./economy');
+const { BUDGET, validUsage, assertReservation } = require('./task-budget');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -92,9 +93,6 @@ const GOAL_MAX = 4000;
 const MAX_DEPTH = 2;
 const MAX_CHILDREN = 3;
 const MAX_CALLS_PER_STEP = 4;
-const BUDGET = Object.freeze({
-  maxSteps: [12, 1, 100], maxTokens: [60000, 1000, 2000000], maxMs: [600000, 10000, 6 * 3600000], callTimeoutMs: [180000, 5000, 900000],
-});
 
 function cleanName(x, label, max = 60) {
   if (typeof x !== 'string' || !x.trim() || x.trim().length > max || !NAME.test(x.trim())) throw Error(`Enter a ${label} name (1–${max} characters).`);
@@ -346,7 +344,16 @@ class Harness {
   }
   addUsage(id, add) {
     const u = this.task(id).usage;
-    const next = { steps: u.steps + (add.steps || 0), tokensIn: u.tokensIn + (add.tokensIn || 0), tokensOut: u.tokensOut + (add.tokensOut || 0), estimated: u.estimated || !!add.estimated, ms: u.ms + (add.ms || 0) };
+    if (!validUsage(u)) throw Error('Recorded usage is invalid.');
+    const next = { steps: u.steps, tokensIn: u.tokensIn, tokensOut: u.tokensOut, estimated: u.estimated, ms: u.ms };
+    for (const key of ['steps','tokensIn','tokensOut','ms']) {
+      const delta = add[key] ?? 0;
+      if (!Number.isSafeInteger(delta) || delta < 0) throw Error('Provider usage is invalid.');
+      next[key] += delta;
+    }
+    if (add.estimated !== undefined && typeof add.estimated !== 'boolean') throw Error('Provider usage is invalid.');
+    next.estimated ||= !!add.estimated;
+    if (!validUsage(next)) throw Error('Recorded usage exceeds the exact integer range.');
     this.run('UPDATE tasks SET usage=?, updated_at=? WHERE id=?', JSON.stringify(next), this.now(), id);
     return next;
   }
@@ -391,8 +398,10 @@ class Harness {
   messages(taskId) { return this.all('SELECT body FROM messages WHERE task_id=? ORDER BY seq', taskId).map(r => JSON.parse(r.body)); }
 
   // One model step, stored whole before any tool call it asks for runs.
-  recordStep(taskId, agent, reply, ms, department = {}) {
+  recordStep(taskId, agent, reply, ms, department = {}, attemptId = null) {
     this.events.transaction(() => {
+      if (attemptId !== null) assertReservation(this, this.task(taskId), attemptId);
+      if (!reply.usage || !Number.isSafeInteger(reply.usage.input) || reply.usage.input < 0 || !Number.isSafeInteger(reply.usage.output) || reply.usage.output < 0 || typeof reply.usage.estimated !== 'boolean') throw Error('Provider usage is invalid.');
       const calls = reply.toolCalls.slice(0, MAX_CALLS_PER_STEP);
       const seq = this.addMessage(taskId, { role: 'assistant', content: String(reply.text || ''), toolCalls: calls.map(c => ({ id: c.id, name: c.name, arguments: c.arguments ?? {} })) });
       const usage = this.addUsage(taskId, { steps: 1, tokensIn: reply.usage.input, tokensOut: reply.usage.output, estimated: reply.usage.estimated, ms });
@@ -408,7 +417,7 @@ class Harness {
       if (reply.toolCalls.length > MAX_CALLS_PER_STEP) this.addMessage(taskId, { role: 'user', content: `Only the first ${MAX_CALLS_PER_STEP} tool calls of a step are run.` });
       if (reply.protocolError) this.addMessage(taskId, { role: 'user', content: reply.protocolError });
       this.events.append('step.model', { seq: usage.steps, provider: providers.base(agent.provider).kind, model: String(reply.model || '').slice(0, 120) || '?', tokensIn: reply.usage.input, tokensOut: reply.usage.output,
-        estimated: !!reply.usage.estimated, ms, toolCalls: calls.length, ...department, ...(reply.worker ? { worker: reply.worker } : {}) }, { agentId: agent.id, taskId });
+        estimated: !!reply.usage.estimated, ms, toolCalls: calls.length, ...department, ...(attemptId ? { attemptId } : {}), ...(reply.worker ? { worker: reply.worker } : {}) }, { agentId: agent.id, taskId });
     });
   }
 

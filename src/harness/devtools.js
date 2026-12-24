@@ -332,14 +332,20 @@ class DevTools {
   }
   // Starts a check. Returns { id, done } where done resolves to the finished run. onDone runs
   // inside the transaction that records the result (the automation plant hooks in there).
-  startCheck(checkId, { by = 'user', taskId = null, runId = null, stepId = null, signal = null, onDone = null } = {}) {
+  startCheck(checkId, { by = 'user', taskId = null, callId = null, runId = null, stepId = null, signal = null, onDone = null } = {}) {
     const h = this.h, c = this.checkRow(checkId), p = h.project(c.project_id), args = JSON.parse(c.args);
     if (this.live.size >= MAX_RUNNING) throw Error(`${MAX_RUNNING} checks are already running. Wait for one to finish.`);
     const id = randomUUID(), started = h.now(), command = show(c.program, args);
+    // Only the actual agent tool path supplies an exact, scoped call ID. This binds
+    // the check receipt to that call without changing how a check is authorized.
+    const linked = by === 'agent' && taskId && callId ? h.get(`SELECT t.agent_id FROM tasks t JOIN tool_calls c ON c.task_id=t.id
+      WHERE t.id=? AND c.id=? AND c.tool='run_check' AND c.state='running'`, taskId, callId) : null;
+    const evidence = linked ? { callId } : {};
+    const scope = linked ? { agentId: linked.agent_id, taskId } : {};
     h.events.transaction(() => {
       h.run("INSERT INTO check_runs(id,check_id,project_id,name,command,by,task_id,run_id,step_id,status,pid,started_at) VALUES(?,?,?,?,?,?,?,?,?,'running',?,?)",
         id, c.id, p.id, c.name, command, by, taskId, runId, stepId, process.pid, started);
-      h.events.append('check.run', { runId: id, check: c.name, project: p.name, status: 'running', by });
+      h.events.append('check.run', { runId: id, check: c.name, project: p.name, status: 'running', by, ...evidence }, scope);
     });
     let settle;
     const done = new Promise(r => { settle = r; });
@@ -354,7 +360,7 @@ class DevTools {
         if (h.db.isOpen) {
           h.events.transaction(() => {
             h.run('UPDATE check_runs SET status=?, exit_code=?, output=?, finished_at=? WHERE id=? AND status=?', status, exitCode, text, h.now(), id, 'running');
-            h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms });
+            h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms, ...evidence }, scope);
             this.prune(c.id);
             onDone?.(this.checkRun(id));
           });
@@ -466,7 +472,7 @@ class DevTools {
     }
     const a = this.h.get('SELECT created_at FROM approvals WHERE call_id=?', call.id);
     if (a && c.updatedAt > a.created_at) throw Error('The check was changed after the user approved this run, so it was not run. Ask again.');
-    const { done } = this.startCheck(c.id, { by: 'agent', taskId: t.id, signal });
+    const { done } = this.startCheck(c.id, { by: 'agent', taskId: t.id, callId: call.id, signal });
     const r = await done;
     const head = { passed: `Check “${c.name}” passed`, failed: `Check “${c.name}” failed (exit ${r.exitCode})`, timeout: `Check “${c.name}” ran out of time`,
       cancelled: `Check “${c.name}” was stopped`, error: `Check “${c.name}” could not run`, interrupted: `Check “${c.name}” was interrupted` }[r.status];

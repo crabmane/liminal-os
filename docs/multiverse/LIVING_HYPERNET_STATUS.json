@@ -10,12 +10,12 @@
     {
       "id": "authorized_real_tasks",
       "state": "partial",
-      "evidence": "Offline runner and approved scripted work tested; full cross-edition lifecycle and live consent tests open. Office-to-Command Mode DOM test executes real scripted file task after exact approval (not AI); report preserved on reopen."
+      "evidence": "Offline runner and approved scripted work tested; full cross-edition lifecycle and live consent tests open. Office-to-Command Mode DOM test executes real scripted file task after exact approval (not AI); report preserved on reopen. Approved scripted task, exact actual run_check and used approval supported for owner-reviewed performance records; actual crash-unreturned dispatch reservation prevents repeat at exhausted cap."
     },
     {
       "id": "hr_manage_archive",
       "state": "complete",
-      "evidence": "96 focused baseline tests include HR management and actual colony-map hire/assign/fire/rehire; existing archive preserves history. All sixteen class selections and editable reviewed draft recommendations now integrate with actual HR; no automatic work or granted powers. Expanded society/progression remain separate open phase requirements."
+      "evidence": "96 focused baseline tests include HR management and actual colony-map hire/assign/fire/rehire; existing archive preserves history. All sixteen class selections and editable reviewed draft recommendations now integrate with actual HR; no automatic work or granted powers. Expanded society/progression remain separate open phase requirements. Owner-accepted checked-task record now uses completed local check/call/approval evidence, one per task; history survives dismiss/reopen/backup without XP or authority."
     },
     {
       "id": "departments_collaborate",
@@ -25,7 +25,7 @@
     {
       "id": "token_budget_ledger",
       "state": "partial",
-      "evidence": "Existing usage and task limits; scoped reservations, provider prices and hard limits not fully verified. Office shows all selected employee recorded counts and recent task limits; monetary cost unknown except model-free scripted steps. Recorded steps now carry a historical dispatch allocation; estimates, reported counts, scripted and unknown legacy are separate with checked exact sums. No hard cost cap or prices."
+      "evidence": "Existing usage and task limits; scoped reservations, provider prices and hard limits not fully verified. Office shows all selected employee recorded counts and recent task limits; monetary cost unknown except model-free scripted steps. Recorded steps now carry a historical dispatch allocation; estimates, reported counts, scripted and unknown legacy are separate with checked exact sums. No hard cost cap or prices. Per-task durable coordinator attempt reservation capped and crash/restart tested; unresolved attempts consume slots, unknown cost; worker internal retries and hard provider/dollar caps remain open."
     },
     {
       "id": "source_attributed_library",
@@ -65,7 +65,7 @@
     {
       "id": "security_controls",
       "state": "partial",
-      "evidence": "Existing approvals, scoped tools, HR and auth tests; new surfaces require threat review. Office input, revision ABA/vacancy, malformed record, fired employee and cross-world isolation tested; no new tool permissions. Restore retains the one canonical data-only office record, rejects 12 hostile variants, and disarms every existing permission-bearing setting. Class choices never change permissions; invalid class metadata is discarded on restore. Launcher pins are allowlisted data-only IDs. Separate Godot SDK candidate requires exact destructive removal approval fingerprint and dependent-package checks; not merged or native verified."
+      "evidence": "Existing approvals, scoped tools, HR and auth tests; new surfaces require threat review. Office input, revision ABA/vacancy, malformed record, fired employee and cross-world isolation tested; no new tool permissions. Restore retains the one canonical data-only office record, rejects 12 hostile variants, and disarms every existing permission-bearing setting. Class choices never change permissions; invalid class metadata is discarded on restore. Launcher pins are allowlisted data-only IDs. Separate Godot SDK candidate requires exact destructive removal approval fingerprint and dependent-package checks; not merged or native verified. Corrupt/replayed reservations refuse; accepted check evidence binds to exact checked task and explicit approval. No new permission or auto promotion."
     },
     {
       "id": "existing_features_regression",
@@ -85,7 +85,7 @@
     {
       "id": "critical_automated_tests",
       "state": "partial",
-      "evidence": "96 focused baseline tests and existing suite; new end-to-end expansion workflows require tests. Office source integration and three real backup/restore tests passed. A native desktop entry/relaunch rehearsal is added; hosted evidence pending. Dedicated historical ledger, local revision citations, property and optional folio source tests integrated, native CI pending. Combined 78/78 focused selected tests across six new source slices and actual current profile/harness capture, native pending. Performance golden state/operation cap fixtures and Archive graph/DreamNotes integrated focus 9/9."
+      "evidence": "96 focused baseline tests and existing suite; new end-to-end expansion workflows require tests. Office source integration and three real backup/restore tests passed. A native desktop entry/relaunch rehearsal is added; hosted evidence pending. Dedicated historical ledger, local revision citations, property and optional folio source tests integrated, native CI pending. Combined 78/78 focused selected tests across six new source slices and actual current profile/harness capture, native pending. Performance golden state/operation cap fixtures and Archive graph/DreamNotes integrated focus 9/9. Wave two integrated 523 tests with 503 pass, 1 skip, 19 exact pre-existing environment failures, offline rehearsal passed."
     },
     {
       "id": "reproducible_install_recovery",

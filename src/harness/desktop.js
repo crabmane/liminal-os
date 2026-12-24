@@ -7,6 +7,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { Harness, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
+const { dispatchBudget } = require('./task-budget');
 const providers = require('./providers');
 const avatars = require('./avatar');
 const tools = require('./tools');
@@ -15,6 +16,7 @@ const plugins = require('./plugins');
 const workerLink = require('./workers');
 const { assignOffice, officeView } = require('./office');
 const { assignClass, classView } = require('./classes');
+const { performanceView, acceptPerformance } = require('./performance');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -165,6 +167,8 @@ class HarnessHub {
       },
       harnessHire: (input) => use().harness.hr.hire(input, desktopProvider),
       harnessClasses: () => classView(use().harness),
+      harnessPerformance: (id) => performanceView(use().harness,id),
+      harnessPerformanceAccept: (input) => acceptPerformance(use().harness,input),
       harnessClassAssign: (input) => assignClass(use().harness, input),
       harnessReviewFiring: (id) => use().harness.hr.review(id),
       harnessFire: (review) => use().harness.hr.fire(review),
@@ -197,7 +201,7 @@ class HarnessHub {
         const { harness } = use();
         const task = harness.task(id);
         const calls = harness.all('SELECT id, seq, tool, risk, state, substr(output,1,300) AS output FROM tool_calls WHERE task_id=? ORDER BY seq', id).map(r => ({ ...r }));
-        return { task, messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls };
+        return { task, dispatchBudget: dispatchBudget(harness,task), messages: harness.messages(id).filter(m => m.role !== 'system').slice(-40).map(message), calls };
       },
       // { latest: n } gives the newest n events, newest first; otherwise events after a cursor.
       harnessEvents: (query = {}) => {

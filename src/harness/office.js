@@ -3,6 +3,7 @@
 // Harness employee. The office is a location, not an authority: no tool grants, model
 // invocations, approvals or task ownership are changed here.
 const { randomUUID } = require('node:crypto');
+const { dispatchBudget } = require('./task-budget');
 const KEY = 'living-hypernet.office.v1';
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const idOrNull = id => id === null || typeof id === 'string' && ID.test(id);
@@ -93,7 +94,7 @@ function officeView(h) {
       const tasks = h.all('SELECT id FROM tasks WHERE agent_id=? ORDER BY created_at DESC, rowid DESC LIMIT ?', id, RECENT)
         .map(({id}) => {
           const t = h.task(id);
-          return { id, projectId: t.projectId, title: t.title, status: t.status, budget: t.budget, usage: t.usage };
+          return { id, projectId: t.projectId, title: t.title, status: t.status, budget: t.budget, usage: t.usage, dispatchBudget: dispatchBudget(h,t) };
         });
       const memoryWhere = `m.source='task' AND m.agent_id=? AND t.agent_id=m.agent_id AND m.owner_id=t.project_id AND m.scope='project'`;
       const memoryCount = h.get(`SELECT COUNT(*) n FROM memories m JOIN tasks t ON t.id=m.task_id WHERE ${memoryWhere}`, id).n;

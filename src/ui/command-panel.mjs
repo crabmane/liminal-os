@@ -12,7 +12,7 @@ const ON_WORKER=['ollama','claude-code','scripted'];
 const COLUMNS={queued:'Queued',working:'Working',waiting:'Waiting for you',done:'Done',stopped:'Stopped'};
 const PRIORITY={low:'Low',normal:'Normal',high:'High'};
 const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',profession:'Engineer',...blank()},intake:null,take:{id:'',profession:'Engineer',...blank()},look:null,project:'',department:'',
-  board:{projectId:'',departmentId:''},draft:{projectId:'',agentId:'',title:'',goal:'',priority:'normal'}};
+  board:{projectId:'',departmentId:''},draft:{projectId:'',agentId:'',title:'',goal:'',priority:'normal',maxSteps:'12'}};
 
 export function openCommand(agentId){ if(typeof agentId==='string'){cmd.agent=agentId;cmd.look=null;cmd.draft.agentId=agentId;} }
 export function focusProject(projectId){ if(typeof projectId==='string')cmd.draft.projectId=projectId; }
@@ -23,6 +23,7 @@ export function openClassDraft(agentId,recommendation){
   cmd.draft.title=recommendation.title;
   cmd.draft.goal=recommendation.goal;
   cmd.draft.priority='normal';
+  cmd.draft.maxSteps='12';
 }
 
 function localConfig(p){
@@ -43,6 +44,7 @@ function eventText(e,names,titles){
     case 'hr.fired':return d.name+' left the roster · '+d.cancelled+' open tasks cancelled';
     case 'agent.updated':return who+' was updated';
     case 'agent.class':return who+(d.classId?' selected professional class '+d.classId:' cleared professional class');
+    case 'performance.accepted':return 'Owner accepted checked task '+task+' for '+who;
     case 'office.assigned':return d.occupantId?who+' assigned to the Employee Office':'Employee Office vacated';
     case 'agent.state':return who+' · '+d.state+(d.reason?' · '+d.reason:'');
     case 'project.created':return 'Project '+d.name+' created';
@@ -53,7 +55,9 @@ function eventText(e,names,titles){
     case 'crew.pairing':return 'Pairing of '+d.a+' and '+d.b+' '+d.status+' (a suggestion for future reviews)';
     case 'agent.department':return who+(d.department?' joined '+d.department:' left their department');
     case 'task.state':return task+' · '+d.status+(d.reason?' · '+d.reason:'');
-    case 'task.budget':return task+' hit its '+d.limit+' limit ('+d.used+' of '+d.max+')';
+    case 'task.budget':return task+' hit its '+(d.limit==='dispatch_attempts'?'dispatch attempt':d.limit)+' limit ('+d.used+' of '+d.max+')';
+    case 'task.budget_unavailable':return task+' budget unavailable: '+d.reason;
+    case 'step.dispatch':return task+' reserved dispatch attempt '+d.ordinal+' ('+(d.provider==='scripted'?'scripted, not AI':d.provider)+')';
     case 'step.model':return (d.provider==='scripted'?who+' · scripted step (not AI)':
       who+' · model step '+d.seq+' · '+d.model+' · '+d.tokensIn+' in / '+d.tokensOut+' out'+(d.estimated?' (estimated)':'')+' · '+d.ms+' ms')+(d.worker?' · on worker '+d.worker:'');
     case 'worker.job':return 'Worker job '+d.outcome+(d.worker?' on '+(names[d.worker]??'worker '+d.worker.slice(0,8)):'')+(d.reason?': '+d.reason:'');
@@ -258,16 +262,19 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     if(!state.agents.some((a)=>a.id===d.agentId))d.agentId=state.agents[0].id;
     const goal=node('textarea',null,{'aria-label':'Task goal',maxlength:'4000',rows:'3',placeholder:'What should the agent do? It reports back when done.'});
     goal.value=d.goal;
+    const validSteps=()=>/^\d{1,3}$/.test(d.maxSteps)&&Number(d.maxSteps)>=1&&Number(d.maxSteps)<=100;
     const queue=button('Queue task',()=>act(async()=>{
-      const t=await call('harnessTaskCreate',{projectId:d.projectId,agentId:d.agentId,title:d.title,goal:d.goal,priority:d.priority});
-      d.title='';d.goal='';d.priority='normal';cmd.task=t.id;say('Task queued for '+names[t.agentId]+(t.priority!=='normal'?' at '+t.priority+' priority':'')+'.');
-    }),true,!d.title.trim()||!d.goal.trim());
-    const ready=()=>{queue.disabled=!d.title.trim()||!d.goal.trim();};
+      const t=await call('harnessTaskCreate',{projectId:d.projectId,agentId:d.agentId,title:d.title,goal:d.goal,priority:d.priority,budget:{maxSteps:Number(d.maxSteps)}});
+      d.title='';d.goal='';d.priority='normal';d.maxSteps='12';cmd.task=t.id;say('Task queued for '+names[t.agentId]+(t.priority!=='normal'?' at '+t.priority+' priority':'')+'.');
+    }),true,!d.title.trim()||!d.goal.trim()||!validSteps());
+    const ready=()=>{queue.disabled=!d.title.trim()||!d.goal.trim()||!validSteps();};
     goal.addEventListener('input',()=>{d.goal=goal.value;ready();});
     out.append(row(pick('Task project',state.projects.map((p)=>[p.id,p.name]),d.projectId,(v)=>{d.projectId=v;}),
       pick('Task agent',state.agents.map((a)=>[a.id,a.name+' · '+a.profession]),d.agentId,(v)=>{d.agentId=v;}),
       input('Task title',d.title,(v)=>{d.title=v;ready();},{maxlength:'80',placeholder:'Short title'}),
-      pick('Task priority',Object.entries(PRIORITY),d.priority,(v)=>{d.priority=v;})),goal,row(queue));
+      pick('Task priority',Object.entries(PRIORITY),d.priority,(v)=>{d.priority=v;})),goal,
+      row(text('Dispatch attempts (1–100 per task)',true),input('Task dispatch attempt limit',d.maxSteps,(v)=>{d.maxSteps=v;ready();},{maxlength:'3',inputmode:'numeric'})),
+      text('A failed or interrupted attempt still uses a slot. Tool approvals stay separate. These are coordinator attempts; a worker may retry internally, and delegated tasks have separate limits. Token and time guards stop future dispatches; they are not financial guarantees.',true),row(queue));
   }
 
   // The task board: every task of the world in columns, highest priority first. Agents take
@@ -341,7 +348,8 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     }
     const calls=v.calls.map((c)=>c.seq+'. '+c.tool+' ('+c.risk+') · '+c.state).join('\n');
     out.append(box(node('strong',t.title+' · '+t.status),
-      t.result?text('Report: '+t.result):t.error?text('Stopped: '+t.error):text('Budget: '+t.budget.maxSteps+' steps, '+t.budget.maxTokens+' tokens.',true),
+      t.result?text('Report: '+t.result):t.error?text('Stopped: '+t.error):text('Budget: '+t.budget.maxSteps+' dispatch attempts, recorded token guard '+t.budget.maxTokens+'.',true),
+      v.dispatchBudget?.available?text(v.dispatchBudget.attemptsUsed+'/'+v.dispatchBudget.attemptLimit+' dispatch attempts reserved · '+v.dispatchBudget.recordedReplies+' recorded replies · '+v.dispatchBudget.unreturnedReservations+' reservations without a recorded reply · '+v.dispatchBudget.attemptsRemaining+' attempts remaining. API cost unknown.',true):text(v.dispatchBudget?.reason??'Dispatch budget unavailable.',true),
       log,calls?node('pre',calls):text('No tool calls yet.',true)));
   }
 
