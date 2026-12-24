@@ -1601,6 +1601,44 @@ let app;
   await p.waitForFunction(() => document.getElementById('notice')?.textContent === 'No crew file was chosen.', null, { timeout: 10000 }).catch(() => {});
   const crewCancelNote = await p.locator('#notice').textContent().catch(() => '');
   check('A cancelled crew file dialog takes no one in', crewCancelNote === 'No crew file was chosen.' && (await hrState()).agents.length === crewAfter.agents.length, crewCancelNote);
+  // Open the actual packaged Update Center by its ordinary desktop shortcut. Do not
+  // contact GitHub: release availability is external to an offline acceptance run.
+  // The real main-process IPC must reject missing approval and forged check IDs.
+  try {
+    const installed = JSON.parse(fs.readFileSync(path.join(TARGET.app, 'package.json'), 'utf8')).version;
+    await p.locator('#desktop-open').click({ timeout: 10000 });
+    await p.locator('[data-launch-app="updates"]').click({ timeout: 10000 });
+    await p.waitForSelector('#panel .update-center', { timeout: 10000 });
+    const updatePanel = p.locator('#panel .update-center');
+    const beforeUpdate = await p.evaluate(async () => {
+      const refuse = async (...args) => {
+        try { await window.mall.call(...args); return false; }
+        catch (e) { return String(e.message); }
+      };
+      return { info: await window.mall.call('updateInfo'),
+        unapproved: await refuse('updateCheck', false),
+        forged: await refuse('updateVerify', 'forged-check', true) };
+    });
+    const shown = await updatePanel.innerText();
+    const link = await updatePanel.locator('[aria-label="Official releases URL"]').inputValue();
+    const checker = updatePanel.getByRole('button', { name: 'Check official GitHub release', exact: true });
+    check('System Update Center opens offline with the real installed platform/version and refuses unapproved or unbound operations',
+      beforeUpdate.info.currentVersion === installed && beforeUpdate.info.platform === process.platform &&
+      beforeUpdate.info.arch === process.arch && beforeUpdate.info.supported === true &&
+      shown.includes(`Electron · ${installed} · ${process.platform} / ${process.arch}`) &&
+      shown.includes('Not checked yet.') && link === 'https://github.com/crabmane/liminal-os/releases' &&
+      await checker.isEnabled() && await updatePanel.getByRole('button', { name: 'Choose downloaded archive and verify SHA-256', exact: true }).count() === 0 &&
+      /requires your confirmation/.test(beforeUpdate.unapproved) && /Check the current release again/.test(beforeUpdate.forged),
+      { installed, platform: beforeUpdate.info.platform, arch: beforeUpdate.info.arch, unapproved: beforeUpdate.unapproved, forged: beforeUpdate.forged });
+    await click(p, 'Open Maintenance for world backup');
+    check('System Update Center links to the real world backup panel without writing one',
+      await p.getByRole('button', { name: 'Export verified world backup…', exact: true }).count() === 1);
+    await click(p, 'System Update Center');
+    await p.waitForSelector('#panel .update-center', { timeout: 10000 });
+    check('Maintenance returns to an unchecked Update Center', (await p.locator('#panel .update-center').innerText()).includes('Not checked yet.'));
+  } catch (e) {
+    check('System Update Center opens through the native desktop and Maintenance', false, String(e));
+  }
   await app.close();
   stopWorker();
 
