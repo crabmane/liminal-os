@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "baseline": "26066b3f7acabbe1453fc4f661025924115ce21b",
+  "criteria": [
+    {
+      "id": "persisted_agents",
+      "state": "partial",
+      "evidence": "Existing SQLite HR and upgrade tests; cross-edition identity still open. Employee office v1 survives actual Harness reopen with unchanged ID and assignment; cross-edition pending."
+    },
+    {
+      "id": "authorized_real_tasks",
+      "state": "partial",
+      "evidence": "Offline runner and approved scripted work tested; full cross-edition lifecycle and live consent tests open. Office-to-Command Mode DOM test executes real scripted file task after exact approval (not AI); report preserved on reopen."
+    },
+    {
+      "id": "hr_manage_archive",
+      "state": "complete",
+      "evidence": "96 focused baseline tests include HR management and actual colony-map hire/assign/fire/rehire; existing archive preserves history."
+    },
+    {
+      "id": "departments_collaborate",
+      "state": "partial",
+      "evidence": "Existing departments/teams/workflow runs; linked end-to-end world collaboration remains open."
+    },
+    {
+      "id": "token_budget_ledger",
+      "state": "partial",
+      "evidence": "Existing usage and task limits; scoped reservations, provider prices and hard limits not fully verified. Office shows all selected employee recorded counts and recent task limits; monetary cost unknown except model-free scripted steps."
+    },
+    {
+      "id": "source_attributed_library",
+      "state": "partial",
+      "evidence": "Existing FTS5 memory and source attribution; full library workflow and retrieval permissions across editions open. Employee task report opens existing scoped Archive record with actual attribution; excludes another employee’s task/report."
+    },
+    {
+      "id": "planning_boards",
+      "state": "partial",
+      "evidence": "Existing command board and workflow data; physical conference planning, cost and evidence projection open."
+    },
+    {
+      "id": "functional_desktop_apps",
+      "state": "partial",
+      "evidence": "Existing real panels; requested retro desktop and applications not complete. Employee Office terminal works via Engineering District, Station tools and generated Command Office in Electron source; other retro apps unresolved."
+    },
+    {
+      "id": "reproducible_districts",
+      "state": "partial",
+      "evidence": "Existing colony expansion/wings tests; shared 2D/3D seeded generation open."
+    },
+    {
+      "id": "persistent_world_changes",
+      "state": "partial",
+      "evidence": "Existing persisted construction; shared office ownership, installations and broader world modifications open. Versioned desk assignment in existing per-world settings survives reopen; historical desk/records survive dismissal and rehire. A fresh security-disarmed backup restore still clears the office assignment."
+    },
+    {
+      "id": "compatible_edition_state",
+      "state": "partial",
+      "evidence": "Existing v1 read-only reports/identity-card contract; no shared authoritative writable profile."
+    },
+    {
+      "id": "fictional_privilege_isolation",
+      "state": "partial",
+      "evidence": "Existing separate casebook and routine tests; expansion systems not yet tested."
+    },
+    {
+      "id": "security_controls",
+      "state": "partial",
+      "evidence": "Existing approvals, scoped tools, HR and auth tests; new surfaces require threat review. Office input, revision ABA/vacancy, malformed record, fired employee and cross-world isolation tested; no new tool permissions."
+    },
+    {
+      "id": "existing_features_regression",
+      "state": "partial",
+      "evidence": "96 focused baseline tests and rehearsal pass; full candidate tests pending. Office and colony map source tests pass; full hosted checks still required."
+    },
+    {
+      "id": "supported_platform_builds",
+      "state": "partial",
+      "evidence": "Existing hosted packages; final expansion candidate and real-device/Pi evidence pending."
+    },
+    {
+      "id": "documented_runtime_limits",
+      "state": "partial",
+      "evidence": "Existing architecture and roadmap plus this audit distinguish source, simulation, native and live inference limits."
+    },
+    {
+      "id": "critical_automated_tests",
+      "state": "partial",
+      "evidence": "96 focused baseline tests and existing suite; new end-to-end expansion workflows require tests."
+    },
+    {
+      "id": "reproducible_install_recovery",
+      "state": "partial",
+      "evidence": "Existing recovery, backup and migration tests; complete expansion candidate install and real-device recovery remain open."
+    }
+  ]
+}

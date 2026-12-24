@@ -15,6 +15,7 @@ const TYPES = Object.freeze({
   'hr.fired': { name: 's', leadId: 's', cancelled: 'i', workflows: 'i' },
   'agent.created': { name: 's', profession: 's', provider: 's', origin: ['godot', undefined] },
   'agent.updated': { fields: 'o' },
+  'office.assigned': { previousId: 's?', occupantId: 's?' },
   'agent.state': { state: AGENT_STATES, reason: 's?' },
   'project.created': { name: 's' },
   'task.created': { title: 's', parentId: 's?', scripted: 'b', priority: ['low', 'normal', 'high', undefined] },
