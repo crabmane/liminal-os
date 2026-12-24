@@ -2876,6 +2876,19 @@ Its 18 unit tests run in the `export` job. They walk both folders a second time 
 
 Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. How long a search at full size takes is not measured: after each of the four large steps the run waits a fixed time before its next key. Both folders are one level deep.
 
+### The other ways of searching, with real keys in the packaged apps
+
+The two journeys above look for one word anywhere in a line. `tests/fixtures/packaged-sought.json` works the rest of the search page in the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps, with 192 key presses.
+
+- **First run.** Two words go into the two boxes of the page, the end of a line is chosen from its list, and the whole-word button is pressed. The second folder found is listed, its file opened and counted.
+- **After a restart.** Another folder is searched by the pattern `b?oy*\*`, typed key by key with Shift held for the two signs that need it, and kept to the start of a line. The first folder found is listed, its file opened and counted.
+- **Why the count says how the search went.** A search saves nothing, and what it says cannot be read from outside a packaged app. So every other folder fails the search in one way alone: the word inside a longer one, in the middle of the line or at its start, a line without the star, no character where the `?` is, or two of them, and the pattern as it was typed. Were one part of the search lost, the same button would lead to another file or to none, and the saved label, hash and counts would tell. The unit tests go through thirteen such wrong searches one by one.
+- **What is held.** After every step the whole profile must be what `tests/packaged_sought_expect.py` works out. Nothing that was looked for is kept, nor any line of a file.
+
+Its 17 unit tests run in the `export` job. 81 faults planted one at a time are each caught. The Linux, Windows and Mac desks learned to type a question mark, a star and a backslash, by the keys of a US keyboard.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. The button that changes a search from whole words to any place and back is pressed on the source scene only. No person has used this page.
+
 ### Typed expenses with real keys in the packaged apps
 
 Row 8's page of typed costs had been worked by a script inside the source scene only. `tests/fixtures/packaged-costs.json` is a journey through it, 251 key presses and 5 savings, for the source scene and for the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps. The costs are made up.

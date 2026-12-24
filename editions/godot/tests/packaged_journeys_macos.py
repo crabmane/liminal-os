@@ -2,7 +2,7 @@
 
 The first argument is the packaged app's own executable, inside its .app folder. Any further
 arguments name the journeys to run: work, somnia, afterhours, crew, staff, poolnet, ride,
-traveler, handoff, busy, silent, evidence, chosen, several, folder, wide, full, brought, rooms, story, lab, factions, case,
+traveler, handoff, busy, silent, evidence, chosen, several, folder, wide, full, sought, brought, rooms, story, lab, factions, case,
 guides, nights, flows, life, wings, teams, costs;
 with none named, all of them run, each on a home folder of its own, and one that fails does not keep the rest from
 running. Run only on a disposable macOS desktop whose clock is set to UTC, with
@@ -74,6 +74,7 @@ import packaged_rooms_windows as rooms
 import packaged_several_windows as several
 import packaged_silent_expect as silence
 import packaged_silent_windows as silent
+import packaged_sought_windows as sought
 import packaged_story_windows as story
 import packaged_teams_windows as teams
 import packaged_costs_windows as costs
@@ -87,7 +88,8 @@ PLACES = {**{ord(letter): place for letter, place in zip("ABCDEFGHIJKLMNOPQRSTUV
           **{ord(digit): place for digit, place in zip("0123456789", (29, 18, 19, 20, 21, 23, 22, 26, 28, 25))},
           0x75: 97, 0x09: 48, 0x0D: 36, 0x1B: 53, 0x20: 49,  # F6, Tab, Return, Escape and the space bar.
           0x25: 123, 0x27: 124, 0x28: 125, 0x26: 126, 0x2E: 117,  # Left, right, down, up and the forward Delete.
-          0xBC: 43, 0xBD: 27, 0xBE: 47}  # Comma, minus and full stop, beside the letters.
+          0xBC: 43, 0xBD: 27, 0xBE: 47,  # Comma, minus and full stop, beside the letters.
+          0xBF: 44, 0xDC: 42}  # The slash, which Shift makes a question mark, and the backslash.
 HOLDS = {0x10: "shift down", 0x11: "control down"}
 END, LINE_END = 0x23, "key code 124 using {command down}"
 PASTE = "key code 9 using {command down}"
@@ -325,7 +327,7 @@ def table():
     """Every journey: its rule, how many of its steps save, what its last line tells, its desk on a Mac and its runs."""
     made = {}
     # The ones that work the Mac's own chooser go first, so that a chooser they do not know shows early.
-    for module in (chosen, several, folder, wide, full, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings, teams, costs, pasted):
+    for module in (chosen, several, folder, wide, full, sought, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings, teams, costs, pasted):
         for word, (rule, saves, told, *own) in module.JOURNEYS.items():
             kind, parts = own or (journeys.Desk, ("first", "restart", ""))
             made[word] = (rule, saves, told, on_mac(kind), parts)
