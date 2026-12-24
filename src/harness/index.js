@@ -18,6 +18,7 @@ const { Plugins } = require('./plugins');
 const { Workers } = require('./workers');
 const { Crew } = require('./crew');
 const { HumanResources } = require('./hr');
+const { historicalLedger } = require('./economy');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -390,7 +391,7 @@ class Harness {
   messages(taskId) { return this.all('SELECT body FROM messages WHERE task_id=? ORDER BY seq', taskId).map(r => JSON.parse(r.body)); }
 
   // One model step, stored whole before any tool call it asks for runs.
-  recordStep(taskId, agent, reply, ms) {
+  recordStep(taskId, agent, reply, ms, department = {}) {
     this.events.transaction(() => {
       const calls = reply.toolCalls.slice(0, MAX_CALLS_PER_STEP);
       const seq = this.addMessage(taskId, { role: 'assistant', content: String(reply.text || ''), toolCalls: calls.map(c => ({ id: c.id, name: c.name, arguments: c.arguments ?? {} })) });
@@ -407,7 +408,7 @@ class Harness {
       if (reply.toolCalls.length > MAX_CALLS_PER_STEP) this.addMessage(taskId, { role: 'user', content: `Only the first ${MAX_CALLS_PER_STEP} tool calls of a step are run.` });
       if (reply.protocolError) this.addMessage(taskId, { role: 'user', content: reply.protocolError });
       this.events.append('step.model', { seq: usage.steps, provider: providers.base(agent.provider).kind, model: String(reply.model || '').slice(0, 120) || '?', tokensIn: reply.usage.input, tokensOut: reply.usage.output,
-        estimated: !!reply.usage.estimated, ms, toolCalls: calls.length, ...(reply.worker ? { worker: reply.worker } : {}) }, { agentId: agent.id, taskId });
+        estimated: !!reply.usage.estimated, ms, toolCalls: calls.length, ...department, ...(reply.worker ? { worker: reply.worker } : {}) }, { agentId: agent.id, taskId });
     });
   }
 
@@ -561,7 +562,7 @@ class Harness {
       for (const e of Object.values(out)) e.modelSeconds = Math.round(e.modelSeconds * 10) / 10;
       return out;
     };
-    return { agents: sum('agent_id'), departments: sum('department_id'), projects: sum('project_id') };
+    return { agents: sum('agent_id'), departments: sum('department_id'), projects: sum('project_id'), historicalLedger: historicalLedger(this) };
   }
 
   state() {

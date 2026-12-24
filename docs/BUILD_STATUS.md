@@ -1,5 +1,9 @@
 # Build status
 
+## v0.48.1 · Living Hypernet source candidate
+
+Not a published release. The additive Employee Office and recovery, version citations, historical usage ledger, virtual building labels, and optional Midnight Bureau folio are tracked in [Living Hypernet](multiverse/LIVING_HYPERNET.md). A new candidate profile capture preserves all historical fixtures and verifies the two newly added colony/property tables. Native CI and remaining expansion milestones are not complete. See that roadmap and its evidence manifest for actual tests and limitations.
+
 ## v0.48.0 · Colony expansion and research
 
 The sixth colony-rework milestone adds the four explorable procedural gate plans, saved bay fit-outs and on-demand research evidence. The old Local view, existing tasks and public transit have not been replaced. See [Dream Colony R6](DREAM_COLONY.md#r6--expansion-wings-and-research-v0480) for scope and acceptance. This work targets draft PR #18; it is not a public binary release.

@@ -50,7 +50,7 @@ const TYPES = Object.freeze({
   'worker.job': { jobId: 's', need: 's', worker: 's?', outcome: ['done', 'failed', 'requeued', 'cancelled', 'timeout'], attempt: 'i', ms: 'i?', reason: 's?' },
   'task.state': { status: TASK_STATES, reason: 's?' },
   'task.budget': { limit: 's', used: 'i', max: 'i' },
-  'step.model': { seq: 'i', provider: 's', model: 's', tokensIn: 'i', tokensOut: 'i', estimated: 'b', ms: 'i', toolCalls: 'i', worker: 's?' },
+  'step.model': { seq: 'i', provider: 's', model: 's', tokensIn: 'i', tokensOut: 'i', estimated: 'b', ms: 'i', toolCalls: 'i', worker: 's?', departmentId: 's?', departmentName: 's?' },
   'step.tool': { seq: 'i', callId: 's', tool: 's', risk: 's', outcome: ['ok', 'error', 'denied', 'refused'], summary: 's?' },
   'approval.requested': { approvalId: 's', callId: 's', tool: 's', summary: 's' },
   'approval.decided': { approvalId: 's', decision: ['approved', 'denied', 'void'] },

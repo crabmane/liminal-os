@@ -643,7 +643,8 @@ function districtConsole(){
 function renderMap(){
   const open=world(), at=locate(...pos);
   drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>select(target,id),data.layout,data.crew,{world:open,nooks,view,selected:picked,stock:data.colony?.resources??null,
-    buildings:new Map([...buildings].map(([k,b])=>[k,{...b,...buildingStatus(b)}])),
+    buildings:new Map([...buildings].map(([k,b])=>[k,{...b,...buildingStatus(b),
+      ownership:b.claim?.departmentId?(harnessView?.departments?.find(d=>d.id===b.claim.departmentId)?.name??'Former or unavailable department'):null}])),
     onBuilding:(cx,cy)=>{const b=buildings.get(cx+':'+cy);if(b)openBuilding(b);},onCrew:(id)=>pickCrew(id)});
   wings.update(pos);construction.update(pos);
   if(picture.dataset.mode!==mode){

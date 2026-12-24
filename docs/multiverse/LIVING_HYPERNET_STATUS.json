@@ -25,7 +25,7 @@
     {
       "id": "token_budget_ledger",
       "state": "partial",
-      "evidence": "Existing usage and task limits; scoped reservations, provider prices and hard limits not fully verified. Office shows all selected employee recorded counts and recent task limits; monetary cost unknown except model-free scripted steps."
+      "evidence": "Existing usage and task limits; scoped reservations, provider prices and hard limits not fully verified. Office shows all selected employee recorded counts and recent task limits; monetary cost unknown except model-free scripted steps. Recorded steps now carry a historical dispatch allocation; estimates, reported counts, scripted and unknown legacy are separate with checked exact sums. No hard cost cap or prices."
     },
     {
       "id": "source_attributed_library",
@@ -50,7 +50,7 @@
     {
       "id": "persistent_world_changes",
       "state": "partial",
-      "evidence": "Existing persisted construction; shared office ownership, installations and broader world modifications open. Versioned desk assignment in existing per-world settings survives reopen; historical desk/records survive dismissal and rehire. A real checksummed backup restore retains only validated occupied office data with a new revision; former staff remain offline."
+      "evidence": "Existing persisted construction; shared office ownership, installations and broader world modifications open. Versioned desk assignment in existing per-world settings survives reopen; historical desk/records survive dismissal and rehire. A real checksummed backup restore retains only validated occupied office data with a new revision; former staff remain offline. Generated building department labels and opt-in Midnight folio persist; actual restore and stale/hostile inputs tested."
     },
     {
       "id": "compatible_edition_state",
@@ -60,7 +60,7 @@
     {
       "id": "fictional_privilege_isolation",
       "state": "partial",
-      "evidence": "Existing separate casebook and routine tests; expansion systems not yet tested."
+      "evidence": "Existing separate casebook and routine tests; expansion systems not yet tested. Optional Midnight folio uses a matching saved real done event only, fixed fictional story and endings with no task/permission changes; generated property is a free virtual label, no authority."
     },
     {
       "id": "security_controls",
@@ -85,12 +85,12 @@
     {
       "id": "critical_automated_tests",
       "state": "partial",
-      "evidence": "96 focused baseline tests and existing suite; new end-to-end expansion workflows require tests. Office source integration and three real backup/restore tests passed. A native desktop entry/relaunch rehearsal is added; hosted evidence pending."
+      "evidence": "96 focused baseline tests and existing suite; new end-to-end expansion workflows require tests. Office source integration and three real backup/restore tests passed. A native desktop entry/relaunch rehearsal is added; hosted evidence pending. Dedicated historical ledger, local revision citations, property and optional folio source tests integrated, native CI pending."
     },
     {
       "id": "reproducible_install_recovery",
       "state": "partial",
-      "evidence": "Existing recovery, backup and migration tests; complete expansion candidate install and real-device recovery remain open. Real Electron checksummed backup export and fresh restore preserve active/former desk history and reject hostile records; native installation still open."
+      "evidence": "Existing recovery, backup and migration tests; complete expansion candidate install and real-device recovery remain open. Real Electron checksummed backup export and fresh restore preserve active/former desk history and reject hostile records; native installation still open. New 0.48.1 candidate capture with additive colony and property schemas, old fixture history preserved; integrated 51/51 focused source checks."
     }
   ]
 }

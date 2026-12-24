@@ -44,7 +44,7 @@ export const DISTRICTS=freeze([
   D('botanical','08','Botanical District','BOTANICAL',[-165,162],4.5,'#8ff0b0','#47825c','Gardens and the colony simulation: stock, moods and factions.',
     {tool:freeze(['Colony simulation','colony']),enter:freeze([freeze(['Greenhouse','garden'])])}),
   D('midnight','09','Midnight District','MIDNIGHT',[-335,-60],4,'#ff6fd8','#262240','After-hours work and diagnostics: Night Shift and verified backups.',
-    {tool:freeze(['Maintenance','maintenance']),enter:freeze([freeze(['Night Shift desk','arcade'])])}),
+    {tool:freeze(['Maintenance','maintenance']),more:freeze([freeze(['Midnight Bureau · fiction','case'])]),enter:freeze([freeze(['Night Shift desk','arcade'])])}),
   D('dreamscape','10','The Dreamscape','DREAMSCAPE',[0,-195],4.5,'#ffa6e8','#b88fd0','Experiments and worldbuilding: furnish and theme the colony.',
     {tool:freeze(['Layout Studio','layout'])}),
   D('backrooms','11','Backrooms Sandbox','BACKROOMS',[-250,-180],4.2,'#f2d36b','#b39638','The sandbox: generated wings, nooks and construction past the Passage Gate.',
