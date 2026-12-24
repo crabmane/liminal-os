@@ -2767,27 +2767,7 @@ The roadmap asks AFTERHOURS for a measured usage and expense report. The app mea
 
 `tests/typed_expenses_smoke.gd` types them into the desktop's own page and compares the list, the sums, the report, the saved file and the reopened profile.
 
-Limits. A refund or a credit cannot be typed. Nothing is read from a bill, a file or a provider. The page was not worked with real keys in a packaged app.
-
-## Magnitude local inference adapter (preview)
-
-Electron Command Mode has a named Magnitude provider with a fixed local-only OpenAI-compatible endpoint; agent budgets and tool approvals are unchanged. Godot 2D built-in Crew Chat has a separately disabled-by-default permission, exact preview, direct local request and metered receipt. No install, model download, network exposure, remote worker access, Godot 3D inference UI or live model/hardware verification. See [setup and limitations](../MAGNITUDE.md). Synthetic protocol tests cover request path, credentials, local-only scope, usage and permission rejection.
-
-## Living Hypernet: Phase 0 audit and Phase 1 employee office (Electron source)
-
-The [expansion roadmap and first-slice evidence](LIVING_HYPERNET.md) and [18-gate manifest](LIVING_HYPERNET_STATUS.json) add the owner's December 24, 2026 civilization expansion to Multiverse without replacing the shared Node Harness or either Godot edition. Live starting point: 26066b3f7acabbe1453fc4f661025924115ce21b. The first employee office is one explicit versioned desk assignment over existing agent UUIDs in the existing per-world Harness settings; no new schema migration, remote listener or tool permission. It is reached at the Engineering District, from Station tools, and from the existing generated Command Office through Command Mode. The actual selected agent's task budgets/recorded usage and attributed task reports are shown, with unknown total API costs and separately labelled scripted steps.
-
-The new source test drives the real app DOM and Node Harness through employee assignment, queued scripted task, no pre-approval write, exact approval and verified file, automatically archived memory and three zero-token scripted steps. It checks unrelated records excluded, genuine Harness restart, HR dismissal/history/rehire, stale revisions including ABA and vacancy, invalid persisted rows unchanged, unknown fields/IDs refused, world isolation, and physical Command Office entry. No live LLM, paid action or real financial measurement, native package, signing or device verification is claimed. At the first-slice head, close/reopen kept the office, but fresh backup restore intentionally wiped settings during security disarm. The next section addresses that gap through a narrowly tested data-only preservation path, not relaxed disarm. The broad manifest remains 1 complete / 17 partial (5.6% strict full-gate completion); this limited source slice does not close the remaining acceptance gates.
-
-Focused local tests: 2 office + 16 colony-map passed. Full local suite: 473 total, 453 pass, 1 designed skip, 19 fails, all unchanged Discord test socket EPERM (exact baseline: 471 total, 451 pass, 1 skip, same 19 failures). Independent npm run rehearse passed. xvfb-run/Xvfb are absent; the native-window and hosted gates remain pending. No tests weakened or skipped.
-
-## Living Hypernet Phase 1 follow-up: safe backup restore and native acceptance path
-
-The office's earlier backup restoration gap is fixed in source: restore still erases all original settings and disarms pending work, approvals, grants, checks, schedules, plugins, remote provider access and workers. At most one strictly decoded occupied office record is reconstructed on schema 9+, after bounded text/field/version/UUID/timestamp and retained employee checks. It receives a freshly minted revision. Malformed, unknown, orphaned, vacant and non-text values are omitted; all other settings remain deleted. Archived employees restore offline and retain their history without reactivation. A fresh restore still contains no workspace files.
-
-Actual export/restore/reopen tests verified a fully armed source disarms, a real completed approved scripted task and its report persist for active and former employees, firing/rehire gates continue working, twelve invalid/checksummed backup cases safely become vacant, and source records and archive bytes remain unchanged. Office + map + harness backup/upgrade + profile upgrade + world/workflow backup + M9 regression: 78/78 pass; independent rehearsal pass. [Living Hypernet catalog](LIVING_HYPERNET_CATALOG.md) added to preserve full scope. A reviewed native Electron acceptance path tests physical office assignment, exact persisted task/memory/ledger and real app relaunch; Node syntax and source tests passed, but no local display (Xvfb absent), so hosted native acceptance remains pending.
-
-Full suite after integration: 476 total, 456 pass, 1 designed skip, 19 unchanged Discord UNIX-socket EPERM failures (parent: 473 total, 453 pass, 1 skip, same 19 failures). Independent rehearsal passed; no threshold/test gate weakened. The expansion remains 1 complete / 17 partial; native and physical-device evidence is still pending.
+Limits. A refund or a credit cannot be typed. Nothing is read from a bill, a file or a provider. Real keys work the page in a journey of their own, told below.
 
 ### The Teams and leads pages with real keys
 
@@ -2799,7 +2779,9 @@ The sections on hiring, moving, handing down and the team report each end by say
 
 The identities and revisions are drawn at random by the app; the check takes them as found, requires their shape, and refuses a revision the file had just before. Its own 19 unit tests hold it to a second, hand-written account of each saving, and 60 faults planted one at a time each failed them, after two rounds in which six had not.
 
-On f18a1ce the Intel Mac runner carried 26 of the 27 journeys, this one among them, and stopped one, the colony's factions, at its start: "showed no window or took no writer lease". The picture taken at that moment shows the app drawn, in front, with its lease folder in place. The test asks System Events for the app's windows; one question could wait half a minute and the app had one minute, so two unanswered questions used it all, and the reason was not kept. That this is what happened fits the times but is not proven. A question about a starting app is now given up on after 10 seconds and asked again, for 90 seconds in all as in the lights rehearsal on the same Mac, and a stop says whether the lease was there and what the desktop last answered. Nothing asked of the app changed.
+On f18a1ce the Intel Mac runner carried 26 of the 27 journeys, this one among them, and stopped one, the colony's factions, at its start: "showed no window or took no writer lease". The picture taken at that moment shows the app drawn, in front, with its lease folder in place. The reason was not kept, so on d8b848b a question about a starting app is given up on after 10 seconds and asked again, for 90 seconds in all as in the lights rehearsal on the same Mac, and a stop says what the desktop last answered. There 26 of 27 passed again, the crew's life stopped at its third start, and the answer was told: System Events was "not allowed assistive access" to that app's windows. The app was up, with the keyboard, the start before it and the one after it were answered, and the picture shows its window. Both stops ended when the next app started. So one start in some eighty is refused by macOS, for a reason not found; whether a screen reader would be refused there too is not known.
+
+The rehearsal now has a second way to see a window: macOS's own list of what is drawn, which needs no such permission. It is used only on that refusal, only after it has told of a window System Events named too earlier in the same run, and only for a window of the app's own process, at least 200 points a side, under the app's title where macOS tells the title. The log then has a line with the refusal and with the answer about another app, so that a next time says whether every app was refused or one. Journeys that work the system's file chooser still need System Events and stop with its reason. 21 faults planted in this are each caught. Nothing asked of the app changed.
 
 Four files of unit tests for earlier journeys were run by hand only, because the workflow names each file. They are named now, and a test fails when one is not.
 
@@ -2829,3 +2811,61 @@ Two gaps around a firing were noted when its journey was written, and left as th
 The upgrade runs hand one profile between this app and a build of an earlier commit, and there the first app of each order does the firing. In an upgrade that is the earlier build, which writes no line, and the first run of this change stopped at that difference on Windows (accb272). The staff rule is now told which of the two fires: the earlier build is held to its silence, this one to its line, and each must keep the log the other left.
 
 Limits. A profile saved by an earlier build keeps its log as it was: lines a firing never wrote are not made up. The hosted runs of the pull request that adds this section are its first run in Godot.
+
+### A wide folder and a longer document in the packaged apps
+
+Rows 9 and 11 had their wider limits shown on the source scene only. The folder journey uses small files, a folder of two and a document of two parts. `tests/fixtures/packaged-wide.json` is a second one, 227 key presses and 2 savings, for the source scene and for the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps.
+
+- **First run.** ABYSSAL is given `tides.txt`, 316,954 bytes with one line of 42,019 characters. It is read once and deleted. A word is looked for in the eleven parts that are held: three lines in two of them. The part with two is opened from what was found, saved, and the page goes back to what was found. Then the part that starts inside the long line is saved.
+- **After a restart.** DEAD SIGNAL is given `coast`: 26 subfolders where a listing offers 24, 65 files in one of them where a listing names 64, a file of 10 KB where a review opens 8, and one a byte longer than a search opens. A word is found on 14 lines of 3 files out of 91. The lines are shown, then all 12 of the long file, whole. The files are deleted and the same search, asked for again, finds nothing.
+- **What is held.** After every step the whole profile must be what `tests/packaged_wide_expect.py` works out from the files: two notes, byte for byte, and nothing else. The search saves nothing, and no line, name or path of what was only searched may be in the profile.
+
+Its 23 unit tests run in the `export` job. They hold the rule's limits to the ones in the app's source, so a limit that moves there fails here. 43 faults planted one at a time are each caught.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. What a page says and where the focus is are read on the source scene, not from outside a packaged app. The limits of 512 folders, 2,048 names and 4 MiB in all are shown on the source scene only. No person has used these pages.
+
+### Typed expenses with real keys in the packaged apps
+
+Row 8's page of typed costs had been worked by a script inside the source scene only. `tests/fixtures/packaged-costs.json` is a journey through it, 251 key presses and 5 savings, for the source scene and for the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps. The costs are made up.
+
+- **First run.** A cost of 19.90 dollars is typed with a department and a note, then a tenth of a euro with neither. A third is typed as `0,2`: it is refused, nothing is saved and what was typed stays. Typed over as `0.2`, it is kept. The same cost is then typed once more, as if by mistake.
+- **After a restart.** The one typed last is opened for removal and kept, opened again and removed. The operations report is opened and saved.
+- **What is held.** After every step the whole profile must be what `tests/packaged_costs_expect.py` works out: each cost with its number, its amount written one way and its currency in capitals, and nothing else changed. The two costs that read the same are told apart by their number. The saved report must be its text to the letter: 19.90 USD and 0.30 EUR, never added together, by month, purpose and department, and without the note.
+
+Its 18 unit tests run in the `export` job. They write out each saving a second time by hand, and hold the words, the order of the lists and the limit to the app's source. 51 faults planted one at a time are each caught. The Linux, Windows and Mac desks learned to type a comma, a minus and a full stop.
+
+Godot's first run, on `063c454`, took all 251 presses and ended with the saved costs worked out here. It stopped on one name: the first list of the World Directory is told as "Traveler: You", and the journey expected its shorter label. A run that stops now also prints which expected words were not on a page.
+
+Limits. What a page says and where the focus is are read on the source scene, not from outside a packaged app. The list at its 200, a report kept from an earlier build and a bill of anybody's were not tried. No person has used the page.
+
+### How often the packaged macOS app hands over a picture at rest
+
+Row 12 still named frames counted in the packaged macOS app. `tests/packaged_poolnet_rest_macos.py` read processor time and memory there and said that nothing counted the pictures.
+
+macOS lets a test see what is on the screen only with a person's permission to record it. So the app is counted from inside: `tests/mac_shown.c`, a library of sixty lines, is built on the runner with Apple's compiler and loaded beside the app for this one measurement. It wraps the two calls that can end a picture, `flushBuffer` for OpenGL, which Godot's Compatibility renderer makes, and `nextDrawable` for Metal, in case Godot draws OpenGL through Metal. Each does what it did and adds one to a number in the run's own folder. Of the two ways only the one the app uses is reported. The packaged files are not changed, and every key journey still starts the app as shipped.
+
+The rules are the Windows measurement's own: each POOLNET state at rest must hand over less than half as many pictures a second as the mall, and a count that saw none while a clock ran on screen fails. Before the app starts, `tests/mac_shown_known.m` hands over thirty pictures by OpenGL and seven by Metal, each only where the machine has it, says how many it did, and the count must be exactly that.
+
+Eight unit tests are new and two are changed; they run in the `export` job. The library itself is built there against a made-up Objective-C runtime and must count each picture once, still hand it over, leave a refused drawable out, and do nothing without its file. 27 faults planted one at a time are each caught.
+
+Limits. Written without a Mac: only the hosted packaged jobs show whether the app takes the library and which of the two ways it uses. A picture handed over is not known to have been shown. The app carries two short extra calls a picture while it is measured, so its processor time there is not to the last tenth the shipped app's. No graphics card of its own, no Raspberry Pi and no person are in this.
+
+## Magnitude local inference adapter (preview)
+
+Electron Command Mode has a named Magnitude provider with a fixed local-only OpenAI-compatible endpoint; agent budgets and tool approvals are unchanged. Godot 2D built-in Crew Chat has a separately disabled-by-default permission, exact preview, direct local request and metered receipt. No install, model download, network exposure, remote worker access, Godot 3D inference UI or live model/hardware verification. See [setup and limitations](../MAGNITUDE.md). Synthetic protocol tests cover request path, credentials, local-only scope, usage and permission rejection.
+
+## Living Hypernet: Phase 0 audit and Phase 1 employee office (Electron source)
+
+The [expansion roadmap and first-slice evidence](LIVING_HYPERNET.md) and [18-gate manifest](LIVING_HYPERNET_STATUS.json) add the owner's December 24, 2026 civilization expansion to Multiverse without replacing the shared Node Harness or either Godot edition. Live starting point: 26066b3f7acabbe1453fc4f661025924115ce21b. The first employee office is one explicit versioned desk assignment over existing agent UUIDs in the existing per-world Harness settings; no new schema migration, remote listener or tool permission. It is reached at the Engineering District, from Station tools, and from the existing generated Command Office through Command Mode. The actual selected agent's task budgets/recorded usage and attributed task reports are shown, with unknown total API costs and separately labelled scripted steps.
+
+The new source test drives the real app DOM and Node Harness through employee assignment, queued scripted task, no pre-approval write, exact approval and verified file, automatically archived memory and three zero-token scripted steps. It checks unrelated records excluded, genuine Harness restart, HR dismissal/history/rehire, stale revisions including ABA and vacancy, invalid persisted rows unchanged, unknown fields/IDs refused, world isolation, and physical Command Office entry. No live LLM, paid action or real financial measurement, native package, signing or device verification is claimed. At the first-slice head, close/reopen kept the office, but fresh backup restore intentionally wiped settings during security disarm. The next section addresses that gap through a narrowly tested data-only preservation path, not relaxed disarm. The broad manifest remains 1 complete / 17 partial (5.6% strict full-gate completion); this limited source slice does not close the remaining acceptance gates.
+
+Focused local tests: 2 office + 16 colony-map passed. Full local suite: 473 total, 453 pass, 1 designed skip, 19 fails, all unchanged Discord test socket EPERM (exact baseline: 471 total, 451 pass, 1 skip, same 19 failures). Independent npm run rehearse passed. xvfb-run/Xvfb are absent; the native-window and hosted gates remain pending. No tests weakened or skipped.
+
+## Living Hypernet Phase 1 follow-up: safe backup restore and native acceptance path
+
+The office's earlier backup restoration gap is fixed in source: restore still erases all original settings and disarms pending work, approvals, grants, checks, schedules, plugins, remote provider access and workers. At most one strictly decoded occupied office record is reconstructed on schema 9+, after bounded text/field/version/UUID/timestamp and retained employee checks. It receives a freshly minted revision. Malformed, unknown, orphaned, vacant and non-text values are omitted; all other settings remain deleted. Archived employees restore offline and retain their history without reactivation. A fresh restore still contains no workspace files.
+
+Actual export/restore/reopen tests verified a fully armed source disarms, a real completed approved scripted task and its report persist for active and former employees, firing/rehire gates continue working, twelve invalid/checksummed backup cases safely become vacant, and source records and archive bytes remain unchanged. Office + map + harness backup/upgrade + profile upgrade + world/workflow backup + M9 regression: 78/78 pass; independent rehearsal pass. [Living Hypernet catalog](LIVING_HYPERNET_CATALOG.md) added to preserve full scope. A reviewed native Electron acceptance path tests physical office assignment, exact persisted task/memory/ledger and real app relaunch; Node syntax and source tests passed, but no local display (Xvfb absent), so hosted native acceptance remains pending.
+
+Full suite after integration: 476 total, 456 pass, 1 designed skip, 19 unchanged Discord UNIX-socket EPERM failures (parent: 473 total, 453 pass, 1 skip, same 19 failures). Independent rehearsal passed; no threshold/test gate weakened. The expansion remains 1 complete / 17 partial; native and physical-device evidence is still pending.
