@@ -34,6 +34,7 @@ function eventText(e,names,titles){
     case 'hr.hired':return d.name+(d.rehire?' rejoined ':' joined ')+(names[d.leadId]??'a lead')+' as a sub-agent';
     case 'hr.fired':return d.name+' left the roster · '+d.cancelled+' open tasks cancelled';
     case 'agent.updated':return who+' was updated';
+    case 'office.assigned':return d.occupantId?who+' assigned to the Employee Office':'Employee Office vacated';
     case 'agent.state':return who+' · '+d.state+(d.reason?' · '+d.reason:'');
     case 'project.created':return 'Project '+d.name+' created';
     case 'task.created':return 'Task “'+d.title+'” queued for '+who+(d.priority&&d.priority!=='normal'?' at '+d.priority+' priority':'')+(d.scripted?' (scripted, not AI)':'');
@@ -75,7 +76,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   const state=await call('harnessState');
   const former=state.formerAgents??[];
   const names=Object.fromEntries([...former.map(a=>[a.id,a.name+' (former)']),...(state.workers??[]).map((w)=>[w.id,w.name]),...state.agents.map((a)=>[a.id,a.name])]);
-  if(open)out.append(row(button('HR Department',()=>open('hr')),button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
+  if(open)out.append(row(button('Employee Office',()=>open('office')),button('HR Department',()=>open('hr')),button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
     button('Open the Automation Plant ('+(state.automation?.workflows??0)+(state.automation?.approvals?.length?' · '+state.automation.approvals.length+' waiting':'')+')',()=>open('automation')),
     button('Open the Engineering Lab ('+(state.lab?.checks??0)+' checks)',()=>open('lab')),
     button('Open the Plugin Store ('+(state.plugins?.enabled??0)+' on)',()=>open('market')),

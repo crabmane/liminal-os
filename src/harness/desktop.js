@@ -13,6 +13,7 @@ const tools = require('./tools');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
+const { assignOffice, officeView } = require('./office');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -217,6 +218,8 @@ class HarnessHub {
         return use().harness.board({ projectId: query.projectId ?? null, departmentId: query.departmentId ?? null });
       },
       harnessUsage: () => use().harness.usage(),
+      harnessOffice: () => officeView(use().harness),
+      harnessOfficeAssign: (input) => assignOffice(use().harness, input),
       // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
       harnessMemories: (query = {}) => {
         if (!query || typeof query !== 'object') throw Error('Invalid memory query.');

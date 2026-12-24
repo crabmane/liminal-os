@@ -32,7 +32,7 @@ export const DISTRICTS=freeze([
   D('mall','02','Infinite Mall','INFINITE MALL',[165,162],4.5,'#ffb86b','#8d84b6','Plugin stores, themes, sample storefronts and the receipt counter.',
     {tool:freeze(['Plugin Store','market']),more:freeze([freeze(['Ecosystem Wing','ecosystem'])]),enter:freeze([freeze(['Storefront','shop']),freeze(['Customer Service','outbox'])])}),
   D('engineering','03','Engineering District','ENGINEERING',[130,-85],4.2,'#6fb0ff','#39456b','Developer offices: repositories, checks and the offline test bench.',
-    {tool:freeze(['Engineering Lab','lab']),enter:freeze([freeze(['Arcade QA','arcade'])])}),
+    {tool:freeze(['Engineering Lab','lab']),more:freeze([freeze(['Employee Office','office'])]),enter:freeze([freeze(['Arcade QA','arcade'])])}),
   D('archive','04','The Archive','ARCHIVE',[-130,-85],4.2,'#c7a6ff','#58507f','Colony memory and documents: search, edit, export.',
     {tool:freeze(['Memory Archive','memory']),enter:freeze([freeze(['Archive','archive'])])}),
   D('observatory','05','The Observatory','OBSERVATORY',[250,-180],4.2,'#bcd0ff','#3b4468','System resources on this device, model usage and costs.',

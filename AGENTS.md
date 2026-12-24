@@ -11,3 +11,6 @@ The Dream Colony spec is in docs/dream-colony/ (MASTER_PROMPT.md, ROADMAP.md, an
 - Tools are scoped to a project workspace and risk-rated; a write needs an approval bound to that exact call. No shell tool without OS-level isolation.
 - Provider keys come only from environment variables; never store them in a database, event, memory, log or commit.
 - One verified commit per milestone: `npm run check` and `xvfb-run -a npm run accept:ui` green, docs/DREAM_COLONY.md updated.
+
+## Living Hypernet (2026-12-24 onward)
+Read docs/multiverse/LIVING_HYPERNET.md and its completion manifest before adding civilization features. Reuse the existing authoritative Harness, stable IDs, real persisted events and scopes. Fictional relationships, morale, economy and narrative cannot dispatch tasks or grant permissions. Keep separate edition profiles; use reviewed versioned contracts. Do not duplicate concurrent PRs. Require exact-head checks and owner authorization before merge; record verified source/native/device results separately.
