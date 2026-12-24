@@ -48,3 +48,47 @@ format/hostile-fixture tests passed, including rejection of missing or
 modified notices and checking that the Mac app member is unchanged by the
 notice append. Windows and macOS native launch, native signing/trust,
 graphical tests and a second-machine rebuild remain separate gates.
+
+## Native verification of the exact candidate archive (2026-12-24)
+
+The new `verify_distribution_native.py` takes the independently pinned SHA-256,
+copies the archive into a private temporary directory before any execution,
+checks bounded regular ZIP members and cross-platform path collisions, checks
+CRC, architecture and notice contents, then extracts and starts that exact
+archive twice. The starts require a real engine startup log and no script
+errors or notebook writes. On Mac it additionally checks the normalized app
+seal with `codesign --verify --deep --strict`. It refuses the wrong OS or
+architecture and Windows/Mac emulation, and requires a disposable desktop
+account on Windows and Mac. No signing identity or publisher trust is inferred.
+
+```sh
+# Linux example, using the independently recorded 20:28 UTC digest:
+python3 editions/godot-3d/verify_distribution_native.py \
+  /path/to/LIMINAL-OS-Godot-3D-0.48.1-linux-x64.zip \
+  --platform linux-x64 \
+  --sha256 312567d7b370a92c119752413b46bdafa91868042e1cbd532c776a971c92988f
+```
+
+For other targets, provide their matching independently recorded archive digest.
+Set LIMINAL_DISPOSABLE_DESKTOP=1 only on an actual disposable OS account or a
+hosted test runner, never on a normal personal profile. Temporary environment
+variables are isolation aids, not an OS sandbox. This command executes code
+from the archive; use only the trusted project builder's digest.
+
+A fresh Linux cloud workspace independently rebuilt the 30,443,383-byte
+notice-bearing archive from the pinned official templates, reproducing
+`312567d7b370a92c119752413b46bdafa91868042e1cbd532c776a971c92988f`.
+The new verifier checked the actual ZIP and successfully launched its
+extracted executable twice with engine logs, no script errors and no
+notebook. This is Linux x64 headless evidence, not graphical or hands-on
+installation evidence. All seven Python format, platform, and hostile
+archive tests passed.
+
+The candidate-only GitHub workflow `godot-3d-distribution.yml` builds all
+three twice on one Linux runner, rebuilds and compares the digests on another,
+and launches the exact downloaded, digest-pinned artifacts on native Linux
+x64, Windows x64, Mac Intel and Apple Silicon. It retains the unreleased
+artifacts for two days and has content-read permissions only. The workflow
+structure and Bash syntax parsed locally; hosted execution and Windows/Mac
+native checks have **not** occurred for this workflow. These six jobs are
+additional gates, not a replacement for the existing Godot/Electron checks.
