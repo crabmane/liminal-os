@@ -28,7 +28,7 @@ FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-c
 NAME, ADDED = "rowan", "oak"
 TITLES = ("dusk", "dawn")
 DEPARTMENTS = ("operations", "engineering", "research", "creative")
-CONTROLS = ("ollama", "claude", "openai", "lmstudio", "archive_context", "offline_fixture", "local_model", "local_worker")
+CONTROLS = ("ollama", "claude", "openai", "lmstudio", "archive_context", "offline_fixture", "local_model", "local_worker", "magnitude")
 SAMPLE = "offline_fixture"
 
 

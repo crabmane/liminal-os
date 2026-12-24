@@ -4,8 +4,8 @@
 import { avatar } from './staff-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
 
-const KINDS={ollama:'Local Ollama (this PC)','openai-compatible':'Local OpenAI-compatible server','claude-code':'Claude Code (your sign-in)',scripted:'Scripted demo (not AI)'};
-const MODEL_HINT={ollama:'Ollama model, e.g. qwen3:8b','openai-compatible':'Model name the server expects','claude-code':'Claude Code default (optional)'};
+const KINDS={ollama:'Local Ollama (this PC)',magnitude:'Magnitude (this PC)','openai-compatible':'Local OpenAI-compatible server','claude-code':'Claude Code (your sign-in)',scripted:'Scripted demo (not AI)'};
+const MODEL_HINT={ollama:'Ollama model, e.g. qwen3:8b',magnitude:'Exact downloaded Magnitude model ID','openai-compatible':'Model name the server expects','claude-code':'Claude Code default (optional)'};
 const OPEN=['queued','running','approval','waiting'];
 const blank=()=>({kind:'ollama',model:'',endpoint:'http://127.0.0.1:8080/v1',on:''});
 const ON_WORKER=['ollama','claude-code','scripted'];
@@ -71,7 +71,7 @@ function eventText(e,names,titles){
 
 export async function commandPanel({call,act,say,open,paused=false,node,button,row,text,box}){
   const out=node('div',null,{class:'command-mode'});
-  out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. An agent can also run its model on a worker machine from the Relay Tower. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
+  out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama, Magnitude, or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. An agent can also run its model on a worker machine from the Relay Tower. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
   const state=await call('harnessState');
   const former=state.formerAgents??[];
   const names=Object.fromEntries([...former.map(a=>[a.id,a.name+' (former)']),...(state.workers??[]).map((w)=>[w.id,w.name]),...state.agents.map((a)=>[a.id,a.name])]);
@@ -99,6 +99,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     const onWorker=!!p.on&&ON_WORKER.includes(p.kind);
     const items=[pick(label+' provider',Object.entries(KINDS),p.kind,(v)=>act(async()=>{p.kind=v;}))];
     if(p.kind!=='scripted')items.push(input(label+' model',p.model,(v)=>{p.model=v;},{placeholder:MODEL_HINT[p.kind],list:p.kind==='ollama'?(onWorker?'command-worker-models':'command-models'):null}));
+    if(p.kind==='magnitude')items.push(text('Start your trusted Magnitude server locally; downloads and network access are not managed by LIMINAL OS.',true));
     if(p.kind==='openai-compatible')items.push(input(label+' endpoint',p.endpoint,(v)=>{p.endpoint=v;},{placeholder:'http://127.0.0.1:8080/v1'}));
     if(workers.length&&ON_WORKER.includes(p.kind))items.push(pick(label+' runs on',[['','This computer'],['any','Any worker (Relay Tower)'],...workers.map((w)=>[w.id,'Worker '+w.name+(w.online?'':' (offline)')])],p.on,(v)=>act(async()=>{p.on=v;})));
     if(p.kind==='ollama'&&!onWorker)items.push(button('Find local models',()=>act(async()=>{

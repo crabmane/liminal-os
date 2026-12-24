@@ -38,7 +38,7 @@ TITLES = ("dusk", "dawn", "moon", "tide")
 # The crew list's first name, where three Down presses come round to when the sub-agent is not on the list.
 FIRST = "June"
 QUEUES = ("queue", "queue again", "queue round", "queue last")
-CONTROLS = ("ollama", "claude", "openai", "lmstudio", "archive_context", "offline_fixture", "local_model", "local_worker")
+CONTROLS = ("ollama", "claude", "openai", "lmstudio", "archive_context", "offline_fixture", "local_model", "local_worker", "magnitude")
 SAMPLE = "offline_fixture"
 STOP = "eternal-transit"
 RIDE_SECONDS = 12.0

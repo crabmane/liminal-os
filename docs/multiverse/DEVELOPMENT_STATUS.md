@@ -2681,3 +2681,7 @@ The roadmap asks AFTERHOURS for a measured usage and expense report. The app mea
 `tests/typed_expenses_smoke.gd` types them into the desktop's own page and compares the list, the sums, the report, the saved file and the reopened profile.
 
 Limits. A refund or a credit cannot be typed. Nothing is read from a bill, a file or a provider. The page was not worked with real keys in a packaged app.
+
+## Magnitude local inference adapter (preview)
+
+Electron Command Mode has a named Magnitude provider with a fixed local-only OpenAI-compatible endpoint; agent budgets and tool approvals are unchanged. Godot 2D built-in Crew Chat has a separately disabled-by-default permission, exact preview, direct local request and metered receipt. No install, model download, network exposure, remote worker access, Godot 3D inference UI or live model/hardware verification. See [setup and limitations](../MAGNITUDE.md). Synthetic protocol tests cover request path, credentials, local-only scope, usage and permission rejection.

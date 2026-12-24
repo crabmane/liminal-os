@@ -26,7 +26,7 @@ Commands
   status                          agents, projects, recent tasks, pending approvals
   agent add --name N [--profession P] --provider K [--model M] [--endpoint URL]
             [--key-env VAR] [--remote] [--script file.json]
-            [--on-worker any|NAME]   K is ollama, openai-compatible, claude-code or scripted;
+            [--on-worker any|NAME]   K is ollama, magnitude, openai-compatible, claude-code or scripted;
                                   --on-worker runs ollama, claude-code or scripted on a worker machine
   agent list | agent export --out F [--agent N]
                                   export writes who is on staff (ID, name, profession) and nothing else
@@ -117,7 +117,7 @@ function providerFrom(o, h = null) {
 }
 function localProvider(o) {
   const kind = o.provider;
-  if (!kind) throw Error('Give --provider (ollama, openai-compatible, claude-code or scripted).');
+  if (!kind) throw Error('Give --provider (ollama, magnitude, openai-compatible, claude-code or scripted).');
   if (kind === 'scripted') {
     if (!o.script) throw Error('A scripted provider needs --script <file.json> (an array of turns).');
     return providers.validate({ kind, script: JSON.parse(fs.readFileSync(o.script, 'utf8')) });

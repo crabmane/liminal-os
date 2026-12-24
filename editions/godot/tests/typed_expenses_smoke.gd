@@ -270,7 +270,16 @@ func _keys(station: Node) -> void:
 	await _key(KEY_ENTER)
 	var rows: Array = station.afterhours.expenses.rows()
 	_need(rows.size() == 1 and [rows[0].date,rows[0].amount,rows[0].currency] == ["2026-01-05","12.50","EUR"],"Typed with keys: %s %s" % [rows,station.status.text])
-	if rows.size() == 1: _need(station.afterhours.expenses.remove(rows[0]).ok,"Not removed after the keys")
+	if rows.size() == 1:
+		_need(rows[0].source == "other","The established purpose selection changed.")
+		_need(station.afterhours.expenses.remove(rows[0]).ok,"Not removed after the keys")
+	_open(station)
+	var sources: Control = _field(station,"What it was for")
+	_need(sources.get_item_text(5) == "something else" and sources.get_item_text(6) == "Magnitude · local","The new source changed the existing choices.")
+	_type(station,"2026-01-05","2","USD",6,0,"Local hardware receipt")
+	rows = station.afterhours.expenses.rows()
+	_need(rows.size() == 1 and rows[0].source == "magnitude" and station.afterhours.expenses.totals().by_source.get("magnitude",{}) == {"USD":"2"},"Magnitude expense mislabelled or not counted.")
+	if rows.size() == 1: _need(station.afterhours.expenses.remove(rows[0]).ok,"Magnitude fixture not removed.")
 	station.profile.state.erase("expenses")
 
 func _key(code: Key, letter: int = 0) -> void:
