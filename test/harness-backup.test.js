@@ -300,3 +300,110 @@ test('malformed, newer, orphaned, overlong and vacant office settings in checksu
     assert.deepEqual(officeView(h).assignment,first,label+' source office unchanged');
   }
 });
+
+const {readCalendar,changeCalendar}=require('../src/harness/calendar');
+const CALENDAR_KEY='living-hypernet.calendar.v1';
+const start=Date.UTC(2026,11,24,12),end=start+60000;
+const calendarAdd=(h,title,expectedRevision=null)=>changeCalendar(h,{op:'create',expectedRevision,title,start,end});
+
+test('checksummed backup restores canonical calendar appointments with a fresh revision and leaves nothing armed',async t=>{
+  const {parent,mall,closers}=setup(t);
+  const a=await armed(t,mall,closers);
+  const first=calendarAdd(a.h,'Review meeting');
+  const second=calendarAdd(a.h,'Local planning',first.revision);
+  const office=occupy(a.h,a.writer.id);
+  for(const key of ['living-hypernet.calendar.v2','living-hypernet.calendar.v1.permissions','calendar.scheduler','credentials'])
+    a.h.run('INSERT INTO settings VALUES(?,?)',key,JSON.stringify({enabled:true}));
+  const before=a.h.all('SELECT key,value FROM settings ORDER BY key');
+  const backup=exportBackup(mall,parent);
+  const file=path.join(backup.folder,'harness','harness.db'),bytes=fs.readFileSync(file);
+  assert.ok(inspectBackup(backup.folder).data.has('harness/harness.db'));
+  const out=restoreBackup(backup.folder,path.join(parent,'calendar-restored'));
+  const h=new Harness(path.join(out,'harness'));closers.push(()=>h.close());
+  const restored=readCalendar(h);
+  assert.deepEqual(restored.events,second.events);
+  assert.notEqual(restored.revision,second.revision);
+  assert.deepEqual(h.all('SELECT key FROM settings ORDER BY key').map(r=>r.key),[CALENDAR_KEY,OFFICE_KEY]);
+  assert.notEqual(officeView(h).revision,office.revision);
+  assert.throws(()=>calendarAdd(h,'Stale',second.revision),/calendar changed/i);
+  assert.deepEqual(readCalendar(h),restored);
+  assert.equal(h.task(a.waiting.id).status,'cancelled');
+  assert.equal(h.task(a.queued.id).status,'cancelled');
+  assert.equal(h.tasks().length,2);
+  assert.equal(h.approvals().length,0);
+  assert.equal(h.automation.list().every(w=>!w.enabled),true);
+  assert.equal(h.get('SELECT next_run_at FROM workflows WHERE id=?',a.wf.id).next_run_at,null);
+  assert.equal(h.plugins.list().length,0);
+  assert.equal(h.dev.checks().length,0);
+  assert.equal(h.workers.status().listening,false);
+  assert.equal(h.get('SELECT status FROM workers').status,'revoked');
+  assert.equal(h.agent(a.remote.id).provider.remote,false);
+  assert.deepEqual(a.h.all('SELECT key,value FROM settings ORDER BY key'),before);
+  assert.deepEqual(fs.readFileSync(file),bytes);
+  // Editable new state; a second ordinary reopen keeps the fresh revision.
+  const next=calendarAdd(h,'New after restore',restored.revision);
+  h.close();closers.pop();
+  const reopened=new Harness(path.join(out,'harness'));closers.push(()=>reopened.close());
+  assert.deepEqual(readCalendar(reopened),next);
+});
+
+test('hostile calendar values are omitted atomically without preserving unrelated settings',t=>{
+  const {parent,mall,closers}=setup(t);
+  const h=new Harness(path.join(mall.root,'harness'));closers.push(()=>h.close());
+  const valid=calendarAdd(h,'Meeting');
+  const event=valid.events[0];
+  h.run('INSERT INTO settings VALUES(?,?)','living-hypernet.calendar.v1.extra','{"enabled":true}');
+  const state=events=>JSON.stringify({...valid,events});
+  const bad=[
+    ['malformed','{'],['array','[]'],['null','null'],['blob',Buffer.from(JSON.stringify(valid))],
+    ['oversize',JSON.stringify(valid)+' '.repeat(100000)],
+    ['version',JSON.stringify({...valid,version:2})],
+    ['wrong-revision',JSON.stringify({...valid,revision:'none'})],
+    ['missing-revision',JSON.stringify({...valid,revision:undefined})],
+    ['extra-key',JSON.stringify({...valid,permissions:['shell']})],
+    ['prototype-key',JSON.stringify({...valid,['__proto__']:{enabled:true}})],
+    ['not-events',JSON.stringify({...valid,events:null})],
+    ['bad-event',state([event,null])],
+    ['event-extra',state([{...event,command:'anything'}])],
+    ['event-missing',state([{...event,end:undefined}])],
+    ['duplicate-id',state([event,event])],
+    ['many-events',state(Array.from({length:101},()=>event))],
+    ['bad-id',state([{...event,id:event.id+'\n'}])],
+    ['secret-like',state([{...event,title:'sk-'+'x'.repeat(25)}])],
+    ['control',state([{...event,title:'line\nline'}])],
+    ['long-title',state([{...event,title:'x'.repeat(121)}])],
+    ['timestamp-string',state([{...event,start:String(start)}])],
+    ['fractional-time',state([{...event,start:start+1}])],
+    ['range',state([{...event,start:Date.UTC(1999,0,1)}])],
+    ['inverted',state([{...event,end:start}])],
+  ];
+  for(const [label,value] of bad){
+    const backup=exportBackup(mall,parent);
+    rewrite(backup.folder,db=>db.prepare('UPDATE settings SET value=? WHERE key=?').run(value,CALENDAR_KEY));
+    const file=path.join(backup.folder,'harness','harness.db'),bytes=fs.readFileSync(file);
+    assert.ok(inspectBackup(backup.folder).data.has('harness/harness.db'),label);
+    const out=restoreBackup(backup.folder,path.join(parent,'calendar-omitted-'+label));
+    const restored=new Harness(path.join(out,'harness'));
+    try{
+      assert.deepEqual(readCalendar(restored),{version:1,revision:null,events:[]},label);
+      assert.equal(restored.get('SELECT COUNT(*) n FROM settings').n,0,label);
+      assert.equal(restored.tasks().length,0,label);
+    }finally{restored.close();}
+    assert.deepEqual(fs.readFileSync(file),bytes,label);
+    assert.deepEqual(readCalendar(h),valid,label);
+  }
+});
+
+test('an explicitly emptied calendar restores an empty versioned record, not an unversioned state',t=>{
+  const {parent,mall,closers}=setup(t);
+  const h=new Harness(path.join(mall.root,'harness'));closers.push(()=>h.close());
+  const first=calendarAdd(h,'Temporary');
+  const empty=changeCalendar(h,{op:'remove',expectedRevision:first.revision,id:first.events[0].id});
+  const backup=exportBackup(mall,parent);
+  const restored=new Harness(path.join(restoreBackup(backup.folder,path.join(parent,'calendar-empty')),'harness'));closers.push(()=>restored.close());
+  const view=readCalendar(restored);
+  assert.deepEqual(view.events,[]);
+  assert.notEqual(view.revision,empty.revision);
+  assert.throws(()=>calendarAdd(restored,'Stale',null),/calendar changed/i);
+  assert.throws(()=>calendarAdd(restored,'Stale',empty.revision),/calendar changed/i);
+});

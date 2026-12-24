@@ -12,16 +12,34 @@ const titleValid = v => typeof v === 'string' && v.length>=1 && v.length<=120 &&
 function validEvent(e) {
   return keys(e,['id','title','start','end']) && id(e.id) && titleValid(e.title) && redact(e.title)===e.title && time(e.start) && time(e.end) && e.end>e.start;
 }
+// Shared strict decoder for local settings and untrusted restored data. Copy
+// only canonical fields rather than reusing the original JSON or object.
+function decodeCalendar(value) {
+  if(typeof value!=='string'||Buffer.byteLength(value)>MAX_BYTES)return null;
+  try {
+    const o=JSON.parse(value);
+    if(!keys(o,['version','revision','events'])||o.version!==1||!id(o.revision)||!Array.isArray(o.events)||o.events.length>MAX||
+       !o.events.every(validEvent)||new Set(o.events.map(e=>e.id)).size!==o.events.length)return null;
+    const events=o.events.map(({id,title,start,end})=>({id,title,start,end})).sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+    return {version:1,revision:o.revision,events};
+  } catch {return null;}
+}
 function readCalendar(h) {
   const row = h.get('SELECT value FROM settings WHERE key=?',KEY);
   if(!row)return {version:1,revision:null,events:[]};
-  try {
-    if(typeof row.value!=='string'||Buffer.byteLength(row.value)>MAX_BYTES)throw Error();
-    const o=JSON.parse(row.value);
-    if(!keys(o,['version','revision','events'])||o.version!==1||!id(o.revision)||!Array.isArray(o.events)||o.events.length>MAX||
-       !o.events.every(validEvent)||new Set(o.events.map(e=>e.id)).size!==o.events.length)throw Error();
-    return {...o,events:o.events.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id))};
-  } catch {throw Error('The saved calendar is invalid; it has not been replaced.');}
+  const calendar=decodeCalendar(row.value);
+  if(!calendar)throw Error('The saved calendar is invalid; it has not been replaced.');
+  return calendar;
+}
+// Called only in the verified backup disarm transaction. Bound bytes in SQL,
+// then revalidate the entire single record and issue a fresh revision so stale
+// pre-restore drafts cannot commit. Appointments never trigger execution.
+function calendarBackupRecord(db) {
+  const row=db.prepare(`SELECT value FROM settings WHERE key=? AND typeof(value)='text'
+    AND length(CAST(value AS BLOB))<=?`).get(KEY,MAX_BYTES);
+  const calendar=row&&decodeCalendar(row.value);
+  if(!calendar)return null;
+  return {key:KEY,value:JSON.stringify({...calendar,revision:randomUUID()})};
 }
 function changeCalendar(h,input) {
   const op=input?.op;
@@ -47,4 +65,4 @@ function changeCalendar(h,input) {
     return readCalendar(h);
   });
 }
-module.exports={readCalendar,changeCalendar};
+module.exports={readCalendar,changeCalendar,calendarBackupRecord};

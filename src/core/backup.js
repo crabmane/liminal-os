@@ -4,6 +4,7 @@ const {DatabaseSync}=require('node:sqlite');
 const {migrate,MIGRATIONS,SCHEMA}=require('../harness/db');
 const {check:eventData}=require('../harness/events');
 const {officeBackupRecord}=require('../harness/office');
+const {calendarBackupRecord}=require('../harness/calendar');
 const {restoreClasses}=require('../harness/classes');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
@@ -107,7 +108,8 @@ function verifyHarness(db){
 // pending approval is void, checks (each confirmed in a native dialog) and plugins (their files are
 // not in a backup) are removed, schedules are off, workers are revoked and the worker link stays off.
 // Remote model endpoints have to be switched on again by the person. Only a schema-validated
-// data-only employee desk may survive the settings wipe; it grants no authority.
+// data-only employee desk and schema-validated owner calendar may survive the
+// settings wipe; neither grants authority or schedules work.
 function disarmHarness(file,now=Date.now()){
   const db=new DatabaseSync(file);
   const counts={tasks:0,approvals:0,checks:0,workflows:0,plugins:0,workers:0,agents:0};
@@ -136,8 +138,10 @@ function disarmHarness(file,now=Date.now()){
     }
     if(has('plugins')){
       const office=employment?officeBackupRecord(db):null;
+      const calendar=schema>=10?calendarBackupRecord(db):null;
       counts.plugins=run('DELETE FROM plugins');run('DELETE FROM plugin_versions');run('DELETE FROM settings');
       if(office)run('INSERT INTO settings(key,value) VALUES(?,?)',office.key,office.value);
+      if(calendar)run('INSERT INTO settings(key,value) VALUES(?,?)',calendar.key,calendar.value);
     }
     if(has('workers')){counts.workers=run("UPDATE workers SET status='revoked',revoked_at=COALESCE(revoked_at,?) WHERE status='active'",now);
       run("UPDATE worker_jobs SET status='cancelled',finished_at=COALESCE(finished_at,?) WHERE status IN ('queued','leased')",now);}

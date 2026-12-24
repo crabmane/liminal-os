@@ -1,3 +1,4 @@
+import { treasuryEstimate } from './treasury-estimate.mjs';
 // Command Mode: the Dream Colony's AI agents. Everything here is read from the harness (agents,
 // tasks, tool calls, approvals, events); nothing is drawn as progress that the harness did not
 // record. State lives at module scope because every action re-renders the panel.
@@ -321,6 +322,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     for(const [id,e] of Object.entries(use.departments))line(id==='none'?'No department':'Department '+(deptNames[id]??'removed'),e,'department');
     out.append(node('h3','Usage (current department membership)'),table,text('Numbers are what model providers reported for each task. * means the harness estimated tokens where a provider gave none. Scripted steps use no model.',true));
     const ledger=use.historicalLedger;
+    out.append(treasuryEstimate(use.modelUsage,{node,button,row,text}));
     if(ledger && !ledger.available)out.append(node('h3','Treasury · historical usage'),text(ledger.reason,true));
     else if(ledger){
       const treasury=node('table',null,{class:'usage treasury','aria-label':'Historical department usage'}), header=node('tr');

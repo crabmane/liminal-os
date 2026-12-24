@@ -19,6 +19,7 @@ const { Workers } = require('./workers');
 const { Crew } = require('./crew');
 const { HumanResources } = require('./hr');
 const { historicalLedger } = require('./economy');
+const { modelUsage } = require('./model-usage');
 const { BUDGET, validUsage, assertReservation } = require('./task-budget');
 
 const NAME = /^[^\x00-\x1f\x7f]{1,60}$/;
@@ -571,7 +572,7 @@ class Harness {
       for (const e of Object.values(out)) e.modelSeconds = Math.round(e.modelSeconds * 10) / 10;
       return out;
     };
-    return { agents: sum('agent_id'), departments: sum('department_id'), projects: sum('project_id'), historicalLedger: historicalLedger(this) };
+    return { agents: sum('agent_id'), departments: sum('department_id'), projects: sum('project_id'), historicalLedger: historicalLedger(this), modelUsage: modelUsage(this) };
   }
 
   state() {

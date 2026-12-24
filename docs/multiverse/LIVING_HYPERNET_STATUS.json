@@ -25,7 +25,7 @@
     {
       "id": "token_budget_ledger",
       "state": "partial",
-      "evidence": "Existing usage and task limits; scoped reservations, provider prices and hard limits not fully verified. Office shows all selected employee recorded counts and recent task limits; monetary cost unknown except model-free scripted steps. Recorded steps now carry a historical dispatch allocation; estimates, reported counts, scripted and unknown legacy are separate with checked exact sums. No hard cost cap or prices. Per-task durable coordinator attempt reservation capped and crash/restart tested; unresolved attempts consume slots, unknown cost; worker internal retries and hard provider/dollar caps remain open."
+      "evidence": "Existing usage and task limits; scoped reservations, provider prices and hard limits not fully verified. Office shows all selected employee recorded counts and recent task limits; monetary cost unknown except model-free scripted steps. Recorded steps now carry a historical dispatch allocation; estimates, reported counts, scripted and unknown legacy are separate with checked exact sums. No hard cost cap or prices. Per-task durable coordinator attempt reservation capped and crash/restart tested; unresolved attempts consume slots, unknown cost; worker internal retries and hard provider/dollar caps remain open. Bounded actual returned-model usage projection and user-entered local what-if rates with exact math, reported/estimated separate; no assumed or actual pricing, hard cap or complete charges."
     },
     {
       "id": "source_attributed_library",
@@ -35,7 +35,7 @@
     {
       "id": "planning_boards",
       "state": "partial",
-      "evidence": "Existing command board and workflow data; physical conference planning, cost and evidence projection open. Nexus board shows scoped real task total/done, check/approval/usage and dispatch evidence, read-only actual route tested. Saved agendas and scheduling remain open."
+      "evidence": "Existing command board and workflow data; physical conference planning, cost and evidence projection open. Nexus board shows scoped real task total/done, check/approval/usage and dispatch evidence, read-only actual route tested. Saved agendas and scheduling remain open. Scoped inert owner agenda, decisions and action items persist in local SQLite with revision-CAS and validated task refs, stale/cross-scope refusal; no scheduling, fake meeting or execution. Agenda safe backup still open."
     },
     {
       "id": "functional_desktop_apps",
@@ -85,12 +85,12 @@
     {
       "id": "critical_automated_tests",
       "state": "partial",
-      "evidence": "96 focused baseline tests and existing suite; new end-to-end expansion workflows require tests. Office source integration and three real backup/restore tests passed. A native desktop entry/relaunch rehearsal is added; hosted evidence pending. Dedicated historical ledger, local revision citations, property and optional folio source tests integrated, native CI pending. Combined 78/78 focused selected tests across six new source slices and actual current profile/harness capture, native pending. Performance golden state/operation cap fixtures and Archive graph/DreamNotes integrated focus 9/9. Wave two integrated 523 tests with 503 pass, 1 skip, 19 exact pre-existing environment failures, offline rehearsal passed. Wave three integrated 23 focused pass; 531 total 511 pass/1 designed skip/19 baseline socket EPERM; rehearsal pass."
+      "evidence": "96 focused baseline tests and existing suite; new end-to-end expansion workflows require tests. Office source integration and three real backup/restore tests passed. A native desktop entry/relaunch rehearsal is added; hosted evidence pending. Dedicated historical ledger, local revision citations, property and optional folio source tests integrated, native CI pending. Combined 78/78 focused selected tests across six new source slices and actual current profile/harness capture, native pending. Performance golden state/operation cap fixtures and Archive graph/DreamNotes integrated focus 9/9. Wave two integrated 523 tests with 503 pass, 1 skip, 19 exact pre-existing environment failures, offline rehearsal passed. Wave three integrated 23 focused pass; 531 total 511 pass/1 designed skip/19 baseline socket EPERM; rehearsal pass. Wave four focused calendar restore (24 hostile variants), actual saved agenda and recorded-model estimation source tests verified; native remains open."
     },
     {
       "id": "reproducible_install_recovery",
       "state": "partial",
-      "evidence": "Existing recovery, backup and migration tests; complete expansion candidate install and real-device recovery remain open. Real Electron checksummed backup export and fresh restore preserve active/former desk history and reject hostile records; native installation still open. New 0.48.1 candidate capture with additive colony and property schemas, old fixture history preserved; integrated 51/51 focused source checks. Schema 10 capture generated by actual integrated CLI/API and 0.48.1 profile recaptured; old version fixtures retained. Earlier candidate actual two-folder/two-archive byte-identical local Linux build; no released artifact or physical install claim. New Calendar persists normal reopen but safe backup restore currently does not preserve the calendar record; open."
+      "evidence": "Existing recovery, backup and migration tests; complete expansion candidate install and real-device recovery remain open. Real Electron checksummed backup export and fresh restore preserve active/former desk history and reject hostile records; native installation still open. New 0.48.1 candidate capture with additive colony and property schemas, old fixture history preserved; integrated 51/51 focused source checks. Schema 10 capture generated by actual integrated CLI/API and 0.48.1 profile recaptured; old version fixtures retained. Earlier candidate actual two-folder/two-archive byte-identical local Linux build; no released artifact or physical install claim. New Calendar persists normal reopen but safe backup restore currently does not preserve the calendar record; open. Wave four explicitly restores validated bounded calendar data-only settings record on schema 10+, with rotated revision; hostile variants dropped, all execution authority remains disarmed."
     }
   ]
 }

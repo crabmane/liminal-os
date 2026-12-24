@@ -14,7 +14,7 @@ const tools = require('./tools');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
-const { conferenceView } = require('./conference');
+const { conferenceView, changeConference } = require('./conference');
 const { assignOffice, officeView } = require('./office');
 const { readCalendar, changeCalendar } = require('./calendar');
 const { assignClass, classView } = require('./classes');
@@ -228,6 +228,7 @@ class HarnessHub {
       },
       harnessUsage: () => use().harness.usage(),
       harnessConference: (query) => conferenceView(use().harness,query),
+      harnessConferenceChange: (input) => changeConference(use().harness,input),
       harnessCalendar: () => readCalendar(use().harness),
       harnessCalendarChange: (input) => changeCalendar(use().harness,input),
       harnessOffice: () => officeView(use().harness),
