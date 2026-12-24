@@ -26,7 +26,8 @@ right arrow. The app is asked to quit with Command+Q.
 macOS can lose a press that System Events has sent. A press in a journey's step that is lost shows in what the
 step must have saved. The two that end something, a chooser's last key and Command+Q, get one more
 where the chooser is still open or the app still running a while later, and each such press is printed
-as a PACKAGED_JOURNEY_PRESSED_AGAIN line. One that is not answered the second time fails the journey.
+as a PACKAGED_JOURNEY_PRESSED_AGAIN line. One that is not answered the second time fails the journey,
+and an app has no longer to quit than on the other desktops, counted from the first press.
 
 The app is given a home folder of its own. Its data must stay in Library/Application Support
 there, with nothing beside the profile but a report the journey saved; no profile and no
@@ -254,17 +255,27 @@ class Desk(journeys.Desk):
         self.alive()
 
     def told_again(self, what):
-        """Say in the log that a press was lost and is made once more."""
+        """Say in the log that a press had no effect in its time and has been made once more."""
         print(f"PACKAGED_JOURNEY_PRESSED_AGAIN {self.word}, {self.at}: {what}")
 
-    def ended(self):
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            return self.process.wait(timeout=self.ignored)
-        self.told_again("Command+Q")
-        # What becomes of these two is not asked: the app may be ending just now. It must have ended in the time every desk gives it.
-        self.desktop.bring(self.window, False)
-        self.desktop.ask_to_close(self.window)
-        return super().ended()
+    def ended(self, seconds):
+        """The second press is part of the time the app has, so an app that is only slow to quit fails as it does elsewhere."""
+        deadline = time.monotonic() + seconds
+        code = super().ended(self.ignored)
+        if code is None:
+            self.quit_again(deadline)
+            code = super().ended(max(0, deadline - time.monotonic()))
+        return code
+
+    def quit_again(self, deadline):
+        """Command+Q once more. It goes out only while the app is in front, so the app is brought there until it has."""
+        while self.process.poll() is None:
+            if self.desktop.ask_to_close(self.window):
+                self.told_again("Command+Q")
+                return
+            self.need(time.monotonic() < deadline, "The app went on running after Command+Q, and a second one could not be sent.")
+            self.desktop.bring(self.window, True)
+            time.sleep(self.turn)
 
     def beside(self, when):
         super().beside(when)
@@ -314,8 +325,8 @@ class Chooser:
         on the screen but does not listen yet. A chooser that is still open gets one more."""
         self.hand([key])
         if not self.until(self.again, self.gone) and self.dialog():
-            self.told_again(key)
             self.hand([key])
+            self.told_again(key)
 
     def answer(self, path, name):
         if path is None:
