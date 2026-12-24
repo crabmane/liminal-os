@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import socket
+import subprocess
 import sys
 import types
 import unittest
@@ -31,6 +32,8 @@ class Process:
         return self.code
 
     def wait(self, timeout=None):
+        if self.code is None:
+            raise subprocess.TimeoutExpired("LiminalOS", timeout)
         return self.code
 
     def kill(self):
@@ -43,6 +46,7 @@ class Events:
     def __init__(self, fault=""):
         self.fault, self.front, self.pressed, self.typed, self.starts = fault, Process.pid, [], "", 0
         self.process = self.home = None
+        self.quits = {"deaf to one quit": 1, "deaf to every quit": 99}.get(fault, 0)  # How many times Command+Q is lost.
         self.waited = []  # How long each question for the app's windows was given.
 
     def launch(self, _command, env, stdout, **_):
@@ -85,7 +89,9 @@ class Events:
     def key(self, line):
         self.pressed.append(line)
         place = int(line.split()[2])
-        if line == keys.QUIT:
+        if line == keys.QUIT and self.quits:
+            self.quits -= 1
+        elif line == keys.QUIT:
             lease = self.home / WHERE / (work.PROFILE + ".writer")
             (lease / "owner").unlink()
             lease.rmdir()
@@ -292,6 +298,37 @@ class Carried(unittest.TestCase):
         self.assertEqual((asked[0]["keys"], asked[1].pressed), (clean[0]["keys"], clean[1].pressed))
         self.assertEqual((clean[2].count("PACKAGED_JOURNEY_INTERRUPTED"), asked[2].count("PACKAGED_JOURNEY_INTERRUPTED tiny, ")), (0, 1))
 
+    def test_a_quit_that_was_lost_is_pressed_once_more_and_told(self):
+        clean, lost = carried(), carried("deaf to one quit")
+        self.assertEqual([events.pressed.count(keys.QUIT) for events in (clean[1], lost[1])], [3, 4])
+        self.assertEqual((lost[0]["keys"], lost[0]["saves"]), (clean[0]["keys"], clean[0]["saves"]))
+        self.assertNotIn("PRESSED_AGAIN", clean[2])
+        self.assertEqual(re.findall("PACKAGED_JOURNEY_PRESSED_AGAIN .*", lost[2]), ["PACKAGED_JOURNEY_PRESSED_AGAIN tiny, run 1, closing: Command+Q"])
+
+    def test_an_app_that_will_not_quit_stops_the_run_after_the_second_press(self):
+        quits, ask = [], mac.Mac.ask_to_close
+        with mock.patch.object(mac.Mac, "ask_to_close", lambda desktop, window: (quits.append(window), ask(desktop, window))[1]), \
+                self.assertRaisesRegex(AssertionError, "did not exit cleanly after its window was asked to close: None"):
+            carried("deaf to every quit")
+        self.assertEqual(quits, [Process.pid] * 2)
+
+    def test_a_quitting_app_is_given_its_whole_time_after_the_second_press(self):
+        desk, given = object.__new__(mac.Desk), []
+
+        def wait(timeout):
+            given.append(timeout)
+            raise subprocess.TimeoutExpired("LiminalOS", timeout)
+        desk.word, desk.at, desk.window, desk.desktop, desk.process = "tiny", "run 1, closing", 7, mock.Mock(), types.SimpleNamespace(wait=wait)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(desk.ended())
+        self.assertEqual(given, [mac.Desk.ignored, journeys.Desk.closing])
+        self.assertEqual(desk.desktop.mock_calls, [mock.call.bring(7, False), mock.call.ask_to_close(7)])
+
+    def test_an_app_that_crashes_when_asked_to_quit_is_not_asked_again(self):
+        desk = object.__new__(mac.Desk)
+        desk.desktop, desk.process = mock.Mock(), types.SimpleNamespace(wait=lambda timeout: -11)
+        self.assertEqual((desk.ended(), desk.desktop.mock_calls), (-11, []))
+
     def test_a_press_that_such_a_question_swallows_is_found_out(self):
         with self.assertRaises(AssertionError):
             carried("swallows")
@@ -379,15 +416,25 @@ class Choosing(unittest.TestCase):
             self.send(self.desk("chosen", closes=False), {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "cancel"})
 
     def test_a_chooser_whose_last_key_was_swallowed_gets_one_more(self):
-        for swallowed, passes in ((1, True), (2, False)):
-            desk = self.desk("chosen", swallows=swallowed)
-            steps = {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": "harbor.py"}
-            if passes:
-                self.send(desk, *steps)
-                self.assertEqual((desk.pressed[-3:], desk.chosen), (["key code 36"] * 3, 1))
-            else:
-                with self.assertRaisesRegex(AssertionError, "did not close"):
-                    self.send(desk, *steps)
+        opened = ["key code 36"]
+        for step, key, before in (({"key": "choose", "file": "harbor.py"}, "key code 36", [*opened, mac.GO_TO, 'keystroke "/tmp/files/harbor.py"', "key code 36"]),
+                                  ({"key": "cancel"}, "key code 53", opened)):
+            for swallowed, again in ((0, 0), (1, 1), (2, 1)):
+                with self.subTest(step["key"], swallowed=swallowed):
+                    desk, said = self.desk("chosen", swallows=swallowed), io.StringIO()
+                    with contextlib.redirect_stdout(said), (self.assertRaisesRegex(AssertionError, "did not close") if swallowed == 2 else contextlib.nullcontext()):
+                        self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"}, step)
+                    self.assertEqual(desk.pressed, before + [key] * (1 + again))
+                    self.assertEqual(said.getvalue(), f"PACKAGED_JOURNEY_PRESSED_AGAIN chosen, : {key}\n" * again)
+                    self.assertEqual(desk.chosen + desk.cancelled, int(swallowed < 2))
+
+    def test_a_chooser_the_mac_tells_nothing_of_gets_no_second_key(self):
+        desk = self.desk("chosen")
+        self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"})
+        desk.desktop.windows = lambda _window: None
+        with self.assertRaisesRegex(AssertionError, "did not close"):
+            self.send(desk, {"key": "cancel"})
+        self.assertEqual(desk.pressed, ["key code 36", "key code 53"])
 
     def test_a_chooser_gets_its_next_keys_only_once_the_app_is_back_in_front(self):
         desk, away = self.desk("chosen"), []

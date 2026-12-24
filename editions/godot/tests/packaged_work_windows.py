@@ -414,15 +414,19 @@ class Desk:
         while not done() and self.process.poll() is None and time.monotonic() < deadline:
             time.sleep(0.1)
 
+    def ended(self):
+        """The code the app ended with once it was asked to close; None where it is still running."""
+        try:
+            return self.process.wait(timeout=self.closing)
+        except subprocess.TimeoutExpired:
+            return None
+
     def close(self):
         """Ask the window to close, as its close button would; the app must end by itself."""
         self.at = f"run {self.starts}, closing"
         self.alive()
         self.need(self.desktop.ask_to_close(self.window), "The close request could not be sent.")
-        try:
-            code = self.process.wait(timeout=self.closing)
-        except subprocess.TimeoutExpired:
-            code = None
+        code = self.ended()
         self.need(code == 0, f"The app did not exit cleanly after its window was asked to close: {code}")
         self.need(not self.leased(), "The closed app left its writer lease.")
         self.need(self.saved() == self.kept, "Closing the app changed the saved profile.")
