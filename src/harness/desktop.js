@@ -14,7 +14,9 @@ const tools = require('./tools');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
+const { conferenceView } = require('./conference');
 const { assignOffice, officeView } = require('./office');
+const { readCalendar, changeCalendar } = require('./calendar');
 const { assignClass, classView } = require('./classes');
 const { performanceView, acceptPerformance } = require('./performance');
 
@@ -225,6 +227,9 @@ class HarnessHub {
         return use().harness.board({ projectId: query.projectId ?? null, departmentId: query.departmentId ?? null });
       },
       harnessUsage: () => use().harness.usage(),
+      harnessConference: (query) => conferenceView(use().harness,query),
+      harnessCalendar: () => readCalendar(use().harness),
+      harnessCalendarChange: (input) => changeCalendar(use().harness,input),
       harnessOffice: () => officeView(use().harness),
       harnessOfficeAssign: (input) => assignOffice(use().harness, input),
       // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
@@ -234,6 +239,7 @@ class HarnessHub {
       },
       harnessKnowledgeGraph: (input) => use().harness.memory.knowledgeGraph(input),
       harnessNotes: (query) => use().harness.memory.notes(query),
+      harnessNoteExportData: (input) => use().harness.memory.noteExport(input),
       harnessNote: (id) => use().harness.memory.note(id),
       harnessNoteCreate: (input) => use().harness.memory.createNote(input),
       harnessNoteUpdate: (id, input) => use().harness.memory.updateNote(id, input),

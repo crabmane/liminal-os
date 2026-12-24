@@ -226,6 +226,26 @@ class Memory {
       throw Error('This is not an editable DreamNotes entry.');
     return m;
   }
+  // A bounded, owner-selected version export is deliberately not an import format.
+  // Bind the exact note, scope, version and displayed citation to the canonical
+  // stored revision. If a later redactor would change it, refuse instead of
+  // exporting secrets or silently invalidating the citation.
+  noteExport(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).some(k => !['id','scope','projectId','version','sha256'].includes(k)) ||
+        typeof input.id !== 'string' || !Number.isSafeInteger(input.version) || input.version < 1 ||
+        typeof input.sha256 !== 'string' || input.sha256.length !== 64 || !/^[a-f0-9]{64}$/.test(input.sha256))
+      throw Error('Invalid note export selection.');
+    const ownerId = this.noteScope(input.scope, input.projectId), m = this.note(input.id);
+    if (m.scope !== input.scope || m.ownerId !== ownerId) throw Error('The selected note is outside this notebook.');
+    const revision = this.history(m.id).find(v => v.version === input.version);
+    if (!revision || revision.citation.sha256 !== input.sha256) throw Error('The selected citation is no longer available. Reopen the stored version.');
+    if (tools.redact(revision.title) !== revision.title || tools.redact(revision.body) !== revision.body)
+      throw Error('This revision cannot be exported with its original citation because it needs redaction.');
+    return {format:'liminal-note-revision-export/1', scope:m.scope, ownerId:m.ownerId,
+      memoryId:m.id, version:revision.version, title:revision.title, body:revision.body,
+      storedAt:revision.at, citation:revision.citation};
+  }
   noteScope(scope, projectId) {
     if (scope === 'colony' && projectId == null) return null;
     if (scope === 'project' && typeof projectId === 'string' && projectId)

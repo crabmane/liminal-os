@@ -10,6 +10,7 @@ export const DESKTOP_GROUPS = Object.freeze([
     ['command', 'Command Mode', 'CMD', 'Review agents, queue tasks and approve exact writes.'],
     ['office', 'Employee Office', 'OFF', 'An assigned employee’s recorded work, budget and reports.'],
     ['automation', 'Automation Plant', 'AUT', 'Manage real agent workflows and schedules.'],
+    ['calendar', 'Calendar', 'CAL', 'Save and edit local owner appointments (no task dispatch).'],
     ['workflows', 'Workflow Stockroom', 'BOX', 'Open the existing sample workflow stockroom.'],
     ['graphs', 'Workflow Graph', 'GPH', 'Build and inspect the existing workflow graph.'],
     ['lab', 'Engineering Lab', 'LAB', 'Repositories, check evidence and local development tools.'],

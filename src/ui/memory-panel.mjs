@@ -134,7 +134,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
     show();
     return out;
   }
-  function citationView(revision){
+  function citationView(revision,m){
     const c=revision.citation;
     if(!c||c.format!=='liminal-memory-citation/1')return text('Version citation is unavailable.',true);
     const origin={
@@ -159,6 +159,22 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
       text(evidence[c.status]??'Source link is unverified.'));
     if(c.taskId)v.append(text('Linked local task ID: '+c.taskId,true));
     v.append(text('Copy this reference to cite the exact stored version in this world. The fingerprint identifies stored text, not a signature or proof of factual truth.',true),copy);
+    if(m?.source==='user'&&m.sourceRef==null&&m.agentId==null&&m.taskId==null&&
+      (m.scope==='colony'&&m.ownerId==null||m.scope==='project'&&m.ownerId&&m.ownerName!=null)){
+      const feedback=node('p','',{role:'status'});
+      const exportButton=button('Export stored version '+c.version+'…',async()=>{
+        if(exportButton.disabled||!out.isConnected)return;
+        exportButton.disabled=true;
+        try{
+          const r=await call('harnessNoteExport',{id:m.id,scope:m.scope,projectId:m.ownerId,
+            version:c.version,sha256:c.sha256});
+          feedback.textContent=r?'Exported stored version '+r.version+'. Keep the file private.':'Export cancelled.';
+        }catch(e){feedback.textContent=e.message;}
+        finally{exportButton.disabled=false;}
+      });
+      v.append(text('Export only this visible saved revision and its citation as private local JSON. No other notes, no unsaved edits, no upload. This is not a restorable archive.',true),
+        exportButton,feedback);
+    }
     return v;
   }
   async function detail(m){
@@ -169,7 +185,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
         row(button('Save changes',()=>act(async()=>{await call('harnessMemoryUpdate',m.id,{title:mem.edit.title,body:mem.edit.body});mem.edit=null;say('Memory saved as a new version.');}),true),
           button('Cancel',()=>act(async()=>{mem.edit=null;}))));
     }else{
-      view.append(node('pre',m.body,{class:'memory-body'}),citationView(m.history[0]??{}),
+      view.append(node('pre',m.body,{class:'memory-body'}),citationView(m.history[0]??{},m),
         row(button('Edit',()=>act(async()=>{mem.edit={title:m.title,body:m.body};})),
           mem.confirm===m.id?button('Delete for good',()=>act(async()=>{await call('harnessMemoryDelete',m.id);mem.open=null;mem.confirm=null;say('Memory deleted.');}),true):
             button('Delete',()=>act(async()=>{mem.confirm=m.id;}))));
@@ -185,7 +201,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
         const item=node('li','Version '+v.version+' · '+new Date(v.at).toISOString().slice(0,10)+' · '+v.title);
         item.append(row(button('Read version '+v.version,()=>reading.replaceChildren(
           node('h4','Stored version '+v.version+' · '+v.title),node('pre',v.body,{'data-history-body':String(v.version)}),
-          citationView(v),button('Close earlier version',()=>reading.replaceChildren())))));
+          citationView(v,m),button('Close earlier version',()=>reading.replaceChildren())))));
         h.append(item);
       }
       view.append(node('h4','Earlier versions'),h,reading);

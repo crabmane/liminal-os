@@ -264,6 +264,10 @@ const api = {
     try{return hub.worlds.get(worlds.activeId)?.harness.department(id).id===id;}catch{return false;}
   }}),
   // Memory archive files go through native dialogs; nothing is overwritten and imports are size-capped.
+  harnessNoteExport:(input)=>require('./note-export').exportNoteRevision(input,{
+    world:()=>worlds.activeId, read:selection=>api.harnessNoteExportData(selection),
+    pick:options=>dialog.showSaveDialog(win,options)
+  }),
   harnessMemoryExport:async()=>{
     const data=api.harnessMemoryExportData();
     const selected=await dialog.showSaveDialog(win,{title:'Export the colony memory archive',defaultPath:`colony-memory-${new Date().toISOString().slice(0,10)}.json`,

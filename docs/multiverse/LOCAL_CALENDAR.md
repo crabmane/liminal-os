@@ -1,0 +1,9 @@
+# Local owner calendar — Electron source slice
+
+Station Desktop → Calendar or Nexus → Calendar opens the active world's own local appointment list. Add a title, local start and end time, then Save appointment; select a saved appointment to edit it. Removal needs a second explicit confirmation. Reload calendar discards your draft; switching worlds closes the panel. Concurrent changes refuse stale saves instead of silently overwriting a newer record.
+
+The authoritative per-world SQLite Harness settings row `living-hypernet.calendar.v1` holds at most 100 bounded appointments, a version and a revision. Appointments use stable random IDs and UTC epoch milliseconds at minute precision; the view uses the system's local time zone. New ambiguous fall-back times choose the earlier occurrence; nonexistent spring-forward times are refused. Editing the title of an existing ambiguous appointment preserves its original instant. Titles pass existing credential redaction. Unknown/corrupt records are refused without replacing them.
+
+This is owner-entered calendar data, not a background automation scheduler, employee availability inference, alarm, invitation, recurring-event engine, or model request. It adds no permission, task, approval, network, or expense. Existing Automation Plant still manages actual workflows. Other editions, native package validation, recurring events, and safe backup restore of this record remain open: current safe restore disarms settings and does not preserve this calendar. The active world retains appointments across normal close/reopen.
+
+Focused automated tests cover real Hub actions and SQLite reopen, world isolation, corrupt-record and stale-revision refusal, and actual renderer Station Desktop route CRUD and stale draft preservation. No user device or native graphical acceptance is claimed.

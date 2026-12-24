@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
 import { createRequire } from 'node:module';
 import { parseHTML } from 'linkedom';
 import { keepGlobals } from './dom.mjs';
 const require = createRequire(import.meta.url);
 const { HarnessHub } = require('../src/harness/desktop.js');
+const {exportNoteRevision}=require('../src/desktop/note-export');
 const display = require('../src/core/display.js');
 const { tempDir } = require('./tempdir.js');
 const until=async(ok,label)=>{for(let i=0;i<400;i++){const v=ok();if(v)return v;await new Promise(r=>setTimeout(r,5));}assert.fail(label);};
@@ -73,6 +76,52 @@ test('DreamNotes is a bounded, user-only Archive projection; exact versions reje
   assert.equal(elsewhere.harnessNotes({scope:'colony'}).total,0);
 });
 
+
+test('one exact private note revision exports via the native-dialog writer, not an archive or other scope',async t=>{
+  const root=tempDir('note-export-'),hub=new HarnessHub(),world={id:'note-export',root,paused:true};
+  t.after(()=>hub.closeAll());
+  const api=hub.actions(()=>world);
+  const p=api.harnessProjectCreate({name:'My notebook'}),q=api.harnessProjectCreate({name:'Private other'});
+  const secret='sk-'+'a1B2c3D4e5F6g7H8i9J0k1L2m3';
+  const note=api.harnessNoteCreate({scope:'project',projectId:p.id,title:'Initial title',body:'water the plants '+secret});
+  api.harnessNoteUpdate(note.id,{expectedVersion:1,title:'New title',body:'latest text'});
+  api.harnessNoteCreate({scope:'project',projectId:q.id,title:'Other note',body:'other private text'});
+  const archive=api.harnessMemory(note.id),rev=archive.history.find(v=>v.version===1);
+  const selection={id:note.id,scope:'project',projectId:p.id,version:1,sha256:rev.citation.sha256};
+  const m=hub.open(world.id,root,{paused:true}).harness.memory;
+  const doc=m.create({scope:'project',ownerId:p.id,title:'Doc',body:'no export',source:'document'});
+  for(const bad of [{...selection,projectId:q.id},{...selection,scope:'colony',projectId:null},{...selection,version:2},
+    {...selection,sha256:'a'.repeat(64)},{...selection,path:'/tmp/unsafe'},{...selection,id:doc.id,sha256:m.history(doc.id)[0].citation.sha256}])
+    assert.throws(()=>api.harnessNoteExportData(bad));
+  const file=path.join(root,'version.json'),otherFile=path.join(root,'should-not-exist.json');
+  let current=world.id;
+  const read=s=>api.harnessNoteExportData(s),events=hub.open(world.id,root).harness.events.list({limit:500});
+  const options={world:()=>current,read,pick:async()=>({filePath:file})};
+  assert.deepEqual(await exportNoteRevision(selection,options),{version:1,sha256:rev.citation.sha256});
+  const data=JSON.parse(fs.readFileSync(file,'utf8'));
+  assert.equal(data.format,'liminal-note-revision-export/1');
+  assert.equal(data.title,rev.title);assert.equal(data.body,rev.body);
+  assert.equal(data.citation.sha256,createHash('sha256').update(JSON.stringify([note.id,1,data.title,data.body])).digest('hex'));
+  assert.equal(data.ownerId,p.id);assert.equal(data.scope,'project');
+  assert.doesNotMatch(JSON.stringify(data),/latest text|other private text/);
+  assert.ok(!data.body.includes(secret));
+  assert.throws(()=>m.import(data));
+  await assert.rejects(exportNoteRevision(selection,options),/nothing was overwritten/);
+  assert.equal(await exportNoteRevision(selection,{...options,pick:async()=>({canceled:true,filePath:otherFile})}),null);
+  await assert.rejects(exportNoteRevision(selection,{...options,pick:async()=>{current='other';return {filePath:otherFile};}}),/active world changed/);
+  current=world.id;
+  assert.deepEqual(hub.open(world.id,root).harness.events.list({limit:500}),events,'export and refusal do not change persisted events');
+  // A legacy/corrupt stored revision with newly recognizable secrets must not
+  // be silently exported under a citation for different bytes.
+  hub.open(world.id,root).harness.run('UPDATE memory_versions SET body=? WHERE memory_id=? AND version=1',secret,note.id);
+  const unsafe={...selection,sha256:m.history(note.id).find(v=>v.version===1).citation.sha256};
+  assert.throws(()=>api.harnessNoteExportData(unsafe),/needs redaction/);
+  hub.open(world.id,root).harness.run('UPDATE memory_versions SET body=? WHERE memory_id=? AND version=1',rev.body,note.id);
+  await assert.rejects(exportNoteRevision(selection,{...options,pick:async()=>{api.harnessMemoryDelete(note.id);return {filePath:otherFile};}}),/No such memory/);
+  assert.equal(fs.existsSync(otherFile),false);
+  assert.equal(api.harnessState().tasks.length,0);assert.equal(api.harnessState().approvals.length,0);
+});
+
 test('DreamNotes from the physical Archive and desktop saves real notes, preserves a stale draft, links the exact Archive version and closes on a world switch',async t=>{
   keepGlobals(t,'window','document');
   const roots=[tempDir('notes-ui-main-'),tempDir('notes-ui-other-')];
@@ -87,7 +136,9 @@ test('DreamNotes from the physical Archive and desktop saves real notes, preserv
   let focused=null,passive;
   window.Element.prototype.focus=function(){focused=this;};
   Object.defineProperty(window.document,'activeElement',{configurable:true,get:()=>focused});
+  let exported=null;
   const call=async(name,...args)=>{
+    if(name==='harnessNoteExport'){exported=api.harnessNoteExportData(args[0]);return {version:exported.version,sha256:exported.citation.sha256};}
     if(name==='summary')return {worldId:active.id,worldLabel:'Local',projects:[],receipts:[],jobs:[],paused:true,events:[]};
     if(name==='displayGet')return {prefs:display.normalize(),gpu:{drawing:true}};
     if(Object.hasOwn(api,name))return api[name](...args);
@@ -155,6 +206,10 @@ test('DreamNotes from the physical Archive and desktop saves real notes, preserv
   await until(()=>panel.querySelector('[data-open-memory="'+note.id+'"]'),'exact note opened in Archive');
   assert.match(panel.querySelector('[data-open-memory="'+note.id+'"]').textContent,/Final accepted edit/);
   assert.match(panel.textContent,/Earlier versions/);
+  btn('Read version 1').click();
+  btn('Export stored version 1…').click();
+  await until(()=>panel.textContent.includes('Exported stored version 1'),'exact historical export action');
+  assert.equal(exported.body,'Initial project text.');assert.equal(exported.memoryId,note.id);assert.equal(exported.ownerId,project.id);
 
   document.getElementById('desktop-open').click();
   await until(()=>panel.querySelector('[data-launch-app="notes"]'),'desktop contains DreamNotes');
