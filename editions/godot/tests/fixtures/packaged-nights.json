@@ -1,0 +1,436 @@
+{
+ "about": "One keyboard journey through Night Shift, checked twice: by packaged_nights_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_nights_linux.py, packaged_nights_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: open Night Shift from Arcade QA's sample checks, approve a check in 15 seconds and wait for the app to run it, approve another on three nights at the hour after the next, and cancel the second night. After the restart: read them again, cancel the rest of the series, and clear the check together with the ended Night Shifts. A step with \"wait\" sends no key.",
+ "first": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Engineering District",
+   "key": "Down",
+   "times": 2,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to Arcade QA",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open Arcade QA fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open Arcade QA",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve and run exact fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Nothing in your workspace is read or changed."
+   ]
+  },
+  {
+   "name": "on to the sample checks",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open the sample guide checks",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the sample checks",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Relay Electronics",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to Night Shift",
+   "key": "Tab",
+   "times": 4,
+   "focus": "Night Shift for these checks",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open Night Shift",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Night Shift · a sample check at an hour you choose",
+    "nothing here wakes or starts the app."
+   ]
+  },
+  {
+   "name": "on to the approval",
+   "key": "Tab",
+   "times": 3,
+   "focus": "Approve this Night Shift",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "approve one in 15 seconds",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve this Night Shift",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 is approved. Keep the app open.",
+   "saves": "approve single soon 1",
+   "shows": [
+    "Night Shift 1 · Relay Electronics",
+    "approved, waiting"
+   ]
+  },
+  {
+   "name": "wait for it to run",
+   "wait": "Night Shift",
+   "focus": "Approve this Night Shift",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed.",
+   "saves": "run",
+   "shows": [
+    "Ended",
+    "Night Shift 1 · Relay Electronics",
+    "ran as check 1"
+   ]
+  },
+  {
+   "name": "back to the first list",
+   "key": "shift+Tab",
+   "times": 3,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "open the samples",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "down to After Hours Annex",
+   "key": "Down",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "take it",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "on to the start",
+   "key": "Tab",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "open the starts",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "down to the hour after the next",
+   "key": "Down",
+   "times": 2,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "take that hour",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "on to the nights",
+   "key": "Tab",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "open the nights",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "down to three nights",
+   "key": "Down",
+   "times": 2,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "take three nights",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "on to approving them",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Approve this Night Shift",
+   "title": "03  Engineering District",
+   "status": "Night Shift 1 ran as check 1. Nothing was changed."
+  },
+  {
+   "name": "approve three nights",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve this Night Shift",
+   "title": "03  Engineering District",
+   "status": "Night Shift 2 is approved. Keep the app open.",
+   "saves": "approve two hour 3",
+   "shows": [
+    "Night Shift 2 · After Hours Annex",
+    "series 2, night 1 of 3",
+    "series 2, night 3 of 3"
+   ]
+  },
+  {
+   "name": "on to the second night",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Cancel Night Shift 3",
+   "title": "03  Engineering District",
+   "status": "Night Shift 2 is approved. Keep the app open."
+  },
+  {
+   "name": "cancel the second night",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve this Night Shift",
+   "title": "03  Engineering District",
+   "status": "Cancelled: 1. No other night changed.",
+   "saves": "cancel 3",
+   "shows": [
+    "series 2, night 2 of 3 · Cancelled before dispatch."
+   ]
+  }
+ ],
+ "restart": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Engineering District",
+   "key": "Down",
+   "times": 2,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to Arcade QA",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open Arcade QA fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open Arcade QA",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve and run exact fixture",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Nothing in your workspace is read or changed."
+   ]
+  },
+  {
+   "name": "on to the sample checks",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open the sample guide checks",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the sample checks",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Relay Electronics",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Check 1 · Relay Electronics"
+   ]
+  },
+  {
+   "name": "on to Night Shift",
+   "key": "Tab",
+   "times": 7,
+   "focus": "Night Shift for these checks",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open Night Shift",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Night Shift 2 · After Hours Annex",
+    "series 2, night 1 of 3",
+    "series 2, night 2 of 3 · Cancelled before dispatch.",
+    "series 2, night 3 of 3",
+    "ran as check 1"
+   ]
+  },
+  {
+   "name": "on to the rest of the series",
+   "key": "Tab",
+   "times": 6,
+   "focus": "Cancel the rest of series 2",
+   "title": "03  Engineering District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "cancel the rest",
+   "key": "Return",
+   "times": 1,
+   "focus": "Approve this Night Shift",
+   "title": "03  Engineering District",
+   "status": "Cancelled: 2. No other night changed.",
+   "saves": "cancel series 2"
+  },
+  {
+   "name": "on to the way back",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Back to the sample checks",
+   "title": "03  Engineering District",
+   "status": "Cancelled: 2. No other night changed."
+  },
+  {
+   "name": "go back",
+   "key": "Return",
+   "times": 1,
+   "focus": "Night Shift for these checks",
+   "title": "03  Engineering District",
+   "status": "Cancelled: 2. No other night changed."
+  },
+  {
+   "name": "back to clearing",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "Clear the saved checks",
+   "title": "03  Engineering District",
+   "status": "Cancelled: 2. No other night changed."
+  },
+  {
+   "name": "ask to clear",
+   "key": "Return",
+   "times": 1,
+   "focus": "Erase every saved check",
+   "title": "03  Engineering District",
+   "status": "Clearing erases only these checks and the ended Night Shifts. Press again to confirm.",
+   "shows": [
+    "Check 1 · Relay Electronics"
+   ]
+  },
+  {
+   "name": "clear the checks",
+   "key": "Return",
+   "times": 1,
+   "focus": "Check Relay Electronics",
+   "title": "03  Engineering District",
+   "status": "The saved checks are cleared.",
+   "saves": "clear"
+  }
+ ]
+}

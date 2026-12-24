@@ -97,9 +97,7 @@ func change_staff(review: Dictionary) -> Dictionary:
 	var update: Dictionary = permissions.roster.employment_change(id,current.member.revision)
 	if update.is_empty(): return {"error":"Unable to update this staff file."}
 	# Never restore a former permission or one-use approval on rehire.
-	var policy: Dictionary = profile.state.agent_policy.duplicate(true)
-	if policy.get("rules") is Dictionary: policy.rules.erase(id)
-	update.agent_policy = policy
+	update.agent_policy = permissions.without(id)
 	if not current.queued.is_empty(): update.workbench = workbench.without_queued_work(id)
 	if current.approval: update.worker_handoff = {}
 	if profile.set_values(update) != OK: return {"error":"Could not save staffing. Nothing changed."}

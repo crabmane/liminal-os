@@ -1,0 +1,337 @@
+{
+ "about": "One keyboard journey through the Research Lab, checked twice: by packaged_lab_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_lab_linux.py, packaged_lab_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: open the lab from the Botanical District's colony, run two of its fixed experiments, read one's evidence, keep both results, then run one again and discard the new result. After the restart both kept results are there, and each is rolled back.",
+ "first": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Botanical District",
+   "key": "Down",
+   "times": 7,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the colony",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Colony simulation",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the colony",
+   "key": "Return",
+   "times": 1,
+   "focus": "Start the colony clock",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the lab",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open the Research Lab",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the lab",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Memory retrieval",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "fixed samples, not real work",
+    "Your Archive is not read."
+   ]
+  },
+  {
+   "name": "run the memory experiment",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Memory retrieval",
+   "title": "08  Botanical District",
+   "status": "Research evidence is ready.",
+   "saves": "run memory",
+   "shows": [
+    "Top result: 10 · Top three results: 10 checks passed."
+   ]
+  },
+  {
+   "name": "on to its evidence",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Show the evidence for Memory retrieval",
+   "title": "08  Botanical District",
+   "status": "Research evidence is ready."
+  },
+  {
+   "name": "show it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Memory retrieval",
+   "title": "08  Botanical District",
+   "status": "Research evidence is ready.",
+   "shows": [
+    "garden fountain: marker → marker, plant, directory · Expected: marker · Source: garden fountain afterhours switch"
+   ]
+  },
+  {
+   "name": "on to keeping it",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Keep Archive search preset",
+   "title": "08  Botanical District",
+   "status": "Research evidence is ready."
+  },
+  {
+   "name": "keep it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Memory retrieval",
+   "title": "08  Botanical District",
+   "status": "Kept this result.",
+   "saves": "keep memory",
+   "shows": [
+    "Kept: Archive search preset · version 1"
+   ]
+  },
+  {
+   "name": "on to the crew experiment",
+   "key": "Tab",
+   "times": 6,
+   "focus": "Run Crew review",
+   "title": "08  Botanical District",
+   "status": "Kept this result."
+  },
+  {
+   "name": "run the crew experiment",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Crew review",
+   "title": "08  Botanical District",
+   "status": "Research evidence is ready.",
+   "saves": "run crew",
+   "shows": [
+    "One reviewer: links: 2 · Pair: links + structure + ownership: 5 checks passed."
+   ]
+  },
+  {
+   "name": "on to keeping that",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Keep Reviewer pairing checklist",
+   "title": "08  Botanical District",
+   "status": "Research evidence is ready."
+  },
+  {
+   "name": "keep that",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Crew review",
+   "title": "08  Botanical District",
+   "status": "Kept this result.",
+   "saves": "keep crew",
+   "shows": [
+    "Reviewer A: check both original and renamed links."
+   ]
+  },
+  {
+   "name": "run the crew experiment again",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Crew review",
+   "title": "08  Botanical District",
+   "status": "Research evidence is ready.",
+   "saves": "run crew"
+  },
+  {
+   "name": "on to discarding the new result",
+   "key": "Tab",
+   "times": 3,
+   "focus": "Discard the result for Crew review",
+   "title": "08  Botanical District",
+   "status": "Research evidence is ready."
+  },
+  {
+   "name": "discard the new result",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Crew review",
+   "title": "08  Botanical District",
+   "status": "Unkept result discarded.",
+   "saves": "discard crew",
+   "shows": [
+    "Kept: Reviewer pairing checklist · version 1"
+   ]
+  }
+ ],
+ "restart": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Botanical District",
+   "key": "Down",
+   "times": 7,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the colony",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Colony simulation",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the colony",
+   "key": "Return",
+   "times": 1,
+   "focus": "Start the colony clock",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the lab",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Open the Research Lab",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the lab",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Memory retrieval",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Top result: 10 · Top three results: 10 checks passed.",
+    "Kept: Archive search preset · version 1",
+    "Kept: Reviewer pairing checklist · version 1"
+   ]
+  },
+  {
+   "name": "on to rolling back the preset",
+   "key": "Tab",
+   "times": 3,
+   "focus": "Roll back Archive search preset",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "roll back the preset",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Memory retrieval",
+   "title": "08  Botanical District",
+   "status": "Kept result rolled back.",
+   "saves": "roll back memory",
+   "shows": [
+    "Top result: 10 · Top three results: 10 checks passed.",
+    "Kept: Reviewer pairing checklist · version 1"
+   ]
+  },
+  {
+   "name": "on to rolling back the checklist",
+   "key": "Tab",
+   "times": 7,
+   "focus": "Roll back Reviewer pairing checklist",
+   "title": "08  Botanical District",
+   "status": "Kept result rolled back."
+  },
+  {
+   "name": "roll back the checklist",
+   "key": "Return",
+   "times": 1,
+   "focus": "Run Crew review",
+   "title": "08  Botanical District",
+   "status": "Kept result rolled back.",
+   "saves": "roll back crew"
+  },
+  {
+   "name": "on to the way back",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Back to the colony simulation",
+   "title": "08  Botanical District",
+   "status": "Kept result rolled back."
+  },
+  {
+   "name": "back to the colony",
+   "key": "Return",
+   "times": 1,
+   "focus": "Start the colony clock",
+   "title": "08  Botanical District",
+   "status": "Kept result rolled back.",
+   "shows": [
+    "Colony simulation · a game, not real work"
+   ]
+  }
+ ]
+}

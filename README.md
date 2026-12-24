@@ -1,13 +1,36 @@
-# LIMINAL OS: The Dreamworld
-## Closing Shift (2D)
+# LIMINAL OS — The Dreamworld
 
-**Trying the HR Department?** See [the private preview guide](HR_START_HERE.md) first. On Windows, run **Setup-Windows.cmd** with Node.js 24 installed, then **Start-HR-Preview.cmd** for a separate HR preview profile. Open **07 Residential District → HR Department**.
+**A local-first AI workspace hidden inside an explorable liminal multiverse.**
 
-LIMINAL OS is now this offline, 2D isometric station town for Windows-first testing: a pixel mall under a night-station dome, with a Crew dock, a Comms console and a status bar around it. A lit lamp always means a real run or a recorded active session. The earlier 3D app (v0.22.0) was removed in v0.26.5; it is in the git history up to v0.26.4. This app keeps its own local profile, separate from the 3D app's data. No account, AI subscription, or cloud service is needed. Optionally, you can talk with each crew member through a local Ollama model or your own signed-in Claude Code, one approved message at a time.
+LIMINAL OS brings project work, AI agents, memory, task approvals and automation into a persistent, interconnected world inspired by empty shopping malls, retro computing, dreamcore, and PS1/PS2-era environments. Tools are available through both the world and conventional menus; nobody has to complete a game objective to access essential work.
+
+This is a free, MIT-licensed desktop project in active development. No account, paid subscription, or cloud service is needed for offline scripted workflows. Optional AI models require your own configured runtime or API access; provider fees and data handling depend on that choice.
+
+## Choose an edition
+
+| Edition | What is available | Start here |
+| --- | --- | --- |
+| **Electron — Closing Shift (2D)** | The existing isometric desktop app and broadest feature set: persistent agents, project/receipt workflows, local memory, custom worlds, HR, crew quarters and more. | [Installation](docs/INSTALL.md) · [Development](docs/DEVELOPING.md) |
+| **Godot 4 — isometric 2D** | Separate native preview with mall navigation, world tools, task board, permissions, identity exchange, HR and optional model chat. Full parity is still in progress. | [Godot port and controls](docs/GODOT-PORT.md) · `editions/godot` |
+| **Godot 4 — 3D** | Separate Archive 01 source preview with first-person exploration, local notebook and explicit traveler identity import. Follow the 3D development links below for the expanding atrium, CORE desk and Crew Quarters. | [3D preview guide](editions/godot-3d/README.md) · `editions/godot-3d` |
+
+Each edition has its own local profile. The Electron desktop remains supported during the Godot migration. Do not assume that profiles, features, plugins or model settings automatically transfer between editions.
+
+## What you can explore
+
+- **Central mall / Nexus:** a twelve-district isometric colony, connected rooms and transit.
+- **Agent workforce:** assign tasks, inspect real execution and receipts, manage teams and permissions, and use approved model requests. Scripted demos are explicitly labelled as not AI.
+- **Multiverse:** SOMNIA (colony), AFTERHOURS (organizations), DEAD SIGNAL (technical research), CROSSROADS (creative work), ABYSSAL (evidence), POOLNET (focus), ETERNAL TRANSIT (rail), and HYPERNET (community catalog). These have different levels of implementation in the Godot preview; see the [roadmap](docs/multiverse/ROADMAP.md) and [development evidence](docs/multiverse/DEVELOPMENT_STATUS.md).
+- **Personalization and simulation:** custom layouts and wings, crew portraits, fictional events, and a real-time local clock. Fictional activity is separate from actual work.
+- **Integrations:** optional local Ollama, LM Studio and Magnitude, Claude/Claude Code and OpenAI-compatible model support where documented. Discord Rich Presence is opt-in and needs a registered application ID; it has not been verified with a real Discord client.
+
+**Trying the HR Department?** See [the HR preview guide](HR_START_HERE.md) first. On Windows, run **Setup-Windows.cmd** with Node.js 24 installed, then **Start-HR-Preview.cmd** for a separate HR preview profile. Open **07 Residential District → HR Department**.
+
+## Closing Shift (2D) — the established desktop edition
 
 ![Actual renderer map export: the Central Atrium, Storefront, Arcade QA and Customer Service, with the first generated wings around it](preview/Mall-Map.svg)
 
-The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles, and a fixed two-unit pixel grid. Change the character maps in `src/ui/sprites.mjs` to redraw the sprites. The elevator and escalators are scenery. Exchange, Network, Academy, Studios and Multiverse are roadmap items, not working integrations.
+The mall uses original hand-drawn bitmap sprites, stair-stepped isometric tiles, and a fixed two-unit pixel grid. Change the character maps in `src/ui/sprites.mjs` to redraw the sprites. Decorative scenery is not a working service. See the edition guides and roadmap for the scope of each real integration.
 
 The station clock shows this device’s local time, including seconds. In **Comfort and display → Light**, **Follow local time** changes the map lighting at 6 a.m. (dawn), 7 a.m. (day), 6 p.m. (dusk), and 8 p.m. (night). No network or location access is needed. Previously saved fixed lighting modes still work, and the live clock stays on in every mode.
 
@@ -28,10 +51,11 @@ On the local floor the map fills the window and you look down on the colony like
 
 The app also runs on 64-bit Linux, x64 or arm64, which includes a Raspberry Pi 5 on Raspberry Pi OS 64-bit. From source: install Node.js 24 and git, then run `./setup-linux.sh` and `./start-liminal.sh`. A portable folder that needs no Node.js comes from `npm run package:linux`, or as the `linux-arm64` and `linux-x64` artifacts of the Linux workflow on GitHub. `LIMINAL_GPU=off` draws without the graphics card. The arm64 build is checked on GitHub's arm64 runner but has not yet run on a real Pi. Setup, troubleshooting (blank window on 16K-page kernels, sandbox permissions) and optional Ollama or Claude Code on the Pi: [docs/RASPBERRY-PI.md](docs/RASPBERRY-PI.md).
 
-## macOS and the Godot preview
+## macOS and native Godot editions
 
 - [Electron macOS build](docs/MACOS.md): package the existing feature set for Apple Silicon or Intel.
-- [Godot preview](docs/GODOT-PORT.md): a separate native edition targeting macOS, Windows and Linux. It has its own local profile, and is not yet a replacement for the full desktop app.
+- [Godot 2D preview](docs/GODOT-PORT.md): a separate native edition targeting macOS, Windows and Linux. It has its own local profile, and is not yet a replacement for the full desktop app.
+- [Godot 3D Archive preview](editions/godot-3d/README.md): open the separate project in Godot 4.8 or run `godot --path editions/godot-3d`. Windows x64, Linux x64, and macOS universal preview builds have hosted launch evidence; full 3D gameplay, driver and performance validation are in development. Raspberry Pi is a 2D target only.
 
 ## Install, results and releases
 
@@ -63,8 +87,28 @@ The [Workflow Graph guide](docs/WORKFLOW_GRAPH.md) covers the visual dependency 
 
 The station is an open world: walk out through the **Passage Gate**, or any doorway on the east and south sides, and keep going. The generated wings are part of the same floor, they stream in as you walk, and each one has a nook you can furnish, one at a time or a whole block of wings at once ([guide](docs/M4-passage.md)). Staff Tower can attach a locally previewed CLI transcript summary. Optional Academy enrollment adds three synthetic checker gates before promotion. Customer Service can also seal an approved receipt summary to an encrypted file for manual transfer; sharing a file never creates a receipt on the other end.
 
-## Verified and not verified
+## Development status and release evidence
 
-The v0.3.4 graphics pass ran 86 automated tests on Linux: real fixture files, SQLite reopen, actual Git patch application to a scratch copy, all 12 directed room-to-room routes, ambiguity, stale choice, scope checks, pause/recovery, and renderer controls through an automated DOM bridge connected to the real kernel. That bridge is not an Electron IPC or native window test. [Hosted Windows acceptance](docs/MILESTONES.md#hosted-windows-evidence) for v0.3.3 passed all 85 tests and opened and reopened the packaged app in a native window. Native Save As, hands-on movement, and a manual receipt reopen remain unverified.
+The project is **not yet a production-ready 1.0 release**. Use the [live GitHub Actions results](https://github.com/crabmane/liminal-os/actions), [Multiverse roadmap](docs/multiverse/ROADMAP.md), [development status](docs/multiverse/DEVELOPMENT_STATUS.md), and [release checklist](docs/RELEASE_CHECKLIST.md) to distinguish implementation from verified packaging and remaining work.
 
-The standard path remains a scripted rehearsal. The optional Ollama path and the Night Shift scheduler (one-time jobs and bounded nightly series) are an M2 preview: provider responses were exercised using a test transport, not live inference. No real checkout is read or changed. No auto-merge, unattended inference, live team agents, publishing, or paid feature. The disposable worktree check is not a general repository manager. More in [Build status](docs/BUILD_STATUS.md).
+As of 24 December 2026, [PR #214](https://github.com/crabmane/liminal-os/pull/214) merged after all 22 applicable hosted checks passed on its exact head. That includes Godot exports, package startup and upgrade rehearsals, and Electron acceptance across Windows x64, Linux x64/ARM64 and macOS Intel/Apple Silicon. The evidence is from hosted test environments, not a claim of testing every physical computer. The 3D archive preview has its own tests and remains separate from those 2D acceptance gates.
+
+The current 3D expansion is being developed in focused changes: [atrium and CORE snapshot](https://github.com/crabmane/liminal-os/pull/213), [local-only live observer](https://github.com/crabmane/liminal-os/pull/215), and Crew Quarters. Follow the PRs for their actual review and test status, rather than treating in-progress work as shipped.
+
+Still open: full Electron–Godot parity and migration evidence, expanded 3D worlds and scoped runtime actions, real-device performance/accessibility, physical Raspberry Pi testing, signing/notarization and authorized live model/provider testing. No claim of live paid-provider inference is made from synthetic fixtures.
+
+## Privacy, permissions and safety
+
+- Default scripted and offline workflows do not need credentials. Optional models may send explicitly approved inputs to a provider; chat subscriptions do not automatically grant API access.
+- Each edition uses a separate local profile. Import only files you explicitly choose and trust; do not assume profiles or permissions transfer.
+- Review exact operations, files and recipients before allowing model/tool calls or writes. Use **Stop All** to pause new dispatch and cancel ongoing work when supported. No generic unlimited shell or model access from the renderer.
+- Optional workers, network services, plugins and Discord have separate permissions and configuration. They are not required to run the offline application. Do not expose local endpoints or paste secrets into project files.
+- Download source or artifacts from this repository, verify checksums, and prefer disposable test profiles. Preview packages are not a substitute for signed or notarized production releases.
+
+Read the [installation guide](docs/INSTALL.md) for backup and recovery and the [third-party licenses](docs/THIRD_PARTY_LICENSES.md) for dependencies.
+
+## Contributing
+
+Start with [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), the [development guide](docs/DEVELOPING.md), and the [roadmap](docs/multiverse/ROADMAP.md). Keep changes focused, preserve both desktop editions, use disposable profiles and actual test evidence, and keep optional services opt-in. Bugs and suggestions belong in [GitHub Issues](https://github.com/crabmane/liminal-os/issues).
+
+Licensed under the [MIT License](LICENSE).
