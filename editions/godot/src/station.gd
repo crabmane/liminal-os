@@ -31,7 +31,9 @@ const BoardClearing = preload("res://src/board_clearing.gd")
 const PoolnetPanel = preload("res://src/poolnet_panel.gd")
 const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
 const SomniaPanel = preload("res://src/somnia_panel.gd")
+const GuideCheckPanel = preload("res://src/guide_check_panel.gd")
 const ColonyPanel = preload("res://src/colony_panel.gd")
+const CapturePanel = preload("res://src/session_capture_panel.gd")
 const WingsPanel = preload("res://src/wings_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
@@ -55,6 +57,8 @@ var poolnet_panel: RefCounted
 var world_packages_panel: RefCounted
 var somnia_panel: RefCounted
 var colony_panel: RefCounted
+var capture_panel := CapturePanel.new()
+var guide_check_panel: RefCounted
 var wings_panel: RefCounted
 var world_window: Control
 var world_button: Button
@@ -81,6 +85,9 @@ var map: Control
 var floor_view: Control
 var concourse_view: Control
 var room_view: Control
+var motion_button: Button
+## Whether the computer itself is set to reduce motion. Godot knows on Windows and macOS; elsewhere it answers no.
+var system_still := func() -> bool: return DisplayServer.accessibility_should_reduce_animation() == 1
 ## What the community room stands in front of.
 var behind_room: Control
 var time_label: Label
@@ -121,6 +128,7 @@ func _ready() -> void:
 	world_packages_panel = WorldPackagesPanel.new(profile)
 	somnia_panel = SomniaPanel.new(profile)
 	colony_panel = ColonyPanel.new(profile,workbench)
+	guide_check_panel = GuideCheckPanel.new(profile,workbench)
 	wings_panel = WingsPanel.new(profile)
 	discord = DiscordStatus.new(profile)
 	discord.changed.connect(_discord_changed)
@@ -143,6 +151,7 @@ func _ready() -> void:
 	timer.wait_time = 1
 	timer.timeout.connect(_set_time)
 	timer.timeout.connect(_tick_world)
+	timer.timeout.connect(func() -> void: guide_check_panel.night.tick(self))
 	timer.autostart = true
 	add_child(timer)
 	if smoke:
@@ -158,6 +167,8 @@ func _notification(what: int) -> void:
 		poolnet_panel.focus_changed(what == NOTIFICATION_APPLICATION_FOCUS_IN)
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):
 		_set_time()
+		# The computer's own setting can have changed while another app was in front.
+		_apply_motion()
 
 func _layout() -> void:
 	_apply_keyboard_focus()
@@ -219,19 +230,19 @@ func _layout() -> void:
 	left.add_child(map)
 	floor_view = Floor.new()
 	floor_view.atlas = atlas
-	floor_view.reduce_motion = profile.state.reduce_motion
+	floor_view.reduce_motion = still()
 	floor_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	floor_view.room_opened.connect(_open_room)
 	floor_view.hide()
 	left.add_child(floor_view)
 	concourse_view = Concourse.new()
-	concourse_view.reduce_motion = profile.state.reduce_motion
+	concourse_view.reduce_motion = still()
 	concourse_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	concourse_view.used.connect(_concourse_used)
 	concourse_view.hide()
 	left.add_child(concourse_view)
 	room_view = CommunityRoom.new()
-	room_view.reduce_motion = profile.state.reduce_motion
+	room_view.reduce_motion = still()
 	room_view.low_effects = profile.state.low_effects
 	room_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	room_view.left.connect(_room_left)
@@ -312,7 +323,7 @@ func _tick_world() -> void:
 		floor_button.text = "Local floor"
 	if outside:
 		var view: String = "eternal-transit" if riding else you.world
-		var second := 0 if profile.state.reduce_motion else floori(float(Time.get_ticks_msec()) / 1000.0)
+		var second := 0 if still() else floori(float(Time.get_ticks_msec()) / 1000.0)
 		if view != world_window.view or riding != world_window.moving or (riding and second != last_world_second):
 			world_window.view = view
 			if view == "somnia": world_window.outpost = somnia_panel.store.layout()
@@ -356,7 +367,8 @@ func _world_panel() -> void:
 	features.add_child(names)
 	var riders: Array = multiverse.rider_ids()
 	if traveler not in riders: traveler = "you"
-	for id: String in riders: names.add_item(multiverse.rider_label(id))
+	var rider_name := func(id: String) -> String: return multiverse.rider_label(id) + ("" if multiverse.may_board(id) else " · off staff")
+	for id: String in riders: names.add_item(rider_name.call(id))
 	names.select(riders.find(traveler))
 	names.item_selected.connect(func(i: int) -> void:
 		traveler = riders[i]
@@ -366,7 +378,8 @@ func _world_panel() -> void:
 	if multiverse.unreadable:
 		features.add_child(_label("The saved travel record uses a format this build cannot read. Travelers are shown at the mall and nothing will be saved over that record."))
 	var actor: Dictionary = multiverse.visitor(traveler)
-	if actor.ride.is_empty():
+	if actor.ride.is_empty() and not multiverse.may_board(traveler): features.add_child(_label(multiverse.OFF_STAFF))
+	elif actor.ride.is_empty():
 		for stop: String in world_registry.connections(actor.world):
 			var name: String = world_registry.world(stop).name
 			_btn("Board to " + name, func() -> void:
@@ -386,7 +399,7 @@ func _world_panel() -> void:
 	# The traveler's desk opens from here wherever they are. Riding the train is optional.
 	_btn("Open ETERNAL TRANSIT carriage desk",_rail_workspace.bind(traveler))
 	for id: String in riders:
-		if id != "you": features.add_child(_label(multiverse.rider_label(id) + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
+		if id != "you": features.add_child(_label(rider_name.call(id) + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
 	# Each world's own room opens from here wherever the traveler is. Riding there is optional.
 	_btn("SOMNIA field journal", _somnia)
 	_btn("AFTERHOURS operations floor", _afterhours_floor)
@@ -1371,7 +1384,7 @@ func _select(id: String) -> void:
 		"nexus":
 			_btn("Command Mode · task board", _task_board)
 			_btn("Comfort and display", _settings)
-			_btn("Offline sample check (not AI)", _sample)
+			_btn("Offline sample check (not AI)", _open_shared_tool.bind(_sample))
 		"archive": _btn("Open local Archive", _archive)
 		"hypernet":
 			_btn("World Directory · Eternal Transit", _world_panel)
@@ -1380,10 +1393,12 @@ func _select(id: String) -> void:
 			_btn("HR Department", _hr_department)
 			_btn("Crew chat · June, Kit, and Moss", _crew_roster)
 		"industrial": _btn("Workflows · task dependencies", _task_board)
-		"engineering": _btn("Open Arcade QA fixture", _sample)
+		"engineering": _btn("Open Arcade QA fixture", _open_shared_tool.bind(_sample))
 		"mall": _btn("Open latest receipt", _receipt)
 		"botanical": _btn("Colony simulation", colony_panel.open.bind(self,true))
 		"backrooms": _btn("Generated wings", wings_panel.open.bind(self,true))
+	var beyond: String = colony_panel.research.store.shortcut(id)
+	if not beyond.is_empty(): _btn("Take the garden shortcut to " + str(atlas.districts[beyond].name),_select.bind(beyond))
 	for gate: Dictionary in atlas.data.gates:
 		if gate.from == id:
 			_btn("Enter " + str(gate.name), _enter_wing.bind(gate))
@@ -1436,18 +1451,12 @@ func _settings() -> void:
 			_write("lighting", "", mode, "Lighting: " + mode)
 			_set_time())
 	features.add_child(_label("Motion",19))
-	features.add_child(_label("Reduce motion skips the mall walking animation and keeps the ETERNAL TRANSIT scenery still. Journey times and arrivals are unchanged."))
-	var motion := Button.new()
-	motion.text = _motion_caption()
-	features.add_child(motion)
-	motion.disabled = profile.read_only or not profile.load_error.is_empty()
-	motion.pressed.connect(func() -> void:
-		_write("reduce_motion","",not profile.state.reduce_motion,"Motion preference saved.")
-		motion.text = _motion_caption()
-		floor_view.reduce_motion = profile.state.reduce_motion
-		concourse_view.reduce_motion = profile.state.reduce_motion
-		room_view.reduce_motion = profile.state.reduce_motion
-		_tick_world())
+	features.add_child(_label("Reduce motion skips the mall walking animation and keeps the ETERNAL TRANSIT scenery still. Journey times and arrivals are unchanged. Where Windows or macOS is set to reduce motion, it starts on here too, and you can turn it off."))
+	motion_button = Button.new()
+	motion_button.text = _motion_caption()
+	features.add_child(motion_button)
+	motion_button.disabled = profile.read_only or not profile.load_error.is_empty()
+	motion_button.pressed.connect(_switch_motion)
 	features.add_child(_label("Effects",19))
 	var effects := Button.new()
 	effects.text = _effects_caption()
@@ -1563,7 +1572,29 @@ func _reading_size_caption() -> String:
 	return "Current reading size: %d%%" % int(profile.state.reading_size)
 
 func _motion_caption() -> String:
-	return "Reduce motion: On" if profile.state.reduce_motion else "Reduce motion: Off"
+	if not still(): return "Reduce motion: Off"
+	return "Reduce motion: On" if profile.state.reduce_motion else "Reduce motion: On, from this computer"
+
+## Whether scenery and walks keep still: the person's own choice, else what the computer is set to.
+func still() -> bool:
+	if profile.state.get("full_motion",false): return false
+	return profile.state.reduce_motion or system_still.call()
+
+## `full_motion` is saved only by a person who wants motion on a computer set to reduce it.
+func _switch_motion() -> void:
+	var said := "Motion preference saved."
+	if still():
+		if profile.state.reduce_motion: _write("reduce_motion","",false,said)
+		if still(): _write("full_motion","",true,said)
+	else:
+		if profile.state.get("full_motion",false): _write("full_motion","",false,said)
+		if not still(): _write("reduce_motion","",true,said)
+	_apply_motion()
+	_tick_world()
+
+func _apply_motion() -> void:
+	for view: Control in [floor_view,concourse_view,room_view]: view.reduce_motion = still()
+	if is_instance_valid(motion_button): motion_button.text = _motion_caption()
 
 func _pick_recovery_copy() -> void:
 	var chooser := FileDialog.new()
@@ -2285,6 +2316,7 @@ func _usage_panel() -> void:
 			var result: Dictionary = core.usage.set_limit(provider,int(setting.value))
 			status.text = result.get("error","Daily request limit saved.")
 			_usage_panel())
+	_btn(capture_panel.HEADING,capture_panel.open.bind(self))
 	_btn("Back to Command Mode", _task_board)
 
 func _task_board() -> void:
@@ -2543,6 +2575,7 @@ func _sample() -> void:
 			return
 		_write("receipt", "", out, "Offline check finished; fixture left intact.")
 		_receipt())
+	_btn("Open the sample guide checks", func() -> void: guide_check_panel.open(self))
 	_btn("Back to district", _select.bind(selected))
 
 func _receipt() -> void:

@@ -19,6 +19,9 @@ func _press(station: Node, caption: String) -> bool:
 func _fields(station: Node) -> int:
 	return station.features.get_children().filter(func(child: Node) -> bool: return child is LineEdit).size()
 
+func _words(station: Node) -> Array:
+	return station.features.get_children().filter(func(child: Node) -> bool: return child is Label or child is Button).map(func(child: Node) -> String: return child.text)
+
 func status_line(station: Node, riding: bool) -> void:
 	station.status.text = "Transit"
 	station.status.accessibility_live = AccessibilityServer.LIVE_OFF if riding else AccessibilityServer.LIVE_POLITE
@@ -114,6 +117,26 @@ func _check(station: Node) -> bool:
 	if not core.profile.state.worker_handoff.is_empty() or roster.on_staff(id): return false
 	if not roster.on_staff(traveler.id) or id in station.afterhours.crew_ids(): return false
 	if not policy.set_permission(id,"offline_fixture",true).has("error"): return false
+	# The three switches that were on went with the place on staff, and the change log says so.
+	var changes: Array = policy.audit()
+	if changes.slice(-3).map(func(line: Dictionary) -> Array: return [line.agent,line.permission,line.enabled]) != [
+			[id,"offline_fixture",false],[id,"local_model",false],[id,"local_worker",false]]: return false
+	if changes[-4].agent != "June" or changes.size() != core.profile.state.agent_policy.audit.size(): return false
+	# Off staff they keep their place on the map and board no train; nobody else is held back.
+	var now := Time.get_unix_time_from_system()
+	var stop: String = station.world_registry.connections("mall")[0]
+	if station.multiverse.board(id,stop,now) != {"error":station.multiverse.OFF_STAFF} or not station.multiverse.visitor(id).ride.is_empty(): return false
+	if not station.multiverse.may_board("you") or not station.multiverse.may_board("june") or not station.multiverse.may_board(traveler.id): return false
+	station.traveler = id
+	station._world_panel()
+	var page := _words(station)
+	if not station.multiverse.OFF_STAFF in page or not page.any(func(line: String) -> bool: return line.begins_with("Ren · off staff · At ")): return false
+	if page.any(func(line: String) -> bool: return line.begins_with("Board to ")): return false
+	station.traveler = "you"
+	station._world_panel()
+	page = _words(station)
+	if station.multiverse.OFF_STAFF in page or not page.any(func(line: String) -> bool: return line.begins_with("Board to ")): return false
+	station._hr_department()
 	if not board.add("Denied","fixture",id).has("error"): return false
 	var reopened := Profile.new(core.profile.path)
 	var saved := Workbench.new(reopened)
@@ -125,4 +148,6 @@ func _check(station: Node) -> bool:
 	if not _press(station,"Rehire sub-agent") or not _press(station,"Confirm rehire"): return false
 	core.crew_chat.held.erase(id)
 	if not roster.on_staff(id) or not core.change_staff(review).has("error"): return false
+	# Coming back turns nothing on and nothing off, so the log has no new line; and they may ride again.
+	if policy.audit() != changes or not station.multiverse.board(id,stop,now).get("ok",false): return false
 	return not policy.rules(id).local_model and not policy.rules(id).local_worker and not policy.rules(id).offline_fixture and board.task(3).state == "cancelled"

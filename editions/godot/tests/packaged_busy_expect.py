@@ -25,6 +25,7 @@ from pathlib import Path
 
 from model_stand_in import COUNTS, reply
 from packaged_staff_expect import LEAD, NAME, mark, member
+import packaged_somnia_expect as outpost
 import packaged_staff_expect as staff
 from packaged_traveler_expect import CHATS, PROMPTS, TITLES, answered, body  # noqa: F401 (answered is the callers' name)
 import packaged_traveler_expect as traveler
@@ -53,8 +54,12 @@ def after(effect, before, found, since):
         drawn = mark(member(found)["revision"])
         assert drawn not in (row["id"], row["revision"]), "A new revision is one the staff file has not carried."
         row.update(active=False, revision=drawn)
-        # The permissions go with the place on staff, and no line of the change log says so.
-        del want["agent_policy"]["rules"][row["id"]]
+        # The permissions go with the place on staff, and the change log has a line for each that was on.
+        gone, log = want["agent_policy"]["rules"].pop(row["id"]), want["agent_policy"]["audit"]
+        for key in staff.CONTROLS:
+            if gone[key]:
+                log.append({"agent": row["id"], "permission": key, "enabled": False,
+                            "utc": outpost.moment(found["agent_policy"]["audit"][len(log)]["utc"], since)})
     else:
         raise AssertionError(f"The fixture names a saving this file does not know: {effect}")
     # Python takes 1 for true; the app does not.
