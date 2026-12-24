@@ -66,6 +66,23 @@ class Displays(unittest.TestCase):
         wide = [across * 760 > down * 1184 for across, down in contrast.SHAPES]
         self.assertEqual(sorted(wide), [False, True])
 
+    def test_the_signs_of_the_mall_floor_are_judged_in_other_window_sizes(self):
+        good = {"text": "", "kind": "painted", "state": "", "screen": "mall floor", "px": 10.41, "ink": [1.0, 0.8118, 0.5529, 1.0],
+                "pixels": 550, "reach": 1.0, "off": 0.0, "behind": [["101328", 550]]}
+        rows = [dict(good, text=name) for name in contrast.ROOMS]
+        contrast.signs_read([1027, 680], {"window": [1027, 680], "rows": rows})
+        # The foot of a letter on the sign's edge, as the hosted Windows desktop showed it.
+        touching = dict(rows[0], behind=[["101328", 544], ["6f5c49", 6]])
+        self.assertEqual(contrast.fall_short(rows), [])
+        self.assertEqual([line[:23] for line in contrast.fall_short([touching] + rows[1:])], ["4.41 to 1, needs 4.5: '"])
+        self.assertEqual(contrast.fall_short([dict(touching, state="disabled")]), [])
+        for window, those in (([1027, 680], [touching] + rows[1:]), ([1027, 680], rows[1:]), ([1027, 680], []), ([1060, 680], rows),
+                              ([1027, 680], [dict(rows[0], screen="room atrium")] + rows[1:]), ([1027, 680], [dict(rows[0], kind="Label")] + rows[1:])):
+            with self.assertRaises(AssertionError, msg=(window, those[:1])):
+                contrast.signs_read([1027, 680], {"window": window, "rows": those})
+        self.assertIn(contrast.SMALLEST, contrast.FLOORS)
+        self.assertIn([1027, 680], contrast.FLOORS)
+
     def test_the_stage_looks_for_each_text_in_the_frame_and_not_in_the_window(self):
         stage = (HERE / "contrast_x11_stage.gd").read_text(encoding="utf-8")
         self.assertIn("frame_size = image.get_size()\n\tbars = root.get_final_transform().origin\n", stage)
