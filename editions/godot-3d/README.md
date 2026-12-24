@@ -65,3 +65,28 @@ Tests: `node --test test/harness-observer.test.js test/harness-cli.test.js` and
 local servers, a disposable scripted task (not AI), restricted token checks
 and the actual keyboard-driven Godot scene. A refused redirect and cancelled
 request are exercised. No native graphical or live AI-provider evidence.
+
+
+**Crew Quarters identity gallery.** Walk through the rear doorway of Central
+Atrium or use Mall directory → Visit Crew Quarters. Press F at the crew desk
+or choose Inspect Crew roster directly from the directory. Select a real
+Electron or Godot 2D `liminal-identity/1` crew export. Up to 16 distinct,
+validated identities appear as original low-poly portraits in the gallery.
+The list shows names, stable source IDs and professions if supplied. Next
+identity and Clear imported portraits are accessible by keyboard. The portraits
+are a gallery, not simulated agent movement, real-time availability, or task
+progress. A malformed file does not replace the previous gallery. The selected
+crew file path and roster are never written or retained after quitting; importing
+does not sign in, create or change an agent, grant permissions, invoke models or
+access an existing runtime profile. The separately signed-in traveler retains
+its existing ID across rooms. Other editions remain unchanged.
+
+`python3 editions/godot-3d/smoke-crew-quarters.py /absolute/path/to/godot`
+generates actual cards from separate disposable Electron and Godot 2D worlds,
+uses the scene's physical doorway and keyboard directory/station, cycles all
+16 identity IDs and checks the panel fits the configured 960×600 viewport, selects
+identity details, rejects a malformed file, replaces and clears portraits,
+checks the persisted notebook and traveler as well as both source editions
+byte for byte across two starts. This is a headless scene rehearsal (file-dialog
+answer provided by the test), not native rendered evidence or live agent
+control. The source test is excluded from exported previews.

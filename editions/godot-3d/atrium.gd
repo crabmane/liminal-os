@@ -9,7 +9,9 @@ const THRESHOLD := 5.0
 func _ready() -> void:
 	# One continuous floor from the Archive doorway, inside solid perimeter walls.
 	_block(Vector3(0,-0.15,16),Vector3(18,0.3,22),Color("#6b716c"))
-	_block(Vector3(0,2.5,27),Vector3(18,5,0.3),Color("#5e675e"))
+	for side in [-1,1]:
+		_block(Vector3(side*5.2,2.5,27),Vector3(7.6,5,0.3),Color("#5e675e"))
+	_block(Vector3(0,4.0,27),Vector3(2.8,2.0,0.3),Color("#5e675e"))
 	for side in [-1,1]:
 		_block(Vector3(side*9,2.5,16),Vector3(0.3,5,22),Color("#69736b"))
 		_block(Vector3(side*7,2.5,5),Vector3(4,5,0.3),Color("#748079"))
@@ -55,7 +57,7 @@ func _ready() -> void:
 	_sign("OFFLINE REPORT", OBSERVATION+Vector3(0,1.53,0.31),0.004)
 	_sign("LIMINAL OS  /  CENTRAL ATRIUM",Vector3(0,3.7,5.20),0.009)
 	_sign("ARCHIVE 01",Vector3(0,2.75,5.19),0.006)
-	_sign("CLOSED WINGS",Vector3(0,2.8,26.79),0.007,PI)
+	_sign("CREW QUARTERS",Vector3(0,3.55,26.79),0.007,PI)
 	# Door casing marks the physical passage without obstructing it.
 	for side in [-1,1]:
 		_mesh(Vector3(side*1.36,1.35,5.2),Vector3(0.20,2.7,0.16),Color("#aeab91"))

@@ -4,6 +4,7 @@ const NOTE := "user://archive-preview-v1.txt"
 const MAX_BYTES := 8192
 const Traveler = preload("res://traveler.gd")
 const Atrium = preload("res://atrium.gd")
+const Quarters = preload("res://quarters.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
@@ -16,6 +17,17 @@ var clock_elapsed := 0.0
 var directory_panel: VBoxContainer
 var directory_room: Label
 var active_room := "archive"
+var quarters: Node3D
+var roster_panel: VBoxContainer
+var roster_status: Label
+var roster_list: ItemList
+var roster_choose: Button
+var roster_next: Button
+var roster_clear: Button
+var roster_index := 0
+var roster_close: Button
+var roster_chooser: FileDialog
+var roster: Array = []
 var snapshot_panel: VBoxContainer
 var snapshot_status: Label
 var snapshot_choose: Button
@@ -57,6 +69,8 @@ func _ready() -> void:
 		_solid(Vector3(side*3.2,1.5,5),Vector3(3.6,3,0.3),Color("#667168"))
 	_solid(Vector3(0,2.85,5),Vector3(2.8,0.3,0.3),Color("#667168"))
 	add_child(Atrium.new())
+	quarters = Quarters.new()
+	add_child(quarters)
 	for side in [-1, 1]:
 		_solid(Vector3(side*5,1.5,0),Vector3(0.3,3,10),Color("#596561"))
 		for i in range(3):
@@ -183,6 +197,7 @@ func _build_ui() -> void:
 	_build_card(hud)
 	_build_directory(hud)
 	_build_snapshot(hud)
+	_build_roster(hud)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -213,6 +228,7 @@ func _card_action(text: String, action: Callable) -> Button:
 	return button
 
 func _open_card() -> void:
+	if roster_panel.visible: _close_roster()
 	if card_panel.visible: return
 	if snapshot_panel.visible: _close_snapshot()
 	if directory_panel.visible: _close_directory()
@@ -317,6 +333,7 @@ func _show_visitor() -> void:
 	visitor.text = "Visitor: " + signed_in.name if signed_in.has("name") else ""
 
 func _open() -> void:
+	if roster_panel.visible: _close_roster()
 	if panel.visible: return
 	if snapshot_panel.visible: _close_snapshot()
 	if directory_panel.visible: _close_directory()
@@ -398,7 +415,7 @@ func _update_clock() -> void:
 	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
 
 func _physics_process(delta: float) -> void:
-	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible: return
+	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
 	var axis := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
@@ -410,6 +427,10 @@ func _move(axis: Vector3) -> void:
 	_update_room()
 
 func _input(event: InputEvent) -> void:
+	if roster_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and roster_chooser == null:
+		get_viewport().set_input_as_handled()
+		_close_roster()
+		return
 	if snapshot_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_snapshot()
@@ -434,21 +455,23 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
 		elif walker.position.distance_to(Atrium.DIRECTORY) < 2.1:
 			_open_directory()
 		elif walker.position.distance_to(Atrium.OBSERVATION) < 2.1:
 			_open_snapshot()
+		elif walker.position.distance_to(Quarters.DESK) < 2.1:
+			_open_roster()
 
 
 ## The physical doorway and accessible shortcuts use one visitor and one set of tools.
 func _update_room() -> void:
-	var next := "atrium" if walker.position.z > Atrium.THRESHOLD else "archive"
+	var next := "quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive")
 	if next == active_room: return
 	active_room = next
-	var first := "CENTRAL ATRIUM  /  3D PREVIEW" if next == "atrium" else "ARCHIVE 01  /  3D PREVIEW"
+	var first := _room_name().to_upper() + "  /  3D PREVIEW"
 	location_label.text = first + "\nWASD move · Q/E turn · F at desk / kiosks · Tab / Enter use controls · Esc closes panel"
 	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 
@@ -460,7 +483,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 	directory_room = Label.new()
 	directory_panel.add_child(directory_room)
 	var notice := Label.new()
-	notice.text = "Two open rooms. Walk through the doorway or use these shortcuts.\nOther wings are closed. CORE reports are read-only snapshots; no agents run here."
+	notice.text = "Three open rooms. Walk through the doorways or use shortcuts.\nCORE reports and crew portraits are read-only; no agents run here."
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice.custom_minimum_size.x = 400
 	directory_panel.add_child(notice)
@@ -471,6 +494,8 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Open notebook here", _open],
 		["Open traveler card here", _open_card],
 		["Inspect CORE report", _open_snapshot],
+		["Visit Crew Quarters", _visit.bind("quarters")],
+		["Inspect Crew roster", _open_roster],
 		["Close directory", _close_directory],
 	]:
 		var action := Button.new()
@@ -486,11 +511,12 @@ func _build_directory(hud: VBoxContainer) -> void:
 	directory_panel.hide()
 
 func _open_directory() -> void:
+	if roster_panel.visible: _close_roster()
 	if directory_panel.visible: return
 	if snapshot_panel.visible: _close_snapshot()
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
-	directory_room.text = "You are in: " + ("Central Atrium" if active_room == "atrium" else "Archive 01")
+	directory_room.text = "You are in: " + _room_name()
 	directory_panel.get_parent().show()
 	directory_panel.show()
 	directory_panel.get_child(2).grab_focus()
@@ -503,8 +529,8 @@ func _close_directory() -> void:
 	_rehearsal_state("directory_closed", not directory_panel.is_visible_in_tree(), directory_button.has_focus())
 
 func _visit(room: String) -> void:
-	if room not in ["atrium","archive"]: return
-	walker.position = Atrium.START if room == "atrium" else ARCHIVE_START
+	if room not in ["atrium","archive","quarters"]: return
+	walker.position = Quarters.START if room == "quarters" else (Atrium.START if room == "atrium" else ARCHIVE_START)
 	walker.rotation = Vector3.ZERO
 	walker.velocity = Vector3.ZERO
 	_update_room()
@@ -555,6 +581,7 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	snapshot_panel.hide()
 
 func _open_snapshot() -> void:
+	if roster_panel.visible: _close_roster()
 	if snapshot_panel.visible: return
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
@@ -639,3 +666,122 @@ func _cancel_observer() -> void:
 		pending.cancel_request()
 		pending.queue_free()
 	observer_read.disabled = false
+
+
+func _room_name() -> String:
+	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters"}[active_room]
+
+func _build_roster(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	roster_panel = VBoxContainer.new()
+	background.add_child(roster_panel)
+	roster_status = Label.new()
+	roster_status.custom_minimum_size.x = 400
+	roster_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	roster_panel.add_child(roster_status)
+	roster_list = ItemList.new()
+	roster_list.custom_minimum_size = Vector2(400,130)
+	roster_list.focus_mode = Control.FOCUS_NONE
+	roster_list.item_selected.connect(_inspect_roster)
+	roster_panel.add_child(roster_list)
+	roster_choose = Button.new()
+	roster_choose.text = "Choose crew roster…"
+	roster_choose.pressed.connect(_choose_roster)
+	roster_panel.add_child(roster_choose)
+	roster_next = Button.new()
+	roster_next.text = "Next identity"
+	roster_next.pressed.connect(func() -> void:
+		if not roster.is_empty(): _inspect_roster((roster_index+1)%roster.size()))
+	roster_panel.add_child(roster_next)
+	roster_clear = Button.new()
+	roster_clear.text = "Clear imported portraits"
+	roster_clear.pressed.connect(_clear_roster)
+	roster_panel.add_child(roster_clear)
+	roster_close = Button.new()
+	roster_close.text = "Close crew roster"
+	roster_close.pressed.connect(_close_roster)
+	roster_panel.add_child(roster_close)
+	var stops: Array[Control] = [roster_choose,roster_next,roster_clear,roster_close]
+	for i in stops.size():
+		var next := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(next)
+		next.focus_previous = next.get_path_to(stops[i])
+	background.hide()
+	roster_panel.hide()
+
+func _open_roster() -> void:
+	if roster_panel.visible: return
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	if directory_panel.visible: _close_directory()
+	if snapshot_panel.visible: _close_snapshot()
+	roster_panel.get_parent().show()
+	roster_panel.show()
+	_show_roster()
+	roster_choose.grab_focus()
+
+func _close_roster() -> void:
+	if roster_chooser != null:
+		roster_chooser.queue_free()
+		roster_chooser = null
+	roster_status.text = ""
+	roster_panel.hide()
+	roster_panel.get_parent().hide()
+	directory_button.grab_focus()
+
+func _show_roster(message: String = "") -> void:
+	roster_list.clear()
+	for entry: Dictionary in roster:
+		roster_list.add_item(entry.name)
+	roster_index = 0
+	roster_status.text = message + ("%d imported identity portrait(s). Not live presence or task activity. Kept only until quit." % roster.size() if not roster.is_empty() else "No imported portraits. Choose a crew identity file from Electron or Godot 2D.")
+	if signed_in.has("name"):
+		roster_status.text += "\nSigned-in traveler: " + signed_in.name
+	if not roster.is_empty(): _inspect_roster(0)
+
+func _choose_roster() -> void:
+	if roster_chooser != null: return
+	var chooser := FileDialog.new()
+	roster_chooser = chooser
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Crew identity file"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		if roster_chooser != chooser: return
+		roster_chooser = null
+		chooser.queue_free()
+		_read_roster(path))
+	chooser.canceled.connect(func() -> void:
+		if roster_chooser != chooser: return
+		roster_chooser = null
+		chooser.queue_free()
+		roster_choose.grab_focus())
+	chooser.popup_centered_ratio(.8)
+
+func _read_roster(path: String) -> void:
+	if not roster_panel.visible: return
+	var card := Traveler.read_file(path)
+	if card.has("error"):
+		roster_status.text = card.error + "\nExisting portraits were not changed."
+	else:
+		roster = card.entries
+		quarters.show_roster(roster)
+		_show_roster()
+	roster_choose.grab_focus()
+
+func _inspect_roster(index: int) -> void:
+	if index < 0 or index >= roster.size(): return
+	roster_index = index
+	roster_list.select(index)
+	roster_list.ensure_current_is_visible()
+	var entry: Dictionary = roster[index]
+	roster_status.text = "%d imported portrait(s). Not live presence or task activity. Kept only until quit.\n%s\nID %s\n%s\nImported identity only; actual task status unknown." % [roster.size(),entry.name,entry.id,entry.profession if not entry.profession.is_empty() else "Profession not supplied"]
+
+func _clear_roster() -> void:
+	roster = []
+	quarters.show_roster(roster)
+	_show_roster()
+	roster_choose.grab_focus()
