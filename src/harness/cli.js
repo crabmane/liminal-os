@@ -12,7 +12,7 @@ const { Runner } = require('./runner');
 const providers = require('./providers');
 const { ensureToken } = require('./auth');
 const { serve } = require('./server');
-const { routes, observerRoutes } = require('./api');
+const { routes, observerRoutes, crewObserverScope } = require('./api');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workers = require('./workers');
@@ -82,9 +82,10 @@ Commands
   cancel <task id>
   show <task id>                  the task with its full conversation
   events [--after n] [--task id]
-  serve [--port n] [--observer-port n]
+  serve [--port n] [--observer-port n] [--crew-observer-port n --crew-observer-agent UUID]
                                   runner plus the loopback API; optional separate read-only
                                   summary listener (token in observer-token; 0 chooses a free port)
+                                  optional distinct crew summary listener bound to one active UUID
   smoke --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--keep]
                                   one real read-and-answer task in a throwaway world
 
@@ -95,7 +96,7 @@ const OPTIONS = {
   model: { type: 'string' }, endpoint: { type: 'string' }, 'key-env': { type: 'string' }, remote: { type: 'boolean' },
   script: { type: 'string' }, project: { type: 'string' }, agent: { type: 'string' }, title: { type: 'string' },
   goal: { type: 'string' }, 'max-steps': { type: 'string' }, 'max-tokens': { type: 'string' }, watch: { type: 'boolean' },
-  after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, 'observer-port': { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
+  after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, 'observer-port': { type: 'string' }, 'crew-observer-port': { type: 'string' }, 'crew-observer-agent': { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
   priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
@@ -607,6 +608,8 @@ async function smoke(o, out) {
 async function main(argv, out = console.log) {
   const { values: o, positionals: [cmd, sub, ...rest] } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
   if (o['observer-port'] !== undefined && cmd !== 'serve') throw Error('--observer-port is available only with serve.');
+  if ((o['crew-observer-port'] !== undefined || o['crew-observer-agent'] !== undefined) && cmd !== 'serve') throw Error('Crew observer is available only with serve.');
+  if ((o['crew-observer-port'] === undefined) !== (o['crew-observer-agent'] === undefined)) throw Error('Provide both --crew-observer-port and --crew-observer-agent.');
   if (!cmd || cmd === 'help') { out(HELP); return 0; }
   if (cmd === 'smoke') return smoke(o, out);
   if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
@@ -741,24 +744,38 @@ async function main(argv, out = console.log) {
         if (port > 65535 || (observerPort !== undefined && observerPort > 65535))
           throw Error('Ports must be between 0 and 65535.');
         if (port !== 0 && observerPort === port) throw Error('Choose a separate observer port.');
+        const crewPort = whole(o['crew-observer-port'], 'crew-observer-port');
+        if (crewPort !== undefined && crewPort > 65535) throw Error('Ports must be between 0 and 65535.');
+        const fixedPorts = [port, observerPort, crewPort].filter(p => p !== undefined && p !== 0);
+        if (new Set(fixedPorts).size !== fixedPorts.length) throw Error('Choose separate observer ports.');
+        const crewScope = crewPort === undefined ? null : crewObserverScope(h, o['crew-observer-agent']);
         const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
-        let api, observer, off;
+        let api, observer, observerToken, crewObserver, off;
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
         try {
           const { file, token } = ensureToken(h.folder);
           api = await serve({ token, routes: routes(h, runner), port });
           if (observerPort !== undefined) {
             const scope = ensureToken(h.folder, 'observer-token');
+            observerToken = scope.token;
             if (scope.token === token) throw Error('Observer and control tokens must be different.');
             observer = await serve({ token: scope.token, routes: observerRoutes(h, runner), port: observerPort });
             out(`Read-only CORE observer on http://127.0.0.1:${observer.port}/v1/core-summary; token in ${scope.file}`);
+          }
+          if (crewScope) {
+            // A token for one identity never grants access to another, even on a later restart.
+            const scope = ensureToken(h.folder, crewScope.tokenName);
+            if (scope.token === token || scope.token === observerToken)
+              throw Error('Crew, aggregate and control tokens must be different.');
+            crewObserver = await serve({ token: scope.token, routes: crewScope.routes, port: crewPort });
+            out(`Read-only crew observer on http://127.0.0.1:${crewObserver.port}/v1/crew-summary; token in ${scope.file}`);
           }
           linkUp(h, out, await h.workers.resume());
           out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
           off = h.events.on(e => out(line(h, e)));
           await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
         } finally {
-          off?.(); runner.close(); await observer?.close(); await api?.close();
+          off?.(); runner.close(); await crewObserver?.close(); await observer?.close(); await api?.close();
         }
         return 0;
       }

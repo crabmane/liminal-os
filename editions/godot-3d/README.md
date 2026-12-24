@@ -90,3 +90,55 @@ checks the persisted notebook and traveler as well as both source editions
 byte for byte across two starts. This is a headless scene rehearsal (file-dialog
 answer provided by the test), not native rendered evidence or live agent
 control. The source test is excluded from exported previews.
+
+
+### Optional selected-agent observer (Electron only)
+The existing aggregate CORE observer is unchanged. To view actual stored task
+counts for exactly one identity in Crew Quarters, start the headless runtime
+with a **separate** opt-in local listener. The ordinary serve command runs
+queued work and can use configured providers; only start it after reviewing
+your queue, worker settings and model budget. For a no-provider rehearsal use
+a disposable scripted world.
+
+```sh
+node src/harness/cli.js serve --dir /path/to/authorized/world --port 0 --crew-observer-port 0 --crew-observer-agent UUID
+```
+
+Replace UUID with the exact exported identity ID. Both crew observer options
+are required. A distinct port is allocated and the path of a separate
+`crew-observer-token-UUID-vN` file is printed, not the token. This token is bound
+to that identity and its current employment version. A dismissal or rehire
+invalidates the earlier running capability; a new opt-in session after rehire
+requires the newly versioned token. Never copy tokens between scope files.
+In Crew Quarters, import the crew file, select the matching identity, choose
+Read selected agent task counts, then enter only the announced crew observer
+port and its token. Press Read counts. The token is masked and cleared each
+time; leaving the panel clears the result, settings, and pending request.
+No background polling or real provider invocation comes from this UI.
+
+The endpoint is only GET /v1/crew-summary on 127.0.0.1. It checks that the exact
+identity is still active at the original employment version. It returns seven
+bounded counts and the matching ID, or an explicit unavailable report, not
+names, titles, goals, messages, memory, model configuration, or control access.
+The response is validated against the selected identity; an aggregate observer
+or a different identity's server cannot supply counts. The controls for
+approval, assignment, cancellation and providers are not implemented here.
+
+`node --test test/harness-crew-observer.test.js test/harness-observer.test.js test/harness-cli.test.js`
+checks actual local CLI listeners, separate tokens, origin/control route refusal,
+per-agent task counts and employment-version invalidation. The 3D scene test
+`python3 editions/godot-3d/smoke-crew-live.py /absolute/path/to/godot` uses a real
+disposable scripted runtime with two distinct identities and three tasks,
+successful selected-agent counts, wrong credentials/identity, refusal of a
+redirect, cancellation on panel close, no token in output or extra profile
+writes. Source/headless evidence only; native rendering, real providers, Godot
+2D live bridge and scoped mutation controls remain unverified or open.
+
+Local verification: 11 focused Node CLI/observer tests passed; both Crew
+Quarters rehearsals, earlier CORE reports/live observer, traveler refusals and
+atrium restart all passed. The offline rehearsal passed. The full Node suite
+ran with pinned cached dependencies: 457 passed, one skipped and 19 Discord
+socket tests failed at Unix-domain bind with `EPERM` in the restricted local
+environment. The unchanged baseline's Discord suite reproduced the same 19
+bind failures. This is not a full green run; the native hosted checks remain
+required. No test thresholds were changed or skipped to hide those failures.
