@@ -920,7 +920,11 @@ func _typed_expenses(listed: int = 20) -> void:
 			["currency","Currency, three letters","USD" if rows.is_empty() else rows.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.id > b.id else b).currency]]:
 		fields[field[0]] = _expense_field(field[1],field[2])
 	# None is chosen beforehand, so that no cost ends up under a provider by oversight.
-	var sources: Array = [""] + Providers.INFO.keys() + ["other"]
+	# Preserve the established purpose order, including the non-provider choice.
+	# Append new providers rather than changing the keyboard selection of an existing purpose.
+	var sources: Array = ["","ollama","claude","openai","lmstudio","other"]
+	for provider: String in Providers.INFO:
+		if provider not in sources: sources.append(provider)
 	var source := _expense_list("What it was for",sources.map(func(key: String) -> String: return "Choose one" if key.is_empty() else _expense_source(key)))
 	var departments: Array = [""] + Afterhours.DEPARTMENTS.keys()
 	var department := _expense_list("Department",departments.map(func(key: String) -> String: return _expense_department(key)))
