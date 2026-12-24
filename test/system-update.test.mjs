@@ -182,7 +182,7 @@ test('actual local archive checksum validates byte count and SHA-256 without ext
 test('main-owned service requires explicit operations and owns expiry, expected digest, exact filename, and status',async()=>{
   let calls=0,picks=0,clock=10000,raw=release(),selected=null;
   const root=tempDir('system-update-service-');
-  const service=createUpdateCenter({currentVersion:current,platform:'linux',arch:'x64',now:()=>clock,fetchRelease:async()=>{calls++;return raw;},pickArchive:async(name)=>{picks++;assert.equal(name,asset().name);return selected;}});
+  const service=createUpdateCenter({currentVersion:current,platform:'linux',arch:'x64',now:()=>clock,confirmRelease:async()=>true,fetchRelease:async()=>{calls++;return raw;},pickArchive:async(name)=>{picks++;assert.equal(name,asset().name);return selected;}});
   assert.equal(service.info().currentVersion,current);assert.equal(calls,0);
   await assert.rejects(service.check(false),/confirmation/);assert.equal(calls,0);
   await assert.rejects(service.verify('fake',true),/Check the current release/);assert.equal(picks,0);
@@ -200,8 +200,29 @@ test('main-owned service requires explicit operations and owns expiry, expected 
   await assert.rejects(service.verify(checked.checkId,true),/Check the current release/);
   clock+=4000;raw=null;assert.equal((await service.check(true)).status,'no-release');
   assert.equal(picks,2);
-  const offline=createUpdateCenter({currentVersion:current,platform:'linux',arch:'x64',fetchRelease:async()=>{throw Error('network down');}});
+  const offline=createUpdateCenter({currentVersion:current,platform:'linux',arch:'x64',confirmRelease:async()=>true,fetchRelease:async()=>{throw Error('network down');}});
   assert.equal((await offline.check(true)).status,'offline');
+});
+test('native confirmation is fail-closed, single-flight, and a renderer boolean never authorizes network alone',async()=>{
+  let calls=0,prompts=0,clock=10000,answer;
+  const fetchRelease=async()=>{calls++;return release();};
+  const defaultService=createUpdateCenter({currentVersion:current,platform:'linux',arch:'x64',fetchRelease});
+  assert.equal((await defaultService.check(true)).status,'cancelled');assert.equal(calls,0);
+  const service=createUpdateCenter({currentVersion:current,platform:'linux',arch:'x64',now:()=>clock,fetchRelease,
+    confirmRelease:()=>{prompts++;return new Promise(resolve=>{answer=resolve;});}});
+  await assert.rejects(service.check(false),/confirmation/);assert.equal(prompts,0);
+  const waiting=service.check(true);
+  assert.equal(prompts,1);assert.equal(calls,0);
+  await assert.rejects(service.check(true),/already running/);
+  await assert.rejects(service.verify('fake',true),/already running/);
+  answer(false);assert.equal((await waiting).status,'cancelled');assert.equal(calls,0);
+  await assert.rejects(service.check(true),/Wait/);
+  clock+=4000;const confirmed=service.check(true);answer(true);
+  assert.equal((await confirmed).status,'available');assert.equal(calls,1);
+  clock+=4000;const notBoolean=service.check(true);answer('yes');
+  assert.equal((await notBoolean).status,'cancelled');assert.equal(calls,1);
+  const failed=createUpdateCenter({currentVersion:current,platform:'linux',arch:'x64',fetchRelease,confirmRelease:async()=>{throw Error('dialog failed');}});
+  assert.equal((await failed.check(true)).status,'cancelled');assert.equal(calls,1);
 });
 test('actual Electron renderer route opens the Update Center without network, checks only on the button, shows literal metadata and verifies an actual selected local artifact',async t=>{
   keepGlobals(t,'window','document');
@@ -211,7 +232,7 @@ test('actual Electron renderer route opens the Update Center without network, ch
   Object.assign(globalThis,{window,document:window.document});
   window.Element.prototype.focus=function(){};
   let calls=0,picks=0,now=10000,raw=release(),passive;
-  const service=createUpdateCenter({currentVersion:current,platform:'linux',arch:'x64',now:()=>now,fetchRelease:async()=>{calls++;return raw;},pickArchive:async()=>{picks++;return chosen;}});
+  const service=createUpdateCenter({currentVersion:current,platform:'linux',arch:'x64',now:()=>now,confirmRelease:async()=>true,fetchRelease:async()=>{calls++;return raw;},pickArchive:async()=>{picks++;return chosen;}});
   window.mall={
     call:async(name,...args)=>{
       if(name==='summary')return {worldId:'w',worldLabel:'Local',projects:[],receipts:[],jobs:[],events:[],paused:true};

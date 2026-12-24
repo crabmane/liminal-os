@@ -99,6 +99,15 @@ const caseDesk=()=>caseActions(hub.open(worlds.activeId,mall().root,{paused:mall
 // choose a file for checksum verification; no paths or hashes come from IPC.
 const updates=createUpdateCenter({
   currentVersion:require('../../package.json').version,
+  confirmRelease:async()=>{
+    const owner=win;
+    if(!owner||owner.isDestroyed())return false;
+    const choice=await dialog.showMessageBox(owner,{type:'question',
+      title:'Check LIMINAL OS releases',message:'Contact GitHub for the latest public stable release?',
+      detail:'One public request to api.github.com/repos/crabmane/liminal-os/releases/latest. GitHub may see your network address. No profile, project data, credentials or archive contents will be sent.',
+      buttons:['Check official release','Cancel'],defaultId:1,cancelId:1,noLink:true});
+    return choice.response===0&&win===owner&&!owner.isDestroyed();
+  },
   pickArchive:async(name)=>{
     const selected=await dialog.showOpenDialog(win,{title:'Select the downloaded '+name,
       properties:['openFile'],filters:[{name:'LIMINAL OS portable archive',extensions:name.endsWith('.zip')?['zip']:['gz']}]});

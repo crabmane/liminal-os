@@ -153,7 +153,7 @@ async function verifyLocalArtifact(file,asset){
 // Main-process authority for one explicit check and one explicit file selection.
 // Opaque check IDs expire; the renderer cannot select a URL, path, digest or edition.
 function createUpdateCenter({currentVersion,platform=process.platform,arch=process.arch,
-  fetchRelease=readOfficialRelease,pickArchive=async()=>null,now=Date.now}={}){
+  fetchRelease=readOfficialRelease,confirmRelease=async()=>false,pickArchive=async()=>null,now=Date.now}={}){
   let pending=null,busy=false,lastAt=null;
   const info=()=>({currentVersion:version(currentVersion)?currentVersion:null,platform,arch,
     supported:!!version(currentVersion)&&supported(platform,arch),officialReleases:RELEASES});
@@ -165,6 +165,11 @@ function createUpdateCenter({currentVersion,platform=process.platform,arch=proce
     if(!info().supported)return {status:'unsupported'};
     busy=true;lastAt=now();
     try{
+      // A renderer boolean only requests the main-owned confirmation. Nothing
+      // contacts GitHub unless the owner expressly confirms this one request.
+      let confirmed=false;
+      try{confirmed=await confirmRelease()===true;}catch{}
+      if(!confirmed)return {status:"cancelled"};
       let raw;
       try{raw=await fetchRelease();}catch(e){return {status:['invalid','redirect-refused'].includes(e?.updateStatus)?e.updateStatus:'offline'};}
       const view=releaseView(raw,currentVersion,platform,arch);
