@@ -379,7 +379,9 @@ class Desk:
         if "saves" in step:
             self.need(now is not None and now != self.kept, "Nothing was saved.")
             found = self.checked(json.loads, now)
-            want = self.checked(self.rule.after, step["saves"], before, found, since)
+            after = (self.desktop.after_for(self.word, self.rule)
+                     if hasattr(self.desktop, "after_for") else self.rule.after)
+            want = self.checked(after, step["saves"], before, found, since)
             self.need(found == want, f"Something else was saved: {work.differences(want, found)}")
             self.kept, self.saves = now, self.saves + 1
             self.shot(step["name"])
