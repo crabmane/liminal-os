@@ -15,7 +15,7 @@
     {
       "id": "configure_models_skills_permissions",
       "state": "partial",
-      "evidence": "Existing provider, classes and tool policies; enterprise training and scoped integration incomplete."
+      "evidence": "Existing providers/classes/tool policies and scoped approved feedback. No auto-promotion or permission changes; separate read-only progression source uses pending verified performance evidence."
     },
     {
       "id": "shared_business_knowledge",
@@ -54,8 +54,8 @@
     },
     {
       "id": "train_feedback",
-      "state": "planned",
-      "evidence": "Existing synthetic holdout facility is not agent correction or fine-tuning."
+      "state": "partial",
+      "evidence": "Actual owner-approved coach note persists in existing versioned memory; next task's quoted retrieval honors employee and exact optional project; imported/malformed marker blocked. Training Academy source UI tested, native acceptance staged, benchmark/model fine-tuning not claimed."
     },
     {
       "id": "actual_artifacts",

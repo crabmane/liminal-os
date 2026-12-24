@@ -62,8 +62,12 @@ test('metadata is strictly bounded, plain and copy-only',t=>{
     {name:'ok',mission:'x'.repeat(1001)}, {name:'ok',mission:{text:'bad'}},
     JSON.parse('{"name":"ok","__proto__":{}}')
   ]) assert.throws(()=>r.create(bad));
+  const credentialShape='sk-'+'a'.repeat(24);
+  assert.throws(()=>r.create({name:'Company',mission:credentialShape}),/Remove credential-like text/);
   assert.equal(fs.existsSync(base),false);
   const a=r.create({name:'our company'});
+  assert.throws(()=>r.update(a.id,{brandGuidelines:credentialShape}),/Remove credential-like text/);
+  assert.ok(!fs.readFileSync(path.join(base,'.enterprise','catalogue.json'),'utf8').includes(credentialShape));
   assert.throws(()=>r.create({name:'Our Company'}),/already/);
   assert.throws(()=>r.update(a.id,{profile:'/tmp/x'}),/Unknown/);
   assert.throws(()=>r.update('legacy',{name:'OUR company'}),/already/);

@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
+const {redact} = require('../harness/tools');
 const LEGACY = 'legacy', CAP = 12, LIMIT = 256 * 1024;
 const WORLD_CAP = 12, WORLD_SCAN_CAP = 32;
 const WORLD_STORES = ['mall.db','staff.db','housing.db','colony.db','ecosystem.sqlite','world-shares.db'];
@@ -31,6 +32,7 @@ function fields(input, previous = null) {
     const clean = value.replace(/\r\n/g,'\n').trim();
     if ([...clean].length > FIELDS[key] || /[\p{Cc}\p{Cf}]/u.test(clean.replace(key === 'name' ? /$^/g : /\n/g,'')) ||
         (key === 'name' && !clean)) throw Error('Invalid organization text.');
+    if (redact(clean)!==clean) throw Error('Remove credential-like text from the business profile.');
     result[key] = clean;
   }
   return result;

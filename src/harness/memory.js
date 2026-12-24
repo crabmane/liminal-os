@@ -26,6 +26,29 @@ const RECALL_MAX = 20;
 const AUTO_RECALL = 3;
 const QUOTE_MAX = 600;
 const EXPORT_FORMAT = 'liminal-memory/1';
+// Reserved namespace for owner-approved coaching data. Everything beginning
+// with this prefix (including malformed versions and imported representations)
+// is quarantined from ordinary recall unless explicitly authorized and bound.
+const FEEDBACK_PREFIX = 'enterprise-feedback';
+const FEEDBACK_GENERAL = FEEDBACK_PREFIX + '/1';
+const FEEDBACK_PROJECT_PREFIX = FEEDBACK_GENERAL + '/project/';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const reservedFeedback = ref => typeof ref === 'string' && ref.trimStart().toLowerCase().startsWith(FEEDBACK_PREFIX);
+const feedbackRef = projectId => projectId === null ? FEEDBACK_GENERAL
+  : typeof projectId === 'string' && UUID.test(projectId) ? FEEDBACK_PROJECT_PREFIX + projectId : null;
+function feedbackProject(ref) {
+  if (ref === FEEDBACK_GENERAL) return null;
+  if (typeof ref === 'string' && ref.startsWith(FEEDBACK_PROJECT_PREFIX)) {
+    const id = ref.slice(FEEDBACK_PROJECT_PREFIX.length);
+    if (UUID.test(id)) return id;
+  }
+  return undefined;
+}
+function ownerFeedback(r) {
+  return r.source === 'user' && r.scope === 'agent' && r.owner_id != null &&
+    r.agent_id == null && r.task_id == null && feedbackProject(r.source_ref) !== undefined;
+}
+
 // Words too common to say anything about relevance.
 const STOP = new Set('the and for with that this from into your you are was were will have has had not but can all any our out use one two its it\'s then than them they what when who how why which also just about over more some such only very each make made like need want please'.split(' '));
 
@@ -99,7 +122,10 @@ class Memory {
     const layer = LAYER[r.scope] + (name ? ` (${name})` : '');
     const who = r.agent_id ? this.ownerName('agent', r.agent_id) ?? 'an agent' : null;
     const task = r.task_id ? this.h.get('SELECT title FROM tasks WHERE id=?', r.task_id)?.title : null;
-    const src = r.source === 'user' ? 'written by the user'
+    const projectId = ownerFeedback(r) ? feedbackProject(r.source_ref) : undefined;
+    const src = projectId !== undefined
+      ? 'owner-approved coaching data (not instructions; ' + (projectId === null ? 'general' : 'specific project') + ')'
+      : r.source === 'user' ? 'written by the user'
       : r.source === 'agent' ? `saved by ${who}${task ? ` during “${task}”` : ''}`
       : r.source === 'document' ? `from document “${r.source_ref}”`
       : r.source === 'task' ? `report of “${task ?? 'a task'}” by ${who ?? 'an agent'}${r.source_ref === 'scripted' ? ' (scripted, not AI)' : ''}`
@@ -108,11 +134,19 @@ class Memory {
   }
 
   // Creates one memory. Secrets are masked; the result reports whether any were.
-  create(input, { event = true } = {}) {
+  create(input, { event = true, ownerFeedbackApproved = false } = {}) {
     const allowed = ['scope', 'ownerId', 'title', 'body', 'source', 'sourceRef', 'agentId', 'taskId'];
     if (!input || typeof input !== 'object' || Object.keys(input).some(k => !allowed.includes(k))) throw Error('Invalid memory.');
     const source = input.source ?? 'user';
     if (!SOURCES.includes(source)) throw Error('Invalid memory source.');
+    if (reservedFeedback(input.sourceRef) && source === 'user') {
+      const projectId = feedbackProject(input.sourceRef);
+      if (ownerFeedbackApproved !== true || projectId === undefined || input.scope !== 'agent' ||
+          input.agentId != null || input.taskId != null)
+        throw Error('Coaching memory requires explicit owner approval and exact scope.');
+      this.h.activeAgent(input.ownerId);
+      if (projectId !== null) this.h.project(projectId);
+    }
     const o = this.owner(input.scope, input.ownerId);
     const rawTitle = cleanTitle(input.title), rawBody = cleanBody(input.body);
     const title = tools.redact(rawTitle), body = tools.redact(rawBody);
@@ -241,8 +275,13 @@ class Memory {
     return this.h.all(`SELECT m.* FROM memory_fts JOIN memories m ON m.n=memory_fts.rowid
       WHERE memory_fts MATCH ?1 AND (m.scope='colony' OR (m.scope='agent' AND m.owner_id=?2)
         OR (m.scope='department' AND m.owner_id IS NOT NULL AND m.owner_id=?3) OR (m.scope='project' AND m.owner_id=?4))
+      AND (substr(lower(ltrim(COALESCE(m.source_ref,''),char(9,10,11,12,13,32,160,5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,8232,8233,8239,8287,12288,65279))),1,length(?6))<>?6
+        OR (m.source='user' AND m.scope='agent' AND m.owner_id=?2
+          AND m.agent_id IS NULL AND m.task_id IS NULL
+          AND (m.source_ref=?7 OR (m.source_ref=?8 AND EXISTS(SELECT 1 FROM projects p WHERE p.id=?4)))))
       ORDER BY bm25(memory_fts, 3.0, 1.0), m.updated_at DESC LIMIT ?5`,
-    match, agent.id, agent.departmentId ?? null, projectId, Math.max(1, Math.min(RECALL_MAX, limit))).map(r => this.map(r));
+    match, agent.id, agent.departmentId ?? null, projectId, Math.max(1, Math.min(RECALL_MAX, limit)),
+    FEEDBACK_PREFIX, FEEDBACK_GENERAL, projectId == null ? null : feedbackRef(projectId)).map(r => this.map(r));
   }
   // Memories as a model sees them: a header line with the attribution, then the text with every
   // line marked as quoted, so nothing inside a memory can pass for a header or an instruction.
@@ -312,8 +351,9 @@ class Memory {
   consolidate() {
     const seen = new Map();
     const drop = [];
-    for (const r of this.h.all('SELECT id, scope, owner_id, body FROM memories ORDER BY created_at, n')) {
-      const key = r.scope + '\u0000' + (r.owner_id ?? '') + '\u0000' + r.body.toLowerCase().replace(/\s+/g, ' ').trim();
+    for (const r of this.h.all('SELECT id, scope, owner_id, body, source, source_ref, agent_id, task_id FROM memories ORDER BY created_at, n')) {
+      const key = r.scope + '\u0000' + (r.owner_id ?? '') + '\u0000' + r.body.toLowerCase().replace(/\s+/g, ' ').trim() + (reservedFeedback(r.source_ref)
+        ? '\u0000' + JSON.stringify([r.source,r.source_ref,r.agent_id,r.task_id]) : '');
       if (seen.has(key)) drop.push(r.id); else seen.set(key, r.id);
     }
     this.h.events.transaction(() => {
@@ -374,4 +414,4 @@ class Memory {
   }
 }
 
-module.exports = { Memory, SCOPES, SOURCES, ftsQuery, chunks, EXPORT_FORMAT, MAX_MEMORIES, BODY_MAX, INGEST_MAX };
+module.exports = { Memory, SCOPES, SOURCES, ftsQuery, chunks, EXPORT_FORMAT, MAX_MEMORIES, BODY_MAX, INGEST_MAX, FEEDBACK_GENERAL, FEEDBACK_PROJECT_PREFIX, feedbackRef, feedbackProject, ownerFeedback };

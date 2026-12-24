@@ -1721,6 +1721,46 @@ let app;
     newEnterprise.organizations.find(org => org.id === secondOrg.id)?.objectives === 'Isolated objective' &&
     !JSON.stringify(newEnterprise).includes('Original private mission'));
   await shot(p, 'accept-enterprise-isolated');
+  // Real HR coaching in the newly isolated (paused) profile. Create only
+  // explicit local fixture employees/projects; no provider requests.
+  const coached = await p.evaluate(async () => {
+    const {worldId}=await window.mall.call('summary');
+    const call=(name,...args)=>window.mall.scopedCall(worldId,name,...args);
+    const employee=await call('harnessAgentCreate',{name:'Coaching employee',profession:'Architect',provider:{kind:'scripted'}});
+    const project=await call('harnessProjectCreate',{name:'Coaching project'});
+    const other=await call('harnessProjectCreate',{name:'Other project'});
+    return {employee,project,other};
+  });
+  await click(p, 'Human Resources');
+  await click(p, 'Open Training Academy');
+  await p.getByLabel('Training employee',{exact:true}).selectOption(coached.employee.id);
+  await p.getByLabel('Feedback title',{exact:true}).fill('Use factual headings');
+  await p.getByLabel('Feedback text',{exact:true}).fill('Factual headings: coaching-private-copper');
+  await p.getByLabel('Approve storing this feedback',{exact:true}).check();
+  check('Academy requires explicit scope before saving coaching', await p.getByRole('button',{name:'Approve and save feedback',exact:true}).isDisabled());
+  await p.getByLabel('Training scope',{exact:true}).selectOption(coached.project.id);
+  check('Changing scope resets local feedback approval', !(await p.getByLabel('Approve storing this feedback',{exact:true}).isChecked()));
+  await p.getByLabel('Approve storing this feedback',{exact:true}).check();
+  await click(p, 'Approve and save feedback');
+  await p.waitForFunction(()=>document.querySelector('.training-academy')?.textContent.includes('Saved feedback (1)'), undefined, {timeout:10000});
+  const coachingEvidence=await p.evaluate(async ({employee,project,other})=>{
+    const {worldId}=await window.mall.call('summary');
+    const call=(name,...args)=>window.mall.scopedCall(worldId,name,...args);
+    const notes=await call('harnessFeedbackList',{agentId:employee.id});
+    const before=await call('harnessState');
+    const same=await call('harnessTaskCreate',{agentId:employee.id,projectId:project.id,title:'Factual headings',goal:'Review factual headings'});
+    const different=await call('harnessTaskCreate',{agentId:employee.id,projectId:other.id,title:'Factual headings',goal:'Review factual headings'});
+    return {notes,beforeTaskCount:before.tasks.length,approvals:before.approvals.length,
+      same:await call('harnessTask',same.id),different:await call('harnessTask',different.id)};
+  },coached);
+  check('Real saved project coaching is quoted only in matching future task; no previous task or approval was created',
+    coachingEvidence.notes.total===1 && coachingEvidence.notes.memories[0].projectId===coached.project.id &&
+    coachingEvidence.beforeTaskCount===0 && coachingEvidence.approvals===0 &&
+    JSON.stringify(coachingEvidence.same.messages).includes('coaching-private-copper') &&
+    !JSON.stringify(coachingEvidence.different.messages).includes('coaching-private-copper'));
+  await shot(p, 'accept-enterprise-training');
+  await p.locator('#desktop-open').click();
+  await click(p, 'Executive Headquarters');
   await chooseEnterprise('legacy', 1);
   await closeForRelaunch(app);
 

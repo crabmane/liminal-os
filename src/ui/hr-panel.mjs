@@ -4,6 +4,7 @@ import { avatar } from './staff-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
 import { openCommand } from './command-panel.mjs';
 import { classControls } from './professional-class.mjs';
+import { feedbackPanel } from './feedback-panel.mjs';
 
 export async function hrPanel(ctx) {
   const {call,act,say,open,node,button,row,text,box}=ctx;
@@ -104,6 +105,7 @@ export async function hrPanel(ctx) {
       out.append(card);
     }
   }
+  out.append(feedbackPanel(ctx,state));
   out.append(row(button('Command Mode',()=>open('command')),button('Automation Plant',()=>open('automation'))));
   return out;
 }

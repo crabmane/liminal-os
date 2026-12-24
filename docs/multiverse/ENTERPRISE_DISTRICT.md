@@ -155,3 +155,51 @@ foundation, then integrate the Living Hypernet checked-task evidence and
 build scoped owner-approved employee feedback/retrieval and rank
 recommendations. Preserve separate profiles, consent and no automatic
 permission escalation.
+
+### Phase 2 first coaching and progression slices (2026-12-24)
+
+The independent coaching slice extends the existing employee Memory, not
+its own database. Training Academy in HR allows the owner to select an
+active employee, explicitly choose general coaching or a specific existing
+project, enter a bounded correction, review the local storage consent and
+save. Changing employee, scope or content invalidates the UI consent.
+Notes are stored as user-written, versioned agent memories with a reserved
+project marker. The actual existing FTS recall query excludes another
+employee's note, excludes a project-specific note from a different project,
+and refuses automatic recall of imported or malformed reserved markers.
+The existing prompt context quotes eligible notes as attributed data, never
+new elevated instructions. Existing Archive history/edit/delete controls
+apply. Deleting a memory removes its live data and history; past task
+messages that already quoted it retain their historical evidence. Known
+secret shapes are redacted by Memory, and the organization registry rejects
+recognized credential shapes before storage. Neither mechanism can detect
+every possible credential; enter no keys or passwords.
+
+The actual HR UI + Harness DOM tests passed; actual task creation shows
+the scoped coaching text enters only the matching task's context, and no
+provider request, automatic task, XP, promotion or permission change
+results from approval. Integration run: 67/67 focused tests, full Node
+suite 534 total, 514 pass, one designed skip and 19 unchanged Discord
+socket-EPERM failures; offline rehearsal passed. The native acceptance
+source exercises the actual HR app, local consent, two future tasks and
+matching/nonmatching context, but native execution is pending. No model
+fine-tuning, model-quality claim or paid inference took place.
+
+The separately staged [verified progression source](https://github.com/crabmane/liminal-os/tree/mai/enterprise-verified-progression)
+builds on the pending Living Hypernet owner's checked-task acceptance
+implementation (not a duplicate store). It derives 100 checked-work
+points per distinct validated accepted task; thresholds in accepted tasks
+are 0, 2, 5, 10, 20, 35, 55, 80, 120, and 180 for the ten requested rank
+names. This is a **read-only recommendation**; separate scripted and other
+checked-work counts do not certify model capability, automatically promote
+employees, grant authority or constrain access to essential software.
+Actual source tests used 13 genuine Runner-executed, independently checked,
+explicitly approved and owner-accepted local tasks, rejected forged or
+duplicate evidence, detected a tampered approval, preserved state on
+reopen, and verified no authority side effects; 4/4 progression and
+existing review/backup tests passed. This source is not yet wired into
+the Enterprise UI, because the checked-task prerequisite is still on an
+unmerged branch. Integrate only after the prerequisite and Phase 1 source
+have been safely synchronized and validated. On the strict owner
+acceptance tally, 0/16 fully verified, 14 partial, 2 planned; the full
+product-launch demonstration remains planned. No stable release claim.
