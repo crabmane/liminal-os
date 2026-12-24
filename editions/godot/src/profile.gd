@@ -67,7 +67,8 @@ func save() -> Error:
 	return Exact.save(path + ".tmp",path,payload)
 
 func set_value(section: String, key: String, value: Variant) -> Error:
-	var had := state.has(section)
+	# A section that is only there once it is used, so that a profile without it stays as it was.
+	var known := state.has(section)
 	var old: Variant = state.get(section)
 	if old is Dictionary: old = old.duplicate(true)
 	if key.is_empty():
@@ -76,7 +77,7 @@ func set_value(section: String, key: String, value: Variant) -> Error:
 		state[section][key] = value
 	var err := save()
 	if err != OK:
-		if had: state[section] = old
+		if known: state[section] = old
 		else: state.erase(section)
 	return err
 

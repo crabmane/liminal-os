@@ -19,7 +19,7 @@ test('display choices: defaults, every field checked, unknown keys dropped', () 
   const good = display.normalize({ motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
     sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
   assert.deepEqual(good, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 150, gpu: 'off',
-    sound: { on: true, volume: 35, approval: false, done: true, failed: false } });
+    sound: { on: true, volume: 35, approval: false, done: true, failed: false }, desktopPins: [] });
   assert.equal(display.normalize({ scale: '125' }).scale, 100, 'a number as text is not a size');
   assert.equal(display.normalize({ sound: { volume: 12.5 } }).sound.volume, 50);
 });

@@ -9,6 +9,7 @@ const { DatabaseSync } = require('node:sqlite');
 const providers = require('./providers');
 const tools = require('./tools');
 const { TERMINAL } = require('./events');
+const { departmentSnapshot } = require('./economy');
 
 const MEMORY_TOOLS = ['recall', 'remember'];
 const GIT_TOOLS = ['git_status', 'git_diff', 'git_log', 'git_commit'];
@@ -137,6 +138,7 @@ class Runner {
         }
         const agent = h.agent(t.agentId);
         h.agentState(agent.id, 'working', id);
+        const department = departmentSnapshot(h, agent.id);
         const started = Date.now();
         let reply;
         try {
@@ -154,7 +156,7 @@ class Runner {
         }
         if (signal.aborted) throw Object.assign(Error('Stopped.'), { aborted: true }); // a late reply is not kept
         if (TERMINAL.includes(h.task(id).status)) return; // cancelled by another process meanwhile
-        h.recordStep(id, agent, reply, Date.now() - started);
+        h.recordStep(id, agent, reply, Date.now() - started, department);
         if (!reply.toolCalls.length && !reply.protocolError) { h.finish(id, 'done', { result: String(reply.text || '').slice(0, 20000) }); return; }
       }
     } catch (e) {

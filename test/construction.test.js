@@ -19,7 +19,8 @@ test('one building per generated wing, saved per seed, refused where there is no
   const seed = layout.current().seed;
   assert.deepEqual(build.catalog().map(c => c.kind), ['command_office', 'hr_department', 'approval_desk', 'project_lab', 'server_room', 'workflow_hall', 'automation_plant', 'engineering_lab', 'plugin_store', 'relay_tower', 'commons']);
   const room = build.build(seed, [1, 0], { kind: 'server_room' }, { now: () => '2026-12-15T00:00:00.000Z' });
-  assert.deepEqual(room, { cx: 1, cy: 0, kind: 'server_room', label: 'Server Room', opens: 'server', projectId: null, builtAt: '2026-12-15T00:00:00.000Z' });
+  assert.match(room.claim.revision,/^[0-9a-f-]{36}$/);
+  assert.deepEqual(room, { cx: 1, cy: 0, kind: 'server_room', label: 'Server Room', opens: 'server', projectId: null, builtAt: '2026-12-15T00:00:00.000Z',claim:{departmentId:null,revision:room.claim.revision} });
   assert.throws(() => build.build(seed, [1, 0], { kind: 'commons' }), /already has a Server Room/);
   assert.throws(() => build.build(seed, [0, 0], { kind: 'commons' }), /hub has no building plot/);
   assert.throws(() => build.build(seed, [-1, 1], { kind: 'commons' }), /Crew Neighborhood has no building plots/);

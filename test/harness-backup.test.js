@@ -13,6 +13,8 @@ const { Multiverse } = require('../src/core/multiverse');
 const { exportBackup, inspectBackup, restoreBackup } = require('../src/core/backup');
 const { Harness } = require('../src/harness');
 const { Runner } = require('../src/harness/runner');
+const { assignOffice, officeView } = require('../src/harness/office');
+const { desktopProvider } = require('../src/harness/desktop');
 
 const scripted = (...script) => ({ kind: 'scripted', script });
 const REMOTE = { kind: 'openai-compatible', model: 'm', endpoint: 'https://openrouter.ai/api/v1', remote: true, keyEnv: 'OPENROUTER_API_KEY' };
@@ -159,4 +161,142 @@ test('a stored project folder or provider the app would refuse is refused at use
   h.run("UPDATE projects SET folder='../outside' WHERE id=?", project.id);
   assert.throws(() => h.project(project.id), /folder name that is not allowed/);
   assert.throws(() => h.createTask({ projectId: project.id, agentId: agent.id, title: 'Again', goal: 'Say hello' }), /folder name that is not allowed/);
+});
+
+const OFFICE_KEY='living-hypernet.office.v1';
+const occupy=(h,id)=>{
+  const v=officeView(h);
+  return assignOffice(h,{agentId:id,expectedAgentId:v.employee?.id??null,expectedRevision:v.revision});
+};
+test('restoring an occupied employee office retains only its canonical data record, not any armed state',async t=>{
+  const {parent,mall,closers}=setup(t);
+  const a=await armed(t,mall,closers);
+  const first=occupy(a.h,a.writer.id);
+  // Deliberately place settings that must never be restored. This includes a similarly
+  // named key: the code must not broaden the narrowly validated office exception.
+  for(const [key,value] of [['theme','night-shift'],['permissions','{"shell":true}'],
+    ['living-hypernet.office.v2',JSON.stringify(first)],['living-hypernet.office.v1.permissions','{"approved":true}']])
+    a.h.run('INSERT INTO settings(key,value) VALUES(?,?)',key,value);
+  const sourceSettings=a.h.all('SELECT key,value FROM settings ORDER BY key');
+  const archive=exportBackup(mall,parent);
+  const file=path.join(archive.folder,'harness','harness.db'), original=fs.readFileSync(file);
+  const restored=restoreBackup(archive.folder,path.join(parent,'office-disarmed'));
+  assert.deepEqual(fs.readFileSync(file),original,'archive bytes untouched by restore');
+  const h=new Harness(path.join(restored,'harness'));closers.push(()=>h.close());
+  const view=officeView(h);
+  assert.equal(view.employee.id,a.writer.id);
+  assert.equal(view.employee.former,false);
+  assert.equal(view.employee.state,'idle');
+  assert.equal(view.assignment.assignedAt,first.assignedAt);
+  assert.notEqual(view.revision,first.revision,'a restored desk has a fresh revision');
+  assert.deepEqual(h.all('SELECT key,value FROM settings').map(x=>x.key),[OFFICE_KEY]);
+  assert.deepEqual(JSON.parse(h.get('SELECT value FROM settings WHERE key=?',OFFICE_KEY).value),
+    {version:1,agentId:a.writer.id,assignedAt:first.assignedAt,revision:view.revision});
+  assert.throws(()=>assignOffice(h,{agentId:a.remote.id,expectedAgentId:a.writer.id,expectedRevision:first.revision}),/office has changed/i);
+  assert.deepEqual(h.task(a.waiting.id).status,'cancelled');
+  assert.deepEqual(h.task(a.queued.id).status,'cancelled');
+  assert.equal(h.approvals().length,0);
+  assert.equal(h.approvals({status:'void'}).length,1);
+  assert.equal(h.dev.checks().length,0);
+  assert.equal(h.plugins.list().length,0);
+  assert.equal(h.automation.list().every(w=>!w.enabled),true);
+  assert.equal(h.get('SELECT status FROM workers').status,'revoked');
+  assert.equal(h.agent(a.remote.id).provider.remote,false);
+  assert.equal(h.workers.status().listening,false);
+  assert.deepEqual(fs.readdirSync(h.project(a.project.id).workspace),[]);
+  // The source world was not disarmed by copying it.
+  assert.deepEqual(a.h.all('SELECT key,value FROM settings ORDER BY key'),sourceSettings);
+  assert.equal(a.h.task(a.waiting.id).status,'approval');
+  assert.equal(a.h.task(a.queued.id).status,'queued');
+  assert.equal(a.h.get('SELECT status FROM workers').status,'active');
+});
+
+test('an actual completed employee task and its attributed report survive active and former office backup restores',async t=>{
+  const {parent,mall,closers}=setup(t);
+  const h=new Harness(path.join(mall.root,'harness'));closers.push(()=>h.close());
+  const lead=h.createAgent({name:'Lead',profession:'Engineer',provider:desktopProvider({kind:'scripted'})});
+  const employee=h.hr.hire({leadId:lead.id,name:'Archivist',profession:'Archivist'},desktopProvider);
+  const project=h.createProject({name:'Verified reports'});
+  const first=occupy(h,employee.id);
+  const r=new Runner(h);closers.push(()=>r.close());r.start();
+  const task=h.createTask({agentId:employee.id,projectId:project.id,title:'Office work',goal:'Write the colony log.'});
+  const approval=await until(()=>h.approvals().find(a=>a.taskId===task.id));
+  const file=path.join(project.workspace,'colony-log.md');
+  assert.equal(fs.existsSync(file),false);
+  h.decide(approval.id,'approved');
+  await until(()=>h.task(task.id).status==='done');
+  assert.match(fs.readFileSync(file,'utf8'),/scripted demo \(not AI\)/);
+  r.close();
+  const history=officeView(h);
+  assert.equal(history.ledger.done,1);
+  assert.equal(history.ledger.scriptedSteps,3);
+  assert.equal(history.memories[0].taskId,task.id);
+  const memoryId=history.memories[0].id;
+  for(const former of [false,true]){
+    if(former)h.hr.fire(h.hr.review(employee.id));
+    const archive=exportBackup(mall,parent);
+    const restored=restoreBackup(archive.folder,path.join(parent,former?'former-office':'active-office'));
+    const next=new Harness(path.join(restored,'harness'));closers.push(()=>next.close());
+    const view=officeView(next);
+    assert.equal(view.employee.id,employee.id);
+    assert.equal(view.employee.former,former);
+    assert.equal(view.employee.state,former?'offline':'idle');
+    assert.equal(view.assignment.assignedAt,first.assignedAt);
+    assert.notEqual(view.revision,first.revision);
+    assert.deepEqual(view.ledger,history.ledger);
+    assert.deepEqual(view.tasks,history.tasks);
+    assert.deepEqual(view.memories,history.memories);
+    assert.equal(next.memory.get(memoryId).taskId,task.id);
+    assert.equal(next.task(task.id).status,'done');
+    assert.equal(fs.existsSync(path.join(next.project(project.id).workspace,'colony-log.md')),false,'workspace files are not restored');
+    if(former){
+      assert.throws(()=>next.createTask({agentId:employee.id,projectId:project.id,title:'No',goal:'No'}),/no longer on staff/);
+      assert.throws(()=>occupy(next,employee.id),/no longer on staff/);
+      const rehire=next.hr.rehire(employee.id,next.agent(employee.id).employmentVersion);
+      assert.equal(rehire.id,employee.id);
+      assert.equal(officeView(next).employee.former,false);
+      assert.equal(officeView(next).memories[0].id,memoryId);
+      assert.equal(next.tasks().length,1,'rehire does not run anything');
+    }
+  }
+});
+
+test('malformed, newer, orphaned, overlong and vacant office settings in checksummed backups are omitted safely',t=>{
+  const {parent,mall,closers}=setup(t);
+  const h=new Harness(path.join(mall.root,'harness'));closers.push(()=>h.close());
+  const employee=h.createAgent({name:'Archivist',profession:'Archivist',provider:desktopProvider({kind:'scripted'})});
+  const first=occupy(h,employee.id);
+  h.run('INSERT INTO settings VALUES(?,?)','workers.listen','{"host":"0.0.0.0","port":47820}');
+  const values=[
+    ['malformed','{'],
+    ['non-object','[]'],
+    ['newer',JSON.stringify({...first,version:2})],
+    ['negative-time',JSON.stringify({...first,assignedAt:-1})],
+    ['missing-revision',JSON.stringify({...first,revision:undefined})],
+    ['bad-revision',JSON.stringify({...first,revision:'not-a-uuid'})],
+    ['extra-permission',JSON.stringify({...first,permissions:['shell']})],
+    ['extra-prototype',JSON.stringify({...first,['__proto__']:{approved:true}})],
+    ['unknown-employee',JSON.stringify({...first,agentId:'00000000-0000-0000-0000-000000000000'})],
+    ['vacant',JSON.stringify({...first,agentId:null})],
+    ['oversize',JSON.stringify(first)+' '.repeat(512)],
+    ['blob',Buffer.from(JSON.stringify(first))],
+  ];
+  for(const [label,value] of values){
+    const archive=exportBackup(mall,parent);
+    rewrite(archive.folder,db=>db.prepare('UPDATE settings SET value=? WHERE key=?').run(value,OFFICE_KEY));
+    const file=path.join(archive.folder,'harness','harness.db'), original=fs.readFileSync(file);
+    assert.ok(inspectBackup(archive.folder).data.has('harness/harness.db'),label);
+    const restored=restoreBackup(archive.folder,path.join(parent,'omitted-'+label));
+    const next=new Harness(path.join(restored,'harness'));
+    try{
+      const view=officeView(next);
+      assert.equal(view.assignment,null,label);
+      assert.equal(view.revision,null,label);
+      assert.equal(next.get('SELECT COUNT(*) n FROM settings').n,0,label);
+      assert.equal(next.agent(employee.id).id,employee.id,label);
+      assert.equal(next.tasks().length,0,label);
+    }finally{next.close();}
+    assert.deepEqual(fs.readFileSync(file),original,label+' archive unchanged');
+    assert.deepEqual(officeView(h).assignment,first,label+' source office unchanged');
+  }
 });

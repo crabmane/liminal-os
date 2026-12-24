@@ -12,7 +12,7 @@ const { Runner } = require('./runner');
 const providers = require('./providers');
 const { ensureToken } = require('./auth');
 const { serve } = require('./server');
-const { routes } = require('./api');
+const { routes, observerRoutes } = require('./api');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workers = require('./workers');
@@ -26,7 +26,7 @@ Commands
   status                          agents, projects, recent tasks, pending approvals
   agent add --name N [--profession P] --provider K [--model M] [--endpoint URL]
             [--key-env VAR] [--remote] [--script file.json]
-            [--on-worker any|NAME]   K is ollama, openai-compatible, claude-code or scripted;
+            [--on-worker any|NAME]   K is ollama, magnitude, openai-compatible, claude-code or scripted;
                                   --on-worker runs ollama, claude-code or scripted on a worker machine
   agent list | agent export --out F [--agent N]
                                   export writes who is on staff (ID, name, profession) and nothing else
@@ -40,7 +40,7 @@ Commands
   department add --name N | department list
   assign --agent N --department N      (--department none takes the agent out)
   board [--project N] [--department N] tasks in board columns
-  usage                           tokens, model time and tasks per agent, department, project
+  usage                           recorded task use and historical dispatch-department ledger
   memory add --layer L [--owner N] --title T --body B
                                   L is agent, department, project or colony (no owner)
   memory list [--layer L] [--owner N] [--search words]
@@ -82,7 +82,9 @@ Commands
   cancel <task id>
   show <task id>                  the task with its full conversation
   events [--after n] [--task id]
-  serve [--port n]                runner plus the loopback API (token in harness-token)
+  serve [--port n] [--observer-port n]
+                                  runner plus the loopback API; optional separate read-only
+                                  summary listener (token in observer-token; 0 chooses a free port)
   smoke --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--keep]
                                   one real read-and-answer task in a throwaway world
 
@@ -93,7 +95,7 @@ const OPTIONS = {
   model: { type: 'string' }, endpoint: { type: 'string' }, 'key-env': { type: 'string' }, remote: { type: 'boolean' },
   script: { type: 'string' }, project: { type: 'string' }, agent: { type: 'string' }, title: { type: 'string' },
   goal: { type: 'string' }, 'max-steps': { type: 'string' }, 'max-tokens': { type: 'string' }, watch: { type: 'boolean' },
-  after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
+  after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, 'observer-port': { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
   priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
@@ -117,7 +119,7 @@ function providerFrom(o, h = null) {
 }
 function localProvider(o) {
   const kind = o.provider;
-  if (!kind) throw Error('Give --provider (ollama, openai-compatible, claude-code or scripted).');
+  if (!kind) throw Error('Give --provider (ollama, magnitude, openai-compatible, claude-code or scripted).');
   if (kind === 'scripted') {
     if (!o.script) throw Error('A scripted provider needs --script <file.json> (an array of turns).');
     return providers.validate({ kind, script: JSON.parse(fs.readFileSync(o.script, 'utf8')) });
@@ -604,6 +606,7 @@ async function smoke(o, out) {
 
 async function main(argv, out = console.log) {
   const { values: o, positionals: [cmd, sub, ...rest] } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
+  if (o['observer-port'] !== undefined && cmd !== 'serve') throw Error('--observer-port is available only with serve.');
   if (!cmd || cmd === 'help') { out(HELP); return 0; }
   if (cmd === 'smoke') return smoke(o, out);
   if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
@@ -700,7 +703,15 @@ async function main(argv, out = console.log) {
           out(title);
           for (const [id, e] of Object.entries(rows)) out(`  ${(name[id] ?? (id === 'none' ? '(none)' : short(id))).padEnd(16)} ${e.tasks} tasks (${e.done} done) · ${e.tokensIn} in, ${e.tokensOut} out${e.estimated ? ' (some estimated)' : ''} · ${e.modelSeconds} s`);
         };
-        show('Agents', u.agents, names(h.agents())); show('Departments', u.departments, names(h.departments())); show('Projects', u.projects, names(h.projects()));
+        show('Agents', u.agents, names(h.agents())); show('Departments (current membership)', u.departments, names(h.departments())); show('Projects', u.projects, names(h.projects()));
+        out('Treasury · historical department at dispatch (recorded steps only; cost unknown)');
+        const ledger = u.historicalLedger;
+        if (!ledger.available) { out(ledger.reason); return 0; }
+        const line = (name, e) => out(`  ${name}: ${e.reportedTokensIn}/${e.reportedTokensOut} reported in/out · ${e.estimatedTokensIn}/${e.estimatedTokensOut} estimated in/out · ${e.reportedSteps + e.estimatedSteps} model steps · ${e.scriptedSteps} scripted (not AI)`);
+        for (const e of ledger.rows) line(e.attribution === 'legacy' ? 'Unknown historical department' : e.attribution === 'unassigned' ? 'No department at dispatch' : `${e.departmentName} (${short(e.departmentId)})`, e);
+        line('Total (all entries)', ledger.totals);
+        if (ledger.omittedDepartments) out(`  ${ledger.omittedDepartments} older groups not listed; included in totals.`);
+        if (ledger.unreadableSteps) out(`  ${ledger.unreadableSteps} unreadable recorded steps excluded; report incomplete.`);
         return 0;
       }
       case 'memory': return memoryCommand(h, sub, rest, o, out);
@@ -733,15 +744,30 @@ async function main(argv, out = console.log) {
         return 0;
       }
       case 'serve': {
+        const port = whole(o.port, 'port') ?? 0;
+        const observerPort = whole(o['observer-port'], 'observer-port');
+        if (port > 65535 || (observerPort !== undefined && observerPort > 65535))
+          throw Error('Ports must be between 0 and 65535.');
+        if (port !== 0 && observerPort === port) throw Error('Choose a separate observer port.');
         const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
+        let api, observer, off;
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
-        const { file, token } = ensureToken(h.folder);
-        linkUp(h, out, await h.workers.resume());
-        const api = await serve({ token, routes: routes(h, runner), port: whole(o.port, 'port') ?? 0 });
-        out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
-        const off = h.events.on(e => out(line(h, e)));
-        await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
-        off(); runner.close(); await api.close();
+        try {
+          const { file, token } = ensureToken(h.folder);
+          api = await serve({ token, routes: routes(h, runner), port });
+          if (observerPort !== undefined) {
+            const scope = ensureToken(h.folder, 'observer-token');
+            if (scope.token === token) throw Error('Observer and control tokens must be different.');
+            observer = await serve({ token: scope.token, routes: observerRoutes(h, runner), port: observerPort });
+            out(`Read-only CORE observer on http://127.0.0.1:${observer.port}/v1/core-summary; token in ${scope.file}`);
+          }
+          linkUp(h, out, await h.workers.resume());
+          out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
+          off = h.events.on(e => out(line(h, e)));
+          await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
+        } finally {
+          off?.(); runner.close(); await observer?.close(); await api?.close();
+        }
         return 0;
       }
       default: throw Error(`Unknown command "${cmd}". Run: npm run harness -- help`);

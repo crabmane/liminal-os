@@ -92,7 +92,11 @@ func _visit() -> void:
 	for light: String in LIGHTS:
 		station._select("nexus")
 		station._settings()
-		if light == LIGHTS[0]: await _look("comfort and display")
+		if light == LIGHTS[0]:
+			await _look("comfort and display")
+			if not _press("Discord status…"): return
+			await _look("discord status")
+			station._settings()
 		if not _press(light): return
 		station._select("nexus")
 		await _look("map, %s light" % light)
@@ -113,7 +117,7 @@ func _visit() -> void:
 	for path: Array in [
 			["Plan a destination"], ["Open ETERNAL TRANSIT carriage desk"], ["SOMNIA field journal"],
 			["SOMNIA field journal", "Open outpost planner"], ["SOMNIA field journal", "Made-up outpost life"], ["AFTERHOURS operations floor"],
-			["AFTERHOURS operations floor", "Measured operations report"],
+			["AFTERHOURS operations floor", "Measured operations report"], ["AFTERHOURS operations floor", "Typed expenses"],
 			["DEAD SIGNAL local review terminal"], ["CROSSROADS story depot"], ["ABYSSAL evidence archive"],
 			["POOLNET focus sanctuary"], ["Shared Command Mode"], ["Shared Crew Quarters"],
 			["Manage local crew identities"], ["Community world manifests"], ["Shared Archive"]]:

@@ -4,8 +4,8 @@
 import { avatar } from './staff-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
 
-const KINDS={ollama:'Local Ollama (this PC)','openai-compatible':'Local OpenAI-compatible server','claude-code':'Claude Code (your sign-in)',scripted:'Scripted demo (not AI)'};
-const MODEL_HINT={ollama:'Ollama model, e.g. qwen3:8b','openai-compatible':'Model name the server expects','claude-code':'Claude Code default (optional)'};
+const KINDS={ollama:'Local Ollama (this PC)',magnitude:'Magnitude (this PC)','openai-compatible':'Local OpenAI-compatible server','claude-code':'Claude Code (your sign-in)',scripted:'Scripted demo (not AI)'};
+const MODEL_HINT={ollama:'Ollama model, e.g. qwen3:8b',magnitude:'Exact downloaded Magnitude model ID','openai-compatible':'Model name the server expects','claude-code':'Claude Code default (optional)'};
 const OPEN=['queued','running','approval','waiting'];
 const blank=()=>({kind:'ollama',model:'',endpoint:'http://127.0.0.1:8080/v1',on:''});
 const ON_WORKER=['ollama','claude-code','scripted'];
@@ -16,6 +16,14 @@ const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',professio
 
 export function openCommand(agentId){ if(typeof agentId==='string'){cmd.agent=agentId;cmd.look=null;cmd.draft.agentId=agentId;} }
 export function focusProject(projectId){ if(typeof projectId==='string')cmd.draft.projectId=projectId; }
+// An owner explicitly chose this recommendation. Prefill only; Queue task and all
+// usual approvals remain separate actions. A recommendation replaces the open draft.
+export function openClassDraft(agentId,recommendation){
+  openCommand(agentId);
+  cmd.draft.title=recommendation.title;
+  cmd.draft.goal=recommendation.goal;
+  cmd.draft.priority='normal';
+}
 
 function localConfig(p){
   if(p.kind==='scripted')return {kind:'scripted'};
@@ -34,6 +42,8 @@ function eventText(e,names,titles){
     case 'hr.hired':return d.name+(d.rehire?' rejoined ':' joined ')+(names[d.leadId]??'a lead')+' as a sub-agent';
     case 'hr.fired':return d.name+' left the roster · '+d.cancelled+' open tasks cancelled';
     case 'agent.updated':return who+' was updated';
+    case 'agent.class':return who+(d.classId?' selected professional class '+d.classId:' cleared professional class');
+    case 'office.assigned':return d.occupantId?who+' assigned to the Employee Office':'Employee Office vacated';
     case 'agent.state':return who+' · '+d.state+(d.reason?' · '+d.reason:'');
     case 'project.created':return 'Project '+d.name+' created';
     case 'task.created':return 'Task “'+d.title+'” queued for '+who+(d.priority&&d.priority!=='normal'?' at '+d.priority+' priority':'')+(d.scripted?' (scripted, not AI)':'');
@@ -71,11 +81,11 @@ function eventText(e,names,titles){
 
 export async function commandPanel({call,act,say,open,paused=false,node,button,row,text,box}){
   const out=node('div',null,{class:'command-mode'});
-  out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. An agent can also run its model on a worker machine from the Relay Tower. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
+  out.append(text('Command Mode drives the colony’s AI agents. Each agent answers through the model you set for it: local Ollama, Magnitude, or a local OpenAI-compatible server on this PC, or your own Claude Code sign-in, which sends the task and file contents the agent reads to Anthropic. An agent can also run its model on a worker machine from the Relay Tower. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write, and every call to a plugin tool, waits for your approval here. Scripted agents use no model and are labelled.',true));
   const state=await call('harnessState');
   const former=state.formerAgents??[];
   const names=Object.fromEntries([...former.map(a=>[a.id,a.name+' (former)']),...(state.workers??[]).map((w)=>[w.id,w.name]),...state.agents.map((a)=>[a.id,a.name])]);
-  if(open)out.append(row(button('HR Department',()=>open('hr')),button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
+  if(open)out.append(row(button('Employee Office',()=>open('office')),button('HR Department',()=>open('hr')),button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
     button('Open the Automation Plant ('+(state.automation?.workflows??0)+(state.automation?.approvals?.length?' · '+state.automation.approvals.length+' waiting':'')+')',()=>open('automation')),
     button('Open the Engineering Lab ('+(state.lab?.checks??0)+' checks)',()=>open('lab')),
     button('Open the Plugin Store ('+(state.plugins?.enabled??0)+' on)',()=>open('market')),
@@ -99,6 +109,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     const onWorker=!!p.on&&ON_WORKER.includes(p.kind);
     const items=[pick(label+' provider',Object.entries(KINDS),p.kind,(v)=>act(async()=>{p.kind=v;}))];
     if(p.kind!=='scripted')items.push(input(label+' model',p.model,(v)=>{p.model=v;},{placeholder:MODEL_HINT[p.kind],list:p.kind==='ollama'?(onWorker?'command-worker-models':'command-models'):null}));
+    if(p.kind==='magnitude')items.push(text('Start your trusted Magnitude server locally; downloads and network access are not managed by LIMINAL OS.',true));
     if(p.kind==='openai-compatible')items.push(input(label+' endpoint',p.endpoint,(v)=>{p.endpoint=v;},{placeholder:'http://127.0.0.1:8080/v1'}));
     if(workers.length&&ON_WORKER.includes(p.kind))items.push(pick(label+' runs on',[['','This computer'],['any','Any worker (Relay Tower)'],...workers.map((w)=>[w.id,'Worker '+w.name+(w.online?'':' (offline)')])],p.on,(v)=>act(async()=>{p.on=v;})));
     if(p.kind==='ollama'&&!onWorker)items.push(button('Find local models',()=>act(async()=>{
@@ -301,7 +312,24 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     };
     for(const a of [...state.agents,...former])if(use.agents[a.id])line(names[a.id],use.agents[a.id],'agent');
     for(const [id,e] of Object.entries(use.departments))line(id==='none'?'No department':'Department '+(deptNames[id]??'removed'),e,'department');
-    out.append(node('h3','Usage'),table,text('Numbers are what the model providers reported for each task. * means the harness estimated tokens where a provider gave none. Scripted steps use no model.',true));
+    out.append(node('h3','Usage (current department membership)'),table,text('Numbers are what model providers reported for each task. * means the harness estimated tokens where a provider gave none. Scripted steps use no model.',true));
+    const ledger=use.historicalLedger;
+    if(ledger && !ledger.available)out.append(node('h3','Treasury · historical usage'),text(ledger.reason,true));
+    else if(ledger){
+      const treasury=node('table',null,{class:'usage treasury','aria-label':'Historical department usage'}), header=node('tr');
+      for(const h of ['Department at dispatch','Reported in/out','Estimated in/out','Model steps','Scripted steps (not AI)','Model time'])header.append(node('th',h,{scope:'col'}));
+      treasury.append(header);
+      const recorded=(label,e)=>{
+        const row=node('tr');
+        for(const v of [label,`${e.reportedTokensIn} / ${e.reportedTokensOut}`,`${e.estimatedTokensIn} / ${e.estimatedTokensOut}`,e.reportedSteps+e.estimatedSteps,e.scriptedSteps,`${(e.modelMs/1000).toFixed(1)} s`])row.append(node('td',String(v)));
+        treasury.append(row);
+      };
+      for(const e of ledger.rows)recorded(e.attribution==='legacy'?'Unknown historical department':e.attribution==='unassigned'?'No department at dispatch':`${e.departmentName} (${e.departmentId.slice(0,8)})`,e);
+      recorded('Total (all entries)',ledger.totals);
+      out.append(node('h3','Treasury · historical usage'),treasury,text('Recorded steps only; failed or unreturned provider calls may not be counted. Old steps without a department snapshot stay unknown. Cost is not known; task token limits are not guaranteed spending limits.',true));
+      if(ledger.omittedDepartments)out.append(text(`${ledger.omittedDepartments} older groups not listed; included in totals.`,true));
+      if(ledger.unreadableSteps)out.append(text(`${ledger.unreadableSteps} unreadable recorded steps excluded; report incomplete.`,true));
+    }
   }
   if(cmd.task&&titles[cmd.task]){
     const v=await call('harnessTask',cmd.task);

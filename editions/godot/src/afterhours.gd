@@ -6,6 +6,7 @@ const Workbench = preload("res://src/workbench.gd")
 const CustomCrew = preload("res://src/custom_crew.gd")
 const Providers = preload("res://src/providers.gd")
 const LocalReport = preload("res://src/local_report.gd")
+const TypedExpenses = preload("res://src/typed_expenses.gd")
 const DEPARTMENTS := {
 	"operations":"Operations", "engineering":"Engineering", "research":"Research", "creative":"Creative",
 }
@@ -19,11 +20,13 @@ const UNREADABLE := "The saved department ledger uses a format this build cannot
 var _profile: RefCounted
 var _workbench: RefCounted
 var _roster: RefCounted
+var expenses: RefCounted
 
 func _init(profile: RefCounted, workbench: RefCounted) -> void:
 	_profile = profile
 	_workbench = workbench
 	_roster = CustomCrew.new(profile)
+	expenses = TypedExpenses.new(profile,DEPARTMENTS.keys())
 
 ## A saved ledger holding something this build would leave out of its next save: another field,
 ## a field in another shape or over its limit, or a row it cannot validate. An empty one is new.
@@ -148,6 +151,7 @@ func operations_report(usage: RefCounted) -> Dictionary:
 	if unreadable(): return _failure(UNREADABLE)
 	if _workbench.unreadable: return _failure(Workbench.UNREADABLE)
 	if not usage.whole(): return _failure("The saved usage record uses a format this build cannot read, so no report can be made from it.")
+	if expenses.unreadable(): return _failure("The saved expenses use a format this build cannot read, so no report can be made from them.")
 	var linked := {}
 	var report := {"version":1,"scope":"whole local profile","departments":{}}
 	for department: String in DEPARTMENTS:
@@ -177,6 +181,9 @@ func operations_report(usage: RefCounted) -> Dictionary:
 	report.provider_requests = {"utc_dates":ledger.days.map(func(day: Dictionary) -> String: return day.utc_day),
 		"providers":providers,"coverage":"At most the last seven recorded UTC dates, chats and failed requests included. Task figures have no date limit, so do not subtract one from the other."}
 	report.expenses = "unavailable: this app sees token counts, not prices or bills"
+	# What was typed stands beside that line and does not replace it.
+	var typed: Dictionary = expenses.totals()
+	if not typed.is_empty(): report.typed_expenses = typed
 	return report
 
 ## Save only the report the user just reviewed.
