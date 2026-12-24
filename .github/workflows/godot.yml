@@ -307,7 +307,7 @@ jobs:
     needs: export
     # An older system release than the export job's, with its own Python and compression library.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       GODOT_RELEASE: 4.8-stable
     steps:
@@ -363,7 +363,7 @@ jobs:
         run: |
           set -euo pipefail
           project="$GITHUB_WORKSPACE/editions/godot"
-          # Real time, a little over five minutes. The import cache is there from the step above.
+          # Real time, a little over eleven minutes. The import cache is there from the step above.
           python3 "$project/tests/model_long_wait_smoke.py" "$RUNNER_TEMP/godot"
 
   other-system:
