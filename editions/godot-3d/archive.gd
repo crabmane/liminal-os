@@ -20,6 +20,10 @@ var snapshot_panel: VBoxContainer
 var snapshot_status: Label
 var snapshot_choose: Button
 var snapshot_close: Button
+var observer_port: LineEdit
+var observer_token: LineEdit
+var observer_read: Button
+var observer_request: HTTPRequest
 var panel: VBoxContainer
 var note: TextEdit
 var status: Label
@@ -522,14 +526,31 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	snapshot_choose.text = "Choose CORE report…"
 	snapshot_choose.pressed.connect(_choose_snapshot)
 	snapshot_panel.add_child(snapshot_choose)
+	var observer_notice := Label.new()
+	observer_notice.text = "Optional Electron observer • localhost only"
+	snapshot_panel.add_child(observer_notice)
+	observer_port = LineEdit.new()
+	observer_port.placeholder_text = "Observer port from serve command"
+	observer_port.max_length = 5
+	snapshot_panel.add_child(observer_port)
+	observer_token = LineEdit.new()
+	observer_token.placeholder_text = "Read-only observer token (never saved)"
+	observer_token.secret = true
+	observer_token.max_length = 64
+	snapshot_panel.add_child(observer_token)
+	observer_read = Button.new()
+	observer_read.text = "Read current task counts"
+	observer_read.pressed.connect(_read_observer)
+	snapshot_panel.add_child(observer_read)
 	snapshot_close = Button.new()
 	snapshot_close.text = "Close CORE report"
 	snapshot_close.pressed.connect(_close_snapshot)
 	snapshot_panel.add_child(snapshot_close)
-	snapshot_choose.focus_next = snapshot_choose.get_path_to(snapshot_close)
-	snapshot_choose.focus_previous = snapshot_choose.focus_next
-	snapshot_close.focus_next = snapshot_close.get_path_to(snapshot_choose)
-	snapshot_close.focus_previous = snapshot_close.focus_next
+	var stops: Array[Control] = [snapshot_choose,observer_port,observer_token,observer_read,snapshot_close]
+	for i in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
 	background.hide()
 	snapshot_panel.hide()
 
@@ -538,18 +559,23 @@ func _open_snapshot() -> void:
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
 	if directory_panel.visible: _close_directory()
-	snapshot_status.text = "Choose a CORE summary or task trace JSON file from Electron or Godot 2D. Nothing is live or saved."
+	snapshot_status.text = "Choose a CORE report file or explicitly read the local Electron observer. No automatic requests; reports are never saved."
 	snapshot_panel.get_parent().show()
 	snapshot_panel.show()
 	snapshot_choose.grab_focus()
 
 func _close_snapshot() -> void:
+	_cancel_observer()
+	observer_port.clear()
+	observer_token.clear()
 	snapshot_status.text = ""
 	snapshot_panel.hide()
 	snapshot_panel.get_parent().hide()
 	directory_button.grab_focus()
 
 func _choose_snapshot() -> void:
+	_cancel_observer()
+	observer_token.clear()
 	var chooser := FileDialog.new()
 	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	chooser.access = FileDialog.ACCESS_FILESYSTEM
@@ -567,3 +593,49 @@ func _read_snapshot(path: String) -> void:
 	var report := Snapshot.read_file(path)
 	snapshot_status.text = report.error if report.has("error") else Snapshot.describe(report)
 	snapshot_choose.grab_focus()
+
+
+## The only network action in 3D is an explicit, read-only loopback GET.
+## No redirects, model requests, account tokens or stored credentials.
+func _read_observer() -> void:
+	if not snapshot_panel.visible or observer_request != null: return
+	var port_text := observer_port.text
+	var token := observer_token.text
+	observer_token.clear()
+	var port := int(port_text)
+	if str(port) != port_text or port < 1 or port > 65535 or RegEx.create_from_string("^[a-f0-9]{64}$").search(token) == null:
+		snapshot_status.text = "Enter the local observer port and its 64-character read-only token."
+		return
+	var pending := HTTPRequest.new()
+	pending.timeout = 5.0
+	pending.body_size_limit = Snapshot.LIMIT
+	pending.max_redirects = 0
+	pending.accept_gzip = false
+	add_child(pending)
+	observer_request = pending
+	observer_read.disabled = true
+	snapshot_status.text = "Reading the local observer…"
+	pending.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+		if observer_request != pending: return
+		_cancel_observer()
+		if not snapshot_panel.visible: return
+		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			snapshot_status.text = "Local observer unavailable or refused the request. No counts inferred."
+			return
+		var report := Snapshot.from_bytes(body)
+		if report.has("error") or report.edition != "electron" or report.operation != "core_summary":
+			snapshot_status.text = "Local observer returned an unsupported report. No counts inferred."
+			return
+		snapshot_status.text = Snapshot.describe(report,Time.get_datetime_string_from_system(false,true)))
+	var err := pending.request("http://127.0.0.1:%d/v1/core-summary" % port, PackedStringArray(["Authorization: Bearer " + token,"Accept: application/json"]),HTTPClient.METHOD_GET)
+	if err != OK:
+		_cancel_observer()
+		snapshot_status.text = "Could not start local observer request. No counts inferred."
+
+func _cancel_observer() -> void:
+	if observer_request != null:
+		var pending := observer_request
+		observer_request = null
+		pending.cancel_request()
+		pending.queue_free()
+	observer_read.disabled = false
