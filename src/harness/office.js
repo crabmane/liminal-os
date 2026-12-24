@@ -8,17 +8,36 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const idOrNull = id => id === null || typeof id === 'string' && ID.test(id);
 const keys = (o, want) => o && typeof o === 'object' && !Array.isArray(o)
   && Object.keys(o).length === want.length && want.every(k => Object.hasOwn(o,k));
-const RECENT = 12;
+const RECENT = 12, MAX_RECORD_BYTES = 512;
+// Shared strict decoder for runtime and untrusted backup material. A caller never
+// reuses the original JSON bytes; the accepted fields are copied into a new record.
+function decodeAssignment(value) {
+  if (typeof value !== 'string' || Buffer.byteLength(value,'utf8') > MAX_RECORD_BYTES) return null;
+  let a;
+  try { a = JSON.parse(value); } catch { return null; }
+  if (!keys(a,['version','agentId','assignedAt','revision']) || a.version !== 1 || !idOrNull(a.agentId)
+      || !Number.isSafeInteger(a.assignedAt) || a.assignedAt < 0
+      || typeof a.revision !== 'string' || !ID.test(a.revision)) return null;
+  return { version: 1, agentId: a.agentId, assignedAt: a.assignedAt, revision: a.revision };
+}
 function readAssignment(h) {
   const row = h.get('SELECT value FROM settings WHERE key=?', KEY);
   if (!row) return null;
-  let a;
-  try { a = JSON.parse(row.value); } catch { throw Error('This office record is invalid.'); }
-  if (!keys(a,['version','agentId','assignedAt','revision']) || a.version !== 1 || !idOrNull(a.agentId)
-      || !Number.isSafeInteger(a.assignedAt) || a.assignedAt < 0
-      || typeof a.revision !== 'string' || !ID.test(a.revision) || (a.agentId && !h.get('SELECT 1 FROM agents WHERE id=?', a.agentId)))
-    throw Error('This office record is invalid.');
+  const a = decodeAssignment(row.value);
+  if (!a || (a.agentId && !h.get('SELECT 1 FROM agents WHERE id=?', a.agentId))) throw Error('This office record is invalid.');
   return a;
+}
+
+// Called only inside the verified backup's disarm transaction. Copy one occupied,
+// data-only office record if it refers to an employee retained in this database.
+// Never use the backup's revision in the newly restored profile; a former employee
+// is still a historical occupant. This function cannot restore permissions or tasks.
+function officeBackupRecord(db) {
+  const row = db.prepare(`SELECT value FROM settings WHERE key=? AND typeof(value)='text'
+    AND length(CAST(value AS BLOB))<=?`).get(KEY, MAX_RECORD_BYTES);
+  const a = row && decodeAssignment(row.value);
+  if (!a?.agentId || !db.prepare('SELECT 1 FROM agents WHERE id=?').get(a.agentId)) return null;
+  return { key: KEY, value: JSON.stringify({ ...a, revision: randomUUID() }) };
 }
 
 // Owner-only desktop action. Checking the old assignment prevents a stale UI from
@@ -91,4 +110,4 @@ function officeView(h) {
     return result;
   } catch (e) { h.db.exec('ROLLBACK'); throw e; }
 }
-module.exports = { assignOffice, officeView };
+module.exports = { assignOffice, officeView, officeBackupRecord };
