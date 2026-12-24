@@ -2849,6 +2849,18 @@ Its 23 unit tests run in the `export` job. They hold the rule's limits to the on
 
 Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. What a page says and where the focus is are read on the source scene, not from outside a packaged app. The limits of 512 folders, 2,048 names and 4 MiB in all are shown on the source scene only. No person has used these pages.
 
+### The longest document and the widest search in the packaged apps
+
+The journey above goes past the limits of a listing. The limits of a document and of one search had been tried at their edges on the source scene only. `tests/fixtures/packaged-full.json` works them in the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps too, with 219 key presses.
+
+- **First run.** ABYSSAL reads a document of 2 MiB to the byte, the longest it takes, in 64 parts of 32 KiB. The file is deleted. A word is found in its last line, and that part is saved as a note.
+- **After a restart.** DEAD SIGNAL searches a folder that is over each limit of one search by one: one folder more than 512, one file name more than 2,048 and one byte more than 4 MiB. The word stands in four of its files, and only the first may be found; the page names what was not read and counts what was left. Then it searches a folder that is all three limits exactly. The word stands in the very last file that is read. That file is opened from the search and counted.
+- **What is held.** After every step the whole profile must be what `tests/packaged_full_expect.py` works out. A search saves nothing, and what it says cannot be read from outside a packaged app. The count can: it is saved only if the search at full size came to its last file.
+
+Its 18 unit tests run in the `export` job. They walk both folders a second time by the app's own order and limits. 60 faults planted one at a time are each caught.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. How long a search at full size takes is not measured: after each of the four large steps the run waits a fixed time before its next key. Both folders are one level deep.
+
 ### Typed expenses with real keys in the packaged apps
 
 Row 8's page of typed costs had been worked by a script inside the source scene only. `tests/fixtures/packaged-costs.json` is a journey through it, 251 key presses and 5 savings, for the source scene and for the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps. The costs are made up.
