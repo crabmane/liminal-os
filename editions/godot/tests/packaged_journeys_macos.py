@@ -2,8 +2,8 @@
 
 The first argument is the packaged app's own executable, inside its .app folder. Any further
 arguments name the journeys to run: work, somnia, afterhours, crew, staff, poolnet, ride,
-traveler, handoff, busy, silent, evidence, chosen, several, folder, brought, rooms, story, lab, factions, case,
-guides, nights, flows, life, wings, teams;
+traveler, handoff, busy, silent, evidence, chosen, several, folder, wide, brought, rooms, story, lab, factions, case,
+guides, nights, flows, life, wings, teams, costs;
 with none named, all of them run, each on a home folder of its own, and one that fails does not keep the rest from
 running. Run only on a disposable macOS desktop whose clock is set to UTC, with
 LIMINAL_DISPOSABLE_DESKTOP=1: the keys are real, and macOS gives them to whichever app is in
@@ -27,7 +27,7 @@ The app is given a home folder of its own. Its data must stay in Library/Applica
 there, with nothing beside the profile but a report the journey saved; no profile and no
 report may be anywhere else in that home. What macOS itself puts there is not looked at.
 
-The last four choose files and folders in the Mac's own chooser, by its Go to the Folder box:
+The ones that go first choose files and folders in the Mac's own chooser, by its Go to the Folder box:
 Command, Shift and G, the path, Return, and Return again. That a chooser is open is known by the
 app having another window or sheet than before it was asked for one.
 
@@ -61,6 +61,7 @@ import packaged_case_windows as case
 import packaged_factions_windows as factions
 import packaged_flows_windows as flows
 import packaged_life_windows as life
+import packaged_wide_windows as wide
 import packaged_wings_windows as wings
 import packaged_folder_windows as folder
 import packaged_guides_windows as guides
@@ -74,6 +75,7 @@ import packaged_silent_expect as silence
 import packaged_silent_windows as silent
 import packaged_story_windows as story
 import packaged_teams_windows as teams
+import packaged_costs_windows as costs
 import packaged_traveler_windows as traveler
 import packaged_work_windows as journeys
 
@@ -82,7 +84,8 @@ PLACES = {**{ord(letter): place for letter, place in zip("ABCDEFGHIJKLMNOPQRSTUV
               0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35, 12, 15, 1, 17, 32, 9, 13, 7, 16, 6))},
           **{ord(digit): place for digit, place in zip("0123456789", (29, 18, 19, 20, 21, 23, 22, 26, 28, 25))},
           0x75: 97, 0x09: 48, 0x0D: 36, 0x1B: 53, 0x20: 49,  # F6, Tab, Return, Escape and the space bar.
-          0x25: 123, 0x27: 124, 0x28: 125, 0x26: 126, 0x2E: 117}  # Left, right, down, up and the forward Delete.
+          0x25: 123, 0x27: 124, 0x28: 125, 0x26: 126, 0x2E: 117,  # Left, right, down, up and the forward Delete.
+          0xBC: 43, 0xBD: 27, 0xBE: 47}  # Comma, minus and full stop, beside the letters.
 HOLDS = {0x10: "shift down", 0x11: "control down"}
 END, LINE_END = 0x23, "key code 124 using {command down}"
 PASTE = "key code 9 using {command down}"
@@ -320,7 +323,7 @@ def table():
     """Every journey: its rule, how many of its steps save, what its last line tells, its desk on a Mac and its runs."""
     made = {}
     # The ones that work the Mac's own chooser go first, so that a chooser they do not know shows early.
-    for module in (chosen, several, folder, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings, teams):
+    for module in (chosen, several, folder, wide, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings, teams, costs):
         for word, (rule, saves, told, *own) in module.JOURNEYS.items():
             kind, parts = own or (journeys.Desk, ("first", "restart", ""))
             made[word] = (rule, saves, told, on_mac(kind), parts)

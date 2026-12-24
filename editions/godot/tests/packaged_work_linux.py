@@ -40,6 +40,7 @@ from packaged_work_expect import FIXTURE, PROFILE, REPORT, after, check_beside, 
 SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 QUIET = 0.4  # How long a step that saves nothing is watched before the next key.
 PATIENCE = 15  # How long a step that saves may take to do it.
+SIGNS = {",": "comma", "-": "minus", ".": "period"}  # X names the keys of signs in words.
 X_ERRORS = []
 
 
@@ -150,7 +151,7 @@ class Packaged:
         """Send the step's keys by keycode, and check that the window was given exactly those."""
         *held, name = step["key"].split("+")
         assert held in ([], ["shift"], ["ctrl"]) and (name != "type" or len(step["text"]) == step["times"]), step
-        codes = [self.ear.code(letter) for letter in (step["text"] if name == "type" else [name] * step["times"])]
+        codes = [self.ear.code(SIGNS.get(letter, letter)) for letter in (step["text"] if name == "type" else [name] * step["times"])]
         self.ear.read()
         self.tool("key", "--clearmodifiers", "--delay", "60", *("+".join([*held, str(code)]) for code in codes))
         heard = self.ear.read()

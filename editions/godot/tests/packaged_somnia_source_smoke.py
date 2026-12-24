@@ -52,6 +52,9 @@ def journey(engine, count, fixture=FIXTURE, after=after, word="somnia", shown=("
             steps = [json.loads(line.split(":", 1)[1]) for line in logs if line.startswith(tag + "SEEN:")]
             if count:
                 print("\n".join(f"{part}: {step['name']}: {step['times']} | {step['focus']} | {step['title']} | {step['status']}" for step in steps))
+                for step, got in zip(fixture[part], steps):
+                    if got["shows"] != step.get("shows", []):
+                        print(f"{part}: {step['name']}: not on the page: {[words for words in step.get('shows', []) if words not in got['shows']]}")
                 print(f"{part}: the engine ended with {result.returncode}; saved parts: "
                       + json.dumps({key: value for key, value in ((steps[-1]["saved"] if steps else None) or {}).items() if key in shown}))
                 continue

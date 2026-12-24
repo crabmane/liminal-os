@@ -18,7 +18,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from packaged_upgrade import logged, same, rule_for_app
+from packaged_upgrade import logged, rule_for_app, same
 import packaged_work_windows as work
 
 ROLLED_BACK = ("work",)
