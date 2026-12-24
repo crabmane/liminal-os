@@ -298,3 +298,25 @@ test('M2 acceptance command applies all three gates without retaining or printin
   assert.equal(fs.existsSync(dir),false);
   assert.ok(!JSON.stringify(report).includes('README.md'));
 });
+
+test('Night Shift does what the evidence shared with the Godot edition says',t=>{
+  const {start,cases}=require('../editions/godot/tests/fixtures/night-parity.json');
+  assert.equal(cases.length,80);
+  for(const steps of cases){
+    const temp=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-nights-'));
+    let now=start;
+    const mall=new Mall(temp,{now:()=>now*1000});
+    try{
+      const ids=Object.fromEntries(['single','two','varied'].map((sample)=>[sample,mall.claim(sample).id]));
+      for(const [wait,what,...rest] of steps){
+        const after=rest.pop(), want=rest.pop();
+        now+=wait;
+        const act={schedule:(sample,due,nights)=>mall.schedule(ids[sample],{due:(start+due)*1000,approved:true,nights}),cancel:(id)=>Number(mall.cancelJob(id)),
+          'cancel series':(id)=>mall.cancelSeries(id),tick:()=>Number(mall.tick()!==null),pause:(paused)=>{mall.pause(paused);return 1;}}[what];
+        if(typeof want==='string')assert.throws(()=>act(...rest),{message:want});
+        else assert.equal(act(...rest),want);
+        assert.equal(mall.db.prepare('SELECT status,receipt FROM night_jobs ORDER BY id').all().map((job)=>job.status[0]+(job.receipt??'')).join(' '),after);
+      }
+    }finally{mall.close();fs.rmSync(temp,{recursive:true,force:true});}
+  }
+});

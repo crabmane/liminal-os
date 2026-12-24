@@ -3,10 +3,14 @@ extends RefCounted
 ## Each wing is a 7 by 7 deck drawn from a seed with the arithmetic of the Electron
 ## edition (src/ui/expedition.mjs), so the same seed and place give the same deck in both.
 ## Looking and walking save nothing. Only a wing's nook is saved, and only when asked.
-## Not ported: the walkable map, bulk furnishing and its undo, buildings, the hand-built
-## Crew Neighborhood, and any seed other than the default.
+## A whole block of nooks can be furnished or emptied in one change, and the newest one undone.
+## The Crew Neighborhood is the hand-built plan of data/neighborhood.json, a picture and names.
+## Not ported: the walkable map and any seed other than the default.
 
 const SECTION := "wing_nooks"
+## What the newest bulk change replaced, in an optional part of the profile.
+const BULK := "wing_bulk"
+const MAX_BULK := 25
 const SEED := "after-hours"
 const WORLD := "local"
 const SIZE := 7
@@ -35,6 +39,11 @@ const NO_WING := "Choose a generated wing inside the supported passage."
 const HOOD := "The Crew Neighborhood keeps no nook. Choose a generated wing inside the supported passage."
 const HUB := "The passage hub keeps no nook."
 const NOT_LISTED := "Choose a listed passage furnishing."
+const MANY := "Choose 1 to 25 wings for one bulk change."
+const ONCE := "Choose each wing once in a bulk change."
+const NO_UNDO := "There is no bulk nook change to undo for this seed."
+
+static var _plan := {}
 
 var _profile: RefCounted
 
@@ -139,6 +148,110 @@ func furnish(cx: int, cy: int, item: String) -> Dictionary:
 	if _profile.set_value(SECTION,"",{"version":1, "seeds":seeds}) != OK:
 		return _failure("Could not save the wing nook.")
 	return {"ok":true, "changed":true, "item":item}
+
+## Every wing within `reach` of wing (cx, cy) that stands and keeps a nook, row by row.
+static func around(cx: int, cy: int, reach: int) -> Array[Vector2i]:
+	var list: Array[Vector2i] = []
+	for y in range(cy - reach,cy + reach + 1):
+		for x in range(cx - reach,cx + reach + 1):
+			if furnishable(x,y): list.append(Vector2i(x,y))
+	return list
+
+## How many nooks the newest bulk change can still be asked to put back.
+func undoable() -> int:
+	var kept: Variant = _replaced()
+	return 0 if kept == null else kept.size()
+
+## Put one furnishing, or "empty", in every one of these nooks: all of it or none of it.
+func furnish_many(list: Array, item: String) -> Dictionary:
+	if not ITEMS.has(item): return _failure(NOT_LISTED)
+	if list.is_empty() or list.size() > MAX_BULK: return _failure(MANY)
+	var saved := _saved()
+	if saved.has("bad"): return _failure(UNREADABLE)
+	var nooks: Dictionary = saved.seeds.get(SEED,{})
+	var changes := {}
+	var seen := {}
+	for at: Vector2i in list:
+		if in_hood(at.x,at.y): return _failure(HOOD)
+		if not furnishable(at.x,at.y): return _failure(NO_WING)
+		var place := _key(at.x,at.y)
+		if seen.has(place): return _failure(ONCE)
+		seen[place] = true
+		var prior: String = nooks.get(place,"empty")
+		if prior != item: changes[place] = [prior,item]
+	return _bulk(saved,changes,"This change","Clear some nooks or choose a smaller block.",changes)
+
+func clear() -> Dictionary:
+	var saved := _saved()
+	if saved.has("bad"): return _failure(UNREADABLE)
+	var changes := {}
+	for place: String in saved.seeds.get(SEED,{}): changes[place] = [saved.seeds[SEED][place],"empty"]
+	return _bulk(saved,changes,"This change","Clear some nooks or choose a smaller block.",changes)
+
+## Put back what the newest bulk change replaced, except in a nook that was edited since.
+func undo() -> Dictionary:
+	var saved := _saved()
+	var kept: Variant = _replaced()
+	if saved.has("bad") or kept == null: return _failure(UNREADABLE)
+	if kept.is_empty(): return _failure(NO_UNDO)
+	var nooks: Dictionary = saved.seeds.get(SEED,{})
+	var back := {}
+	for place: String in kept:
+		if nooks.get(place,"empty") == kept[place][1]: back[place] = [kept[place][1],kept[place][0]]
+	var result := _bulk(saved,back,"Undo","Clear some nooks first.",{})
+	if result.ok: result.skipped = kept.size() - back.size()
+	return result
+
+## Save `changes`, {place: [prior, next]}, together with what can be undone afterwards. A furnishing
+## that changes nothing saves nothing and keeps the undo that is there; an undo is always used up.
+func _bulk(saved: Dictionary, changes: Dictionary, what: String, advice: String, undoing: Dictionary) -> Dictionary:
+	var added := 0
+	for place: String in changes: added += int(changes[place][0] == "empty") - int(changes[place][1] == "empty")
+	if added > 0 and int(saved.total) + added > LIMIT:
+		return _failure("This world can hold %d furnished wings and has %d. %s would add %d. %s" % [LIMIT,int(saved.total),what,added,advice])
+	if changes.is_empty() and what != "Undo": return {"ok":true, "changed":changes}
+	if _replaced() == null: return _failure(UNREADABLE)
+	var seeds: Dictionary = saved.seeds
+	var nooks: Dictionary = seeds.get(SEED,{})
+	for place: String in changes:
+		if changes[place][1] == "empty": nooks.erase(place)
+		else: nooks[place] = changes[place][1]
+	if nooks.is_empty(): seeds.erase(SEED)
+	else: seeds[SEED] = nooks
+	var kept := {} if undoing.is_empty() else {"seed":SEED, "nooks":undoing}
+	if _profile.set_values({SECTION:{"version":1, "seeds":seeds}, BULK:kept}) != OK: return _failure("Could not save the wing nooks.")
+	return {"ok":true, "changed":changes}
+
+## What the newest bulk change replaced, {place: [prior, applied]}, or null when the saved section is
+## not exactly what this build writes.
+func _replaced() -> Variant:
+	var raw: Variant = _profile.state.get(BULK,{})
+	if not raw is Dictionary: return null
+	if raw.is_empty(): return {}
+	if raw.size() != 2 or not raw.get("seed") is String or raw.seed != SEED or not raw.get("nooks") is Dictionary or raw.nooks.is_empty() or raw.nooks.size() > LIMIT: return null
+	for place: Variant in raw.nooks:
+		var pair: Variant = raw.nooks[place]
+		if _place(place).x > MAX_WING or not pair is Array or pair.size() != 2: return null
+		if not pair.all(func(item: Variant) -> bool: return item is String and ITEMS.has(item)) or pair[0] == pair[1]: return null
+	return raw.nooks
+
+## The part of the Crew Neighborhood that wing (cx, cy) covers: its rows of letters, the numbers of the
+## homes in it, in the order the crew move in, and the names of its other places. Fiction, and saves nothing.
+static func hood(cx: int, cy: int) -> Dictionary:
+	if _plan.is_empty(): _plan = JSON.parse_string(FileAccess.get_file_as_string("res://data/neighborhood.json"))
+	var from := Vector2i((cx + 2) * SIZE,(cy - 1) * SIZE)
+	var rows := PackedStringArray()
+	var places: Array[String] = []
+	for y in SIZE:
+		var row: String = _plan.plan[from.y + y].substr(from.x,SIZE)
+		rows.append(row)
+		for kind in row:
+			if _plan.names.has(kind) and not places.has(_plan.names[kind]): places.append(_plan.names[kind])
+	var homes: Array[int] = []
+	for index in _plan.homes.size():
+		var house: Array = _plan.homes[index][0]
+		if Rect2i(from,Vector2i(SIZE,SIZE)).has_point(Vector2i(int(house[0]),int(house[1]))): homes.append(index)
+	return {"rows":rows, "homes":homes, "places":places, "theme":_plan.theme, "all":_plan.homes.size()}
 
 static func _key(cx: int, cy: int) -> String:
 	return "%d,%d" % [cx,cy]

@@ -170,7 +170,7 @@ def main():
         shown(seen["hub again"], 0, 0, "empty", 1)
         shown(seen["north"], 0, -1, "empty", 1)
         lost = seen["neighborhood"]
-        assert lost["view"]["hood"] is True and "rows" not in lost["view"] and lost["decks"] == 0 and lost["chosen"] == "", lost
+        assert lost["view"]["hood"] is True and "rows" not in lost["view"] and lost["decks"] == 1 and lost["chosen"] == "", lost
         assert lost["labels"][0] == HEADING and "Wing 1 west, 1 south \u00b7 Crew Neighborhood" in lost["labels"], lost["labels"]
 
         # After a restart: the hub again; the fern becomes a lamp.

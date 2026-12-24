@@ -57,7 +57,7 @@ func _run() -> void:
 		await _asked(step)
 		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROFILE)) if FileAccess.file_exists(PROFILE) else null
 		print(tag + "SEEN:" + JSON.stringify({"name":step.name, "times":times, "focus":_where(station), "title":station.title.text,
-			"status":station.status.text, "saved":saved, "shows":step.get("shows",[]).filter(func(words: String) -> bool: return words in _shown(station.features))}))
+			"status":_status(station), "saved":saved, "shows":step.get("shows",[]).filter(func(words: String) -> bool: return words in _shown(station.features))}))
 	print(tag + "STAGE_OK:" + args[1])
 	quit(0)
 
@@ -67,6 +67,10 @@ func _answer() -> void:
 
 func _asked(_step: Dictionary) -> void:
 	pass
+
+# The status line, for a journey whose own holds something drawn at random.
+func _status(station: Node) -> String:
+	return station.status.text
 
 # The words on the screen's page, for the few steps whose fixture names some.
 func _shown(page: Node) -> String:

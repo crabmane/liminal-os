@@ -29,6 +29,7 @@ def app(effect, before):
         found["agent_policy"].setdefault("rules", {}).setdefault(WHO, {})["worker_epoch"] = "c" * 32
     elif effect == "fire":
         found["custom_crew"]["members"][0]["revision"] = DRAWN
+        found["agent_policy"]["audit"] += [{"utc": stamp}, {"utc": stamp}]
     if effect in ("dispatch", "finish", "ask"):
         found["model_usage"].setdefault("days", {}).setdefault(stamp[:10], {})["changed"] = effect
     if effect in ("queue", "dispatch", "finish"):
@@ -102,10 +103,13 @@ class Rule(unittest.TestCase):
         said = expect.told(go(*ORDER), Told)
         self.assertEqual(said, {"sub_agent": "wren", "requests": 2, "refused": ["task", "reply"], "finished": 1, "cancelled": 1, "fired": 1})
 
-    def test_a_firing_takes_the_permissions_and_leaves_the_finished_task_and_the_change_log(self):
+    def test_a_firing_takes_the_permissions_and_says_so_and_leaves_the_finished_task(self):
         before = upto("fire")
         now = go("fire", profile=before)
-        self.assertEqual(now["agent_policy"], {**before["agent_policy"], "rules": {}})
+        kept, lines = len(before["agent_policy"]["audit"]), now["agent_policy"]["audit"]
+        self.assertEqual(now["agent_policy"], {**before["agent_policy"], "rules": {}, "audit": lines})
+        self.assertEqual(lines[:kept], before["agent_policy"]["audit"])
+        self.assertEqual([(line["agent"], line["permission"], line["enabled"]) for line in lines[kept:]], [(WHO, "ollama", False), (WHO, "local_model", False)])
         self.assertEqual(now["workbench"], before["workbench"])
         self.assertEqual(now["model_usage"], before["model_usage"])
         self.assertEqual(now["custom_crew"]["members"], [{**before["custom_crew"]["members"][0], "active": False, "revision": DRAWN}])

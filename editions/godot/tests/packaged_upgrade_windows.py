@@ -18,7 +18,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from packaged_upgrade import same, rule_for_app
+from packaged_upgrade import logged, same, rule_for_app
 import packaged_work_windows as work
 
 ROLLED_BACK = ("work",)
@@ -64,6 +64,7 @@ def main():
         print(f"{word}, {way}")
         desktop = Handing(order, str(Path(apps[0]).resolve()))
         desktop.prepare()
+        work.staff.LOGGED = logged(way)
         work.carry(order[0], word, desktop)
         assert desktop.starts == len(order), (word, way, desktop.starts)
     print(f"GODOT_PACKAGED_UPGRADE_WINDOWS_OK {len(made)}")

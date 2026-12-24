@@ -75,3 +75,18 @@ test('recorded token totals come from the tasks the providers reported on', (t) 
   harness.addUsage(b.id, { steps: 1, tokensIn: 80, tokensOut: 20, estimated: true, ms: 500 });
   assert.deepEqual(hub.usage('w', root), { tasks: 2, tokensIn: 200, tokensOut: 50, estimated: true, modelSeconds: 2 });
 });
+
+test('buildings are put up, taken down and refused as the evidence shared with the Godot edition says', (t) => {
+  const { seed, labels, elsewhere, steps, wings } = require('../editions/godot/tests/fixtures/building-parity.json');
+  const layout = new LayoutStore(temp(t)), store = new ConstructionStore(layout);
+  assert.deepEqual([layout.current().seed, steps.length, Object.keys(wings).length], [seed, 288, MAX_BUILDINGS]);
+  assert.deepEqual(store.catalog().filter(c => !Object.hasOwn(labels, c.kind)).map(c => c.label), elsewhere);
+  for (const [kind, label] of Object.entries(labels)) assert.equal(store.catalog().find(c => c.kind === kind).label, label);
+  for (const [index, [act, x, y, kind, error, count]] of steps.entries()) {
+    let said = null;
+    try { if (act === 'build') store.build(seed, [x, y], { kind }); else store.demolish(seed, [x, y]); } catch (e) { said = e.message; }
+    assert.deepEqual([said, store.list(seed).length], [error, count], 'step ' + index);
+  }
+  assert.deepEqual(Object.fromEntries(store.list(seed).map(b => [b.cx + ',' + b.cy, b.kind])), wings);
+  layout.close();
+});

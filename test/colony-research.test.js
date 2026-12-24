@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'), a=require('node:assert/strict');
 const {DatabaseSync}=require('node:sqlite');
-const {mkdtempSync,rmSync}=require('node:fs');
+const {mkdtempSync,readFileSync,rmSync}=require('node:fs');
 const {join}=require('node:path'), {tmpdir}=require('node:os');
 const {ColonyResearch}=require('../src/core/colony-research');
 const {TEMPLATES}=require('../src/harness/automation');
@@ -65,5 +65,20 @@ test('research panel runs evidence, keeps exact results, and rolls back through 
     await get(p,'Roll back Reviewer pairing checklist').onclick();
     a.equal(program(lab.overview(),'crew').kept,null);
     a.equal(messages.length,3);
+  }finally{db.close();}
+});
+test('the fixture shared with the Godot edition is what these experiments find',()=>{
+  // editions/godot/tests/research_smoke.gd holds the Godot port to the same file. Timings are left out.
+  const fixture=JSON.parse(readFileSync(join(__dirname,'../editions/godot/tests/fixtures/research-parity.json'),'utf8'));
+  const db=new DatabaseSync(':memory:');
+  try{
+    const lab=new ColonyResearch(db);
+    a.deepEqual(Object.keys(fixture.programs),lab.overview().map(p=>p.id));
+    for(const {id,title,artifact} of lab.overview()){
+      const r=program(lab.change({id,action:'run'}),id).report;
+      a.deepEqual({title,artifact,baseline:r.baseline,variant:r.variant,baseline_passed:r.baselinePassed,variant_passed:r.variantPassed,
+        cases:r.cases.map(c=>({label:c.label,source:c.source??null,expected:c.expected??null,baseline:c.baseline,variant:c.variant,
+          baseline_ok:c.baselineOk??null,variant_ok:c.variantOk??null}))},fixture.programs[id]);
+    }
   }finally{db.close();}
 });

@@ -81,3 +81,15 @@ test('Claude Code stdout JSONL exposes record counts and bounded outcome metadat
     assert.throws(()=>importSessionTranscript(linked,true,'claude'),/regular local/);
   }
 });
+
+test('the shared captures give the counts that the Godot edition is held to as well',t=>{
+  const {cases}=JSON.parse(fs.readFileSync(path.join(__dirname,'../editions/godot/tests/fixtures/capture-parity.json'),'utf8'));
+  assert.ok(cases.length>30);
+  const write=temp(t);
+  for(const {name,tool,text,found} of cases){
+    const file=write('case.jsonl',text);
+    if(found.error)assert.throws(()=>importSessionTranscript(file,true,tool),{message:found.error},name);
+    else assert.deepEqual(importSessionTranscript(file,true,tool),found,name);
+    assert.ok(!JSON.stringify(found).includes('secret'),name);
+  }
+});
