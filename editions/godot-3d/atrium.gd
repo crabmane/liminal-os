@@ -3,6 +3,7 @@ extends Node3D
 ## external assets belong to this scene. Meter-scale coordinates match Archive 01.
 const START := Vector3(0,0.9,24.0)
 const DIRECTORY := Vector3(3.7,0,9.4)
+const OBSERVATION := Vector3(-3.7,0,9.4)
 const THRESHOLD := 5.0
 
 func _ready() -> void:
@@ -47,6 +48,11 @@ func _ready() -> void:
 	_block(DIRECTORY+Vector3(0,0.65,0),Vector3(0.78,1.3,0.45),Color("#3a4a49"))
 	_mesh(DIRECTORY+Vector3(0,1.25,0.24),Vector3(0.67,0.42,0.05),Color("#93b7aa"),true)
 	_sign("DIRECTORY", DIRECTORY+Vector3(0,1.76,0.26),0.005)
+	# A separate physical observation desk exposes the read-only CORE import.
+	_block(OBSERVATION+Vector3(0,0.55,0),Vector3(1.25,1.1,0.55),Color("#414f4c"))
+	_mesh(OBSERVATION+Vector3(0,1.13,0.28),Vector3(1.05,0.54,0.05),Color("#6f9480"),true)
+	_sign("CORE", OBSERVATION+Vector3(0,1.77,0.30),0.006)
+	_sign("OFFLINE REPORT", OBSERVATION+Vector3(0,1.53,0.31),0.004)
 	_sign("LIMINAL OS  /  CENTRAL ATRIUM",Vector3(0,3.7,5.20),0.009)
 	_sign("ARCHIVE 01",Vector3(0,2.75,5.19),0.006)
 	_sign("CLOSED WINGS",Vector3(0,2.8,26.79),0.007,PI)

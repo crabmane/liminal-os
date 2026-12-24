@@ -4,15 +4,22 @@ const NOTE := "user://archive-preview-v1.txt"
 const MAX_BYTES := 8192
 const Traveler = preload("res://traveler.gd")
 const Atrium = preload("res://atrium.gd")
+const Snapshot = preload("res://core_snapshot.gd")
 const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
 var desk: Vector3 = Vector3(0, 0, -2.6)
 var archive_button: Button
 var location_label: Label
 var directory_button: Button
+var clock_label: Label
+var clock_elapsed := 0.0
 var directory_panel: VBoxContainer
 var directory_room: Label
 var active_room := "archive"
+var snapshot_panel: VBoxContainer
+var snapshot_status: Label
+var snapshot_choose: Button
+var snapshot_close: Button
 var panel: VBoxContainer
 var note: TextEdit
 var status: Label
@@ -115,6 +122,9 @@ func _build_ui() -> void:
 	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls · Esc closes panel"
 	heading.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	hud.add_child(heading)
+	clock_label = Label.new()
+	hud.add_child(clock_label)
+	_update_clock()
 	archive_button = Button.new()
 	archive_button.text = "Open Archive"
 	archive_button.pressed.connect(_open)
@@ -168,6 +178,7 @@ func _build_ui() -> void:
 	background.hide()
 	_build_card(hud)
 	_build_directory(hud)
+	_build_snapshot(hud)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -199,6 +210,7 @@ func _card_action(text: String, action: Callable) -> Button:
 
 func _open_card() -> void:
 	if card_panel.visible: return
+	if snapshot_panel.visible: _close_snapshot()
 	if directory_panel.visible: _close_directory()
 	if panel.visible: _close()
 	card_panel.get_parent().show()
@@ -302,6 +314,7 @@ func _show_visitor() -> void:
 
 func _open() -> void:
 	if panel.visible: return
+	if snapshot_panel.visible: _close_snapshot()
 	if directory_panel.visible: _close_directory()
 	if card_panel.visible: _close_card()
 	if not _has_draft():
@@ -370,8 +383,18 @@ func _save() -> void:
 		saved_text = note.text
 	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
+func _process(delta: float) -> void:
+	clock_elapsed += delta
+	if clock_elapsed >= 1.0:
+		clock_elapsed = 0.0
+		_update_clock()
+
+func _update_clock() -> void:
+	# Always read the OS wall clock; do not advance a fictional timer from frame count.
+	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
+
 func _physics_process(delta: float) -> void:
-	if panel.visible or card_panel.visible or directory_panel.visible: return
+	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
 	var axis := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
@@ -383,6 +406,10 @@ func _move(axis: Vector3) -> void:
 	_update_room()
 
 func _input(event: InputEvent) -> void:
+	if snapshot_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_close_snapshot()
+		return
 	if directory_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_directory()
@@ -403,11 +430,13 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
 		elif walker.position.distance_to(Atrium.DIRECTORY) < 2.1:
 			_open_directory()
+		elif walker.position.distance_to(Atrium.OBSERVATION) < 2.1:
+			_open_snapshot()
 
 
 ## The physical doorway and accessible shortcuts use one visitor and one set of tools.
@@ -416,7 +445,7 @@ func _update_room() -> void:
 	if next == active_room: return
 	active_room = next
 	var first := "CENTRAL ATRIUM  /  3D PREVIEW" if next == "atrium" else "ARCHIVE 01  /  3D PREVIEW"
-	location_label.text = first + "\nWASD move · Q/E turn · F at desk / directory · Tab / Enter use controls · Esc closes panel"
+	location_label.text = first + "\nWASD move · Q/E turn · F at desk / kiosks · Tab / Enter use controls · Esc closes panel"
 	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 
 func _build_directory(hud: VBoxContainer) -> void:
@@ -427,7 +456,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 	directory_room = Label.new()
 	directory_panel.add_child(directory_room)
 	var notice := Label.new()
-	notice.text = "Two open rooms. Walk through the doorway or use these shortcuts.\nOther wings are closed; no agents or remote services are running."
+	notice.text = "Two open rooms. Walk through the doorway or use these shortcuts.\nOther wings are closed. CORE reports are read-only snapshots; no agents run here."
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice.custom_minimum_size.x = 400
 	directory_panel.add_child(notice)
@@ -437,6 +466,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Return to Archive 01", _visit.bind("archive")],
 		["Open notebook here", _open],
 		["Open traveler card here", _open_card],
+		["Inspect CORE report", _open_snapshot],
 		["Close directory", _close_directory],
 	]:
 		var action := Button.new()
@@ -453,6 +483,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 
 func _open_directory() -> void:
 	if directory_panel.visible: return
+	if snapshot_panel.visible: _close_snapshot()
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
 	directory_room.text = "You are in: " + ("Central Atrium" if active_room == "atrium" else "Archive 01")
@@ -475,3 +506,64 @@ func _visit(room: String) -> void:
 	_update_room()
 	_close_directory()
 	_rehearsal_state(active_room, not directory_panel.is_visible_in_tree(), directory_button.has_focus())
+
+
+## A local report is an observed historical snapshot, never a live task.
+func _build_snapshot(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	snapshot_panel = VBoxContainer.new()
+	background.add_child(snapshot_panel)
+	snapshot_status = Label.new()
+	snapshot_status.custom_minimum_size.x = 400
+	snapshot_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	snapshot_panel.add_child(snapshot_status)
+	snapshot_choose = Button.new()
+	snapshot_choose.text = "Choose CORE report…"
+	snapshot_choose.pressed.connect(_choose_snapshot)
+	snapshot_panel.add_child(snapshot_choose)
+	snapshot_close = Button.new()
+	snapshot_close.text = "Close CORE report"
+	snapshot_close.pressed.connect(_close_snapshot)
+	snapshot_panel.add_child(snapshot_close)
+	snapshot_choose.focus_next = snapshot_choose.get_path_to(snapshot_close)
+	snapshot_choose.focus_previous = snapshot_choose.focus_next
+	snapshot_close.focus_next = snapshot_close.get_path_to(snapshot_choose)
+	snapshot_close.focus_previous = snapshot_close.focus_next
+	background.hide()
+	snapshot_panel.hide()
+
+func _open_snapshot() -> void:
+	if snapshot_panel.visible: return
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	if directory_panel.visible: _close_directory()
+	snapshot_status.text = "Choose a CORE summary or task trace JSON file from Electron or Godot 2D. Nothing is live or saved."
+	snapshot_panel.get_parent().show()
+	snapshot_panel.show()
+	snapshot_choose.grab_focus()
+
+func _close_snapshot() -> void:
+	snapshot_status.text = ""
+	snapshot_panel.hide()
+	snapshot_panel.get_parent().hide()
+	directory_button.grab_focus()
+
+func _choose_snapshot() -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; CORE report"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_read_snapshot(path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.8)
+
+func _read_snapshot(path: String) -> void:
+	if not snapshot_panel.visible: return
+	var report := Snapshot.read_file(path)
+	snapshot_status.text = report.error if report.has("error") else Snapshot.describe(report)
+	snapshot_choose.grab_focus()
