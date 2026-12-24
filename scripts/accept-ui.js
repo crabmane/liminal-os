@@ -1312,6 +1312,74 @@ let app;
     { caseNexus, caseBooth: [caseBooth.card, caseBooth.act], casePlaced, caseWrong: [caseWrong.notice, caseWrong.picks], caseSolved: caseSolved.book, caseLast: caseLast.act, caseRiding, caseScene,
       caseGarden, caseGardenOff: caseGardenOff.shown, caseMarket, caseMarketOff: caseMarketOff.shown, caseRideAgain: caseRideAgain.car, caseArrived: [caseArrived.heading, caseArrived.car, caseArrived.mark],
       tasks: [JSON.parse(caseWorkBefore).length, caseWorkBefore === caseWorkAfter] });
+  // Living Hypernet: enter the real Engineering District's Employee Office, select the
+  // existing employee who completed two approved scripted tasks, and check the office
+  // against the actual task and memory records. The desk never dispatches work.
+  const officeState = () => p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId;
+    const s = await window.mall.scopedCall(w, 'harnessState');
+    return { kit: s.agents.find(a => a.name === 'Kit')?.id, tasks: s.tasks.map(t => [t.id, t.status, t.agentId]), approvals: s.approvals };
+  });
+  const officeEvidence = async () => {
+    // Read the rendered panel in the wait that finds it; a worker update can redraw it.
+    const rendered = await p.waitForFunction(() => {
+      const o = document.querySelector('.employee-office'), value = o?.querySelector('[aria-label="Office employee"]')?.value;
+      return o && value && o.innerText.includes('Start a log · done') ? { text: o.innerText, value } : false;
+    }, null, { timeout: 10000 }).then(r => r.jsonValue());
+    const records = await p.evaluate(async () => {
+      const w = (await window.mall.call('summary')).worldId;
+      const state = await window.mall.scopedCall(w, 'harnessState'), o = await window.mall.scopedCall(w, 'harnessOffice');
+      const kit = state.agents.find(a => a.name === 'Kit');
+      const tasks = state.tasks.filter(t => t.agentId === kit?.id);
+      const task = tasks.find(t => t.title === 'Start a log');
+      const events = task ? await window.mall.scopedCall(w, 'harnessEvents', { taskId: task.id, limit: 100 }) : [];
+      const saved = (await window.mall.scopedCall(w, 'harnessMemories', {})).memories.filter(m => m.agentId === kit?.id && m.source === 'task');
+      return { id: kit?.id, assigned: o.assignment, selected: o.employee?.id, scripted: o.employee?.scripted,
+        ledger: o.ledger, tasks: tasks.map(t => ({ id: t.id, title: t.title, status: t.status, usage: t.usage, budget: t.budget })),
+        officeTasks: o.tasks.map(t => t.id).sort(), reports: saved.map(m => ({ id: m.id, taskId: m.taskId, version: m.version, attribution: m.attribution })).sort((a,b) => a.id.localeCompare(b.id)),
+        officeReports: o.memories.map(m => m.id).sort(), archivedId: saved.find(m => m.taskId === task?.id)?.id,
+        firstScriptedSteps: events.filter(e => e.type === 'step.model' && e.data.provider === 'scripted').length };
+    });
+    const { ledger, tasks, reports, id, assigned, selected, scripted, firstScriptedSteps } = records;
+    const first = tasks.find(t => t.title === 'Start a log');
+    const tokens = tasks.reduce((a,t) => a + t.usage.tokensIn + t.usage.tokensOut, 0);
+    const steps = tasks.reduce((a,t) => a + t.usage.steps, 0);
+    const ms = tasks.reduce((a,t) => a + t.usage.ms, 0);
+    const ok = !!id && assigned?.agentId === id && selected === id && scripted === true && rendered.value === id &&
+      tasks.length === 2 && tasks.every(t => t.status === 'done') && !!first && firstScriptedSteps === 3 &&
+      tokens === 0 && steps === 6 && ledger?.tasks === 2 && ledger.done === 2 && ledger.open === 0 && ledger.stopped === 0 &&
+      ledger.tokensIn === 0 && ledger.tokensOut === 0 && ledger.steps === steps && ledger.ms === ms && ledger.scriptedSteps === steps &&
+      ledger.apiCost === null && JSON.stringify(records.officeTasks) === JSON.stringify(tasks.map(t => t.id).sort()) &&
+      reports.length === 2 && !!records.archivedId && JSON.stringify(records.officeReports) === JSON.stringify(reports.map(m => m.id).sort()) &&
+      /Kit · Engineer/.test(rendered.text) && /scripted, not AI/.test(rendered.text) && /2 tasks · 2 done · 0 open · 0 stopped/.test(rendered.text) &&
+      /0 input \/ 0 output tokens/.test(rendered.text) && /6 recorded steps/.test(rendered.text) && /6 recorded scripted steps use no model tokens or model API fees/.test(rendered.text) &&
+      /Total API cost is unknown/.test(rendered.text) && rendered.text.includes('Token limit: '+first?.budget.maxTokens+' · Used: 0') &&
+      /report of “Start a log” by Kit \(scripted, not AI\)/.test(rendered.text) && !rendered.text.includes('File the directories');
+    return { ok, assignment: assigned, ledger, taskIds: records.officeTasks, reports, archivedId: records.archivedId };
+  };
+  let assignedOffice = null;
+  try {
+    const beforeOffice = await officeState();
+    await caseGo('engineering');
+    await click(p, 'Employee Office');
+    await p.waitForSelector('.employee-office', { timeout: 10000 });
+    const vacant = await p.locator('.employee-office').innerText();
+    await p.selectOption('[aria-label="Office employee"]', { label: 'Kit · Engineer' }, { timeout: 10000 });
+    await click(p, 'Assign employee to office');
+    assignedOffice = await officeEvidence();
+    const afterOffice = await officeState();
+    check('The Engineering District office assigns Kit, mirrors recorded scripted task budgets and attributed memories, and starts no work',
+      /The desk is vacant/.test(vacant) && assignedOffice.ok && beforeOffice.kit === assignedOffice.assignment?.agentId &&
+      JSON.stringify(beforeOffice) === JSON.stringify(afterOffice), { vacant: /The desk is vacant/.test(vacant), office: assignedOffice });
+    await click(p, 'Read full memory: Start a log');
+    const report = p.locator('[data-open-memory="'+assignedOffice.archivedId+'"]');
+    await report.waitFor({ timeout: 10000 });
+    check('An office report opens its exact saved Memory Archive entry', /No model was used/.test(await report.innerText()));
+  } catch (e) {
+    check('The Employee Office native assignment and report open correctly', false, String(e));
+  }
+  await click(p, 'Back to colony map').catch(() => {});
+  await caseGo('hypernet');
   // Back to the floor the run was on, for the checks that follow.
   if (caseFromLocal) { await click(p, 'Local view').catch(() => {}); await p.waitForSelector('#cursor', { timeout: 20000 }).catch(() => {}); }
 
@@ -1359,6 +1427,20 @@ let app;
   p = await app.firstWindow();
   p.on('pageerror', (e) => errors.push(e.message));
   await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+  // From the ordinary Command Mode shortcut, an accessible alternative to the physical
+  // district, reopen the desk after the full process exit and verify the same assignment,
+  // task identities, exact recorded ledger and archived memory identities/attribution.
+  try {
+    await p.locator('#command-open').click({ timeout: 10000 });
+    await click(p, 'Employee Office');
+    const restoredOffice = await officeEvidence();
+    check('Employee Office persists across relaunch and opens directly from Command Mode',
+      assignedOffice?.ok && restoredOffice.ok && JSON.stringify(restoredOffice) === JSON.stringify(assignedOffice), restoredOffice);
+    await click(p, 'Back to colony map');
+  } catch (e) {
+    check('Employee Office opens after relaunch from Command Mode', false, String(e));
+    await click(p, 'Back to colony map').catch(() => {});
+  }
   // Crew Quarters from the colony map this time: the Residential district carries it. The saved
   // pairing (harness record) and the placed decoration (colony save) are both still there.
   await click(p, '07 Residential').catch(() => {});

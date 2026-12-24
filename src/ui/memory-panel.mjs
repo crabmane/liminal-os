@@ -81,6 +81,33 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
         button('Import memory archive…',()=>act(async()=>{const r=await call('harnessMemoryImport');say(r?r.added+' memories imported, '+r.skipped+' skipped.':'Import cancelled.');}))));
     body.replaceChildren(...parts);
   }
+  function citationView(revision){
+    const c=revision.citation;
+    if(!c||c.format!=='liminal-memory-citation/1')return text('Version citation is unavailable.',true);
+    const origin={
+      user:'User-written note.',document:'Filed local document; its external origin has not been verified.',
+      import:'Imported archive record; its original provenance has not been verified.',
+      agent:'Agent-written record.',task:'Task report.'
+    };
+    const evidence={
+      'recorded-origin':'Recorded origin only; no source verification is claimed.',
+      'task-original-match':'Original revision matches the archived result and title of a completed local task.',
+      'task-edited':'Edited revision of a linked completed task report; not treated as the original task result.',
+      'task-mismatch':'Completed local task link exists, but the original revision does not match its archived result.',
+      'task-unavailable':'No matching completed local task record; source link is unverified.',
+      'agent-task-linked':'Matching local task and agent link. This does not verify the content or approval.',
+      'agent-task-unverified':'Task link is unavailable or cannot be verified against this note’s scope.'
+    };
+    const reference=c.format+' · '+c.memoryId+' · version '+c.version+' · SHA-256 '+c.sha256;
+    const v=node('section',null,{'data-citation-version':String(c.version)});
+    const copy=node('textarea',null,{'aria-label':'Citation reference for version '+c.version,rows:'3',readonly:''});
+    copy.value=reference;
+    v.append(node('h4','Citation and source evidence'),text(origin[c.origin]??'Unknown recorded origin.'),
+      text(evidence[c.status]??'Source link is unverified.'));
+    if(c.taskId)v.append(text('Linked local task ID: '+c.taskId,true));
+    v.append(text('Copy this reference to cite the exact stored version in this world. The fingerprint identifies stored text, not a signature or proof of factual truth.',true),copy);
+    return v;
+  }
   async function detail(m){
     const view=box(node('h3',m.title),text(m.attribution,true));
     view.setAttribute('data-open-memory',m.id);
@@ -89,7 +116,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
         row(button('Save changes',()=>act(async()=>{await call('harnessMemoryUpdate',m.id,{title:mem.edit.title,body:mem.edit.body});mem.edit=null;say('Memory saved as a new version.');}),true),
           button('Cancel',()=>act(async()=>{mem.edit=null;}))));
     }else{
-      view.append(node('pre',m.body,{class:'memory-body'}),
+      view.append(node('pre',m.body,{class:'memory-body'}),citationView(m.history[0]??{}),
         row(button('Edit',()=>act(async()=>{mem.edit={title:m.title,body:m.body};})),
           mem.confirm===m.id?button('Delete for good',()=>act(async()=>{await call('harnessMemoryDelete',m.id);mem.open=null;mem.confirm=null;say('Memory deleted.');}),true):
             button('Delete',()=>act(async()=>{mem.confirm=m.id;}))));
@@ -98,8 +125,17 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
     const older=m.history.slice(1);
     if(older.length){
       const h=node('ul',null,{class:'memory-history'});
-      for(const v of older)h.append(node('li','Version '+v.version+' · '+new Date(v.at).toISOString().slice(0,10)+' · '+v.title));
-      view.append(node('h4','Earlier versions'),h);
+      // Inspect a saved historical revision without editing, replacing or re-indexing
+      // the current one. Display one old body and citation at a time.
+      const reading=node('section',null,{'data-history-reading':''});
+      for(const v of older){
+        const item=node('li','Version '+v.version+' · '+new Date(v.at).toISOString().slice(0,10)+' · '+v.title);
+        item.append(row(button('Read version '+v.version,()=>reading.replaceChildren(
+          node('h4','Stored version '+v.version+' · '+v.title),node('pre',v.body,{'data-history-body':String(v.version)}),
+          citationView(v),button('Close earlier version',()=>reading.replaceChildren())))));
+        h.append(item);
+      }
+      view.append(node('h4','Earlier versions'),h,reading);
     }
     return view;
   }

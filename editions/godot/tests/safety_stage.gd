@@ -105,9 +105,9 @@ func replies() -> void:
 		var parts := {"stop_reason":"end_turn","content":[{"type":wrong,"text":"No."}]}
 		check(core.crew_chat.decode(HTTPRequest.RESULT_SUCCESS,200,JSON.stringify(parts).to_utf8_buffer(),"claude").has("error"),"A reply with another type of part is refused.")
 	# A server that is not there is told apart from one that answers badly or late, and by its name.
-	for provider: String in ["ollama","lmstudio","claude","openai"]:
+	for provider: String in ["ollama","lmstudio","magnitude","claude","openai"]:
 		var label: String = core.crew_chat.Providers.INFO[provider].label
-		var way := "Start it" if provider in ["ollama","lmstudio"] else "Check the connection"
+		var way := "Start it" if provider in ["ollama","lmstudio","magnitude"] else "Check the connection"
 		for nobody: int in [HTTPRequest.RESULT_CANT_CONNECT,HTTPRequest.RESULT_CANT_RESOLVE]:
 			check(core.crew_chat.decode(nobody,0,PackedByteArray(),provider) == {"error":"Nothing answered at %s, so nothing was sent. %s, then ask again." % [label,way]},"A server that is not there is named.")
 		for other: int in [HTTPRequest.RESULT_CONNECTION_ERROR,HTTPRequest.RESULT_NO_RESPONSE,HTTPRequest.RESULT_TIMEOUT,HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR]:

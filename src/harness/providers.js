@@ -10,6 +10,7 @@ const { claudeConverse, CLAUDE_MODEL } = require('../core/crew-chat');
 
 const KINDS = Object.freeze({
   ollama: 'Ollama (local)',
+  magnitude: 'Magnitude (local)',
   'openai-compatible': 'OpenAI-compatible (llama.cpp, LM Studio, OpenRouter, OpenAI)',
   'claude-code': 'Claude Code (your own sign-in)',
   scripted: 'Scripted (not AI)',
@@ -24,6 +25,7 @@ const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
 const KEY_ENV = /^[A-Z][A-Z0-9_]{1,63}$/;
 const MAX_RESPONSE = 1024 * 1024;
 const MAX_SCRIPT = 50;
+const MAGNITUDE_ENDPOINT = 'http://127.0.0.1:10100/inference/v1';
 
 function endpointUrl(raw, { remote = false } = {}) {
   let u;
@@ -41,7 +43,7 @@ function endpointUrl(raw, { remote = false } = {}) {
 // name of the environment variable that holds one.
 function validate(config) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) throw Error('Choose a provider.');
-  const allowed = { ollama: ['kind', 'model', 'endpoint'], 'openai-compatible': ['kind', 'model', 'endpoint', 'keyEnv', 'remote'],
+  const allowed = { magnitude: ['kind', 'model'], ollama: ['kind', 'model', 'endpoint'], 'openai-compatible': ['kind', 'model', 'endpoint', 'keyEnv', 'remote'],
     'claude-code': ['kind', 'model'], scripted: ['kind', 'script'], worker: ['kind', 'worker', 'provider'] }[config.kind];
   if (!allowed) throw Error('Choose a provider: ' + Object.keys(KINDS).join(', ') + '.');
   for (const k of Object.keys(config)) if (!allowed.includes(k)) throw Error(`A ${config.kind} provider takes no "${k}" setting.`);
@@ -61,6 +63,11 @@ function validate(config) {
     const { url, loopback } = endpointUrl(config.endpoint || 'http://127.0.0.1:11434');
     if (!loopback) throw Error('Ollama is only used on this computer (127.0.0.1).');
     return { kind: 'ollama', model, endpoint: url };
+  }
+  if (config.kind === 'magnitude') {
+    const model = String(config.model || '').trim();
+    if (!MODEL.test(model) || model.includes('://') || model.includes('..')) throw Error('Enter the exact downloaded Magnitude model ID.');
+    return { kind: 'magnitude', model };
   }
   if (config.kind === 'openai-compatible') {
     const model = String(config.model || '').trim();
@@ -98,7 +105,7 @@ const base = (c) => c.kind === 'worker' ? c.provider : c;
 const isScripted = (c) => base(c).kind === 'scripted';
 const estimate = (s) => Math.ceil(Buffer.byteLength(typeof s === 'string' ? s : JSON.stringify(s)) / 4);
 
-async function postJSON(url, body, { headers = {}, signal, timeoutMs, name }) {
+async function postJSON(url, body, { headers = {}, signal, timeoutMs, name, privateError = false }) {
   const controller = AbortSignal.any([signal || new AbortController().signal, AbortSignal.timeout(timeoutMs)]);
   let res;
   try {
@@ -126,6 +133,7 @@ async function postJSON(url, body, { headers = {}, signal, timeoutMs, name }) {
   let json = null;
   try { json = JSON.parse(text); } catch {}
   if (!res.ok) {
+    if (privateError) throw Error(`${name} answered ${res.status}.`);
     const why = json?.error?.message || json?.error || text.slice(0, 200);
     throw Error(`${name} answered ${res.status}: ${String(why).slice(0, 300)}`);
   }
@@ -155,7 +163,7 @@ async function ollamaChat(c, { messages, tools, signal, timeoutMs }) {
     usage: exact ? { input: j.prompt_eval_count, output: j.eval_count, estimated: false } : { input: estimate(body.messages), output: estimate(msg), estimated: true } };
 }
 
-async function openaiChat(c, { messages, tools, signal, timeoutMs, env }) {
+async function openaiChat(c, { messages, tools, signal, timeoutMs, env, privateError = false }) {
   const headers = {};
   if (c.keyEnv) {
     const key = env[c.keyEnv];
@@ -168,7 +176,7 @@ async function openaiChat(c, { messages, tools, signal, timeoutMs, env }) {
       ? { role: 'assistant', content: m.content || null, ...(m.toolCalls?.length ? { tool_calls: m.toolCalls.map(t => ({ id: t.id, type: 'function', function: { name: t.name, arguments: JSON.stringify(t.arguments || {}) } })) } : {}) }
       : m.role === 'tool' ? { role: 'tool', tool_call_id: m.toolCallId, content: m.content } : { role: m.role, content: m.content }),
   };
-  const j = await postJSON(c.endpoint + '/chat/completions', body, { headers, signal, timeoutMs, name: new URL(c.endpoint).host });
+  const j = await postJSON(c.endpoint + '/chat/completions', body, { headers, signal, timeoutMs, name: new URL(c.endpoint).host, privateError });
   const msg = j.choices?.[0]?.message;
   if (!msg || typeof msg !== 'object') throw Error('The endpoint answered without a message.');
   const toolCalls = (Array.isArray(msg.tool_calls) ? msg.tool_calls : []).map((t, i) => ({ id: String(t?.id || 'call_' + i).slice(0, 80), name: String(t?.function?.name || ''), arguments: parseArgs(t?.function?.arguments) }));
@@ -230,7 +238,15 @@ async function scriptedChat(c, { messages, signal }) {
   return { text: turn.say, toolCalls: turn.tool ? [{ id: 'call_0', name: turn.tool.name, arguments: turn.tool.arguments }] : [], model: 'script', usage: { input: 0, output: 0, estimated: false } };
 }
 
-const ADAPTERS = { ollama: ollamaChat, 'openai-compatible': openaiChat, 'claude-code': claudeChat, scripted: scriptedChat };
+// Fixed loopback route. The optional key exists only in the launch environment.
+async function magnitudeChat(config, request) {
+  const c = validate(config);
+  const keyEnv = request.env.MAGNITUDE_API_KEY ? 'MAGNITUDE_API_KEY' : null;
+  if (keyEnv && !/^[!-~]{1,2048}$/.test(request.env[keyEnv])) throw Error('Invalid Magnitude key in launch environment.');
+  return openaiChat({ ...c, endpoint: MAGNITUDE_ENDPOINT, keyEnv }, { ...request, privateError: true });
+}
+
+const ADAPTERS = { magnitude: magnitudeChat, ollama: ollamaChat, 'openai-compatible': openaiChat, 'claude-code': claudeChat, scripted: scriptedChat };
 function chat(config, request) {
   if (!Object.hasOwn(ADAPTERS, config.kind)) return Promise.reject(Error('A worker provider is run through the Relay Tower, not on this computer.'));
   return ADAPTERS[config.kind](config, { env: process.env, ...request });

@@ -39,6 +39,7 @@ const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
 const WorldWindow = preload("res://src/world_window.gd")
 const CommunityRoom = preload("res://src/community_room.gd")
+const DiscordStatus = preload("res://src/discord_status.gd")
 const ToldScroll = preload("res://src/told_scroll.gd")
 
 var atlas := Atlas.new()
@@ -102,6 +103,8 @@ var arrivals := PackedStringArray()
 var wing := {}
 var block := 0
 var smoke: bool
+var discord: Node
+var discord_note: Label
 
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
@@ -127,6 +130,9 @@ func _ready() -> void:
 	colony_panel = ColonyPanel.new(profile,workbench)
 	guide_check_panel = GuideCheckPanel.new(profile,workbench)
 	wings_panel = WingsPanel.new(profile)
+	discord = DiscordStatus.new(profile)
+	discord.changed.connect(_discord_changed)
+	add_child(discord)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	# A desktop can be opened on a core that already has a chat under way.
@@ -325,6 +331,7 @@ func _tick_world() -> void:
 			world_window.second = second
 			world_window.queue_redraw()
 		last_world_second = second
+	discord.enter("" if room_view.visible else ("eternal-transit" if riding else str(you.world)))
 	for id: String in update.get("arrived",[]):
 		arrivals.append("%s arrived at %s." % [multiverse.rider_label(id),world_registry.world(multiverse.visitor(id).world).get("name",multiverse.visitor(id).world)])
 	# The stops of a ride across the colony pass over the line; news waits until it is over.
@@ -807,6 +814,7 @@ func _afterhours_floor() -> void:
 	_btn("Measured operations report", _afterhours_report)
 	if not afterhours.review_clearing().get("handoffs",[]).is_empty(): _btn("Clear acknowledged handoffs", _clear_handoffs)
 	_btn("HR Department", _hr_department)
+	_btn("Typed expenses", _typed_expenses)
 	_btn("Assign crew to departments",_assign_departments)
 	_btn("Back to World Directory",_world_panel)
 
@@ -842,6 +850,7 @@ func _afterhours_report() -> void:
 		features.add_child(_label(report.error))
 		_btn("Back to Operations Floor", _afterhours_floor)
 		return
+	if report.has("typed_expenses"): info.text += " The costs under Typed expenses were typed in, not measured."
 	for id: String in report.departments:
 		var row: Dictionary = report.departments[id]
 		var work: Dictionary = row.linked_work
@@ -863,6 +872,7 @@ func _afterhours_report() -> void:
 		features.add_child(_label("%s: %d attempts · %d input / %d output tokens reported · %d without a token report" % [
 			Providers.INFO[provider].label,row.attempts,row.input,row.output,row.without_token_report]))
 	features.add_child(_label(requests.coverage))
+	if report.has("typed_expenses"): _typed_labels(report.typed_expenses)
 	features.add_child(_label("Actual expenses: unavailable. Check provider billing separately."))
 	var payload := Exact.json(report,"  ")
 	features.add_child(_label("Exactly what a saved file holds",18))
@@ -879,6 +889,106 @@ func _afterhours_report() -> void:
 		if result.ok: info.text = "Saved to: " + str(result.path))
 	save.disabled = profile.read_only or not profile.load_error.is_empty()
 	_btn("Back to Operations Floor", _afterhours_floor)
+
+func _typed_labels(typed: Dictionary) -> void:
+	features.add_child(_label("Typed expenses",18))
+	features.add_child(_label(typed.coverage))
+	features.add_child(_label("%s, %s" % [_expense_count(typed.entries),
+		typed.first_date if typed.first_date == typed.last_date else "%s to %s" % [typed.first_date,typed.last_date]]))
+	features.add_child(_label("In all: " + _money(typed.totals)))
+	for month: String in typed.by_month: features.add_child(_label("%s: %s" % [month,_money(typed.by_month[month])]))
+	for source: String in typed.by_source: features.add_child(_label("For %s: %s" % [_expense_source(source),_money(typed.by_source[source])]))
+	for id: String in typed.by_department: features.add_child(_label("%s: %s" % [_expense_department(id),_money(typed.by_department[id])]))
+
+func _expense_count(entries: int) -> String:
+	return "1 expense" if entries == 1 else "%d expenses" % entries
+
+func _money(sums: Dictionary) -> String:
+	return " · ".join(PackedStringArray(sums.keys().map(func(currency: String) -> String: return "%s %s" % [sums[currency],currency])))
+
+func _expense_source(source: String) -> String:
+	return Providers.INFO[source].label if Providers.INFO.has(source) else "something else"
+
+func _expense_department(id: String) -> String:
+	return Afterhours.DEPARTMENTS.get(id,"No department")
+
+func _expense_text(row: Dictionary) -> String:
+	return "%s · %s %s · %s · %s%s" % [row.date,row.amount,row.currency,_expense_source(row.source),_expense_department(row.department),
+		"" if row.note.is_empty() else " · " + row.note]
+
+## Costs the person types in. The newest are listed; older ones are a press away.
+func _typed_expenses(listed: int = 20) -> void:
+	_clear_details()
+	title.text = "AFTERHOURS · Typed Expenses"
+	info.text = "Costs you type in yourself, from a bill or a receipt. The app cannot see prices or bills, so it checks none of this. Nothing is paid and nothing is sent anywhere."
+	var expenses: RefCounted = afterhours.expenses
+	if not profile.load_error.is_empty() or expenses.unreadable():
+		features.add_child(_label(expenses.UNREADABLE if profile.load_error.is_empty() else profile.load_error))
+		_btn("Back to Operations Floor",_afterhours_floor)
+		return
+	var rows: Array[Dictionary] = expenses.rows()
+	features.add_child(_label("Type an expense",18))
+	var fields := {}
+	for field: Array in [["date","Date, as year-month-day",Time.get_date_string_from_system()],["amount","Amount, such as 12.50",""],
+			["currency","Currency, three letters","USD" if rows.is_empty() else rows.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.id > b.id else b).currency]]:
+		fields[field[0]] = _expense_field(field[1],field[2])
+	# None is chosen beforehand, so that no cost ends up under a provider by oversight.
+	# Preserve the established purpose order, including the non-provider choice.
+	# Append new providers rather than changing the keyboard selection of an existing purpose.
+	var sources: Array = ["","ollama","claude","openai","lmstudio","other"]
+	for provider: String in Providers.INFO:
+		if provider not in sources: sources.append(provider)
+	var source := _expense_list("What it was for",sources.map(func(key: String) -> String: return "Choose one" if key.is_empty() else _expense_source(key)))
+	var departments: Array = [""] + Afterhours.DEPARTMENTS.keys()
+	var department := _expense_list("Department",departments.map(func(key: String) -> String: return _expense_department(key)))
+	var note := _expense_field("Note, if you want one","")
+	var add := _btn("Add this expense",func() -> void:
+		var result: Dictionary = expenses.add(fields.date.text,fields.amount.text,fields.currency.text,sources[source.selected],departments[department.selected],note.text)
+		if result.ok: _typed_expenses()
+		status.text = result.get("error","Expense saved locally."))
+	add.disabled = profile.read_only
+	features.add_child(_label("What you typed",18))
+	if rows.is_empty(): features.add_child(_label("Nothing yet."))
+	else:
+		features.add_child(_label("%s of at most %d. In all: %s" % [_expense_count(rows.size()),expenses.LIMIT,_money(expenses.totals().totals)]))
+		for row: Dictionary in rows.slice(0,listed):
+			features.add_child(_label(_expense_text(row)))
+			var remove := _btn("Remove…",_remove_expense.bind(row,listed))
+			remove.accessibility_name = "Remove " + _expense_text(row)
+			remove.disabled = profile.read_only
+	if rows.size() > listed: _btn("Show older ones (%d more)" % (rows.size() - listed),_typed_expenses.bind(listed + 60))
+	_btn("Measured operations report",_afterhours_report)
+	_btn("Back to Operations Floor",_afterhours_floor)
+
+## Without a longest text: the field would cut what is over it and the rest would be saved as another
+## amount. What stands in it is chosen when it gets the keyboard, so that typing takes its place.
+func _expense_field(caption: String, words: String) -> LineEdit:
+	features.add_child(_label(caption))
+	var field := LineEdit.new()
+	field.accessibility_name = caption
+	field.select_all_on_focus = true
+	field.text = words
+	features.add_child(field)
+	return field
+
+func _expense_list(caption: String, names: Array) -> OptionButton:
+	features.add_child(_label(caption))
+	var list := OptionButton.new()
+	list.accessibility_name = caption
+	for name: String in names: list.add_item(name)
+	features.add_child(list)
+	return list
+
+func _remove_expense(row: Dictionary, listed: int) -> void:
+	_clear_details()
+	features.add_child(_label("Remove this expense?",18))
+	features.add_child(_label(_expense_text(row)))
+	features.add_child(_label("It leaves the list and every later report. Reports already saved keep it only in their sums, without its day or note. This app cannot put it back."))
+	_btn("Remove it",func() -> void:
+		var result: Dictionary = afterhours.expenses.remove(row)
+		_typed_expenses(listed)
+		status.text = result.get("error","Expense removed."))
+	_btn("Keep it",_typed_expenses.bind(listed))
 
 func _measured_labels(row: Dictionary) -> void:
 	features.add_child(_label("Completed model tasks: %d · %d with token counts · %d without" % [row.completed,row.with_usage,row.without_usage]))
@@ -1377,9 +1487,55 @@ func _settings() -> void:
 			current_size.text = _reading_size_caption()
 			for label: Label in [title,info,status]: _resize_label(label)
 			_resize_panel_text(features)).disabled = profile.read_only or not profile.load_error.is_empty()
+	_btn("Discord status…", _discord_page)
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+## What Discord would be told stands above the switches, word for word, from the file that sends it.
+func _discord_page() -> void:
+	_clear_details()
+	features.add_child(_label("Discord status",19))
+	features.add_child(_label("Off unless you turn it on. When it is on, the Discord app on this computer shows this on your profile while LIMINAL OS is open:"))
+	features.add_child(_label("First switch:\nPlaying %s\n%s" % [DiscordStatus.APPLICATION_NAME,DiscordStatus.OPEN]))
+	features.add_child(_label("Both switches, in a built-in world:\nPlaying %s\n%s\n%s\nor the name of the one you are in: %s. A community room is never named." % [DiscordStatus.APPLICATION_NAME,DiscordStatus.OPEN,
+		DiscordStatus.activity("somnia").state,", ".join(PackedStringArray(DiscordStatus.WORLDS.values()))]))
+	features.add_child(_label("Who can see it is up to Discord: your friends and people in servers you share, as set in Discord under User Settings, Activity Sharing. Discord also gets this app’s ID and process number, and may keep a recent activity."))
+	features.add_child(_label("Never sent: a note, a task, a crew member, a project, a file, a model or anything typed."))
+	discord_note = _label("")
+	features.add_child(discord_note)
+	var app := _btn("",func() -> void: _discord_choose(not discord.on,discord.with_world))
+	var world := _btn("",func() -> void: _discord_choose(discord.on,not discord.with_world))
+	app.set_meta("discord","app")
+	world.set_meta("discord","world")
+	_btn("Back to comfort settings",_settings)
+	_discord_changed()
+
+func _discord_choose(app: bool, world: bool) -> void:
+	var result: Dictionary = discord.choose(app,world)
+	status.text = result.get("error","Discord status is on." if app else "Discord status is off.")
+
+func _discord_changed() -> void:
+	if not is_instance_valid(discord_note): return
+	discord_note.text = _discord_text()
+	for item: Node in features.get_children():
+		if not item is Button or not item.has_meta("discord"): continue
+		var first: bool = item.get_meta("discord") == "app"
+		item.text = "Show in Discord that this app is open: %s" % _on_off(discord.on) if first else "Also name the built-in world: %s" % _on_off(discord.with_world)
+		item.disabled = not discord.available() or (not first and not discord.on)
+
+func _on_off(value: bool) -> String:
+	return "On" if value else "Off"
+
+func _discord_text() -> String:
+	if DiscordStatus.application_id().is_empty(): return "This build has no Discord application ID yet, so nothing can be shown and the switches cannot be used."
+	if not discord.available(): return "Another LIMINAL OS window is open, or this profile cannot be read, so nothing can be shown from here."
+	match discord.state:
+		"connecting": return "Asking Discord…"
+		"shown": return "Discord took the status and can show it now."
+		"waiting": return "Discord was not found or did not answer. The app looks again every half minute."
+		"refused": return "Discord did not take the status%s. Turn the first switch off and on to try again." % (" (code %d)" % discord.code if discord.code != 0 else "")
+	return "Off. Nothing is sent to Discord."
 
 func _keyboard_focus_caption() -> String:
 	return "Keyboard focus: Strong" if profile.state.strong_focus else "Keyboard focus: Standard"
@@ -1923,7 +2079,7 @@ func _crew_permissions() -> void:
 	features.add_child(_label("These switches gate new requests for this agent in every world and in the worker. Turning a switch on still requires exact approval. Changing a switch does not cancel a request already sent."))
 	if core.permissions.unreadable():
 		features.add_child(_label("The saved crew permissions use a format this build cannot read. Every switch is shown off, model requests are blocked and nothing will be saved over that record."))
-	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","lmstudio":"LM Studio local chat","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample","local_model":"Ollama Workbench tasks (text only)","local_worker":"Allow one-shot local worker handoffs"}
+	var labels := {"ollama":"Ollama","claude":"Claude API","openai":"OpenAI GPT","lmstudio":"LM Studio local chat","archive_context":"Attach an Archive note","offline_fixture":"Run the offline Arcade sample","local_model":"Ollama Workbench tasks (text only)","local_worker":"Allow one-shot local worker handoffs","magnitude":"Magnitude local chat"}
 	for agent: String in CrewChat.ROLES:
 		features.add_child(_label(agent,17))
 		var rules: Dictionary = core.permissions.rules(agent)
@@ -2007,7 +2163,9 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 				_btn("Keep saved chat", _show_chat.bind(agent,model_name,selected_provider)))
 	if crew_chat.running.is_empty():
 		var providers: Array = ["ollama"] if custom else Providers.INFO.keys()
-		if task_id > 0: providers.erase("lmstudio")
+		if task_id > 0:
+			providers.erase("lmstudio")
+			providers.erase("magnitude")
 		var choice := OptionButton.new()
 		choice.accessibility_name = "Model provider"
 		for provider: String in providers: choice.add_item(Providers.INFO[provider].label)
@@ -2038,6 +2196,7 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 			match providers[index]:
 				"ollama": consent.text = "I disabled Ollama cloud features"
 				"lmstudio": consent.text = "I trust this local LM Studio server and selected a local model"
+				"magnitude": consent.text = "I trust this local Magnitude server and selected a downloaded local model"
 				_: consent.text = "I understand this goes to an external API and may cost money"
 		choice.item_selected.connect(consent_text)
 		consent_text.call(choice.selected)

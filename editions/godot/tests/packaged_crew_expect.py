@@ -28,7 +28,8 @@ FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-c
 NAME, ADDED = "rowan", "oak"
 TITLES = ("dusk", "dawn")
 DEPARTMENTS = ("operations", "engineering", "research", "creative")
-CONTROLS = ("ollama", "claude", "openai", "lmstudio", "archive_context", "offline_fixture", "local_model", "local_worker")
+LEGACY_CONTROLS = ("ollama", "claude", "openai", "lmstudio", "archive_context", "offline_fixture", "local_model", "local_worker")
+CONTROLS = LEGACY_CONTROLS + ("magnitude",)
 SAMPLE = "offline_fixture"
 
 
@@ -43,7 +44,7 @@ def allowed(profile):
     return profile["agent_policy"].get("rules", {}).get(traveler(profile), {}).get(SAMPLE) is True
 
 
-def after(effect, before, found, since):
+def after(effect, before, found, since, *, legacy=False):
     """The whole profile after `effect`, from the one before it (None: no file yet).
     `found` is the profile as saved now; only its new times and the new identity are read, and checked."""
     if effect == "create":
@@ -61,7 +62,7 @@ def after(effect, before, found, since):
         on = effect == "allow"
         assert allowed(want) != on, f"The switch is already {'on' if on else 'off'}."
         # Every switch is written out, the sample's alone as asked; nothing here opens a model or a worker.
-        policy.setdefault("rules", {})[who] = {key: on and key == SAMPLE for key in CONTROLS}
+        policy.setdefault("rules", {})[who] = {key: on and key == SAMPLE for key in (LEGACY_CONTROLS if legacy else CONTROLS)}
         log = policy.setdefault("audit", [])
         log.append({"agent": who, "permission": SAMPLE, "enabled": on,
                     "utc": outpost.moment(found["agent_policy"]["audit"][len(log)]["utc"], since)})

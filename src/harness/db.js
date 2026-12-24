@@ -150,6 +150,12 @@ const MIGRATIONS = Object.freeze([
     ALTER TABLE agents ADD COLUMN fired_at INTEGER;
     ALTER TABLE agents ADD COLUMN employment_version INTEGER NOT NULL DEFAULT 0;
   `),
+  // 10: the owner can choose an independent, descriptive professional class. Existing
+  // professions (including custom and plugin roles) remain unchanged and unclassified.
+  (db) => db.exec(`
+    ALTER TABLE agents ADD COLUMN class_id TEXT;
+    ALTER TABLE agents ADD COLUMN class_revision TEXT;
+  `),
 ]);
 
 function refuseNewer(db, known) {

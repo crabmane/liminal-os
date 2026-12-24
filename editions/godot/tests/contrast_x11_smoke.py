@@ -82,8 +82,8 @@ ROOMS = ["Atrium", "Storefront", "Arcade QA", "Customer Service", "Greenhouse", 
 SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //  OPERATIONS FLOOR", "DEAD SIGNAL  //  LOCAL REVIEW",
          "CROSSROADS  //  STORY DEPOT", "ABYSSAL  //  EVIDENCE ARCHIVE", "POOLNET  //  FOCUS SANCTUARY"]
 OUTPOST = ["Greenhouse", "Workshop", "Observatory", "Quarters"]
-SCREENS = {"comfort and display": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
-           "World Directory": 1, "directory >": 16, "district tool >": 5, "concourse": 3, "community >": 4, "painted scene": 14}
+SCREENS = {"comfort and display": 1, "discord status": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
+           "World Directory": 1, "directory >": 17, "district tool >": 5, "concourse": 3, "community >": 4, "painted scene": 14}
 
 # The screens of the saved-work pass, in order, each with text it must show: the work the fill
 # saved where the screen shows it, else the heading that tells the screen apart.

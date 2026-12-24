@@ -173,6 +173,32 @@ verify_save "$note"
 kill -0 "$pid"
 if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
 printf 'Packaged X11 frame: %s room regions (%s colors), %s changed notebook pixels; keyboard save matched exact bytes.\n' "$regions" "$colors" "$delta"
+
+# A real keyboard journey to the new rendered atrium and back. Test the stable
+# existing notebook bytes and the window's pixels, not only its status file.
+stage="visit atrium"
+xdotool key --clearmodifiers Escape
+await_state "closed true true"
+capture "$tmp/archive-after-save.png"
+xdotool key --clearmodifiers --delay 150 Tab Tab Return
+await_state "directory true true"
+xdotool key --clearmodifiers Return
+await_state "atrium true true"
+for ((attempt=0; attempt<20; attempt++)); do
+  capture "$tmp/atrium.png"
+  delta="$(convert "$tmp/archive-after-save.png" "$tmp/atrium.png" -alpha off -compose difference -composite -crop 880x270+40+300 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:)"
+  if (( delta >= 5000 && $(room_regions "$tmp/atrium.png") >= 2 )); then break; fi
+  sleep 0.2
+done
+(( delta >= 5000 && $(room_regions "$tmp/atrium.png") >= 2 ))
+verify_save "$note"
+stage="return from atrium"
+xdotool key --clearmodifiers Return
+await_state "directory true true"
+xdotool key --clearmodifiers --delay 150 Tab Return
+await_state "archive true true"
+verify_save "$note"
+printf 'Packaged X11 atrium: %s changed room pixels, return succeeded, note unchanged.\n' "$delta"
 kill "$pid"
 wait "$pid" || true
 pid=""

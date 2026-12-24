@@ -41,6 +41,7 @@ static func preview(agent: String, model: String, prompt: String, consent: bool,
 func preview_chat(agent: String, model: String, prompt: String, consent: bool,
 		provider: String = "ollama", attachment: String = "", job: int = 0) -> Dictionary:
 	if provider == "lmstudio" and job > 0: return {"error":"LM Studio is available for built-in desktop chat only."}
+	if provider == "magnitude" and job > 0: return {"error":"Magnitude is available for built-in desktop chat only."}
 	if ROLES.has(agent): return preview(agent,model,prompt,consent,provider,attachment)
 	if permissions == null or not permissions.is_custom(agent):
 		return {"error":"Choose a crew member from this roster."}
@@ -60,8 +61,10 @@ static func _request(agent: String, model: String, prompt: String, consent: bool
 		provider: String, attachment: String, role: String) -> Dictionary:
 	if not Providers.INFO.has(provider): return {"error":"Choose a supported provider."}
 	if provider == "lmstudio" and not attachment.is_empty(): return {"error":"LM Studio does not accept Archive attachments."}
+	if provider == "magnitude" and not attachment.is_empty(): return {"error":"Magnitude does not accept Archive attachments."}
 	if not consent:
 		if provider == "lmstudio": return {"error":"Confirm that you trust the local LM Studio server and selected a local model."}
+		if provider == "magnitude": return {"error":"Confirm that you trust the local Magnitude server and selected a downloaded local model."}
 		return {"error":"Confirm Ollama cloud features are off." if provider == "ollama" else
 			"Acknowledge the external API and possible charges."}
 	var pattern := RegEx.new()

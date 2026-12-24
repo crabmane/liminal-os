@@ -230,4 +230,47 @@ test('The missing Platform 13: played from the map, both endings, put away, reop
   assert.deepEqual(waiting(), ['hypernet']);
 
   assert.equal(work(), before, 'no agent and no task was touched by the case');
+
+  // A separate optional folio is reached from the actual Midnight district. It is off
+  // at first, shows no lore and cannot manufacture a completion. Enable explicitly.
+  at('midnight');
+  await acted(() => btn('Midnight Bureau · fiction').click(), 'Midnight Bureau opens from the district');
+  await until(() => book()?.querySelector('[data-midnight-bureau]'), 'folio is shown');
+  const folio=()=>book().querySelector('[data-midnight-bureau]');
+  assert.match(folio().textContent,/The folio is off/);
+  assert.equal(folio().querySelector('[data-bureau-fiction]'),null);
+  await acted(()=>btn('Enable fictional folio').click(),'enable folio');
+  await until(()=>btn('File latest recorded completion'),'empty filing action');
+  btn('File latest recorded completion').click();
+  await until(()=>/No recorded completed task/.test(notes.textContent),'no fictitious receipt');
+  assert.equal(folio().querySelector('[data-bureau-evidence]'),null);
+  assert.equal(work(),before);
+  // Now the real offline Harness completes a new scripted (not AI) task.
+  const project=harness.createProject({name:'Folio evidence'}),clerk=harness.createAgent({
+    name:'Clerk',profession:'Archivist',provider:{kind:'scripted',script:[{say:'Private folio result'}]}});
+  const task=harness.createTask({agentId:clerk.id,projectId:project.id,title:'Private title',goal:'Private goal'});
+  await until(()=>harness.task(task.id).status==='done','actual local task completes');
+  const source=harness.events.list({taskId:task.id}).find(e=>e.type==='task.state'&&e.data.status==='done');
+  const authority=()=>JSON.stringify([work(),harness.all('SELECT * FROM events'),harness.all('SELECT * FROM approvals'),harness.all('SELECT * FROM memories')]);
+  const saved=authority();
+  await acted(()=>btn('File latest recorded completion').click(),'folio filed');
+  await until(()=>folio().querySelector('[data-bureau-fiction]'),'fictional account presented');
+  const actual=folio().querySelector('[data-bureau-evidence]'),fiction=folio().querySelector('[data-bureau-fiction]');
+  assert.match(actual.textContent,new RegExp('Completion event #'+source.id+' · task '+task.id+' · done'));
+  assert.match(fiction.textContent,/Fiction ·/);
+  assert.doesNotMatch(folio().textContent,/Private title|Private goal|Private folio result/);
+  await acted(()=>btn('Examine fictional clue').click(),'clue examined');
+  await until(()=>btn('Archive fictional account'),'branch choice');
+  await acted(()=>btn('Archive fictional account').click(),'account archived');
+  await until(()=>/Bureau files the imagined account/.test(folio().textContent),'resolved fiction');
+  const resolved=folio().querySelector('[data-bureau-fiction]').textContent;
+  await acted(()=>btn('Put fictional folio away').click(),'folio disabled');
+  await until(()=>btn('Enable fictional folio'),'folio is off');
+  assert.equal(folio().querySelector('[data-bureau-evidence]'),null);
+  assert.equal(folio().querySelector('[data-bureau-fiction]'),null);
+  await acted(()=>btn('Enable fictional folio').click(),'resume folio');
+  await until(()=>folio().querySelector('[data-bureau-fiction]'),'same fiction visible');
+  assert.equal(folio().querySelector('[data-bureau-fiction]').textContent,resolved);
+  assert.equal(authority(),saved,'fiction never wrote an event, approval, memory or task');
+
 });

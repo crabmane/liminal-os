@@ -19,6 +19,7 @@ byte by both.
 No installer, window, key, model or signature is exercised: both apps are started from folders.
 """
 import copy
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -43,6 +44,16 @@ def same(one, other):
         app = Path(app).resolve()
         return [path.read_bytes() for path in [app, *sorted(app.parent.glob("*.pck")), *sorted(app.parent.parent.glob("Resources/*.pck"))]]
     return parts(one) == parts(other)
+
+
+def rule_for_app(after, word, app, earlier):
+    """Select the exact permission schema by the app that did the saving.
+    The CI earlier package is pinned to f3c0f1e, before Magnitude existed.
+    Never infer the schema from a field found in the saved profile.
+    """
+    if word in ("crew", "staff"):
+        return partial(after, legacy=app == earlier)
+    return after
 
 
 class Folder:
