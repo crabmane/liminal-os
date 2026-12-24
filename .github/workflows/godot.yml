@@ -609,10 +609,10 @@ jobs:
     runs-on: ${{ matrix.runner }}
     # The Windows and Linux entries carry their real-key journeys, and Linux one measurement and one tour by ear, after
     # their smoke test. With eighteen of the journeys, Linux took twenty-three minutes and Windows was still on its way
-    # after twenty-three; more follow here, so they have fifty and seventy. The Intel Mac carries every journey, and
+    # after twenty-three; many more follow here, so they have sixty-five and seventy. The Intel Mac carries every journey, and
     # Apple Silicon three of them: the app is one file for both, and Apple Silicon runners are few, so none is held
     # longer than it needs.
-    timeout-minutes: ${{ matrix.package == 'windows-x64' && 70 || startsWith(matrix.package, 'linux') && 50 || matrix.mac_arch == 'x86_64' && 95 || 25 }}
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 70 || startsWith(matrix.package, 'linux') && 65 || matrix.mac_arch == 'x86_64' && 95 || 25 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
