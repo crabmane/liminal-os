@@ -58,6 +58,7 @@ class Compositor:
                             # In two pieces, as a socket may well hand them over.
                             event = wayland.message(registry, 0, struct.pack("=I", name) + wayland.text(interface) + struct.pack("=I", 9))
                             line.sendall(event[:11])
+                            time.sleep(0.02)
                             line.sendall(event[11:])
                     elif (thing, opcode) == (1, 0):
                         if self.refuse and len(self.asked) > 4:
