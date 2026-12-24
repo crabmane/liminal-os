@@ -1,25 +1,25 @@
 {
  "app": "0.48.1",
- "revision": "3b067271b",
+ "revision": "9688c90af",
  "steps": ["claim-single=ok","claim-two=ok","claim-varied=ok","run=ok","run-asks=ok","run-answered=ok","run-varied=ok","night-finished=ok","night-missed=ok","night-cancelled=ok","night-queued=ok","night-series=ok","worktree=ok","staff=ok","staff-second=ok","staff-task=ok","staff-active=ok","staff-transcript=ok","staff-handoff=ok","layout-seed=ok","layout-set=ok","wing=ok","wing-many=ok","building=ok","pack=ok","studio=ok","studio-receipt=ok","studio-evaluation=ok","academy=ok","promotion=ok","recipe=ok","recipe-edited=ok","note=ok","recipe-run=ok","release-draft=ok","graph=ok","graph-waiting=ok","graph-finished=ok","colony=ok","colony-job=ok","colony-factions=ok","colony-chat=ok","crew-life=ok","casebook=ok","midnight-folio=ok","passage-gate=ok","research=ok","second-world=ok","archived-world=ok","display=ok","recovery-copy=ok"],
- "recovery": {"version":2,"scope":"selected-world","entries":["mall.db","staff.db","housing.db","colony.db","ecosystem.sqlite","767fd9ae-d1fd-4578-adf5-fd41021a90b8/README.md","767fd9ae-d1fd-4578-adf5-fd41021a90b8/docs/orientation.md","767fd9ae-d1fd-4578-adf5-fd41021a90b8/docs/repair-notes.md","395e3650-1dca-4c29-9a02-9acd102b434c/README.md","395e3650-1dca-4c29-9a02-9acd102b434c/docs/getting-started.md","395e3650-1dca-4c29-9a02-9acd102b434c/docs/quick-start.md","56929ed6-28dd-49d7-82c9-14ce524ea134/README.md","56929ed6-28dd-49d7-82c9-14ce524ea134/docs/getting-started.md"]},
- "folders": [".multiverse",".multiverse/280382ab-09fc-4da3-a178-dfa15398bd14",".multiverse/280382ab-09fc-4da3-a178-dfa15398bd14/389f752b-b9ed-48b8-b9f0-43b6e90ee6f2",".multiverse/280382ab-09fc-4da3-a178-dfa15398bd14/389f752b-b9ed-48b8-b9f0-43b6e90ee6f2/docs",".multiverse/5b5d5953-985f-4e42-a335-8b4e17a495fb","395e3650-1dca-4c29-9a02-9acd102b434c","395e3650-1dca-4c29-9a02-9acd102b434c/docs","56929ed6-28dd-49d7-82c9-14ce524ea134","56929ed6-28dd-49d7-82c9-14ce524ea134/docs","767fd9ae-d1fd-4578-adf5-fd41021a90b8","767fd9ae-d1fd-4578-adf5-fd41021a90b8/docs"],
+ "recovery": {"version":2,"scope":"selected-world","entries":["mall.db","staff.db","housing.db","colony.db","ecosystem.sqlite","412fd1c7-981d-4e13-8cfe-a0cc69945e0d/README.md","412fd1c7-981d-4e13-8cfe-a0cc69945e0d/docs/orientation.md","412fd1c7-981d-4e13-8cfe-a0cc69945e0d/docs/repair-notes.md","34b993d2-7941-4592-8c5a-7a8f4b08f9b9/README.md","34b993d2-7941-4592-8c5a-7a8f4b08f9b9/docs/getting-started.md","34b993d2-7941-4592-8c5a-7a8f4b08f9b9/docs/quick-start.md","450a4fae-8f1c-4020-b639-27810f1a205f/README.md","450a4fae-8f1c-4020-b639-27810f1a205f/docs/getting-started.md"]},
+ "folders": [".multiverse",".multiverse/06cc575e-c0e2-4b6d-b1c2-d417433e39dd",".multiverse/06cc575e-c0e2-4b6d-b1c2-d417433e39dd/45ece8e2-e820-4cb5-8c6e-cfb1d8d33ce5",".multiverse/06cc575e-c0e2-4b6d-b1c2-d417433e39dd/45ece8e2-e820-4cb5-8c6e-cfb1d8d33ce5/docs",".multiverse/debe757c-ba3b-46b9-b363-61ed0511f13a","34b993d2-7941-4592-8c5a-7a8f4b08f9b9","34b993d2-7941-4592-8c5a-7a8f4b08f9b9/docs","412fd1c7-981d-4e13-8cfe-a0cc69945e0d","412fd1c7-981d-4e13-8cfe-a0cc69945e0d/docs","450a4fae-8f1c-4020-b639-27810f1a205f","450a4fae-8f1c-4020-b639-27810f1a205f/docs"],
  "files": {
-  ".multiverse/280382ab-09fc-4da3-a178-dfa15398bd14/389f752b-b9ed-48b8-b9f0-43b6e90ee6f2/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
-  ".multiverse/280382ab-09fc-4da3-a178-dfa15398bd14/389f752b-b9ed-48b8-b9f0-43b6e90ee6f2/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
-  ".multiverse/catalogue.json": "{\"version\":1,\"activeId\":\"280382ab-09fc-4da3-a178-dfa15398bd14\",\"worlds\":[{\"id\":\"280382ab-09fc-4da3-a178-dfa15398bd14\",\"label\":\"Night Annex\",\"archived\":false},{\"id\":\"5b5d5953-985f-4e42-a335-8b4e17a495fb\",\"label\":\"Old Annex\",\"archived\":true}]}\n",
-  "395e3650-1dca-4c29-9a02-9acd102b434c/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
-  "395e3650-1dca-4c29-9a02-9acd102b434c/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
-  "395e3650-1dca-4c29-9a02-9acd102b434c/docs/quick-start.md": "# Quick Start\n\nOpen the directory to find Customer Service.\n",
-  "56929ed6-28dd-49d7-82c9-14ce524ea134/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
-  "56929ed6-28dd-49d7-82c9-14ce524ea134/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
-  "767fd9ae-d1fd-4578-adf5-fd41021a90b8/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n",
-  "767fd9ae-d1fd-4578-adf5-fd41021a90b8/docs/orientation.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
-  "767fd9ae-d1fd-4578-adf5-fd41021a90b8/docs/repair-notes.md": "# Maintenance Notes\n\nFor the facilities team only.\n",
-  "display.json": "{\n  \"motion\": \"reduce\",\n  \"effects\": \"full\",\n  \"lighting\": \"local\",\n  \"scale\": 125,\n  \"gpu\": \"on\",\n  \"sound\": {\n    \"on\": true,\n    \"volume\": 30,\n    \"approval\": true,\n    \"done\": true,\n    \"failed\": true\n  }\n}\n"
+  ".multiverse/06cc575e-c0e2-4b6d-b1c2-d417433e39dd/45ece8e2-e820-4cb5-8c6e-cfb1d8d33ce5/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+  ".multiverse/06cc575e-c0e2-4b6d-b1c2-d417433e39dd/45ece8e2-e820-4cb5-8c6e-cfb1d8d33ce5/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  ".multiverse/catalogue.json": "{\"version\":1,\"activeId\":\"06cc575e-c0e2-4b6d-b1c2-d417433e39dd\",\"worlds\":[{\"id\":\"06cc575e-c0e2-4b6d-b1c2-d417433e39dd\",\"label\":\"Night Annex\",\"archived\":false},{\"id\":\"debe757c-ba3b-46b9-b363-61ed0511f13a\",\"label\":\"Old Annex\",\"archived\":true}]}\n",
+  "34b993d2-7941-4592-8c5a-7a8f4b08f9b9/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+  "34b993d2-7941-4592-8c5a-7a8f4b08f9b9/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  "34b993d2-7941-4592-8c5a-7a8f4b08f9b9/docs/quick-start.md": "# Quick Start\n\nOpen the directory to find Customer Service.\n",
+  "412fd1c7-981d-4e13-8cfe-a0cc69945e0d/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n",
+  "412fd1c7-981d-4e13-8cfe-a0cc69945e0d/docs/orientation.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  "412fd1c7-981d-4e13-8cfe-a0cc69945e0d/docs/repair-notes.md": "# Maintenance Notes\n\nFor the facilities team only.\n",
+  "450a4fae-8f1c-4020-b639-27810f1a205f/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+  "450a4fae-8f1c-4020-b639-27810f1a205f/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+  "display.json": "{\n  \"motion\": \"reduce\",\n  \"effects\": \"full\",\n  \"lighting\": \"local\",\n  \"scale\": 125,\n  \"gpu\": \"on\",\n  \"sound\": {\n    \"on\": true,\n    \"volume\": 30,\n    \"approval\": true,\n    \"done\": true,\n    \"failed\": true\n  },\n  \"desktopPins\": []\n}\n"
  },
  "databases": {
-  ".multiverse/280382ab-09fc-4da3-a178-dfa15398bd14/colony.db": {
+  ".multiverse/06cc575e-c0e2-4b6d-b1c2-d417433e39dd/colony.db": {
    "version": 0,
    "objects": [
     ["table","colony_state","colony_state","CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)"],
@@ -43,7 +43,7 @@
 
    }
   },
-  ".multiverse/280382ab-09fc-4da3-a178-dfa15398bd14/ecosystem.sqlite": {
+  ".multiverse/06cc575e-c0e2-4b6d-b1c2-d417433e39dd/ecosystem.sqlite": {
    "version": 0,
    "objects": [
     ["table","pack_versions","pack_versions","CREATE TABLE pack_versions (\n        pack TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, manifest TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(pack,version)\n      )"],
@@ -75,7 +75,7 @@
 
    }
   },
-  ".multiverse/280382ab-09fc-4da3-a178-dfa15398bd14/housing.db": {
+  ".multiverse/06cc575e-c0e2-4b6d-b1c2-d417433e39dd/housing.db": {
    "version": 0,
    "objects": [
     ["table","layout","layout","CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)"],
@@ -94,7 +94,7 @@
     ]
    }
   },
-  ".multiverse/280382ab-09fc-4da3-a178-dfa15398bd14/mall.db": {
+  ".multiverse/06cc575e-c0e2-4b6d-b1c2-d417433e39dd/mall.db": {
    "version": 0,
    "objects": [
     ["table","runtime","runtime","CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)"],
@@ -119,21 +119,21 @@
      {"id":1,"paused":1}
     ],
     "projects": [
-     {"id":"389f752b-b9ed-48b8-b9f0-43b6e90ee6f2","label":"Relay Electronics","mode":"single","created":1798097132016}
+     {"id":"45ece8e2-e820-4cb5-8c6e-cfb1d8d33ce5","label":"Relay Electronics","mode":"single","created":1798097403672}
     ],
     "receipts": [
-     {"id":1,"project":"389f752b-b9ed-48b8-b9f0-43b6e90ee6f2","parent":null,"choice":null,"payload":"{\"digest\":\"92463e1fc2701f97ccdbfc7b2823527e9dbb42b5927438edfc7095629531bbcc\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798098939016,\"elapsedMs\":0.26,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"}
+     {"id":1,"project":"45ece8e2-e820-4cb5-8c6e-cfb1d8d33ce5","parent":null,"choice":null,"payload":"{\"digest\":\"2017fc7ed2c0f5898a17f7ed2f2b08e47563865a825085c0ee693ceaff298170\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798099210673,\"elapsedMs\":0.57,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"}
     ],
     "audit": [
-     {"id":1,"at":1798098939015,"kind":"dispatch.paused","project":null,"receipt":null},
-     {"id":2,"at":1798098939016,"kind":"storefront.claimed","project":"389f752b-b9ed-48b8-b9f0-43b6e90ee6f2","receipt":null},
-     {"id":3,"at":1798098939016,"kind":"dispatch.resumed","project":null,"receipt":null},
-     {"id":4,"at":1798098939016,"kind":"check.review","project":"389f752b-b9ed-48b8-b9f0-43b6e90ee6f2","receipt":1},
-     {"id":5,"at":1798098939017,"kind":"dispatch.paused","project":null,"receipt":null}
+     {"id":1,"at":1798099210671,"kind":"dispatch.paused","project":null,"receipt":null},
+     {"id":2,"at":1798099210672,"kind":"storefront.claimed","project":"45ece8e2-e820-4cb5-8c6e-cfb1d8d33ce5","receipt":null},
+     {"id":3,"at":1798099210673,"kind":"dispatch.resumed","project":null,"receipt":null},
+     {"id":4,"at":1798099210673,"kind":"check.review","project":"45ece8e2-e820-4cb5-8c6e-cfb1d8d33ce5","receipt":1},
+     {"id":5,"at":1798099210674,"kind":"dispatch.paused","project":null,"receipt":null}
     ]
    }
   },
-  ".multiverse/280382ab-09fc-4da3-a178-dfa15398bd14/staff.db": {
+  ".multiverse/06cc575e-c0e2-4b6d-b1c2-d417433e39dd/staff.db": {
    "version": 0,
    "objects": [
     ["table","staff_profiles","staff_profiles","CREATE TABLE staff_profiles(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, label TEXT NOT NULL COLLATE NOCASE,\n        role TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(project,label)\n      )"],
@@ -146,11 +146,11 @@
    ],
    "rows": {
     "staff_profiles": [
-     {"id":"6ad5e9fc-2004-4d8d-ae73-b6f12b38b57e","project":"389f752b-b9ed-48b8-b9f0-43b6e90ee6f2","label":"Cy","role":"Researcher","created":1798097132020}
+     {"id":"a3cef417-ede0-40c5-a0a9-194db31f8be1","project":"45ece8e2-e820-4cb5-8c6e-cfb1d8d33ce5","label":"Cy","role":"Researcher","created":1798097403684}
     ]
    }
   },
-  ".multiverse/5b5d5953-985f-4e42-a335-8b4e17a495fb/mall.db": {
+  ".multiverse/debe757c-ba3b-46b9-b363-61ed0511f13a/mall.db": {
    "version": 0,
    "objects": [
     ["table","runtime","runtime","CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)"],
@@ -167,7 +167,7 @@
      {"id":1,"paused":1}
     ],
     "audit": [
-     {"id":1,"at":1798098939021,"kind":"dispatch.paused","project":null,"receipt":null}
+     {"id":1,"at":1798099210686,"kind":"dispatch.paused","project":null,"receipt":null}
     ]
    }
   },
@@ -193,48 +193,48 @@
    ],
    "rows": {
     "colony_state": [
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","tick":0,"at":1798097131996,"rations":40,"power":40,"parts":6}
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","tick":0,"at":1798097403650,"rations":40,"power":40,"parts":6}
     ],
     "crew_needs": [
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","staff":"a3d8fe3a-3e01-44af-81b6-ad538f945e43","energy":80,"mood":62,"social":75,"duty":"job","job":"generator"},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","staff":"d3677398-94e0-478b-977b-b34cf3109ceb","energy":80,"mood":60,"social":60,"duty":"job","job":"auto"}
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","staff":"d2de3e84-6cb6-4066-8d91-9bf99f3985af","energy":80,"mood":62,"social":75,"duty":"job","job":"generator"},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","staff":"fa55d0ca-b964-4fe4-a9ca-76e64a064d17","energy":80,"mood":60,"social":60,"duty":"job","job":"auto"}
     ],
     "factions": [
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","id":"lantern","name":"Lantern Guild","color":"#ffcf6e","motto":"We keep the lights on.","created":1798097131996},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","id":"tidewater","name":"Tidewater Circle","color":"#6ee7d8","motto":"Slow water carves stone.","created":1798097131997},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","id":"choir","name":"Static Choir","color":"#c792ff","motto":"Every signal is a song.","created":1798097131998},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","id":"f-d5110fb0","name":"Lanterns","color":"#ffcc66","motto":"Leave a light on.","created":1798097132001},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","id":"f-9c97d415","name":"Tide Table","color":"#66ccff","motto":"","created":1798097132002}
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","id":"lantern","name":"Lantern Guild","color":"#ffcf6e","motto":"We keep the lights on.","created":1798097403650},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","id":"tidewater","name":"Tidewater Circle","color":"#6ee7d8","motto":"Slow water carves stone.","created":1798097403651},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","id":"choir","name":"Static Choir","color":"#c792ff","motto":"Every signal is a song.","created":1798097403652},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","id":"f-2232cbf0","name":"Lanterns","color":"#ffcc66","motto":"Leave a light on.","created":1798097403654},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","id":"f-6fcc730f","name":"Tide Table","color":"#66ccff","motto":"","created":1798097403656}
     ],
     "faction_members": [
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","staff":"a3d8fe3a-3e01-44af-81b6-ad538f945e43","faction":"f-d5110fb0"},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","staff":"d3677398-94e0-478b-977b-b34cf3109ceb","faction":"tidewater"}
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","staff":"d2de3e84-6cb6-4066-8d91-9bf99f3985af","faction":"f-2232cbf0"},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","staff":"fa55d0ca-b964-4fe4-a9ca-76e64a064d17","faction":"tidewater"}
     ],
     "faction_relations": [
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","a":"lantern","b":"tidewater","value":10},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","a":"choir","b":"lantern","value":-10},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","a":"choir","b":"tidewater","value":0},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","a":"choir","b":"f-d5110fb0","value":0},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","a":"f-d5110fb0","b":"lantern","value":0},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","a":"f-d5110fb0","b":"tidewater","value":0},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","a":"choir","b":"f-9c97d415","value":0},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","a":"f-9c97d415","b":"f-d5110fb0","value":0},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","a":"f-9c97d415","b":"lantern","value":0},
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","a":"f-9c97d415","b":"tidewater","value":0}
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","a":"lantern","b":"tidewater","value":10},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","a":"choir","b":"lantern","value":-10},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","a":"choir","b":"tidewater","value":0},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","a":"choir","b":"f-2232cbf0","value":0},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","a":"f-2232cbf0","b":"lantern","value":0},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","a":"f-2232cbf0","b":"tidewater","value":0},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","a":"choir","b":"f-6fcc730f","value":0},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","a":"f-2232cbf0","b":"f-6fcc730f","value":0},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","a":"f-6fcc730f","b":"lantern","value":0},
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","a":"f-6fcc730f","b":"tidewater","value":0}
     ],
     "colony_events": [
-     {"id":1,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","tick":0,"at":1798097132001,"kind":"sim","text":"A new faction formed: Lanterns."},
-     {"id":2,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","tick":0,"at":1798097132002,"kind":"sim","text":"A new faction formed: Tide Table."}
+     {"id":1,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","tick":0,"at":1798097403654,"kind":"sim","text":"A new faction formed: Lanterns."},
+     {"id":2,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","tick":0,"at":1798097403656,"kind":"sim","text":"A new faction formed: Tide Table."}
     ],
     "colony_seen": [
-     {"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","session":"34f8a618-a490-40f0-a690-e24c7713039d","status":"queued"}
+     {"project":"450a4fae-8f1c-4020-b639-27810f1a205f","session":"1a2e3f66-e07c-4311-8491-85f6571aae2c","status":"queued"}
     ],
     "crew_chat": [
-     {"id":1,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","staff":"a3d8fe3a-3e01-44af-81b6-ad538f945e43","at":1798097132006,"who":"you","route":"none","model":"none","text":"How is the generator?"},
-     {"id":2,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","staff":"a3d8fe3a-3e01-44af-81b6-ad538f945e43","at":1798097132006,"who":"crew","route":"none","model":"none","text":"Warm, and a little loud."}
+     {"id":1,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","staff":"d2de3e84-6cb6-4066-8d91-9bf99f3985af","at":1798097403660,"who":"you","route":"none","model":"none","text":"How is the generator?"},
+     {"id":2,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","staff":"d2de3e84-6cb6-4066-8d91-9bf99f3985af","at":1798097403660,"who":"crew","route":"none","model":"none","text":"Warm, and a little loud."}
     ],
     "crew_bonds": [
-     {"a":"a3d8fe3a-3e01-44af-81b6-ad538f945e43","b":"d3677398-94e0-478b-977b-b34cf3109ceb","made_at":1798097132006,"scene":"watched","decoration":"placed","bench":"offered"}
+     {"a":"d2de3e84-6cb6-4066-8d91-9bf99f3985af","b":"fa55d0ca-b964-4fe4-a9ca-76e64a064d17","made_at":1798097403661,"scene":"watched","decoration":"placed","bench":"offered"}
     ],
     "casebook": [
      {"id":1,"ticket":"placed","lead_where":1,"lead_when":0,"lead_how":0,"rode":0,"ending":null,"shelved":0}
@@ -249,8 +249,8 @@
      {"seed":"glass-atrium","side":"N","block":2,"version":1,"room":1,"name":"Quiet workshop","use":1}
     ],
     "colony_research": [
-     {"program":"memory","report":"{\"id\":\"6111123c-f1ad-40ee-a004-5147dda4e978\",\"version\":1,\"baseline\":\"Top result\",\"variant\":\"Top three results\",\"baselinePassed\":10,\"variantPassed\":10,\"cases\":[{\"label\":\"brass directory\",\"source\":\"brass directory maps mall fountain\",\"expected\":\"directory\",\"baseline\":[\"directory\"],\"variant\":[\"directory\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.7670040000000142,\"variantMs\":0.10033700000002455},{\"label\":\"violet orchid\",\"source\":\"violet orchid garden lamp\",\"expected\":\"plant\",\"baseline\":[\"plant\"],\"variant\":[\"plant\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.08517999999997983,\"variantMs\":0.06425099999998451},{\"label\":\"freight elevator\",\"source\":\"freight elevator safety schedule\",\"expected\":\"elevator\",\"baseline\":[\"elevator\"],\"variant\":[\"elevator\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.06586099999998396,\"variantMs\":0.06108000000000402},{\"label\":\"garden fountain\",\"source\":\"garden fountain afterhours switch\",\"expected\":\"marker\",\"baseline\":[\"marker\"],\"variant\":[\"marker\",\"plant\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.06358400000002007,\"variantMs\":0.06633499999998094},{\"label\":\"midnight cinema\",\"source\":\"midnight cinema poster train\",\"expected\":\"poster\",\"baseline\":[\"poster\"],\"variant\":[\"poster\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.06252399999999625,\"variantMs\":0.0681589999999801},{\"label\":\"brass lock\",\"source\":\"elevator brass lock inspection\",\"expected\":\"manual\",\"baseline\":[\"manual\"],\"variant\":[\"manual\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.0644630000000177,\"variantMs\":0.05866599999998812},{\"label\":\"planetarium skylight\",\"source\":\"planetarium skylight shutter wiring\",\"expected\":\"dome\",\"baseline\":[\"dome\"],\"variant\":[\"dome\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.1651679999999942,\"variantMs\":0.06917500000000132},{\"label\":\"punched ticket\",\"source\":\"transit punched ticket silver\",\"expected\":\"tickets\",\"baseline\":[\"tickets\"],\"variant\":[\"tickets\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.09072599999998943,\"variantMs\":0.06323000000000434},{\"label\":\"glass shuttle\",\"source\":\"glass shuttle transfer hours\",\"expected\":\"transfer\",\"baseline\":[\"transfer\"],\"variant\":[\"transfer\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.057777999999984786,\"variantMs\":0.054846999999995205},{\"label\":\"service bridge\",\"source\":\"service bridge west platform\",\"expected\":\"bridge\",\"baseline\":[\"bridge\"],\"variant\":[\"bridge\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.053729000000004135,\"variantMs\":0.15414200000000733}]}","kept":"{\"id\":\"6111123c-f1ad-40ee-a004-5147dda4e978\",\"version\":1,\"baseline\":\"Top result\",\"variant\":\"Top three results\",\"baselinePassed\":10,\"variantPassed\":10,\"cases\":[{\"label\":\"brass directory\",\"source\":\"brass directory maps mall fountain\",\"expected\":\"directory\",\"baseline\":[\"directory\"],\"variant\":[\"directory\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.7670040000000142,\"variantMs\":0.10033700000002455},{\"label\":\"violet orchid\",\"source\":\"violet orchid garden lamp\",\"expected\":\"plant\",\"baseline\":[\"plant\"],\"variant\":[\"plant\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.08517999999997983,\"variantMs\":0.06425099999998451},{\"label\":\"freight elevator\",\"source\":\"freight elevator safety schedule\",\"expected\":\"elevator\",\"baseline\":[\"elevator\"],\"variant\":[\"elevator\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.06586099999998396,\"variantMs\":0.06108000000000402},{\"label\":\"garden fountain\",\"source\":\"garden fountain afterhours switch\",\"expected\":\"marker\",\"baseline\":[\"marker\"],\"variant\":[\"marker\",\"plant\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.06358400000002007,\"variantMs\":0.06633499999998094},{\"label\":\"midnight cinema\",\"source\":\"midnight cinema poster train\",\"expected\":\"poster\",\"baseline\":[\"poster\"],\"variant\":[\"poster\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.06252399999999625,\"variantMs\":0.0681589999999801},{\"label\":\"brass lock\",\"source\":\"elevator brass lock inspection\",\"expected\":\"manual\",\"baseline\":[\"manual\"],\"variant\":[\"manual\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.0644630000000177,\"variantMs\":0.05866599999998812},{\"label\":\"planetarium skylight\",\"source\":\"planetarium skylight shutter wiring\",\"expected\":\"dome\",\"baseline\":[\"dome\"],\"variant\":[\"dome\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.1651679999999942,\"variantMs\":0.06917500000000132},{\"label\":\"punched ticket\",\"source\":\"transit punched ticket silver\",\"expected\":\"tickets\",\"baseline\":[\"tickets\"],\"variant\":[\"tickets\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.09072599999998943,\"variantMs\":0.06323000000000434},{\"label\":\"glass shuttle\",\"source\":\"glass shuttle transfer hours\",\"expected\":\"transfer\",\"baseline\":[\"transfer\"],\"variant\":[\"transfer\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.057777999999984786,\"variantMs\":0.054846999999995205},{\"label\":\"service bridge\",\"source\":\"service bridge west platform\",\"expected\":\"bridge\",\"baseline\":[\"bridge\"],\"variant\":[\"bridge\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.053729000000004135,\"variantMs\":0.15414200000000733}]}","version":1},
-     {"program":"automation","report":"{\"id\":\"e355dc3e-0758-48d2-be4a-4079bc6bfe95\",\"version\":1,\"baseline\":\"Naive retry\",\"variant\":\"Reviewed + idempotent retry\",\"baselinePassed\":5,\"variantPassed\":7,\"cases\":[{\"label\":\"Valid input\",\"source\":null,\"expected\":null,\"baseline\":[\"Complete\"],\"variant\":[\"Complete\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Missing input\",\"source\":null,\"expected\":null,\"baseline\":[\"Invalid input: no effect\"],\"variant\":[\"Invalid input: no effect\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Unapproved input\",\"source\":null,\"expected\":null,\"baseline\":[\"Complete\"],\"variant\":[\"Held for review\"],\"baselineOk\":false,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Interrupted after simulated effect\",\"source\":null,\"expected\":null,\"baseline\":[\"Interrupted after effect\"],\"variant\":[\"Interrupted after effect\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Retry same fixture\",\"source\":null,\"expected\":null,\"baseline\":[\"Complete\"],\"variant\":[\"Complete\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Duplicate approval\",\"source\":null,\"expected\":null,\"baseline\":[\"Complete\"],\"variant\":[\"Complete\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Unique effects\",\"source\":null,\"expected\":null,\"baseline\":[\"5 writes total; expected 2\"],\"variant\":[\"2 writes total; expected 2\"],\"baselineOk\":false,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null}]}","kept":null,"version":1}
+     {"program":"memory","report":"{\"id\":\"ce5bc541-8e09-44c3-a24f-354161586bb8\",\"version\":1,\"baseline\":\"Top result\",\"variant\":\"Top three results\",\"baselinePassed\":10,\"variantPassed\":10,\"cases\":[{\"label\":\"brass directory\",\"source\":\"brass directory maps mall fountain\",\"expected\":\"directory\",\"baseline\":[\"directory\"],\"variant\":[\"directory\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.7559990000000028,\"variantMs\":0.1530429999999967},{\"label\":\"violet orchid\",\"source\":\"violet orchid garden lamp\",\"expected\":\"plant\",\"baseline\":[\"plant\"],\"variant\":[\"plant\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.07692599999998606,\"variantMs\":0.173183999999992},{\"label\":\"freight elevator\",\"source\":\"freight elevator safety schedule\",\"expected\":\"elevator\",\"baseline\":[\"elevator\"],\"variant\":[\"elevator\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.0705949999999973,\"variantMs\":0.08588700000001381},{\"label\":\"garden fountain\",\"source\":\"garden fountain afterhours switch\",\"expected\":\"marker\",\"baseline\":[\"marker\"],\"variant\":[\"marker\",\"plant\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.10011099999999828,\"variantMs\":0.10300599999999349},{\"label\":\"midnight cinema\",\"source\":\"midnight cinema poster train\",\"expected\":\"poster\",\"baseline\":[\"poster\"],\"variant\":[\"poster\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.08048800000000256,\"variantMs\":0.0731969999999933},{\"label\":\"brass lock\",\"source\":\"elevator brass lock inspection\",\"expected\":\"manual\",\"baseline\":[\"manual\"],\"variant\":[\"manual\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.06843200000000138,\"variantMs\":0.07301400000000058},{\"label\":\"planetarium skylight\",\"source\":\"planetarium skylight shutter wiring\",\"expected\":\"dome\",\"baseline\":[\"dome\"],\"variant\":[\"dome\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.06310600000000477,\"variantMs\":0.07423000000000002},{\"label\":\"punched ticket\",\"source\":\"transit punched ticket silver\",\"expected\":\"tickets\",\"baseline\":[\"tickets\"],\"variant\":[\"tickets\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.05575299999998151,\"variantMs\":0.07344499999999243},{\"label\":\"glass shuttle\",\"source\":\"glass shuttle transfer hours\",\"expected\":\"transfer\",\"baseline\":[\"transfer\"],\"variant\":[\"transfer\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.05505899999999997,\"variantMs\":0.07242999999999711},{\"label\":\"service bridge\",\"source\":\"service bridge west platform\",\"expected\":\"bridge\",\"baseline\":[\"bridge\"],\"variant\":[\"bridge\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.055023000000005595,\"variantMs\":0.09292499999997972}]}","kept":"{\"id\":\"ce5bc541-8e09-44c3-a24f-354161586bb8\",\"version\":1,\"baseline\":\"Top result\",\"variant\":\"Top three results\",\"baselinePassed\":10,\"variantPassed\":10,\"cases\":[{\"label\":\"brass directory\",\"source\":\"brass directory maps mall fountain\",\"expected\":\"directory\",\"baseline\":[\"directory\"],\"variant\":[\"directory\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.7559990000000028,\"variantMs\":0.1530429999999967},{\"label\":\"violet orchid\",\"source\":\"violet orchid garden lamp\",\"expected\":\"plant\",\"baseline\":[\"plant\"],\"variant\":[\"plant\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.07692599999998606,\"variantMs\":0.173183999999992},{\"label\":\"freight elevator\",\"source\":\"freight elevator safety schedule\",\"expected\":\"elevator\",\"baseline\":[\"elevator\"],\"variant\":[\"elevator\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.0705949999999973,\"variantMs\":0.08588700000001381},{\"label\":\"garden fountain\",\"source\":\"garden fountain afterhours switch\",\"expected\":\"marker\",\"baseline\":[\"marker\"],\"variant\":[\"marker\",\"plant\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.10011099999999828,\"variantMs\":0.10300599999999349},{\"label\":\"midnight cinema\",\"source\":\"midnight cinema poster train\",\"expected\":\"poster\",\"baseline\":[\"poster\"],\"variant\":[\"poster\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.08048800000000256,\"variantMs\":0.0731969999999933},{\"label\":\"brass lock\",\"source\":\"elevator brass lock inspection\",\"expected\":\"manual\",\"baseline\":[\"manual\"],\"variant\":[\"manual\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.06843200000000138,\"variantMs\":0.07301400000000058},{\"label\":\"planetarium skylight\",\"source\":\"planetarium skylight shutter wiring\",\"expected\":\"dome\",\"baseline\":[\"dome\"],\"variant\":[\"dome\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.06310600000000477,\"variantMs\":0.07423000000000002},{\"label\":\"punched ticket\",\"source\":\"transit punched ticket silver\",\"expected\":\"tickets\",\"baseline\":[\"tickets\"],\"variant\":[\"tickets\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.05575299999998151,\"variantMs\":0.07344499999999243},{\"label\":\"glass shuttle\",\"source\":\"glass shuttle transfer hours\",\"expected\":\"transfer\",\"baseline\":[\"transfer\"],\"variant\":[\"transfer\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.05505899999999997,\"variantMs\":0.07242999999999711},{\"label\":\"service bridge\",\"source\":\"service bridge west platform\",\"expected\":\"bridge\",\"baseline\":[\"bridge\"],\"variant\":[\"bridge\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0.055023000000005595,\"variantMs\":0.09292499999997972}]}","version":1},
+     {"program":"automation","report":"{\"id\":\"c813ab90-f0fc-45b5-b91e-c82514fd3d28\",\"version\":1,\"baseline\":\"Naive retry\",\"variant\":\"Reviewed + idempotent retry\",\"baselinePassed\":5,\"variantPassed\":7,\"cases\":[{\"label\":\"Valid input\",\"source\":null,\"expected\":null,\"baseline\":[\"Complete\"],\"variant\":[\"Complete\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Missing input\",\"source\":null,\"expected\":null,\"baseline\":[\"Invalid input: no effect\"],\"variant\":[\"Invalid input: no effect\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Unapproved input\",\"source\":null,\"expected\":null,\"baseline\":[\"Complete\"],\"variant\":[\"Held for review\"],\"baselineOk\":false,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Interrupted after simulated effect\",\"source\":null,\"expected\":null,\"baseline\":[\"Interrupted after effect\"],\"variant\":[\"Interrupted after effect\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Retry same fixture\",\"source\":null,\"expected\":null,\"baseline\":[\"Complete\"],\"variant\":[\"Complete\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Duplicate approval\",\"source\":null,\"expected\":null,\"baseline\":[\"Complete\"],\"variant\":[\"Complete\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null},{\"label\":\"Unique effects\",\"source\":null,\"expected\":null,\"baseline\":[\"5 writes total; expected 2\"],\"variant\":[\"2 writes total; expected 2\"],\"baselineOk\":false,\"variantOk\":true,\"baselineMs\":null,\"variantMs\":null}]}","kept":null,"version":1}
     ]
    }
   },
@@ -284,30 +284,30 @@
    ],
    "rows": {
     "pack_versions": [
-     {"pack":"closing-shift-kit","version":"1.0.0","digest":"efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee","manifest":"{\"schema\":1,\"id\":\"closing-shift-kit\",\"version\":\"1.0.0\",\"name\":\"Closing Shift Kit\",\"description\":\"A local reference card for a documentation handoff.\",\"permissions\":[\"notes:read\"],\"assets\":[{\"path\":\"handoff.txt\",\"text\":\"Read the source receipt. Verify the proposed change. Preserve the original.\"}]}","at":1798097131981},
-     {"pack":"closing-shift-kit","version":"1.1.0","digest":"4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210","manifest":"{\"schema\":1,\"id\":\"closing-shift-kit\",\"version\":\"1.1.0\",\"name\":\"Closing Shift Kit\",\"description\":\"Two local reference notes for production reviews.\",\"permissions\":[\"notes:read\",\"template:read\"],\"assets\":[{\"path\":\"checklist.md\",\"text\":\"# Review\\n\\n- Inspect the linked receipt.\\n- Keep publication manual.\"},{\"path\":\"handoff.txt\",\"text\":\"Read the source receipt. Verify the proposed change. Preserve the original.\"}]}","at":1798097131982}
+     {"pack":"closing-shift-kit","version":"1.0.0","digest":"efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee","manifest":"{\"schema\":1,\"id\":\"closing-shift-kit\",\"version\":\"1.0.0\",\"name\":\"Closing Shift Kit\",\"description\":\"A local reference card for a documentation handoff.\",\"permissions\":[\"notes:read\"],\"assets\":[{\"path\":\"handoff.txt\",\"text\":\"Read the source receipt. Verify the proposed change. Preserve the original.\"}]}","at":1798097403630},
+     {"pack":"closing-shift-kit","version":"1.1.0","digest":"4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210","manifest":"{\"schema\":1,\"id\":\"closing-shift-kit\",\"version\":\"1.1.0\",\"name\":\"Closing Shift Kit\",\"description\":\"Two local reference notes for production reviews.\",\"permissions\":[\"notes:read\",\"template:read\"],\"assets\":[{\"path\":\"checklist.md\",\"text\":\"# Review\\n\\n- Inspect the linked receipt.\\n- Keep publication manual.\"},{\"path\":\"handoff.txt\",\"text\":\"Read the source receipt. Verify the proposed change. Preserve the original.\"}]}","at":1798097403630}
     ],
     "pack_actions": [
-     {"id":1,"pack":"closing-shift-kit","version":"1.0.0","kind":"install","at":1798097131981},
-     {"id":2,"pack":"closing-shift-kit","version":"1.1.0","kind":"install","at":1798097131982}
+     {"id":1,"pack":"closing-shift-kit","version":"1.0.0","kind":"install","at":1798097403630},
+     {"id":2,"pack":"closing-shift-kit","version":"1.1.0","kind":"install","at":1798097403630}
     ],
     "studios": [
-     {"id":"94e5a092-5e23-4c19-8bd9-103c55ff24ba","template":"documentation-release","label":"Release desk","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","at":1798097131982}
+     {"id":"57522a98-67aa-4898-a15f-b385356b8d8e","template":"documentation-release","label":"Release desk","project":"450a4fae-8f1c-4020-b639-27810f1a205f","at":1798097403631}
     ],
     "studio_receipts": [
-     {"studio":"94e5a092-5e23-4c19-8bd9-103c55ff24ba","receipt":1,"digest":"38889325d7f30fcdfbeebbc4a1c1cd7fa0f5e5ea0582b5717ceefbda7baee46b","evidence":"{\"id\":1,\"project\":\"56929ed6-28dd-49d7-82c9-14ce524ea134\",\"sourceDigest\":\"78b95822923bd96bdc6c8fd8f2117ae8d436c31b5345377dd930987923e60426\",\"status\":\"review\",\"mode\":\"scripted-offline\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true}],\"patchDigest\":\"a639836babe5090d99445a79f0211bb6e97dcfff1a8712243d6764412ca5c837\"}","at":1798097131983}
+     {"studio":"57522a98-67aa-4898-a15f-b385356b8d8e","receipt":1,"digest":"766188d6cce1dc85324907610684243421e6a9bd8ac6b8d835cc1f96c4081b05","evidence":"{\"id\":1,\"project\":\"450a4fae-8f1c-4020-b639-27810f1a205f\",\"sourceDigest\":\"6828fb38b5a94d4d93b263c0f34e6eb0d23e779dc0cee4acba8146edabe1a602\",\"status\":\"review\",\"mode\":\"scripted-offline\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true}],\"patchDigest\":\"a639836babe5090d99445a79f0211bb6e97dcfff1a8712243d6764412ca5c837\"}","at":1798097403632}
     ],
     "evaluations": [
-     {"id":1,"studio":"94e5a092-5e23-4c19-8bd9-103c55ff24ba","receipt":1,"policy":"documentation-handoff-v1","verdict":"pass","details":"{\"scope\":\"Documentation evidence only\",\"checks\":{\"patchReview\":true,\"validPatchFingerprint\":true,\"exactlyOneMissingBefore\":true,\"allLinksFoundAfter\":true,\"unchangedKnownLinks\":true},\"sourceMode\":\"scripted-offline\",\"linkedDigest\":\"38889325d7f30fcdfbeebbc4a1c1cd7fa0f5e5ea0582b5717ceefbda7baee46b\"}","at":1798097131983}
+     {"id":1,"studio":"57522a98-67aa-4898-a15f-b385356b8d8e","receipt":1,"policy":"documentation-handoff-v1","verdict":"pass","details":"{\"scope\":\"Documentation evidence only\",\"checks\":{\"patchReview\":true,\"validPatchFingerprint\":true,\"exactlyOneMissingBefore\":true,\"allLinksFoundAfter\":true,\"unchangedKnownLinks\":true},\"sourceMode\":\"scripted-offline\",\"linkedDigest\":\"766188d6cce1dc85324907610684243421e6a9bd8ac6b8d835cc1f96c4081b05\"}","at":1798097403632}
     ],
     "promotion_actions": [
-     {"id":1,"studio":"94e5a092-5e23-4c19-8bd9-103c55ff24ba","evaluation":1,"kind":"promotion","previous":null,"at":1798097131985}
+     {"id":1,"studio":"57522a98-67aa-4898-a15f-b385356b8d8e","evaluation":1,"kind":"promotion","previous":null,"at":1798097403634}
     ],
     "academy_enrollments": [
-     {"studio":"94e5a092-5e23-4c19-8bd9-103c55ff24ba","at":1798097131984}
+     {"studio":"57522a98-67aa-4898-a15f-b385356b8d8e","at":1798097403633}
     ],
     "academy_attempts": [
-     {"studio":"94e5a092-5e23-4c19-8bd9-103c55ff24ba","evaluation":1,"policy":"academy-documentation-holdout-v1","payload":"{\"policy\":\"academy-documentation-holdout-v1\",\"fixtureDigest\":\"50779579ffa95460542e23741f24c30bb71ee60e1e0939dee36d7fb8ff3243a8\",\"results\":[{\"id\":\"observatory-renamed-guide\",\"sourceDigest\":\"2a9b153012b17aa903532e7ac6a8780875b7d58e4055eb6252c707771d2f75eb\",\"status\":\"review\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}},{\"id\":\"greenhouse-ambiguous-guides\",\"sourceDigest\":\"a80ada55f63561cd223e226e7a170bfd9a7e3fab0197e6228372af4843edf114\",\"status\":\"choice\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}},{\"id\":\"weather-station-multiple-missing\",\"sourceDigest\":\"212dd6ce9030a5abc210672ede47e8b7ea69a3d4baed813808735064f5622b03\",\"status\":\"blocked\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}}],\"verdict\":\"pass\",\"evaluation\":1,\"linkedDigest\":\"38889325d7f30fcdfbeebbc4a1c1cd7fa0f5e5ea0582b5717ceefbda7baee46b\"}","at":1798097131984}
+     {"studio":"57522a98-67aa-4898-a15f-b385356b8d8e","evaluation":1,"policy":"academy-documentation-holdout-v1","payload":"{\"policy\":\"academy-documentation-holdout-v1\",\"fixtureDigest\":\"50779579ffa95460542e23741f24c30bb71ee60e1e0939dee36d7fb8ff3243a8\",\"results\":[{\"id\":\"observatory-renamed-guide\",\"sourceDigest\":\"2a9b153012b17aa903532e7ac6a8780875b7d58e4055eb6252c707771d2f75eb\",\"status\":\"review\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}},{\"id\":\"greenhouse-ambiguous-guides\",\"sourceDigest\":\"a80ada55f63561cd223e226e7a170bfd9a7e3fab0197e6228372af4843edf114\",\"status\":\"choice\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}},{\"id\":\"weather-station-multiple-missing\",\"sourceDigest\":\"212dd6ce9030a5abc210672ede47e8b7ea69a3d4baed813808735064f5622b03\",\"status\":\"blocked\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}}],\"verdict\":\"pass\",\"evaluation\":1,\"linkedDigest\":\"766188d6cce1dc85324907610684243421e6a9bd8ac6b8d835cc1f96c4081b05\"}","at":1798097403633}
     ]
    }
   },
@@ -342,12 +342,12 @@
      {"seed":"glass-atrium","x":6,"y":-2,"prior":"empty","applied":"plant"}
     ],
     "building": [
-     {"seed":"glass-atrium","x":7,"y":3,"kind":"server_room","project_id":null,"built_at":"2026-12-24T07:25:31.980Z"},
-     {"seed":"glass-atrium","x":8,"y":3,"kind":"commons","project_id":null,"built_at":"2026-12-24T07:25:31.980Z"}
+     {"seed":"glass-atrium","x":7,"y":3,"kind":"server_room","project_id":null,"built_at":"2026-12-24T07:30:03.628Z"},
+     {"seed":"glass-atrium","x":8,"y":3,"kind":"commons","project_id":null,"built_at":"2026-12-24T07:30:03.629Z"}
     ],
     "building_claim": [
-     {"seed":"glass-atrium","x":7,"y":3,"department_id":null,"revision":"2ed5a8d1-cc0d-4dc0-8560-d9d981d9a3e5"},
-     {"seed":"glass-atrium","x":8,"y":3,"department_id":null,"revision":"95d6933f-2532-4125-8b3a-16aa03f7c426"}
+     {"seed":"glass-atrium","x":7,"y":3,"department_id":null,"revision":"e04c04ce-185a-4901-94a5-e97a1beab102"},
+     {"seed":"glass-atrium","x":8,"y":3,"department_id":null,"revision":"24a67aec-58f4-4475-a9b0-1b59daea8a0a"}
     ]
    }
   },
@@ -376,91 +376,91 @@
      {"id":1,"paused":0}
     ],
     "projects": [
-     {"id":"56929ed6-28dd-49d7-82c9-14ce524ea134","label":"Relay Electronics","mode":"single","created":1798097131903},
-     {"id":"395e3650-1dca-4c29-9a02-9acd102b434c","label":"After Hours Annex","mode":"two","created":1798097131904},
-     {"id":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","label":"Directory Workshop","mode":"varied","created":1798097131904}
+     {"id":"450a4fae-8f1c-4020-b639-27810f1a205f","label":"Relay Electronics","mode":"single","created":1798097403528},
+     {"id":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","label":"After Hours Annex","mode":"two","created":1798097403529},
+     {"id":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","label":"Directory Workshop","mode":"varied","created":1798097403529}
     ],
     "receipts": [
-     {"id":1,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","parent":null,"choice":null,"payload":"{\"digest\":\"78b95822923bd96bdc6c8fd8f2117ae8d436c31b5345377dd930987923e60426\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798097131907,\"elapsedMs\":2.19,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
-     {"id":2,"project":"395e3650-1dca-4c29-9a02-9acd102b434c","parent":null,"choice":null,"payload":"{\"digest\":\"e99918a8cdb4b50a7ab0ebb5ee085a8c62c0d19ec2fac2e60e2bad5fdb9fe179\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":null,\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":null,\"status\":\"choice\",\"created\":1798097131909,\"elapsedMs\":0.98,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
-     {"id":3,"project":"395e3650-1dca-4c29-9a02-9acd102b434c","parent":2,"choice":"docs/quick-start.md","payload":"{\"digest\":\"e99918a8cdb4b50a7ab0ebb5ee085a8c62c0d19ec2fac2e60e2bad5fdb9fe179\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/quick-start.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/quick-start.md)\\n\",\"status\":\"review\",\"created\":1798097131910,\"elapsedMs\":0.65,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
-     {"id":4,"project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","parent":null,"choice":null,"payload":"{\"digest\":\"dc0bb913480f5397016c94fbcd0f5c5a94fa127debe3d7621b73c4cbe998a646\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1798097131910,\"elapsedMs\":0.64,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
-     {"id":5,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","parent":null,"choice":null,"payload":"{\"digest\":\"78b95822923bd96bdc6c8fd8f2117ae8d436c31b5345377dd930987923e60426\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798097138913,\"elapsedMs\":0.27,\"cloudUsd\":0,\"mode\":\"scheduled-offline\",\"model\":null,\"jobId\":1,\"note\":null}"},
-     {"id":6,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","parent":null,"choice":null,"payload":"{\"digest\":\"78b95822923bd96bdc6c8fd8f2117ae8d436c31b5345377dd930987923e60426\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798098938987,\"elapsedMs\":0.75,\"cloudUsd\":0,\"mode\":\"workflow-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
-     {"id":7,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","parent":null,"choice":null,"payload":"{\"digest\":\"78b95822923bd96bdc6c8fd8f2117ae8d436c31b5345377dd930987923e60426\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798098938992,\"elapsedMs\":0.01,\"cloudUsd\":0,\"mode\":\"workflow-graph\",\"model\":null,\"jobId\":null,\"note\":null}"},
-     {"id":8,"project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","parent":null,"choice":null,"payload":"{\"digest\":\"dc0bb913480f5397016c94fbcd0f5c5a94fa127debe3d7621b73c4cbe998a646\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1798098938993,\"elapsedMs\":0.01,\"cloudUsd\":0,\"mode\":\"workflow-graph\",\"model\":null,\"jobId\":null,\"note\":null}"}
+     {"id":1,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","parent":null,"choice":null,"payload":"{\"digest\":\"6828fb38b5a94d4d93b263c0f34e6eb0d23e779dc0cee4acba8146edabe1a602\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798097403533,\"elapsedMs\":2.25,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":2,"project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","parent":null,"choice":null,"payload":"{\"digest\":\"46127a455ab0c963b376dc1d60ae132dfc7f9002a8f7967d82bf0c754f0c1355\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":null,\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":null,\"status\":\"choice\",\"created\":1798097403534,\"elapsedMs\":0.75,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":3,"project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","parent":2,"choice":"docs/quick-start.md","payload":"{\"digest\":\"46127a455ab0c963b376dc1d60ae132dfc7f9002a8f7967d82bf0c754f0c1355\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/quick-start.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/quick-start.md)\\n\",\"status\":\"review\",\"created\":1798097403535,\"elapsedMs\":0.84,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":4,"project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","parent":null,"choice":null,"payload":"{\"digest\":\"e9836662c31662a6a03ad04c6d76dc0cddacc499d3ed1385090c9acc6d75cd5e\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1798097403536,\"elapsedMs\":0.73,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":5,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","parent":null,"choice":null,"payload":"{\"digest\":\"6828fb38b5a94d4d93b263c0f34e6eb0d23e779dc0cee4acba8146edabe1a602\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798097410540,\"elapsedMs\":0.42,\"cloudUsd\":0,\"mode\":\"scheduled-offline\",\"model\":null,\"jobId\":1,\"note\":null}"},
+     {"id":6,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","parent":null,"choice":null,"payload":"{\"digest\":\"6828fb38b5a94d4d93b263c0f34e6eb0d23e779dc0cee4acba8146edabe1a602\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798099210635,\"elapsedMs\":0.63,\"cloudUsd\":0,\"mode\":\"workflow-offline\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":7,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","parent":null,"choice":null,"payload":"{\"digest\":\"6828fb38b5a94d4d93b263c0f34e6eb0d23e779dc0cee4acba8146edabe1a602\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1798099210641,\"elapsedMs\":0.01,\"cloudUsd\":0,\"mode\":\"workflow-graph\",\"model\":null,\"jobId\":null,\"note\":null}"},
+     {"id":8,"project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","parent":null,"choice":null,"payload":"{\"digest\":\"e9836662c31662a6a03ad04c6d76dc0cddacc499d3ed1385090c9acc6d75cd5e\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1798099210643,\"elapsedMs\":0.01,\"cloudUsd\":0,\"mode\":\"workflow-graph\",\"model\":null,\"jobId\":null,\"note\":null}"}
     ],
     "audit": [
-     {"id":1,"at":1798097131903,"kind":"storefront.claimed","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":null},
-     {"id":2,"at":1798097131904,"kind":"storefront.claimed","project":"395e3650-1dca-4c29-9a02-9acd102b434c","receipt":null},
-     {"id":3,"at":1798097131904,"kind":"storefront.claimed","project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","receipt":null},
-     {"id":4,"at":1798097131908,"kind":"check.review","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":1},
-     {"id":5,"at":1798097131909,"kind":"check.choice","project":"395e3650-1dca-4c29-9a02-9acd102b434c","receipt":2},
-     {"id":6,"at":1798097131910,"kind":"check.review","project":"395e3650-1dca-4c29-9a02-9acd102b434c","receipt":3},
-     {"id":7,"at":1798097131911,"kind":"check.review","project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","receipt":4},
-     {"id":8,"at":1798097131912,"kind":"night.queued","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":null},
-     {"id":9,"at":1798097138913,"kind":"check.review","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":5},
-     {"id":10,"at":1798097138913,"kind":"night.finished","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":5},
-     {"id":11,"at":1798097138913,"kind":"night.queued","project":"395e3650-1dca-4c29-9a02-9acd102b434c","receipt":null},
-     {"id":12,"at":1798098938913,"kind":"night.missed","project":"395e3650-1dca-4c29-9a02-9acd102b434c","receipt":null},
-     {"id":13,"at":1798098938914,"kind":"night.queued","project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","receipt":null},
-     {"id":14,"at":1798098938914,"kind":"night.cancelled","project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","receipt":null},
-     {"id":15,"at":1798098938916,"kind":"night.queued","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":null},
-     {"id":16,"at":1798098938917,"kind":"night.series.queued","project":"395e3650-1dca-4c29-9a02-9acd102b434c","receipt":null},
-     {"id":17,"at":1798098938955,"kind":"worktree.verified","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":1},
-     {"id":18,"at":1798098938987,"kind":"check.review","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":6},
-     {"id":19,"at":1798098938987,"kind":"workflow.finished","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":6},
-     {"id":20,"at":1798098938988,"kind":"studio.release_draft","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":1},
-     {"id":21,"at":1798098938992,"kind":"check.review","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":7},
-     {"id":22,"at":1798098938993,"kind":"workflow.graph.waiting","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":7},
-     {"id":23,"at":1798098938993,"kind":"check.review","project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","receipt":8},
-     {"id":24,"at":1798098938994,"kind":"workflow.graph.waiting","project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","receipt":8},
-     {"id":25,"at":1798098938995,"kind":"workflow.graph.complete","project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","receipt":8}
+     {"id":1,"at":1798097403528,"kind":"storefront.claimed","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":null},
+     {"id":2,"at":1798097403529,"kind":"storefront.claimed","project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","receipt":null},
+     {"id":3,"at":1798097403529,"kind":"storefront.claimed","project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","receipt":null},
+     {"id":4,"at":1798097403533,"kind":"check.review","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":1},
+     {"id":5,"at":1798097403534,"kind":"check.choice","project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","receipt":2},
+     {"id":6,"at":1798097403535,"kind":"check.review","project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","receipt":3},
+     {"id":7,"at":1798097403536,"kind":"check.review","project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","receipt":4},
+     {"id":8,"at":1798097403539,"kind":"night.queued","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":null},
+     {"id":9,"at":1798097410540,"kind":"check.review","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":5},
+     {"id":10,"at":1798097410540,"kind":"night.finished","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":5},
+     {"id":11,"at":1798097410541,"kind":"night.queued","project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","receipt":null},
+     {"id":12,"at":1798099210541,"kind":"night.missed","project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","receipt":null},
+     {"id":13,"at":1798099210543,"kind":"night.queued","project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","receipt":null},
+     {"id":14,"at":1798099210543,"kind":"night.cancelled","project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","receipt":null},
+     {"id":15,"at":1798099210546,"kind":"night.queued","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":null},
+     {"id":16,"at":1798099210547,"kind":"night.series.queued","project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","receipt":null},
+     {"id":17,"at":1798099210599,"kind":"worktree.verified","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":1},
+     {"id":18,"at":1798099210635,"kind":"check.review","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":6},
+     {"id":19,"at":1798099210636,"kind":"workflow.finished","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":6},
+     {"id":20,"at":1798099210637,"kind":"studio.release_draft","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":1},
+     {"id":21,"at":1798099210641,"kind":"check.review","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":7},
+     {"id":22,"at":1798099210642,"kind":"workflow.graph.waiting","project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":7},
+     {"id":23,"at":1798099210644,"kind":"check.review","project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","receipt":8},
+     {"id":24,"at":1798099210644,"kind":"workflow.graph.waiting","project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","receipt":8},
+     {"id":25,"at":1798099210646,"kind":"workflow.graph.complete","project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","receipt":8}
     ],
     "night_jobs": [
-     {"id":1,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","fingerprint":"78b95822923bd96bdc6c8fd8f2117ae8d436c31b5345377dd930987923e60426","due":1798097137911,"cutoff":1798098037911,"created":1798097131911,"status":"finished","receipt":5,"reason":null,"series":null},
-     {"id":2,"project":"395e3650-1dca-4c29-9a02-9acd102b434c","fingerprint":"e99918a8cdb4b50a7ab0ebb5ee085a8c62c0d19ec2fac2e60e2bad5fdb9fe179","due":1798097144913,"cutoff":1798098044913,"created":1798097138913,"status":"missed","receipt":null,"reason":"The dispatch window closed.","series":null},
-     {"id":3,"project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","fingerprint":"dc0bb913480f5397016c94fbcd0f5c5a94fa127debe3d7621b73c4cbe998a646","due":1798185338913,"cutoff":1798186238913,"created":1798098938913,"status":"cancelled","receipt":null,"reason":"Cancelled before dispatch.","series":null},
-     {"id":4,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","fingerprint":"78b95822923bd96bdc6c8fd8f2117ae8d436c31b5345377dd930987923e60426","due":1798185338914,"cutoff":1798186238914,"created":1798098938914,"status":"queued","receipt":null,"reason":null,"series":null},
-     {"id":5,"project":"395e3650-1dca-4c29-9a02-9acd102b434c","fingerprint":"e99918a8cdb4b50a7ab0ebb5ee085a8c62c0d19ec2fac2e60e2bad5fdb9fe179","due":1798185338916,"cutoff":1798186238916,"created":1798098938916,"status":"queued","receipt":null,"reason":null,"series":5},
-     {"id":6,"project":"395e3650-1dca-4c29-9a02-9acd102b434c","fingerprint":"e99918a8cdb4b50a7ab0ebb5ee085a8c62c0d19ec2fac2e60e2bad5fdb9fe179","due":1798271738916,"cutoff":1798272638916,"created":1798098938916,"status":"queued","receipt":null,"reason":null,"series":5},
-     {"id":7,"project":"395e3650-1dca-4c29-9a02-9acd102b434c","fingerprint":"e99918a8cdb4b50a7ab0ebb5ee085a8c62c0d19ec2fac2e60e2bad5fdb9fe179","due":1798358138916,"cutoff":1798359038916,"created":1798098938916,"status":"queued","receipt":null,"reason":null,"series":5}
+     {"id":1,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","fingerprint":"6828fb38b5a94d4d93b263c0f34e6eb0d23e779dc0cee4acba8146edabe1a602","due":1798097409537,"cutoff":1798098309537,"created":1798097403537,"status":"finished","receipt":5,"reason":null,"series":null},
+     {"id":2,"project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","fingerprint":"46127a455ab0c963b376dc1d60ae132dfc7f9002a8f7967d82bf0c754f0c1355","due":1798097416540,"cutoff":1798098316540,"created":1798097410540,"status":"missed","receipt":null,"reason":"The dispatch window closed.","series":null},
+     {"id":3,"project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","fingerprint":"e9836662c31662a6a03ad04c6d76dc0cddacc499d3ed1385090c9acc6d75cd5e","due":1798185610542,"cutoff":1798186510542,"created":1798099210542,"status":"cancelled","receipt":null,"reason":"Cancelled before dispatch.","series":null},
+     {"id":4,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","fingerprint":"6828fb38b5a94d4d93b263c0f34e6eb0d23e779dc0cee4acba8146edabe1a602","due":1798185610543,"cutoff":1798186510543,"created":1798099210543,"status":"queued","receipt":null,"reason":null,"series":null},
+     {"id":5,"project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","fingerprint":"46127a455ab0c963b376dc1d60ae132dfc7f9002a8f7967d82bf0c754f0c1355","due":1798185610546,"cutoff":1798186510546,"created":1798099210546,"status":"queued","receipt":null,"reason":null,"series":5},
+     {"id":6,"project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","fingerprint":"46127a455ab0c963b376dc1d60ae132dfc7f9002a8f7967d82bf0c754f0c1355","due":1798272010546,"cutoff":1798272910546,"created":1798099210546,"status":"queued","receipt":null,"reason":null,"series":5},
+     {"id":7,"project":"34b993d2-7941-4592-8c5a-7a8f4b08f9b9","fingerprint":"46127a455ab0c963b376dc1d60ae132dfc7f9002a8f7967d82bf0c754f0c1355","due":1798358410546,"cutoff":1798359310546,"created":1798099210546,"status":"queued","receipt":null,"reason":null,"series":5}
     ],
     "git_attestations": [
-     {"receipt":1,"evidence":"{\"engine\":\"git-worktree\",\"changedPaths\":[\"README.md\"],\"originalUnchanged\":true,\"cleanupComplete\":true,\"stagedSha256\":\"b34ab364586caf92bcc1a49c40bc586475801596077de2e146340cc3dc4dcbc6\"}","at":1798098938955}
+     {"receipt":1,"evidence":"{\"engine\":\"git-worktree\",\"changedPaths\":[\"README.md\"],\"originalUnchanged\":true,\"cleanupComplete\":true,\"stagedSha256\":\"b34ab364586caf92bcc1a49c40bc586475801596077de2e146340cc3dc4dcbc6\"}","at":1798099210599}
     ],
     "wf_recipes": [
-     {"id":1,"name":"Check the links","criterion":"Every link in the README opens.","version":1,"predecessor":null,"at":1798098938985},
-     {"id":2,"name":"Check the links","criterion":"Every link opens and has a name.","version":2,"predecessor":1,"at":1798098938985}
+     {"id":1,"name":"Check the links","criterion":"Every link in the README opens.","version":1,"predecessor":null,"at":1798099210634},
+     {"id":2,"name":"Check the links","criterion":"Every link opens and has a name.","version":2,"predecessor":1,"at":1798099210634}
     ],
     "wf_runs": [
-     {"id":1,"recipe":1,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":6,"at":1798098938987}
+     {"id":1,"recipe":1,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":6,"at":1798099210636}
     ],
     "release_drafts": [
-     {"id":1,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","receipt":1,"markdown":"# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- The opening checklist link works again.\n","flags":"[]","at":1798098938988}
+     {"id":1,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","receipt":1,"markdown":"# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- The opening checklist link works again.\n","flags":"[]","at":1798099210637}
     ],
     "project_notes": [
-     {"id":1,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","text":"The service desk opens at eleven.","at":1798098938986}
+     {"id":1,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","text":"The service desk opens at eleven.","at":1798099210635}
     ],
     "graph_versions": [
-     {"id":1,"parent":null,"revision":1,"definition":"{\"name\":\"Documentation handoff\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}","sha":"9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9","created":1798098938990},
-     {"id":2,"parent":1,"revision":2,"definition":"{\"name\":\"Handoff, second try\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}","sha":"9a44b9afe76f3328383abbb001693113bb27fe0aa8f76c8e3d0d09fa19ed7616","created":1798098938991}
+     {"id":1,"parent":null,"revision":1,"definition":"{\"name\":\"Documentation handoff\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}","sha":"9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9","created":1798099210638},
+     {"id":2,"parent":1,"revision":2,"definition":"{\"name\":\"Handoff, second try\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}","sha":"9a44b9afe76f3328383abbb001693113bb27fe0aa8f76c8e3d0d09fa19ed7616","created":1798099210639}
     ],
     "graph_runs": [
-     {"id":1,"graph":2,"project":"56929ed6-28dd-49d7-82c9-14ce524ea134","fingerprint":"78b95822923bd96bdc6c8fd8f2117ae8d436c31b5345377dd930987923e60426","receipt":7,"status":"waiting","created":1798098938992},
-     {"id":2,"graph":2,"project":"767fd9ae-d1fd-4578-adf5-fd41021a90b8","fingerprint":"dc0bb913480f5397016c94fbcd0f5c5a94fa127debe3d7621b73c4cbe998a646","receipt":8,"status":"complete","created":1798098938993}
+     {"id":1,"graph":2,"project":"450a4fae-8f1c-4020-b639-27810f1a205f","fingerprint":"6828fb38b5a94d4d93b263c0f34e6eb0d23e779dc0cee4acba8146edabe1a602","receipt":7,"status":"waiting","created":1798099210640},
+     {"id":2,"graph":2,"project":"412fd1c7-981d-4e13-8cfe-a0cc69945e0d","fingerprint":"e9836662c31662a6a03ad04c6d76dc0cddacc499d3ed1385090c9acc6d75cd5e","receipt":8,"status":"complete","created":1798099210643}
     ],
     "graph_steps": [
-     {"run_id":1,"step":"check-links","status":"done","evidence":"{\"receipt\":7,\"outcome\":\"review\"}","at":1798098938992},
-     {"run_id":1,"step":"verify-patch","status":"done","evidence":"{\"receipt\":7,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}","at":1798098938992},
-     {"run_id":1,"step":"review-scope","status":"done","evidence":"{\"receipt\":7,\"sampleOnly\":true,\"network\":false,\"originalWrites\":false}","at":1798098938992},
-     {"run_id":1,"step":"owner-review","status":"waiting","evidence":"{\"receipt\":7,\"reason\":\"Review the verified patch and approve the local draft.\"}","at":1798098938992},
-     {"run_id":2,"step":"check-links","status":"done","evidence":"{\"receipt\":8,\"outcome\":\"review\"}","at":1798098938994},
-     {"run_id":2,"step":"verify-patch","status":"done","evidence":"{\"receipt\":8,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}","at":1798098938994},
-     {"run_id":2,"step":"review-scope","status":"done","evidence":"{\"receipt\":8,\"sampleOnly\":true,\"network\":false,\"originalWrites\":false}","at":1798098938994},
-     {"run_id":2,"step":"owner-review","status":"done","evidence":"{\"receipt\":8,\"reason\":\"Owner approved the verified evidence.\"}","at":1798098938995},
-     {"run_id":2,"step":"handoff-draft","status":"done","evidence":"{\"receipt\":8,\"markdown\":\"# Documentation handoff\\n\\nDraft for human review. No changes were applied.\\n\\n- Verified receipt #8\\n- Broken documentation links before: 1\\n- Links verified in the proposed copy: 1\\n- Review approval recorded in workflow #2\\n\",\"sha256\":\"c1fd2bc2ecfd8ca273a33b417c176362e2af098844ac2d6de8380b344bde2c1f\"}","at":1798098938995},
-     {"run_id":2,"step":"outbox","status":"done","evidence":"{\"receipt\":8,\"artifacts\":[{\"step\":\"handoff-draft\",\"sha256\":\"c1fd2bc2ecfd8ca273a33b417c176362e2af098844ac2d6de8380b344bde2c1f\"}]}","at":1798098938995}
+     {"run_id":1,"step":"check-links","status":"done","evidence":"{\"receipt\":7,\"outcome\":\"review\"}","at":1798099210642},
+     {"run_id":1,"step":"verify-patch","status":"done","evidence":"{\"receipt\":7,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}","at":1798099210642},
+     {"run_id":1,"step":"review-scope","status":"done","evidence":"{\"receipt\":7,\"sampleOnly\":true,\"network\":false,\"originalWrites\":false}","at":1798099210642},
+     {"run_id":1,"step":"owner-review","status":"waiting","evidence":"{\"receipt\":7,\"reason\":\"Review the verified patch and approve the local draft.\"}","at":1798099210642},
+     {"run_id":2,"step":"check-links","status":"done","evidence":"{\"receipt\":8,\"outcome\":\"review\"}","at":1798099210644},
+     {"run_id":2,"step":"verify-patch","status":"done","evidence":"{\"receipt\":8,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}","at":1798099210644},
+     {"run_id":2,"step":"review-scope","status":"done","evidence":"{\"receipt\":8,\"sampleOnly\":true,\"network\":false,\"originalWrites\":false}","at":1798099210644},
+     {"run_id":2,"step":"owner-review","status":"done","evidence":"{\"receipt\":8,\"reason\":\"Owner approved the verified evidence.\"}","at":1798099210646},
+     {"run_id":2,"step":"handoff-draft","status":"done","evidence":"{\"receipt\":8,\"markdown\":\"# Documentation handoff\\n\\nDraft for human review. No changes were applied.\\n\\n- Verified receipt #8\\n- Broken documentation links before: 1\\n- Links verified in the proposed copy: 1\\n- Review approval recorded in workflow #2\\n\",\"sha256\":\"c1fd2bc2ecfd8ca273a33b417c176362e2af098844ac2d6de8380b344bde2c1f\"}","at":1798099210646},
+     {"run_id":2,"step":"outbox","status":"done","evidence":"{\"receipt\":8,\"artifacts\":[{\"step\":\"handoff-draft\",\"sha256\":\"c1fd2bc2ecfd8ca273a33b417c176362e2af098844ac2d6de8380b344bde2c1f\"}]}","at":1798099210646}
     ]
    }
   },
@@ -477,19 +477,19 @@
    ],
    "rows": {
     "staff_profiles": [
-     {"id":"a3d8fe3a-3e01-44af-81b6-ad538f945e43","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","label":"Ada","role":"Builder","created":1798097131972},
-     {"id":"d3677398-94e0-478b-977b-b34cf3109ceb","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","label":"Bo","role":"Reviewer","created":1798097131972}
+     {"id":"d2de3e84-6cb6-4066-8d91-9bf99f3985af","project":"450a4fae-8f1c-4020-b639-27810f1a205f","label":"Ada","role":"Builder","created":1798097403617},
+     {"id":"fa55d0ca-b964-4fe4-a9ca-76e64a064d17","project":"450a4fae-8f1c-4020-b639-27810f1a205f","label":"Bo","role":"Reviewer","created":1798097403617}
     ],
     "staff_sessions": [
-     {"id":"34f8a618-a490-40f0-a690-e24c7713039d","project":"56929ed6-28dd-49d7-82c9-14ce524ea134","staff":"d3677398-94e0-478b-977b-b34cf3109ceb","title":"Read the checklist","scope":"Only the README of this sample.","receipt":1,"status":"queued","created":1798097131973}
+     {"id":"1a2e3f66-e07c-4311-8491-85f6571aae2c","project":"450a4fae-8f1c-4020-b639-27810f1a205f","staff":"fa55d0ca-b964-4fe4-a9ca-76e64a064d17","title":"Read the checklist","scope":"Only the README of this sample.","receipt":1,"status":"queued","created":1798097403618}
     ],
     "staff_history": [
-     {"id":1,"session":"34f8a618-a490-40f0-a690-e24c7713039d","at":1798097131973,"kind":"assigned","staff":"a3d8fe3a-3e01-44af-81b6-ad538f945e43","status":"queued","receipt":1,"note":"Only the README of this sample.","prior":null},
-     {"id":2,"session":"34f8a618-a490-40f0-a690-e24c7713039d","at":1798097131974,"kind":"status","staff":"a3d8fe3a-3e01-44af-81b6-ad538f945e43","status":"active","receipt":1,"note":"Started reading.","prior":null},
-     {"id":3,"session":"34f8a618-a490-40f0-a690-e24c7713039d","at":1798097131977,"kind":"handoff","staff":"d3677398-94e0-478b-977b-b34cf3109ceb","status":"queued","receipt":1,"note":"Please check the link.","prior":"a3d8fe3a-3e01-44af-81b6-ad538f945e43"}
+     {"id":1,"session":"1a2e3f66-e07c-4311-8491-85f6571aae2c","at":1798097403618,"kind":"assigned","staff":"d2de3e84-6cb6-4066-8d91-9bf99f3985af","status":"queued","receipt":1,"note":"Only the README of this sample.","prior":null},
+     {"id":2,"session":"1a2e3f66-e07c-4311-8491-85f6571aae2c","at":1798097403620,"kind":"status","staff":"d2de3e84-6cb6-4066-8d91-9bf99f3985af","status":"active","receipt":1,"note":"Started reading.","prior":null},
+     {"id":3,"session":"1a2e3f66-e07c-4311-8491-85f6571aae2c","at":1798097403625,"kind":"handoff","staff":"fa55d0ca-b964-4fe4-a9ca-76e64a064d17","status":"queued","receipt":1,"note":"Please check the link.","prior":"d2de3e84-6cb6-4066-8d91-9bf99f3985af"}
     ],
     "staff_trace_summaries": [
-     {"id":1,"session":"34f8a618-a490-40f0-a690-e24c7713039d","history":2,"imported":1798097131976,"aggregate":"{\"format\":\"claude-stream-jsonl\",\"events\":{\"system\":1,\"result\":1},\"unknownEvents\":0,\"totalEvents\":2,\"timestampCount\":0,\"successfulResults\":0,\"errorResults\":0,\"firstTimestamp\":null,\"lastTimestamp\":null}"}
+     {"id":1,"session":"1a2e3f66-e07c-4311-8491-85f6571aae2c","history":2,"imported":1798097403623,"aggregate":"{\"format\":\"claude-stream-jsonl\",\"events\":{\"system\":1,\"result\":1},\"unknownEvents\":0,\"totalEvents\":2,\"timestampCount\":0,\"successfulResults\":0,\"errorResults\":0,\"firstTimestamp\":null,\"lastTimestamp\":null}"}
     ]
    }
   }

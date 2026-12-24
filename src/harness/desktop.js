@@ -14,6 +14,7 @@ const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
 const { assignOffice, officeView } = require('./office');
+const { assignClass, classView } = require('./classes');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -163,6 +164,8 @@ class HarnessHub {
           relay: (({ listening, online, enrolled }) => ({ listening, online, enrolled }))(harness.workers.status()) };
       },
       harnessHire: (input) => use().harness.hr.hire(input, desktopProvider),
+      harnessClasses: () => classView(use().harness),
+      harnessClassAssign: (input) => assignClass(use().harness, input),
       harnessReviewFiring: (id) => use().harness.hr.review(id),
       harnessFire: (review) => use().harness.hr.fire(review),
       harnessRehire: (id, version) => use().harness.hr.rehire(id, version),

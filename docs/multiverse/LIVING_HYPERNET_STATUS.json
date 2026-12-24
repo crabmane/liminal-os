@@ -5,7 +5,7 @@
     {
       "id": "persisted_agents",
       "state": "partial",
-      "evidence": "Existing SQLite HR and upgrade tests; cross-edition identity still open. Employee office v1 survives actual Harness reopen with unchanged ID and assignment; cross-edition pending."
+      "evidence": "Existing SQLite HR and upgrade tests; cross-edition identity still open. Employee office v1 survives actual Harness reopen with unchanged ID and assignment; cross-edition pending. Schema 10 optional professional class/revision metadata survives reopen, dismissal/rehire and validated backup with rotated revision; identity and grants unchanged."
     },
     {
       "id": "authorized_real_tasks",
@@ -15,7 +15,7 @@
     {
       "id": "hr_manage_archive",
       "state": "complete",
-      "evidence": "96 focused baseline tests include HR management and actual colony-map hire/assign/fire/rehire; existing archive preserves history."
+      "evidence": "96 focused baseline tests include HR management and actual colony-map hire/assign/fire/rehire; existing archive preserves history. All sixteen class selections and editable reviewed draft recommendations now integrate with actual HR; no automatic work or granted powers. Expanded society/progression remain separate open phase requirements."
     },
     {
       "id": "departments_collaborate",
@@ -40,7 +40,7 @@
     {
       "id": "functional_desktop_apps",
       "state": "partial",
-      "evidence": "Existing real panels; requested retro desktop and applications not complete. Employee Office terminal works via Engineering District, Station tools and generated Command Office in Electron source; other retro apps unresolved."
+      "evidence": "Existing real panels; requested retro desktop and applications not complete. Employee Office terminal works via Engineering District, Station tools and generated Command Office in Electron source; other retro apps unresolved. Station Desktop launches 21 already working panel routes and saved validated pins; no mock functional browser/mail or window manager claim."
     },
     {
       "id": "reproducible_districts",
@@ -65,7 +65,7 @@
     {
       "id": "security_controls",
       "state": "partial",
-      "evidence": "Existing approvals, scoped tools, HR and auth tests; new surfaces require threat review. Office input, revision ABA/vacancy, malformed record, fired employee and cross-world isolation tested; no new tool permissions. Restore retains the one canonical data-only office record, rejects 12 hostile variants, and disarms every existing permission-bearing setting."
+      "evidence": "Existing approvals, scoped tools, HR and auth tests; new surfaces require threat review. Office input, revision ABA/vacancy, malformed record, fired employee and cross-world isolation tested; no new tool permissions. Restore retains the one canonical data-only office record, rejects 12 hostile variants, and disarms every existing permission-bearing setting. Class choices never change permissions; invalid class metadata is discarded on restore. Launcher pins are allowlisted data-only IDs."
     },
     {
       "id": "existing_features_regression",
@@ -85,12 +85,12 @@
     {
       "id": "critical_automated_tests",
       "state": "partial",
-      "evidence": "96 focused baseline tests and existing suite; new end-to-end expansion workflows require tests. Office source integration and three real backup/restore tests passed. A native desktop entry/relaunch rehearsal is added; hosted evidence pending. Dedicated historical ledger, local revision citations, property and optional folio source tests integrated, native CI pending."
+      "evidence": "96 focused baseline tests and existing suite; new end-to-end expansion workflows require tests. Office source integration and three real backup/restore tests passed. A native desktop entry/relaunch rehearsal is added; hosted evidence pending. Dedicated historical ledger, local revision citations, property and optional folio source tests integrated, native CI pending. Combined 78/78 focused selected tests across six new source slices and actual current profile/harness capture, native pending."
     },
     {
       "id": "reproducible_install_recovery",
       "state": "partial",
-      "evidence": "Existing recovery, backup and migration tests; complete expansion candidate install and real-device recovery remain open. Real Electron checksummed backup export and fresh restore preserve active/former desk history and reject hostile records; native installation still open. New 0.48.1 candidate capture with additive colony and property schemas, old fixture history preserved; integrated 51/51 focused source checks."
+      "evidence": "Existing recovery, backup and migration tests; complete expansion candidate install and real-device recovery remain open. Real Electron checksummed backup export and fresh restore preserve active/former desk history and reject hostile records; native installation still open. New 0.48.1 candidate capture with additive colony and property schemas, old fixture history preserved; integrated 51/51 focused source checks. Schema 10 capture generated by actual integrated CLI/API and 0.48.1 profile recaptured; old version fixtures retained."
     }
   ]
 }

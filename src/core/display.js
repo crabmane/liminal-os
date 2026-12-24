@@ -14,8 +14,20 @@ const CHOICES = Object.freeze({
   gpu: ['on', 'off'],
 });
 const CUES = Object.freeze(['approval', 'done', 'failed']);
+// A pin is just a name of one existing operator panel. Never a command, URL,
+// project ID or script. An older client's display file still loads with no pins.
+// The renderer's catalog is checked against this list by the launcher tests.
+const DESKTOP_APP_IDS = Object.freeze([
+  'command', 'office', 'automation', 'workflows', 'graphs', 'lab',
+  'memory', 'research', 'hr', 'staff', 'crew',
+  'server', 'market', 'relay', 'settings', 'maintenance',
+  'worlds', 'layout', 'ecosystem', 'colony', 'case',
+]);
+const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_IDS.length
+  && Array.from(value).every(id => DESKTOP_APP_IDS.includes(id)) && new Set(value).size === value.length;
 const DEFAULTS = Object.freeze({
   motion: 'system', effects: 'full', lighting: 'local', scale: 100, gpu: 'on',
+  desktopPins: Object.freeze([]),
   sound: Object.freeze({ on: false, volume: 50, approval: true, done: true, failed: true }),
 });
 
@@ -37,6 +49,10 @@ function normalize(input = {}, base = DEFAULTS) {
     volume: okVolume(volume) ? volume : okVolume(was.volume) ? was.volume : DEFAULTS.sound.volume,
   };
   for (const cue of CUES) out.sound[cue] = typeof s[cue] === 'boolean' ? s[cue] : was[cue] !== false;
+  // Invalid updates retain the last valid list, malformed saved lists fall back
+  // to no pins. Copy the list rather than keeping a renderer-owned reference.
+  const pins = Object.hasOwn(src, 'desktopPins') ? src.desktopPins : base.desktopPins;
+  out.desktopPins = [...(validPins(pins) ? pins : validPins(base.desktopPins) ? base.desktopPins : DEFAULTS.desktopPins)];
   return out;
 }
 
@@ -61,4 +77,4 @@ function save(dir, prefs) {
   return value;
 }
 
-module.exports = { FILE, CHOICES, CUES, DEFAULTS, normalize, merge, load, save };
+module.exports = { FILE, CHOICES, CUES, DEFAULTS, DESKTOP_APP_IDS, normalize, merge, load, save };

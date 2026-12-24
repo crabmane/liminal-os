@@ -16,6 +16,14 @@ const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',professio
 
 export function openCommand(agentId){ if(typeof agentId==='string'){cmd.agent=agentId;cmd.look=null;cmd.draft.agentId=agentId;} }
 export function focusProject(projectId){ if(typeof projectId==='string')cmd.draft.projectId=projectId; }
+// An owner explicitly chose this recommendation. Prefill only; Queue task and all
+// usual approvals remain separate actions. A recommendation replaces the open draft.
+export function openClassDraft(agentId,recommendation){
+  openCommand(agentId);
+  cmd.draft.title=recommendation.title;
+  cmd.draft.goal=recommendation.goal;
+  cmd.draft.priority='normal';
+}
 
 function localConfig(p){
   if(p.kind==='scripted')return {kind:'scripted'};
@@ -34,6 +42,7 @@ function eventText(e,names,titles){
     case 'hr.hired':return d.name+(d.rehire?' rejoined ':' joined ')+(names[d.leadId]??'a lead')+' as a sub-agent';
     case 'hr.fired':return d.name+' left the roster · '+d.cancelled+' open tasks cancelled';
     case 'agent.updated':return who+' was updated';
+    case 'agent.class':return who+(d.classId?' selected professional class '+d.classId:' cleared professional class');
     case 'office.assigned':return d.occupantId?who+' assigned to the Employee Office':'Employee Office vacated';
     case 'agent.state':return who+' · '+d.state+(d.reason?' · '+d.reason:'');
     case 'project.created':return 'Project '+d.name+' created';
