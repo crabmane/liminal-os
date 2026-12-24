@@ -2889,6 +2889,19 @@ Its 17 unit tests run in the `export` job. 81 faults planted one at a time are e
 
 Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. The button that changes a search from whole words to any place and back is pressed on the source scene only. No person has used this page.
 
+### Text contrast on Windows, macOS and a Wayland desktop
+
+The contrast check measured the frames the application draws on one display, X11 on Linux. `tests/contrast_x11_smoke.py` now runs on the desktop it is started on: Windows, macOS or, with `--wayland`, a Wayland session made for the run, with no X server in it. What it opens, what it counts as text and what it asks of each text are unchanged: both passes, a new profile and one with saved work, 4.5 to 1 or 3 to 1 for large text, and no text, screen or pixel left out. The stage stops if the engine reports another display than the one named.
+
+- The hosted jobs that export the previews with the official editor for Windows, for an Intel Mac and for Linux on ARM run it after the export, the last one in the Wayland session. The export job goes on measuring X11.
+- Saved work goes to a folder of its own on each system: `APPDATA` on Windows, the home folder on macOS, the XDG folders on Linux.
+- The window has to have its default size, 1060 by 680, on the two displays made for the run. A person's screen, or a hosted Windows one, can be smaller; there the check accepts what the system leaves of it down to 960 by 600, and prints it.
+- The files the check chooses are written with the same bytes everywhere, because the screens name their sizes.
+
+8 unit tests hold the choice of display, the folders, the window's size and the files. 25 planted faults, each caught.
+
+Limits. The source scene and the official editor, not the packaged apps. The frame is what the application hands over, so the system's own colour filters, high-contrast settings and the monitor come after it. The Apple Silicon Mac does not run it. The other limits of the X11 section stand: one window size, standard reading size, no pointer-over state, tooltip, selection or focus outline.
+
 ### Typed expenses with real keys in the packaged apps
 
 Row 8's page of typed costs had been worked by a script inside the source scene only. `tests/fixtures/packaged-costs.json` is a journey through it, 251 key presses and 5 savings, for the source scene and for the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps. The costs are made up.

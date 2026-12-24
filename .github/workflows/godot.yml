@@ -225,6 +225,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_contrast_judge.py
+          python3 -m unittest discover -s "$project/tests" -p test_contrast_displays.py
           python3 -m unittest discover -s "$project/tests" -p test_fetch_debs.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
           python3 "$project/tests/pack_godot_preview.py" "$out/linux-arm64" LiminalOS.arm64 "$out/LIMINAL-OS-Godot-linux-arm64.zip"
@@ -387,7 +388,8 @@ jobs:
     # commit with the official editor for another system, an Intel Mac and Windows, or for another processor, Linux on
     # ARM, and must get the four archives the export job published.
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    # The text contrast takes three minutes on hosted Linux; an Intel Mac may need several times that.
+    timeout-minutes: 50
     env:
       GODOT_RELEASE: 4.8-stable
       EDITOR_KIND: ${{ matrix.editor }}
@@ -449,6 +451,23 @@ jobs:
           "$python_cmd" -m unittest discover -s "$project/tests" -p test_second_machine_compare.py
           # Twice: from the committed bytes, then from this working folder as the checkout left it.
           "$python_cmd" "$project/tests/second_machine_compare.py" "$GODOT_EDITOR" previews --working-folder
+      - name: Measure the contrast of every text in the frames drawn on this system
+        # The export job measures an X11 desktop. This is Windows, macOS and, on the ARM machine, a Wayland desktop.
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          project="$GITHUB_WORKSPACE/editions/godot"
+          if [[ "$RUNNER_OS" == Windows ]]; then python_cmd=python; else python_cmd=python3; fi
+          "$python_cmd" -m unittest discover -s "$project/tests" -p test_contrast_displays.py
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            timeout 120 sudo apt-get update
+            # A Wayland desktop with no screen, and the libraries the engine looks for there.
+            timeout 300 sudo apt-get install -y --no-install-recommends sway wl-clipboard libwayland-cursor0 libwayland-egl1 libegl-mesa0 libgl1-mesa-dri libdecor-0-0
+            python3 "$project/tests/contrast_x11_smoke.py" --wayland "$GODOT_EDITOR"
+          else
+            "$python_cmd" "$project/tests/contrast_x11_smoke.py" "$GODOT_EDITOR"
+          fi
 
   earlier-package:
     # The apps an upgrade starts from. No version has been released, so this is a commit of main: the last one before the
