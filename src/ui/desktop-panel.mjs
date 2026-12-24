@@ -92,6 +92,7 @@ export async function desktopPanel({ call, open, node, button, text, row }) {
     groups.push({ host, cards });
     out.append(host);
   }
+  out.append(row(button('Executive Headquarters',()=>open('enterprise'))));
   const empty = text('No pinned applications. Show all to pin an application.', true);
   out.append(empty);
 

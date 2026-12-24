@@ -48,3 +48,15 @@ The first 3D code PR can be independent: add an isolated Godot project and one b
 ## Living Hypernet expansion (2026-12-24)
 
 [Living Hypernet architecture, roadmap and completion criteria](LIVING_HYPERNET.md) extend the existing 14 gates without replacing them. Start with one real employee, one physical office and usable terminal tied to the same task/memory/usage records; keep fictional society and real operations separate. Consult the [feature manifest](LIVING_HYPERNET_STATUS.json) for expansion-specific evidence, not a release percentage.
+
+## Enterprise District expansion (2026-12-24)
+
+The [Enterprise District](ENTERPRISE_DISTRICT.md) is an additive organization
+management and business workflow expansion based on the existing authoritative
+Harness and Multiverse. Its separate [owner acceptance manifest](ENTERPRISE_STATUS.json)
+tracks 16 product criteria and a launch-workflow demonstration, without marking
+existing multiverse or stable-release criteria complete. Complete the
+organization storage boundary before adding training, cross-organization
+knowledge or business workflows. Preserve currently working Electron,
+Godot 2D and Godot 3D paths. No new paid service or public release is required
+to use the local core.

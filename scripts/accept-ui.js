@@ -1639,6 +1639,100 @@ let app;
   } else console.log('WARN the Discord status was not tried: something already listens on the name Discord uses here');
   await discord.close().catch(() => {});
 
+  // Enterprise HQ: actual native process/IPC, separate scratch base profile.
+  // Only the system confirmation dialog is stood in; no live agent inference or
+  // operating system approval click is claimed. Normal process exit separates
+  // the two profiles; no automatic relaunch or database copying.
+  const enterpriseProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-enterprise-accept-'));
+  scratch.enterprise = enterpriseProfile;
+  const openHQ = async () => {
+    await p.waitForSelector('#mall-map[data-mode="colony"] [data-district="nexus"]', { timeout: 20000 });
+    await p.locator('#desktop-open').click();
+    await click(p, 'Executive Headquarters');
+    await p.waitForSelector('.enterprise-headquarters', { timeout: 10000 });
+  };
+  const startEnterprise = async () => {
+    app = await launch({ LIMINAL_2D_PROFILE: enterpriseProfile });
+    const started = await app.evaluate(({ app: a }) => a.getAppPath());
+    if (PACKAGE && !samePath(started, TARGET.app)) throw Error('Enterprise test did not start the packaged app');
+    p = await app.firstWindow();
+    p.on('pageerror', e => errors.push(e.message));
+    await openHQ();
+  };
+  const enterpriseView = () => p.evaluate(() => window.mall.call('organizationsList'));
+  const enterpriseSummary = () => p.evaluate(() => window.mall.call('summary'));
+  const standInOrganizationDialog = async response => app.evaluate(({ dialog }, value) => {
+    globalThis.__enterpriseConfirm = null;
+    dialog.showMessageBox = async (_window, options) => {
+      globalThis.__enterpriseConfirm = { buttons: options.buttons, defaultId: options.defaultId,
+        cancelId: options.cancelId, title: options.title };
+      return { response: value };
+    };
+  }, response);
+  const chooseEnterprise = async (id, response) => {
+    await standInOrganizationDialog(response);
+    await p.locator('[aria-label="Organization for next launch"]').selectOption(id);
+    await click(p, 'Choose for next launch…');
+    await p.waitForFunction(() => /Next-launch choice saved|Organization choice cancelled/.test(document.getElementById('notice')?.textContent ?? ''), undefined, { timeout: 10000 });
+    return app.evaluate(() => globalThis.__enterpriseConfirm);
+  };
+
+  await startEnterprise();
+  const beforeEnterprise = await enterpriseView();
+  const oldProject = await p.evaluate(async () => {
+    const { worldId } = await window.mall.call('summary');
+    return window.mall.scopedCall(worldId, 'claim', 'single');
+  });
+  await p.locator('#enterprise-edit-name').fill('Original Works');
+  await p.locator('#enterprise-edit-mission').fill('Original private mission');
+  await click(p, 'Save business profile');
+  await p.waitForFunction(() => document.querySelector('.enterprise-headquarters')?.textContent.includes('Original Works'));
+  await p.locator('#enterprise-create-name').fill('Second Works');
+  await p.locator('#enterprise-create-objectives').fill('Isolated objective');
+  await click(p, 'Create organization');
+  await p.waitForFunction(() => [...document.querySelectorAll('[aria-label="Organization for next launch"] option')].some(el => el.textContent.includes('Second Works')));
+  const afterEnterprise = await enterpriseView();
+  const secondOrg = afterEnterprise.organizations.find(org => !org.legacy);
+  if (!secondOrg) throw Error('New organization not recorded');
+  check('Actual Executive HQ created an independent directory entry without exposing inactive business notes',
+    beforeEnterprise.activeId === 'legacy' && afterEnterprise.activeId === 'legacy' &&
+    afterEnterprise.selectedId === 'legacy' && Object.keys(secondOrg).sort().join(',') === 'id,legacy,name' &&
+    !JSON.stringify(afterEnterprise).includes('Isolated objective'));
+  await shot(p, 'accept-enterprise-hq');
+
+  const cancelledChoice = await chooseEnterprise(secondOrg.id, 0);
+  check('Main-process organization choice is cancel-default and cancellation preserves selection',
+    cancelledChoice?.defaultId === 0 && cancelledChoice?.cancelId === 0 &&
+    cancelledChoice?.buttons?.join(',') === 'Cancel,Select for next launch' &&
+    (await enterpriseView()).selectedId === 'legacy');
+  await chooseEnterprise(secondOrg.id, 1);
+  const pendingEnterprise = await enterpriseView();
+  check('Selecting a new organization does not switch the running native app or its projects',
+    pendingEnterprise.activeId === 'legacy' && pendingEnterprise.selectedId === secondOrg.id &&
+    (await enterpriseSummary()).projects.some(project => project.id === oldProject.id));
+  await closeForRelaunch(app);
+
+  await startEnterprise();
+  const newEnterprise = await enterpriseView();
+  const newSummary = await enterpriseSummary();
+  check('A new organization opens on a real process restart with its own notes and paused empty projects',
+    newEnterprise.activeId === secondOrg.id && newEnterprise.selectedId === secondOrg.id &&
+    newSummary.paused === true && newSummary.projects.length === 0 &&
+    newEnterprise.organizations.find(org => org.id === secondOrg.id)?.objectives === 'Isolated objective' &&
+    !JSON.stringify(newEnterprise).includes('Original private mission'));
+  await shot(p, 'accept-enterprise-isolated');
+  await chooseEnterprise('legacy', 1);
+  await closeForRelaunch(app);
+
+  await startEnterprise();
+  const restoredEnterprise = await enterpriseView();
+  check('Returning to the original organization reopens existing task workspace without importing another organization',
+    restoredEnterprise.activeId === 'legacy' &&
+    (await enterpriseSummary()).projects.some(project => project.id === oldProject.id) &&
+    restoredEnterprise.organizations.find(org => org.id === 'legacy')?.mission === 'Original private mission' &&
+    !JSON.stringify(restoredEnterprise).includes('Isolated objective'));
+  await closeForRelaunch(app);
+
   check('No renderer errors', errors.length === 0, errors);
   check('Chromium tried no outbound request', egress.length === 0, [...new Set(egress)]);
   sink.close();

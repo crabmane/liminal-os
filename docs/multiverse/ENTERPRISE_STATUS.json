@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "baseline": "3580d8b396142a5c318951fdab48b2c87c5d3902",
+  "criteria": [
+    {
+      "id": "create_organization",
+      "state": "partial",
+      "evidence": "Persistent legacy + independent UUID profiles; real HQ DOM/registry create/edit/select and process-bound startup selection implemented; native acceptance staged but not run."
+    },
+    {
+      "id": "hire_specialists",
+      "state": "partial",
+      "evidence": "Existing real HR and class templates; two orgs created distinct employees with isolated persistence and actual approved scripted task results. Native organization startup/UI not yet verified."
+    },
+    {
+      "id": "configure_models_skills_permissions",
+      "state": "partial",
+      "evidence": "Existing provider, classes and tool policies; enterprise training and scoped integration incomplete."
+    },
+    {
+      "id": "shared_business_knowledge",
+      "state": "partial",
+      "evidence": "Existing world/project/agent FTS memory; organization-level shared library and scoped retrieval incomplete."
+    },
+    {
+      "id": "assign_complex_objective",
+      "state": "partial",
+      "evidence": "Existing workflows/dependencies; real enterprise objective decomposition incomplete."
+    },
+    {
+      "id": "agents_decompose_execute",
+      "state": "partial",
+      "evidence": "Existing bounded real tasks and scripted checks; live authorized model launch workflow unverified."
+    },
+    {
+      "id": "review_usage_cost",
+      "state": "partial",
+      "evidence": "Existing local usage evidence; full organization aggregation and actual monetary ledger incomplete."
+    },
+    {
+      "id": "approve_or_reject_sensitive_actions",
+      "state": "partial",
+      "evidence": "Real local Runner test proves explicit approval in A, B cannot inspect or approve A's call. Registry preflight rejects linked known storage roots; native UI and enterprise external integrations pending."
+    },
+    {
+      "id": "recurring_workflows",
+      "state": "partial",
+      "evidence": "Existing schedules and automations; robust organization-scoped event triggers and recovery incomplete."
+    },
+    {
+      "id": "inspect_memory",
+      "state": "partial",
+      "evidence": "Real scoped persisted memory in A inaccessible to B; same-name projects/agents have distinct identifiers. Shared business library and Godot parity incomplete."
+    },
+    {
+      "id": "train_feedback",
+      "state": "planned",
+      "evidence": "Existing synthetic holdout facility is not agent correction or fine-tuning."
+    },
+    {
+      "id": "actual_artifacts",
+      "state": "partial",
+      "evidence": "Existing actual local receipts, task artifacts and checks; enterprise product launch artifacts unverified."
+    },
+    {
+      "id": "physical_departments",
+      "state": "partial",
+      "evidence": "HQ actual source panel reachable through Nexus district, Atrium and Station Desktop, with active exactly scoped business profile; remaining enterprise departments and native visual evidence open."
+    },
+    {
+      "id": "restart_persistence",
+      "state": "partial",
+      "evidence": "Real SQLite Multiverse/Harness reopening across independent profiles preserves legacy, employee, task, approval, usage and memory. Historical profile-upgrade fixture tests pass through the new selector; native restart test staged, not executed."
+    },
+    {
+      "id": "export_restore_organization",
+      "state": "planned",
+      "evidence": "Individual world backups exist; complete organization-level export/restore not established."
+    },
+    {
+      "id": "cross_platform",
+      "state": "planned",
+      "evidence": "Enterprise native builds not run; existing unrelated main/preview builds are not enterprise evidence."
+    }
+  ],
+  "endToEndLaunch": {
+    "state": "planned",
+    "evidence": "No enterprise launch run has been executed."
+  }
+}

@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { Multiverse, DEFAULT: DEFAULT_WORLD } = require('../core/multiverse');
+const { OrganizationRegistry } = require('../core/organizations');
 const { Workflows } = require('../core/workflows');
 const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
@@ -94,6 +95,15 @@ const hub=new HarnessHub({
 });
 const crewDesk=()=>crewActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().life);
 const caseDesk=()=>caseActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().casebook,tools().life);
+let organizationPickerOpen=false;
+const organizationView=()=>{
+  const view=organizations.list();
+  // Directory membership and labels are installation-level navigation; do not
+  // expose another organization's business notes to the running renderer.
+  return {activeId:ACTIVE_ORGANIZATION,selectedId:view.selectedId,
+    organizations:view.organizations.map(record=>record.id===ACTIVE_ORGANIZATION?record:
+      {id:record.id,name:record.name,legacy:record.legacy})};
+};
 const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
@@ -117,6 +127,29 @@ const api = {
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
+  },
+  organizationsList:()=>organizationView(),
+  organizationsCreate:(input)=>{organizations.create(input);return organizationView();},
+  organizationsUpdate:(id,input)=>{
+    if(id!==ACTIVE_ORGANIZATION)throw Error('Open this organization before editing its business profile.');
+    organizations.update(id,input);return organizationView();
+  },
+  organizationsSelect:async(id)=>{
+    const target=organizations.list().organizations.find(record=>record.id===id);
+    if(!target)throw Error('Unknown organization.');
+    if(id===organizations.selectedId)return organizationView();
+    if(organizationPickerOpen)throw Error('An organization choice is already open.');
+    organizationPickerOpen=true;
+    try{
+      const choice=await dialog.showMessageBox(win,{
+        type:'question',title:'Select next organization',
+        message:'Open '+target.name+' on the next normal launch?',
+        detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
+        buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
+      });
+      if(choice.response===1)organizations.select(id);
+      return organizationView();
+    }finally{organizationPickerOpen=false;}
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
@@ -440,7 +473,13 @@ const api = {
   },
 };
 // The profile folder holds the worlds and this computer's comfort and display choices.
-const PROFILE = process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift');
+// Resolve the operational profile exactly once. Selecting a different organization
+// affects only a later process; this process's worlds, hubs, worker capabilities,
+// timers, display settings and receipts continue to use its original profile.
+const BASE_PROFILE = process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift');
+const organizations = new OrganizationRegistry(BASE_PROFILE);
+const ACTIVE_ORGANIZATION = organizations.selectedId;
+const PROFILE = organizations.profileFor(ACTIVE_ORGANIZATION);
 let shown = display.load(PROFILE);
 // Discord status, off until the user turns it on. It is told whether the world is the built-in one, never a name.
 let presence = null;
@@ -453,7 +492,9 @@ const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoo
 const displayView = () => ({ prefs: shown, gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
+  const firstOrgLaunch=ACTIVE_ORGANIZATION!=='legacy' && !fs.existsSync(path.join(PROFILE,'mall.db'));
   worlds = new Multiverse(PROFILE);
+  if(firstOrgLaunch)worlds.active.pause(true);
   presence = new Presence(PROFILE, { builtIn: worlds.activeId === DEFAULT_WORLD });
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
   // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
@@ -469,7 +510,7 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['displayGet','displaySet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['displayGet','displaySet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore','organizationsList','organizationsCreate','organizationsUpdate','organizationsSelect'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }

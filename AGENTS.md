@@ -14,3 +14,12 @@ The Dream Colony spec is in docs/dream-colony/ (MASTER_PROMPT.md, ROADMAP.md, an
 
 ## Living Hypernet (2026-12-24 onward)
 Read docs/multiverse/LIVING_HYPERNET.md and its completion manifest before adding civilization features. Reuse the existing authoritative Harness, stable IDs, real persisted events and scopes. Fictional relationships, morale, economy and narrative cannot dispatch tasks or grant permissions. Keep separate edition profiles; use reviewed versioned contracts. Do not duplicate concurrent PRs. Require exact-head checks and owner authorization before merge; record verified source/native/device results separately.
+
+## Enterprise District (2026-12-24 onward)
+Read docs/multiverse/ENTERPRISE_DISTRICT.md and ENTERPRISE_STATUS.json. Use the
+existing Multiverse/Harness per organization, no second task database or
+simulated operational result. Preserve the legacy profile and never
+automatically transfer operational records or credentials across organizations.
+Organization selection is bound to the process startup, not renderer state;
+real work and approval scopes stay within that profile. Keep native and
+source evidence separate, and no XP or rank grants security authority.

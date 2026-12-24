@@ -1,0 +1,157 @@
+# Enterprise District
+
+Original local-first enterprise expansion of LIMINAL OS. Dedicated development
+workstream; it is not part of an already published stable release.
+
+## Phase 0: audit and design decisions
+
+Baseline inspected: `3580d8b396142a5c318951fdab48b2c87c5d3902`. The existing
+Electron and Godot editions, current [multiverse architecture](ARCHITECTURE.md),
+[Living Hypernet](LIVING_HYPERNET.md), its acceptance record and concurrent
+pull requests remain authoritative. Do not replace working systems or copy a
+third-party implementation.
+
+Public concept research: [CentraMind overview](https://eternium.ai/centramind),
+[team](https://eternium.ai/centramind/build-your-team),
+[automation](https://eternium.ai/centramind/run-automate),
+[connected context](https://eternium.ai/centramind/connect), and
+[trust and control](https://eternium.ai/centramind/trust-control). These pages
+describe specialist employees, feedback, guarded routines, shared business
+context, content/CRM and resource tracking. The standalone app at
+[centramind.app](https://centramind.app/) did not yield readable page text
+in research; no login, product account, proprietary assets, interface,
+source code or claims about internal implementation were used. Public
+descriptions are inspiration, not evidence that our equivalent features work.
+
+| Domain | Existing seam | Enterprise decision |
+| --- | --- | --- |
+| Organization isolation | `src/core/multiverse.js`, `src/desktop/main.js` | Existing worlds share a profile. Introduce a local organization catalogue; each organization owns its own profile root and all its worlds. No global task, memory or credential database. |
+| Workforce | `src/harness/hr.js`, `crew.js`, `classes.js`, `office.js` | Reuse stable identities, employment lifecycle, 16 classes, actual office assignments, scoped projects and existing permissions. |
+| Training | `src/core/academy.js`, `ecosystem.js`, `src/harness/memory.js` | Existing deterministic documentation holdouts are not model training. Add approved, versioned scoped feedback and evaluate real task outcomes; never claim fine-tuning. |
+| Knowledge | `src/harness/memory.js` | Existing SQLite FTS, source citations and versions; add org-scoped document and retrieval policies, no automatic private drive crawl. |
+| Operations | `src/harness/automation.js`, `runner.js`, `worker.js`, `src/core/workflow-graph.js` | Existing task queues, approvals, local workers and workflow graph; add enterprise composition and durable scheduling rather than a new dispatcher. |
+| Budget | `src/harness/economy.js`, `src/core/telemetry.js` | Use recorded dispatch and usage evidence; distinguish estimated money from observed provider billing, no virtual currency or auto transactions. |
+| Provider and tools | `src/harness/providers.js`, `tools.js`, `api.js`, `src/core/mcp-client.js` | Maintain explicit offline default and typed allowlists, no mandatory hosted provider or new unrestricted network/shell surface. |
+| Physical interface | `src/ui/app.mjs`, `desktop-panel.mjs`, `layout.js`, Godot 2D/3D | Add Executive HQ beside existing physical locations and accessible launcher. World animations may reflect real events; never infer execution from scenery. |
+| Backup | `src/core/backup.js`, `src/harness/db.js` | Current backups cover individual worlds. Design organization manifest and atomic multi-world recovery after isolation is proven; do not silently copy live SQLite or credentials. |
+
+Pending integration: the existing Update Center, 3D distribution, Living
+Hypernet agenda/recovery and read-only cross-edition report branches are
+separate workstreams. The Living Hypernet branch already implements
+owner-reviewed, checked-task evidence, calendar, agenda, selected usage
+estimates, and scoped notes. Reuse those after their verified merge.
+Do not reimplement those functions in a parallel enterprise database.
+
+## Phase 1: organization boundary
+
+Use the existing native profile and database architecture, with a
+main-process-owned organization directory. Retain the pre-existing default
+profile in place; a new organization gets an opaque generated UUID and a
+separate profile root. Never copy the original profile when creating one.
+
+```
+One application instance (one active organization at launch)
+  ├── local owner catalogue: organization IDs and bounded business metadata
+  ├── legacy profile (existing files unchanged)
+  │   └── Multiverse → world-specific real Harness + Mall
+  └── organization UUID/profile
+      └── Multiverse → world-specific real Harness + Mall
+
+Renderer → existing scoped IPC → one active organization → selected world
+```
+
+A requested organization switch is saved for the **next normal app launch**.
+No automatic process restart, cross-organization task or memory import, or
+background work dispatch follows from selecting a different organization.
+An existing running task retains the process's initial profile until normal
+shutdown. Opening a brand new organization starts its primary world paused.
+The owner can select a different organization's profile without mixing its
+operational data. The active renderer receives only identity labels for other
+organizations, never their business notes. A bounded startup preflight rejects
+linked known databases and harness/world roots, but does not recursively scan
+arbitrary user files or guarantee defense against same-user file-swapping races. Organization directory metadata is local owner data, not
+an agent capability or identity service. Existing world transfers stay
+inside the current organization's Multiverse. This is application-level
+isolation for one local owner, not OS-level tenant/process isolation, shared
+colony RBAC, or sandboxing of privileged programs. An OS user with filesystem
+access can access profiles; external provider environment credentials are
+not per-organization vaults. No new credential or remote service is enabled.
+
+## Dependency-ordered roadmap
+
+| Phase | Working gate (must demonstrate, not merely display) |
+| --- | --- |
+| 0 Audit | Inspect current repo, map existing modules and competing work, publish this original architecture and acceptance list. |
+| 1 Organization | Actual durable create/edit and restart-select, preserve legacy profile, test distinct projects/agents/tasks/memory/approval; no implicit transfer and initial pause; independent native UI verification. |
+| 2 HR and academy | Reuse HR and checked-task acceptance; approved corrections scoped to employee/project with original/edited/version history and real retrieval in future task. Derive rank from validated accomplishments only, never tool grants; show actual evaluation benchmarks. |
+| 3 Knowledge | Scoped versioned ingestion, source attribution, access-bound search/retrieval and deletion/retention; test adversarial scope and data restore. |
+| 4 Operations | One actual goal → several dependency-aware tasks assigned to authorized employees; planned, blocked, active and accepted states from durable events. Scheduling, missed-run recovery and cancellation tested. |
+| 5 Models and MCP | Local offline-first routing based on actual capabilities and opt-in limits; permission-scoped MCP, one approved integration test, no secrets. |
+| 6 Business departments | Local CRM/campaign/asset/treasury records using existing task artifacts; actual saved drafts and recorded usage; no publishing/messages/payment without authorization. |
+| 7 Engineering and Studio | Real bounded repository task, checks, artifact, and responsive website preview; approval-bound external action and rollback. |
+| 8 Physical world | HQ, Academy, Library, Vault, Marketing, Production, Sales, Treasury, Engineering, Communications, Security; each usable via menu and real event-driven scene projections in each supported edition. |
+| 9 Security and quality | Scope negatives, isolation, recovery, accessibility, performance and native cross-platform tests; resource limits and emergency stop tested. |
+| 10 Release | Complete launch-workflow demonstration, org backup/restore, exact final assets, integrity and all release gates; publish only after verified approval. |
+
+Rank names (cosmetic/read-only until verified evidence exists): Intern,
+Junior Associate, Associate, Specialist, Senior Specialist, Team Lead,
+Department Manager, Director, Executive, Chief Operator. A rank must never
+grant permissions. Paid inference, external publication, sending
+communications, production deployments, destructive actions, and financial
+commitments require separate scoped authorization.
+
+## Acceptance accounting
+
+[ENTERPRISE_STATUS.json](ENTERPRISE_STATUS.json) is the 16-item owner
+acceptance list. Count only criteria with all required evidence as complete;
+partial implementations are recorded separately. Source/fixture checks,
+hosted native checks, physical-device tests, real external inference and
+signed release evidence are different. The current branch is not stable.
+A product launch demonstration must use actual authorized tasks, real
+saved market research and campaign/website artifacts, recorded usage,
+approval gates and restart recovery. A scripted local task is not AI
+inference, and an illustrative result is not a deliverable.
+
+### Phase 1 source checkpoint (2026-12-24)
+
+Implemented the durable organization registry and the actual Executive HQ
+panel reachable via Nexus, Atrium and Station Desktop. Created profiles use
+distinct roots; the main process opens only the selected-at-start profile.
+Selection uses a Cancel-default native confirmation and only changes the next
+normal startup. Real tests cover legacy compatibility, invalid/corrupt or
+redirected storage, stale catalogue writes, no automatic startup dispatch,
+and check that the existing real SQLite stores do not leak identifiers,
+task results, approvals or memory between otherwise identically named
+organizations. A real approval-gated local scripted file task in one
+organization writes its artifact and source-attributed memory; another
+organization cannot read those records or approve that task. Scripted
+provider evidence is not live model inference.
+
+Validation on the local Linux source checkout:
+
+* 48/48 focused registry, actual isolation, HR/memory, office UI, launcher,
+  multiverse and backup tests passed.
+* 53/53 additional colony-map, historical profile-upgrade and HQ DOM tests
+  passed after integrating the HQ as a declared district route and
+  exercising the real startup selector on old captured profiles.
+* Full Node suite: 528 total, 508 pass, one designed skip, 19 failures in
+  unchanged Discord presence tests caused by sandbox-denied Unix socket
+  binding (EPERM). This is not a fully green suite. The deterministic
+  offline rehearsal passed.
+* An actual Electron packaged/source acceptance rehearsal has been added to
+  the existing UI script: creates and selects an organization, confirms
+  cancellation and approval, reopens in a new process, verifies paused
+  isolated workspace and returns to the original. The source parses, but
+  native Electron and OS dialog execution were not available here. No
+  screenshot of a running native product is claimed.
+
+The user can create organizations and inspect their own business metadata
+in the Electron source UI. Phase 1 is a working **source slice**, not a
+completed cross-edition/native gate. Of the 16 strict enterprise acceptance
+criteria, 0 are fully verified across the requested runtime evidence,
+13 are partial and 3 are planned; the product-launch demonstration is
+still planned. The next implementation work is native validation of this
+foundation, then integrate the Living Hypernet checked-task evidence and
+build scoped owner-approved employee feedback/retrieval and rank
+recommendations. Preserve separate profiles, consent and no automatic
+permission escalation.
