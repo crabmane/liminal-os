@@ -2767,7 +2767,7 @@ The roadmap asks AFTERHOURS for a measured usage and expense report. The app mea
 
 `tests/typed_expenses_smoke.gd` types them into the desktop's own page and compares the list, the sums, the report, the saved file and the reopened profile.
 
-Limits. A refund or a credit cannot be typed. Nothing is read from a bill, a file or a provider. The page was not worked with real keys in a packaged app.
+Limits. A refund or a credit cannot be typed. Nothing is read from a bill, a file or a provider. Real keys work the page in a journey of their own, told below.
 
 ### The Teams and leads pages with real keys
 
@@ -2823,6 +2823,18 @@ Rows 9 and 11 had their wider limits shown on the source scene only. The folder 
 Its 23 unit tests run in the `export` job. They hold the rule's limits to the ones in the app's source, so a limit that moves there fails here. 43 faults planted one at a time are each caught.
 
 Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. What a page says and where the focus is are read on the source scene, not from outside a packaged app. The limits of 512 folders, 2,048 names and 4 MiB in all are shown on the source scene only. No person has used these pages.
+
+### Typed expenses with real keys in the packaged apps
+
+Row 8's page of typed costs had been worked by a script inside the source scene only. `tests/fixtures/packaged-costs.json` is a journey through it, 251 key presses and 5 savings, for the source scene and for the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps. The costs are made up.
+
+- **First run.** A cost of 19.90 dollars is typed with a department and a note, then a tenth of a euro with neither. A third is typed as `0,2`: it is refused, nothing is saved and what was typed stays. Typed over as `0.2`, it is kept. The same cost is then typed once more, as if by mistake.
+- **After a restart.** The one typed last is opened for removal and kept, opened again and removed. The operations report is opened and saved.
+- **What is held.** After every step the whole profile must be what `tests/packaged_costs_expect.py` works out: each cost with its number, its amount written one way and its currency in capitals, and nothing else changed. The two costs that read the same are told apart by their number. The saved report must be its text to the letter: 19.90 USD and 0.30 EUR, never added together, by month, purpose and department, and without the note.
+
+Its 18 unit tests run in the `export` job. They write out each saving a second time by hand, and hold the words, the order of the lists and the limit to the app's source. 51 faults planted one at a time are each caught. The Linux, Windows and Mac desks learned to type a comma, a minus and a full stop.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. What a page says and where the focus is are read on the source scene, not from outside a packaged app. The list at its 200, a report kept from an earlier build and a bill of anybody's were not tried. No person has used the page.
 
 ### How often the packaged macOS app hands over a picture at rest
 
