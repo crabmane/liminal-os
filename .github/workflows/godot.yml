@@ -181,6 +181,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_journeys_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clipboard.py
+          python3 -m unittest discover -s "$project/tests" -p test_paste_elsewhere.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest_windows.py
@@ -690,10 +691,15 @@ jobs:
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
           # libxdamage1 is the library the at-rest reading asks the display server through for what was drawn in the app's window.
-          bash editions/godot/tests/fetch_debs.sh "$deps" xdotool libxdo3 libxdamage1 libxfixes3 $pictures
+          bash editions/godot/tests/fetch_debs.sh "$deps" xdotool libxdo3 libxdamage1 libxfixes3 l3afpad $pictures
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          command -v xvfb-run xdotool
+          command -v xvfb-run xdotool l3afpad
+          # The text editor that what was copied is pasted into. It needs GTK 3, which not every runner has.
+          if ldd "$deps/root/usr/bin/l3afpad" | grep 'not found'; then
+            sudo apt-get update
+            timeout 300 sudo apt-get install -y libgtk-3-0t64
+          fi
           if [[ -n "$pictures" ]]; then
             for tool in import convert; do ln -s "$tool-im7.q16" "$deps/root/usr/bin/$tool"; done
             command -v import convert
@@ -702,7 +708,7 @@ jobs:
             mkdir -p "$LIMINAL_KEYS_SHOTS"
           fi
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py "$launcher"
-          # The Copy buttons, reached and pressed with real keys; the clipboard is read by a second X client.
+          # The Copy buttons, reached and pressed with real keys; the clipboard is read by a second X client, then pasted into a text editor.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_clipboard.py "$launcher"
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_work_linux.py "$launcher"
           # Another journey on a data folder of its own: into POOLNET, a volume, two focus sessions and a draft.

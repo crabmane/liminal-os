@@ -1732,6 +1732,18 @@ One hosted attempt on an earlier head failed on the Intel Mac before this rehear
 
 Limits. The saved profile is placed on disk, not typed. The keyboard focus and the screen cannot be read from outside a packaged app, so only the end is checked, by what the clipboard holds; the step by step check is the source scene's. On Linux the presses delivered to the app's window are counted; on Windows and macOS a press is only known to have been sent while the app was in front. Hosted runners only: no person, no Wayland, no screen reader, no paste into another application. The fixture must follow the profile's format: when a section is added to the profile, the source check fails until the fixture has it.
 
+### What the packaged apps copied, pasted into another program
+
+The copy section above reads the clipboard the way another program would. No other program had been given the text. `tests/packaged_clipboard.py` now ends each of its two routes with a paste, worked by `tests/paste_elsewhere.py`.
+
+- **Which program.** l3afpad, a small GTK text editor, on Linux; Notepad on Windows; TextEdit on macOS. It opens an empty text file made for the run, gets its own Paste and its own Save by real keys, and is closed.
+- **When.** On Windows and macOS after the app has exited, because the system keeps the text. On a bare X server the text goes with the app, so on Linux while the app still runs.
+- **What is held.** The file that program saved must be what was copied, letter for letter and tab for tab, and is then checked as the reviewed export a second time. Only a mark at the start of the file, the system's own line ends and one line end at the close are the editor's. A run in which nothing was saved stops, and so does one in which the file had words in it before the paste.
+
+Its 9 unit tests run in the `export` job. 46 faults planted one at a time are each caught. In this container, on a private X11 display, l3afpad pasted and saved 82,435 letters unchanged; the copy came from `xclip` there, not from the app.
+
+Limits. The packaged Linux, Windows and Mac runs of the pull request that adds this section are its first. How the text looks in the other program is not read. Nothing is pasted into the app itself, no word processor or browser was tried, and Wayland was not.
+
 ### ABYSSAL on a published document
 
 Every document the ABYSSAL rehearsal had read was written for it, or was an excerpt chosen for it. `tests/abyssal_desktop_smoke.py` now also takes a whole published file that nobody on this project wrote: NOAA's readme for the GHCN-Daily by-year files, 1,106 bytes, retrieved on 2026-12-22 and kept byte for byte in `tests/fixtures/published/` with its source, date and SHA-256 beside it. It is a work of the United States government. The test stops if the file's hash is not the one recorded.
