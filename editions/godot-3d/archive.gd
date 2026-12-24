@@ -3,9 +3,16 @@ extends Node3D
 const NOTE := "user://archive-preview-v1.txt"
 const MAX_BYTES := 8192
 const Traveler = preload("res://traveler.gd")
+const Atrium = preload("res://atrium.gd")
+const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
 var desk: Vector3 = Vector3(0, 0, -2.6)
 var archive_button: Button
+var location_label: Label
+var directory_button: Button
+var directory_panel: VBoxContainer
+var directory_room: Label
+var active_room := "archive"
 var panel: VBoxContainer
 var note: TextEdit
 var status: Label
@@ -34,7 +41,11 @@ func _ready() -> void:
 	add_child(env)
 	_solid(Vector3(0,-0.15,0),Vector3(10,0.3,10),Color("#535751"))
 	_solid(Vector3(0,1.5,-5),Vector3(10,3,0.3),Color("#667168"))
-	_solid(Vector3(0,1.5,5),Vector3(10,3,0.3),Color("#667168"))
+	# Keep the Archive and its front view intact. Open a real doorway behind the visitor.
+	for side in [-1,1]:
+		_solid(Vector3(side*3.2,1.5,5),Vector3(3.6,3,0.3),Color("#667168"))
+	_solid(Vector3(0,2.85,5),Vector3(2.8,0.3,0.3),Color("#667168"))
+	add_child(Atrium.new())
 	for side in [-1, 1]:
 		_solid(Vector3(side*5,1.5,0),Vector3(0.3,3,10),Color("#596561"))
 		for i in range(3):
@@ -59,7 +70,7 @@ func _ready() -> void:
 	visitor.position = Vector3(0,1.9,-4.8)
 	add_child(visitor)
 	walker = CharacterBody3D.new()
-	walker.position = Vector3(0,0.9,3.2)
+	walker.position = ARCHIVE_START
 	var shape := CollisionShape3D.new()
 	shape.shape = CapsuleShape3D.new()
 	shape.shape.radius = 0.28
@@ -99,7 +110,8 @@ func _build_ui() -> void:
 	hud.position = Vector2(20,20)
 	hud.size.x = 440
 	overlay.add_child(hud)
-	var heading := Label.new()
+	location_label = Label.new()
+	var heading := location_label
 	heading.text = "ARCHIVE 01  /  3D PREVIEW\nWASD move · Q/E turn · F at desk · Tab / Enter use controls · Esc closes panel"
 	heading.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	hud.add_child(heading)
@@ -114,6 +126,10 @@ func _build_ui() -> void:
 	card_button.text = "Traveler card"
 	card_button.pressed.connect(_open_card)
 	row.add_child(card_button)
+	directory_button = Button.new()
+	directory_button.text = "Mall directory"
+	directory_button.pressed.connect(_open_directory)
+	row.add_child(directory_button)
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	panel = VBoxContainer.new()
@@ -151,6 +167,7 @@ func _build_ui() -> void:
 	panel.hide()
 	background.hide()
 	_build_card(hud)
+	_build_directory(hud)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -182,6 +199,7 @@ func _card_action(text: String, action: Callable) -> Button:
 
 func _open_card() -> void:
 	if card_panel.visible: return
+	if directory_panel.visible: _close_directory()
 	if panel.visible: _close()
 	card_panel.get_parent().show()
 	card_panel.show()
@@ -284,6 +302,7 @@ func _show_visitor() -> void:
 
 func _open() -> void:
 	if panel.visible: return
+	if directory_panel.visible: _close_directory()
 	if card_panel.visible: _close_card()
 	if not _has_draft():
 		_read_note()
@@ -352,7 +371,7 @@ func _save() -> void:
 	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
 func _physics_process(delta: float) -> void:
-	if panel.visible or card_panel.visible: return
+	if panel.visible or card_panel.visible or directory_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
 	var axis := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
@@ -361,8 +380,13 @@ func _physics_process(delta: float) -> void:
 func _move(axis: Vector3) -> void:
 	walker.velocity = walker.basis * axis.normalized() * 3.0
 	walker.move_and_slide()
+	_update_room()
 
 func _input(event: InputEvent) -> void:
+	if directory_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_close_directory()
+		return
 	if card_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_card()
@@ -379,7 +403,75 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
+		elif walker.position.distance_to(Atrium.DIRECTORY) < 2.1:
+			_open_directory()
 
+
+## The physical doorway and accessible shortcuts use one visitor and one set of tools.
+func _update_room() -> void:
+	var next := "atrium" if walker.position.z > Atrium.THRESHOLD else "archive"
+	if next == active_room: return
+	active_room = next
+	var first := "CENTRAL ATRIUM  /  3D PREVIEW" if next == "atrium" else "ARCHIVE 01  /  3D PREVIEW"
+	location_label.text = first + "\nWASD move · Q/E turn · F at desk / directory · Tab / Enter use controls · Esc closes panel"
+	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
+
+func _build_directory(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	directory_panel = VBoxContainer.new()
+	background.add_child(directory_panel)
+	directory_room = Label.new()
+	directory_panel.add_child(directory_room)
+	var notice := Label.new()
+	notice.text = "Two open rooms. Walk through the doorway or use these shortcuts.\nOther wings are closed; no agents or remote services are running."
+	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notice.custom_minimum_size.x = 400
+	directory_panel.add_child(notice)
+	var stops: Array[Control] = []
+	for entry: Array in [
+		["Visit Central Atrium", _visit.bind("atrium")],
+		["Return to Archive 01", _visit.bind("archive")],
+		["Open notebook here", _open],
+		["Open traveler card here", _open_card],
+		["Close directory", _close_directory],
+	]:
+		var action := Button.new()
+		action.text = entry[0]
+		action.pressed.connect(entry[1])
+		directory_panel.add_child(action)
+		stops.append(action)
+	for i in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
+	background.hide()
+	directory_panel.hide()
+
+func _open_directory() -> void:
+	if directory_panel.visible: return
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	directory_room.text = "You are in: " + ("Central Atrium" if active_room == "atrium" else "Archive 01")
+	directory_panel.get_parent().show()
+	directory_panel.show()
+	directory_panel.get_child(2).grab_focus()
+	_rehearsal_state("directory", directory_panel.is_visible_in_tree(), directory_panel.get_child(2).has_focus())
+
+func _close_directory() -> void:
+	directory_panel.hide()
+	directory_panel.get_parent().hide()
+	directory_button.grab_focus()
+	_rehearsal_state("directory_closed", not directory_panel.is_visible_in_tree(), directory_button.has_focus())
+
+func _visit(room: String) -> void:
+	if room not in ["atrium","archive"]: return
+	walker.position = Atrium.START if room == "atrium" else ARCHIVE_START
+	walker.rotation = Vector3.ZERO
+	walker.velocity = Vector3.ZERO
+	_update_room()
+	_close_directory()
+	_rehearsal_state(active_room, not directory_panel.is_visible_in_tree(), directory_button.has_focus())
