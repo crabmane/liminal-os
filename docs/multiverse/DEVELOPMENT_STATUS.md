@@ -2834,7 +2834,9 @@ Row 8's page of typed costs had been worked by a script inside the source scene 
 
 Its 18 unit tests run in the `export` job. They write out each saving a second time by hand, and hold the words, the order of the lists and the limit to the app's source. 51 faults planted one at a time are each caught. The Linux, Windows and Mac desks learned to type a comma, a minus and a full stop.
 
-Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. What a page says and where the focus is are read on the source scene, not from outside a packaged app. The list at its 200, a report kept from an earlier build and a bill of anybody's were not tried. No person has used the page.
+Godot's first run, on `063c454`, took all 251 presses and ended with the saved costs worked out here. It stopped on one name: the first list of the World Directory is told as "Traveler: You", and the journey expected its shorter label. A run that stops now also prints which expected words were not on a page.
+
+Limits. What a page says and where the focus is are read on the source scene, not from outside a packaged app. The list at its 200, a report kept from an earlier build and a bill of anybody's were not tried. No person has used the page.
 
 ### How often the packaged macOS app hands over a picture at rest
 
