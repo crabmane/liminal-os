@@ -1,7 +1,7 @@
 {
   "about": "Keys for the packaged costs journey: four made-up costs are typed into the Typed expenses page of AFTERHOURS, one of them refused at first for a comma in its amount and one typed twice. After a restart the one typed twice is opened and kept, opened again and removed, and the operations report with the sums is saved. packaged_costs_expect.py works out each saving and the report; packaged_costs_source_smoke.py checks focus, title, status and the named words.",
   "first": [
-    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
+    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "Traveler: You", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
     {"name": "to the operations floor", "key": "Tab", "times": 5, "focus": "AFTERHOURS operations floor", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
     {"name": "open the operations floor", "key": "Return", "times": 1, "focus": "nothing", "title": "AFTERHOURS · Operations Floor", "status": "Godot preview · Own local profile"},
     {"name": "back to the typed expenses", "key": "shift+Tab", "times": 3, "focus": "Typed expenses", "title": "AFTERHOURS · Operations Floor", "status": "Godot preview · Own local profile"},
@@ -75,7 +75,7 @@
     {"name": "add the seat again", "key": "Return", "times": 1, "focus": "nothing", "title": "AFTERHOURS · Typed Expenses", "status": "Expense saved locally.", "saves": "add seat again", "shows": ["4 expenses of at most 200. In all: 19.90 USD · 0.50 EUR"]}
   ],
   "restart": [
-    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
+    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "Traveler: You", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
     {"name": "to the operations floor", "key": "Tab", "times": 5, "focus": "AFTERHOURS operations floor", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
     {"name": "open the operations floor", "key": "Return", "times": 1, "focus": "nothing", "title": "AFTERHOURS · Operations Floor", "status": "Godot preview · Own local profile"},
     {"name": "back to the typed expenses", "key": "shift+Tab", "times": 3, "focus": "Typed expenses", "title": "AFTERHOURS · Operations Floor", "status": "Godot preview · Own local profile"},
