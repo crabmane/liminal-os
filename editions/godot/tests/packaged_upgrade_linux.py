@@ -26,7 +26,7 @@ import packaged_crew_linux as crew
 from packaged_keys_linux import Listener
 import packaged_somnia_linux as somnia
 import packaged_staff_linux as staff
-from packaged_upgrade import same
+from packaged_upgrade import same, rule_for_app
 import packaged_work_linux as work
 
 JOURNEYS = {"work": (work.Packaged, work.FIXTURE, 8), "somnia": (somnia.Outpost, somnia.FIXTURE, somnia.SAVES),
@@ -55,6 +55,7 @@ def main():
                 packaged = kind(order[0], Path(tmp))
                 for app, steps in zip(order, (fixture["first"], fixture["restart"], [])):
                     packaged.app = app
+                    packaged.after = rule_for_app(kind.after, word, app, earlier)
                     try:
                         packaged.run(steps)
                     except AssertionError as wrong:
