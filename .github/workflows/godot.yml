@@ -86,6 +86,7 @@ jobs:
           "$gd" --headless --path "$project" --script res://tests/abyssal_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/poolnet_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/world_packages_smoke.gd
+          "$gd" --headless --path "$project" --script res://tests/update_center_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/profile_compat_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/transit_clock_smoke.gd
           python3 "$project/tests/transit_restart_smoke.py" "$gd"

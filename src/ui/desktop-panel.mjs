@@ -27,6 +27,7 @@ export const DESKTOP_GROUPS = Object.freeze([
     ['relay', 'Relay Tower', 'RLY', 'Review worker machines and their connection scope.'],
     ['settings', 'Comfort and display', 'CFG', 'Change display, accessibility and presence preferences.'],
     ['maintenance', 'Maintenance', 'BKP', 'Export a verified backup of the selected world.'],
+    ['updates', 'System Update Center', 'UPD', 'Manually check public stable releases and verify a selected archive.'],
   ]),
   group('Places & fiction', [
     ['worlds', 'World Directory', 'WLD', 'Manage and switch local worlds.'],
