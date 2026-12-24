@@ -1,0 +1,37 @@
+{
+  "about": "Keys for the packaged journey of a text copied in another program: it is pasted into ABYSSAL's import with the system's own paste, reviewed and saved, and after a restart one of its lines is found by a part of an accented word and DEAD SIGNAL counts it. `pasted` is the text: seven lines, one of them empty and one begun with a tab, in letters no key of a journey can type. packaged_pasted_source_smoke.py checks focus, title, status and the named words; packaged_pasted_expect.py works out each saving.",
+  "pasted": "Harbor log, “night shift”\n\n\ttodo: café, jalapeño, Größe\nfixme: Афиша and Ωmega, 12 €\n潮の音 and 안녕, twice: 潮の音\n🏮 lantern\ntodo",
+  "first": [
+    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
+    {"name": "to ABYSSAL", "key": "Tab", "times": 8, "focus": "ABYSSAL evidence archive", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
+    {"name": "open ABYSSAL", "key": "Return", "times": 1, "focus": "nothing", "title": "ABYSSAL · Evidence Archive", "status": "Godot preview · Own local profile"},
+    {"name": "to the pasted source", "key": "Tab", "times": 8, "focus": "Review pasted source", "title": "ABYSSAL · Evidence Archive", "status": "Godot preview · Own local profile"},
+    {"name": "open the import", "key": "Return", "times": 1, "focus": "nothing", "title": "ABYSSAL · Import source", "status": "Godot preview · Own local profile"},
+    {"name": "to the source's title", "key": "Tab", "times": 8, "focus": "LineEdit", "title": "ABYSSAL · Import source", "status": "Godot preview · Own local profile"},
+    {"name": "type the source's title", "key": "type", "times": 6, "focus": "LineEdit", "title": "ABYSSAL · Import source", "status": "Godot preview · Own local profile", "text": "harbor"},
+    {"name": "to the source's text", "key": "Tab", "times": 1, "focus": "TextEdit", "title": "ABYSSAL · Import source", "status": "Godot preview · Own local profile"},
+    {"name": "paste what the other program copied", "key": "ctrl+v", "times": 1, "focus": "TextEdit", "title": "ABYSSAL · Import source", "status": "Godot preview · Own local profile"},
+    {"name": "to the button", "key": "Tab", "times": 1, "focus": "Preview source import", "title": "ABYSSAL · Import source", "status": "Godot preview · Own local profile"},
+    {"name": "preview the import", "key": "Return", "times": 1, "focus": "nothing", "title": "ABYSSAL · Confirm source import", "status": "Godot preview · Own local profile", "shows": ["harbor", "Harbor log, “night shift”\n\n\ttodo: café, jalapeño, Größe\nfixme: Афиша and Ωmega, 12 €\n潮の音 and 안녕, twice: 潮の音\n🏮 lantern\ntodo"]},
+    {"name": "to the reviewed source", "key": "Tab", "times": 8, "focus": "TextEdit", "title": "ABYSSAL · Confirm source import", "status": "Godot preview · Own local profile"},
+    {"name": "to the button", "key": "Tab", "times": 1, "focus": "Save source locally", "title": "ABYSSAL · Confirm source import", "status": "Godot preview · Own local profile"},
+    {"name": "save the source", "key": "Return", "times": 1, "focus": "nothing", "title": "ABYSSAL · Evidence Archive", "status": "Source saved locally. Text matches do not verify claims.", "saves": "import"}
+  ],
+  "restart": [
+    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
+    {"name": "to ABYSSAL", "key": "Tab", "times": 8, "focus": "ABYSSAL evidence archive", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
+    {"name": "open ABYSSAL", "key": "Return", "times": 1, "focus": "nothing", "title": "ABYSSAL · Evidence Archive", "status": "Godot preview · Own local profile"},
+    {"name": "to the search", "key": "Tab", "times": 11, "focus": "LineEdit", "title": "ABYSSAL · Evidence Archive", "status": "Godot preview · Own local profile"},
+    {"name": "type a part of a word", "key": "type", "times": 6, "focus": "LineEdit", "title": "ABYSSAL · Evidence Archive", "status": "Godot preview · Own local profile", "text": "jalape"},
+    {"name": "to the search button", "key": "Tab", "times": 1, "focus": "Find source passages", "title": "ABYSSAL · Evidence Archive", "status": "Godot preview · Own local profile"},
+    {"name": "find the line", "key": "Return", "times": 1, "focus": "Find source passages", "title": "ABYSSAL · Evidence Archive", "status": "Godot preview · Own local profile", "shows": ["Line 3: \ttodo: café, jalapeño, Größe"]},
+    {"name": "open the World Directory", "key": "F6", "times": 1, "focus": "picker", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
+    {"name": "to DEAD SIGNAL", "key": "Tab", "times": 6, "focus": "DEAD SIGNAL local review terminal", "title": "Multiverse World Directory", "status": "Godot preview · Own local profile"},
+    {"name": "open DEAD SIGNAL", "key": "Return", "times": 1, "focus": "nothing", "title": "DEAD SIGNAL · Local Review", "status": "Godot preview · Own local profile"},
+    {"name": "to the notes", "key": "Tab", "times": 8, "focus": "Archive note: harbor", "title": "DEAD SIGNAL · Local Review", "status": "Godot preview · Own local profile"},
+    {"name": "to the review", "key": "Tab", "times": 1, "focus": "Preview one-note review", "title": "DEAD SIGNAL · Local Review", "status": "Godot preview · Own local profile"},
+    {"name": "open the review", "key": "Return", "times": 1, "focus": "nothing", "title": "DEAD SIGNAL · Local Review", "status": "Godot preview · Own local profile", "shows": ["Selected note: harbor"]},
+    {"name": "to the approval", "key": "Tab", "times": 8, "focus": "Approve exact revision and count", "title": "DEAD SIGNAL · Local Review", "status": "Godot preview · Own local profile"},
+    {"name": "approve and count", "key": "Return", "times": 1, "focus": "nothing", "title": "DEAD SIGNAL · Local Review", "status": "Saved a redacted local report.", "saves": "count", "shows": ["Lines: 7 · headings: 0 · long lines: 0", "TODO: 2 · FIXME: 1 · assignment-like lines: 0", "TODO · lines 3, 7", "FIXME · line 4"]}
+  ]
+}
