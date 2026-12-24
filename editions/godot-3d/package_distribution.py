@@ -14,7 +14,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 PROJECT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT.parent / "godot" / "tests"))
@@ -41,13 +41,52 @@ def name(target, v):
         raise ValueError("Unsupported platform or version")
     return f"LIMINAL-OS-Godot-3D-{v}-{target}.zip"
 
+# These upstream notice bytes are pinned to the same commit as the editor.
+# They are outside the macOS .app so the normalized app seal is not changed.
+NOTICE_PINS = {
+    "GODOT-LICENSE.txt": "b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80",
+    "GODOT-COPYRIGHT.txt": "6acd88cfabbcdca0e435cb90b2f90145e06bdd84231b63a420a9ee3585f1a07a",
+}
+
+def notices():
+    paths = {"LIMINAL-LICENSE.txt": PROJECT.parents[1] / "LICENSE"}
+    paths.update({name: PROJECT / "notices" / name for name in NOTICE_PINS})
+    result = {}
+    for filename, path in sorted(paths.items()):
+        if not stat.S_ISREG(path.lstat().st_mode):
+            raise ValueError("Notice source must be a regular file")
+        data = path.read_bytes()
+        if not data or (filename in NOTICE_PINS and hashlib.sha256(data).hexdigest() != NOTICE_PINS[filename]):
+            raise ValueError("Missing or altered license notice: " + filename)
+        result[filename] = data
+    return result
+
 def normalize(target, source, destination):
     if target not in PLATFORMS:
         raise ValueError("Unsupported platform")
     launcher = PLATFORMS[target][1]
-    if target == "macos-universal":
-        return package_mac(source / launcher, destination)[0]
-    return package_flat(source, launcher, destination)
+    expected = notices()
+    with tempfile.TemporaryDirectory(prefix=".godot3d-notices-", dir=destination.parent) as temp:
+        base = Path(temp) / "base.zip"
+        if target == "macos-universal":
+            package_mac(source / launcher, base)
+        else:
+            package_flat(source, launcher, base)
+        # Append deterministic root-level notices; never alter or re-compress
+        # an existing app member (including the normalized ad hoc seal).
+        with ZipFile(base, "a") as archive:
+            if set(expected) & set(archive.namelist()):
+                raise ValueError("Export has a conflicting notice filename")
+            for filename, data in expected.items():
+                info = ZipInfo(filename, (1980, 1, 1, 0, 0, 0))
+                info.create_system = 3
+                info.external_attr = (stat.S_IFREG | 0o644) << 16
+                info.compress_type = ZIP_DEFLATED
+                archive.writestr(info, data)
+        with base.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        os.replace(base, destination)
+        return digest
 
 def verify_preview(archive_path, target, v):
     """Check actual archive CRC, expected launcher metadata and architecture.
@@ -64,8 +103,17 @@ def verify_preview(archive_path, target, v):
                 raise ValueError("Unexpected preview archive member")
         if archive.testzip() is not None:
             raise ValueError("Preview archive CRC mismatch")
+        expected = notices()
+        for filename, data in expected.items():
+            if filename not in archive.namelist():
+                raise ValueError("Missing packaged notice: " + filename)
+            info = archive.getinfo(filename)
+            if (info.file_size != len(data) or stat.S_IMODE(info.external_attr >> 16) != 0o644
+                    or archive.read(info) != data):
+                raise ValueError("Missing or altered packaged notice: " + filename)
+        content = [i for i in infos if i.filename not in expected]
         if target == "macos-universal":
-            roots = {i.filename.split("/")[0] for i in infos}
+            roots = {i.filename.split("/")[0] for i in content}
             if len(roots) != 1 or not next(iter(roots)).endswith(".app"):
                 raise ValueError("Expected one universal macOS app")
             root = next(iter(roots))
@@ -78,7 +126,7 @@ def verify_preview(archive_path, target, v):
             launcher = root + "/Contents/MacOS/" + launcher
         else:
             launcher = PLATFORMS[target][1]
-            if launcher not in archive.namelist() or any("/" in i.filename for i in infos):
+            if launcher not in archive.namelist() or any("/" in i.filename for i in content):
                 raise ValueError("Expected flat preview with its own launcher")
         if not archive.getinfo(launcher).external_attr >> 16 & 0o111:
             raise ValueError("Missing executable mode")

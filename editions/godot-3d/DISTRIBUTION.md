@@ -10,7 +10,7 @@ python3 editions/godot-3d/package_distribution.py \
   --platform linux-x64 --output /path/to/new-output-directory
 ```
 
-Repeat with `windows-x64` and `macos-universal`, each with a separate new output directory. No downloads, publishing, installing, or overwriting are done by the builder. Obtain the official archive using the pinned workflow instructions; SHA-512 is validated before extraction. The builder requires the local official editor version, copies the source into two independent clean project folders and imports/exports each, then uses the existing 2D deterministic archive packers. A mismatch stops before producing a distribution. The generated report contains both matching hashes, byte count and `nativeValidated: false` by design. Archive CRC, member paths/types, executable modes, versioned Mac plist and target architecture are checked. The native Windows and macOS launches, macOS codesign and trust, interactive tests and independent-machine rebuild are separate gates. Keep the app and template licence notices in mind for public distribution; no release readiness or signing/notarization is inferred.
+Repeat with `windows-x64` and `macos-universal`, each with a separate new output directory. No downloads, publishing, installing, or overwriting are done by the builder. Obtain the official archive using the pinned workflow instructions; SHA-512 is validated before extraction. The builder requires the local official editor version, copies the source into two independent clean project folders and imports/exports each, then uses the existing 2D deterministic archive packers. A mismatch stops before producing a distribution. The generated report contains both matching hashes, byte count and `nativeValidated: false` by design. Archive CRC, member paths/types, executable modes, versioned Mac plist and target architecture are checked. The native Windows and macOS launches, macOS codesign and trust, interactive tests and independent-machine rebuild are separate gates. Every archive carries the original LIMINAL OS MIT license and the Godot upstream license and copyright notices pinned to the official editor commit. These are checked byte-for-byte; for macOS they are outside the sealed app. See [notice provenance](notices/README.md). No final licensing review, release readiness or signing/notarization is inferred.
 
 ## Actual local build evidence (2026-12-24)
 
@@ -25,3 +25,26 @@ On Linux x64 with the existing official Godot 4.8 editor, the exact workflow-pin
 All three actual archive CRC/architecture checks passed. Linux ZIP checked against SHA256SUMS, extracted, executable mode confirmed, and actual packaged executable launched twice headlessly in a fresh isolated profile without script errors or notebook writes. Windows PE x64 and Mac universal (x86_64 and ARM64) archive headers checked, **not launched on their native OS**. The Mac archive's version matches the project; no Developer ID/notarization or macOS-native codesign validation in this Linux run. Graphical and hands-on installation evidence remain open. No public release or release asset upload. The Update Center does not offer 3D assets until native validation and publication rules are reviewed.
 
 `python3 -m unittest discover -s editions/godot-3d -p test_package_distribution.py -v` runs format/hostile metadata fixtures; fixtures are not genuine executables.
+
+## Notice-bearing rebuild (2026-12-24 20:28 UTC)
+
+The previous hashes describe the historical archives before license notice
+packaging. The builder now requires and verifies the full upstream Godot
+license and copyright text plus the LIMINAL OS MIT license in every archive.
+The official 4.8 template SHA-512 was independently rechecked. The same
+two-clean-import/export procedure produced the following new byte-identical
+archives (one Linux build machine; not a published release):
+
+| Archive (v0.48.1) | Bytes | SHA-256 |
+|---|---:|---|
+| LIMINAL-OS-Godot-3D-0.48.1-linux-x64.zip | 30443383 | `312567d7b370a92c119752413b46bdafa91868042e1cbd532c776a971c92988f` |
+| LIMINAL-OS-Godot-3D-0.48.1-windows-x64.zip | 37591724 | `21c6632a29787d7e681b2fb362882cb70a864ee3286883f7827113deaa300f07` |
+| LIMINAL-OS-Godot-3D-0.48.1-macos-universal.zip | 58686390 | `52edc6b413b9e9b5f5b38527dd0638731543a16e8da1e44eaf77143ca1cefa6b` |
+
+All three passed CRC, architecture, notice content and permission checks.
+The Linux archive's checksum passed and its extracted executable launched
+twice headlessly without script errors in a fresh isolated profile. Four
+format/hostile-fixture tests passed, including rejection of missing or
+modified notices and checking that the Mac app member is unchanged by the
+notice append. Windows and macOS native launch, native signing/trust,
+graphical tests and a second-machine rebuild remain separate gates.

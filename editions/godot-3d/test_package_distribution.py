@@ -5,7 +5,7 @@ import tempfile
 import struct
 import unittest
 from zipfile import ZipFile, ZipInfo
-from package_distribution import name, normalize, version, verify_preview
+from package_distribution import name, normalize, notices, version, verify_preview
 
 class DistributionTests(unittest.TestCase):
     def test_names(self):
@@ -24,7 +24,10 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(normalize("linux-x64",src,first),normalize("linux-x64",src,second))
             self.assertEqual(first.read_bytes(),second.read_bytes())
             with ZipFile(first) as archive:
-                self.assertEqual(archive.namelist(),[launcher.name])
+                self.assertEqual(archive.namelist(),[launcher.name, *notices()])
+                for filename, data in notices().items():
+                    self.assertEqual(archive.read(filename), data)
+                    self.assertEqual(stat.S_IMODE(archive.getinfo(filename).external_attr>>16),0o644)
                 self.assertEqual(stat.S_IMODE(archive.getinfo(launcher.name).external_attr>>16),0o755)
             (src/"linked").symlink_to(launcher)
             with self.assertRaises(ValueError): normalize("linux-x64",src,root/"refused.zip")
@@ -37,6 +40,20 @@ class DistributionTests(unittest.TestCase):
             (src/"Archive01.x86_64").write_bytes(header)
             archive=root/"valid.zip";normalize("linux-x64",src,archive)
             verify_preview(archive,"linux-x64",version())
+            # An otherwise valid archive without the required notice is rejected.
+            missing=root/"missing.zip"
+            with ZipFile(archive) as src_zip, ZipFile(missing,"w") as dst_zip:
+                for info in src_zip.infolist():
+                    if info.filename != "GODOT-COPYRIGHT.txt":
+                        dst_zip.writestr(info,src_zip.read(info))
+            with self.assertRaisesRegex(ValueError,"Missing packaged notice"):
+                verify_preview(missing,"linux-x64",version())
+            altered=root/"altered.zip"
+            with ZipFile(archive) as src_zip, ZipFile(altered,"w") as dst_zip:
+                for info in src_zip.infolist():
+                    dst_zip.writestr(info,b"tampered" if info.filename == "GODOT-LICENSE.txt" else src_zip.read(info))
+            with self.assertRaisesRegex(ValueError,"altered packaged notice"):
+                verify_preview(altered,"linux-x64",version())
             struct.pack_into("<H",header,18,0xb7)
             (src/"Archive01.x86_64").write_bytes(header)
             broken=root/"wrong.zip";normalize("linux-x64",src,broken)
@@ -52,6 +69,9 @@ class DistributionTests(unittest.TestCase):
             first,second=root/"one.zip",root/"two.zip"
             self.assertEqual(normalize("macos-universal",src,first),normalize("macos-universal",src,second))
             self.assertEqual(first.read_bytes(),second.read_bytes())
+            with ZipFile(first) as packaged:
+                self.assertEqual(packaged.read(binary),b"fixture")
+                self.assertEqual(set(packaged.namelist()),{binary,*notices()})
             with ZipFile(original,"a") as archive: archive.writestr("Archive01.app/../bad",b"no")
             with self.assertRaises(ValueError): normalize("macos-universal",src,root/"refused.zip")
 
