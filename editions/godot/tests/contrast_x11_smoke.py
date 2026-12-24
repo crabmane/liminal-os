@@ -45,9 +45,13 @@ path the chooser would have handed over. Last, the stage puts three kinds of sav
 build cannot read into the profile it holds in memory, as another build or a hand edit could
 leave them on disk, and measures the sentence each one shows. No screen can write those.
 
+With --large, on Linux, both passes run once in a window of 1920 by 1080 with the reading size at
+150%, instead of the usual window and size. What counts as large text is still decided by the size
+it would have in the usual window.
+
 Limits: the source scene, one window size (the default 1060 by 680, where text is drawn at about
 nine tenths of its nominal size, or what a smaller screen leaves of it on Windows and macOS),
-software rendering on Linux, standard reading size, and the screens listed in the stage. The frame
+software rendering on Linux, standard reading size but for --large, and the screens listed in the stage. The frame
 is read from the application, before the system's own colour settings and the monitor. The saved work is one small set made for this check:
 long lists, long names and every other saved state are not covered. Pointer-over and held-down
 states, tooltips, the native file dialogs, text selection, focus outlines and other non-text
@@ -58,7 +62,7 @@ scenes are shown by setting the view, not by riding there. It says nothing about
 reader, colour vision or the packaged applications.
 No model, no network, no shell and no user file.
 
-Usage: contrast_x11_smoke.py [--wayland] [godot] [folder]. With a folder, the measurements and one
+Usage: contrast_x11_smoke.py [--large | --wayland] [godot] [folder]. With a folder, the measurements and one
 screenshot of each screen are left there, the saved-work pass under saved/.
 """
 import contextlib
@@ -92,6 +96,8 @@ SHAPES = ([1000, 680], [1060, 640])
 # meet depends on the size of the window. They are judged in these as well: what the hosted
 # Windows desktop gave, and the smallest.
 FLOORS = ([1027, 680], SMALLEST)
+# With --large: a common whole screen and the largest reading size the comfort page offers.
+LARGE_WINDOW, LARGE_READING = [1920, 1080], 150
 DISTRICTS = 12
 ROOMS = ["Atrium", "Storefront", "Arcade QA", "Customer Service", "Greenhouse", "Archive", "Transit", "Residences", "Passage Gate"]
 SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //  OPERATIONS FLOOR", "DEAD SIGNAL  //  LOCAL REVIEW",
@@ -360,7 +366,7 @@ def private_display(folder):
     cookie.write_bytes((65535).to_bytes(2, "big") + field(b"") + field(b"") + field(b"MIT-MAGIC-COOKIE-1") + field(os.urandom(16)))
     cookie.chmod(0o600)
     reader, writer = os.pipe()
-    server = subprocess.Popen([xvfb, "-displayfd", str(writer), "-screen", "0", "1280x800x24", "-nolisten", "tcp", "-auth", str(cookie)],
+    server = subprocess.Popen([xvfb, "-displayfd", str(writer), "-screen", "0", "2000x1200x24", "-nolisten", "tcp", "-auth", str(cookie)],
                               pass_fds=[writer], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     os.close(writer)
     try:
@@ -384,6 +390,21 @@ def private_display(folder):
     return server, ":" + number.decode(), cookie
 
 
+def wanted(words, system):
+    """Whether the large run is asked for, and then what `asked` reads. Only a display made for the run is that large."""
+    large = words[:1] == ["--large"]
+    kind, name, keep = asked(words[1:] if large else words, system)
+    if large and kind != "X11":
+        raise SystemExit("The large run needs a display made for it: Linux, without --wayland.")
+    return large, kind, name, keep
+
+
+def as_usual(found):
+    """The sizes of the texts as they would be in the usual window. A larger window makes no text large in the sense of the rule."""
+    grown = found["frame"][1] / WINDOW[1]
+    return dict(found, rows=[dict(row, px=round(row["px"] / grown, 2)) for row in found["rows"]])
+
+
 def asked(words, system):
     """The display, Godot and the folder to leave things in, from the command line."""
     wayland = words[:1] == ["--wayland"]
@@ -391,7 +412,7 @@ def asked(words, system):
     if system not in DISPLAYS or (wayland and system != "linux"):
         raise SystemExit("This source check runs on Linux (X11 or, with --wayland, Wayland), Windows and macOS.")
     if len(words) > 2 or any(word.startswith("-") for word in words):
-        raise SystemExit("Usage: contrast_x11_smoke.py [--wayland] [godot] [folder]")
+        raise SystemExit("Usage: contrast_x11_smoke.py [--large | --wayland] [godot] [folder]")
     return "Wayland" if wayland else DISPLAYS[system], words[0] if words else "godot", words[1] if len(words) == 2 else None
 
 
@@ -401,10 +422,10 @@ def profile(kind, home):
     return {name: str(home) for name in names.get(kind, ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"))}
 
 
-def right_size(kind, window):
+def right_size(kind, window, large=False):
     """A display made for the run has room for the window as it is. A person's screen can be smaller than that."""
     if kind in ("X11", "Wayland"):
-        return window == WINDOW
+        return window == (LARGE_WINDOW if large else WINDOW)
     return all(least <= found <= most for least, found, most in zip(SMALLEST, window, WINDOW))
 
 
@@ -462,10 +483,10 @@ def display(kind, folder):
 
 
 def main():
-    kind, name, keep = asked(sys.argv[1:], sys.platform)
+    large, kind, name, keep = wanted(sys.argv[1:], sys.platform)
     found = shutil.which(name)
     if not found:
-        raise SystemExit("Godot executable not found. Usage: contrast_x11_smoke.py [--wayland] [godot] [folder]")
+        raise SystemExit("Godot executable not found. Usage: contrast_x11_smoke.py [--large | --wayland] [godot] [folder]")
     godot = [str(Path(found).resolve()), "--path", str(PROJECT), "--audio-driver", "Dummy", "--display-driver", kind.lower()]
 
     # The arithmetic first, against pairs whose answers are published.
@@ -498,18 +519,21 @@ def main():
                 folder.mkdir(parents=True, exist_ok=True)
                 logs, output = run(home, "contrast_x11_stage.gd", "--contrast-stage", folder.as_posix(), "--display", kind, *arguments, *(["--shots"] if kept else []), window=window)
                 assert any(line.startswith("CONTRAST_STAGE_OK:") for line in logs), output
-                return json.loads((folder / "contrast.json").read_text(encoding="utf-8"))
+                found = json.loads((folder / "contrast.json").read_text(encoding="utf-8"))
+                return as_usual(found) if large else found
 
-            measured = measure("home", out)
+            size, reading = (LARGE_WINDOW, ["--reading", str(LARGE_READING)]) if large else (None, [])
+            measured = measure("home", out, *reading, window=size)
             # One screen again in windows of another shape. A display made for the run gives any size asked for.
-            shaped = [measure("shape-home-%d" % turn, tmp / ("shape-%d" % turn), "--only", FIRST, window=shape) for turn, shape in enumerate(SHAPES)] if kind == "X11" else []
-            floors = [measure("floor-home-%d" % turn, tmp / ("floor-%d" % turn), "--only", "mall floor", window=size) for turn, size in enumerate(FLOORS)] if kind == "X11" else []
+            shaped = [measure("shape-home-%d" % turn, tmp / ("shape-%d" % turn), "--only", FIRST, window=shape) for turn, shape in enumerate(SHAPES)] if kind == "X11" and not large else []
+            floors = [measure("floor-home-%d" % turn, tmp / ("floor-%d" % turn), "--only", "mall floor", window=floor) for turn, floor in enumerate(FLOORS)] if kind == "X11" and not large else []
             logs, output = run("saved-home", "contrast_x11_fill.gd", "--contrast-fill")
             assert "CONTRAST_FILL_OK" in logs, output
-            saved = measure("saved-home", out / "saved", "--saved", "--chosen", chosen_files(tmp / "chosen").as_posix())
+            saved = measure("saved-home", out / "saved", "--saved", "--chosen", chosen_files(tmp / "chosen").as_posix(), *reading, window=size)
 
     rows, screens = measured["rows"], measured["screens"]
-    assert right_size(kind, measured["window"]), measured["window"]
+    assert right_size(kind, measured["window"], large), measured["window"]
+    assert measured["reading"] == saved["reading"] == (LARGE_READING if large else 100), (measured["reading"], saved["reading"])
     for asked_for, found in zip(SHAPES, shaped):
         same_texts(asked_for, found, rows)
     for asked_for, found in zip(FLOORS, floors):
@@ -579,7 +603,7 @@ def main():
             reached, lowest, needed, row = min(faint, key=lambda entry: entry[0])
             print("Contrast: %d of those texts%s stop short of the colour asked for and were judged at the colour they reach; the faintest gets %.3f of the way and has %.2f to 1 where %s is needed ('%s', %s, on '%s')."
                   % (len(faint), what, reached, lowest, needed, row["text"], row["kind"], row["screen"]))
-    print("GODOT_CONTRAST_%s_OK " % kind.upper() + json.dumps({"window": measured["window"], "frame": measured["frame"]}))
+    print("GODOT_CONTRAST_%s_OK " % ("LARGE" if large else kind.upper()) + json.dumps({"reading": measured["reading"], "window": measured["window"], "frame": measured["frame"]}))
 
 
 if __name__ == "__main__":

@@ -465,6 +465,9 @@ jobs:
             # A Wayland desktop with no screen, and the libraries the engine looks for there.
             timeout 300 sudo apt-get install -y --no-install-recommends sway wl-clipboard libwayland-cursor0 libwayland-egl1 libegl-mesa0 libgl1-mesa-dri libdecor-0-0
             python3 "$project/tests/contrast_x11_smoke.py" --wayland "$GODOT_EDITOR"
+            # Once more on an X11 display of its own: a window of 1920 by 1080 and the largest reading size.
+            timeout 300 sudo apt-get install -y --no-install-recommends xvfb libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon-x11-0 libgl1
+            python3 "$project/tests/contrast_x11_smoke.py" --large "$GODOT_EDITOR"
           else
             "$python_cmd" "$project/tests/contrast_x11_smoke.py" "$GODOT_EDITOR"
           fi

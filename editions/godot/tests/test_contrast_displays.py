@@ -28,6 +28,29 @@ class Displays(unittest.TestCase):
             with self.assertRaises(SystemExit, msg=(words, system)):
                 contrast.asked(words, system)
 
+    def test_the_large_run_has_a_display_of_its_own(self):
+        self.assertEqual(contrast.wanted(["--large", "gd"], "linux"), (True, "X11", "gd", None))
+        self.assertEqual(contrast.wanted(["gd", "kept"], "linux"), (False, "X11", "gd", "kept"))
+        self.assertEqual(contrast.wanted(["--wayland"], "linux"), (False, "Wayland", "godot", None))
+        for words, system in ((["--large"], "win32"), (["--large"], "darwin"), (["--large", "--wayland"], "linux"),
+                              (["--wayland", "--large"], "linux"), (["gd", "--large"], "linux"), (["--large", "a", "b", "c"], "linux")):
+            with self.assertRaises(SystemExit, msg=(words, system)):
+                contrast.wanted(words, system)
+        self.assertTrue(contrast.right_size("X11", contrast.LARGE_WINDOW, True))
+        self.assertFalse(contrast.right_size("X11", contrast.WINDOW, True) or contrast.right_size("X11", contrast.LARGE_WINDOW))
+        # The display made for the run has room for the window, and the size is the largest the comfort page offers.
+        source = (HERE / "contrast_x11_smoke.py").read_text(encoding="utf-8")
+        room = [int(side) for side in re.search(r'"(\d+)x(\d+)x24"', source).groups()]
+        self.assertTrue(all(side <= most for side, most in zip(contrast.LARGE_WINDOW, room)), room)
+        sizes = re.search(r"const READING_SIZES := \[([\d, ]+)\]", (HERE.parent / "src" / "profile.gd").read_text(encoding="utf-8")).group(1)
+        self.assertEqual(max(int(size) for size in sizes.split(",")), contrast.LARGE_READING)
+
+    def test_a_larger_window_makes_no_text_large(self):
+        found = {"window": [1920, 1080], "frame": [1682, 1080], "rows": [{"px": 25.4, "text": "a"}, {"px": 40.0, "text": "b"}]}
+        usual = contrast.as_usual(found)
+        self.assertEqual([row["px"] for row in usual["rows"]], [15.99, 25.19])
+        self.assertEqual(([row["text"] for row in usual["rows"]], usual["frame"], found["rows"][0]["px"]), (["a", "b"], [1682, 1080], 25.4))
+
     def test_a_run_keeps_its_work_out_of_the_persons_own(self):
         home = Path("a") / "home"
         for kind, names in (("X11", {"XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"}), ("Wayland", {"XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"}),

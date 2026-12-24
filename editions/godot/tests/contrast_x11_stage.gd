@@ -62,6 +62,13 @@ func _run() -> void:
 		printerr("Contrast stage: --saved needs --chosen and the folder of files the driver made.")
 		quit(2)
 		return
+	# The size a person sets on the comfort page. Kept in memory only, as nothing here is saved.
+	var reading := int(args[args.find("--reading") + 1]) if "--reading" in args else 100
+	if reading not in core.profile.READING_SIZES:
+		printerr("Contrast stage: no such reading size: ", reading)
+		quit(2)
+		return
+	core.profile.state.reading_size = reading
 	var display := args[args.find("--display") + 1] if "--display" in args else "X11"
 	if DisplayServer.get_name() != display or display == "headless":
 		printerr("Contrast stage: the display server is %s, not %s" % [DisplayServer.get_name(), display])
@@ -87,7 +94,7 @@ func _run() -> void:
 		var file := FileAccess.open(out.path_join("contrast.json"), FileAccess.WRITE)
 		ok = file != null
 		if ok:
-			file.store_string(JSON.stringify({"window": [root.size.x, root.size.y], "frame": [frame_size.x, frame_size.y], "screens": screens, "rows": rows}))
+			file.store_string(JSON.stringify({"window": [root.size.x, root.size.y], "reading": reading, "frame": [frame_size.x, frame_size.y], "screens": screens, "rows": rows}))
 			file.close()
 	if ok: print("CONTRAST_STAGE_OK:%d screens, %d texts" % [screens.size(), rows.size()])
 	else: printerr("Contrast stage failed: ", problem)
@@ -637,10 +644,12 @@ func _add(found: Array, node: Node, kind: String, words: String, state: String, 
 	var part := box.intersection(clip)
 	var from := Vector2i(part.position.floor()) - Vector2i.ONE
 	var inside := Rect2i(from, Vector2i(part.end.ceil()) + Vector2i.ONE - from).intersection(Rect2i(Vector2i.ZERO, frame_size))
+	# A text taller than what shows it is never whole. It is measured where it fills that from top to foot.
+	var fills := box.size.y > clip.size.y - 2.0 and box.position.y <= clip.position.y + 8.0 and box.end.y >= clip.end.y - 8.0
 	found.append({"id": node.get_instance_id(), "kind": kind, "text": words.replace("\n", " ").substr(0, 70), "state": state,
 		"px": snappedf(px, 0.01), "ink": [color.r, color.g, color.b, color.a],
 		"box": [inside.position.x, inside.position.y, inside.size.x, inside.size.y],
-		"whole": inside.size.x >= 4 and inside.size.y >= 4 and clip.grow(1.0).encloses(box),
+		"whole": inside.size.x >= 4 and inside.size.y >= 4 and (clip.grow(1.0).encloses(box) or fills),
 		# How far below the top of what clips it a text starts, when only its foot is cut off.
 		"cut": box.position.y - clip.position.y if box.position.y >= clip.position.y and box.end.y > clip.end.y + 1.0 else -1.0})
 	# A long text is shown to the reader cut short. The driver looks for its sentences in more of it.
