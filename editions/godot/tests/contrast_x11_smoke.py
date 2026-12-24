@@ -88,6 +88,10 @@ DISPLAYS = {"linux": "X11", "win32": "Windows", "darwin": "macOS"}
 WINDOW, SMALLEST = [1060, 680], [960, 600]
 # Windows of another shape than the application, which then stands between two bars: above and below, or at the sides.
 SHAPES = ([1000, 680], [1060, 640])
+# The signs on the mall floor are the application's smallest text beside a line, and where the two
+# meet depends on the size of the window. They are judged in these as well: what the hosted
+# Windows desktop gave, and the smallest.
+FLOORS = ([1027, 680], SMALLEST)
 DISTRICTS = 12
 ROOMS = ["Atrium", "Storefront", "Arcade QA", "Customer Service", "Greenhouse", "Archive", "Transit", "Residences", "Passage Gate"]
 SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //  OPERATIONS FLOOR", "DEAD SIGNAL  //  LOCAL REVIEW",
@@ -404,12 +408,33 @@ def right_size(kind, window):
     return all(least <= found <= most for least, found, most in zip(SMALLEST, window, WINDOW))
 
 
+def fall_short(rows):
+    """The texts with less contrast than they need, each as one line."""
+    lines = []
+    for row in rows:
+        lowest, needed, _ = judge(row)
+        if lowest < needed and row["state"] != "disabled":
+            lines.append(f"{lowest:.2f} to 1, needs {needed}: '{row['text']}' ({row['kind']}, {row['px']} px) on '{row['screen']}' over {row['behind']}")
+    return lines
+
+
+def signs_read(window, found):
+    """In a window of this size every room's sign is on the mall floor and has its contrast."""
+    assert found["window"] == window, (window, found["window"])
+    signs = sorted(row["text"] for row in found["rows"] if row["kind"] == "painted" and row["screen"] == "mall floor")
+    assert signs == sorted(ROOMS), (window, signs)
+    short = fall_short(found["rows"])
+    assert not short, "in a window of %s:\n%s" % (window, "\n".join(short))
+
+
 def same_texts(window, found, rows):
     """In a window of another shape the first screen has the same texts, in a frame that is smaller by the two bars."""
     assert found["window"] == window, (window, found["window"])
     across, down = found["frame"]
     assert across <= window[0] and down <= window[1] and (across, down) != tuple(window), (window, found["frame"])
-    said = lambda these: sorted((row["text"], row["kind"], row["state"]) for row in these if row["screen"] == FIRST)
+    # The clock goes on between two runs, and with it the name of the light. It only has to be there.
+    clock = lambda text: re.sub(r"\d\d:\d\d:\d\d  ·  [A-Z]+", "the clock", text)
+    said = lambda these: sorted((clock(row["text"]), row["kind"], row["state"]) for row in these if row["screen"] == FIRST)
     assert said(found["rows"]) and said(found["rows"]) == said(rows), (window, said(found["rows"]), said(rows))
 
 
@@ -478,6 +503,7 @@ def main():
             measured = measure("home", out)
             # One screen again in windows of another shape. A display made for the run gives any size asked for.
             shaped = [measure("shape-home-%d" % turn, tmp / ("shape-%d" % turn), "--only", FIRST, window=shape) for turn, shape in enumerate(SHAPES)] if kind == "X11" else []
+            floors = [measure("floor-home-%d" % turn, tmp / ("floor-%d" % turn), "--only", "mall floor", window=size) for turn, size in enumerate(FLOORS)] if kind == "X11" else []
             logs, output = run("saved-home", "contrast_x11_fill.gd", "--contrast-fill")
             assert "CONTRAST_FILL_OK" in logs, output
             saved = measure("saved-home", out / "saved", "--saved", "--chosen", chosen_files(tmp / "chosen").as_posix())
@@ -486,6 +512,8 @@ def main():
     assert right_size(kind, measured["window"]), measured["window"]
     for asked_for, found in zip(SHAPES, shaped):
         same_texts(asked_for, found, rows)
+    for asked_for, found in zip(FLOORS, floors):
+        signs_read(asked_for, found)
     names = [screen["name"] for screen in screens]
     assert len(set(names)) == len(names) == sum(SCREENS.values()) and all(screen["texts"] > 0 for screen in screens), screens
     groups = [max((group for group in SCREENS if (name + " ").startswith(group + " ") or name.startswith(group + ",")), key=len) for name in names]
@@ -531,7 +559,7 @@ def main():
     assert {screen["name"] for screen in kept_screens if screen.get("rewrapped")} <= {"saved > community catalog > bundle export"}, kept_screens
 
     for what, rows, screens in (("", rows, screens), (" with saved work", kept_rows, kept_screens)):
-        short, exempt, judged, faint = [], [], [], []
+        exempt, judged, faint = [], [], []
         for row in rows:
             lowest, needed, reached = judge(row)
             if reached < 1:
@@ -540,9 +568,8 @@ def main():
                 exempt.append(lowest)
             else:
                 judged.append((lowest / needed, lowest, needed, row))
-                if lowest < needed:
-                    short.append(f"{lowest:.2f} to 1, needs {needed}: '{row['text']}' ({row['kind']}, {row['px']} px) on '{row['screen']}' over {row['behind']}")
-        assert not short, "%d of %d texts fall short:\n%s" % (len(short), len(judged), "\n".join(short))
+        short = fall_short(rows)
+        assert not short, "%d of %d texts fall short in a window of %s:\n%s" % (len(short), len(judged), measured["window"], "\n".join(short))
         margin, lowest, needed, row = min(judged, key=lambda entry: entry[0])
         print("Contrast: %d texts on %d screens%s meet WCAG 1.4.3; the closest is %.2f to 1 where %s is needed ('%s' on '%s')."
               % (len(judged), len(screens), what, lowest, needed, row["text"], row["screen"]))
