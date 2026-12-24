@@ -46,6 +46,30 @@ class Displays(unittest.TestCase):
             for window in ([1061, 680], [1060, 681], [959, 680], [1060, 599]):
                 self.assertFalse(contrast.right_size(kind, window), (kind, window))
 
+    def test_a_window_of_another_shape_shows_the_same_texts(self):
+        row = {"text": "Night", "kind": "Button", "state": "", "screen": contrast.FIRST}
+        rows = [row, dict(row, text="Dawn"), dict(row, text="Elsewhere", screen="discord status")]
+        good = {"window": [1000, 680], "frame": [1000, 641], "rows": rows[:2]}
+        contrast.same_texts([1000, 680], good, rows)
+        for change in ({"window": [1060, 680]}, {"frame": [1000, 680]}, {"frame": [1001, 641]}, {"frame": [1000, 681]}, {"rows": rows[:1]},
+                       {"rows": []}, {"rows": rows[:1] + [dict(rows[1], state="focus")]}):
+            with self.assertRaises(AssertionError, msg=change):
+                contrast.same_texts([1000, 680], dict(good, **change), rows)
+        with self.assertRaises(AssertionError):
+            contrast.same_texts([1000, 680], dict(good, rows=[]), rows[2:])
+        # Each shape leaves bars, one kind each, beside the application's own 1184 by 760.
+        wide = [across * 760 > down * 1184 for across, down in contrast.SHAPES]
+        self.assertEqual(sorted(wide), [False, True])
+
+    def test_the_stage_looks_for_each_text_in_the_frame_and_not_in_the_window(self):
+        stage = (HERE / "contrast_x11_stage.gd").read_text(encoding="utf-8")
+        self.assertIn("frame_size = image.get_size()\n\tbars = root.get_final_transform().origin\n", stage)
+        self.assertIn("return Transform2D(0.0, -bars) * place", stage)
+        # The window's own size is only written down. Every place goes through the one function above.
+        self.assertEqual(len(re.findall(r"root\.size", stage)), 3)
+        self.assertEqual(len(re.findall(r"(?<!_in_frame\()\b(?:root\.get_final_transform|\w+\.get_viewport_transform)\(\)", stage)), 2)
+        self.assertEqual(len(re.findall(r"_in_frame\(", stage)), 4)
+
     def test_a_desktop_run_is_given_no_other_display(self):
         with mock.patch.dict(os.environ, {"DISPLAY": ":7", "WAYLAND_DISPLAY": "wayland-7", "XAUTHORITY": "cookie", "KEEP": "me"}):
             with contrast.display("Windows", Path("unused")) as there:

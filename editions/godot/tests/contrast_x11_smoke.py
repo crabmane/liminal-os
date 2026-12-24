@@ -86,12 +86,15 @@ REACH, OFF = 0.9, 4.0
 # The display each system is measured on, as the engine calls it. Its own name for the driver is the same in small letters.
 DISPLAYS = {"linux": "X11", "win32": "Windows", "darwin": "macOS"}
 WINDOW, SMALLEST = [1060, 680], [960, 600]
+# Windows of another shape than the application, which then stands between two bars: above and below, or at the sides.
+SHAPES = ([1000, 680], [1060, 640])
 DISTRICTS = 12
 ROOMS = ["Atrium", "Storefront", "Arcade QA", "Customer Service", "Greenhouse", "Archive", "Transit", "Residences", "Passage Gate"]
 SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //  OPERATIONS FLOOR", "DEAD SIGNAL  //  LOCAL REVIEW",
          "CROSSROADS  //  STORY DEPOT", "ABYSSAL  //  EVIDENCE ARCHIVE", "POOLNET  //  FOCUS SANCTUARY"]
 OUTPOST = ["Greenhouse", "Workshop", "Observatory", "Quarters"]
-SCREENS = {"comfort and display": 1, "discord status": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
+FIRST = "comfort and display"
+SCREENS = {FIRST: 1, "discord status": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
            "World Directory": 1, "directory >": 17, "district tool >": 5, "concourse": 3, "community >": 4, "painted scene": 14}
 
 # The screens of the saved-work pass, in order, each with text it must show: the work the fill
@@ -401,6 +404,15 @@ def right_size(kind, window):
     return all(least <= found <= most for least, found, most in zip(SMALLEST, window, WINDOW))
 
 
+def same_texts(window, found, rows):
+    """In a window of another shape the first screen has the same texts, in a frame that is smaller by the two bars."""
+    assert found["window"] == window, (window, found["window"])
+    across, down = found["frame"]
+    assert across <= window[0] and down <= window[1] and (across, down) != tuple(window), (window, found["frame"])
+    said = lambda these: sorted((row["text"], row["kind"], row["state"]) for row in these if row["screen"] == FIRST)
+    assert said(found["rows"]) and said(found["rows"]) == said(rows), (window, said(found["rows"]), said(rows))
+
+
 @contextlib.contextmanager
 def display(kind, folder):
     """The display one measurement runs on. Gives what a process needs in its environment to draw there."""
@@ -447,28 +459,33 @@ def main():
         kept = Path(keep).resolve() if keep else None
         out = kept or tmp / "out"
         with display(kind, tmp) as there:
-            def run(home, script, *arguments):
+            def run(home, script, *arguments, window=None):
                 """One desktop process on that display, with its own profile folder."""
+                size = ["--resolution", "%dx%d" % tuple(window)] if window else []
                 (tmp / home).mkdir(exist_ok=True)
-                done = subprocess.run(godot + ["--script", "res://tests/" + script, "--"] + list(arguments), env=dict(there, **profile(kind, tmp / home)),
+                done = subprocess.run(godot + size + ["--script", "res://tests/" + script, "--"] + list(arguments), env=dict(there, **profile(kind, tmp / home)),
                                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
                 output = done.stdout + done.stderr
                 assert done.returncode == 0 and not any(line.startswith("SCRIPT ERROR") for line in output.splitlines()), output
                 return output.splitlines(), output
 
-            def measure(home, folder, *arguments):
+            def measure(home, folder, *arguments, window=None):
                 folder.mkdir(parents=True, exist_ok=True)
-                logs, output = run(home, "contrast_x11_stage.gd", "--contrast-stage", folder.as_posix(), "--display", kind, *arguments, *(["--shots"] if kept else []))
+                logs, output = run(home, "contrast_x11_stage.gd", "--contrast-stage", folder.as_posix(), "--display", kind, *arguments, *(["--shots"] if kept else []), window=window)
                 assert any(line.startswith("CONTRAST_STAGE_OK:") for line in logs), output
                 return json.loads((folder / "contrast.json").read_text(encoding="utf-8"))
 
             measured = measure("home", out)
+            # One screen again in windows of another shape. A display made for the run gives any size asked for.
+            shaped = [measure("shape-home-%d" % turn, tmp / ("shape-%d" % turn), "--only", FIRST, window=shape) for turn, shape in enumerate(SHAPES)] if kind == "X11" else []
             logs, output = run("saved-home", "contrast_x11_fill.gd", "--contrast-fill")
             assert "CONTRAST_FILL_OK" in logs, output
             saved = measure("saved-home", out / "saved", "--saved", "--chosen", chosen_files(tmp / "chosen").as_posix())
 
     rows, screens = measured["rows"], measured["screens"]
     assert right_size(kind, measured["window"]), measured["window"]
+    for asked_for, found in zip(SHAPES, shaped):
+        same_texts(asked_for, found, rows)
     names = [screen["name"] for screen in screens]
     assert len(set(names)) == len(names) == sum(SCREENS.values()) and all(screen["texts"] > 0 for screen in screens), screens
     groups = [max((group for group in SCREENS if (name + " ").startswith(group + " ") or name.startswith(group + ",")), key=len) for name in names]
@@ -535,7 +552,7 @@ def main():
             reached, lowest, needed, row = min(faint, key=lambda entry: entry[0])
             print("Contrast: %d of those texts%s stop short of the colour asked for and were judged at the colour they reach; the faintest gets %.3f of the way and has %.2f to 1 where %s is needed ('%s', %s, on '%s')."
                   % (len(faint), what, reached, lowest, needed, row["text"], row["kind"], row["screen"]))
-    print("GODOT_CONTRAST_%s_OK " % kind.upper() + json.dumps({"window": measured["window"]}))
+    print("GODOT_CONTRAST_%s_OK " % kind.upper() + json.dumps({"window": measured["window"], "frame": measured["frame"]}))
 
 
 if __name__ == "__main__":
