@@ -409,7 +409,9 @@ def same_texts(window, found, rows):
     assert found["window"] == window, (window, found["window"])
     across, down = found["frame"]
     assert across <= window[0] and down <= window[1] and (across, down) != tuple(window), (window, found["frame"])
-    said = lambda these: sorted((row["text"], row["kind"], row["state"]) for row in these if row["screen"] == FIRST)
+    # The clock goes on between two runs, and with it the name of the light. It only has to be there.
+    clock = lambda text: re.sub(r"\d\d:\d\d:\d\d  ·  [A-Z]+", "the clock", text)
+    said = lambda these: sorted((clock(row["text"]), row["kind"], row["state"]) for row in these if row["screen"] == FIRST)
     assert said(found["rows"]) and said(found["rows"]) == said(rows), (window, said(found["rows"]), said(rows))
 
 

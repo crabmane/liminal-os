@@ -48,9 +48,14 @@ class Displays(unittest.TestCase):
 
     def test_a_window_of_another_shape_shows_the_same_texts(self):
         row = {"text": "Night", "kind": "Button", "state": "", "screen": contrast.FIRST}
-        rows = [row, dict(row, text="Dawn"), dict(row, text="Elsewhere", screen="discord status")]
+        rows = [row, dict(row, text="19:52:07  ·  DUSK", kind="Label"), dict(row, text="Elsewhere", screen="discord status")]
         good = {"window": [1000, 680], "frame": [1000, 641], "rows": rows[:2]}
         contrast.same_texts([1000, 680], good, rows)
+        # The clock goes on between two runs. It has to be there, and nothing else may change with it.
+        contrast.same_texts([1000, 680], dict(good, rows=[row, dict(rows[1], text="19:58:16  ·  NIGHT")]), rows)
+        for text in ("19:58  ·  DUSK", "19:52:07", "19:52:07  ·  DUSK now", "Opened 19:52:07  ·  DUSK"):
+            with self.assertRaises(AssertionError, msg=text):
+                contrast.same_texts([1000, 680], dict(good, rows=[row, dict(rows[1], text=text)]), rows)
         for change in ({"window": [1060, 680]}, {"frame": [1000, 680]}, {"frame": [1001, 641]}, {"frame": [1000, 681]}, {"rows": rows[:1]},
                        {"rows": []}, {"rows": rows[:1] + [dict(rows[1], state="focus")]}):
             with self.assertRaises(AssertionError, msg=change):
