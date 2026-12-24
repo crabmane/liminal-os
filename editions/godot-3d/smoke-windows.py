@@ -33,7 +33,9 @@ def run(command, env, cwd):
 def main():
     assert os.name == "nt", "Run on native Windows."
     project = Path(__file__).resolve().parent
-    with tempfile.TemporaryDirectory(prefix="liminal-3d-") as folder:
+    # Every program started here has ended by then, but Windows may hold a new .exe a moment longer, and
+    # that once failed a run in which every check had passed.
+    with tempfile.TemporaryDirectory(prefix="liminal-3d-", ignore_cleanup_errors=True) as folder:
         temp = Path(folder)
         appdata = temp / "appdata"
         templates = appdata / "Godot" / "export_templates" / "4.8.stable"

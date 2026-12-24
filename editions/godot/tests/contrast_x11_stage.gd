@@ -57,8 +57,9 @@ func _run() -> void:
 		printerr("Contrast stage: --saved needs --chosen and the folder of files the driver made.")
 		quit(2)
 		return
-	if DisplayServer.get_name() != "X11":
-		printerr("Contrast stage: the display server is %s, not X11" % DisplayServer.get_name())
+	var display := args[args.find("--display") + 1] if "--display" in args else "X11"
+	if DisplayServer.get_name() != display or display == "headless":
+		printerr("Contrast stage: the display server is %s, not %s" % [DisplayServer.get_name(), display])
 		quit(2)
 		return
 	# Every text colour the default theme knows, set to nothing. Sizes and fonts are untouched,

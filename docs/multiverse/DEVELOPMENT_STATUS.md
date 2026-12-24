@@ -1732,6 +1732,44 @@ One hosted attempt on an earlier head failed on the Intel Mac before this rehear
 
 Limits. The saved profile is placed on disk, not typed. The keyboard focus and the screen cannot be read from outside a packaged app, so only the end is checked, by what the clipboard holds; the step by step check is the source scene's. On Linux the presses delivered to the app's window are counted; on Windows and macOS a press is only known to have been sent while the app was in front. Hosted runners only: no person, no Wayland, no screen reader, no paste into another application. The fixture must follow the profile's format: when a section is added to the profile, the source check fails until the fixture has it.
 
+### What the packaged apps copied, pasted into another program
+
+The copy section above reads the clipboard the way another program would. No other program had been given the text. `tests/packaged_clipboard.py` now ends each of its two routes with a paste, worked by `tests/paste_elsewhere.py`.
+
+- **Which program.** l3afpad, a small GTK text editor, on Linux; Notepad on Windows; TextEdit on macOS. It opens an empty text file made for the run, gets its own Paste and its own Save by real keys, and is closed.
+- **When.** On Windows and macOS after the app has exited, because the system keeps the text. On a bare X server the text goes with the app, so on Linux while the app still runs.
+- **What is held.** The file that program saved must be what was copied, letter for letter and tab for tab, and is then checked as the reviewed export a second time. Only a mark at the start of the file, the system's own line ends and one line end at the close are the editor's. A run in which nothing was saved stops, and so does one in which the file had words in it before the paste.
+
+Its 9 unit tests run in the `export` job. 46 faults planted one at a time are each caught. In this container, on a private X11 display, l3afpad pasted and saved 82,435 letters unchanged; the copy came from `xclip` there, not from the app.
+
+Limits. The packaged Linux, Windows and Mac runs of the pull request that adds this section are its first. How the text looks in the other program is not read. Wayland is the next section, and the other way round the one after it. No word processor or browser was tried.
+
+### A copy from the packaged Linux app in a Wayland session
+
+Every check above ran on X11. Most Linux desktops are Wayland now, and the app reaches them in one of two ways: through Xwayland, which is the engine's own choice where it is there, or as a Wayland program. `tests/packaged_wayland_linux.py` runs the whole clipboard check above on both, with the packaged Linux x64 and ARM64 apps.
+
+- **The desktops.** `tests/wayland_session.py` starts sway with no screen in a folder of its own, once with Xwayland and once without any X server, and plugs one keyboard with the US layout into it. sway itself says of the app's window whether it speaks X11 or Wayland, and the run fails where that is not what the session is for.
+- **As shipped.** Without an X server the app is started with nothing named. It must find its way to Wayland by itself, show its window, keep its data where it is told and end when that window is closed.
+- **The copy.** On both, the same keys go to both Copy buttons. The clipboard must hold no text before the last Enter and the reviewed export after it, read by `wl-paste`, a Wayland client that is not the app. The saved profile must stay byte for byte what it was.
+- **The paste.** The text editor l3afpad, started as a Wayland program, is given its own Paste and Save, and the file it writes must hold what was copied. So on the first desktop the text goes from an X11 program to a Wayland one.
+
+Its unit tests run in the `export` job. 70 faults planted one at a time are each caught. A small stand-in app that is not the engine did the whole run on both desktops, and three stand-ins with a fault each (text copied too soon, letters lost, a lease left) were refused.
+
+Limits. The hosted runs of the pull request that adds this section are the packaged app's first in a Wayland session. sway is one Wayland desktop; GNOME's and KDE's were not tried. A key is known to have been sent while the app had the focus, and what the app received only by the end. No person, no real screen, no pointer, no screen reader and no other input method.
+
+### What another program copied, pasted into the packaged apps
+
+Every key journey so far typed its text, one press a letter, so nothing but plain letters, digits and three signs had ever entered a packaged app by the keyboard. `tests/fixtures/packaged-pasted.json` is a journey of 103 key presses, one of which is the system's own paste.
+
+- **Before the app starts.** The same three editors open a file that holds the text and are given their own Select All and Copy. The clipboard is then read: it must hold the text, so what goes wrong later is not the editor's doing. On Windows and macOS the editor is closed first; on a bare X server it stays open until the journey is over.
+- **The text.** Seven lines, one of them empty and one begun with a tab, in Latin letters with accents, Greek, Cyrillic, Chinese, Japanese and Korean, with curved quotes, a currency sign and an emoji.
+- **In the app.** It is pasted into ABYSSAL's import, reviewed and saved. After a restart one of its lines is found by a part of an accented word, and DEAD SIGNAL counts it on one approval.
+- **What is held.** After every step the whole profile must be what `tests/packaged_pasted_expect.py` works out: the note to the letter, with one kind of line end whatever the system's clipboard uses, and a count that is counted a second time there.
+
+Its 13 unit tests, and 3 more for the copying, run in the `export` job. 60 faults planted one at a time are each caught. In this container, on a private X11 display, l3afpad copied the text and two other X clients read it back unchanged.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. The headless source scene has no clipboard, so there the text is put in at the caret, and what a real clipboard does is seen in the packaged runs only. A longer text, a paste over chosen text, a picture on the clipboard and Wayland were not tried.
+
 ### ABYSSAL on a published document
 
 Every document the ABYSSAL rehearsal had read was written for it, or was an excerpt chosen for it. `tests/abyssal_desktop_smoke.py` now also takes a whole published file that nobody on this project wrote: NOAA's readme for the GHCN-Daily by-year files, 1,106 bytes, retrieved on 2026-12-22 and kept byte for byte in `tests/fixtures/published/` with its source, date and SHA-256 beside it. It is a work of the United States government. The test stops if the file's hash is not the one recorded.
@@ -2144,7 +2182,9 @@ Run it on Linux: `python3 editions/godot/tests/model_long_wait_smoke.py "$(comma
 
 Results here: the rehearsal passes in about 306 seconds, and so do the built-in check, the unanswered-request rehearsal (which still ends at 120 seconds), the other four model rehearsals, the seven rehearsals that read a saved approval (the three arcade ones, recovery, the train ride restart, and the AFTERHOURS and SOMNIA desktops), the profile compatibility check, 163 Python unit tests, the 394 Electron tests (393 pass, one skipped as before) and the baseline rehearsal. Main's repainted worlds were then merged in. On that merged tree the built-in check, the worlds rehearsal that came with the repaint, the 163 Python unit tests and the contrast pass were run again and pass: 2,090 texts on 66 screens and 3,240 on 101 with saved work, as before. The lowest ratio is now 5.64 to 1 in both, because the repaint replaced the scene labels that held the earlier 5.02, and five texts with saved work are judged at the colour they reach where earlier sections counted four. No threshold was changed. The model rehearsals, the Electron tests and the baseline rehearsal were not run again after the merge, because the merge brought in only the world art, the window that draws it, its rehearsal, one workflow line and status text.
 
-Limits. Ten minutes is the ceiling. The ten minute limit is not waited out to its end here: it is shown by a late reply kept and by a cancel after the old limit, while the five minute limit is waited out by a silent endpoint. This is a longer wait, not work that carries on by itself: a request still ends when the window or the worker that sent it ends, and a request left in flight by a killed sender is settled as the earlier killed-owner rehearsal describes. The limit covers the whole request, so an endpoint that drips a byte at a time is still ended at the limit, only later. A longer wait spends the same one request of the day as a short one. A build from before this change that met a version 4 record would use it up and refuse it as invalid, so the approval would have to be given again; that is read from the code and was not rehearsed. The endpoint is a synthetic loopback one on the Ollama address, with no model, no inference and no provider account. The Claude, OpenAI and LM Studio paths set the limit on the same line and are not exercised here. This is headless Linux source, not a packaged app, and the new list on the approval screen is not in the contrast pass.
+**Thirty minutes, added on 24 December 2026.** The list has a fourth choice, "Wait up to 30 minutes for the reply", for a slow model given a long note. Everything above holds for it: it is not sent, a saved approval for it is a version 4 record with `wait` 1800, and a limit that is not on the list is refused with "The reply time limit must be 2, 5, 10 or 30 minutes. No request was sent." The rehearsal has two more cases, one sent by the worker and one by the window: the reply takes eleven minutes, longer than any request could wait before, and is kept. So the rehearsal now takes a little over eleven minutes, its list has four choices, seventeen values that are not limits are refused, and eight requests are compared. Written without Godot; the hosted runs of the pull request that adds this paragraph are its first. A build from before it refuses a saved thirty minute approval as invalid.
+
+Limits. Thirty minutes is the ceiling. The ten and thirty minute limits are not waited out to their end here: they are shown by late replies kept and by a cancel after the old limit, while the five minute limit is waited out by a silent endpoint. This is a longer wait, not work that carries on by itself: a request still ends when the window or the worker that sent it ends, and a request left in flight by a killed sender is settled as the earlier killed-owner rehearsal describes. The limit covers the whole request, so an endpoint that drips a byte at a time is still ended at the limit, only later. A longer wait spends the same one request of the day as a short one. A build from before this change that met a version 4 record would use it up and refuse it as invalid, so the approval would have to be given again; that is read from the code and was not rehearsed. The endpoint is a synthetic loopback one on the Ollama address, with no model, no inference and no provider account. The Claude, OpenAI and LM Studio paths set the limit on the same line and are not exercised here. This is headless Linux source, not a packaged app, and the new list on the approval screen is not in the contrast pass.
 
 (A later merge brought in the check of what the desktop tells a screen reader, which first looks for any input in the source that has no name to give one. It found this list. The list is now named "Reply time limit", that check passes on its 77 screens, and this rehearsal passes with the name in place.)
 
@@ -3023,6 +3063,44 @@ Rows 9 and 11 had their wider limits shown on the source scene only. The folder 
 Its 23 unit tests run in the `export` job. They hold the rule's limits to the ones in the app's source, so a limit that moves there fails here. 43 faults planted one at a time are each caught.
 
 Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. What a page says and where the focus is are read on the source scene, not from outside a packaged app. The limits of 512 folders, 2,048 names and 4 MiB in all are shown on the source scene only. No person has used these pages.
+
+### The longest document and the widest search in the packaged apps
+
+The journey above goes past the limits of a listing. The limits of a document and of one search had been tried at their edges on the source scene only. `tests/fixtures/packaged-full.json` works them in the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps too, with 219 key presses.
+
+- **First run.** ABYSSAL reads a document of 2 MiB to the byte, the longest it takes, in 64 parts of 32 KiB. The file is deleted. A word is found in its last line, and that part is saved as a note.
+- **After a restart.** DEAD SIGNAL searches a folder that is over each limit of one search by one: one folder more than 512, one file name more than 2,048 and one byte more than 4 MiB. The word stands in four of its files, and only the first may be found; the page names what was not read and counts what was left. Then it searches a folder that is all three limits exactly. The word stands in the very last file that is read. That file is opened from the search and counted.
+- **What is held.** After every step the whole profile must be what `tests/packaged_full_expect.py` works out. A search saves nothing, and what it says cannot be read from outside a packaged app. The count can: it is saved only if the search at full size came to its last file.
+
+Its 18 unit tests run in the `export` job. They walk both folders a second time by the app's own order and limits. 60 faults planted one at a time are each caught.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. How long a search at full size takes is not measured: after each of the four large steps the run waits a fixed time before its next key. Both folders are one level deep.
+
+### The other ways of searching, with real keys in the packaged apps
+
+The two journeys above look for one word anywhere in a line. `tests/fixtures/packaged-sought.json` works the rest of the search page in the packaged Linux x64 and ARM64, Windows x64 and Intel Mac apps, with 192 key presses.
+
+- **First run.** Two words go into the two boxes of the page, the end of a line is chosen from its list, and the whole-word button is pressed. The second folder found is listed, its file opened and counted.
+- **After a restart.** Another folder is searched by the pattern `b?oy*\*`, typed key by key with Shift held for the two signs that need it, and kept to the start of a line. The first folder found is listed, its file opened and counted.
+- **Why the count says how the search went.** A search saves nothing, and what it says cannot be read from outside a packaged app. So every other folder fails the search in one way alone: the word inside a longer one, in the middle of the line or at its start, a line without the star, no character where the `?` is, or two of them, and the pattern as it was typed. Were one part of the search lost, the same button would lead to another file or to none, and the saved label, hash and counts would tell. The unit tests go through thirteen such wrong searches one by one.
+- **What is held.** After every step the whole profile must be what `tests/packaged_sought_expect.py` works out. Nothing that was looked for is kept, nor any line of a file.
+
+Its 17 unit tests run in the `export` job. 81 faults planted one at a time are each caught. The Linux, Windows and Mac desks learned to type a question mark, a star and a backslash, by the keys of a US keyboard.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. The button that changes a search from whole words to any place and back is pressed on the source scene only. No person has used this page.
+
+### Text contrast on Windows, macOS and a Wayland desktop
+
+The contrast check measured the frames the application draws on one display, X11 on Linux. `tests/contrast_x11_smoke.py` now runs on the desktop it is started on: Windows, macOS or, with `--wayland`, a Wayland session made for the run, with no X server in it. What it opens, what it counts as text and what it asks of each text are unchanged: both passes, a new profile and one with saved work, 4.5 to 1 or 3 to 1 for large text, and no text, screen or pixel left out. The stage stops if the engine reports another display than the one named.
+
+- The hosted jobs that export the previews with the official editor for Windows, for an Intel Mac and for Linux on ARM run it after the export, the last one in the Wayland session. The export job goes on measuring X11.
+- Saved work goes to a folder of its own on each system: `APPDATA` on Windows, the home folder on macOS, the XDG folders on Linux.
+- The window has to have its default size, 1060 by 680, on the two displays made for the run. A person's screen, or a hosted Windows one, can be smaller; there the check accepts what the system leaves of it down to 960 by 600, and prints it.
+- The files the check chooses are written with the same bytes everywhere, because the screens name their sizes.
+
+8 unit tests hold the choice of display, the folders, the window's size and the files. 25 planted faults, each caught.
+
+Limits. The source scene and the official editor, not the packaged apps. The frame is what the application hands over, so the system's own colour filters, high-contrast settings and the monitor come after it. The Apple Silicon Mac does not run it. The other limits of the X11 section stand: one window size, standard reading size, no pointer-over state, tooltip, selection or focus outline.
 
 ### Typed expenses with real keys in the packaged apps
 
