@@ -141,6 +141,8 @@ class Keys(unittest.TestCase):
             if name != ".":
                 code = ord(name.upper())
                 self.assertEqual(mac.command([(code, False), (code, True)]), f"key code {place}")
+        for code, place in ((0xBC, 43), (0xBD, 27), (0xBE, 47)):  # Comma, minus and full stop, on that same list.
+            self.assertEqual(mac.command([(code, False), (code, True)]), f"key code {place}")
         self.assertEqual(len(set(mac.PLACES.values())), len(mac.PLACES))
 
     def test_end_asks_for_the_end_of_the_line_and_the_leaving_key_holds_control(self):
@@ -167,8 +169,8 @@ class Table(unittest.TestCase):
     def test_every_windows_journey_is_here_with_its_own_rule(self):
         self.assertEqual(list(mac.JOURNEYS), ["chosen", "several", "folder", "wide", "brought", "rooms", "work", "somnia", "afterhours", "crew", "staff", "poolnet", "ride",
                                                "traveler", "handoff", "busy", "silent", "evidence", "story", "lab", "factions", "case", "guides",
-                                               "nights", "flows", "life", "wings", "teams"])
-        for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence, mac.chosen, mac.several, mac.folder, mac.wide, mac.brought, mac.rooms, mac.story, mac.lab, mac.factions, mac.case, mac.guides, mac.nights, mac.flows, mac.life, mac.wings, mac.teams):
+                                               "nights", "flows", "life", "wings", "teams", "costs"])
+        for module in (journeys, mac.clock, mac.traveler, mac.handoff, mac.busy, mac.silent, mac.evidence, mac.chosen, mac.several, mac.folder, mac.wide, mac.brought, mac.rooms, mac.story, mac.lab, mac.factions, mac.case, mac.guides, mac.nights, mac.flows, mac.life, mac.wings, mac.teams, mac.costs):
             for word, (rule, saves, told, *_own) in module.JOURNEYS.items():
                 self.assertEqual(mac.JOURNEYS[word][:3], (rule, saves, told), word)
 
