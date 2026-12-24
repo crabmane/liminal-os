@@ -26,16 +26,18 @@ import tempfile
 import time
 
 from packaged_somnia_expect import FIXTURE, PROFILE, after, check_beside, differences
+from packaged_work_expect import REPORT
 
 PROJECT = Path(__file__).resolve().parents[1]
 SAVES = sum("saves" in step for part in ("first", "restart") for step in FIXTURE[part])
 
 
-def journey(engine, count, fixture=FIXTURE, after=after, word="somnia", shown=("somnia", "workbench"), report=None):
+def journey(engine, count, fixture=FIXTURE, after=after, word="somnia", shown=("somnia", "workbench"), report=None, kind=REPORT):
     """Both parts on one new data folder. Returns the presses, the saves and the last profile;
     with `count`, prints what each step needed and where it left the focus instead of checking.
     Another journey gives its own fixture, rule, word and the parts of the profile to print, and
-    one that saves a report gives what works its text out from the profile."""
+    one that saves a report gives what works its text out from the profile, and its kind if it is
+    not the operations report."""
     presses = saves = 0
     tag = f"PACKAGED_{word.upper()}_"
     with tempfile.TemporaryDirectory(prefix=f"liminal-packaged-{word}-source-") as tmp:
@@ -73,7 +75,7 @@ def journey(engine, count, fixture=FIXTURE, after=after, word="somnia", shown=("
                 reported = reported or "reports" in step
             profile, = home.rglob(PROFILE)
             assert json.loads(profile.read_bytes()) == now
-            check_beside(home, reported, part, want=report(now) if report else None)
+            check_beside(home, reported, part, want=report(now) if report else None, kind=kind)
     return presses, saves, now
 
 

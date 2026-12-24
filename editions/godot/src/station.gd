@@ -2056,6 +2056,7 @@ func _crew_permissions() -> void:
 			if key in ["offline_fixture","local_model","local_worker"]: continue
 			var action := CheckButton.new()
 			action.text = labels[key]
+			action.accessibility_name = agent
 			action.button_pressed = rules[key]
 			action.disabled = profile.read_only
 			features.add_child(action)
@@ -2152,6 +2153,8 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 		message.placeholder_text = "One instruction for " + label
 		if task_id > 0 and not custom:
 			message.text = "Review the attached text. Summarize it, then point out gaps or corrections. Return an advisory draft."
+		elif task_id == 0:
+			message.text = crew_chat.unanswered.get(agent,"")
 		message.custom_minimum_size.y = 105
 		message.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 		features.add_child(message)
@@ -2638,6 +2641,8 @@ func _quote(words: String, font_size: int = 15) -> Label:
 	bar.border_width_left = 3
 	bar.content_margin_left = 12
 	label.add_theme_stylebox_override("normal",bar)
+	# The bar cannot be heard, so it is said as well.
+	label.accessibility_description = "Quoted. Not the application's own words."
 	return label
 
 ## Says it when a text has characters that cannot be seen.

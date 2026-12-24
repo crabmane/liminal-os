@@ -8,6 +8,14 @@ const INFO := {
 	"magnitude":{"label":"Magnitude · local","url":"http://127.0.0.1:10100/inference/v1/chat/completions","key":"MAGNITUDE_API_KEY"},
 }
 
+## Whether the provider is a server on this computer.
+static func here(provider: String) -> bool:
+	return str(INFO[provider].url).begins_with("http://127.0.0.1:")
+
+## What is said when no connection could be made, so that nothing of the request left this app.
+static func silent(provider: String) -> String:
+	return "Nothing answered at %s, so nothing was sent. %s, then ask again." % [INFO[provider].label,"Start it" if here(provider) else "Check the connection"]
+
 static func body(provider: String, model: String, system: String, user: String) -> Dictionary:
 	var messages := [{"role":"system","content":system},{"role":"user","content":user}]
 	match provider:
