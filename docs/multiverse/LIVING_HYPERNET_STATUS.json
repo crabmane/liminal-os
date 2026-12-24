@@ -30,7 +30,7 @@
     {
       "id": "source_attributed_library",
       "state": "partial",
-      "evidence": "Existing FTS5 memory and source attribution; full library workflow and retrieval permissions across editions open. Employee task report opens existing scoped Archive record with actual attribution; excludes another employee’s task/report."
+      "evidence": "Existing FTS5 memory and source attribution; full library workflow and retrieval permissions across editions open. Employee task report opens existing scoped Archive record with actual attribution; excludes another employee\u2019s task/report. Version-specific local SHA-256 citations and scope-bound completed task links tested; original/edited/unverified sources distinguished, prior body readable without mutation. Semantic retrieval and external verification remain open."
     },
     {
       "id": "planning_boards",

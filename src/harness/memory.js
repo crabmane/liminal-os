@@ -11,7 +11,7 @@
 //   report, or an import. Edits keep the earlier versions; deletion is real and removes them.
 // - An agent saves a memory only through the `remember` tool, which waits for the user's
 //   approval like a file write. Colony-wide knowledge is written only by the user.
-const { randomUUID } = require('node:crypto');
+const { randomUUID, createHash } = require('node:crypto');
 const tools = require('./tools');
 
 const SCOPES = Object.freeze(['agent', 'department', 'project', 'colony']);
@@ -131,12 +131,53 @@ class Memory {
     if (!r) throw Error('No such memory.');
     return this.map(r);
   }
-  // Earlier versions, newest first, then the current one on top.
+  // Owner-facing evidence for a single local memory's revisions. Only an exactly bound
+  // task link may be disclosed; a mismatch must not reveal the other task's identity or text.
+  // The fingerprint is over the stored, redacted revision, not a signature or proof of truth.
+  citation(m, revision, task) {
+    let status = 'recorded-origin', taskId = null;
+    const linked = task && m.agentId === task.agent_id &&
+      (m.scope === 'project' && m.ownerId === task.project_id ||
+       m.source === 'agent' && m.scope === 'agent' && m.ownerId === task.agent_id);
+    if (m.source === 'task') {
+      status = 'task-unavailable';
+      if (linked && m.scope === 'project' && task.status === 'done') {
+        taskId = task.id;
+        status = revision.version > 1 ? 'task-edited' : 'task-mismatch';
+        if (revision.version === 1 && task.result) {
+          try {
+            // Match the canonical stored form that archiveTask creates, including redaction.
+            if (revision.title === tools.redact(cleanTitle(task.title)) &&
+                revision.body === tools.redact(cleanBody(String(task.result).slice(0, BODY_MAX)))) status = 'task-original-match';
+          } catch { /* Unreadable source result does not establish a match. */ }
+        }
+      }
+    } else if (m.source === 'agent') {
+      status = linked ? 'agent-task-linked' : 'agent-task-unverified';
+      if (linked) taskId = task.id;
+    }
+    const sha256 = createHash('sha256').update(JSON.stringify([m.id, revision.version, revision.title, revision.body]), 'utf8').digest('hex');
+    return { format: 'liminal-memory-citation/1', memoryId: m.id, version: revision.version,
+      sha256, origin: m.source, status, taskId };
+  }
+  // Earlier versions, newest first, then the current one on top. Citations are derived
+  // from the existing owner-visible history, never from broader agent recall access.
   history(id) {
     const m = this.get(id);
+    // Bind the scope in the query before looking at any task result. For agent notes,
+    // only the link metadata is needed, not the task's result or title.
+    const projectBound = m.scope === 'project' && m.ownerId;
+    const selfBound = m.source === 'agent' && m.scope === 'agent' && m.ownerId === m.agentId;
+    const task = (m.source === 'task' || m.source === 'agent') && m.taskId && m.agentId && (projectBound || selfBound)
+      ? this.h.get(`SELECT t.id,t.agent_id,t.project_id,t.status${m.source === 'task' ? ',t.title,t.result' : ''}
+        FROM tasks t JOIN agents a ON a.id=t.agent_id JOIN projects p ON p.id=t.project_id
+        WHERE t.id=?1 AND t.agent_id=?2 AND (?3 IS NULL OR t.project_id=?3)`,
+        m.taskId, m.agentId, projectBound || null)
+      : null;
     const old = this.h.all('SELECT version, title, body, changed_at FROM memory_versions WHERE memory_id=? ORDER BY version DESC', id)
       .map(v => ({ version: v.version, title: v.title, body: v.body, at: v.changed_at }));
-    return [{ version: m.version, title: m.title, body: m.body, at: m.updatedAt }, ...old];
+    return [{ version: m.version, title: m.title, body: m.body, at: m.updatedAt }, ...old]
+      .map(v => ({ ...v, citation: this.citation(m, v, task) }));
   }
   update(id, input) {
     if (!input || typeof input !== 'object' || Object.keys(input).some(k => !['title', 'body'].includes(k))) throw Error('Invalid memory change.');
