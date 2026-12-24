@@ -610,10 +610,11 @@ jobs:
     runs-on: ${{ matrix.runner }}
     # The Windows and Linux entries carry their real-key journeys, and Linux one measurement and one tour by ear, after
     # their smoke test. With eighteen of the journeys, Linux took twenty-three minutes and Windows was still on its way
-    # after twenty-three; many more follow here, so they have sixty-five and seventy. The Intel Mac carries every journey, and
+    # after twenty-three; many more follow here, so they have sixty-five and ninety. The Intel Mac carries every journey, which
+    # took an hour for twenty-seven of them, and
     # Apple Silicon three of them: the app is one file for both, and Apple Silicon runners are few, so none is held
     # longer than it needs.
-    timeout-minutes: ${{ matrix.package == 'windows-x64' && 70 || startsWith(matrix.package, 'linux') && 65 || matrix.mac_arch == 'x86_64' && 95 || 25 }}
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 90 || startsWith(matrix.package, 'linux') && 65 || matrix.mac_arch == 'x86_64' && 130 || 25 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
@@ -1104,7 +1105,7 @@ jobs:
       - name: Carry the key journeys through the packaged macOS app with real keys
         if: matrix.package == 'macos'
         shell: bash
-        timeout-minutes: 75
+        timeout-minutes: 105
         env:
           # The rehearsal sends real keys to the runner's own desktop.
           LIMINAL_DISPOSABLE_DESKTOP: '1'
