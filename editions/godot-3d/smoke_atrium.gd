@@ -1,0 +1,89 @@
+extends SceneTree
+## Same entry scene, disposable profile. Uses the normal physics mover and UI
+## input path; no simulated AI or external profile access.
+var failures := PackedStringArray()
+
+func _initialize() -> void:
+	call_deferred("_test")
+
+func _need(condition: bool, problem: String) -> void:
+	if not condition: failures.append(problem)
+
+func _key(code: Key) -> void:
+	for pressed in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = pressed
+		root.push_input(event,true)
+
+func _walk(room: Node, direction: Vector3, ticks: int) -> void:
+	for i in ticks:
+		await physics_frame
+		room._move(direction)
+
+func _test() -> void:
+	var scene = (load("res://archive.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	await physics_frame
+	_need(scene.active_room == "archive" and scene.archive_button.has_focus(),"The old Archive entry point changed.")
+	if OS.get_cmdline_user_args().has("reopen"):
+		_key(KEY_ENTER)
+		_need(scene.note.text == "Atrium continuity fixture.","The saved note was lost after restart.")
+		_finish()
+		return
+	_need(not FileAccess.file_exists(scene.NOTE),"Expected a disposable profile.")
+	# Walk through the actual opening behind the Archive. A solid wall here used to block this.
+	await _walk(scene,Vector3.BACK,90)
+	_need(scene.walker.position.z > 6 and scene.active_room == "atrium","Could not walk from Archive to Atrium.")
+	await _walk(scene,Vector3.FORWARD,90)
+	_need(scene.active_room == "archive" and scene.walker.position.z < 5,"Could not walk back through the same doorway.")
+	_key(KEY_ENTER)
+	_need(scene.panel.visible and scene.note.has_focus(),"Archive keyboard control changed.")
+	scene.note.text = "Atrium continuity fixture."
+	_key(KEY_TAB)
+	_key(KEY_ENTER)
+	_need(FileAccess.get_file_as_string(scene.NOTE) == scene.note.text,"Archive save failed.")
+	scene.note.text += " Unsaved draft."
+	_key(KEY_ESCAPE)
+	_key(KEY_TAB)
+	_key(KEY_TAB)
+	_need(scene.directory_button.has_focus(),"Keyboard could not reach the new directory.")
+	_key(KEY_ENTER)
+	_need(scene.directory_panel.visible and root.gui_get_focus_owner().text == "Visit Central Atrium","Directory did not open or focus first action.")
+	_key(KEY_ENTER)
+	_need(scene.active_room == "atrium" and not scene.directory_panel.visible,"Accessible trip did not reach Atrium.")
+	_need(scene.walker.position.is_equal_approx(scene.Atrium.START),"Accessible trip did not use the safe arrival point.")
+	# A forward walk into the basin must stop at its real collision boundary.
+	await _walk(scene,Vector3.FORWARD,180)
+	_need(scene.walker.position.z > 16.7 and scene.walker.position.z < 18.0,"The basin did not block the walker.")
+	# Open the same tools at a distance. No extra note, identity or runtime is created.
+	_key(KEY_ENTER)
+	_need(scene.directory_panel.visible,"Directory could not be reopened from Atrium.")
+	_key(KEY_TAB)
+	_key(KEY_TAB)
+	_need(root.gui_get_focus_owner().text == "Open notebook here","Cannot reach notebook from the directory.")
+	_key(KEY_ENTER)
+	_need(scene.panel.visible and scene.note.text == "Atrium continuity fixture. Unsaved draft." and scene.note.has_focus(),"Travel caused a draft loss.")
+	_need(FileAccess.get_file_as_string(scene.NOTE) == "Atrium continuity fixture.","Travel unexpectedly saved the draft.")
+	_key(KEY_ESCAPE)
+	# Test the directory's physical interaction with a visitor positioned at its stand.
+	scene.walker.position = scene.Atrium.DIRECTORY + Vector3(0,0.9,1.1)
+	await physics_frame
+	scene._update_room()
+	_key(KEY_F)
+	_need(scene.directory_panel.visible,"Physical kiosk did not open the directory.")
+	_key(KEY_ESCAPE)
+	_need(not scene.directory_panel.visible and scene.directory_button.has_focus(),"Escape did not return focus.")
+	_key(KEY_ENTER)
+	_key(KEY_TAB)
+	_need(root.gui_get_focus_owner().text == "Return to Archive 01","Missing return shortcut.")
+	_key(KEY_ENTER)
+	_need(scene.active_room == "archive" and scene.walker.position.is_equal_approx(scene.ARCHIVE_START),"Return shortcut failed.")
+	_need(FileAccess.get_file_as_string(scene.NOTE) == "Atrium continuity fixture.","Return altered the stored note.")
+	_finish()
+
+func _finish() -> void:
+	for failure: String in failures: printerr(failure)
+	if failures.is_empty(): print("GODOT_3D_ATRIUM_OK")
+	quit(0 if failures.is_empty() else 1)
