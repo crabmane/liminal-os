@@ -145,3 +145,37 @@ Use **Comfort and display → Check a recovery copy** to inspect one selected lo
 To recover in the same or a compatible newer preview, close every Godot LIMINAL OS instance and worker. Keep an untouched copy of the current profile and of the recovery file. With the app closed, copy the recovery file to the live profile location, naming that copy `colony-v1.json`. Reopen, check the expected notes and tasks, and resume dispatch only when ready. Never overwrite the only copy of a working profile or remove an active writer lock. For an older build, use a backup from before upgrading; a snapshot containing newer task types or custom crew assignments is not a format downgrade.
 
 A worker waiting for its start time returns `stopped` after clearing the saved handoff. An already-running worker returns `stopped` with a task ID only once the local cancellation is saved; a failed save returns an error. `stop_requested` from the separate Stop command is an acknowledgment of the signal, not a cancellation receipt.
+
+### Distribution notices
+
+New 2D candidate ZIPs produced by the packer command-line tools contain
+the project's original MIT license and the upstream Godot 4.8 engine
+license/copyright notices as root-level files. They use the same pinned
+upstream texts as the 3D distribution ([provenance](../editions/godot-3d/notices/README.md)).
+The Mac notices sit beside the sealed app, not within it. The packers
+verify the repeat hash after adding them; the manifest verifier checks the
+notice bytes and mode before the hosted native jobs extract the archives.
+Previously created artifacts lacking the notices must be checked using
+their own exact source checkout and must not be relabelled as the new
+notice-bearing candidate. This does not prove publisher signature,
+installed behavior, or independent licensing review.
+
+Local 2026-12-24 evidence (notice-bearing candidate, pinned official
+Godot 4.8-stable templates SHA-512 as in the workflow): four real platform
+archives were produced, the pinned manifest and license contents passed,
+and `export_twice_compare.py` compared 15 exported files and reproduced
+all four archive checksums from two fresh exports of the committed
+source. The actual extracted Linux x64 app returned `GODOT_SMOKE_OK`.
+
+| 2D archive | Bytes | SHA-256 |
+|---|---:|---|
+| Linux ARM64 | 30139955 | `6142390755006a6eb8f41f753933c91bcd14af5378f0324a436aebe55a698206` |
+| Linux x64 | 32085875 | `d6c3c1ee68736c99fe0834d3a3098f4e234fd6dbb4bb55728fece1e94be5c0ab` |
+| macOS Universal | 60326819 | `621c8fc6314aef731b7e956843a1caafeb0d886202a1da4cb298ab61c0704420` |
+| Windows x64 | 39178803 | `ff1011b9a977feda7aa571303b61b2914452b365c3a240ec2d302413664d6426` |
+
+On this Linux workspace, 782 of 783 2D Python tests passed (one skip);
+all seven 3D packaging/verification fixture tests passed. The four
+archives are not published. Native Windows, Mac Intel/Apple Silicon and
+Linux ARM64 launches, a separate machine rebuild, native accessibility,
+physical devices and the final unified release commit remain open.

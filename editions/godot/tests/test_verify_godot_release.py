@@ -5,9 +5,23 @@ import unittest
 from zipfile import ZipFile, ZipInfo
 
 from verify_godot_release import EXPECTED, MANIFEST, verify
+from distribution_notices import notice_bytes
+import stat
 
 
 class ReleaseVerificationTests(unittest.TestCase):
+    @staticmethod
+    def fixture_archive(path, payload, missing=None, changed=None):
+        with ZipFile(path, "w") as archive:
+            archive.writestr(ZipInfo("fixture.txt"), payload)
+            for name, data in notice_bytes().items():
+                if name == missing:
+                    continue
+                info = ZipInfo(name)
+                info.create_system = 3
+                info.external_attr = (stat.S_IFREG | 0o644) << 16
+                archive.writestr(info, b"altered" if name == changed else data)
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
@@ -15,8 +29,7 @@ class ReleaseVerificationTests(unittest.TestCase):
         self.manifest = self.root / MANIFEST
         self.lines = []
         for name in sorted(EXPECTED):
-            with ZipFile(self.root / name, "w") as archive:
-                archive.writestr(ZipInfo("fixture.txt"), name.encode("ascii"))
+            self.fixture_archive(self.root / name, name.encode("ascii"))
             digest = hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             self.lines.append(f"{digest}  {name}\n")
         self.manifest.write_text("".join(self.lines), encoding="ascii")
@@ -29,8 +42,7 @@ class ReleaseVerificationTests(unittest.TestCase):
         pinned = hashlib.sha256(self.manifest.read_bytes()).hexdigest()
         verify(self.root, pinned)
         target = self.root / min(EXPECTED)
-        with ZipFile(target, "w") as archive:
-            archive.writestr(ZipInfo("fixture.txt"), b"replacement")
+        self.fixture_archive(target, b"replacement")
         new_hash = hashlib.sha256(target.read_bytes()).hexdigest()
         self.manifest.write_text(f"{new_hash}  {target.name}\n" + "".join(self.lines[1:]), encoding="ascii")
         verify(self.root)  # The replacement is internally consistent.
@@ -41,6 +53,15 @@ class ReleaseVerificationTests(unittest.TestCase):
         for pin in ("", "not-a-digest", "0" * 63):
             with self.subTest(pin=pin), self.assertRaisesRegex(ValueError, "missing or malformed"):
                 verify(self.root, pin)
+
+    def test_missing_or_altered_notice_rejected_even_with_matching_checksum(self):
+        target = self.root / min(EXPECTED)
+        for missing, changed in [("GODOT-COPYRIGHT.txt", None), (None, "GODOT-LICENSE.txt")]:
+            self.fixture_archive(target, b"fixture", missing, changed)
+            digest = hashlib.sha256(target.read_bytes()).hexdigest()
+            self.manifest.write_text(f"{digest}  {target.name}\n" + "".join(self.lines[1:]), encoding="ascii")
+            with self.assertRaisesRegex(ValueError, "license notice"):
+                verify(self.root)
 
     def test_missing_archive(self):
         (self.root / min(EXPECTED)).unlink()
