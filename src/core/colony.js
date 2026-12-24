@@ -58,6 +58,18 @@ function step(s, random) {
   const crew = s.crew;
   const rel = (a, b) => (a === b ? 0 : s.relations[pair(a, b).join('|')] ?? 0);
   const bump = (a, b, by) => { if (a && b && a !== b) { const k = pair(a, b).join('|'); s.relations[k] = clamp((s.relations[k] ?? 0) + by, -100, 100); } };
+  // Membership and work state do not change inside a tick. Index each faction once,
+  // preserving roster order: an archive worker's immediate mood increment can affect a
+  // later member's duty decision, so do not defer/batch those increments.
+  const members = new Map();
+  let working = 0;
+  for (const c of crew) {
+    if (c.working) working++;
+    if (c.faction) {
+      if (!members.has(c.faction)) members.set(c.faction, []);
+      members.get(c.faction).push(c);
+    }
+  }
   const socializing = [];
   for (const c of crew) {
     if (c.working) { c.duty = 'work'; c.energy -= 3; c.social -= 1; continue; }
@@ -75,18 +87,26 @@ function step(s, random) {
       if (job === 'hydroponics') s.res.rations += 3;
       else if (job === 'generator') s.res.power += 4;
       else if (job === 'workshop') s.res.parts += 1;
-      else for (const o of crew) if (o.faction && o.faction === c.faction) o.mood += 1;
+      else for (const o of members.get(c.faction) ?? []) o.mood += 1;
     }
   }
   for (let i = 1; i < socializing.length; i++) bump(socializing[i - 1].faction, socializing[i].faction, 1);
-  const working = crew.filter(c => c.working).length;
   s.res.rations -= 0.5 * crew.length;
   s.res.power -= 0.5 * crew.length + working;
+  // All members of a faction see the same foreign peers and post-socializing
+  // relationship values. Compute the influence once per faction, not once per member.
+  // Sum in the original roster order (including fractional imported values), rather
+  // than multiplying/reordering floating-point terms, for exact deterministic results.
+  const foreignMood = new Map();
+  for (const faction of members.keys()) {
+    let sum = 0, n = 0;
+    for (const o of crew) if (o.faction && o.faction !== faction) { sum += rel(faction, o.faction); n++; }
+    if (n) foreignMood.set(faction, clamp(sum / n / 50, -1, 1));
+  }
   for (const c of crew) {
-    const others = crew.filter(o => o !== c);
-    if (others.some(o => o.faction && o.faction === c.faction)) c.mood += 1;
-    const foreign = others.filter(o => o.faction && o.faction !== c.faction);
-    if (c.faction && foreign.length) c.mood += clamp(foreign.reduce((t, o) => t + rel(c.faction, o.faction), 0) / foreign.length / 50, -1, 1);
+    // Persisted state has one distinct crew object per staff ID.
+    if ((members.get(c.faction)?.length ?? 0) > 1) c.mood += 1;
+    if (foreignMood.has(c.faction)) c.mood += foreignMood.get(c.faction);
     if (s.res.rations <= 0) c.mood -= 3;
     if (s.res.power <= 0) { c.mood -= 2; c.energy -= 1; }
     if (c.energy < 15) c.mood -= 2;
@@ -95,7 +115,7 @@ function step(s, random) {
   }
   if (crew.length && random() < 0.06) {
     const roll = random();
-    const pairs = Object.entries(s.relations).map(([k, v]) => [k.split('|'), v]).filter(([[a, b]]) => crew.some(c => c.faction === a) && crew.some(c => c.faction === b));
+    const pairs = Object.entries(s.relations).map(([k, v]) => [k.split('|'), v]).filter(([[a, b]]) => members.has(a) && members.has(b));
     const sour = pairs.filter(([, v]) => v < 0), warm = pairs.filter(([, v]) => v >= 30);
     const name = (id) => s.factions[id] || id;
     if (roll < 0.25) { s.res.rations += 15; s.res.parts += 2; say('A supply drop docked: rations and spare parts.'); }

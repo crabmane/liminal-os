@@ -74,12 +74,65 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
       try{parts.push(await detail(await call('harnessMemory',mem.open)));}
       catch{mem.open=null;}
     }
-    parts.push(addForm(),docForm());
+    parts.push(graphSection(),addForm(),docForm());
     parts.push(node('h3','Upkeep'),text('Merging keeps the oldest copy of memories with the same layer, owner and text. Exports are plain JSON for this world; keep them private.',true),
       row(button('Merge exact duplicates',()=>act(async()=>{const r=await call('harnessMemoryConsolidate');say(r.removed?r.removed+' duplicate memor'+(r.removed===1?'y':'ies')+' merged.':'No duplicates found.');})),
         button('Export memory archive…',()=>act(async()=>{const r=await call('harnessMemoryExport');say(r?r.count+' memories exported.':'Export cancelled.');})),
         button('Import memory archive…',()=>act(async()=>{const r=await call('harnessMemoryImport');say(r?r.added+' memories imported, '+r.skipped+' skipped.':'Import cancelled.');}))));
     body.replaceChildren(...parts);
+  }
+  // Deliberate local graph retrieval: no query until the user chooses a concrete scope
+  // and loads it; scope/keyword changes invalidate an in-flight result.
+  function graphSection(){
+    const out=node('section',null,{'data-knowledge-graph':''});
+    const controls=node('div'), result=node('div',null,{'data-knowledge-result':''});
+    const graphOwners={...owners,agent:[...owners.agent,...(state.formerAgents??[]).map(a=>[a.id,a.name+' (former)'])]};
+    const g={scope:'colony',ownerId:null,q:'',offset:0}, limit=12;
+    let revision=0;
+    const invalidate=()=>{revision++;g.offset=0;result.replaceChildren();};
+    const relation={'stored-in':'stored in','report-of':'recorded report link','saved-during':'saved during recorded task',
+      'assigned-agent':'assigned to agent','assigned-project':'belongs to project'};
+    const show=()=>{
+      const scope=pick('Graph scope',Object.entries(LAYERS),g.scope,v=>{g.scope=v;g.ownerId=null;invalidate();show();});
+      const list=graphOwners[g.scope]??[];
+      const owner=g.scope==='colony'?null:pick('Graph owner',[['','Choose an owner'],...list],g.ownerId??'',v=>{
+        g.ownerId=v||null;invalidate();load.disabled=!g.ownerId;
+      });
+      const search=input('Graph search',g.q,v=>{g.q=v;invalidate();},{maxlength:'200',type:'search'});
+      const load=button('Load evidence graph',()=>read(0),false,g.scope!=='colony'&&!g.ownerId);
+      controls.replaceChildren(row(scope,...(owner?[owner]:[]),search,load));
+    };
+    async function read(offset){
+      if(g.scope!=='colony'&&!g.ownerId)return;
+      const current=++revision, request={scope:g.scope,ownerId:g.ownerId,q:g.q,limit,offset};
+      result.replaceChildren(text('Reading local records…',true));
+      try{
+        const page=await call('harnessKnowledgeGraph',request);
+        if(current!==revision||!out.isConnected)return;
+        if(page?.format!=='liminal-knowledge-graph/1'||page.scope!==request.scope||page.ownerId!==request.ownerId||
+          page.q!==request.q||page.offset!==request.offset||page.limit!==request.limit)throw Error('Graph response is invalid.');
+        g.offset=offset;
+        const byId=new Map(page.nodes.map(n=>[n.id,n])), memories=page.nodes.filter(n=>n.kind==='memory');
+        const nodes=node('ul',null,{'aria-label':'Knowledge graph nodes'});
+        for(const n of page.nodes){
+          const item=node('li',null,{'data-knowledge-node':n.id});
+          item.append(node('strong',n.label),text(n.kind+(n.source?' · recorded origin: '+n.source+' · version '+n.version:'')+(n.status?' · '+n.status:''),true));
+          if(n.kind==='memory')item.append(button('Inspect citation',()=>act(async()=>{mem.open=n.recordId;mem.edit=null;mem.confirm=null;})));
+          nodes.append(item);
+        }
+        const edges=node('ul',null,{'aria-label':'Recorded graph links'});
+        for(const e of page.edges)edges.append(node('li',(byId.get(e.from)?.label??'Missing')+' · '+(relation[e.relation]??'Recorded link')+' · '+(byId.get(e.to)?.label??'Missing'),
+          {'data-knowledge-edge':e.relation}));
+        result.replaceChildren(text('Memory records: '+memories.length+' of '+page.total),
+          ...(memories.length?[]:[text('No memories match this scope and search.',true)]),
+          node('h4','Nodes'),nodes,node('h4','Recorded links'),edges,
+          row(button('Newer graph page',()=>read(Math.max(0,offset-limit)),false,offset===0),
+            button('Older graph page',()=>read(offset+limit),false,offset+limit>=page.total)));
+      }catch(e){if(current===revision&&out.isConnected)result.replaceChildren(text(e.message,true));}
+    }
+    out.append(node('h3','Knowledge graph'),text('Explore actual local memory, task and owner links in one chosen scope. These links record stored relationships, not meaning, causal claims or factual truth. No external lookup or model runs.',true),controls,result);
+    show();
+    return out;
   }
   function citationView(revision){
     const c=revision.citation;

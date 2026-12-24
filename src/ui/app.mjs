@@ -16,6 +16,7 @@ import { routineFor } from './crew-routines.mjs';
 import { memoryPanel } from './memory-panel.mjs';
 import { officePanel } from './office-panel.mjs';
 import { desktopPanel } from './desktop-panel.mjs';
+import { notesPanel } from './notes-panel.mjs';
 import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
@@ -203,6 +204,7 @@ async function refresh(){
   data=await call('summary');
   if(prior && prior!==data.worldId){
     expansion=null; if(overlay==='expansion')overlay=null;
+    if(overlay==='notes'){overlay=null;say('World changed. The notebook was closed; unsaved edits were not saved.');}
     receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
   }
   if(!data.projects.some((p)=>p.id===selected)) selected=data.projects[0]?.id??null;
@@ -792,8 +794,15 @@ function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
-  const ctx={call,act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel};
+  // The persistent editor must never submit an old draft to a newly selected
+  // world while refresh is in flight. Bind its calls to the world at mounting.
+  const mountedWorld=data.worldId;
+  const panelCall=id==='notes'?(name,...args)=>{
+    if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen DreamNotes in that world.');
+    return call(name,...args);
+  }:call;
+  const ctx={call:panelCall,act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,notes:notesPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -879,7 +888,7 @@ function render(live=false){
   });
   const content=[];
   if(overlay){
-    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher'};
+    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',notes:'DreamNotes · local notebook'};
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.
@@ -890,12 +899,12 @@ function render(live=false){
     // Every action leaves the keyboard on the heading. A live event leaves the heading and the way
     // back as they are when neither has changed, so the keyboard stays there; anything else draws
     // them again.
-    // The launcher is static except for its own saved pins. Passive world updates
-    // need not reconstruct it, discard its filter or move keyboard focus.
-    if(!((live===true||overlay==='desktop')&&kept&&shown.caption===captions[overlay]&&shown.way===way))
+    // The desktop and notebook manage their own view. Passive world updates must
+    // not reconstruct them or discard an unsaved draft or move keyboard focus.
+    if(!((live===true||overlay==='desktop'||overlay==='notes')&&kept&&shown.caption===captions[overlay]&&shown.way===way))
       panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
     shown={overlay,holder,caption:captions[overlay],way};
-    if(overlay!=='desktop'||!kept)mountSection(holder,overlay);
+    if(!['desktop','notes'].includes(overlay)||!kept)mountSection(holder,overlay);
     return;
   }
   if(mode==='colony'){panel.replaceChildren(...districtConsole());return;}
@@ -978,7 +987,7 @@ function render(live=false){
       row(button('Open this room’s layout editor',()=>openPanel('layout'))));
     if(room==='residence')content.push(row(button('HR Department',()=>openPanel('hr'),true)));
     if(room==='archive')content.push(text('The file stacks hold the colony’s memory: what agents may recall, where each note came from, and every earlier version.',true),
-      row(button('Open the memory archive',()=>openPanel('memory'),true)));
+      row(button('Open the memory archive',()=>openPanel('memory'),true),button('DreamNotes',()=>openPanel('notes'))));
     if(room==='transit')content.push(row(button('Walk to Passage Gate',()=>go('passage')),
       button('Open World Directory',()=>openPanel('worlds'),true)));
   }

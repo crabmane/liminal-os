@@ -16,6 +16,7 @@ export const DESKTOP_GROUPS = Object.freeze([
   ]),
   group('Knowledge & people', [
     ['memory', 'Memory Archive', 'MEM', 'Search saved memory and inspect its source and versions.'],
+    ['notes', 'DreamNotes', 'TXT', 'Write and revise your colony or project notes in the Archive.'],
     ['research', 'Research Lab', 'RES', 'Run the existing synthetic colony experiments (simulation).'],
     ['hr', 'HR Department', 'HR', 'Recruit and manage employee records.'],
     ['staff', 'Staff Tower', 'STF', 'Manage the station’s staff and recorded sessions.'],

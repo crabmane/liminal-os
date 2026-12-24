@@ -228,6 +228,11 @@ class HarnessHub {
         if (!query || typeof query !== 'object') throw Error('Invalid memory query.');
         return use().harness.memory.list({ scope: query.scope ?? null, ownerId: query.ownerId ?? null, q: query.q ?? '', limit: query.limit ?? 50, offset: query.offset ?? 0 });
       },
+      harnessKnowledgeGraph: (input) => use().harness.memory.knowledgeGraph(input),
+      harnessNotes: (query) => use().harness.memory.notes(query),
+      harnessNote: (id) => use().harness.memory.note(id),
+      harnessNoteCreate: (input) => use().harness.memory.createNote(input),
+      harnessNoteUpdate: (id, input) => use().harness.memory.updateNote(id, input),
       harnessMemory: (id) => { const m = use().harness.memory; return { ...m.get(id), history: m.history(id) }; },
       harnessMemoryCreate: (input) => {
         if (!input || typeof input !== 'object') throw Error('Invalid memory.');
