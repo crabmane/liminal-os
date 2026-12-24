@@ -13,7 +13,7 @@ const { dispatchBudget } = require('./task-budget');
 const providers = require('./providers');
 const { ensureToken } = require('./auth');
 const { serve } = require('./server');
-const { routes } = require('./api');
+const { routes, observerRoutes } = require('./api');
 const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workers = require('./workers');
@@ -84,7 +84,9 @@ Commands
   cancel <task id>
   show <task id>                  the task with its full conversation
   events [--after n] [--task id]
-  serve [--port n]                runner plus the loopback API (token in harness-token)
+  serve [--port n] [--observer-port n]
+                                  runner plus the loopback API; optional separate read-only
+                                  summary listener (token in observer-token; 0 chooses a free port)
   smoke --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--keep]
                                   one real read-and-answer task in a throwaway world
 
@@ -95,7 +97,7 @@ const OPTIONS = {
   model: { type: 'string' }, endpoint: { type: 'string' }, 'key-env': { type: 'string' }, remote: { type: 'boolean' },
   script: { type: 'string' }, project: { type: 'string' }, agent: { type: 'string' }, title: { type: 'string' },
   goal: { type: 'string' }, 'max-steps': { type: 'string' }, 'max-tokens': { type: 'string' }, watch: { type: 'boolean' },
-  after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
+  after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, 'observer-port': { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
   priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
   template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
@@ -608,6 +610,7 @@ async function smoke(o, out) {
 
 async function main(argv, out = console.log) {
   const { values: o, positionals: [cmd, sub, ...rest] } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
+  if (o['observer-port'] !== undefined && cmd !== 'serve') throw Error('--observer-port is available only with serve.');
   if (!cmd || cmd === 'help') { out(HELP); return 0; }
   if (cmd === 'smoke') return smoke(o, out);
   if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
@@ -753,15 +756,30 @@ async function main(argv, out = console.log) {
         return 0;
       }
       case 'serve': {
+        const port = whole(o.port, 'port') ?? 0;
+        const observerPort = whole(o['observer-port'], 'observer-port');
+        if (port > 65535 || (observerPort !== undefined && observerPort > 65535))
+          throw Error('Ports must be between 0 and 65535.');
+        if (port !== 0 && observerPort === port) throw Error('Choose a separate observer port.');
         const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
+        let api, observer, off;
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
-        const { file, token } = ensureToken(h.folder);
-        linkUp(h, out, await h.workers.resume());
-        const api = await serve({ token, routes: routes(h, runner), port: whole(o.port, 'port') ?? 0 });
-        out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
-        const off = h.events.on(e => out(line(h, e)));
-        await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
-        off(); runner.close(); await api.close();
+        try {
+          const { file, token } = ensureToken(h.folder);
+          api = await serve({ token, routes: routes(h, runner), port });
+          if (observerPort !== undefined) {
+            const scope = ensureToken(h.folder, 'observer-token');
+            if (scope.token === token) throw Error('Observer and control tokens must be different.');
+            observer = await serve({ token: scope.token, routes: observerRoutes(h, runner), port: observerPort });
+            out(`Read-only CORE observer on http://127.0.0.1:${observer.port}/v1/core-summary; token in ${scope.file}`);
+          }
+          linkUp(h, out, await h.workers.resume());
+          out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
+          off = h.events.on(e => out(line(h, e)));
+          await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
+        } finally {
+          off?.(); runner.close(); await observer?.close(); await api?.close();
+        }
         return 0;
       }
       default: throw Error(`Unknown command "${cmd}". Run: npm run harness -- help`);

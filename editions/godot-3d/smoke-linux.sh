@@ -5,11 +5,13 @@ project="$(cd "$(dirname "$0")" && pwd)"
 godot="$1"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
-mkdir -p "$tmp/source" "$tmp/package" "$tmp/out"
+mkdir -p "$tmp/source" "$tmp/atrium" "$tmp/package" "$tmp/out"
 timeout 40 "$godot" --headless --path "$project" --editor --import
 XDG_DATA_HOME="$tmp/source" timeout 30 "$godot" --headless --path "$project" --quit-after 12
 XDG_DATA_HOME="$tmp/source" timeout 30 "$godot" --headless --path "$project" --script res://smoke.gd
 XDG_DATA_HOME="$tmp/source" timeout 30 "$godot" --headless --path "$project" --script res://smoke.gd -- reopen
+XDG_DATA_HOME="$tmp/atrium" timeout 30 "$godot" --headless --path "$project" --script res://smoke_atrium.gd
+XDG_DATA_HOME="$tmp/atrium" timeout 30 "$godot" --headless --path "$project" --script res://smoke_atrium.gd -- reopen
 timeout 60 "$godot" --headless --path "$project" --export-release "Linux x64 Preview" "$tmp/out/Archive01.x86_64"
 test -x "$tmp/out/Archive01.x86_64"
 for run in 1 2; do

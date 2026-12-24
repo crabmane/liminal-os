@@ -45,9 +45,15 @@ function taskTrace(h, id) {
   return report;
 }
 
+// A separately authenticated observer sees only aggregate counts. No task IDs, names,
+// content, provider config, memory, events, or write routes belong on this listener.
+function observerRoutes(h, runner) {
+  return [{ method: 'GET', path: at('core-summary'), run: () => coreSummary(h, runner) }];
+}
+
 function routes(h, runner) {
   return [
-    { method: 'GET', path: at('core-summary'), run: () => coreSummary(h, runner) },
+    ...observerRoutes(h, runner),
     { method: 'GET', path: at('task-trace/:id'), run: (m) => taskTrace(h, m[1]) },
     { method: 'GET', path: at('state'), run: () => ({ ...h.state(), runner: runner.status() }) },
     { method: 'GET', path: at('events'), run: (m, b, url) => h.events.list({ after: int(url.searchParams.get('after'), 0), limit: int(url.searchParams.get('limit'), 200), taskId: url.searchParams.get('task') || null }) },
@@ -125,4 +131,4 @@ function routes(h, runner) {
   ];
 }
 
-module.exports = { routes };
+module.exports = { routes, observerRoutes };

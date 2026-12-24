@@ -2589,6 +2589,7 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 
 func _clear_details() -> void:
 	_hide_room()
+	get_window().title = str(ProjectSettings.get_setting("application/config/name"))
 	if poolnet_panel != null: poolnet_panel.hide_view()
 	showing_world = false
 	world_clock = null
