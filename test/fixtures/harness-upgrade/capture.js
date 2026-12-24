@@ -84,10 +84,17 @@ try {
     cli('workersListen', 'workers', 'listen', '--port', '47999');
     if (fs.existsSync(path.join(source, 'src', 'harness', 'hr.js'))) {
       // No command line for staffing: one sub-agent kept, one hired and dismissed.
+      const classes = path.join(source,'src','harness','classes.js');
+      // Only a checkout with the real class-assignment API writes class rows.
+      const chooseClasses = fs.existsSync(classes) ? `const { assignClass } = require(${JSON.stringify(classes)});
+assignClass(h,{agentId:lead.id,classId:'software-engineer',expectedRevision:null});
+assignClass(h,{agentId:ren.id,classId:'researcher',expectedRevision:null});
+assignClass(h,{agentId:kit.id,classId:'archivist',expectedRevision:null});` : '';
       api('staff', `const lead = h.agents().find(a => a.name === 'Ada');
 const same = (provider) => provider;
-h.hr.hire({ leadId: lead.id, name: 'Ren', profession: 'Oracle' }, same);
+const ren = h.hr.hire({ leadId: lead.id, name: 'Ren', profession: 'Oracle' }, same);
 const kit = h.hr.hire({ leadId: lead.id, name: 'Kit', profession: 'Archivist' }, same);
+${chooseClasses}
 h.hr.fire(h.hr.review(kit.id));`);
     }
     // Last, a task left queued for the build that opens this world next.

@@ -3,8 +3,10 @@
 import { avatar } from './staff-panel.mjs';
 import { avatarSprite } from './sprites.mjs';
 import { openCommand } from './command-panel.mjs';
+import { classControls } from './professional-class.mjs';
 
-export async function hrPanel({call,act,say,open,node,button,row,text,box}) {
+export async function hrPanel(ctx) {
+  const {call,act,say,open,node,button,row,text,box}=ctx;
   const state=await call('harnessState');
   const out=node('section',null,{class:'hr-department'});
   const leads=state.agents.filter(a=>!a.leadId);
@@ -21,6 +23,7 @@ export async function hrPanel({call,act,say,open,node,button,row,text,box}) {
     return out;
   }
   const use=await call('harnessUsage');
+  const registry=await call('harnessClasses');
   const select=(caption,items)=>{
     const s=node('select',null,{'aria-label':caption});
     for(const [value,label] of items)s.append(node('option',label,{value}));
@@ -46,6 +49,8 @@ export async function hrPanel({call,act,say,open,node,button,row,text,box}) {
     field('Name',name),field('Specialty',job),
     text('Uses the lead’s model. No private memories, approvals or department access transfer. Hiring starts no work.',true),row(hire)));
   out.append(application);
+  out.append(node('h3','Lead professional classes'));
+  for(const a of leads)out.append(box(node('strong',a.name+' · '+a.profession),classControls(ctx,registry,a,true)));
   const actionsFor=(a,card)=>{
     const manage=button('Assign task',()=>{openCommand(a.id);open('command');});
     const actions=row(manage);
@@ -90,6 +95,7 @@ export async function hrPanel({call,act,say,open,node,button,row,text,box}) {
         text((active?'Reports to ':'Worked with ')+leadName+' · '+a.providerLabel),
         text((active?a.state+' · ':'')+(usage?.open??0)+' open · '+(usage?.done??0)+' done · '+tokens.toLocaleString()+' recorded tokens'+(usage?.estimated?' (estimated)':''),true));
       card.setAttribute('data-hr-agent',a.id);
+      card.append(classControls(ctx,registry,a,active));
       if(active)actionsFor(a,card);
       else card.append(row(button('Rehire '+a.name,()=>act(async()=>{
         await call('harnessRehire',a.id,a.employmentVersion);

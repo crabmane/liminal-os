@@ -56,6 +56,7 @@ const SINCE = {
   '0.27.0': ['colony', 'colony-job', 'colony-factions'],
   '0.39.0': ['building', 'colony-chat'],
   '0.48.0': ['crew-life', 'casebook', 'passage-gate', 'research', 'display'],
+  '0.48.1': ['midnight-folio'],
 };
 
 // ---- a saved profile as files again -----------------------------------------------------------
@@ -377,6 +378,7 @@ for (const app of versions) {
       assert.equal(bay().discovered, true);
       assert.ok(m.research.overview().every((r) => !r.report && !r.kept));
     }
+    assert.deepEqual(m.casebook.bureauView(() => null), has('midnight-folio') ? { enabled: true, phase: 'empty', source: null } : { enabled: false });
     const { motion, scale, sound } = display.load(root);
     assert.deepEqual([motion, scale, sound.on, sound.volume], has('display') ? ['reduce', 125, true, 30]
       : [display.DEFAULTS.motion, display.DEFAULTS.scale, display.DEFAULTS.sound.on, display.DEFAULTS.sound.volume]);

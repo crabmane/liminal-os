@@ -2,11 +2,12 @@
 // The optional case "The missing Platform 13": a story in the colony simulation, kept in the
 // colony save (colony.db) and apart from project history. The harness never reads it.
 //
-// This file is fixed fiction plus one saved row of progress. It loads no other module, so it
+// This file is fixed fiction plus saved rows of progress. It loads no other module, so it
 // cannot read a file, start a program or reach the network; it reads no clock (the ticket is
 // "dated tomorrow" as written text, not arithmetic) and raises no error that is part of the
-// story. The only text from outside is the first agent's name, shown as the voice in the last
-// scene, and the names of a pair who built the miniature at home.
+// story. Platform 13 receives names only: a voice and miniature builders. The optional
+// Midnight Bureau folio receives only a persisted completion event's identity and timestamp.
+// It never reads task text, output or permissions. Anomaly text is fixed fiction.
 const PLACES = Object.freeze({
   nexus: ['01', 'The Nexus'], mall: ['02', 'Infinite Mall'], engineering: ['03', 'Engineering District'], archive: ['04', 'The Archive'],
   observatory: ['05', 'The Observatory'], industrial: ['06', 'Industrial District'], residential: ['07', 'Residential District'],
@@ -55,6 +56,27 @@ const LEADS = Object.freeze([
 const num = (id) => Number(PLACES[id][0]);
 // The route as the world design gives it. A test compares this with the design's own numbers.
 const ROUTE = Object.freeze({ start: [12, 1], clues: LEADS.map(l => l.steps.map(s => num(s.at))), lastTrain: [8, 12] });
+// One optional field folio per world. The anomaly is a reproducible story selected by
+// its source event number. It is expressly not telemetry, an intrusion, or a work verdict.
+const BUREAU = Object.freeze([
+  Object.freeze({ title: 'The unlisted ballroom', line: 'A brass key opens a ballroom that appears on none of the old hotel plans.',
+    clue: 'At the lectern, a seating chart is printed for a room that has never existed.' }),
+  Object.freeze({ title: 'A call from the thirteenth floor', line: 'The switchboard in the abandoned annex rings once for an extension that was removed.',
+    clue: 'A paper desk directory lists the extension as a wardrobe, not an office.' }),
+  Object.freeze({ title: 'The duplicate lobby', line: 'The lobby mirror contains a second reception desk, facing away from the first.',
+    clue: 'Both desks carry the same fictional guestbook, but the signatures face opposite ways.' }),
+]);
+const BUREAU_ENDINGS = Object.freeze({
+  archive: 'The Bureau files the imagined account in its fictional case ledger.',
+  seal: 'The Bureau closes the imagined room and keeps the account for another night.',
+});
+const BUREAU_START = Object.freeze({ enabled:0, event_id:null, task_id:null, event_at:null, phase:'empty', ending:null });
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const validSource = e => !!e && Number.isSafeInteger(e.event_id) && e.event_id>0 &&
+  typeof e.task_id==='string' && UUID.test(e.task_id) &&
+  Number.isSafeInteger(e.event_at) && e.event_at>=0;
+const sameSource = (a,b) => validSource(a) && validSource(b) &&
+  a.event_id===b.event_id && a.task_id===b.task_id && a.event_at===b.event_at;
 const START = Object.freeze({ ticket: 'booth', lead_where: 0, lead_when: 0, lead_how: 0, rode: 0, ending: null, shelved: 0 });
 const place = (at) => ({ at, n: PLACES[at][0], place: PLACES[at][1] });
 
@@ -71,6 +93,66 @@ class Casebook {
       rode INTEGER NOT NULL DEFAULT 0 CHECK(rode IN (0,1)),
       ending TEXT CHECK(ending IN ('market','garden')),
       shelved INTEGER NOT NULL DEFAULT 0 CHECK(shelved IN (0,1)))`);
+    db.exec(`CREATE TABLE IF NOT EXISTS midnight_folio_v1(
+      id INTEGER PRIMARY KEY CHECK(id=1),
+      enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
+      event_id INTEGER, task_id TEXT, event_at INTEGER,
+      phase TEXT NOT NULL CHECK(phase IN ('empty','filed','examined','resolved')),
+      ending TEXT CHECK(ending IN ('archive','seal')),
+      CHECK((phase='empty' AND event_id IS NULL AND task_id IS NULL AND event_at IS NULL) OR
+        (phase<>'empty' AND event_id IS NOT NULL AND event_id>0 AND task_id IS NOT NULL AND event_at IS NOT NULL AND event_at>=0)),
+      CHECK((phase='resolved' AND ending IS NOT NULL) OR (phase<>'resolved' AND ending IS NULL)))`);
+  }
+  bureauRow() {
+    const r = this.db.prepare('SELECT enabled,event_id,task_id,event_at,phase,ending FROM midnight_folio_v1 WHERE id=1').get();
+    return r ? { ...r } : { ...BUREAU_START };
+  }
+  saveBureau(patch) {
+    const r = { ...this.bureauRow(), ...patch };
+    this.db.prepare(`INSERT INTO midnight_folio_v1(id,enabled,event_id,task_id,event_at,phase,ending) VALUES(1,?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,event_id=excluded.event_id,task_id=excluded.task_id,
+        event_at=excluded.event_at,phase=excluded.phase,ending=excluded.ending`)
+      .run(r.enabled,r.event_id,r.task_id,r.event_at,r.phase,r.ending);
+  }
+  // Resolved source validation is supplied by the window's narrow read-only projection.
+  // Shelving the folio hides all lore and preserves progress, independently of Platform 13.
+  bureauView(source) {
+    const r = this.bureauRow();
+    if (r.enabled!==1) return { enabled:false };
+    if (r.phase==='empty') return { enabled:true, phase:'empty', source:null };
+    const validPhase = ['filed','examined','resolved'].includes(r.phase) &&
+      (r.phase==='resolved'? typeof r.ending==='string' && Object.hasOwn(BUREAU_ENDINGS,r.ending):r.ending===null);
+    const verified = validPhase && validSource(r) && sameSource(r,source(r));
+    if (!verified) return { enabled:true, phase:'unavailable', source:null };
+    const story = BUREAU[r.event_id % BUREAU.length];
+    return { enabled:true, phase:r.phase, source:{ eventId:r.event_id, taskId:r.task_id, at:r.event_at },
+      fiction:{ title:story.title, line:story.line, clue:r.phase!=='filed'?story.clue:null,
+        ending:r.ending && Object.hasOwn(BUREAU_ENDINGS,r.ending)?BUREAU_ENDINGS[r.ending]:null } };
+  }
+  bureauStep(input, source) {
+    const exact = (...keys) => Object.keys(input).length===keys.length && keys.every(k=>Object.hasOwn(input,k));
+    if (!exact('do') && !(input.do==='bureau-decide' && exact('do','choice'))) throw Error('Invalid fictional folio action.');
+    const old = this.bureauRow();
+    const say = said => ({ said, bureau:this.bureauView(source) });
+    if (input.do==='bureau-enable') { this.saveBureau({ enabled:1 }); return say('The fictional folio is enabled. No work has been started.'); }
+    if (input.do==='bureau-disable') { this.saveBureau({ enabled:0 }); return say('The fictional folio is put away. Its progress is kept.'); }
+    if (old.enabled!==1) throw Error('Enable the fictional folio first.');
+    const v = this.bureauView(source);
+    if (input.do==='bureau-file') {
+      if (!['empty','resolved','unavailable'].includes(v.phase)) throw Error('Finish the current fictional investigation first.');
+      const next = source(null);
+      if (!validSource(next)) throw Error('No recorded completed task yet. The Bureau invents no work receipts.');
+      if (sameSource(old,next)) throw Error('This completion is already filed. Wait for another recorded completion.');
+      this.saveBureau({ event_id:next.event_id, task_id:next.task_id, event_at:next.event_at, phase:'filed', ending:null });
+      return say('One recorded completion is linked to a fictional anomaly. It is not a security event.');
+    }
+    if (input.do==='bureau-examine' && v.phase==='filed') {
+      this.saveBureau({ phase:'examined' }); return say('The fictional clue is recorded.');
+    }
+    if (input.do==='bureau-decide' && v.phase==='examined' && typeof input.choice==='string' && Object.hasOwn(BUREAU_ENDINGS,input.choice)) {
+      this.saveBureau({ phase:'resolved', ending:input.choice }); return say('The fictional account is resolved. No real project was changed.');
+    }
+    throw Error('That fictional action is not available.');
   }
   row() {
     const r = this.db.prepare('SELECT ticket, lead_where, lead_when, lead_how, rode, ending, shelved FROM casebook WHERE id=1').get();
@@ -162,15 +244,34 @@ class Casebook {
   }
 }
 
-// The casebook actions of the window. From the harness they take agent names only: the first
-// agent's for the voice in the last scene, and a pair's if they built the miniature at home.
+// The casebook actions of the window. Platform 13 takes agent names only: the first agent's
+// for the voice in the last scene, and a pair's if they built the miniature at home.
+// The optional folio also takes the bounded completion-event identity described below.
 function caseActions(harness, book, life) {
+  // Only the three identity fields leave the authoritative harness. A matching completed task
+  // plus persisted done event is local runtime evidence, not proof of correctness, a claim
+  // that AI was used, or a security alert. No query reads task titles, bodies or results.
+  const source = (anchor) => {
+    if (anchor && !validSource(anchor)) return null;
+    const where = anchor ? ' AND e.id=? AND e.task_id=? AND e.at=?' : '';
+    return harness.get(`SELECT e.id event_id,e.task_id,e.at event_at FROM events e
+      JOIN tasks t ON t.id=e.task_id AND t.agent_id=e.agent_id
+      WHERE e.type='task.state' AND t.status='done' AND t.finished_at IS NOT NULL
+      AND CASE WHEN json_valid(e.data) THEN json_extract(e.data,'$.status') END='done'
+      ${where} ORDER BY e.id DESC LIMIT 1`, ...(anchor ? [anchor.event_id,anchor.task_id,anchor.event_at] : []));
+  };
   const context = () => {
     const agents = harness.agents();
     const mini = life.view({ agents }).pairs.find(p => p.bond && p.bond.story.id === 'miniature');
     return { voice: agents.length ? agents[0].name : null, miniature: mini ? [mini.a.name, mini.b.name] : null };
   };
-  return { caseBook: () => book.view(context()), caseStep: (x) => book.step(x, context()) };
+  const view = () => ({ ...book.view(context()), bureau:book.bureauView(source) });
+  return { caseBook:view, caseStep:(x) => {
+    if (x && typeof x==='object' && !Array.isArray(x) && typeof x.do==='string' && x.do.startsWith('bureau-')) {
+      const result=book.bureauStep(x,source); return { ...view(), said:result.said };
+    }
+    return { ...book.step(x,context()), bureau:book.bureauView(source) };
+  } };
 }
 
 module.exports = { Casebook, caseActions, ROUTE, PLACES, LEADS, ENDINGS };
