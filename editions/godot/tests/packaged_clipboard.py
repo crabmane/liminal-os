@@ -37,8 +37,9 @@ app: packaged_clipboard_source_smoke.py checks the same routes step by step on t
 and here only the end is checked, by what the clipboard holds. The saved profile is placed on
 disk, not typed. On Linux the presses the X server delivered to the app's window are counted, as
 in packaged_keys_linux.py; on Windows and macOS a press is only known to have been sent while the
-app was in front. Hosted runners only: no person, no Wayland, no screen reader, no paste
-into the app itself, no installer and no signature.
+app was in front. Hosted runners only: no person, no screen reader, no paste
+into the app itself, no installer and no signature. The same in a Wayland session is
+packaged_wayland_linux.py.
 """
 import ctypes
 import ctypes.util
@@ -207,6 +208,10 @@ class Desk:
 
     def beside(self, app):
         return None
+
+    def other(self):
+        """The other program that what was copied is pasted into."""
+        return paste_elsewhere.EDITORS[self.name](self)
 
     def read(self, path):
         try:
@@ -490,8 +495,9 @@ class MacDesk(Desk):
 DESKS = {"linux": LinuxDesk, "win32": WindowsDesk, "darwin": MacDesk}
 
 
-def main():
-    stopped = refusal(sys.platform, os.environ, sys.argv[1:])
+def main(make=None):
+    """The whole run on this system's own desk, or on another that `make` gives once its caller has checked the desktop."""
+    stopped = None if make else refusal(sys.platform, os.environ, sys.argv[1:])
     if stopped:
         raise SystemExit(stopped)
     walks = routes(PLAN)
@@ -500,7 +506,7 @@ def main():
             pressable(sys.platform, step["key"])  # A key this run cannot press stops it before the app starts.
     profile = json.loads(SAVED)
     app = str(Path(sys.argv[1]).resolve())
-    desk = DESKS[sys.platform]()
+    desk = (make or DESKS[sys.platform])()
     counts = {"keys": 0, "starts": 0}
     sent, started, copied, kept, pasted = [], [], {}, {}, {}
 
@@ -594,7 +600,7 @@ def main():
         def paste(world, text, process=None):
             # Into a new folder each time, so no editor can show or keep what it was given before.
             folder = Path(tempfile.mkdtemp(prefix=f"paste-{world}-", dir=tmp))
-            editor = paste_elsewhere.EDITORS[desk.name](desk)
+            editor = desk.other()
             try:
                 got = editor.paste(folder)
             except (paste_elsewhere.NotPasted, Trouble, OSError, UnicodeDecodeError) as trouble:

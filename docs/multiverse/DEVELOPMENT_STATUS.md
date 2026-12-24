@@ -1742,7 +1742,20 @@ The copy section above reads the clipboard the way another program would. No oth
 
 Its 9 unit tests run in the `export` job. 46 faults planted one at a time are each caught. In this container, on a private X11 display, l3afpad pasted and saved 82,435 letters unchanged; the copy came from `xclip` there, not from the app.
 
-Limits. The packaged Linux, Windows and Mac runs of the pull request that adds this section are its first. How the text looks in the other program is not read. The other way round is the next section. No word processor or browser was tried, and Wayland was not.
+Limits. The packaged Linux, Windows and Mac runs of the pull request that adds this section are its first. How the text looks in the other program is not read. Wayland is the next section, and the other way round the one after it. No word processor or browser was tried.
+
+### A copy from the packaged Linux app in a Wayland session
+
+Every check above ran on X11. Most Linux desktops are Wayland now, and the app reaches them in one of two ways: through Xwayland, which is the engine's own choice where it is there, or as a Wayland program. `tests/packaged_wayland_linux.py` runs the whole clipboard check above on both, with the packaged Linux x64 and ARM64 apps.
+
+- **The desktops.** `tests/wayland_session.py` starts sway with no screen in a folder of its own, once with Xwayland and once without any X server, and plugs one keyboard with the US layout into it. sway itself says of the app's window whether it speaks X11 or Wayland, and the run fails where that is not what the session is for.
+- **As shipped.** Without an X server the app is started with nothing named. It must find its way to Wayland by itself, show its window, keep its data where it is told and end when that window is closed.
+- **The copy.** On both, the same keys go to both Copy buttons. The clipboard must hold no text before the last Enter and the reviewed export after it, read by `wl-paste`, a Wayland client that is not the app. The saved profile must stay byte for byte what it was.
+- **The paste.** The text editor l3afpad, started as a Wayland program, is given its own Paste and Save, and the file it writes must hold what was copied. So on the first desktop the text goes from an X11 program to a Wayland one.
+
+Its unit tests run in the `export` job. 70 faults planted one at a time are each caught. A small stand-in app that is not the engine did the whole run on both desktops, and three stand-ins with a fault each (text copied too soon, letters lost, a lease left) were refused.
+
+Limits. The hosted runs of the pull request that adds this section are the packaged app's first in a Wayland session. sway is one Wayland desktop; GNOME's and KDE's were not tried. A key is known to have been sent while the app had the focus, and what the app received only by the end. No person, no real screen, no pointer, no screen reader and no other input method.
 
 ### What another program copied, pasted into the packaged apps
 

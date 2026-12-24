@@ -182,6 +182,7 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_journeys_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clipboard.py
           python3 -m unittest discover -s "$project/tests" -p test_paste_elsewhere.py
+          python3 -m unittest discover -s "$project/tests" -p test_wayland_session.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest_windows.py
@@ -779,6 +780,19 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_costs_linux.py "$launcher"
           # Another on a data folder of its own: a text copied in a text editor is pasted into ABYSSAL, reviewed and saved, then found and counted after a restart.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_pasted_linux.py "$launcher"
+      - name: Copy from the packaged Linux app in a Wayland session, with Xwayland and without any X server
+        if: ${{ !cancelled() && (matrix.package == 'linux-x64' || matrix.package == 'linux-arm64') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$PACKAGE" in
+            linux-x64) launcher=extracted/LiminalOS.x86_64 ;;
+            linux-arm64) launcher=extracted/LiminalOS.arm64 ;;
+          esac
+          # A Wayland desktop with no screen, what reads its clipboard, a text editor to paste into, and the libraries the engine looks for there.
+          sudo apt-get update
+          timeout 300 sudo apt-get install -y --no-install-recommends sway xwayland wl-clipboard l3afpad libwayland-cursor0 libwayland-egl1 libegl-mesa0 libgl1-mesa-dri libdecor-0-0
+          timeout 420 python3 editions/godot/tests/packaged_wayland_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
