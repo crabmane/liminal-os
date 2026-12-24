@@ -13,7 +13,8 @@ const python = process.platform === 'win32' ? 'python' : 'python3';
 const sha = x => crypto.createHash('sha256').update(x).digest('hex');
 const names = ['linux-x64.tar.gz','linux-arm64.tar.gz','win-x64.zip'].map(x=>'LIMINAL-OS-Closing-Shift-'+version+'-'+x)
   .concat(['x64','arm64'].map(a=>'LIMINAL-OS-'+version+'-macos-'+a+'.zip'))
-  .concat(['linux-x64','linux-arm64','windows-x64','macos'].map(a=>'LIMINAL-OS-Godot-'+a+'.zip'));
+  .concat(['linux-x64','linux-arm64','windows-x64','macos'].map(a=>'LIMINAL-OS-Godot-'+a+'.zip'))
+  .concat(['linux-x64','windows-x64','macos-universal'].map(a=>'LIMINAL-OS-Godot-3D-'+version+'-'+a+'.zip'));
 // Synthetic byte fixtures, not actual OS packages. This tests transport integrity, not launch.
 test('exact staged release archive bytes and pinned records; no stable readiness claim', t=>{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'liminal-stage-')); t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));

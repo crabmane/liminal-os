@@ -1,7 +1,7 @@
-"""Check staged Electron + Godot 2D archives against independent SHA-256 records.
+"""Check staged Electron + Godot 2D and 3D archives against independent SHA-256 records.
 
 Never extracts, executes, publishes or tags. This is one gate, not a stable-release
-decision. Godot 3D has no distribution archive contract yet.
+decision. The separate 3D preview contract still requires native validation.
 """
 import argparse
 import hashlib
@@ -26,6 +26,7 @@ def expected(version):
         f"LIMINAL-OS-Closing-Shift-{version}-win-x64.zip",
         *(f"LIMINAL-OS-{version}-macos-{a}.zip" for a in ("x64", "arm64")),
         *(f"LIMINAL-OS-Godot-{a}.zip" for a in ("linux-x64", "linux-arm64", "windows-x64", "macos")),
+        *(f"LIMINAL-OS-Godot-3D-{version}-{a}.zip" for a in ("linux-x64", "windows-x64", "macos-universal")),
     }
 
 
@@ -85,11 +86,11 @@ def verify(directory, manifest, pin, commit, version):
     names = expected(version)
     records = data["archives"]
     if not isinstance(records, dict) or set(records) != names:
-        raise ValueError("Manifest must name exactly all nine supported Electron and Godot 2D archives")
+        raise ValueError("Manifest must name exactly all twelve expected Electron and Godot 2D/3D archives")
     if not stat.S_ISDIR(directory.lstat().st_mode):
         raise ValueError("Stage must be a real directory")
     if set(p.name for p in directory.iterdir()) != names:
-        raise ValueError("Stage must contain exactly nine archive files, no extras")
+        raise ValueError("Stage must contain exactly twelve archive files, no extras")
     for name in sorted(names):
         entry = records[name]
         if not isinstance(entry, dict) or set(entry) != {"sha256", "bytes", "repeatSha256"} or not isinstance(entry["sha256"], str) or not HEX.fullmatch(entry["sha256"]) or type(entry["bytes"]) is not int or not 0 < entry["bytes"] <= MAX_ARCHIVE_BYTES:
