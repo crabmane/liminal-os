@@ -10,6 +10,7 @@ const { parseArgs } = require('node:util');
 const { Harness, PRIORITIES, readGodotCard, readCrewFile } = require('./index');
 const { Runner } = require('./runner');
 const { dispatchBudget } = require('./task-budget');
+const { exportCivilization } = require('./civilization-report');
 const providers = require('./providers');
 const { ensureToken } = require('./auth');
 const { serve } = require('./server');
@@ -39,6 +40,7 @@ Commands
             [--priority low|normal|high]
   task budget <full task ID>        inspect saved dispatch attempts (not a token or cost cap)
   priority <task id> low|normal|high   move a queued task in the queue
+  civilization export --out F      counts-only offline report, no identifiers or authority
   department add --name N | department list
   assign --agent N --department N      (--department none takes the agent out)
   board [--project N] [--department N] tasks in board columns
@@ -616,6 +618,13 @@ async function main(argv, out = console.log) {
   if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
   const dir = o.dir || process.env.LIMINAL_HARNESS_DIR;
   if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
+  if (cmd === 'civilization') {
+    if (sub !== 'export' || !o.out || rest.length || Object.keys(o).some(k => !['dir','out'].includes(k)))
+      throw Error('Use: civilization export --dir WORLD --out NEW.json');
+    exportCivilization(dir, o.out);
+    out('Saved a counts-only civilization report. No identities, names or execution authority included.');
+    return 0;
+  }
   const h = new Harness(dir);
   try {
     switch (cmd) {

@@ -16,6 +16,7 @@ const Portraits = preload("res://src/portraits.gd")
 const Providers = preload("res://src/providers.gd")
 const RecoveryCheck = preload("res://src/recovery_check.gd")
 const ElectronMemory = preload("res://src/electron_memory.gd")
+const CivilizationReport = preload("res://src/civilization_report.gd")
 const CrewCard = preload("res://src/crew_card.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
@@ -401,7 +402,39 @@ func _world_panel() -> void:
 	_btn("Shared Archive", _open_shared_tool.bind(_archive))
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
+	_btn("Review Electron civilization report", _pick_civilization_report)
 	names.grab_focus()
+
+# Read-only display of an explicitly selected, unsigned counts-only report.
+func _pick_civilization_report() -> void:
+	var chooser := FileDialog.new()
+	chooser.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	chooser.access = FileDialog.ACCESS_FILESYSTEM
+	chooser.filters = PackedStringArray(["*.json ; Civilization report"])
+	chooser.use_native_dialog = true
+	add_child(chooser)
+	chooser.file_selected.connect(func(path: String) -> void:
+		chooser.queue_free()
+		_confirm_civilization_report(path))
+	chooser.canceled.connect(chooser.queue_free)
+	chooser.popup_centered_ratio(.68)
+
+func _confirm_civilization_report(path: String) -> void:
+	_clear_details()
+	title.text = "Living Hypernet · Civilization Report"
+	info.text = "Read one chosen report. This does not change your local crew, office, tasks or permissions."
+	features.add_child(_label("Read this selected file?\n" + path))
+	_btn("Read civilization report",func() -> void:
+		var report := CivilizationReport.read_selected(path)
+		if report.has("error"):
+			status.text = report.error
+			return
+		_clear_details()
+		features.add_child(_label("Electron snapshot (unsigned, not live)",18))
+		features.add_child(_label("Active: %d · Former: %d\nDepartments: %d\nActive with department: %d · Without: %d" % [report.active,report.former,report.departments,report.assigned,report.unassigned]))
+		features.add_child(_label("Employee office: " + str(report.office)))
+		_btn("Back to World Directory", _world_panel))
+	_btn("Back without reading", _world_panel)
 
 func _open_shared_tool(open_panel: Callable) -> void:
 	open_panel.call()

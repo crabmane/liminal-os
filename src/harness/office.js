@@ -111,4 +111,4 @@ function officeView(h) {
     return result;
   } catch (e) { h.db.exec('ROLLBACK'); throw e; }
 }
-module.exports = { assignOffice, officeView, officeBackupRecord };
+module.exports = { assignOffice, officeView, officeBackupRecord, readAssignment };
