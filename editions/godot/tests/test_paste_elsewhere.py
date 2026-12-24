@@ -69,6 +69,46 @@ class PasteElsewhere(unittest.TestCase):
         with self.assertRaisesRegex(other.NotPasted, "saved nothing"):
             self.paste(editor)
 
+    def copied(self, texts, keeps, **how):
+        """One use of `copied`, with a clipboard that says these texts in turn. Returns what the editor was told and how often it was asked inside."""
+        editor = Pretend(None, **how)
+        desk = SimpleNamespace(name="pretend", keeps=keeps, empty=lambda: editor.told.append("empty"), text=lambda: texts.pop(0) if len(texts) > 1 else texts[0])
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(other.time, "sleep"), mock.patch.object(other, "OPENING", 0.05), \
+                mock.patch.object(other, "SAVING", 0.05), mock.patch.dict(other.EDITORS, {"pretend": lambda given: editor}):
+            try:
+                with other.copied(desk, folder, TEXT) as name:
+                    self.assertEqual(name, "Pretend")
+                    editor.told.append("the app runs")
+            finally:
+                self.last = editor.told
+        return editor.told
+
+    def test_a_file_with_the_text_is_opened_chosen_whole_and_copied(self):
+        there = [("open", TEXT.encode()), "all", "copy"]
+        self.assertEqual(self.copied([None, None, TEXT.replace("\n", "\r\n")], keeps=True), ["empty", *there, "close", "the app runs", "end"])
+        # On a bare X server the text goes with the program, so it is ended only after the app.
+        self.assertEqual(self.copied([None, TEXT], keeps=False), ["empty", *there, "the app runs", "end"])
+
+    def test_a_clipboard_that_was_not_filled_or_did_not_last_is_told_before_the_app_starts(self):
+        for texts, keeps, how, words in ((["old"], True, {}, "held text before"), ([None], True, {}, "After Pretend's Copy"), ([None, TEXT[:-1]], False, {}, "After Pretend's Copy"),
+                                         ([None, TEXT + "\n"], True, {}, "After Pretend's Copy"), ([None, TEXT, None], True, {}, "With Pretend closed"),
+                                         ([None, TEXT], True, {"shows": False}, "no window"), ([None, TEXT], True, {"early": b"less"}, None)):
+            if words is None:  # An editor that had already changed the file when it was read is caught by the clipboard or by the file.
+                words = "only to copy from"
+            with self.assertRaisesRegex(other.NotPasted, words):
+                self.copied(texts, keeps, **how)
+            self.assertNotIn("the app runs", self.last)
+            if texts != ["old"]:
+                self.assertEqual(self.last[-1], "end")
+
+    def test_notepads_file_has_its_mark_before_the_text(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "x"
+            other.Notepad(None).make(path, "é")
+            self.assertEqual(path.read_bytes(), "\ufeffé".encode())
+            other.Notepad(None).make(path)
+            self.assertEqual(path.read_bytes(), "\ufeff".encode())
+
     def test_the_mark_and_the_line_ends_are_the_editors_and_every_letter_is_the_apps(self):
         for raw in (TEXT.encode(), TEXT.encode("utf-8-sig"), TEXT.replace("\n", "\r\n").encode(), (TEXT + "\n").encode()):
             self.assertTrue(other.same(other.plain(raw), TEXT), raw[:20])
@@ -92,10 +132,9 @@ class PasteElsewhere(unittest.TestCase):
         asked = []
         editor = other.Leaf(SimpleNamespace(tool=lambda *words: asked.append(words)))
         with mock.patch.object(other.time, "sleep"):
-            for what in ("paste", "save"):
+            for what in ("paste", "save", "all", "copy", "close"):
                 editor.keys("77", what)
-        self.assertEqual(asked, [("windowfocus", "--sync", "77"), ("key", "--clearmodifiers", "ctrl+v"),
-                                 ("windowfocus", "--sync", "77"), ("key", "--clearmodifiers", "ctrl+s")])
+        self.assertEqual(asked, [words for letter in "vsacq" for words in (("windowfocus", "--sync", "77"), ("key", "--clearmodifiers", f"ctrl+{letter}"))])
         with mock.patch.object(other.shutil, "which", return_value=None), self.assertRaisesRegex(other.NotPasted, "not on the path"):
             editor.open(Path("x"))
         editor.process = SimpleNamespace(poll=lambda: 1, returncode=1)
@@ -111,10 +150,10 @@ class PasteElsewhere(unittest.TestCase):
         self.assertEqual(editor.window(None), 3)
         titles.pop()
         self.assertIsNone(editor.window(None))
-        editor.keys(3, "paste")
-        editor.keys(3, "save")
-        self.assertEqual(sent, [[(0x11, False), (ord(letter), False), (ord(letter), True), (0x11, True)] for letter in "VS"])
-        self.assertEqual(given, [3, 3])
+        for what in ("paste", "save", "all", "copy"):
+            editor.keys(3, what)
+        self.assertEqual(sent, [[(0x11, False), (ord(letter), False), (ord(letter), True), (0x11, True)] for letter in "VSAC"])
+        self.assertEqual(given, [3, 3, 3, 3])
         keys.held_now = lambda: ["Alt"]
         with self.assertRaisesRegex(other.NotPasted, "Held"):
             editor.keys(3, "paste")
@@ -149,8 +188,9 @@ class PasteElsewhere(unittest.TestCase):
         self.assertEqual(editor.window(None), 812)
         editor.keys(812, "paste")
         editor.keys(812, "save")
-        # On Apple's list of key places, V is 9 and S is 1.
+        # On Apple's list of key places, V is 9, S is 1, A is 0 and C is 8.
         self.assertEqual(pressed, [812, (812, "key code 9 using {command down}"), 812, (812, "key code 1 using {command down}")])
+        self.assertEqual((editor.KEYS["all"], editor.KEYS["copy"]), ("key code 0 using {command down}", "key code 8 using {command down}"))
         self.assertEqual(editor.KEYS["close"], packaged_keys_macos.QUIT)
         with self.assertRaisesRegex(other.NotPasted, "already open"):
             editor.open(Path("/x/liminal-paste.txt"))
@@ -159,6 +199,8 @@ class PasteElsewhere(unittest.TestCase):
             editor.make(path)
             self.assertEqual((path.read_bytes(), ran[-1][:3]), (b"", ("/usr/bin/xattr", "-w", "com.apple.TextEncoding")))
             self.assertTrue(ran[-1][3].startswith("utf-8;"))
+            editor.make(path, "é")
+            self.assertEqual(path.read_bytes(), "é".encode())
 
 
 if __name__ == "__main__":

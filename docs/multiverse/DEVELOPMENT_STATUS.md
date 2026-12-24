@@ -1742,7 +1742,20 @@ The copy section above reads the clipboard the way another program would. No oth
 
 Its 9 unit tests run in the `export` job. 46 faults planted one at a time are each caught. In this container, on a private X11 display, l3afpad pasted and saved 82,435 letters unchanged; the copy came from `xclip` there, not from the app.
 
-Limits. The packaged Linux, Windows and Mac runs of the pull request that adds this section are its first. How the text looks in the other program is not read. Nothing is pasted into the app itself, no word processor or browser was tried, and Wayland was not.
+Limits. The packaged Linux, Windows and Mac runs of the pull request that adds this section are its first. How the text looks in the other program is not read. The other way round is the next section. No word processor or browser was tried, and Wayland was not.
+
+### What another program copied, pasted into the packaged apps
+
+Every key journey so far typed its text, one press a letter, so nothing but plain letters, digits and three signs had ever entered a packaged app by the keyboard. `tests/fixtures/packaged-pasted.json` is a journey of 103 key presses, one of which is the system's own paste.
+
+- **Before the app starts.** The same three editors open a file that holds the text and are given their own Select All and Copy. The clipboard is then read: it must hold the text, so what goes wrong later is not the editor's doing. On Windows and macOS the editor is closed first; on a bare X server it stays open until the journey is over.
+- **The text.** Seven lines, one of them empty and one begun with a tab, in Latin letters with accents, Greek, Cyrillic, Chinese, Japanese and Korean, with curved quotes, a currency sign and an emoji.
+- **In the app.** It is pasted into ABYSSAL's import, reviewed and saved. After a restart one of its lines is found by a part of an accented word, and DEAD SIGNAL counts it on one approval.
+- **What is held.** After every step the whole profile must be what `tests/packaged_pasted_expect.py` works out: the note to the letter, with one kind of line end whatever the system's clipboard uses, and a count that is counted a second time there.
+
+Its 13 unit tests, and 3 more for the copying, run in the `export` job. 60 faults planted one at a time are each caught. In this container, on a private X11 display, l3afpad copied the text and two other X clients read it back unchanged.
+
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. The headless source scene has no clipboard, so there the text is put in at the caret, and what a real clipboard does is seen in the packaged runs only. A longer text, a paste over chosen text, a picture on the clipboard and Wayland were not tried.
 
 ### ABYSSAL on a published document
 

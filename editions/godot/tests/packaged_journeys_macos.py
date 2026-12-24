@@ -76,6 +76,7 @@ import packaged_silent_windows as silent
 import packaged_story_windows as story
 import packaged_teams_windows as teams
 import packaged_costs_windows as costs
+import packaged_pasted_windows as pasted
 import packaged_traveler_windows as traveler
 import packaged_work_windows as journeys
 
@@ -323,7 +324,7 @@ def table():
     """Every journey: its rule, how many of its steps save, what its last line tells, its desk on a Mac and its runs."""
     made = {}
     # The ones that work the Mac's own chooser go first, so that a chooser they do not know shows early.
-    for module in (chosen, several, folder, wide, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings, teams, costs):
+    for module in (chosen, several, folder, wide, brought, rooms, journeys, clock, traveler, handoff, busy, silent, evidence, story, lab, factions, case, guides, nights, flows, life, wings, teams, costs, pasted):
         for word, (rule, saves, told, *own) in module.JOURNEYS.items():
             kind, parts = own or (journeys.Desk, ("first", "restart", ""))
             made[word] = (rule, saves, told, on_mac(kind), parts)

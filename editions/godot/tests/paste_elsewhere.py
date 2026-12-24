@@ -1,13 +1,17 @@
-"""Paste what the packaged app copied into another program, with that program's own keys, and read the file it saves.
+"""Another program beside the packaged app: what the app copied is pasted into it, or it copies what the app is to paste.
 
-Used by packaged_clipboard.py. The other program is one a person has or can have: l3afpad, a small
+Used by packaged_clipboard.py, and the other way round by packaged_pasted_linux.py and
+packaged_pasted_windows.py. All of it goes by that program's own keys. The other program is one a person has or can have: l3afpad, a small
 GTK text editor, on Linux; Notepad on Windows; TextEdit on macOS. It opens an empty text file made
 for the run, is given its own Paste and its own Save by real keys, and what counts is the file it
 wrote. Nothing is asked of its window but its title, so nothing here says how the text looked.
 
 On Windows and macOS the system keeps copied text, so there the paste comes after the app has
 exited. On a bare X server the text goes with the app, so on Linux it is pasted while the app runs.
+The other way round it is the same: the program is closed again before the app starts, but on Linux
+it stays open.
 """
+import contextlib
 import os
 from pathlib import Path
 import shutil
@@ -25,12 +29,17 @@ class NotPasted(Exception):
 
 def plain(raw):
     """The text of a saved file. A mark at its start and the system's own line ends are not part of what was copied. Bytes that are not UTF-8 raise."""
-    return raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+    return ended(raw.decode("utf-8-sig"))
+
+
+def ended(text):
+    """A text with one kind of line end."""
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def same(pasted, copied):
     """Whether the file holds what was copied. An editor may end a file with one line end of its own."""
-    copied = copied.replace("\r\n", "\n").replace("\r", "\n")
+    copied = ended(copied)
     return pasted in (copied, copied + "\n")
 
 
@@ -45,26 +54,45 @@ def until(look, seconds, pause=0.2):
 
 
 class Editor:
-    """One other program, working on one empty file. A desk of packaged_clipboard.py sends its keys."""
+    """One other program, working on one file. A desk of packaged_clipboard.py sends its keys."""
     name = ""
     blank = b""
 
     def __init__(self, desk):
         self.desk, self.process = desk, None
 
-    def make(self, path):
-        path.write_bytes(self.blank)
+    def make(self, path, text=""):
+        path.write_bytes(self.blank + text.encode("utf-8"))
+
+    def shown(self, path):
+        """The program's window, once it shows this file."""
+        self.open(path)
+        window = until(lambda: self.window(path), OPENING)
+        if not window:
+            raise NotPasted(f"{self.name} showed no window for {NAME} in {OPENING} seconds.")
+        time.sleep(1.5)
+        return window
+
+    def copy(self, folder, text):
+        """Open a file that holds `text`, Select All and Copy. The program stays open; returns its window."""
+        path = Path(folder) / NAME
+        self.make(path, text)
+        made = path.read_bytes()
+        window = self.shown(path)
+        self.keys(window, "all")
+        time.sleep(0.5)
+        self.keys(window, "copy")
+        time.sleep(0.5)
+        if path.read_bytes() != made:
+            raise NotPasted(f"{self.name} wrote the file it was only to copy from.")
+        return window
 
     def paste(self, folder):
         """Open an empty file, Paste, Save, and close. Returns the text in the file."""
         path = Path(folder) / NAME
         self.make(path)
-        self.open(path)
         try:
-            window = until(lambda: self.window(path), OPENING)
-            if not window:
-                raise NotPasted(f"{self.name} showed no window for {NAME} in {OPENING} seconds.")
-            time.sleep(1.5)
+            window = self.shown(path)
             if path.read_bytes() != self.blank:
                 raise NotPasted(f"{self.name} wrote the file before anything was pasted.")
             self.keys(window, "paste")
@@ -96,7 +124,7 @@ class Editor:
 
 class Leaf(Editor):
     name = "l3afpad"
-    KEYS = {"paste": "ctrl+v", "save": "ctrl+s", "close": "ctrl+q"}
+    KEYS = {"all": "ctrl+a", "copy": "ctrl+c", "paste": "ctrl+v", "save": "ctrl+s", "close": "ctrl+q"}
 
     def open(self, path):
         if not shutil.which(self.name):
@@ -127,7 +155,7 @@ class Notepad(Editor):
     name = "Notepad"
     # With this mark Notepad opens and saves the file as UTF-8, whatever the desktop's own code page is.
     blank = b"\xef\xbb\xbf"
-    KEYS = {"paste": 0x56, "save": 0x53}  # Control with V, and with S.
+    KEYS = {"all": 0x41, "copy": 0x43, "paste": 0x56, "save": 0x53}  # Each with Control: A, C, V and S.
 
     def open(self, path):
         self.process = subprocess.Popen(["notepad.exe", str(path)])
@@ -161,11 +189,11 @@ class Other:
 
 class TextEdit(Editor):
     name = "TextEdit"
-    KEYS = {"paste": "key code 9 using {command down}", "save": "key code 1 using {command down}", "close": "key code 12 using {command down}"}
+    KEYS = {what: f"key code {place} using {{command down}}" for what, place in (("all", 0), ("copy", 8), ("paste", 9), ("save", 1), ("close", 12))}
     pid = None
 
-    def make(self, path):
-        super().make(path)
+    def make(self, path, text=""):
+        super().make(path, text)
         # TextEdit keeps a plain file's encoding beside it, and an empty file has no letters to tell it by.
         self.run("/usr/bin/xattr", "-w", "com.apple.TextEncoding", "utf-8;134217984", str(path))
 
@@ -205,3 +233,27 @@ class TextEdit(Editor):
 
 
 EDITORS = {"linux": Leaf, "windows": Notepad, "macos": TextEdit}
+
+
+@contextlib.contextmanager
+def copied(desk, folder, text):
+    """`text` on the clipboard while this lasts, put there by the system's other program. Gives that program's name."""
+    editor = EDITORS[desk.name](desk)
+    desk.empty()
+    before = desk.text()
+    if before is not None:
+        raise NotPasted(f"The clipboard held text before {editor.name} was opened: {before[:200]!r}")
+
+    def holds(when):
+        if not until(lambda: ended(desk.text() or "") == text, SAVING):
+            raise NotPasted(f"{when} the clipboard does not hold the text: {(desk.text() or '')[:2000]!r}")
+
+    try:
+        window = editor.copy(folder, text)
+        holds(f"After {editor.name}'s Copy")
+        if desk.keeps:
+            editor.close(window)
+            holds(f"With {editor.name} closed")
+        yield editor.name
+    finally:
+        editor.end()
