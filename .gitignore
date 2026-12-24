@@ -6,3 +6,8 @@ node_modules/
 profile/
 release/
 smoke.png
+
+# Local harness credentials (never commit).
+harness-token
+observer-token
+worker-secret

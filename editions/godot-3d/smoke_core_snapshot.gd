@@ -43,7 +43,7 @@ func _test() -> void:
 	_key(KEY_ENTER)
 	for i in 4: _key(KEY_TAB)
 	_key(KEY_ENTER)
-	_need(scene.snapshot_panel.visible and "Nothing is live or saved." in scene.snapshot_status.text,"Reopening showed a stale report.")
+	_need(scene.snapshot_panel.visible and "reports are never saved." in scene.snapshot_status.text,"Reopening showed a stale report.")
 	_key(KEY_ESCAPE)
 	scene.walker.position = scene.Atrium.OBSERVATION + Vector3(0,0.9,1.1)
 	await physics_frame

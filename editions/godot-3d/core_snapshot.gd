@@ -17,6 +17,10 @@ static func read_file(path: String) -> Dictionary:
 	var bytes := file.get_buffer(LIMIT + 1)
 	file.close()
 	if bytes.size() > LIMIT: return {"error":"Report exceeds 4 KiB."}
+	return from_bytes(bytes)
+
+static func from_bytes(bytes: PackedByteArray) -> Dictionary:
+	if bytes.size() > LIMIT: return {"error":"Report exceeds 4 KiB."}
 	var content := bytes.get_string_from_utf8()
 	if content.to_utf8_buffer() != bytes: return {"error":REFUSED}
 	var parser := JSON.new()
@@ -54,9 +58,9 @@ static func validate(data: Variant) -> Dictionary:
 static func _only(row: Dictionary, keys: Array) -> bool:
 	return row.size() == keys.size() and row.has_all(keys)
 
-static func describe(report: Dictionary) -> String:
+static func describe(report: Dictionary, observed: String = "") -> String:
 	var source := "Electron" if report.edition == "electron" else "Godot 2D"
-	var head := "%s • imported snapshot (not live)" % source
+	var head := "%s • imported snapshot (not live)" % source if observed.is_empty() else "%s • retrieved at %s (manual refresh)" % [source,observed]
 	if not report.available: return head + "\nSource reported unavailable. No counts or states inferred."
 	if report.operation == "core_summary":
 		var tasks: Dictionary = report.tasks
