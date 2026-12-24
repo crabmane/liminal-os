@@ -13,7 +13,10 @@ const RETURN := "Return to the Atrium"
 const BACK := "Back to district"
 const NO_NOOK := "The passage hub keeps no nook."
 const HUB := ["Walk north","Walk east","Walk south",BACK]
-const WING := [SAVE,"Walk north","Walk east","Walk south","Walk west",RETURN,BACK]
+const BUILD := "Build here"
+const FILL := "Furnish the block"
+const CLEAR := "Clear every nook in this seed"
+const WING := [SAVE,BUILD,"Walk north","Walk east","Walk south","Walk west",RETURN,FILL,BACK]
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -71,11 +74,11 @@ func _walk_out(station: Node) -> bool:
 	if _captions(station) != HUB or not _report(station,"hub again"): return false
 	if not await _step(station,"Walk north","Now in Wing 1 north. Walking saves nothing.",""): return false
 	# Nothing stands west of here: that is the dome side.
-	if _captions(station) != [SAVE,"Walk north","Walk east","Walk south",RETURN,BACK] or not _report(station,"north"): return false
+	if _captions(station) != [SAVE,BUILD,"Walk north","Walk east","Walk south",RETURN,FILL,CLEAR,BACK] or not _report(station,"north"): return false
 	if not await _step(station,RETURN,"Now in Passage hub. Walking saves nothing.","Walk east"): return false
-	if not await _step(station,"Walk south","Now in Wing 1 south. Walking saves nothing.") or _captions(station) != WING: return false
+	if not await _step(station,"Walk south","Now in Wing 1 south. Walking saves nothing.") or _captions(station) != [SAVE,BUILD,"Walk north","Walk east","Walk south","Walk west",RETURN,FILL,CLEAR,BACK]: return false
 	if not await _step(station,"Walk west","Now in Wing 1 west, 1 south. Walking saves nothing."): return false
-	if _captions(station) != ["Walk east","Walk south","Walk west",RETURN,BACK] or _pickers(station).size() != 0 or _decks(station).size() != 0: return false
+	if _captions(station) != ["Walk east","Walk south","Walk west",RETURN,BACK] or _pickers(station).size() != 0 or not await _drawn(station): return false
 	return _labels(station).has("Wing 1 west, 1 south · Crew Neighborhood") and _report(station,"neighborhood")
 
 # After a restart: the hub again, with the focus on its first button. East, the fern is
@@ -148,13 +151,13 @@ func _focused(station: Node) -> String:
 
 # The furnishing the nook's picker shows, or nothing where there is no picker.
 func _chosen(station: Node) -> String:
-	var pickers := _pickers(station)
+	var pickers := _nooks(station)
 	if pickers.size() != 1: return ""
 	var picker: OptionButton = pickers[0]
 	return picker.get_item_text(picker.selected)
 
 func _choose(station: Node, item: String) -> bool:
-	var pickers := _pickers(station)
+	var pickers := _nooks(station)
 	if pickers.size() != 1: return false
 	var picker: OptionButton = pickers[0]
 	for index in picker.item_count:
@@ -208,6 +211,10 @@ func _pickers(station: Node) -> Array:
 	for control: Node in station.features.get_children():
 		if control is OptionButton: found.append(control)
 	return found
+
+# The nook's own list. Every wing has another for its building.
+func _nooks(station: Node) -> Array:
+	return _pickers(station).filter(func(picker: OptionButton) -> bool: return picker.accessibility_name == "Furnishing for this wing's nook")
 
 func _captions(station: Node) -> Array:
 	var found := []

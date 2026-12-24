@@ -319,6 +319,17 @@ class PackagedWorkWindows(unittest.TestCase):
             self.assertTrue(message.startswith(f"tiny, {step}: Not sent as named, a fault of the rehearsal and not of the app: "), (fault, message))
             self.assertIn(said, message, fault)
 
+    def test_no_picture_is_taken_while_a_ride_is_under_way_unless_something_failed(self):
+        def visitors(ride):
+            return json.dumps({"multiverse": {"visitors": {"june": {"world": "mall", "ride": {}}, "wren": {"world": "mall", "ride": ride}}}}).encode()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(journeys, "SHOTS", tmp):
+            desk = object.__new__(journeys.Desk)
+            desk.word, desk.shots, desk.desktop = "tiny", 0, mock.Mock(screen=lambda: (1, 1, bytes(4)))
+            for kept, name in ((None, "start"), (visitors({}), "queue"), (visitors({"to": "somnia"}), "board"), (visitors({"to": "somnia"}), "failed")):
+                desk.kept = kept
+                desk.shot(name)
+            self.assertEqual(sorted(path.name for path in Path(tmp).iterdir()), ["tiny-01-start.png", "tiny-02-queue.png", "tiny-03-failed.png"])
+
     def test_an_error_in_the_apps_log_fails_a_journey_that_saved_everything(self):
         self.assertIn("the app reported errors: ERROR: made up", self.stopped("error"))
 
