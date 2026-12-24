@@ -388,7 +388,7 @@ const BUILDING_LOOK={
 function buildingArt(cx,cy,b){
   const look=BUILDING_LOOK[b.kind], [x,y]=tileOf(cx,cy,FOOTPRINT[0],FOOTPRINT[1]), n=FOOTPRINT[2], h=look.h;
   const g=svg('g',{class:'prop wing-building','data-building':b.kind,'data-wing':key(cx,cy),tabindex:'0',role:'button',
-    'aria-label':'Open '+b.label+(b.status?' · '+b.status:'')});
+    'aria-label':'Open '+b.label+(b.status?' · '+b.status:'')+(b.ownership?' · Virtual claim: '+b.ownership:'')});
   slab(g,x,y,n,n,h,look.color);
   for(let i=0;i<3;i++){
     const t=x+.3+i*.55, u=y+.3+i*.55, lit=b.alert&&i===1?'#ff6b6b':look.glass;
@@ -415,7 +415,8 @@ function buildingArt(cx,cy,b){
   }
   const [sx,sy]=iso(x+n/2,y+n/2,h+signUp);
   g.append(svg('text',{x:sx,y:sy,'text-anchor':'middle',class:'building-sign',fill:look.glass},b.label.toUpperCase()),
-    svg('title',{},b.label+(b.status?' · '+b.status:'')+' · click to open'));
+    svg('title',{},b.label+(b.status?' · '+b.status:'')+(b.ownership?' · Virtual claim: '+b.ownership:'')+' · click to open'));
+  if(b.ownership)g.append(svg('text',{x:sx,y:sy-11,'text-anchor':'middle',class:'building-sign',fill:look.glass},'CLAIM: '+(b.ownership.length>22?b.ownership.slice(0,21)+'…':b.ownership)));
   return g;
 }
 function house(g,x,y,home,porch){
@@ -968,7 +969,7 @@ export function describeTile(root,x,y){
   const wing=world.wing(at.cx,at.cy), walkable=world.walkable(x,y);
   const place=at.hub?'Passage Hub':wing.theme.name+' '+at.cx+','+at.cy;
   const b=open?.buildings?.get(key(at.cx,at.cy));
-  if(inFootprint(at.x,at.y)&&b)return {title:b.label??b.kind.replace(/_/g,' ').replace(/^./,(c)=>c.toUpperCase()),place,walkable:false,building:[at.cx,at.cy],lines:['Status: '+(b.status??'unknown')+'.']};
+  if(inFootprint(at.x,at.y)&&b)return {title:b.label??b.kind.replace(/_/g,' ').replace(/^./,(c)=>c.toUpperCase()),place,walkable:false,building:[at.cx,at.cy],lines:['Status: '+(b.status??'unknown')+'.',...(b.ownership?['Virtual claim: '+b.ownership+'.']:[])]};
   if(at.x===NOOK[0]&&at.y===NOOK[1]&&!at.hub){const item=open?.nooks?.get(key(at.cx,at.cy));return {title:'Nook',place,walkable,lines:[item&&item!=='empty'?'Furnished: '+item+'.':'Empty nook.']};}
   return {title:walkable?'Deck':'Empty space',place,walkable,lines:inFootprint(at.x,at.y)?['Building plot.']:[]};
 }

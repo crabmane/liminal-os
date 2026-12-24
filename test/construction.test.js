@@ -19,7 +19,8 @@ test('one building per generated wing, saved per seed, refused where there is no
   const seed = layout.current().seed;
   assert.deepEqual(build.catalog().map(c => c.kind), ['command_office', 'hr_department', 'approval_desk', 'project_lab', 'server_room', 'workflow_hall', 'automation_plant', 'engineering_lab', 'plugin_store', 'relay_tower', 'commons']);
   const room = build.build(seed, [1, 0], { kind: 'server_room' }, { now: () => '2026-12-15T00:00:00.000Z' });
-  assert.deepEqual(room, { cx: 1, cy: 0, kind: 'server_room', label: 'Server Room', opens: 'server', projectId: null, builtAt: '2026-12-15T00:00:00.000Z' });
+  assert.match(room.claim.revision,/^[0-9a-f-]{36}$/);
+  assert.deepEqual(room, { cx: 1, cy: 0, kind: 'server_room', label: 'Server Room', opens: 'server', projectId: null, builtAt: '2026-12-15T00:00:00.000Z',claim:{departmentId:null,revision:room.claim.revision} });
   assert.throws(() => build.build(seed, [1, 0], { kind: 'commons' }), /already has a Server Room/);
   assert.throws(() => build.build(seed, [0, 0], { kind: 'commons' }), /hub has no building plot/);
   assert.throws(() => build.build(seed, [-1, 1], { kind: 'commons' }), /Crew Neighborhood has no building plots/);
@@ -73,4 +74,19 @@ test('recorded token totals come from the tasks the providers reported on', (t) 
   harness.addUsage(a.id, { steps: 1, tokensIn: 120, tokensOut: 30, ms: 1500 });
   harness.addUsage(b.id, { steps: 1, tokensIn: 80, tokensOut: 20, estimated: true, ms: 500 });
   assert.deepEqual(hub.usage('w', root), { tasks: 2, tokensIn: 200, tokensOut: 50, estimated: true, modelSeconds: 2 });
+});
+
+test('buildings are put up, taken down and refused as the evidence shared with the Godot edition says', (t) => {
+  const { seed, labels, elsewhere, steps, wings } = require('../editions/godot/tests/fixtures/building-parity.json');
+  const layout = new LayoutStore(temp(t)), store = new ConstructionStore(layout);
+  assert.deepEqual([layout.current().seed, steps.length, Object.keys(wings).length], [seed, 288, MAX_BUILDINGS]);
+  assert.deepEqual(store.catalog().filter(c => !Object.hasOwn(labels, c.kind)).map(c => c.label), elsewhere);
+  for (const [kind, label] of Object.entries(labels)) assert.equal(store.catalog().find(c => c.kind === kind).label, label);
+  for (const [index, [act, x, y, kind, error, count]] of steps.entries()) {
+    let said = null;
+    try { if (act === 'build') store.build(seed, [x, y], { kind }); else store.demolish(seed, [x, y]); } catch (e) { said = e.message; }
+    assert.deepEqual([said, store.list(seed).length], [error, count], 'step ' + index);
+  }
+  assert.deepEqual(Object.fromEntries(store.list(seed).map(b => [b.cx + ',' + b.cy, b.kind])), wings);
+  layout.close();
 });

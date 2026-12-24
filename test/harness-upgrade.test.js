@@ -118,6 +118,10 @@ test('every schema this build can open has a saved world to rehearse with', () =
       assert.ok(fx.rows.agents.some((a) => a.lead_id != null && a.fired_at == null), `schema ${n} holds a hired agent`);
       assert.ok(fx.rows.agents.some((a) => a.fired_at != null), `schema ${n} holds a fired agent`);
     }
+    if(n>=10){
+      assert.ok(fx.rows.agents.some(a=>a.fired_at==null&&a.class_id==='researcher'&&typeof a.class_revision==='string'),`schema ${n} holds an active employee's real selected class`);
+      assert.ok(fx.rows.agents.some(a=>a.fired_at!=null&&a.class_id==='archivist'&&typeof a.class_revision==='string'),`schema ${n} holds a former employee's retained class`);
+    }
   }
 });
 

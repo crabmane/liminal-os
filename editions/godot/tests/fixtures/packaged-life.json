@@ -1,0 +1,408 @@
+{
+ "about": "One keyboard journey through the crew's story, checked twice: by packaged_life_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_life_linux.py, packaged_life_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: open crew life from the Botanical District's colony, offer two pairs a scene, watch and place one, hold its debrief, and skip and store the other. After the restart: watch and place the other after all, skip its debrief, and forget both friendships.",
+ "first": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Botanical District",
+   "key": "Down",
+   "times": 7,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the colony",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Colony simulation",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the colony",
+   "key": "Return",
+   "times": 1,
+   "focus": "Start the colony clock",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to crew life",
+   "key": "Tab",
+   "times": 3,
+   "focus": "Open crew life",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open crew life",
+   "key": "Return",
+   "times": 1,
+   "focus": "Offer them a shared scene",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Crew life · a simulation, not real work",
+    "They never start, delay, change or approve work",
+    "June · Off duty (simulation): "
+   ]
+  },
+  {
+   "name": "offer June and Kit a scene",
+   "key": "Return",
+   "times": 1,
+   "focus": "Offer them a shared scene",
+   "title": "08  Botanical District",
+   "status": "A shared scene at home is on offer for June and Kit (simulation).",
+   "saves": "offer june kit",
+   "shows": [
+    "June and Kit · at home (simulation) · A miniature of the mall",
+    "It is cosmetic and can be skipped.",
+    "New room decoration on offer: Miniature mall."
+   ]
+  },
+  {
+   "name": "back to the second list",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "A shared scene at home is on offer for June and Kit (simulation)."
+  },
+  {
+   "name": "open the list",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "A shared scene at home is on offer for June and Kit (simulation)."
+  },
+  {
+   "name": "down to Moss",
+   "key": "Down",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "A shared scene at home is on offer for June and Kit (simulation)."
+  },
+  {
+   "name": "choose Moss",
+   "key": "Return",
+   "times": 1,
+   "focus": "picker",
+   "title": "08  Botanical District",
+   "status": "A shared scene at home is on offer for June and Kit (simulation)."
+  },
+  {
+   "name": "on to the offer",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Offer them a shared scene",
+   "title": "08  Botanical District",
+   "status": "A shared scene at home is on offer for June and Kit (simulation)."
+  },
+  {
+   "name": "offer June and Moss a scene",
+   "key": "Return",
+   "times": 1,
+   "focus": "Offer them a shared scene",
+   "title": "08  Botanical District",
+   "status": "A shared scene at home is on offer for June and Moss (simulation).",
+   "saves": "offer june moss",
+   "shows": [
+    "June and Moss · at home (simulation) · Night flowers on the sill"
+   ]
+  },
+  {
+   "name": "on to June and Kit's scene",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Watch the scene of June and Kit",
+   "title": "08  Botanical District",
+   "status": "A shared scene at home is on offer for June and Moss (simulation)."
+  },
+  {
+   "name": "watch it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Place the decoration of June and Kit at home",
+   "title": "08  Botanical District",
+   "status": "Scene watched (simulation).",
+   "saves": "choose june kit scene watched",
+   "shows": [
+    "By the end of the evening the two have built a miniature of the mall, concourse by concourse."
+   ]
+  },
+  {
+   "name": "place the miniature",
+   "key": "Return",
+   "times": 1,
+   "focus": "Keep the decoration of June and Kit in storage",
+   "title": "08  Botanical District",
+   "status": "Miniature mall placed at home (simulation).",
+   "saves": "choose june kit decoration placed",
+   "shows": [
+    "At home: Miniature mall. A card model on the shelf at home. It has one more platform than the printed directory."
+   ]
+  },
+  {
+   "name": "on to the debrief",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Hold the debrief of June and Kit",
+   "title": "08  Botanical District",
+   "status": "Miniature mall placed at home (simulation)."
+  },
+  {
+   "name": "hold it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Keep the decoration of June and Kit in storage",
+   "title": "08  Botanical District",
+   "status": "Debrief held (simulation).",
+   "saves": "choose june kit bench held",
+   "shows": [
+    "Botanical District: A bench by the rain garden. It faces the station lookout. June and Kit can come back to it."
+   ]
+  },
+  {
+   "name": "on to skipping June and Moss's scene",
+   "key": "Tab",
+   "times": 3,
+   "focus": "Skip the scene of June and Moss",
+   "title": "08  Botanical District",
+   "status": "Debrief held (simulation)."
+  },
+  {
+   "name": "skip it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Watch the scene of June and Moss",
+   "title": "08  Botanical District",
+   "status": "Scene skipped (simulation).",
+   "saves": "choose june moss scene skipped",
+   "shows": [
+    "Scene skipped."
+   ]
+  },
+  {
+   "name": "on to storage",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Keep the decoration of June and Moss in storage",
+   "title": "08  Botanical District",
+   "status": "Scene skipped (simulation)."
+  },
+  {
+   "name": "put the flowers in storage",
+   "key": "Return",
+   "times": 1,
+   "focus": "Watch the scene of June and Moss",
+   "title": "08  Botanical District",
+   "status": "A pot of night-blooming flowers put in storage (simulation).",
+   "saves": "choose june moss decoration stored",
+   "shows": [
+    "In storage: A pot of night-blooming flowers."
+   ]
+  }
+ ],
+ "restart": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Botanical District",
+   "key": "Down",
+   "times": 7,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the colony",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Colony simulation",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the colony",
+   "key": "Return",
+   "times": 1,
+   "focus": "Start the colony clock",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to crew life",
+   "key": "Tab",
+   "times": 3,
+   "focus": "Open crew life",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open crew life",
+   "key": "Return",
+   "times": 1,
+   "focus": "Offer them a shared scene",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "Crew life · a simulation, not real work",
+    "They never start, delay, change or approve work",
+    "June · Off duty (simulation): ",
+    "At home: Miniature mall.",
+    "In storage: A pot of night-blooming flowers.",
+    "Scene skipped."
+   ]
+  },
+  {
+   "name": "on to June and Moss's scene",
+   "key": "Tab",
+   "times": 3,
+   "focus": "Watch the scene of June and Moss",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "watch it after all",
+   "key": "Return",
+   "times": 1,
+   "focus": "Place the decoration of June and Moss at home",
+   "title": "08  Botanical District",
+   "status": "Scene watched (simulation).",
+   "saves": "choose june moss scene watched",
+   "shows": [
+    "It does, a little after midnight."
+   ]
+  },
+  {
+   "name": "place the flowers",
+   "key": "Return",
+   "times": 1,
+   "focus": "Keep the decoration of June and Moss in storage",
+   "title": "08  Botanical District",
+   "status": "A pot of night-blooming flowers placed at home (simulation).",
+   "saves": "choose june moss decoration placed",
+   "shows": [
+    "On the windowsill. It opens after dark."
+   ]
+  },
+  {
+   "name": "on to skipping the debrief",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Skip the debrief of June and Moss",
+   "title": "08  Botanical District",
+   "status": "A pot of night-blooming flowers placed at home (simulation)."
+  },
+  {
+   "name": "skip the debrief",
+   "key": "Return",
+   "times": 1,
+   "focus": "Keep the decoration of June and Moss in storage",
+   "title": "08  Botanical District",
+   "status": "Debrief skipped (simulation).",
+   "saves": "choose june moss bench skipped",
+   "shows": [
+    "Debrief skipped."
+   ]
+  },
+  {
+   "name": "on to forgetting June and Moss",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Forget the friendship of June and Moss",
+   "title": "08  Botanical District",
+   "status": "Debrief skipped (simulation)."
+  },
+  {
+   "name": "forget their friendship",
+   "key": "Return",
+   "times": 1,
+   "focus": "Offer them a shared scene",
+   "title": "08  Botanical District",
+   "status": "Friendship of June and Moss forgotten (simulation).",
+   "saves": "forget june moss"
+  },
+  {
+   "name": "on to forgetting June and Kit",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Forget the friendship of June and Kit",
+   "title": "08  Botanical District",
+   "status": "Friendship of June and Moss forgotten (simulation)."
+  },
+  {
+   "name": "forget theirs too",
+   "key": "Return",
+   "times": 1,
+   "focus": "Offer them a shared scene",
+   "title": "08  Botanical District",
+   "status": "Friendship of June and Kit forgotten (simulation).",
+   "saves": "forget june kit"
+  }
+ ]
+}

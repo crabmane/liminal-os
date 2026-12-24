@@ -258,6 +258,11 @@ const api = {
     try{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.project(id);return true;}catch{return false;}
   }}),
   demolish:(seed,coords)=>tools().build.demolish(seed,coords),
+  claimProperty:(seed,coords,input)=>tools().build.claimProperty(seed,coords,input,{departmentExists:(id)=>{
+    // The property selector has already read this world's HR directory. Never open a
+    // previously unopened runner as a side effect of labeling a fictional building.
+    try{return hub.worlds.get(worlds.activeId)?.harness.department(id).id===id;}catch{return false;}
+  }}),
   // Memory archive files go through native dialogs; nothing is overwritten and imports are size-capped.
   harnessMemoryExport:async()=>{
     const data=api.harnessMemoryExportData();

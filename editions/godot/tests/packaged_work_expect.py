@@ -21,6 +21,7 @@ FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "packaged-w
 PROFILE = "colony-v1.json"
 TITLE = "dusk"
 SEED = "somnia"
+REPORT = "afterhours-report/operations-report.json"  # The start of the folder's name, and the file in it.
 EMPTY = {"version": 1, "lighting": "Local", "reading_size": 100,
          **dict.fromkeys(("reduce_motion", "low_effects", "strong_focus"), False),
          **{section: {} for section in (
@@ -121,13 +122,15 @@ def beside(home, root="godot"):
     return left
 
 
-def check_beside(home, reported, when, root="godot", want=None):
-    """`want` is the text the one saved report must have; without it, that of this file's own journey."""
+def check_beside(home, reported, when, root="godot", want=None, kind=REPORT):
+    """`want` is the text the one saved report must have; without it, that of this file's own journey.
+    Another screen's report is named by its `kind`, as REPORT names this one."""
     files = beside(home, root)
     if not reported:
         assert not files, f"{when}: files beside the profile: {sorted(files)}"
         return
-    assert len(files) == 1 and re.fullmatch(re.escape(root) + r"/app_userdata/LIMINAL OS Godot/afterhours-report-[0-9a-f]{24}/operations-report\.json", *files), \
+    folder, name = kind.split("/")
+    assert len(files) == 1 and re.fullmatch(re.escape(f"{root}/app_userdata/LIMINAL OS Godot/{folder}-") + "[0-9a-f]{24}" + re.escape("/" + name), *files), \
         f"{when}: not one saved report beside the profile: {sorted(files)}"
     text, = files.values()
     assert text == (want or report()), f"{when}: the saved report is not the expected one: {text}"

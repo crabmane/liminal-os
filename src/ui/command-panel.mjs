@@ -16,6 +16,14 @@ const cmd={agent:null,task:null,models:[],starter:blank(),add:{name:'',professio
 
 export function openCommand(agentId){ if(typeof agentId==='string'){cmd.agent=agentId;cmd.look=null;cmd.draft.agentId=agentId;} }
 export function focusProject(projectId){ if(typeof projectId==='string')cmd.draft.projectId=projectId; }
+// An owner explicitly chose this recommendation. Prefill only; Queue task and all
+// usual approvals remain separate actions. A recommendation replaces the open draft.
+export function openClassDraft(agentId,recommendation){
+  openCommand(agentId);
+  cmd.draft.title=recommendation.title;
+  cmd.draft.goal=recommendation.goal;
+  cmd.draft.priority='normal';
+}
 
 function localConfig(p){
   if(p.kind==='scripted')return {kind:'scripted'};
@@ -34,6 +42,8 @@ function eventText(e,names,titles){
     case 'hr.hired':return d.name+(d.rehire?' rejoined ':' joined ')+(names[d.leadId]??'a lead')+' as a sub-agent';
     case 'hr.fired':return d.name+' left the roster · '+d.cancelled+' open tasks cancelled';
     case 'agent.updated':return who+' was updated';
+    case 'agent.class':return who+(d.classId?' selected professional class '+d.classId:' cleared professional class');
+    case 'office.assigned':return d.occupantId?who+' assigned to the Employee Office':'Employee Office vacated';
     case 'agent.state':return who+' · '+d.state+(d.reason?' · '+d.reason:'');
     case 'project.created':return 'Project '+d.name+' created';
     case 'task.created':return 'Task “'+d.title+'” queued for '+who+(d.priority&&d.priority!=='normal'?' at '+d.priority+' priority':'')+(d.scripted?' (scripted, not AI)':'');
@@ -75,7 +85,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
   const state=await call('harnessState');
   const former=state.formerAgents??[];
   const names=Object.fromEntries([...former.map(a=>[a.id,a.name+' (former)']),...(state.workers??[]).map((w)=>[w.id,w.name]),...state.agents.map((a)=>[a.id,a.name])]);
-  if(open)out.append(row(button('HR Department',()=>open('hr')),button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
+  if(open)out.append(row(button('Employee Office',()=>open('office')),button('HR Department',()=>open('hr')),button('Open the memory archive ('+(state.memories??0)+')',()=>open('memory')),
     button('Open the Automation Plant ('+(state.automation?.workflows??0)+(state.automation?.approvals?.length?' · '+state.automation.approvals.length+' waiting':'')+')',()=>open('automation')),
     button('Open the Engineering Lab ('+(state.lab?.checks??0)+' checks)',()=>open('lab')),
     button('Open the Plugin Store ('+(state.plugins?.enabled??0)+' on)',()=>open('market')),
@@ -302,7 +312,24 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
     };
     for(const a of [...state.agents,...former])if(use.agents[a.id])line(names[a.id],use.agents[a.id],'agent');
     for(const [id,e] of Object.entries(use.departments))line(id==='none'?'No department':'Department '+(deptNames[id]??'removed'),e,'department');
-    out.append(node('h3','Usage'),table,text('Numbers are what the model providers reported for each task. * means the harness estimated tokens where a provider gave none. Scripted steps use no model.',true));
+    out.append(node('h3','Usage (current department membership)'),table,text('Numbers are what model providers reported for each task. * means the harness estimated tokens where a provider gave none. Scripted steps use no model.',true));
+    const ledger=use.historicalLedger;
+    if(ledger && !ledger.available)out.append(node('h3','Treasury · historical usage'),text(ledger.reason,true));
+    else if(ledger){
+      const treasury=node('table',null,{class:'usage treasury','aria-label':'Historical department usage'}), header=node('tr');
+      for(const h of ['Department at dispatch','Reported in/out','Estimated in/out','Model steps','Scripted steps (not AI)','Model time'])header.append(node('th',h,{scope:'col'}));
+      treasury.append(header);
+      const recorded=(label,e)=>{
+        const row=node('tr');
+        for(const v of [label,`${e.reportedTokensIn} / ${e.reportedTokensOut}`,`${e.estimatedTokensIn} / ${e.estimatedTokensOut}`,e.reportedSteps+e.estimatedSteps,e.scriptedSteps,`${(e.modelMs/1000).toFixed(1)} s`])row.append(node('td',String(v)));
+        treasury.append(row);
+      };
+      for(const e of ledger.rows)recorded(e.attribution==='legacy'?'Unknown historical department':e.attribution==='unassigned'?'No department at dispatch':`${e.departmentName} (${e.departmentId.slice(0,8)})`,e);
+      recorded('Total (all entries)',ledger.totals);
+      out.append(node('h3','Treasury · historical usage'),treasury,text('Recorded steps only; failed or unreturned provider calls may not be counted. Old steps without a department snapshot stay unknown. Cost is not known; task token limits are not guaranteed spending limits.',true));
+      if(ledger.omittedDepartments)out.append(text(`${ledger.omittedDepartments} older groups not listed; included in totals.`,true));
+      if(ledger.unreadableSteps)out.append(text(`${ledger.unreadableSteps} unreadable recorded steps excluded; report incomplete.`,true));
+    }
   }
   if(cmd.task&&titles[cmd.task]){
     const v=await call('harnessTask',cmd.task);

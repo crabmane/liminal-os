@@ -40,7 +40,7 @@ Commands
   department add --name N | department list
   assign --agent N --department N      (--department none takes the agent out)
   board [--project N] [--department N] tasks in board columns
-  usage                           tokens, model time and tasks per agent, department, project
+  usage                           recorded task use and historical dispatch-department ledger
   memory add --layer L [--owner N] --title T --body B
                                   L is agent, department, project or colony (no owner)
   memory list [--layer L] [--owner N] [--search words]
@@ -703,7 +703,15 @@ async function main(argv, out = console.log) {
           out(title);
           for (const [id, e] of Object.entries(rows)) out(`  ${(name[id] ?? (id === 'none' ? '(none)' : short(id))).padEnd(16)} ${e.tasks} tasks (${e.done} done) · ${e.tokensIn} in, ${e.tokensOut} out${e.estimated ? ' (some estimated)' : ''} · ${e.modelSeconds} s`);
         };
-        show('Agents', u.agents, names(h.agents())); show('Departments', u.departments, names(h.departments())); show('Projects', u.projects, names(h.projects()));
+        show('Agents', u.agents, names(h.agents())); show('Departments (current membership)', u.departments, names(h.departments())); show('Projects', u.projects, names(h.projects()));
+        out('Treasury · historical department at dispatch (recorded steps only; cost unknown)');
+        const ledger = u.historicalLedger;
+        if (!ledger.available) { out(ledger.reason); return 0; }
+        const line = (name, e) => out(`  ${name}: ${e.reportedTokensIn}/${e.reportedTokensOut} reported in/out · ${e.estimatedTokensIn}/${e.estimatedTokensOut} estimated in/out · ${e.reportedSteps + e.estimatedSteps} model steps · ${e.scriptedSteps} scripted (not AI)`);
+        for (const e of ledger.rows) line(e.attribution === 'legacy' ? 'Unknown historical department' : e.attribution === 'unassigned' ? 'No department at dispatch' : `${e.departmentName} (${short(e.departmentId)})`, e);
+        line('Total (all entries)', ledger.totals);
+        if (ledger.omittedDepartments) out(`  ${ledger.omittedDepartments} older groups not listed; included in totals.`);
+        if (ledger.unreadableSteps) out(`  ${ledger.unreadableSteps} unreadable recorded steps excluded; report incomplete.`);
         return 0;
       }
       case 'memory': return memoryCommand(h, sub, rest, o, out);
