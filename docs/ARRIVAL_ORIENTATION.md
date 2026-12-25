@@ -48,3 +48,23 @@ workspace before running the unchanged existing journeys. Same-profile
 relaunches verify arrival does not replay. The closing-sequence hook remains
 future work. Source DOM/persistence tests pass. Native graphical acceptance
 must run on the hosted platform; this checkout has no graphical runner.
+
+### Comfort preference consistency
+
+The Comfort and display panel now reads the saved arrival/orientation flags
+from the local main process, rather than presenting renderer defaults. A
+pending save temporarily disables only the affected arrival controls. A
+rejected or malformed save response triggers a canonical read-back; when
+that cannot be confirmed, the controls remain unavailable until reopened.
+Passive redraws keep the already mounted verified surface usable and do
+not steal focus or issue duplicate reads. A genuine close/reopen refreshes
+the persisted state. No change to the cinematic runtime's scope,
+permissions or existing native launch/relaunch acceptance gates.
+
+Validation: five new actual disk-backed UI tests plus eleven existing
+cinematic, Comfort and Presence tests passed on the source candidate.
+Native window behavior on this follow-up still requires the applicable
+hosted checks; this is not release approval.
+The full Node suite reported 534 tests: 514 passed, one intended skip and
+19 previously reproduced host AF_UNIX permission failures in the Discord
+socket fixtures. The offline rehearsal exited successfully.

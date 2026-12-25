@@ -125,6 +125,16 @@ func _run() -> void:
 	station.add_child(fixture)
 	fixture.changed.connect(station._update_changed)
 	var before := JSON.stringify(station.profile.state)
+	var had_profile := FileAccess.file_exists(station.profile.path)
+	var profile_bytes := FileAccess.get_file_as_bytes(station.profile.path) if had_profile else PackedByteArray()
+	# Reuse this existing source-only rehearsal and exact transport fixture for the
+	# layout regression; do not introduce another executable test resource.
+	await _comfort_geometry(station)
+	verify(fixture.started == 0 and JSON.stringify(station.profile.state) == before,
+		"Comfort layout rehearsal does not contact a provider or change in-memory preferences")
+	verify(FileAccess.file_exists(station.profile.path) == had_profile and
+		(not had_profile or FileAccess.get_file_as_bytes(station.profile.path) == profile_bytes),
+		"Comfort layout rehearsal leaves saved profile bytes unchanged")
 	var build_version := str(ProjectSettings.get_setting("application/config/version",""))
 	verify(Update.version_parts(build_version).size() == 3,"packaged edition has explicit stable build version")
 	verify(_press(station,"Comfort and display") and _press(station,"System Update Center"),"actual Comfort route opens Update Center")
@@ -165,3 +175,109 @@ func _shows(station: Node, words: String) -> bool:
 	for control: Node in station.features.get_children():
 		if control is Label and control.text.contains(words): return true
 	return false
+
+## Actual headless Control layout, not native pixels or contrast measurement.
+func _settle() -> void:
+	for frame in 10: await process_frame
+
+func _resize(dim: Vector2i) -> void:
+	# Change logical layout dimensions too, not only the physical window size
+	# (the latter is normally stretched around the fixed project viewport).
+	root.size = dim
+	root.content_scale_size = dim
+	await _settle()
+
+func _focus(station: Node, caption: String) -> void:
+	var button := _button(station,caption)
+	verify(button != null and not button.disabled,"enabled control: " + caption)
+	if button == null or button.disabled: return
+	button.grab_focus()
+	await _settle()
+	var scroll := station.features.get_parent() as ScrollContainer
+	verify(root.gui_get_focus_owner() == button,"focus: " + caption)
+	verify(scroll.get_global_rect().grow(0.5).encloses(button.get_global_rect()),"focused control is inside scroll viewport: " + caption)
+
+func _geometry(station: Node) -> Array:
+	var result := []
+	for child: Node in station.features.get_children():
+		if child is Control: result.append(child.get_rect())
+	return result
+
+func _stable_with_gutter(station: Node, blank: Theme, description: String) -> void:
+	var scroll := station.features.get_parent() as ScrollContainer
+	verify(scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_RESERVE,"reserve mode: " + description)
+	verify(scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED,"no horizontal overflow: " + description)
+	var bar := scroll.get_v_scroll_bar()
+	var needed := scroll.size.x - bar.get_combined_minimum_size().x
+	verify(is_equal_approx(station.features.size.x,needed),"gutter stays reserved even if bar is hidden: " + description)
+	var before := _geometry(station)
+	root.theme = blank
+	await _settle()
+	verify(before == _geometry(station),"text-only theme keeps layout: " + description)
+	root.theme = null
+	await _settle()
+	verify(before == _geometry(station),"restoring text keeps layout: " + description)
+
+func _comfort_geometry(station: Node) -> void:
+	var checked_before := checks
+	var failed_before := failures
+	await _settle()
+	var saved_window := root.size
+	var saved_scale := root.content_scale_size
+	for child: Node in station.get_children():
+		if child is Timer: child.stop()
+	# Same text-only theme used by the real contrast measurement. No visual
+	# threshold or pixel assertion is changed by this geometry test.
+	var blank := Theme.new()
+	var theme := ThemeDB.get_default_theme()
+	for type: String in theme.get_color_type_list():
+		for color: String in theme.get_color_list(type):
+			if color.begins_with("font_") or color in ["default_color","title_color"]:
+				blank.set_color(color,type,Color(0,0,0,0))
+	var scroll := station.features.get_parent() as ScrollContainer
+	var original: int = station.profile.state.reading_size
+	for percent: int in [100,150]:
+		# In-memory test size only; no user preference is written.
+		station.profile.state.reading_size = percent
+		station._select("nexus")
+		await _settle()
+		station._settings()
+		await _settle()
+		await _resize(Vector2i(1184,1800))
+		verify(not scroll.get_v_scroll_bar().visible,"tall Comfort page does not need a bar: %d%%" % percent)
+		var tall_geometry := _geometry(station)
+		await _stable_with_gutter(station,blank,"Comfort tall %d%%" % percent)
+		for dim: Vector2i in [Vector2i(1060,680),Vector2i(1027,680),Vector2i(960,600),Vector2i(1000,680),Vector2i(1060,640)]:
+			await _resize(dim)
+			verify(scroll.get_v_scroll_bar().visible,"compact Comfort requires bar: %s %d%%" % [dim,percent])
+			verify(tall_geometry == _geometry(station),"Comfort child geometry independent of scrollbar visibility: %s %d%%" % [dim,percent])
+			await _stable_with_gutter(station,blank,"Comfort %s %d%%" % [dim,percent])
+		await _focus(station,"Set reading size to 150%")
+		await _focus(station,"System Update Center")
+		var update := _button(station,"System Update Center")
+		if update == null or update.disabled: continue
+		update.pressed.emit()
+		await _settle()
+		verify(station.update_open and not station.update_checker.waiting,"Update Center opened without network")
+		verify(root.gui_get_focus_owner() == _button(station,"Check official release"),"Update Center starts with its usable Check button")
+		await _stable_with_gutter(station,blank,"Update Center compact %d%%" % percent)
+		await _resize(Vector2i(1184,2200))
+		verify(not scroll.get_v_scroll_bar().visible,"tall Update Center does not need a bar")
+		await _stable_with_gutter(station,blank,"Update Center tall %d%%" % percent)
+		await _resize(Vector2i(960,600))
+		await _focus(station,"Back to comfort settings")
+		var back := _button(station,"Back to comfort settings")
+		if back == null or back.disabled: continue
+		back.pressed.emit()
+		await _settle()
+		verify(not station.update_open,"return cancels/leaves Update Center")
+		verify(root.gui_get_focus_owner() == _button(station,"System Update Center"),"return restores focus to update entry")
+		await _focus(station,"Back to district")
+		if not _press(station,"Back to district"): continue
+		await _settle()
+		verify(scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_AUTO,"non-Comfort pages retain previous automatic scroll policy")
+	station.profile.state.reading_size = original
+	root.size = saved_window
+	root.content_scale_size = saved_scale
+	await _settle()
+	if failures == failed_before: print("GODOT_COMFORT_LAYOUT_OK:%d" % (checks - checked_before))

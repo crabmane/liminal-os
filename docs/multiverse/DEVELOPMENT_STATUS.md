@@ -3207,3 +3207,41 @@ The scoped development parser dependency fix and fail-closed full dependency
 audit check are included; ordinary audit reports zero and the original
 offline release:check remains separate. No omitted development checks,
 advisory exclusions, or automatic publication.
+
+### Godot Comfort scrolling layout and Update Center return focus
+
+PR #227 exact head `95e6efb`, Godot Intel macOS other-system
+[job 159947318211](https://github.com/crabmane/liminal-os/actions/runs/51735722394/job/159947318211),
+verified archive SHA-256 and all four cross-machine repeated archives.
+The source contrast rehearsal then failed its no-rewrap assertion
+(`contrast_x11_smoke.py:522`): only the initial standard-size Comfort and
+display page was flagged `rewrapped: true` (47 measured texts). The stage
+reports this when the supposedly settled frame changes after the first
+text-colour-only theme cycle; it is not a recorded contrast-ratio failure.
+The exact Mac pixel mismatch cannot be reproduced in this Linux headless
+environment.
+
+The real source layout did demonstrate the underlying instability: the
+AUTO vertical scrollbar changed a 360px feature column to 347px when it
+appeared, and the long Motion description at 150% changed from 277px to
+312px high in the resulting narrower layout. Comfort and its Update
+Center now reserve the vertical scrollbar gutter before creating any
+wrapped controls, so appearing/disappearing scrollbars cannot change
+their width. Other pages retain AUTO, and Back to comfort settings
+restores focus to the Update Center entry. No font, colour, contrast
+threshold, screenshot or native gate is changed.
+
+The existing export-workflow `update_center_smoke.gd` now exercises actual
+headless Control geometry at 100% and 150%, standard/compact logical
+window shapes and a deliberately tall window with a hidden scrollbar.
+It checks stable geometry across scrollbar visibility and the same
+text-only theme toggle, focus/scroll reachability, offline entry,
+return and restored scrolling mode; saved profile bytes and the fixture
+request counter are unchanged. The separate geometry rehearsal failed
+32 assertions against the exact old source and passes 138 after the
+fix; integrated Update Center 224 assertions pass, including the original
+84. Existing headless pointer desktop rehearsal passed all 53 real
+scene pointer clicks; contrast arithmetic/display helper unit tests
+21/21 and Motion source smoke pass. Actual graphical/native macOS
+validation and exact-head hosted checks remain required. No release or
+merge is claimed.
