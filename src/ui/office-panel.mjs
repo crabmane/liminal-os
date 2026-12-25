@@ -66,8 +66,41 @@ export async function officePanel(ctx) {
     finally{if(current())historyButton.disabled=false;}
   });
   choices.addEventListener('change',()=>{historyEpoch++;historyResult.replaceChildren(text('Selection changed. Reopen the assigned office to read evidence.',true));historyButton.disabled=choices.value!==employee.id;});
-  history.append(node('h3','Recorded desk assignment history'),text('Actual local assignment receipts for this employee only. No attendance, staffing capacity, working hours, availability or schedule is inferred. Owner calendar appointments have no employee association.',true),historyButton,historyResult);
+  history.append(node('h3','Recorded desk assignment history'),text('Actual local assignment receipts for this employee only. No attendance, staffing capacity, working hours, availability or schedule is inferred. Only explicitly linked v2 calendar appointments have an employee association; earlier unlinked appointments remain owner-only.',true),historyButton,historyResult);
   out.append(history);
+
+  const appointments=node('section',null,{'aria-label':'Linked office appointments'}),appointmentResult=node('div',null,{'role':'status','aria-live':'polite'});
+  let appointmentEpoch=0;
+  const appointmentCurrent=()=>appointments.isConnected&&ctx.isCurrent?.()!==false&&choices.value===employee.id;
+  const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
+  const localTime=ms=>Number.isSafeInteger(ms)&&ms%60000===0&&ms>=Date.UTC(2000,0,1)&&ms<Date.UTC(2101,0,1);
+  const appointmentButton=button('Read linked employee appointments',async()=>{
+    if(!appointmentCurrent())return;
+    const epoch=++appointmentEpoch,current=()=>appointmentCurrent()&&appointmentEpoch===epoch;
+    appointmentButton.disabled=true;appointmentResult.replaceChildren(text('Reading explicitly linked local appointments…',true));
+    try{
+      const binding={employeeId:employee.id,revision:view.revision};
+      const r=await call('harnessOfficeLinkedAppointments',view.worldId,view.scope,binding);
+      if(!current())return;
+      if(r?.version!==1||r.worldId!==view.worldId||r.scope!==view.scope||r.employeeId!==employee.id||r.revision!==view.revision||
+        !(r.calendarRevision===null||uuid(r.calendarRevision))||r.schedule!==null||r.availability!==null||!Array.isArray(r.appointments)||r.appointments.length>100)throw Error('Invalid appointment evidence.');
+      const seen=new Set();
+      for(const a of r.appointments){
+        if(!a||Object.keys(a).length!==4||!uuid(a.id)||seen.has(a.id)||typeof a.title!=='string'||a.title.length<1||a.title.length>120||a.title!==a.title.trim()||/[\x00-\x1f\x7f]/.test(a.title)||!localTime(a.start)||!localTime(a.end)||a.end<=a.start)throw Error('Invalid appointment evidence.');
+        seen.add(a.id);
+      }
+      const checked=await call('harnessOfficeLinkedAppointmentsCurrent',view.worldId,view.scope,{...binding,calendarRevision:r.calendarRevision});
+      if(!current())return;
+      if(checked?.version!==1||checked.current!==true||checked.worldId!==view.worldId||checked.scope!==view.scope||checked.employeeId!==employee.id||checked.revision!==view.revision||checked.calendarRevision!==r.calendarRevision)throw Error('Calendar or desk changed.');
+      appointmentResult.replaceChildren(text('Historical/local appointment snapshot as read. Times shown in UTC. Re-read to refresh.',true));
+      if(!r.appointments.length)appointmentResult.append(text('No explicitly linked appointment in the current saved calendar.',true));
+      for(const a of r.appointments)appointmentResult.append(box(node('strong',a.title.replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu,ch=>'\\u{'+ch.codePointAt(0).toString(16).toUpperCase()+'}')),text(new Date(a.start).toISOString()+' – '+new Date(a.end).toISOString()+' UTC',true)));
+    }catch{if(current())appointmentResult.replaceChildren(text('Office appointment evidence unavailable. Reopen the selected office and re-read.',true));}
+    finally{if(current())appointmentButton.disabled=false;}
+  });
+  choices.addEventListener('change',()=>{appointmentEpoch++;appointmentResult.replaceChildren(text('Selection changed. Reopen the assigned office to read linked appointments.',true));appointmentButton.disabled=choices.value!==employee.id;});
+  appointments.append(node('h3','Explicitly linked local appointments'),text('Appointments intentionally linked to the assigned employee in Calendar, including retained former-employee associations. Owner-only and other employee appointments are excluded. Nothing schedules work or establishes attendance, actual working hours, availability or capacity.',true),appointmentButton,appointmentResult);
+  out.append(appointments);
   const l=view.ledger;
   out.append(node('h3','Recorded computational ledger'),
     text(l.tasks+' tasks · '+l.done+' done · '+l.open+' open · '+l.stopped+' stopped'),

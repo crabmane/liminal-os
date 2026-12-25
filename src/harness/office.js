@@ -168,4 +168,33 @@ function assignmentHistory(h,input){
  }catch{h.db.exec('ROLLBACK');throw fail();}
 }
 
-module.exports = { assignOffice, officeView, officeBackupRecord, readAssignment, assignmentHistory, assignmentCurrent };
+// Explicit current-desk read of the same owner's already-linked local
+// appointments. Both revisions bind the snapshot; no scheduling or dispatch.
+function appointmentBinding(input,verify){
+ const fail=()=>Error('Office appointment evidence unavailable. Reopen the selected office.');
+ if(!verify)return historyBinding(input);
+ const {types:{isProxy}}=require('node:util');
+ if(!input||typeof input!=='object'||isProxy(input)||![Object.prototype,null].includes(Object.getPrototypeOf(input))||Reflect.ownKeys(input).length!==3)throw fail();
+ const copy={};
+ for(const key of ['employeeId','revision','calendarRevision']){
+  const d=Object.getOwnPropertyDescriptor(input,key);if(!d||!Object.hasOwn(d,'value'))throw fail();copy[key]=d.value;
+ }
+ const binding=historyBinding({employeeId:copy.employeeId,revision:copy.revision});
+ if(!(copy.calendarRevision===null||typeof copy.calendarRevision==='string'&&ID.test(copy.calendarRevision)))throw fail();
+ return {...binding,calendarRevision:copy.calendarRevision};
+}
+function linkedAppointments(h,input,{verify=false}={}){
+ const fail=()=>Error('Office appointment evidence unavailable. Reopen the selected office.');
+ const binding=appointmentBinding(input,verify);
+ h.db.exec('BEGIN');
+ try{
+  requireCurrentAssignment(h,binding);
+  const calendar=require('./calendar').readCalendar(h);
+  if(verify&&calendar.revision!==binding.calendarRevision)throw fail();
+  const base={version:1,employeeId:binding.employeeId,revision:binding.revision,calendarRevision:calendar.revision};
+  const result=verify?{...base,current:true}:{...base,appointments:calendar.version===2?calendar.events.filter(e=>e.employeeId===binding.employeeId).map(({id,title,start,end})=>({id,title,start,end})):[],schedule:null,availability:null};
+  h.db.exec('COMMIT');return result;
+ }catch{h.db.exec('ROLLBACK');throw fail();}
+}
+
+module.exports = { assignOffice, officeView, officeBackupRecord, readAssignment, assignmentHistory, assignmentCurrent, linkedAppointments };

@@ -15,7 +15,7 @@ const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
 const { conferenceView, changeConference } = require('./conference');
-const { assignOffice, officeView, assignmentHistory, assignmentCurrent } = require('./office');
+const { assignOffice, officeView, assignmentHistory, assignmentCurrent, linkedAppointments } = require('./office');
 const {workforceRoster,workforceView}=require('./workforce');
 const { readCalendar, changeCalendar, calendarEmployees } = require('./calendar');
 const { assignClass, classView } = require('./classes');
@@ -530,6 +530,18 @@ class HarnessHub {
         const c=crmOpen(),[worldId,scope,input]=args;
         if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active office scope changed.');
         return {worldId:c.worldId,scope:c.scope,...assignmentCurrent(c.h,input)};
+      },
+      harnessOfficeLinkedAppointments: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit office appointment scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active office scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...linkedAppointments(c.h,input)};
+      },
+      harnessOfficeLinkedAppointmentsCurrent: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit office appointment scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active office scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...linkedAppointments(c.h,input,{verify:true})};
       },
       harnessOfficeAssign: (input) => assignOffice(use().harness, input),
       // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
