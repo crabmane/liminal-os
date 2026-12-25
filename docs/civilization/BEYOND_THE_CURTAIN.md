@@ -483,3 +483,20 @@ closed listener. Root19/19 and actual local2/2 passed. This is real local
 TCP evidence, not a native desktop browser/registered-client/live Google
 authorization or selected-chat validation. Privileged desktop owner
 consent/browser opening and read-only viewer wiring remain separate.
+
+### Scoped Kick app-token subscription control
+The [subscription foundation](../curtain/KICK_SUBSCRIPTION_FOUNDATION.md)
+implements fixed official HTTPS token introspection, broadcaster-filtered
+subscription preflight and post-create verification, plus explicit deletion
+of only the exact manager-created, freshly verified subscription with
+same in-memory bearer correlation. It is inert unless trusted caller
+supplies an explicitly approved relay/app/owner/broadcaster mapping. A
+user token is refused: current official Kick Swagger specifies that the
+broadcaster field is ignored for user tokens but required for app tokens.
+An ambiguous response is terminal, with no automatic mutation retry or
+invented deletion. Bounded TLS response/framing and duplicate JSON, time,
+scope and secret-reflection controls are enforced. Independent29/29
+focused tests and root29/29 passed using synthetic HTTPS fixtures. No
+registered app/token, real API mutation, public endpoint or relay
+deployment. Actual authorized relay mapping, app relationship and
+durable singleton/reconciliation are future requirements.
