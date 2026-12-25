@@ -64,8 +64,10 @@ test('actual app launcher opens existing office, Archive and Command Mode; only 
   actions.harnessMemoryCreate({ scope: 'colony', title: 'Actual local archive entry', body: 'An existing saved document.' });
   const before = actions.harnessState();
   const writes = [];
+  const calls = [];
   let failWrite = false, failRead = false;
   let passiveUpdate;
+  let holdHarness, enteredHarness;
   async function start(id) {
     const { window } = parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
     let focused = null;
@@ -74,6 +76,7 @@ test('actual app launcher opens existing office, Archive and Command Mode; only 
     Object.defineProperty(window.document,'activeElement',{configurable:true,get:()=>focused});
     window.mall = {
       call: async (name, ...args) => {
+        calls.push(name);
         if (name === 'summary') return {worldId:world.id,worldLabel:'Local',projects:[],receipts:[],jobs:[],paused:true,events:[]};
         if (name === 'displayGet') {
           if (failRead) throw Error('test: preferences could not be read');
@@ -85,6 +88,7 @@ test('actual app launcher opens existing office, Archive and Command Mode; only 
           const changed = display.save(root, display.merge(display.load(root), args[0]));
           return { prefs: changed, gpu: { drawing: true } };
         }
+        if(name==='harnessState' && holdHarness){enteredHarness();await holdHarness;}
         if (Object.hasOwn(actions,name)) return actions[name](...args);
         throw Error('unexpected '+name);
       },
@@ -188,4 +192,67 @@ test('actual app launcher opens existing office, Archive and Command Mode; only 
   assert.equal(second.launch('office').disabled,false);
   second.launch('office').click();
   await until(()=>second.panel.querySelector('.employee-office'),'office is still accessible');
+  failRead=false;
+  await second.desktop();
+  const oldLauncher = second.launch('calculator');
+  second.pin('calculator').click();
+  await until(()=>second.pin('calculator').getAttribute('aria-pressed')==='true','calculator pin persisted');
+  assert.deepEqual(display.load(root).desktopPins,['calculator']);
+  oldLauncher.click();
+  const calculator = await until(()=>second.panel.querySelector('.station-calculator'),'actual Calculator from Station desktop');
+  assert.equal(second.panel.querySelector('h2').textContent,'Calculator · local arithmetic');
+  const field=calculator.querySelector('#calculator-expression'), form=calculator.querySelector('form');
+  const result=calculator.querySelector('[data-calculator-result]');
+  assert.equal(calculator.querySelector('label').getAttribute('for'),field.id);
+  assert.equal(result.getAttribute('role'),'status');
+  assert.equal(form.querySelector('button').getAttribute('type'),'submit');
+  const submit=()=>form.dispatchEvent(new second.window.Event('submit',{bubbles:true,cancelable:true}));
+  const inputsBefore=calls.length;
+  field.value='(7.5+2.5)*-2'; submit();
+  assert.equal(result.textContent,'Result: -20');
+  assert.equal(field.getAttribute('aria-invalid'),null);
+  field.value='1/0'; field.dispatchEvent(new second.window.Event('input',{bubbles:true}));
+  assert.equal(result.textContent,'No calculation yet.');
+  submit();
+  assert.match(result.textContent,/Cannot divide by zero/);
+  assert.equal(field.getAttribute('aria-invalid'),'true');
+  calculator.querySelector('button[type=button]').click();
+  assert.equal(field.value,''); assert.equal(result.textContent,'No calculation yet.');
+  assert.equal(field.getAttribute('aria-invalid'),null);
+  assert.equal(document.activeElement,field);
+  assert.equal(calls.length,inputsBefore,'arithmetic, editing and clearing make no IPC calls');
+  field.value='3+4';
+  await passiveUpdate();
+  assert.equal(second.panel.querySelector('.station-calculator'),calculator,'passive refresh preserves the draft');
+  assert.equal(field.value,'3+4');
+  assert.equal(document.activeElement,field);
+  second.btn('Back to colony map').click();
+  assert.equal(field.value,'','old expression scrubbed immediately on route departure');
+  oldLauncher.click(); submit();
+  assert.equal(second.panel.querySelector('.station-calculator'),null,'detached launcher cannot navigate');
+  assert.equal(result.textContent,'No calculation yet.','detached form cannot calculate');
+  await second.desktop();
+  second.launch('calculator').click();
+  const reopened=await until(()=>second.panel.querySelector('.station-calculator'),'calculator reopened');
+  assert.equal(reopened.querySelector('input').value,'','reopening never restores history or expression');
+  assert.equal(reopened.querySelector('[data-calculator-result]').textContent,'No calculation yet.');
+  const staleField=reopened.querySelector('input'); staleField.value='987654321+1';
+  const staleForm=reopened.querySelector('form'); staleForm.dispatchEvent(new second.window.Event('submit',{bubbles:true,cancelable:true}));
+  assert.equal(reopened.querySelector('[data-calculator-result]').textContent,'Result: 987654322');
+  let release; holdHarness=new Promise(resolve=>{release=resolve});
+  const entered=new Promise(resolve=>{enteredHarness=resolve});
+  world.id='other-world';
+  const refresh=passiveUpdate();
+  await entered;
+  try {
+    assert.equal(Boolean(second.panel.querySelector('.station-calculator')),false,'old result must be removed before held harness refresh');
+    assert.equal(staleField.value,'','old expression scrubbed before harness refresh');
+    assert.equal(reopened.querySelector('[data-calculator-result]').textContent,'No calculation yet.','old result scrubbed before harness refresh');
+    staleField.value='1+2';
+    staleForm.dispatchEvent(new second.window.Event('submit',{bubbles:true,cancelable:true}));
+    assert.equal(reopened.querySelector('[data-calculator-result]').textContent,'No calculation yet.','stale form cannot evaluate during refresh');
+  } finally {release(); await refresh;}
+
+  assert.equal(second.panel.querySelector('.station-calculator'),null,'world change closes the calculator');
+
 });

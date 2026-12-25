@@ -23,6 +23,9 @@ export const DESKTOP_GROUPS = Object.freeze([
     ['staff', 'Staff Tower', 'STF', 'Manage the station’s staff and recorded sessions.'],
     ['crew', 'Crew Quarters', 'CREW', 'Manage pairings and view fictional off-duty life.'],
   ]),
+  group('Personal', [
+    ['calculator', 'Calculator', 'NUM', 'Evaluate arithmetic locally; no task, saved history or model.'],
+  ]),
   group('System', [
     ['server', 'Server Room', 'SRV', 'Inspect this device’s real resource readings.'],
     ['market', 'Plugin Store', 'PKG', 'Review and manage the existing plugin catalog.'],
@@ -78,7 +81,7 @@ export async function desktopPanel({ call, open, node, button, text, row }) {
       const card = node('div', null, { class: 'desktop-card', 'data-app': app.id });
       // An ordinary focusable button is usable by Tab/Enter/Space without an
       // imitation desktop's inaccessible click-only icons.
-      const launch = button(app.label, () => open(app.id));
+      const launch = button(app.label, () => { if (out.isConnected) open(app.id); });
       launch.setAttribute('data-launch-app', app.id);
       launch.setAttribute('aria-label', app.label);
       launch.prepend(node('span', app.code, { class: 'desktop-icon', 'aria-hidden': 'true' }));
