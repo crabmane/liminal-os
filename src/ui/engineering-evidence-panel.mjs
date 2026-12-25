@@ -3,10 +3,11 @@
 const outcomes={'not-run':'Not run','record-invalid':'Invalid saved run',running:'Running',passed:'Recorded pass',failed:'Recorded failure',timeout:'Timed out',cancelled:'Stopped',error:'Could not run',interrupted:'Interrupted'};
 const dates=v=>v===null?'Not recorded':new Date(v).toISOString();
 const config={'unknown':'Definition relationship unknown','changed-since-run':'Definition changed since recorded run','recorded-definition-looks-unchanged':'Recorded command/name match; definition and source not independently verified'};
-export function engineeringEvidencePanel({call,say,open,node,button,row,text,box,isCurrent=()=>true}){
+export function engineeringEvidencePanel({call,say,open,node,button,row,text,box,isCurrent=()=>true,registerCleanup=()=>{}}){
   const section=node('section',null,{'aria-label':'Engineering Evidence'}),body=node('div');
+  let disposeInventory=()=>{};registerCleanup(()=>disposeInventory());
   const load=button('Open Engineering Evidence',async()=>{
-    load.disabled=true;
+    disposeInventory();load.disabled=true;
     try{const v=await call('harnessEngineeringEvidenceList');if(section.isConnected&&isCurrent())mount(v);}
     catch(e){if(section.isConnected)say(e.message);}
     finally{load.disabled=false;}
@@ -22,14 +23,45 @@ export function engineeringEvidencePanel({call,say,open,node,button,row,text,box
     let busy=false,inventoryEpoch=0;
     const active=()=>section.isConnected&&isCurrent()&&body.contains(project);
     const inventory=node('div',null,{'role':'status','aria-live':'polite'});
+    const previewView=node('div',null,{'aria-label':'Selected literal text preview','role':'status'});
+    let previewTicket=null,pendingTicket=null,previewButtons=[],previewTimer=null;
+    const opaque=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x);
+    const cancel=id=>{if(opaque(id))try{void Promise.resolve(call('harnessWorkspacePreviewCancel',v.worldId,v.scope,id)).catch(()=>{});}catch{}};
+    const scrub=el=>{for(const child of [...el.querySelectorAll('*')].reverse())child.textContent='';el.replaceChildren();};
+    function clearPreview(){
+      inventoryEpoch++;clearTimeout(previewTimer);previewTimer=null;
+      const ids=new Set([previewTicket,pendingTicket]);previewTicket=pendingTicket=null;
+      for(const id of ids)cancel(id);for(const b of previewButtons)b.disabled=true;previewButtons=[];
+      scrub(previewView);previewView.replaceChildren(text('Literal text preview cleared. Read a fresh inventory for another eligible file.',true));
+    }
+    disposeInventory=()=>{clearPreview();scrub(inventory);};
+    const clearButton=button('Clear text preview',clearPreview);
+    async function preview(entry,index,selected){
+      if(busy||!active()||project.value!==selected||!opaque(previewTicket))return;
+      const id=previewTicket,epoch=++inventoryEpoch,current=()=>active()&&inventoryEpoch===epoch&&project.value===selected;
+      previewTicket=null;pendingTicket=id;busy=true;for(const b of previewButtons)b.disabled=true;inventoryButton.disabled=true;load.disabled=true;refresh.disabled=true;project.disabled=true;
+      previewView.replaceChildren(text('Reading the one selected small local text file…',true));
+      try{
+        const r=await call('harnessWorkspacePreview',v.worldId,v.scope,{ticket:id,index});
+        if(!current())return;
+        if(r?.version!==1||r.worldId!==v.worldId||r.scope!==v.scope||r.ticket!==id||r.projectId!==selected||r.index!==index||r.path!==entry.path||r.bytes!==entry.bytes||
+          typeof r.text!=='string'||r.text.length>32768||new TextEncoder().encode(r.text).byteLength!==r.bytes||
+          /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(r.text)||/\r(?!\n)/.test(r.text))throw Error('Invalid literal preview.');
+        previewView.replaceChildren(text('One selected local file · '+entry.path+' · untrusted literal text only. Nothing is executed, sent, saved or interpreted.',true),
+          node('pre',r.text,{tabindex:0,'aria-label':'Literal file text'}));
+        previewTimer=setTimeout(()=>{if(current())clearPreview();},30000);previewTimer?.unref?.();
+      }catch{if(current())previewView.replaceChildren(text('Selected text preview unavailable. Read a fresh inventory; changed, sensitive-looking or invalid text is refused.',true));}
+      finally{if(pendingTicket===id)pendingTicket=null;busy=false;inventoryButton.disabled=false;load.disabled=false;refresh.disabled=false;project.disabled=false;}
+    }
     const inventoryButton=button('Read safe workspace inventory',async()=>{
       if(busy||!active())return;
-      const selected=project.value,epoch=++inventoryEpoch,current=()=>active()&&inventoryEpoch===epoch&&project.value===selected;
+      clearPreview();const selected=project.value,epoch=++inventoryEpoch,current=()=>active()&&inventoryEpoch===epoch&&project.value===selected;
       busy=true;inventoryButton.disabled=true;load.disabled=true;refresh.disabled=true;project.disabled=true;
       inventory.replaceChildren(text('Reading bounded metadata only…',true));
+      let receivedTicket=null;
       try{
-        const r=await call('harnessWorkspaceInventory',v.worldId,v.scope,selected);
-        if(!current())return;
+        const r=await call('harnessWorkspaceInventory',v.worldId,v.scope,selected);receivedTicket=r?.previewTicket;
+        if(!current()){cancel(r?.previewTicket);return;}
         if(r?.version!==1||r.worldId!==v.worldId||r.scope!==v.scope||r.projectId!==selected||!Array.isArray(r.entries)||r.entries.length>200||
           !['omitted','truncated','depthLimited'].every(k=>typeof r[k]==='boolean'))throw Error('Invalid inventory.');
         const seen=new Set(),safeName=n=>/^[A-Za-z0-9][A-Za-z0-9_. -]{0,79}$/.test(n)&&!/[ .]$/.test(n)&&!/(secret|credential|password|passwd|token|private|auth|key|env|config|backup|wallet|cookie|session|node_modules|cache|vendor|dist|build)/i.test(n);
@@ -39,11 +71,20 @@ export function engineeringEvidencePanel({call,say,open,node,button,row,text,box
             !(entry.kind==='directory'&&entry.bytes===null||entry.kind==='file'&&Number.isSafeInteger(entry.bytes)&&entry.bytes>=0))throw Error('Invalid inventory.');
           seen.add(entry.path);
         }
+        if(!Array.isArray(r.previewable)||r.previewable.length>16||new Set(r.previewable).size!==r.previewable.length||
+          (r.previewable.length?!opaque(r.previewTicket):r.previewTicket!==null)||
+          r.previewable.some(i=>!Number.isInteger(i)||i<0||i>=r.entries.length||r.entries[i].kind!=='file'||r.entries[i].bytes>32768||!/[.](md|txt)$/i.test(r.entries[i].path))) {cancel(r.previewTicket);throw Error('Invalid preview choices.');}
+        previewTicket=r.previewTicket;
         inventory.replaceChildren(text('Selected project · bounded metadata snapshot, not a complete file manager.',true),
           text((r.omitted?'Some entries excluded. ':'')+(r.truncated?'Entry review limit reached; more may exist. ':'')+(r.depthLimited?'Deeper directories not inspected. ':''),true));
         if(!r.entries.length)inventory.append(text('No eligible names found in the reviewed range.',true));
-        else for(const entry of r.entries)inventory.append(box(text(entry.path+(entry.kind==='directory'?'/':'')+' · '+(entry.kind==='directory'?'Folder':entry.bytes+' bytes'),true)));
-      }catch{if(current())inventory.replaceChildren(text('Safe workspace inventory unavailable. Unsupported platforms, changed paths or mount aliases are refused.',true));}
+        else for(const [index,entry] of r.entries.entries()){
+          const card=box(text(entry.path+(entry.kind==='directory'?'/':'')+' · '+(entry.kind==='directory'?'Folder':entry.bytes+' bytes'),true));
+          if(r.previewable.includes(index)){const b=button('Preview '+entry.path+' as text',()=>preview(entry,index,selected));previewButtons.push(b);card.append(b);}
+          inventory.append(card);
+        }
+        previewView.replaceChildren(text(r.previewable.length?'Optional: explicitly preview one eligible small text/Markdown file within 30 seconds. Local text may still be private.':'No eligible text preview in this snapshot.',true));
+      }catch{cancel(receivedTicket);if(current())inventory.replaceChildren(text('Safe workspace inventory unavailable. Unsupported platforms, changed paths or mount aliases are refused.',true));}
       finally{busy=false;inventoryButton.disabled=false;load.disabled=false;refresh.disabled=false;project.disabled=false;}
     });
     const refresh=button('Read recorded engineering evidence',async()=>{
@@ -63,8 +104,8 @@ export function engineeringEvidencePanel({call,say,open,node,button,row,text,box
       }catch(e){if(active())report.replaceChildren(text(e.message,true));}
       finally{busy=false;refresh.disabled=false;inventoryButton.disabled=false;load.disabled=false;project.disabled=false;}
     });
-    project.addEventListener('change',()=>{inventoryEpoch++;inventory.replaceChildren(text('Project changed. Read inventory again.',true));report.replaceChildren(text('Project changed. Read evidence again.',true));});
-    body.replaceChildren(text(v.omitted?'Project list capped at 100.':'Only the selected opened world is inspected.',true),row(project,refresh),report,node('h3','Workspace shelves · local metadata'),text('Explicit read of eligible visible source, document and asset names, up to 200 examined entries and two levels. Hidden, sensitive-looking, unsupported names, links and special files are omitted. Names may still be private; no file contents are read or displayed. Linux-only safe descriptor inventory; no public share, execution or file mutation.',true),inventoryButton,inventory);
+    project.addEventListener('change',()=>{clearPreview();inventory.replaceChildren(text('Project changed. Read inventory again.',true));report.replaceChildren(text('Project changed. Read evidence again.',true));});
+    body.replaceChildren(text(v.omitted?'Project list capped at 100.':'Only the selected opened world is inspected.',true),row(project,refresh),report,node('h3','Workspace shelves · local metadata'),text('Explicit read of eligible visible source, document and asset names, up to 200 examined entries and two levels. Hidden, sensitive-looking, unsupported names, links and special files are omitted. Names may still be private; the inventory reads no contents. Optionally preview one small eligible text/Markdown file separately. Linux-only safe descriptor inventory; no public share, execution or file mutation.',true),inventoryButton,inventory,clearButton,previewView);
   }
   return section;
 }

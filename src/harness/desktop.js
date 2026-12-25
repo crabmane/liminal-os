@@ -121,7 +121,7 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
-  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();}
+  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();this.projectStateReplay?.clear();this.workspacePreview?.clear();}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -165,6 +165,7 @@ class HarnessHub {
     };
     // Privileged local counts bridge never opens a harness or accepts a root.
     this.workforceScope=()=>{const c=crmOpen();return c?.h.db.isOpen?c:null;};
+    const workspacePreview=this.workspacePreview=require('./workspace-preview').createWorkspacePreview({current:crmOpen});
     const projectStateReplay=this.projectStateReplay=require('./core-project-replay').createProjectStateReplay({current:crmOpen});
     const semantic=this.semanticController=require('./archivist-semantic-preparation').createArchivistSemanticPreparation({
       scope:()=>{
@@ -633,9 +634,18 @@ class HarnessHub {
       // Explicit owner metadata-only selected project inventory, no runner.
       harnessWorkspaceInventory: (...args) => {
         if(args.length!==3)throw Error('Choose an explicit project inventory scope.');
-        const c=crmOpen(),[worldId,scope,projectId]=args;
-        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active project scope changed.');
-        return {worldId:c.worldId,scope:c.scope,...require('./workspace-inventory').workspaceInventory(c.h,projectId)};
+        if(this.workspacePreview!==workspacePreview)throw Error('Workspace inventory scope changed.');
+        return workspacePreview.inventory(...args);
+      },
+      harnessWorkspacePreview: (...args) => {
+        if(args.length!==3)throw Error('Choose one explicit inventory row.');
+        if(this.workspacePreview!==workspacePreview)throw Error('Workspace inventory scope changed.');
+        return workspacePreview.preview(...args);
+      },
+      harnessWorkspacePreviewCancel: (...args) => {
+        if(args.length!==3)throw Error('Choose an exact inventory ticket.');
+        if(this.workspacePreview!==workspacePreview)throw Error('Workspace inventory scope changed.');
+        return workspacePreview.cancel(...args);
       },
       // A separate minimal retrospective projection, on an already-open world only.
       harnessRetrospectiveList: () => {

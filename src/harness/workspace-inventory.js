@@ -5,7 +5,8 @@
 const fs=require('node:fs'),path=require('node:path');
 const {redact}=require('./tools');
 const {roster}=require('./engineering-evidence');
-const LIMIT=200,DEPTH=2;
+const LIMIT=200,DEPTH=2,PREVIEW_MAX=32768,PREVIEW_FILES=16,PREVIEW_TTL=30000;
+let retainedLeases=0;
 const identity=require('./workspace-identity');
 const {supported,stat,fstat,same,mount,fdPath,openMetadata}=identity;
 const EXT=new Set(['md','txt','html','htm','css','js','mjs','cjs','ts','tsx','jsx','py','gd','tscn','tres','json','csv','svg','png','jpg','jpeg','webp','glb','gltf','obj','blend','wav','ogg','mp3','mp4','webm']);
@@ -19,13 +20,14 @@ function safeName(name){
  !/(secret|credential|password|passwd|token|private|auth|key|env|config|backup|wallet|cookie|session|node_modules|cache|vendor|dist|build)/i.test(name)&&redact(name)===name;
 }
 const fileSame=(a,b)=>same(a,b)&&a.isFile()&&b.isFile()&&a.nlink===1n&&b.nlink===1n&&a.size===b.size&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
-function workspaceInventory(h,projectId){
+function scan(h,projectId,retain=false){
  if(!supported()||!uuid(projectId)||!h.db.isOpen)throw fail();
  const project=roster(h).projects.find(p=>p.id===projectId);
  if(!project)throw fail();
  let root,trusted;
  try{trusted=identity.trusted(h,projectId);root=trusted.project.abs;}catch{throw fail();}
- const chain=[h.folder,h.workspaces,root],held=[],observed=[],rows=[];
+ const chain=[h.folder,h.workspaces,root],held=[],observed=[],rows=[],retained=new Set();
+ let leaseCleanup=null;
  let omitted=false,truncated=false,depthLimited=false,examined=0,rootMount;
  function verifyDirs(dirs){
   identity.trusted(h,projectId);
@@ -69,7 +71,7 @@ function workspaceInventory(h,projectId){
      try{const actual=fstat(fd);
       if(!fileSame(before,actual)||mount(fd)!==rootMount||!fileSame(actual,stat(abs))||fs.realpathSync(abs)!==abs)throw fail();
       verifyDirs(dirs);
-      observed.push({kind:'file',abs,fd,before:actual});rows.push({path:rel,kind:'file',bytes:Number(actual.size)});
+      observed.push({kind:'file',abs,fd,before:actual,rel,dirs:[...dirs]});rows.push({path:rel,kind:'file',bytes:Number(actual.size)});
      }catch(e){fs.closeSync(fd);throw e;}
     }
    }
@@ -95,8 +97,66 @@ function workspaceInventory(h,projectId){
   }
   verifyDirs(held);
   rows.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
-  return {version:1,projectId,entries:rows,omitted,truncated,depthLimited};
- }catch{throw fail();}
- finally{for(const d of [...observed,...held].reverse())fs.closeSync(d.fd);}
+  const view={version:1,projectId,entries:rows,omitted,truncated,depthLimited};
+  // Only the privileged explicit inventory caller can retain an optional
+  // bounded O_PATH lease; direct metadata-only callers retain nothing.
+  if(!retain||retainedLeases>=4)return {view,lease:null};
+  const candidates=new Map();
+  for(const [index,row] of rows.entries()){
+   if(candidates.size>=PREVIEW_FILES)break;
+   if(row.kind!=='file'||row.bytes>PREVIEW_MAX||!/[.](md|txt)$/i.test(row.path))continue;
+   const item=observed.find(o=>o.kind==='file'&&o.rel===row.path);
+   if(!item)throw fail();
+   candidates.set(index,{item,row});retained.add(item.fd);
+   for(const d of item.dirs)retained.add(d.fd);
+  }
+  if(!candidates.size)return {view,lease:null};
+  const deadline=process.hrtime.bigint()+BigInt(PREVIEW_TTL)*1000000n;
+  let closed=false,used=false,timer=null,unregister=()=>{},closeFailed=false;
+  retainedLeases++;
+  function close(){
+   if(closed)return;closed=true;clearTimeout(timer);unregister();
+   for(const fd of retained)try{fs.closeSync(fd);}catch{closeFailed=true;}
+   candidates.clear();if(!closeFailed)retainedLeases--;
+  }
+  leaseCleanup=close;unregister=identity.registerLease(h,close);timer=setTimeout(close,PREVIEW_TTL);timer.unref?.();
+  const alive=check=>!closed&&process.hrtime.bigint()<deadline&&check()===true&&!closed&&process.hrtime.bigint()<deadline;
+  function read(index,check){
+   if(used||closed||typeof check!=='function'||!Number.isInteger(index)||!candidates.has(index))throw fail();
+   used=true;
+   let contentFd,bytes;
+   const {item,row}=candidates.get(index);
+   const verified=()=>{
+    if(!alive(check))throw fail();
+    verifyDirs(item.dirs);
+    if(!fileSame(item.before,fstat(item.fd))||!fileSame(item.before,stat(item.abs))||mount(item.fd)!==rootMount||fs.realpathSync(item.abs)!==item.abs||!alive(check))throw fail();
+   };
+   try{
+    verified();
+    // The only content open is our own previously pinned O_PATH descriptor.
+    // /proc/self/fd/<number> is an intentional kernel link to that descriptor.
+    contentFd=fs.openSync(fdPath(item.fd),fs.constants.O_RDONLY|(fs.constants.O_NONBLOCK||0));
+    const sameRead=()=>fileSame(item.before,fstat(contentFd))&&mount(contentFd)===rootMount;
+    if(!sameRead())throw fail();verified();
+    bytes=Buffer.alloc(row.bytes);let n=0,iterations=0;
+    while(n<bytes.length){
+     if(++iterations>1024||!alive(check))throw fail();
+     const k=fs.readSync(contentFd,bytes,n,bytes.length-n,n);if(k<=0)throw fail();n+=k;
+    }
+    if(!sameRead())throw fail();verified();
+    if(bytes[0]===0xef&&bytes[1]===0xbb&&bytes[2]===0xbf)throw fail();
+    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+    if(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(text)||/\r(?!\n)/.test(text)||redact(text)!==text||/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(text)||
+      /(?:password|passwd|secret|token|api[_ -]?key|credential|authorization)\s*[:=]\s*[^\s]/i.test(text))throw fail();
+    if(!alive(check))throw fail();
+    return {version:1,projectId,index,path:row.path,bytes:row.bytes,text};
+   }catch{throw Error('Selected text preview unavailable. Read a fresh inventory; changed, unsafe or non-UTF-8 text is refused.');}
+   finally{bytes?.fill(0);try{if(contentFd!==undefined)fs.closeSync(contentFd);}catch{closeFailed=true;throw fail();}finally{close();}}
+  }
+  return {view,lease:Object.freeze({indices:[...candidates.keys()],read,close})};
+ }catch{if(leaseCleanup)leaseCleanup();else for(const fd of retained)try{fs.closeSync(fd);}catch{}throw fail();}
+ finally{for(const d of [...observed,...held].reverse())if(!retained.has(d.fd))fs.closeSync(d.fd);}
 }
-module.exports={workspaceInventory,supported};
+function workspaceInventory(h,projectId){return scan(h,projectId).view;}
+function captureWorkspaceInventory(h,projectId){return scan(h,projectId,true);}
+module.exports={workspaceInventory,captureWorkspaceInventory,supported,PREVIEW_TTL};

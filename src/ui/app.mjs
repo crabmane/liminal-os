@@ -236,7 +236,8 @@ async function refresh(){
     if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
          priorPaused!==data.paused&&['server','curtainArchive'].includes(shown.overlay))){
       const stale=shown;shown=null;
-      stale.holder.replaceChildren();stale.holder.remove();stale.cleanup?.();
+      if(stale.overlay==='engineeringEvidence')stale.cleanup?.();
+      stale.holder.replaceChildren();stale.holder.remove();if(stale.overlay!=='engineeringEvidence')stale.cleanup?.();
     }
     // As soon as the accepted summary changes world or pause state, revoke the
     // old workforce controls and remove their measured/pending report. Waiting
@@ -247,6 +248,7 @@ async function refresh(){
       if(['hr','office'].includes(overlay))overlay=null;
       say('Workforce selection changed. Reopen the HR Department or Employee Office.');
     }
+    if(priorPaused!==data.paused&&shown?.overlay==='engineeringEvidence')shown.cleanup?.();
     viewerMap.reconcile();twitchMap.reconcile();
     if(prior && prior!==data.worldId){
       notesWorldEpoch++;
@@ -913,7 +915,8 @@ function mountSection(holder,id){
   const notesCurrent=panelCurrent;
   const panelCall=['notes','conference','calendar','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
-    const workspaceScoped=id==='engineeringEvidence'&&['harnessEngineeringEvidenceList','harnessWorkspaceInventory'].includes(name);
+    const workspaceScoped=id==='engineeringEvidence'&&['harnessEngineeringEvidenceList','harnessWorkspaceInventory','harnessWorkspacePreview'].includes(name);
+    if(id==='engineeringEvidence'&&name==='harnessWorkspacePreviewCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(workspaceScoped&&!panelCurrent())throw Error('The project selection changed. Reopen Engineering Evidence.');
     const calendarScoped=id==='calendar'&&['harnessCalendarEmployeeRoster','harnessCalendarEmployeeChange'].includes(name);
     const trackerScoped=id==='timeTracker'&&['harnessTimeTracker','harnessTimeTrackerChange','harnessTimeTrackerPortable'].includes(name);
@@ -930,7 +933,20 @@ function mountSection(holder,id){
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
     if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
-      if(!notesCurrent())throw Error('The panel selection changed. Reopen it.');
+      if(!notesCurrent()){
+        // A held inventory result may allocate a metadata lease before the
+        // renderer learns its ticket. Cancel only this returned exact scoped
+        // ticket, never adopt or render the stale result.
+        if(workspaceScoped&&name==='harnessWorkspaceInventory'&&args.length===3&&args[0]===mountedWorld&&value?.worldId===mountedWorld&&value.scope===args[1]&&value.projectId===args[2]&&
+          typeof value.previewTicket==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value.previewTicket)){
+          try{
+            const cancelled=window.mall.scopedCall?window.mall.scopedCall(mountedWorld,'harnessWorkspacePreviewCancel',mountedWorld,args[1],value.previewTicket):
+              data.worldId===mountedWorld?call('harnessWorkspacePreviewCancel',mountedWorld,args[1],value.previewTicket):null;
+            void Promise.resolve(cancelled).catch(()=>{});
+          }catch{}
+        }
+        throw Error('The panel selection changed. Reopen it.');
+      }
       return value;
     });
     // A read can finish while refresh has selected a different world but not
@@ -1020,6 +1036,9 @@ async function sourceShare(host,r){
     }),true)));
 }
 function render(live=false){
+  // Scrub owner-selected literal file text and release the exact shelf lease
+  // synchronously before the ordinary same-world route replaces its holder.
+  if(shown?.overlay==='engineeringEvidence'&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   if(['hr','office'].includes(shown?.overlay)&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   if(['retailLayout','calculator','timeTracker','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&(overlay!==shown.overlay||shown.overlay==='server'&&(busy||shown.paused!==data.paused))){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   mount?.destroy?.();mount=null;
@@ -1148,7 +1167,7 @@ stop.addEventListener('click',async()=>{
   operationEpoch++;const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
   try{
     const pausing=!data.paused;
-    if(pausing){viewerMap.clear();twitchMap.clear();}
+    if(pausing){viewerMap.clear();twitchMap.clear();if(shown?.overlay==='engineeringEvidence')shown.cleanup?.();}
     if(pausing&&['server','curtainAdvisory','curtainArchive','broadcast','hr','office'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
     await call('pause',pausing); if(!current()||!refreshCurrent(await refresh()))return;render();if(!current())return;focusTitle();
     say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');

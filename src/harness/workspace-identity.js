@@ -5,7 +5,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const O_PATH=0o10000000,MAX_PROJECTS=100,MAX_ANCHORS=256;
 let anchors=0;
-const states=new WeakMap();
+const states=new WeakMap(),leaseCleanups=new WeakMap();
 const supported=()=>process.platform==='linux'&&['x64','arm64'].includes(process.arch)&&!!fs.constants.O_NOFOLLOW&&!!fs.constants.O_DIRECTORY;
 const stat=p=>fs.lstatSync(p,{bigint:true}),fstat=fd=>fs.fstatSync(fd,{bigint:true});
 const same=(a,b)=>a.dev===b.dev&&a.ino===b.ino&&a.mode===b.mode;
@@ -110,5 +110,15 @@ function trusted(h,id){
  verify(project);
  return {root:s.root,workspaces:s.workspaces,project,db:s.db};
 }
-function close(h){const s=states.get(h);states.delete(h);release(s);}
-module.exports={supported,stat,fstat,same,mount,fdPath,openMetadata,begin,finish,release,beforeCreate,afterCreate,trusted,close};
+function registerLease(h,cleanup){
+ if(!states.has(h)||typeof cleanup!=='function')throw fail();
+ let set=leaseCleanups.get(h);if(!set){set=new Set();leaseCleanups.set(h,set);}
+ set.add(cleanup);return ()=>set.delete(cleanup);
+}
+function close(h){
+ const s=states.get(h),leases=leaseCleanups.get(h);
+ states.delete(h);leaseCleanups.delete(h);
+ if(leases)for(const cleanup of [...leases])try{cleanup();}catch{}
+ release(s);
+}
+module.exports={supported,stat,fstat,same,mount,fdPath,openMetadata,begin,finish,release,beforeCreate,afterCreate,trusted,registerLease,close};
