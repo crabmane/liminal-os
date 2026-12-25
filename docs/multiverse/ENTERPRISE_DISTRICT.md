@@ -802,3 +802,52 @@ related website/caption/marketing/CRM/launch tests. Full Node source suite:
 626 total, 606 passed, one designed skip and 19 unchanged Discord AF_UNIX
 EPERM failures; offline rehearsal and diff check passed. No hosted,
 native browser, device or live model verification is claimed.
+
+### Phase 8: Engineering District — direct operational desk routes
+
+The existing Electron Dream Colony Engineering District on the spatial map
+now opens two actual tools directly: Engineering Evidence and Website
+Studio. The district's existing Engineering Lab, Employee Office and
+Arcade QA entry remain available. Selecting the district by map or
+conventional district controls and opening either desk keeps the colony
+map underneath; Back returns to the map's selected district. No world
+traversal or unlock is required: the same direct buttons also appear in
+the Atrium's Station tools and Station desktop launcher. The original
+Executive Headquarters routes still work.
+
+These are the existing operational panels, not another implementation or
+simulated department: Engineering Evidence reads real recorded project
+check/task state without running a check or asserting release readiness;
+Website Studio prepares an actual owner-authored static local HTML draft
+through its existing native approval and exact-byte file export.
+Merely selecting the district or opening an overlay adds no execution,
+network, provider, permissions or task transitions. No new database,
+map asset, route geometry, Godot feature, virtual economy, agent animation
+or fictional status is introduced. The new direct overlays keep their
+existing interactive sections during passive map/world refreshes; unsaved
+website copy and displayed evidence are preserved in that same open
+world. A change to a different world closes the desk, discards unsaved
+drafts and rejects calls from the old mounted world. The main-side
+existing owner/Harness scope and native exact-preview checks still apply.
+
+Source tests select the real Engineering District map SVG and check its
+accessible directory selection, read a real persisted offline check
+(without exposing captured output or dispatching another check), return
+to the district, prepare and write a real exact HTML draft through the
+existing native confirmation callback fixture, preserve the open DOM
+draft and preview across passive updates, and access the same desk
+without traversal via the Atrium and Station desktop. A real world
+switch closes the old unsaved panel without writing. Existing map
+navigation, all-district panel reachability, launcher and original HQ
+workflow tests remain intact. This is a small spatial integration in the
+existing Electron map, not a fully built physical enterprise office or
+real-time avatar animation system. Native graphical navigation,
+screen-reader operation, Godot/city parity, other department offices and
+expanded visualization of verified execution events remain outstanding.
+No strict enterprise acceptance criterion is newly complete.
+
+Validation: 30/30 focused and related real map/launcher/HQ/UI source
+tests passed, including the new end-to-end local spatial desk interaction.
+Full Node source suite: 630 total, 610 passed, one designed skip and 19
+unchanged Discord AF_UNIX EPERM failures. Offline rehearsal and diff check
+passed. No hosted or native graphical validation is claimed.

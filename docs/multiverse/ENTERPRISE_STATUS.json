@@ -65,7 +65,7 @@
     {
       "id": "physical_departments",
       "state": "partial",
-      "evidence": "HQ actual source panel reachable through Nexus district, Atrium and Station Desktop, with active exactly scoped business profile; remaining enterprise departments and native visual evidence open. HQ now also exposes the owner-only local Sales Department pipeline; physical Sales office and Godot parity not implemented. HQ now exposes Campaign Draft Review via conventional accessible controls; physical Marketing office remains open. HQ conventional Media Production caption desk implemented; physical studio and native interaction pending. HQ also exposes the local Website Studio; physical and native client integration remains open."
+      "evidence": "HQ actual source panel reachable through Nexus district, Atrium and Station Desktop, with active exactly scoped business profile; remaining enterprise departments and native visual evidence open. HQ now also exposes the owner-only local Sales Department pipeline; physical Sales office and Godot parity not implemented. HQ now exposes Campaign Draft Review via conventional accessible controls; physical Marketing office remains open. HQ conventional Media Production caption desk implemented; physical studio and native interaction pending. HQ also exposes the local Website Studio; physical and native client integration remains open. Electron Engineering District now directly opens recorded Evidence desk and actual local Website Studio from map, with equivalent Atrium/Station desktop/HQ routes and current-world scoped source interaction tests; full physical and Godot integration remains open."
     },
     {
       "id": "restart_persistence",
