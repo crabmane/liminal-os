@@ -79,12 +79,12 @@
     },
     {
       "id": "cross_platform",
-      "state": "planned",
-      "evidence": "Enterprise native builds not run; existing unrelated main/preview builds are not enterprise evidence."
+      "state": "partial",
+      "evidence": "Exact later candidate Linux x64 Electron archive repeated byte-identically, extracted core tests 72/72 pass with source test files copied into disposable extraction. No native GUI, other platforms, devices or final release gate pass."
     }
   ],
   "endToEndLaunch": {
-    "state": "planned",
-    "evidence": "No enterprise launch run has been executed."
+    "state": "partial",
+    "evidence": "Actual local scripted offline integrated launch rehearsal used existing organization, scoped owner-approved knowledge, four individually approved file writes, draft campaign review, separately approved HTML export, real local check hashing all five artifacts, recorded 14 scripted steps/zero model tokens, final review and persisted restart. Packaged Linux Run-As-Node repeated this rehearsal. Synthetic fixture: no live market research, autonomous model execution, external publication or native UI acceptance."
   }
 }

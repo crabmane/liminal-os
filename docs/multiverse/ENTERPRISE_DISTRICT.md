@@ -874,3 +874,18 @@ intended skip and 19 unchanged host Discord AF_UNIX EPERM failures. Native
 Enterprise compact-window, cross-edition parity, released binary migrations,
 live providers and exact release gates remain unverified. No stable release or
 full milestone acceptance is claimed.
+
+### Phase 10 integrated launch and packaged Linux core checkpoint
+
+The [actual offline launch rehearsal](../enterprise-launch-rehearsal.md)
+now exercises owner approval, project-scoped knowledge, existing scripted task
+runner, four exact approved writes, campaign draft review, manual confirmed
+HTML export, actual five-file SHA-256 check, recorded zero model token usage
+and restart without dispatch. This is synthetic fixture data, not live market
+research or autonomous AI output. Independent related source checks 22/22.
+The [exact packaged Linux evidence](../enterprise-packaged-gate.md) records
+three identical 218-file archives (126203792 bytes), verified extracted core
+tests 72/72 using actual Electron Run-As-Node. It is not GUI acceptance.
+Full npm audit now reports high-severity dev dependency-chain entries; the
+zero-vulnerability release gate remains blocked even though the production-only
+audit reports zero. No waiver or stable release is claimed.
