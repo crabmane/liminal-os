@@ -157,3 +157,109 @@ test('real Station Curtain Archive route is explicit, filters locally and discar
   assert.equal(w.h.get('SELECT total_changes() n').n,changes);
   assert.equal(x.hub.worlds.size,1,'read must not open the other world');
 });
+
+test('literal retrieval in opened Harness: exact scope, current revision, document parts, omissions, no writes',t=>{
+  const x=fixture(t);
+  assert.match(x.api.harnessArchivistMemoryScopes().reason,/No runtime was started/);
+  const w=x.world('Literal'),other=x.api.harnessProjectCreate({name:'Sibling'});
+  const make=(scope,ownerId,title,body='moon literal')=>x.api.harnessMemoryCreate({scope,ownerId,title,body});
+  const colony=make('colony',null,'colony only'),one=make('project',w.project.id,'chosen note'),foreign=make('project',other.id,'other scope');
+  x.api.harnessMemoryIngest({scope:'project',ownerId:w.project.id,name:'document sample',text:'moon literal from document'});
+  make('project',w.project.id,'case different','Moon Literal');
+  const bad=make('project',w.project.id,'malformed');
+  w.h.run('UPDATE memories SET title=? WHERE id=?','name\0hidden',bad.id);
+  const task=w.task('Former worker'),agent=w.h.task(task.id).agentId;
+  const retired=w.h.memory.create({scope:'project',ownerId:w.project.id,title:'Former memo',body:'moon literal',source:'agent',agentId:agent,taskId:task.id});
+  w.h.run('UPDATE agents SET fired_at=? WHERE id=?',1,agent);
+  const active=x.api.harnessArchivistMemoryScopes(),changes=w.h.get('SELECT total_changes() n').n;
+  const search=(projectId,query='moon literal')=>x.api.harnessArchivistMemorySearch(active.worldId,active.scope,{projectId,query});
+  const found=search(w.project.id);
+  assert.deepEqual(found.records.map(r=>r.id===one.id?'note':r.source).sort(),['document','note']);
+  assert.equal(found.records.find(r=>r.id===one.id).citation.sha256,w.h.memory.history(one.id)[0].citation.sha256);
+  assert.doesNotMatch(JSON.stringify(found.records),/moon literal|Former memo|other scope|colony only/);
+  assert.deepEqual(search(null).records.map(r=>r.id),[colony.id]);
+  assert.deepEqual(search(other.id).records.map(r=>r.id),[foreign.id]);
+  assert.equal(search(w.project.id,'"moon" OR literal').records.length,0);
+  assert.throws(()=>search('foreign-world'));
+  assert.throws(()=>search(w.project.id,''));
+  assert.equal(w.h.get('SELECT total_changes() n').n,changes);
+  x.api.harnessMemoryUpdate(one.id,{title:'revised',body:'moon literal changed'});
+  const changed=search(w.project.id).records.find(r=>r.id===one.id);assert.equal(changed.version,2);
+  assert.notEqual(changed.citation.sha256,found.records.find(r=>r.id===one.id).citation.sha256);
+  x.select('two');x.world('Other world');
+  assert.throws(()=>search(w.project.id));x.select('one');x.hub.close('one');assert.throws(()=>search(w.project.id));
+  x.world('Reopen');assert.throws(()=>search(w.project.id));
+});
+test('actual Station literal retrieval requires explicit scope and query, ignores detached callback and late response',async t=>{
+  keepGlobals(t,'window','document');
+  const x=fixture(t),w=x.world('Search');
+  x.api.harnessMemoryCreate({scope:'project',ownerId:w.project.id,title:'Moon record',body:'private moon phrase'});
+  const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
+  Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
+  const calls=[];let update,delay=false,finish;
+  const call=async(name,...args)=>{
+    calls.push(name);
+    if(name==='summary')return {worldId:x.current(),worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused:true};
+    if(name==='harnessState')return {agents:[],tasks:[]};
+    if(x.api[name]){const r=x.api[name](...args);if(delay&&name==='harnessArchivistMemorySearch')return new Promise(resolve=>finish=()=>resolve(r));return r;}
+    throw Error('Fixture capability unavailable');
+  };
+  window.mall={call,scopedCall:async(worldId,...args)=>{assert.equal(worldId,x.current());return call(...args);},onUpdate(fn){update=fn;},onHarness(){}};
+  await import('../src/ui/app.mjs?curtain-retrieval');
+  const panel=document.getElementById('panel'),btn=label=>[...panel.querySelectorAll('button')].find(b=>b.textContent===label);
+  const until=async fn=>{for(let i=0;i<400;i++){const v=fn();if(v)return v;await new Promise(r=>setTimeout(r,5));}assert.fail(panel.textContent);};
+  (await until(()=>btn('Curtain Archive'))).click();
+  const choose=await until(()=>btn('Choose memory scope'));assert.ok(!calls.some(n=>n.startsWith('harnessArchivistMemory')));choose.click();
+  const find=await until(()=>btn('Search selected memory'));
+  const scope=panel.querySelector('[aria-label="Archivist memory scope"]'),query=panel.querySelector('[aria-label="Literal memory search"]');
+  for(const opt of scope.options)opt.removeAttribute('selected');
+  [...scope.options].find(opt=>opt.value===w.project.id).selected=true;
+  scope.dispatchEvent(new window.Event('change'));
+  query.value='moon phrase';find.click();
+  await until(()=>panel.textContent.includes('Moon record'));assert.doesNotMatch(panel.textContent,/private moon phrase/);
+  delay=true;find.click();await until(()=>finish);
+  query.value='new phrase';query.dispatchEvent(new window.Event('input'));finish();await new Promise(r=>setTimeout(r,30));
+  assert.doesNotMatch(panel.textContent,/Moon record/);
+  finish=null;query.value='moon phrase';find.click();await until(()=>finish);
+  x.select('two');await update();const count=calls.length;find.click();choose.click();finish();
+  await new Promise(r=>setTimeout(r,30));assert.equal(calls.length,count);assert.doesNotMatch(panel.textContent,/Moon record/);assert.equal(x.hub.worlds.size,1);
+});
+
+test('bounded results keep eligible task citation and refuse foreign links or reserved memory',t=>{
+  const x=fixture(t),w=x.world('Citation'),task=w.task('Report title','done');
+  const agent=w.h.task(task.id).agentId;
+  w.h.run('UPDATE tasks SET result=? WHERE id=?','exact phrase',task.id);
+  const report=w.h.memory.create({scope:'project',ownerId:w.project.id,title:'Report title',body:'exact phrase',source:'task',agentId:agent,taskId:task.id});
+  const other=x.api.harnessProjectCreate({name:'Foreign'});
+  const forged=w.h.memory.create({scope:'project',ownerId:other.id,title:'Forged report',body:'exact phrase',source:'task',agentId:agent,taskId:task.id});
+  const reserved=x.api.harnessMemoryCreate({scope:'project',ownerId:w.project.id,title:'Reserved record',body:'exact phrase'});
+  w.h.run('UPDATE memories SET source_ref=? WHERE id=?','\tenterprise-feedback/1',reserved.id);
+  const ticket=x.api.harnessArchivistMemoryScopes(),search=projectId=>x.api.harnessArchivistMemorySearch(ticket.worldId,ticket.scope,{projectId,query:'exact phrase'});
+  assert.deepEqual(search(w.project.id).records.map(r=>r.id),[report.id]);
+  assert.equal(search(w.project.id).records[0].citation.status,'task-original-match');
+  assert.deepEqual(search(other.id).records,[]);
+  for(let i=0;i<22;i++)x.api.harnessMemoryCreate({scope:'project',ownerId:w.project.id,title:'Bounded '+i,body:'exact phrase'});
+  const found=search(w.project.id);assert.equal(found.capped,true);assert.ok(found.records.length<=20);
+});
+
+test('reserved namespaces are excluded before literal matching, omission count and cap for every trimStart whitespace',t=>{
+  const x=fixture(t),w=x.world('Reserved isolation');
+  const spaces=[9,10,11,12,13,32,160,5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,8232,8233,8239,8287,12288,65279];
+  const ticket=x.api.harnessArchivistMemoryScopes();
+  const search=(projectId,query)=>x.api.harnessArchivistMemorySearch(ticket.worldId,ticket.scope,{projectId,query});
+  for(const projectId of [null,w.project.id]){
+    for(const cp of spaces){
+      for(const namespace of ['EnTeRpRiSe-FeEdBaCk/1','ENTERPRISE-KNOWLEDGE/1/project/']){
+        const memory=x.api.harnessMemoryCreate({scope:projectId===null?'colony':'project',ownerId:projectId,title:'reserved-title-only',body:'reserved-body-only shared phrase'});
+        w.h.run('UPDATE memories SET source_ref=? WHERE id=?',String.fromCodePoint(cp)+namespace,memory.id);
+      }
+    }
+    for(const query of ['reserved-title-only','reserved-body-only']){
+      const r=search(projectId,query);
+      assert.deepEqual({records:r.records,capped:r.capped,omitted:r.omitted},{records:[],capped:false,omitted:0});
+    }
+    for(let i=0;i<20;i++)x.api.harnessMemoryCreate({scope:projectId===null?'colony':'project',ownerId:projectId,title:'Ordinary '+i,body:'shared phrase'});
+    const capped=search(projectId,'shared phrase');
+    assert.equal(capped.records.length,20);assert.equal(capped.capped,false);assert.equal(capped.omitted,0);
+  }
+});

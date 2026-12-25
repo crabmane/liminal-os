@@ -816,13 +816,14 @@ function mountSection(holder,id){
   // The persistent editor must never submit an old draft to a newly selected
   // world while refresh is in flight. Bind its calls to the world at mounting.
   const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch;
-  const notesCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay==='notes'&&shown?.holder===holder&&holder.isConnected;
+  const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected;
+  const notesCurrent=panelCurrent;
   const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(id)?(name,...args)=>{
-    if(id==='notes'&&!notesCurrent())throw Error('The notebook selection changed. Reopen it.');
+    if(['notes','curtainArchive'].includes(id)&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
     if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
-    if(id==='notes')return result.then(value=>{
-      if(!notesCurrent())throw Error('The notebook selection changed. Reopen it.');
+    if(['notes','curtainArchive'].includes(id))return result.then(value=>{
+      if(!notesCurrent())throw Error('The panel selection changed. Reopen it.');
       return value;
     });
     // A read can finish while refresh has selected a different world but not

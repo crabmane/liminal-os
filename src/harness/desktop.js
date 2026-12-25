@@ -561,6 +561,15 @@ class HarnessHub {
         if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
         return {worldId:c.worldId,scope:c.scope,...require('./curtain-archivist').report(c.h)};
       },
+      harnessArchivistMemoryScopes: () => {
+        const c=crmOpen();
+        return c&&c.h.db.isOpen?{worldId:c.worldId,scope:c.scope,...require('./curtain-retrieval').roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessArchivistMemorySearch: (worldId,scope,input) => {
+        const c=crmOpen();
+        if(!c||!c.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
+        return {worldId:c.worldId,scope:c.scope,...require('./curtain-retrieval').search(c.h,input)};
+      },
       // Owner-authored council draft, scoped to an already-open Harness. No run here.
       harnessCouncilList: () => {
         councilHeld=null;

@@ -1547,3 +1547,26 @@ actual installed application, real provider/key access, policy/cost and
 native graphical usage remain unverified. Development builds are not
 stable and should not be trusted with live credentials until final
 security and native validation.
+
+### Archivist literal retrieval of authorized stored memory metadata
+
+The [Curtain Archivist retrieval desk](CURTAIN_ARCHIVIST_RETRIEVAL.md)
+uses the existing opened Harness SQLite with explicit colony or selected
+project scope. Literal stored title/body substring search, maximum 20
+rows; returns eligible titles/source/version/point-in-time citation
+identity only, not raw body, result, source reference, private reasoning
+or agent memory. An authored title can itself look path-shaped; it is
+literal data, never a source reference or navigation. No semantic/model,
+automatic agent execution, new database, network or writes.
+
+Independent review reproduced a malformed reserved coaching source prefix
+with tab/Unicode whitespace leaking existence via omitted/capped count.
+Corrected exact author `7d3562785f6fc593e58bd1536cce37e805d1cd23` (tree
+`e5f74fc04cfcaca615bc05cba9b612b387e25dcc`) excludes reserved namespace
+before searching and counting using existing full whitespace normalization;
+JS guard remains. Independent **22/22** actual SQLite/Station/Council,
+all 25 JS trimStart whitespace variants checked for reserved title and body,
+no records/omission/cap indistinguishable from absent query, ordinary valid
+retrieval preserved. Root combined **25/25** on both trees including
+current mixed Council/Journal. Current world/holder/late result guards;
+no native packaged proof or semantic retrieval claim.

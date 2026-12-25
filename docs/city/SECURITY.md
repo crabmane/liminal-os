@@ -228,3 +228,22 @@ parent path could invalidate the checks. Manually paste only text you
 intend to review. No automatic document discovery, read, import, upload or
 storage is implied. The catalogue's fixed bundled asset verification and
 separately guarded layout saving remain independent.
+
+
+The Godot 2D City reference now offers a read-only portable Retail layout
+review. Paste exact canonical v1/v2/v3 text (128 UTF-8 bytes max); malformed,
+extra, duplicate, reordered, noncanonical or unknown records and altered
+registry bytes fail closed. It reports the unsigned snapshot's normalized
+seed, courtyard decoration and room preset, and draws the actual six fixed
+Retail v1 shelf footprints with the same seed-derived palette and the two
+preset furnishing footprints. This is a 2D schematic of the saved-format
+record, not the authoritative 3D scene, collision validation, live profile
+or verified provenance. Courtyard decoration is reported but not rendered.
+No file selection, external request, profile write, import, travel, model,
+or save authority is provided. Editing invalidates the previous diagram;
+Clear, Back and ordinary page navigation discard review data and undo.
+Source parity tests compare actual 3D runtime mesh positions, dimensions
+and material colors with the 2D schema for all presets/decoration modes at
+four seeds (including both boundaries), plus invalid-record refusal. Native
+graphical/accessibility and clipboard behavior are not inferred from the
+headless test.

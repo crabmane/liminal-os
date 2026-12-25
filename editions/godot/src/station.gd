@@ -18,6 +18,7 @@ const RecoveryCheck = preload("res://src/recovery_check.gd")
 const ElectronMemory = preload("res://src/electron_memory.gd")
 const CivilizationReport = preload("res://src/civilization_report.gd")
 const CityDirectory = preload("res://src/city_directory.gd")
+const RetailLayoutReview = preload("res://src/retail_layout_review.gd")
 const CrewCard = preload("res://src/crew_card.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
@@ -98,6 +99,9 @@ var title: Label
 var info: Label
 var status: Label
 var features: VBoxContainer
+var retail_layout_source: TextEdit
+var retail_layout_summary: Label
+var retail_layout_diagram: Control
 var directory: OptionButton
 var selected := "nexus"
 var ride_epoch := 0
@@ -448,7 +452,9 @@ func _city_directory() -> void:
 			"core": features.add_child(_label("3D-only CORE observer; no live counts shown here."))
 			"crew": _btn("Open 2D Crew Quarters",_open_shared_tool.bind(_crew_roster))
 			"update": _btn("Open 2D System Update Center",_open_update_center.bind(true))
-			"asset-catalogue": features.add_child(_label("3D-only Retail annex: verify reviewed bundled city assets and preview/save shared cosmetic seed. Not user filesystem or actual inventory. Generated aisle expedition is 3D-only."))
+			"asset-catalogue":
+				features.add_child(_label("3D-only Retail annex: verify reviewed bundled city assets and preview/save shared cosmetic seed. Not user filesystem or actual inventory. Generated aisle expedition is 3D-only."))
+				_btn("Review pasted 3D Retail layout",_retail_layout_review)
 			"reflection-journal": features.add_child(_label("Forgotten District · 3D-only Curtain Archive: personal local reflection journal. No shared AI memory or task evidence."))
 			"broadcast-status": features.add_child(_label("3D-only Broadcast studio: explicit local connection snapshot, not stream metrics, no 2D reader."))
 			"visitor-transfer": features.add_child(_label("Transit District · 3D-only visitor transfer station: fictional local ride, not the 2D train journeys or shared agent travel."))
@@ -467,6 +473,76 @@ func _city_directory() -> void:
 		if child is Button:
 			child.grab_focus()
 			break
+
+## This is an explicitly pasted, unsigned layout snapshot, never the live 3D profile.
+func _retail_layout_review() -> void:
+	_clear_details()
+	title.text = "Retail · portable layout review"
+	info.text = "Godot 2D · read-only snapshot, not live or saved"
+	if CityDirectory.read_bundled().is_empty():
+		features.add_child(_label("City registry unavailable. No layout preview offered."))
+		_btn("Back to City directory",_city_directory).grab_focus()
+		return
+	features.add_child(_label("Paste exact compact 3D layout JSON (v1, v2 or v3, 128 UTF-8 bytes max). No file access, save, travel or shared live state."))
+	retail_layout_source=TextEdit.new()
+	retail_layout_source.accessibility_name="Pasted portable 3D layout JSON"
+	retail_layout_source.tab_input_mode=false
+	retail_layout_source.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	retail_layout_source.custom_minimum_size.y=84
+	var current_source := retail_layout_source
+	retail_layout_source.text_changed.connect(func():
+		if retail_layout_source == current_source: _retail_layout_changed())
+	retail_layout_source.focus_entered.connect(func():
+		if retail_layout_source == current_source: _retail_layout_invalidate())
+	features.add_child(retail_layout_source)
+	_btn("Review layout (read-only)",_retail_layout_show)
+	retail_layout_diagram=RetailLayoutReview.new()
+	retail_layout_diagram.accessibility_name="Top-down Retail schematic; exact coordinates and colors in following text"
+	retail_layout_diagram.hide()
+	features.add_child(retail_layout_diagram)
+	retail_layout_summary=_label("")
+	retail_layout_summary.accessibility_live=AccessibilityServer.LIVE_POLITE
+	features.add_child(retail_layout_summary)
+	_btn("Clear pasted layout",func():
+		retail_layout_source.clear()
+		retail_layout_source.clear_undo_history()
+		_retail_layout_invalidate()
+		retail_layout_source.grab_focus())
+	_btn("Back to City directory",_city_directory)
+	retail_layout_source.grab_focus()
+
+func _retail_layout_invalidate() -> void:
+	if not is_instance_valid(retail_layout_summary): return
+	retail_layout_summary.text=""
+	retail_layout_diagram.review({})
+	retail_layout_diagram.hide()
+
+func _retail_layout_changed() -> void:
+	if not is_instance_valid(retail_layout_source): return
+	_retail_layout_invalidate()
+	var text:=retail_layout_source.text
+	if text.length()>RetailLayoutReview.LIMIT or text.to_utf8_buffer().size()>RetailLayoutReview.LIMIT:
+		retail_layout_source.text="!"
+		retail_layout_source.clear_undo_history()
+		retail_layout_summary.text="Input exceeds 128 UTF-8 bytes; paste the full bounded record again."
+
+func _retail_layout_show() -> void:
+	_retail_layout_invalidate()
+	if CityDirectory.read_bundled().is_empty():
+		retail_layout_summary.text="City registry unavailable. No layout preview offered."
+		return
+	var record:=RetailLayoutReview.decode(retail_layout_source.text)
+	if record.is_empty():
+		retail_layout_summary.text="Invalid or noncanonical pasted layout. No preview or save."
+		return
+	var lines:=PackedStringArray(["Unsigned pasted snapshot v%d · Seed %d · Decor %s · Furniture %s." % [record.version,record.seed,record.decor,record.retail],"Top-down Retail v1 room diagram only. Gold dot = fixed catalogue reference. Courtyard decoration is reported, not rendered. No collision or live position."])
+	for row in RetailLayoutReview.bays(record.seed):
+		lines.append("Bay %d · X %.1f / Z %.1f · %s" % [lines.size()-2,row.x,row.z,row.color])
+	for row in RetailLayoutReview.furniture(record.retail):
+		lines.append("Furniture · X %.1f / Z %.1f · %.1f × %.1f m" % [row.x,row.z,row.width,row.depth])
+	retail_layout_summary.text="\n".join(lines)
+	retail_layout_diagram.review(record)
+	retail_layout_diagram.show()
 
 # Read-only display of an explicitly selected, unsigned counts-only report.
 func _pick_civilization_report() -> void:
@@ -2762,6 +2838,13 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
 func _clear_details(keep_update: bool = false) -> void:
+	if is_instance_valid(retail_layout_source):
+		retail_layout_source.clear()
+		retail_layout_source.clear_undo_history()
+		_retail_layout_invalidate()
+		retail_layout_source=null
+		retail_layout_summary=null
+		retail_layout_diagram=null
 	if update_open and not keep_update:
 		update_open = false
 		update_checker.cancel()

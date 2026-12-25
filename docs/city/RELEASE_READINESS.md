@@ -464,3 +464,22 @@ bytes each SHA-256
 Actual mounted external smoke six Retail stages plus original Research,
 exact saved bytes/no document writes; runtime PCK contains no test sources.
 No native GUI, installer, clipboard or arbitrary file access validation.
+
+### Godot 2D read-only portable Retail layout review
+
+Exact independent author `f5f1d87779ae98720617c1bc9bd5d47accfdf6e5`
+(tree `da3efd5b5e958429c24621a213e8a7d719fe1479`) adds a real City directory
+accessible read-only 2D review of the existing bounded pasted 3D canonical
+v1/v2/v3 layout record. Six accurate shelf bay footprints/colors and
+selected furniture arrangement from actual 3D geometry; courtyard decor
+reported, not drawn. Explicit unsigned source diagram, no collision,
+travel, file access, live shared authority or active profile writes.
+Input/change/F6/back clears text/undo/results; registry tamper refuses.
+
+Independent actual Godot4.8 directory and refusal plus cross-edition
+source oracle **79 cases**, 68 valid exact 3D runtime node geometry and
+material colors matched to 2D and 11 malformed refused. Actual compact
+landscape/portrait and keyboard route, no profile bytes modified.
+Root integrated both branch variants ran actual directory/refusal and
+79 parity cases successfully. Not graphical output, cross-edition
+writable synchronization, Pi hardware or native packaged validation.
