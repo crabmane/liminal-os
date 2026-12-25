@@ -100,3 +100,64 @@ the fix with the actual body sent; after the fix, wall rollback, injected
 elapsed rollback, callback-induced expiry, and rollback during the final real
 SQLite read all refuse and close the listener. Combined actual controller,
 workforce Station, scoped workload, manual Time Tracker reports: 20/20 pass.
+
+## Follow-up — Electron native Station wiring
+
+The source-only sender is now connected to the existing Electron Time Tracker
+view. The **same** existing main-owned workforcePrivate instance and shared
+Cancel-default native consent lane are used, with five distinct
+`timeHistoryPrivate{Review,Dispatch,Copy,Status,Stop}` actions and exact
+IPC arities/current-world guard. Native review and reveal titles are generic
+private historical counts; the native message itself names the exact fixed
+profile. Main's existing Stop All, world switch, organization change, window
+navigation/close/reload, shutdown clear and observed cleanup cover this same
+slot. No new listener instance, response router, URL or clipboard API is
+exposed to the renderer.
+
+Open Time Tracker with dispatch not stopped, then separately choose
+**Review private Time History read**, **Start one-time Time History
+listener**, and **Copy Time History URL in native dialog**. Each is an
+explicit mounted user action. Native exact approval does not start a
+listener; the status only says listening after native bind, copied only
+after the native synchronous write, and consumed/closed only after actual
+cleanup confirmation. The renderer sees no capability URL from this path.
+Paste into a compatible trusted Time History receiver when available.
+The original manual JSON preview is independent and remains available
+even while Stop All is active.
+
+The private holder captures the current saved revision and exact selected
+world/scope. Route departure, optional project selection/draft change,
+refresh/manual preview or timer mutation, and accepted pause/world change
+invalidate all old controls and request exact ticket Stop. Actual Stop All
+also scrubs the private holder immediately before asynchronous summary work.
+A late native approval returned after disposal is never used for dispatch;
+the stale holder requests exact Stop up to twice (bounded waiting, no broad
+newer-ticket cancellation). Old detached buttons and outdated async results
+cannot act on a newer holder. The renderer cannot attest a physical DOM mount
+to native main; the main enforces the exact existing native scope,
+revision/ticket and original 30-second TTL, while the normal renderer
+requires a still-mounted explicit dispatch click. If every cleanup IPC is
+lost, a returned approval may remain until its original TTL or main Stop
+All; no cleanup success is assumed and the departed UI cannot auto-dispatch.
+A copied capability can remain usable within that original local TTL if all
+scope-preserving cleanup IPC is lost; use Stop All to revoke it. This is
+not a public/shared identity or authenticated transport.
+
+Validated on actual Station source DOM + real Harness/SQLite + shared native
+consent guard/controller and real disposable IPv4 TCP, with synthetic
+Cancel-default modal and clipboard callbacks (not an actual OS clipboard).
+Denial has zero dispatch, explicit review/start/copy sends exactly historical
+counts, other native profile ticket/status/stop are refused, source project
+selection and refresh revoke exact receipt, stale replaced controls cannot
+act, all late Stop IPC lost still zero automatic dispatch, actual Stop All
+click revokes the listener and immediately scrubs the old view before a
+held harness refresh, and world switch preserves original private timer data.
+Static source asserts one controller instance, exact action arities/shared
+consent and existing native cleanup. Broader focused native Time/Workforce,
+Station, original manual Time report, launcher and refresh regression:
+25/25 passed with actual loopback opt-in. No live provider/account, native
+graphical modal, physical clipboard or native Godot connectivity was tested
+in this Electron wiring slice; Godot History receiver is separate work.
+
+## Both Godot receivers integrated (source)
+The separately reviewed Time History receiver now exists in both Godot editions; see [exact receiver controls](TIME_HISTORY_RECEIVER.md). Root actual shared controller fixture consumed/replayed one-use and refused stale/foreign scope in both, alongside actual Electron Station UI/SQLite/native-callback/TCP verification. No native OS clipboard/dialog or genuine endpoint identity claim; keep the capability private and manually paste before expiry.

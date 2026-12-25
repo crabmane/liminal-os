@@ -21,6 +21,7 @@ const CivilizationReport = preload("res://src/civilization_report.gd")
 const CityDirectory = preload("res://src/city_directory.gd")
 const RetailLayoutReview = preload("res://src/retail_layout_review.gd")
 const TimeTrackerReview = preload("res://src/time_tracker_review.gd")
+const TimeHistoryLink = preload("res://src/time_history_link.gd")
 const PortableCounts = preload("res://src/portable_counts_review.gd")
 const PortableCountsLink = preload("res://src/portable_counts_link.gd")
 const CrewCard = preload("res://src/crew_card.gd")
@@ -103,6 +104,7 @@ var title: Label
 var info: Label
 var status: Label
 var features: VBoxContainer
+var time_history_link: Control
 var time_tracker_source: TextEdit
 var time_tracker_result: Label
 var time_tracker_reviewed := ""
@@ -999,7 +1001,7 @@ func _afterhours_floor() -> void:
 	_btn("Back to World Directory",_world_panel)
 
 ## Same closed historical format used in 3D; no local profile or CORE access.
-## Separate manual-only review. Never broaden the existing URL/loopback workforce receiver.
+## Separate historical review and fixed Time History link. Workforce unchanged.
 func _time_tracker_entry(from_directory: bool) -> void:
 	var entry := Button.new()
 	entry.text = "Review Time Tracker history"
@@ -1069,11 +1071,24 @@ func _time_tracker_panel(from_directory: bool) -> void:
 		if not current.call(): return
 		if from_directory: _world_panel()
 		else: _select(selected))
-	var ring: Array[Control] = [source,review_button,clear,back]
+	var local := _btn("Read approved local Time Tracker URL",func():
+		if current.call(): _time_tracker_local(from_directory))
+	var ring: Array[Control] = [source,review_button,clear,back,local]
 	for i: int in ring.size():
 		ring[i].focus_next=ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous=ring[i].get_path_to(ring[(i+ring.size()-1)%ring.size()])
 	source.grab_focus()
+
+func _time_tracker_local(from_directory: bool) -> void:
+	_clear_details()
+	title.text = "Time Tracker · one-time local receive"
+	info.text = "Owner-transferred historical counts, not live or authenticated."
+	time_history_link=TimeHistoryLink.new()
+	var link:=time_history_link
+	features.add_child(link)
+	link.close_requested.connect(func():
+		if time_history_link==link: _time_tracker_panel(from_directory))
+	link.open()
 
 func _portable_counts_panel(origin: String) -> void:
 	_clear_details()
@@ -3074,6 +3089,9 @@ func _calculator_panel(from_directory: bool) -> void:
 	field.grab_focus()
 
 func _clear_details(keep_update: bool = false) -> void:
+	if is_instance_valid(time_history_link):
+		time_history_link.close()
+		time_history_link=null
 	time_tracker_reviewed = ""
 	time_tracker_rejected = false
 	if is_instance_valid(time_tracker_source):

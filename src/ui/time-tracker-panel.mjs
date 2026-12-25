@@ -1,4 +1,5 @@
 // An owner-controlled wall-clock record. No renderer clock supplies measurements.
+import {mountTimeHistoryPrivate} from "./time-history-private-panel.mjs";
 const uuid=v=>typeof v==='string'&&v.length===36&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(v);
 const time=v=>Number.isSafeInteger(v)&&v>=Date.UTC(2000,0,1)&&v<Date.UTC(2101,0,1);
 const duration=v=>Number.isSafeInteger(v)&&v>=0&&v<=86400000;
@@ -23,14 +24,19 @@ export function validatePortableTimeTracker(body){
   if(total>100||total!==stopped+interrupted||recordedWallMs>stopped*86400000)throw Error('Historical counts unavailable.');
   return body;
 }
-export async function timeTrackerPanel({call,node,button,text,row,isCurrent,registerCleanup}){
+export async function timeTrackerPanel({call,node,button,text,row,isCurrent,registerCleanup,paused}){
   const out=node('section',null,{class:'local-time-tracker','aria-label':'Local Time Tracker'});
-  let saved=null,disposed=false,pending=false,uncertain=false,selection='',confirmInterrupt=null;
+  let saved=null,disposed=false,pending=false,uncertain=false,selection='',confirmInterrupt=null,privateCleanup=null;
   const current=()=>!disposed&&isCurrent()&&out.isConnected;
   const portableText=node('textarea',null,{readonly:true,rows:3,'aria-label':'Historical counts JSON to manually copy'});
   const portableHint=node('p','No historical counts preview.',{role:'status'});
   const clearPortable=()=>{portableText.value='';portableHint.textContent='No historical counts preview.';};
-  registerCleanup(()=>{disposed=true;saved=null;selection='';confirmInterrupt=null;clearPortable();out.replaceChildren();});
+  const handoff=node('section',null,{'aria-label':'Private Time History handoff'});
+  const clearHandoff=()=>{privateCleanup?.();privateCleanup=null;handoff.replaceChildren();};
+  const mountHandoff=()=>{clearHandoff();if(!saved||pending||uncertain||disposed)return;
+    if(paused){handoff.append(text('Private local handoff is unavailable while dispatch is stopped. Manual historical JSON remains available.',true));return;}
+    const selected=saved;privateCleanup=mountTimeHistoryPrivate(handoff,{call,node,button,text,view:selected,active:()=>current()&&saved===selected&&!pending&&!uncertain});};
+  registerCleanup(()=>{disposed=true;clearHandoff();saved=null;selection='';confirmInterrupt=null;clearPortable();out.replaceChildren();});
   const status=node('p','',{role:'status','aria-live':'polite'});
   const reading=node('p','',{role:'status','aria-live':'polite','data-time-tracker-reading':'true'});
   const history=node('div',null,{'aria-label':'Recorded timer history'});
@@ -57,7 +63,7 @@ export async function timeTrackerPanel({call,node,button,text,row,isCurrent,regi
     if(confirmInterrupt!==saved.active.id){confirmInterrupt=saved.active.id;status.textContent='Confirm interruption. No elapsed duration will be recorded.';draw();return;}
     void run(()=>change({op:'interrupt',id:saved.active.id},'Timer interrupted; duration unknown.'));
   });
-  project.addEventListener('change',()=>{if(current()&&!pending&&!uncertain){selection=project.value;confirmInterrupt=null;}});
+  project.addEventListener('change',()=>{if(current()&&!pending&&!uncertain){selection=project.value;confirmInterrupt=null;mountHandoff();}});
   async function change(input,message){
     const before=saved;
     const next=validate(await call('harnessTimeTrackerChange',before.worldId,before.scope,{...input,expectedRevision:before.revision}));
@@ -68,10 +74,10 @@ export async function timeTrackerPanel({call,node,button,text,row,isCurrent,regi
   }
   async function run(fn){
     if(!current()||pending)return;
-    pending=true;clearPortable();draw();
+    pending=true;clearHandoff();clearPortable();draw();
     try{const message=await fn();if(current())status.textContent=message||'';}
     catch(e){if(current()){uncertain=true;status.textContent=e.message+' Refresh before another change.';}}
-    finally{pending=false;if(current())draw();}
+    finally{pending=false;if(current()){draw();mountHandoff();}}
   }
   function draw(){
     if(!saved)return;
@@ -98,11 +104,11 @@ export async function timeTrackerPanel({call,node,button,text,row,isCurrent,regi
   }
   out.append(text('Start or stop one personal timer in this world, optionally linked to an existing project. Elapsed time is the observed device wall-clock difference, including time while the app is closed; it is not attendance, billable labor, agent activity or productivity. No task, alert, or provider is started. This panel measures only on opening or Refresh/Start/Stop. Up to 24 hours per timer and 100 history rows; no automatic deletion. Restore interrupts an active timer without guessing time.',true),
     status,reading,node('label','Optional project (before Start)',{for:'time-tracker-project'}),project,row(start,stop,interrupt,reload),node('h3','Recorded timer history'),history,
-    node('h3','Portable historical counts'),text('Preview only total completed/interrupted records and the aggregate recorded wall duration of stopped timers. Active timers, individual records, identities, project titles, timestamps and notes are excluded. Counts can disclose activity; copy/paste manually only.',true),preview,portableHint,portableText);
+    node('h3','Portable historical counts'),text('Preview only total completed/interrupted records and the aggregate recorded wall duration of stopped timers. Active timers, individual records, identities, project titles, timestamps and notes are excluded. Counts can disclose activity; copy/paste manually only.',true),preview,portableHint,portableText,handoff);
   project.id='time-tracker-project';
   try{
     const v=validate(await call('harnessTimeTracker'));
-    if(!disposed&&isCurrent()){saved=v;draw();}
+    if(!disposed&&isCurrent()){saved=v;draw();mountHandoff();}
   }catch(e){if(!disposed&&isCurrent()){uncertain=true;status.textContent=e.message;start.disabled=stop.disabled=interrupt.disabled=project.disabled=preview.disabled=true;}}
   return out;
 }

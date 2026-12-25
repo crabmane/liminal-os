@@ -135,6 +135,7 @@ jobs:
           python3 "$project/tests/portable_counts_link_smoke.py" "$gd" "$PWD"
           python3 "$project/tests/calculator_desktop_smoke.py" "$gd"
           python3 "$project/tests/time_tracker_history_smoke.py" "$gd"
+          python3 "$project/tests/time_history_link_smoke.py" "$gd" "$PWD"
           python3 "$project/tests/crew_card_smoke.py" "$gd"
           python3 "$project/tests/crew_card_export_smoke.py" "$gd"
           python3 editions/godot-3d/smoke-traveler.py "$gd"

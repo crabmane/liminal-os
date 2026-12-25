@@ -119,8 +119,8 @@ const resourceMcp=createResourceMcpSession({
 const workforcePrivate=createWorkforcePrivateNative({
   current:()=>{const s=broadcastScope(),c=hub.workforceScope?.();
     return s&&c&&s.worldId===c.worldId&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused()?{...s,scope:c.scope,harness:c.h}:null;},
-  confirm:async(owner,options)=>(await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{...options,type:'question',title:'Private workforce counts'}):null))?.response===1,
-  reveal:async(owner,options)=>(await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{...options,type:'question',title:'Private workforce one-time URL'}):null))?.response===1,
+  confirm:async(owner,options)=>(await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{...options,type:'question',title:'Private historical counts'}):null))?.response===1,
+  reveal:async(owner,options)=>(await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{...options,type:'question',title:'Private one-time local URL'}):null))?.response===1,
   copy:url=>clipboard.writeText(url)
 });
 const hostCpu=createHostCpuAction({os,current:()=>{
@@ -294,6 +294,11 @@ const api = {
   ...resourceMcp.actions,
   ...ollamaVersion.actions,
   ...lmStudioInventory.actions,
+  timeHistoryPrivateReview:(...args)=>{if(args.length!==3)throw Error('Private Time History unavailable.');return workforcePrivate.reviewTimeHistory(...args);},
+  timeHistoryPrivateDispatch:(...args)=>{if(args.length!==1)throw Error('Private Time History unavailable.');return workforcePrivate.dispatchTimeHistory(args[0]);},
+  timeHistoryPrivateCopy:(...args)=>{if(args.length!==1)throw Error('Private Time History unavailable.');return workforcePrivate.copyTimeHistoryUrl(args[0]);},
+  timeHistoryPrivateStatus:(...args)=>{if(args.length!==1)throw Error('Private Time History unavailable.');return workforcePrivate.statusTimeHistory(args[0]);},
+  timeHistoryPrivateStop:(...args)=>{if(args.length!==1)throw Error('Private Time History unavailable.');return workforcePrivate.stopTimeHistory(args[0]);},
   workforcePrivateReview:(...args)=>{if(args.length!==3)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.review(...args);},
   workforcePrivateDispatch:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.dispatch(args[0]);},
   workforcePrivateCopy:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.copyUrl(args[0]);},

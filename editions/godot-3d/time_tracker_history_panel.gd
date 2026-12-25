@@ -1,8 +1,11 @@
 extends PanelContainer
-## Session-only manual historical review; separate from operations/workforce URL.
+## Session-only historical review; separate from operations/workforce URL.
 signal close_requested
 const Review = preload("res://time_tracker_review.gd")
+const HistoryLink = preload("res://time_history_link.gd")
 var _board: MarginContainer
+var _link: Control
+var local_button: Button
 var source: TextEdit
 var result: Label
 var review_button: Button
@@ -51,7 +54,7 @@ func open() -> void:
 	output.accessibility_live=AccessibilityServer.LIVE_POLITE
 	board.add_child(output)
 	var current := func() -> bool:
-		return visible and _board==margin and is_instance_valid(field) and is_instance_valid(output) and source==field and result==output and margin.get_parent()==self
+		return visible and board.visible and _board==margin and is_instance_valid(field) and is_instance_valid(output) and source==field and result==output and margin.get_parent()==self
 	field.focus_entered.connect(func():
 		if current.call():
 			_reviewed_digest=""
@@ -105,7 +108,32 @@ func open() -> void:
 	close_button.pressed.connect(func():
 		if current.call(): close_requested.emit())
 	row.add_child(close_button)
-	var ring: Array[Control]=[field,review_button,clear_button,close_button]
+	local_button=Button.new()
+	local_button.text="Read approved local Time Tracker URL"
+	board.add_child(local_button)
+	var local:=local_button
+	local.pressed.connect(func():
+		if not current.call(): return
+		# Entering the separate receiver never carries pasted history or undo.
+		field.clear()
+		field.clear_undo_history()
+		_reviewed_digest=""
+		_rejected=false
+		output.text="No historical counts reviewed."
+		board.hide()
+		_link=HistoryLink.new()
+		var link:=_link
+		margin.add_child(link)
+		link.close_requested.connect(func():
+			if _board!=margin or _link!=link or not visible: return
+			link.close()
+			_link=null
+			margin.remove_child(link)
+			link.queue_free()
+			board.show()
+			local.grab_focus())
+		link.open())
+	var ring: Array[Control]=[field,review_button,clear_button,close_button,local]
 	for i: int in ring.size():
 		var next:=ring[(i+1)%ring.size()]
 		ring[i].focus_next=ring[i].get_path_to(next)
@@ -114,6 +142,9 @@ func open() -> void:
 	field.grab_focus()
 
 func close() -> void:
+	if is_instance_valid(_link):
+		_link.close()
+		_link=null
 	hide()
 	var old:=_board
 	_board=null
@@ -129,6 +160,7 @@ func close() -> void:
 	review_button=null
 	clear_button=null
 	close_button=null
+	local_button=null
 	if is_instance_valid(old):
 		remove_child(old)
 		old.queue_free()

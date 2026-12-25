@@ -234,7 +234,7 @@ async function refresh(){
     const worldChanged=!!prior&&prior!==data.worldId;
     const closesOnWorldChange=['expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calculator','timeTracker','calendar','notes'];
     if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
-         priorPaused!==data.paused&&['server','curtainArchive'].includes(shown.overlay))){
+         priorPaused!==data.paused&&['server','curtainArchive','timeTracker'].includes(shown.overlay))){
       const stale=shown;shown=null;
       if(stale.overlay==='engineeringEvidence')stale.cleanup?.();
       stale.holder.replaceChildren();stale.holder.remove();if(stale.overlay!=='engineeringEvidence')stale.cleanup?.();
@@ -920,6 +920,9 @@ function mountSection(holder,id){
     if(workspaceScoped&&!panelCurrent())throw Error('The project selection changed. Reopen Engineering Evidence.');
     const calendarScoped=id==='calendar'&&['harnessCalendarEmployeeRoster','harnessCalendarEmployeeChange'].includes(name);
     const trackerScoped=id==='timeTracker'&&['harnessTimeTracker','harnessTimeTrackerChange','harnessTimeTrackerPortable'].includes(name);
+    const historyPrivate=id==='timeTracker'&&['timeHistoryPrivateReview','timeHistoryPrivateDispatch','timeHistoryPrivateCopy','timeHistoryPrivateStatus'].includes(name);
+    if(id==='timeTracker'&&name==='timeHistoryPrivateStop'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
+    if(historyPrivate&&(!panelCurrent()||data.paused))throw Error('The Time History handoff selection changed.');
     if(trackerScoped&&!panelCurrent())throw Error('The Time Tracker selection changed. Reopen it.');
     if(calendarScoped&&!panelCurrent())throw Error('The calendar selection changed. Reopen it.');
     const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView'].includes(name)||id==='office'&&['harnessOfficeAssignmentHistory','harnessOfficeAssignmentCurrent','harnessOfficeLinkedAppointments','harnessOfficeLinkedAppointmentsCurrent'].includes(name);
@@ -1177,7 +1180,7 @@ stop.addEventListener('click',async()=>{
   try{
     const pausing=!data.paused;
     if(pausing){viewerMap.clear();twitchMap.clear();if(shown?.overlay==='engineeringEvidence')shown.cleanup?.();}
-    if(pausing&&['server','curtainAdvisory','curtainArchive','broadcast','hr','office'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
+    if(pausing&&['server','curtainAdvisory','curtainArchive','broadcast','hr','office','timeTracker'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
     await call('pause',pausing); if(!current()||!refreshCurrent(await refresh()))return;render();if(!current())return;focusTitle();
     say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');
   }catch(error){if(current())say(error.message);}
