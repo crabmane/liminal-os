@@ -454,7 +454,7 @@
     {
       "id": "mcp",
       "name": "Scoped MCP and integration gateway",
-      "description": "Existing receipt MCP plus separately approved local organization census and operations count tools. Separate explicit original-world resource usage aggregate stdio tool; reported/estimated/scripted/unknown distinct, no cost or raw content.",
+      "description": "Existing receipt MCP plus separately approved local organization census and operations count tools. Separate explicit original-world resource usage aggregate stdio tool; reported/estimated/scripted/unknown distinct, no cost or raw content. Fixed one-shot bundled resource MCP client source exact original-world scope, explicit separate approval, actual child close and deadline.",
       "milestone": 1,
       "dependencies": [
         "core",
@@ -469,7 +469,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Actual local stdio census and operations tests passed; independent 19/19 scoped runtime tests passed, including two disposable organizations, revocation, real scripted task/approval/workflow records; no remote or external-client validation. Actual two-scope inner operations report text was rendered through the manual Godot 3D review path; this is not an authenticated connection. Corrected9809911 independent17/17 actual stdio +8/8 economy, 45 malformed NUL field variations all unknown, bounded unread stdout, root17/17.",
+      "testStatus": "Actual local stdio census and operations tests passed; independent 19/19 scoped runtime tests passed, including two disposable organizations, revocation, real scripted task/approval/workflow records; no remote or external-client validation. Actual two-scope inner operations report text was rendered through the manual Godot 3D review path; this is not an authenticated connection. Corrected9809911 independent17/17 actual stdio +8/8 economy, 45 malformed NUL field variations all unknown, bounded unread stdout, root17/17. Corrected client839dea55 independent14/14 actual subprocess including reentrant scope and ignored close, root29/29 local stdio; native UI pending.",
       "evidence": [
         "scripts/mcp-receipts.js",
         "src/core/mcp-client.js",
@@ -483,9 +483,11 @@
         "docs/civilization/RESOURCE_USAGE_MCP.md",
         "src/core/mcp-resource-usage.js",
         "src/harness/resource-usage-report.js",
-        "test/organization-resource-usage-mcp.test.js"
+        "test/organization-resource-usage-mcp.test.js",
+        "src/core/mcp-resource-client.js",
+        "test/mcp-resource-client.test.js"
       ],
-      "knownLimitations": "Counts-only original-world query-only reads; SQLite may create lock/bookkeeping sidecars. No general remote tool access, cross-edition commands or scoped multi-app write gateway. Godot 3D accepts manually pasted aggregate JSON as unverified historical data only. Local stdio exact separate original-world read only; native bundled connection test and external clients not yet validated.",
+      "knownLimitations": "Counts-only original-world query-only reads; SQLite may create lock/bookkeeping sidecars. No general remote tool access, cross-edition commands or scoped multi-app write gateway. Godot 3D accepts manually pasted aggregate JSON as unverified historical data only. Local stdio exact separate original-world read only; native bundled connection test and external clients not yet validated. Bundled MCP client source-only; native user consent UI, external-client live and remote gateway remain unverified.",
       "remainingWork": "Retain separately scoped grants; validate guarded connections, disconnect/history, authenticated versioned command/event transport, and connector actions individually.",
       "acceptanceCriteria": [
         {
@@ -506,7 +508,22 @@
         {
           "id": "mcp-4",
           "requirement": "Remote access closed by default",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "92e66d1c6ece3a18cbb93869b1f8f55f6319850c / 524eeeddb6eb65be255066edcb535bbe9440a3c1",
+            "observedAtUTC": "2026-12-25T14:49:00Z",
+            "scope": "Narrow MCP source transport remains local explicitly granted stdio-only, no default remote listener. Independent fresh actual isolated HarnessHub+CLI+Presence synthetic interception zero listener/network/provider/model calls; actual scoped MCP and localhost fixture tests passed. Not whole-app configured startup guarantee, remote access/auth gateway, or native/live validation: previously approved LAN worker listeners, queued work, configured presence may resume. MCP-1/2/3 remain unverified.",
+            "paths": [
+              "scripts/mcp-receipts.js",
+              "src/core/mcp-resource-usage.js",
+              "src/core/organization-census.js",
+              "test/organization-resource-usage-mcp.test.js",
+              "docs/civilization/RESOURCE_USAGE_MCP.md"
+            ],
+            "urls": [
+              "https://github.com/crabmane/liminal-os/commit/92e66d1c6ece3a18cbb93869b1f8f55f6319850c"
+            ]
+          }
         }
       ]
     },
@@ -2315,7 +2332,7 @@
     {
       "id": "curtain_archive",
       "name": "Curtain Archive and Dream Council",
-      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools. Original Godot 3D optional theatre and distinct bounded local owner journal with explicit guarded save. Existing actual Automation engine now accepts owner-reviewed disabled Dream Council workflow drafts with initial/final human gates. Explicit read-only Archivist report finds actual unfinished/failed task rows and projects without task records in existing opened scope. Separate bounded no-tools local Dream Council advisory core reuses selected actual Harness employee/provider/project revision with one-use approved scope, no task/tool/memory writes. Local exact Ollama and labeled scripted only. Actual separate Station and Curtain native-approved local advisory-only Council source, exact one-use 5-second approval receipt and second still-mounted dispatch, no tools or task/memory writes. Actual Electron Curtain Dream Journal opens the existing owner-authored DreamNotes, scoped explicit saves and revision checks. Optional existing canonical OpenAI profile native review with separate data/cost consent. Native explicit multi-cloud advisory source with cross-selected key protection and exact approved recipients. Actual explicitly scoped literal existing memory metadata and citation retrieval, no body/model. Standalone explicit local-only selected visible answer synthesis preparation, separate consent, no shared runtime yet. Actual optional native separately approved local synthesis from trusted completed answer IDs, same process lease and no automatic action. Optional explicit seeded Curtain dream corridor with three bounded physical arrangements, safe return and no saved/operational effects. Native source selected scoped semantic estimate view with per-run consent and actual shared local lease.",
+      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools. Original Godot 3D optional theatre and distinct bounded local owner journal with explicit guarded save. Existing actual Automation engine now accepts owner-reviewed disabled Dream Council workflow drafts with initial/final human gates. Explicit read-only Archivist report finds actual unfinished/failed task rows and projects without task records in existing opened scope. Separate bounded no-tools local Dream Council advisory core reuses selected actual Harness employee/provider/project revision with one-use approved scope, no task/tool/memory writes. Local exact Ollama and labeled scripted only. Actual separate Station and Curtain native-approved local advisory-only Council source, exact one-use 5-second approval receipt and second still-mounted dispatch, no tools or task/memory writes. Actual Electron Curtain Dream Journal opens the existing owner-authored DreamNotes, scoped explicit saves and revision checks. Optional existing canonical OpenAI profile native review with separate data/cost consent. Native explicit multi-cloud advisory source with cross-selected key protection and exact approved recipients. Actual explicitly scoped literal existing memory metadata and citation retrieval, no body/model. Standalone explicit local-only selected visible answer synthesis preparation, separate consent, no shared runtime yet. Actual optional native separately approved local synthesis from trusted completed answer IDs, same process lease and no automatic action. Optional explicit seeded Curtain dream corridor with three bounded physical arrangements, safe return and no saved/operational effects. Native source selected scoped semantic estimate view with per-run consent and actual shared local lease. Optional original non-musical room ambience for physical Curtain/Retail.",
       "milestone": 7,
       "dependencies": [
         "agents",
@@ -2333,7 +2350,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run. Independent 24-process actual 3D source driver; exact final target walk/reopen, boundary/hostile storage, typed text and geometry. Mounted resource pack route/save/reopen; hardlink alias test documents non-sandbox boundary. Native graphical/device unverified. Independent 17/17 Council tests, actual approved two-agent scripted task/receipt fixture, cancellation/denial before dispatch, malformed/stale/foreign refusals and exact bounded approval prompt. No live model work. Independent 7 focused tests and actual malformed million-byte NUL identifier SQL boundary repro/fix, no writes; valid Unicode, stale/foreign scope and existing routes. Independent20/20 actual SQLite/synthetic plus30/30 ordinary regression and deadline probes, author84/84; no actual model/UI. Corrected exact 8ec3f894 author156/156, independent35/35 actual synthetic Station including both cancellation IPCs lost and late affirmative zero dispatch; root 35/35 on both integration trees. Independent corrected Journal110d60a 10/10 actual Station SQLite save/reopen, scoped recall, detached/stale navigation/late response guards; root combined18/18 on both trees. Corrected native cloud source4de8d95 76/76 independent, root55/55 local+cloud+Journal both trees. Author+independent90/90 mixed and root90 each, zero actual credentials/model network. Corrected Archivist7d356278 independent22/22 actual SQLite/Station; all25 whitespace variants reserved exclusion before counts, root25/25 each branch. Combined independent112/112 runtime source, late owner consent while now in Journal zero credential/calls/rows. Synthesis source1c2d1e3 independent46/46 source/scope/profile/lease contract; root31/31. Native actual shared lease not wired yet. Exact native synthesis8d5e90f2 independent42/42 plus five encoded credential variants withheld, root64/64 on both branches including all current advisory/retrieval source. Dream corridor9ba1327 independent actual three layouts/physics and 10000-seed oracle + same-turn replacement and reciprocal unload; root actual lifecycle/registry, author repeated mounted711700B and journal. Native semantic7ee1e4f independent44/44, root49/49 both branches including other current local approvals; no actual live embedding.",
+      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run. Independent 24-process actual 3D source driver; exact final target walk/reopen, boundary/hostile storage, typed text and geometry. Mounted resource pack route/save/reopen; hardlink alias test documents non-sandbox boundary. Native graphical/device unverified. Independent 17/17 Council tests, actual approved two-agent scripted task/receipt fixture, cancellation/denial before dispatch, malformed/stale/foreign refusals and exact bounded approval prompt. No live model work. Independent 7 focused tests and actual malformed million-byte NUL identifier SQL boundary repro/fix, no writes; valid Unicode, stale/foreign scope and existing routes. Independent20/20 actual SQLite/synthetic plus30/30 ordinary regression and deadline probes, author84/84; no actual model/UI. Corrected exact 8ec3f894 author156/156, independent35/35 actual synthetic Station including both cancellation IPCs lost and late affirmative zero dispatch; root 35/35 on both integration trees. Independent corrected Journal110d60a 10/10 actual Station SQLite save/reopen, scoped recall, detached/stale navigation/late response guards; root combined18/18 on both trees. Corrected native cloud source4de8d95 76/76 independent, root55/55 local+cloud+Journal both trees. Author+independent90/90 mixed and root90 each, zero actual credentials/model network. Corrected Archivist7d356278 independent22/22 actual SQLite/Station; all25 whitespace variants reserved exclusion before counts, root25/25 each branch. Combined independent112/112 runtime source, late owner consent while now in Journal zero credential/calls/rows. Synthesis source1c2d1e3 independent46/46 source/scope/profile/lease contract; root31/31. Native actual shared lease not wired yet. Exact native synthesis8d5e90f2 independent42/42 plus five encoded credential variants withheld, root64/64 on both branches including all current advisory/retrieval source. Dream corridor9ba1327 independent actual three layouts/physics and 10000-seed oracle + same-turn replacement and reciprocal unload; root actual lifecycle/registry, author repeated mounted711700B and journal. Native semantic7ee1e4f independent44/44, root49/49 both branches including other current local approvals; no actual live embedding. Original room ambience ab861c8 independent actual deterministic PCM/no clipping and Dummy loop/lifecycle, root actual same, two mounted repeat715760B.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/civilization/CURTAIN_ARCHIVE.md",
@@ -2366,9 +2383,11 @@
         "test/council-synthesis.test.js",
         "test/curtain-synthesis-ui.test.mjs",
         "editions/godot-3d/curtain_dream.gd",
-        "editions/godot-3d/smoke-curtain-dream.py"
+        "editions/godot-3d/smoke-curtain-dream.py",
+        "editions/godot-3d/room_ambience.gd",
+        "editions/godot-3d/smoke-room-ambience.py"
       ],
-      "knownLimitations": "Electron opened-scope retrospective/task Archivist and real disabled unscheduled manual council draft. Archivist does not inspect memory bodies, infer forgotten state or generate advice. No live configured-provider council/automated synthesis, semantic memory retrieval, enforced read-only sandbox or cost cap. Godot journal is unencrypted separate note/same-user alias limitation. Native UI/actual local model inference/multi-provider external consent and consolidated synthesis not yet verified. Native source consent/dispatch only local route. Actual native GUI/provider/cost and routed cloud model selection remain unverified. Lost cancellation after dispatch may permit already-sent request; warning and stale output withheld. Journal is existing ordinary Memory Archive notes, not a separate private diary or automatic memory transfer; native packaged UI remains open. OpenAI source native consent supported, no actual key/account/model/cost validation; Gemini/Anthropic native selection, accessible packaged UI still open. Mixed native source UI supports exact stored configured profiles only; actual native graphical, live inference/cost and actual model-generated synthesis remain unverified. Literal owner-scoped metadata only; no semantic or actual model, native package not tested. Native source synthesis now uses trusted completed result IDs and same process lease; no native GUI/live model or verified consensus. Dream corridor finite and session-only; no native graphical/performance or indefinite procedural claim. Actual semantic source uses local candidate subset, not indexing full corpus; live local model/native GUI unverified.",
+      "knownLimitations": "Electron opened-scope retrospective/task Archivist and real disabled unscheduled manual council draft. Archivist does not inspect memory bodies, infer forgotten state or generate advice. No live configured-provider council/automated synthesis, semantic memory retrieval, enforced read-only sandbox or cost cap. Godot journal is unencrypted separate note/same-user alias limitation. Native UI/actual local model inference/multi-provider external consent and consolidated synthesis not yet verified. Native source consent/dispatch only local route. Actual native GUI/provider/cost and routed cloud model selection remain unverified. Lost cancellation after dispatch may permit already-sent request; warning and stale output withheld. Journal is existing ordinary Memory Archive notes, not a separate private diary or automatic memory transfer; native packaged UI remains open. OpenAI source native consent supported, no actual key/account/model/cost validation; Gemini/Anthropic native selection, accessible packaged UI still open. Mixed native source UI supports exact stored configured profiles only; actual native graphical, live inference/cost and actual model-generated synthesis remain unverified. Literal owner-scoped metadata only; no semantic or actual model, native package not tested. Native source synthesis now uses trusted completed result IDs and same process lease; no native GUI/live model or verified consensus. Dream corridor finite and session-only; no native graphical/performance or indefinite procedural claim. Actual semantic source uses local candidate subset, not indexing full corpus; live local model/native GUI unverified. Audio device/audibility/native focus-manager not verified; default-off non-musical synthetic ambience only.",
       "remainingWork": "Implement actual distinct reviewed reflection, bounded multi-agent roundtable, permitted memory evidence and accessible physical/conventional routes.",
       "acceptanceCriteria": [
         {
@@ -2656,9 +2675,10 @@
         "docs/city/ASSET_PIPELINE.md",
         "src/ui/broadcast-provider-feed.mjs",
         "test/dual-broadcast-ui.test.mjs",
-        "docs/civilization/BROADCAST_REVIEW_PROVIDER_BOUNDARIES.md"
+        "docs/civilization/BROADCAST_REVIEW_PROVIDER_BOUNDARIES.md",
+        "docs/civilization/BROADCAST_SETUP.md"
       ],
-      "knownLimitations": "Two independently authorized read-only sessions can coexist in explicitly selected dual workspace, separate platform-local bounded transient literal text and local timestamps; no cross-provider aggregation/derived metrics/export. No live account, native GUI, multiple channels per provider, three-provider simultaneous mode, 3D actual live chat wall, explicit local-only Station OBS source or public OBS, avatars, analytics or persistent chat. Actual native source Station wiring exists, but actual graphical/clipboard/OBS testing unverified; no externally authorized provider or public output. 3D explicit one-shot local status only, not authenticated external provider or actual live stream/real OBS. No persistent capability or external/network authority. Broadcaster source prepares local extractive draft only, native source UI exists but no real account/model summary or moderation. Literal search only existing provider-local retained max50, not persistent chat history or full platform search. Local Clear does not cancel already explicitly requested same-scope drain. No live access. YouTube derived API-data review is deferred per official III.E.4.8 unless applicable provider permission/exception; Kick derived review deferred pending specific permission and viewer retention opt-out controls. Existing raw source display is not live policy clearance.",
+      "knownLimitations": "Two independently authorized read-only sessions can coexist in explicitly selected dual workspace, separate platform-local bounded transient literal text and local timestamps; no cross-provider aggregation/derived metrics/export. No live account, native GUI, multiple channels per provider, three-provider simultaneous mode, 3D actual live chat wall, explicit local-only Station OBS source or public OBS, avatars, analytics or persistent chat. Actual native source Station wiring exists, but actual graphical/clipboard/OBS testing unverified; no externally authorized provider or public output. 3D explicit one-shot local status only, not authenticated external provider or actual live stream/real OBS. No persistent capability or external/network authority. Broadcaster source prepares local extractive draft only, native source UI exists but no real account/model summary or moderation. Literal search only existing provider-local retained max50, not persistent chat history or full platform search. Local Clear does not cancel already explicitly requested same-scope drain. No live access. YouTube derived API-data review is deferred per official III.E.4.8 unless applicable provider permission/exception; Kick derived review deferred pending specific permission and viewer retention opt-out controls. Existing raw source display is not live policy clearance. Beginner setup guide follows current official provider docs; actual registration/account/authorized relay and live native validation remain open.",
       "remainingWork": "Validate actual owner-authorized provider accounts, three-provider/multi-channel scope, actual OBS application/clipboard/scene review, safe physical chat/display events and community features. No automatic publication.",
       "acceptanceCriteria": [
         {
@@ -2686,7 +2706,7 @@
     {
       "id": "viewer_events",
       "name": "Permission-gated cosmetic community interaction",
-      "description": "Default-off typed cosmetic event proposals from untrusted chat, never privileged commands. Privileged owner-scoped community review controller queues bounded proposals from existing normalized-event gate, exact viewed ID owner approval sets only fixed expiring local cosmetic state, dual-clock 15-minute session and process replay cap. Actual native Twitch Station source community review from trusted existing manual normalized Read, selected allowlist consent and fixed contained local cosmetic preview after explicit owner approval; no global effects.",
+      "description": "Default-off typed cosmetic event proposals from untrusted chat, never privileged commands. Privileged owner-scoped community review controller queues bounded proposals from existing normalized-event gate, exact viewed ID owner approval sets only fixed expiring local cosmetic state, dual-clock 15-minute session and process replay cap. Actual native Twitch Station source community review from trusted existing manual normalized Read, selected allowlist consent and fixed contained local cosmetic preview after explicit owner approval; no global effects. Actual separate owner-approved temporary map visual-only display from existing exact Twitch proposal verification.",
       "milestone": 8,
       "dependencies": [
         "live_chat",
@@ -2700,7 +2720,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "7/7 independent offline policy tests plus core rehearsal passed. No provider/connection/UI/world-effect testing. Corrected independent22/22 actual gate/controller including real 4059ms frozen-wall expiry, dual deadlines and scope/rate/replay/owner tests. Root same22/22; full916/891 pass19 baseline EPERM6skip offline rehearsal0. No live or renderer effect. Final exact independently223/223 incl actual synthetic fast handoff invalidation, canceled stale reply cannot stop newer review, actual Station/manager wire and prior scope/rate/watchdog/OBS/dual regressions.",
+      "testStatus": "7/7 independent offline policy tests plus core rehearsal passed. No provider/connection/UI/world-effect testing. Corrected independent22/22 actual gate/controller including real 4059ms frozen-wall expiry, dual deadlines and scope/rate/replay/owner tests. Root same22/22; full916/891 pass19 baseline EPERM6skip offline rehearsal0. No live or renderer effect. Final exact independently223/223 incl actual synthetic fast handoff invalidation, canceled stale reply cannot stop newer review, actual Station/manager wire and prior scope/rate/watchdog/OBS/dual regressions. Viewer map4d5e4e05 independent40/40 actual Station synthetic+SQLite operational unchanged, root24/24 both branches, no live.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "src/core/curtain-chat-gate.js",
@@ -2711,9 +2731,11 @@
         "test/curtain-community-review.test.js",
         "src/desktop/community-native-consent.js",
         "src/ui/community-review-panel.mjs",
-        "test/community-broadcast-e2e.test.mjs"
+        "test/community-broadcast-e2e.test.mjs",
+        "docs/civilization/VIEWER_MAP_COSMETICS.md",
+        "src/ui/viewer-map-preview.mjs"
       ],
-      "knownLimitations": "Volatile per-instance exact fixed cosmetic proposal gate, no trusted live adapter, shared quota across connections, world event consumer or viewer identity verification. Fixed cosmetic local-state foundation only, Twitch actual source native UI exists, no live account/actual native graphical validation or globally rendered world effect, avatars/polls or externally privileged action. Future renderer must independently enforce conservative monotonic expiry/no extension.",
+      "knownLimitations": "Volatile per-instance exact fixed cosmetic proposal gate, no trusted live adapter, shared quota across connections, world event consumer or viewer identity verification. Fixed cosmetic local-state foundation only, Twitch actual source native UI exists, no live account/actual native graphical validation or globally rendered world effect, avatars/polls or externally privileged action. Future renderer must independently enforce conservative monotonic expiry/no extension. Fixed static visual overlay on Electron mall map only after explicit owner click; live Twitch/native graphics/other editions and full community world effects not verified.",
       "remainingWork": "Validate actual authorized Twitch/other provider adapters and native GUI, safe physical world cosmetic projection and opt-in avatars/polls. No privileged or automatic external action.",
       "acceptanceCriteria": [
         {
@@ -2792,11 +2814,11 @@
   "progress": {
     "verifiedFeatures": 0,
     "totalFeatures": 47,
-    "verifiedAcceptanceCriteria": 7,
+    "verifiedAcceptanceCriteria": 8,
     "totalAcceptanceCriteria": 188,
     "completionPercent": 0.0,
-    "interpretation": "Seven narrow scoped criteria independently verified (7/188, 3.72%); 0/47 full grouped gates. Curtain task evidence + scoped memory citations is now verified at source level, not native GUI or live inference. Viewer event policy remains standalone source/portable evidence, not live chat/world effects. This is strict acceptance, not percentage of code or feature maturity.",
-    "criterionCompletionPercent": 3.72
+    "interpretation": "Eight narrow scoped criteria independently verified (8/188, 4.26%); 0/47 full grouped gates. MCP remote-access default closure verified only scoped local stdio; not all configured application startup. Curtain task evidence and scoped citations source only, viewer event policy source/portable only. Strict acceptance, not feature/code maturity.",
+    "criterionCompletionPercent": 4.26
   },
   "latestValidation": {
     "observedAtUTC": "2026-12-25T14:42:00Z",

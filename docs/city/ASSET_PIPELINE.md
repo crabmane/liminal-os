@@ -92,3 +92,30 @@ The preview is not a native Godot desktop capture. No performance or
 graphical hardware claim is made from source/headless validation.
 
 The Node city-layout contract asserts the complete exact raw export list, including only the fascia manifest and GLB added here, and excludes the new smoke driver script/UID.
+
+
+### Optional original room ambience
+
+Godot 3D Curtain Archive and Retail sample aisle have an explicit optional
+**Room hum** control. The original MIT-licensed procedural implementation
+in `room_ambience.gd` uses no recorded samples, music, melody, arrangement
+or external asset. A local deterministic integer noise generator, cyclic
+33-sample moving-average filter, quiet hiss and stationary 60 Hz triangular
+electrical hum produce a two-second 24 kHz mono PCM16 loop (96,000 audio
+bytes), bounded below 1,400 PCM units. Source validation measured peak 661
+and a 10-unit seam transition versus a largest ordinary 303-unit sample
+step. The loop has no rhythmic or melodic progression. One lazy
+AudioStreamWAV and AudioStreamPlayer are reused per scene; default off,
+25% session-local volume, explicit zero mute. Leaving either room, opening
+a tool, hiding the HUD/window, application focus loss or shutdown disarms
+playback; no automatic restart or persistent file/setting. No ambient sound
+implies actual equipment status, agent work or telemetry. Generated dream
+and expedition spaces, 2D and Electron are not part of this first slice.
+
+Headless tests inspect exact PCM data, loop metadata, keyboard focus and
+Godot AudioStreamPlayer play/stop state, including a timer beyond one
+buffer. The hide signal was exercised with a real child Window because Godot does
+not permit programmatic hiding of its main window. Native minimization is
+guarded in the host and focus-loss notifications disarm audio, but native
+window-manager events, audible volume balance and hardware output remain
+unverified.

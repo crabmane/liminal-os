@@ -94,3 +94,48 @@ scripted fixtures (not live AI), malformed ledger rows, reselect and
 replacement, grant separation, malformed protocol, group/history caps
 and overflow, and database byte comparisons. No live inference or paid
 service was accessed.
+
+## Bundled native connection client (source vertical slice)
+
+The separate trusted native-only `prepareResourceUsageClient` in
+`src/core/mcp-resource-client.js` captures the current selected organization,
+installation base, active world, native owner and window/session instance
+from a trusted callback. Its review explicitly identifies the
+**selected-original-world** ledger, not the active child world's ledger.
+A native caller must obtain separate explicit approval for its generated
+fingerprint, then execute that exact one-use receipt within 30 seconds.
+Preparing the review only checks current catalogue/DB identity (not usage
+content). Prior MCP grants and generic approval are insufficient.
+It does not independently present a native consent dialog; future desktop
+wiring must do that and supply an AbortSignal on Cancel/Stop/owner or world
+switch. A transient native scope change not reported by the trusted scope
+callback or cancellation is not DOM/navigation attestation.
+
+The fixed bundled script is launched via the same `process.execPath` and
+minimal per-platform environment/Run-As-Node structure as the existing
+receipt client. No shell, arbitrary MCP server, network transport,
+environment variables other than required platform boot values, model
+execution or retries. The actual read request is sent only after an exact
+bundled initialize response, initialized notification, and exact sole
+resource-usage tool schema. It accepts only canonical UTF-8 JSON newline
+frames emitted by this version of the bundled server, including the inner
+counts projection; duplicate or rounded/noncanonical counts, extra
+fields/tools/frames, mismatched IDs, output beyond 32 KiB or 4,096 chunks,
+malformed UTF-8 and invalid aggregate partitions fail. Counts are not
+presented until the child closes cleanly, with no trailing output, within
+a native monotonic 3.5-second deadline beginning before run approval validation. The review’s 30-second expiry also remains binding throughout the exchange. Both clocks and cancellation are checked after every trusted scope, permission and identity callback (which may synchronously block or abort). Native authority is sampled after the permission callback and re-sampled after identity validation, so a reentrant permission callback replacing the current owner or instance cannot reuse an earlier scope sample. This is a finite two-sample check, not atomic attestation of arbitrary hostile callbacks. Scope/catalogue/DB identity and
+cancellation are checked before spawn, throughout the exchange and after
+close. Cancellation or failure destroys stdin and terminates the child,
+escalating to SIGKILL after 250 ms if needed. The promise waits for actual
+process close even if OS termination delays it beyond the read deadline;
+it never returns a result after the deadline. No automatic retry or fake
+zero report. This does not provide tenant or hostile-host isolation.
+
+`node --test test/mcp-resource-client.test.js` exercises real subprocess
+stdio against the bundled server and separately injected disposable test
+children; two synthetic persisted organizations demonstrate exact
+original-world scope and unchanged application DB bytes. It covers
+missing/one-use approval, reselect, owner/instance changes, malformed
+protocol/counts (including rounding, private extra fields and trailing
+bytes), unread/silent timeout, cancellation, and waits for actual close.
+No native GUI, live user data or external services were accessed.

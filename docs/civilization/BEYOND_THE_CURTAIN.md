@@ -1883,3 +1883,66 @@ unbounded queue, independent actual 20,000 request pipe test. Independent
 17/17 actual resource/census/operations and8/8 economy; root 17/17 actual
 stdio. Existing read-side SQLite sidecar caveat, no actual user/provider
 or externally connected client. Native connection test still separate.
+
+### Approved temporary Twitch viewer cosmetic on local Electron mall map
+
+Independent exact `4d5e4e053c20a7c5161d15410f5b47b2d9de3000` (tree
+`58d024ca4183401e1ad1b1d2f67910aa974c5695`) extends existing Twitch
+approved contained cosmetic preview with a separate explicit owner Show
+on mall map action. Only the next existing verified observation can
+apply one fixed static lights/mist/gesture CSS display overlay; approval
+alone does nothing on the map. Visible label says cosmetic viewer
+preview, not actual events. Pointer-safe, reduced motion/no animation,
+no arbitrary classes/raw chat/provider request, world/agent/task/tool/
+permissions/OBS/public effect or persistence. Exact route/owner epoch and
+existing bounded watchdog; expiry/lost observation, reset, blur, hidden
+page, Stop All before backend response, detach/world/scope handoff or
+new lease clears immediately and no restoration.
+
+Independent **40/40** actual Station synthetic Twitch/dual/review plus
+real SQLite operational records unchanged, direct hidden/clear-epoch/old
+release/revoke probe. Root integrated **24/24** each branch, including
+new Retail/semantic routes. Actual CSS/DOM source only, not verified
+native graphical appearance, live Twitch or broader real-world simulation.
+
+### Narrow MCP default remote closure acceptance
+
+Independent exact `524eeed` / staged `92e66d1c6ece3a18cbb93869b1f8f55f6319850c`
+review verified scoped MCP transport is explicitly granted local stdio
+only, no default remote listener. Fresh actual isolated HarnessHub/CLI/
+Presence with synthetic interception observed zero listener/network/
+provider/model calls; scoped stdio tests and existing explicit localhost
+observer/worker/Broadcast fixtures pass. This is **not** a whole-app
+configured startup or remote authentication gateway guarantee. Existing
+explicit `harness serve` binds loopback control, optional CORE/crew
+observer flags, previously approved persistent LAN workers/queued work/
+configured Discord presence can resume. No real live service, remote
+provider or native hardware validated. Disposable Unix test blocked by
+host EPERM (not passed); IPv4 counterpart passed. Therefore only narrow
+MCP-4 checked, other MCP gates remain false. Strict manifest now eight
+of 188 (4.26%), zero of 47 broad feature groups; not code percentage.
+
+### Bundled local resource MCP connection-client foundation
+
+Independently corrected `839dea55e97ec626872712901ef21cef4973d42e`
+(tree `a882cfc3cb001a5f773d539ea31c433329cd510d`) adds trusted one-shot
+fixed bundled resource MCP test-client: existing explicitly selected
+organization original-world scope (not active child), native current
+owner/instance and storage identity, separate one-use 30s review before
+fixed executable/script/args/minimal environment spawn. No arbitrary
+server/command/path from renderer, remote/network, credential, new grant,
+raw content or write. Strict bounded UTF-8/JSON-RPC initialized exact
+sole tool/list and count result, no extra fields/trailing output,
+clean actual process close before 3.5s read deadline. Cancel kills and
+waits actual close (250ms forced termination if ignored), no automatic
+retry or late stale result.
+
+Independent initial blocked permission/scope callback allowed late child
+spawn/tool or result; later reentrant owner changed during permission
+callback. Corrected native temporal/abort checks after each callback and
+fresh exact scope re-sampling after permission/identity, no speculative
+retry. Independent **14/14** actual subprocess including two additional
+actual owner mutation before egress and blocked first permission callback
+zero spawn, prior ignored child waits actual close; root **29/29** resource
+client and scoped stdio. No live user profile/external service; native
+Server Room connection consent/dispatch UI still separate.

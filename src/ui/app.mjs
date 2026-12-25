@@ -24,6 +24,7 @@ import { retailLayoutPanel } from './retail-layout-panel.mjs';
 import { curtainCouncilPanel } from './curtain-council-panel.mjs';
 import { curtainAdvisoryPanel } from './curtain-advisory-panel.mjs';
 import { broadcastPanel } from './broadcast-panel.mjs';
+import { createViewerMapPreview } from './viewer-map-preview.mjs';
 import { websiteStudioPanel } from './website-studio-panel.mjs';
 import { calendarPanel } from './calendar-panel.mjs';
 import { notesPanel } from './notes-panel.mjs';
@@ -59,6 +60,7 @@ async function call(name,...args){
 }
 const notes = $('notice');
 const controls = $('directory'), panel = $('panel'), picture = $('mall-map'), stop = $('stop');
+const viewerMap=createViewerMapPreview({picture,route:()=>overlay==='broadcast'&&!data.paused&&data.worldId?JSON.stringify([data.worldId,mode,room,pos]):null});
 const asText = (status) => ({ choice:'Needs your choice', blocked:'Blocked', review:'Patch ready for review' })[status] ?? status;
 const jobText={queued:'Queued',finished:'Receipt ready',missed:'Window closed',cancelled:'Cancelled',blocked:'Blocked'};
 const receiptMode={'workflow-graph':'Workflow Graph · offline check','workflow-offline':'Workflow · offline check','scripted-offline':'Offline rehearsal','scheduled-offline':'Night Shift · offline check','local-ollama':'Local Ollama','local-model-attempt':'Local model unavailable'};
@@ -214,6 +216,7 @@ function say(msg=''){ notes.textContent=msg; }
 async function refresh(){
   const prior=data.worldId;
   data=await call('summary');
+  viewerMap.reconcile();
   if(prior && prior!==data.worldId){
     notesWorldEpoch++;
     expansion=null; if(overlay==='expansion')overlay=null;
@@ -222,11 +225,11 @@ async function refresh(){
     if(overlay==='broadcast'){overlay=null;say('World changed. The Broadcast District was closed; its prior connection is no longer shown.');}
     if(['curtainArchive','curtainCouncil','curtainAdvisory'].includes(overlay)){overlay=null;say('World changed. The unsaved retrospective was discarded.');}
     if(['enterprise','engineeringEvidence','websiteStudio'].includes(overlay)){overlay=null;say('World changed. The enterprise desk was closed; unsaved drafts were not saved.');}
-    if(overlay==='calendar'){overlay=null;say('World changed. The calendar was closed.');}
-    if(overlay==='notes'){overlay=null;say('World changed. The notebook was closed; unsaved edits were not saved.');}
     if(overlay==='retailLayout'){overlay=null;
       if(shown?.overlay==='retailLayout'){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
       say('World changed. Portable Retail layout review was discarded.');}
+    if(overlay==='calendar'){overlay=null;say('World changed. The calendar was closed.');}
+    if(overlay==='notes'){overlay=null;say('World changed. The notebook was closed; unsaved edits were not saved.');}
     receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
   }
   if(!data.projects.some((p)=>p.id===selected)) selected=data.projects[0]?.id??null;
@@ -577,9 +580,9 @@ function transitSection(d){
 }
 function chooseDistrict(id,show=false){
   if(!findDistrict(id))return;
+  if(overlay==='retailLayout'&&id!==chosen)overlay=null;
   const dropped=ride&&id!==chosen?ride.plan.to:null;
   if(dropped)endRide();
-  if(overlay==='retailLayout'&&id!==chosen)overlay=null;
   chosen=id;say(dropped?'You got off: the ride to '+stopName(dropped)+' was dropped.':'');
   if(show)overlay=null;
   if(overlay)renderMap();else render();
@@ -601,9 +604,9 @@ function enterDistrict(id=chosen){
 }
 function setMode(next){
   if(mode===next)return;
+  if(overlay==='retailLayout')overlay=null;
   mode=next;
   if(next!=='colony')endRide();
-  if(overlay==='retailLayout')overlay=null;
   if(next==='colony')chosen=HOME_DISTRICT[room]??chosen;
   render();
   say(next==='colony'?'Colony map: the twelve districts.':'Local view: the floor you can walk.');
@@ -668,6 +671,7 @@ function districtConsole(){
     text('Arrow keys move between districts, E goes in, T goes to the ride picker, and C switches between this colony map and the local view. Crew are drawn by recorded state: at home when nothing is open, otherwise in the district for their work. The drawing changes nothing.',true)];
 }
 function renderMap(){
+  viewerMap.reconcile();
   const open=world(), at=locate(...pos);
   drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>select(target,id),data.layout,data.crew,{world:open,nooks,view,selected:picked,stock:data.colony?.resources??null,
     buildings:new Map([...buildings].map(([k,b])=>[k,{...b,...buildingStatus(b),
@@ -841,7 +845,7 @@ function mountSection(holder,id){
       return value;
     }):result;
   }:call;
-  const ctx={call:panelCall,isCurrent:notesCurrent,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={call:panelCall,isCurrent:notesCurrent,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1044,7 +1048,8 @@ $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
   try{
     const pausing=!data.paused;
-    if(pausing&&['curtainAdvisory','curtainArchive'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
+    if(pausing)viewerMap.clear();
+    if(pausing&&['curtainAdvisory','curtainArchive','broadcast'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
     await call('pause',pausing); await refresh(); render(); focusTitle();
     say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');
   }catch(error){say(error.message);}

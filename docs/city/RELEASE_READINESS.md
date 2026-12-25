@@ -566,3 +566,29 @@ mesh geometry: 68 valid identical, 11 refused. Root actual integrated
 oracle `ELECTRON_GODOT_2D_3D_PORTABLE_LAYOUT_PARITY_OK 79 68 valid, 11 refused`.
 No native Electron graphical/assistive technology or shared writable
 cross-edition state validation.
+
+### Optional original non-musical room ambience
+
+Independent exact `ab861c8fec2f7d6363626db882a8f457ff135695` (tree
+`10e58f3ea1d199957ae7f13ecf28319ea9ccc9a9`) adds opt-in, default-off
+original deterministic filtered HVAC noise and stationary electrical
+60Hz hum only, no music/melody/rhythm/external audio. One shared lazily
+created Godot PCM stream/player, 24kHz mono 2s loop, explicit accessible
+volume/mute, physical Curtain/Retail sample room context. Opening modal,
+leaving room, hiding HUD/window or focus loss/quit stops/disarms;
+no autoplay/reentry restoration, no saved audio setting or operational
+state/real infrastructure assertion.
+
+Independent actual Godot Dummy playback >2.2s loop, deterministic 48,000
+frames/96,000 bytes PCM16 peak661 (<1,400), 47,875 nonzero, seam10 vs303
+ordinary largest step, no clipping. Actual keyboard, physical leave,
+modal/hidden child window/focus loss/destruction and one resource lifecycle,
+no profile writes. Existing City navigation/atmosphere/dream and registry1/1
+passed; root integrated actual PCM and lifecycle marker
+`GODOT_3D_ROOM_AMBIENCE_OK`, registry1/1. Two author clean runtime PCKs
+715,760 bytes SHA-256
+`5c179f2b94facec36e204d7c87323020a41363cfaeaac5230625fba4e193caf5`
+byte-identical, actual mounted fixture and prior navigation, independent
+fresh mounted startup.
+No actual audible hardware, physical window-manager or native graphics
+claim, no protected music/audio redistribution.

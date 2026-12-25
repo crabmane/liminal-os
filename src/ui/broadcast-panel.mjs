@@ -40,7 +40,7 @@ function safeView(v){
 function expectedTicket(next,prior){
   return next.ticket===prior||(next.ticket===null&&terminal.has(next.state));
 }
-function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
+function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup,mapDisplay}){
   const section=node('section',null,{'aria-label':'Twitch read-only panel'});
   const client=node('input',null,{type:'text',maxlength:80,'aria-label':'Public Twitch client ID',autocomplete:'off',spellcheck:false});
   const broadcaster=node('input',null,{type:'text',maxlength:25,inputmode:'numeric','aria-label':'Twitch broadcaster numeric ID',autocomplete:'off'});
@@ -53,7 +53,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
   const active=()=>!disposed&&section.isConnected;
   const feed=createProviderFeed('Twitch',history,node);
   const clearHistory=()=>feed.clear();
-  const community=communityReviewPanel({call,node,button,row,text,session:()=>!disposed&&!unknown&&ticket&&view?.state==='receiving'?ticket:null});
+  const community=communityReviewPanel({call,node,button,row,text,mapDisplay,session:()=>!disposed&&!unknown&&ticket&&view?.state==='receiving'?ticket:null});
   const broadcasterReview=broadcasterReviewPanel({call,node,button,row,text,session:()=>!disposed&&!unknown&&ticket&&view?.state==='receiving'?ticket:null});
   const pendingStops=new Set(),detachRetries=new Set();
   let confirmedStop=null;

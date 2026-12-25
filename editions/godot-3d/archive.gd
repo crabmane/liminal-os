@@ -9,6 +9,7 @@ const City = preload("res://city.gd")
 const CityMap = preload("res://city_map.gd")
 const CityOverview = preload("res://city_overview.gd")
 const CityAtmosphere = preload("res://city_atmosphere.gd")
+const RoomAmbience=preload("res://room_ambience.gd")
 const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const CrewReport = preload("res://crew_report.gd")
@@ -27,6 +28,11 @@ var city_overview: Node3D
 var overview_button: Button
 var city_atmosphere: Node
 var atmosphere_button: Button
+var room_ambience: Node
+var ambience_controls: HBoxContainer
+var ambience_toggle: Button
+var ambience_volume: HSlider
+var ambience_level: Label
 var desk: Vector3 = Vector3(0, 0, -2.6)
 var archive_button: Button
 var location_label: Label
@@ -218,6 +224,9 @@ func _ready() -> void:
 	city_atmosphere = CityAtmosphere.new()
 	add_child(city_atmosphere)
 	city_atmosphere.bind(walker,camera,city_overview.get_node("CentralOverviewCamera"),env.environment)
+	room_ambience=RoomAmbience.new()
+	room_ambience.name="RoomAmbience"
+	add_child(room_ambience)
 	_build_ui()
 	signed_in = Traveler.kept()
 	_show_visitor()
@@ -287,6 +296,29 @@ func _build_ui() -> void:
 	atmosphere_button.pressed.connect(_toggle_city_atmosphere)
 	atmosphere_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	outdoor_row.add_child(atmosphere_button)
+	ambience_controls=HBoxContainer.new()
+	hud.add_child(ambience_controls)
+	ambience_toggle=Button.new()
+	ambience_toggle.text="Room hum: off"
+	ambience_toggle.accessibility_name="Optional non-musical room ambience on or off"
+	ambience_toggle.tooltip_text="Original quiet HVAC and electrical room sound. Off by default; leaving or opening a tool stops it."
+	ambience_toggle.pressed.connect(_toggle_ambience)
+	ambience_controls.add_child(ambience_toggle)
+	ambience_volume=HSlider.new()
+	ambience_volume.min_value=0
+	ambience_volume.max_value=100
+	ambience_volume.step=5
+	ambience_volume.value=25
+	ambience_volume.custom_minimum_size.x=100
+	ambience_volume.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	ambience_volume.focus_mode=Control.FOCUS_ALL
+	ambience_volume.accessibility_name="Room ambience volume, zero is mute"
+	ambience_volume.value_changed.connect(_ambience_volume_changed)
+	ambience_controls.add_child(ambience_volume)
+	ambience_level=Label.new()
+	ambience_level.text="25%"
+	ambience_controls.add_child(ambience_level)
+	ambience_controls.hide()
 	atmosphere_button.hide()
 	overview_button.hide()
 	story_controls=VBoxContainer.new()
@@ -604,6 +636,7 @@ func _save() -> void:
 func _process(delta: float) -> void:
 	_update_overview_button()
 	_update_story()
+	_update_ambience()
 	_expire_crew_observation()
 	clock_elapsed += delta
 	if clock_elapsed >= 1.0:
@@ -736,6 +769,7 @@ func _update_room() -> void:
 	var next := "dream" if dream.running else ("expedition" if expedition.running else ("broadcast" if not city.registry.is_empty() and City.in_broadcast_annex(walker.position) else ("transit" if not city.registry.is_empty() and City.in_transit_annex(walker.position) else ("curtain" if not city.registry.is_empty() and City.in_curtain_annex(walker.position) else ("retail" if not city.registry.is_empty() and City.in_retail_annex(walker.position) else ("enterprise" if not city.registry.is_empty() and City.in_enterprise_annex(walker.position) else ("research" if not city.registry.is_empty() and City.in_research_annex(walker.position) else ("agent" if not city.registry.is_empty() and City.in_agent_annex(walker.position) else ("technology" if not city.registry.is_empty() and City.in_technology(walker.position) else ("memory" if not city.registry.is_empty() and City.in_memory(walker.position) else ("courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive"))))))))))))))
 	if next == active_room and (next != "expedition" or expedition.current == expedition_last): return
 	active_room = next
+	_update_ambience()
 	expedition_last = expedition.current if next=="expedition" else -1
 	city_atmosphere.refresh_local_time()
 	var first := _room_name().to_upper() + "  /  3D PREVIEW"
@@ -2105,6 +2139,8 @@ func _overview_available() -> bool:
 	return city_overview.available() and not (_session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
 
 func _suspend_city_overview() -> void:
+	room_ambience.disable()
+	ambience_controls.hide()
 	city_overview.set_overview(false)
 	story_controls.hide()
 	overview_button.hide()
@@ -2184,3 +2220,32 @@ func _use_story() -> void:
 	if not _story_available(): return
 	expedition.story.use_supply()
 	_update_story()
+
+## Quiet original non-musical environmental sound, explicitly opt-in.
+func _ambience_available() -> bool:
+	return active_room in ["curtain","retail"] and main_hud.is_visible_in_tree() and get_window().visible and (DisplayServer.get_name()=="headless" or get_window().mode != Window.MODE_MINIMIZED) and not (city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
+
+func _update_ambience() -> void:
+	if not is_instance_valid(ambience_controls): return
+	var available:=_ambience_available()
+	room_ambience.update_context(active_room,available)
+	ambience_controls.visible=available
+	if not available: return
+	ambience_toggle.text="Room hum: on" if room_ambience.enabled else "Room hum: off"
+	ambience_level.text="%d%% (mute)"%room_ambience.volume_percent if room_ambience.volume_percent==0 else "%d%%"%room_ambience.volume_percent
+	directory_button.focus_next=directory_button.get_path_to(ambience_toggle)
+	ambience_toggle.focus_previous=ambience_toggle.get_path_to(directory_button)
+	ambience_toggle.focus_next=ambience_toggle.get_path_to(ambience_volume)
+	ambience_volume.focus_previous=ambience_volume.get_path_to(ambience_toggle)
+	ambience_volume.focus_next=ambience_volume.get_path_to(directory_button)
+
+func _toggle_ambience() -> void:
+	if not _ambience_available(): return
+	room_ambience.update_context(active_room,true)
+	room_ambience.set_enabled(not room_ambience.enabled)
+	_update_ambience()
+
+func _ambience_volume_changed(value: float) -> void:
+	if not _ambience_available(): return
+	room_ambience.set_volume(int(value))
+	_update_ambience()

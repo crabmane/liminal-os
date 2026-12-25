@@ -71,4 +71,7 @@ function scopedReader(base, approvedId, snapshot, revokeOnReadError=false) {
 const organizationCensus = (base,approvedId)=>scopedReader(base,approvedId,snapshotCivilization);
 const organizationOperations = (base,approvedId)=>scopedReader(base,approvedId,snapshotOperations,true);
 const organizationResourceUsage = (base,approvedId)=>scopedReader(base,approvedId,snapshotResourceUsage,true);
-module.exports = { organizationCensus, organizationOperations, organizationResourceUsage };
+// Native client obtains the same revocable identity boundary without reading
+// ledger contents or launching an execution runtime. The snapshot is child-only.
+const organizationResourceUsageScope = (base,approvedId)=>scopedReader(base,approvedId,()=>true,true);
+module.exports = { organizationCensus, organizationOperations, organizationResourceUsage, organizationResourceUsageScope };

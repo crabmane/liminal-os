@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {createRequire} from 'node:module';
 import {parseHTML} from 'linkedom';
 import {keepGlobals} from './dom.mjs';
@@ -8,10 +10,11 @@ import {fixture,SELECT,CODE,flush,safe} from './broadcast-twitch-wire-fixture.mj
 const require=createRequire(import.meta.url);
 const {createBroadcastConsentGuard}=require('../src/desktop/broadcast-consent-guard');
 const {createCommunityNativeConsent}=require('../src/desktop/community-native-consent');
+const {HarnessHub}=require('../src/harness/desktop');
 test('actual Station DOM to Twitch normalized reader to native scoped review; only explicit approved static preview, stale lease never revives',async t=>{
  keepGlobals(t,'window','document');
  const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
- let scope,allowNative=false,blocked=false,latePrompt=null,holdObservation=null,observationRelease=null,activeWorld='world-one',update;
+ let scope,allowNative=false,blocked=false,latePrompt=null,holdObservation=null,observationRelease=null,activeWorld='world-one',update,paused=false;
  const native=[];
  const guard=createBroadcastConsentGuard({scope:()=>scope,blocked:()=>blocked});
  const consent=createCommunityNativeConsent({guard,dialog:{showMessageBox(owner,options){
@@ -22,7 +25,7 @@ test('actual Station DOM to Twitch normalized reader to native scoped review; on
  const calls=[];
  const call=async(name,...args)=>{
    calls.push({name,args});
-   if(name==='summary')return {worldId:activeWorld,worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused:true};
+   if(name==='summary')return {worldId:activeWorld,worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused};
    if(name==='displayGet')return {prefs:{desktopPins:[]},gpu:{drawing:true}};
    if(name==='harnessState')return {agents:[],tasks:[],projects:[],approvals:[],plugins:{}};
    if(Object.hasOwn(f.a,name)){
@@ -45,6 +48,8 @@ test('actual Station DOM to Twitch normalized reader to native scoped review; on
  f.advance(5000);btn('Check authorization').click();await until(()=>f.sockets.length===1);await until(()=>!btn('Refresh connection status').disabled);
  f.sockets[0].emit('message',f.welcome(),false);await flush();btn('Refresh connection status').click();await until(()=>panel.textContent.includes('Receiving Twitch chat'));
  const ticket=f.a.broadcastTwitchStatus().ticket,preview=()=>field('Contained local cosmetic preview');
+ const map=()=>document.querySelector('[data-viewer-map-preview]');
+ const apply=()=>btn('Show approved effect on mall map');assert.equal(apply().disabled,true);assert.equal(map(),null);
  // Buffered before enable; even explicit read after enable cannot propose it.
  f.sockets[0].emit('message',f.event('!lights','before','111'),false);
  check('Allow !lights');check('Allow !dance');btn('Enable local cosmetic review').click();
@@ -76,22 +81,31 @@ test('actual Station DOM to Twitch normalized reader to native scoped review; on
  btn('Approve Lighting accent').click();await until(()=>preview().classList.contains('community-preview-lights-accent'));
  assert.match(preview().textContent,/static, not the world or stream/);
  assert.equal(f.a.broadcastCommunityObserve(ticket).cosmetic.effect,'lights-accent');
+ assert.equal(map(),null,'approval alone never affects map');
+ await until(()=>!apply().disabled);apply().click();await until(()=>map());
+ assert.ok(map().classList.contains('viewer-map-light'));
+ assert.match(map().textContent,/Cosmetic viewer preview, not real events/);
+ assert.equal(map().parentElement,document.getElementById('mall-map').parentElement);
+ assert.equal(map().querySelector('img'),null);assert.equal(apply().disabled,true);
  // Hold the next local observation after rendering. Watchdog must hide
  // within 250 ms of the preceding successful observation, not request.
  holdObservation=true;await until(()=>observationRelease);await until(()=>!preview().classList.contains('community-preview-lights-accent'));
- observationRelease();await flush();assert.equal(preview().textContent,'No approved local preview.');
+ observationRelease();await flush();assert.equal(preview().textContent,'No approved local preview.');assert.equal(map(),null);assert.equal(apply().disabled,true);
  // Approve another real command, then backend dual clock expiry resets.
  f.advance(5000);f.sockets[0].emit('message',f.event('!dance','second','555'),false);
  btn('Read buffered Twitch messages').click();await until(()=>f.a.broadcastTwitchStatus().queuedEvents===0);
  btn('Review viewer proposals').click();await until(()=>btn('Approve Gesture cue'));
  btn('Approve Gesture cue').click();await until(()=>preview().classList.contains('community-preview-dance-gesture'));
- f.advance(4000);await until(()=>!preview().classList.contains('community-preview-dance-gesture'));assert.equal(f.a.broadcastCommunityObserve(ticket).cosmetic,null);
+ await until(()=>!apply().disabled);apply().click();await until(()=>map()?.classList.contains('viewer-map-gesture'));
+ f.advance(4000);await until(()=>!preview().classList.contains('community-preview-dance-gesture'));assert.equal(map(),null);assert.equal(f.a.broadcastCommunityObserve(ticket).cosmetic,null);
  // Fourth rate-bound proposal: explicitly approve then reset without waiting.
  f.advance(1000);f.sockets[0].emit('message',f.event('!lights','reset-light','777'),false);
  btn('Read buffered Twitch messages').click();await until(()=>f.a.broadcastTwitchStatus().queuedEvents===0);
  btn('Review viewer proposals').click();await until(()=>btn('Approve Lighting accent'));
  btn('Approve Lighting accent').click();await until(()=>preview().classList.contains('community-preview-lights-accent'));
- btn('Reset local preview').click();await until(()=>f.a.broadcastCommunityObserve(ticket).cosmetic===null);assert.equal(preview().textContent,'No approved local preview.');
+ await until(()=>!apply().disabled);apply().click();await until(()=>map());
+ btn('Reset local preview').click();assert.equal(map(),null);await until(()=>f.a.broadcastCommunityObserve(ticket).cosmetic===null);assert.equal(preview().textContent,'No approved local preview.');
+ assert.equal(calls.some(c=>/harness(Task|Agent|Workflow|Memory)(Create|Update|Delete)|publish|sendChat/.test(c.name)),false);
  // Exact explicit review stop and no new provider operations.
  btn('Stop local review').click();await until(()=>panel.textContent.includes('Local review stopped.'));
  assert.deepEqual(f.a.broadcastCommunityView(ticket),{enabled:false,proposals:[],cosmetic:null});
@@ -182,4 +196,83 @@ test('fast handoff invalidates pending native review consent; fresh explicit con
  f.advance(1);f.sockets[1].emit('message',f.event('!lights','new-gen','222','socket-B'),false);f.a.broadcastTwitchDrain(ticket);
  assert.equal(f.a.broadcastCommunityView(ticket).proposals.length,1);
  assert.equal(f.http.calls.length,3);
+});
+
+test('actual Station map effects clear on route, blur, world and Stop All; no automatic reapply',async t=>{
+ keepGlobals(t,'window','document');
+ const {window}=parseHTML(fs.readFileSync(new URL('../src/ui/index.html',import.meta.url),'utf8'));
+ Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
+ const f=fixture({deps:{confirmCommunity:async()=>true}});
+ let activeWorld='world-map',paused=false,update,holdPause=null;
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'viewer-map-harness-'));
+ const hub=new HarnessHub({chat:async()=>assert.fail('No model dispatch')});
+ const api=hub.actions(()=>({id:activeWorld,root:path.join(root,activeWorld),paused:true}));
+ t.after(()=>{hub.closeAll();fs.rmSync(root,{recursive:true,force:true});});
+ const project=api.harnessProjectCreate({name:'Unchanged project'});
+ const agent=api.harnessAgentCreate({name:'Unchanged agent',provider:{kind:'scripted'}});
+ api.harnessTaskCreate({projectId:project.id,agentId:agent.id,title:'Unchanged task',goal:'Keep the real queue unchanged'});
+ api.harnessMemoryCreate({scope:'project',ownerId:project.id,title:'Unchanged note',body:'No viewer write'});
+ const h=hub.worlds.get(activeWorld).harness;
+ const records=()=>({projects:h.all('SELECT * FROM projects'),agents:h.all('SELECT * FROM agents'),tasks:h.all('SELECT * FROM tasks'),memories:h.all('SELECT * FROM memories'),events:h.events.list({limit:1000})});
+ f.change({worldId:activeWorld});t.after(()=>f.manager.clear());t.mock.method(Date,'now',()=>f.wallNow());
+ const calls=[];
+ const call=async(name,...args)=>{
+   calls.push({name,args});
+   if(name==='summary')return {worldId:activeWorld,worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused};
+   if(name==='displayGet')return {prefs:{desktopPins:[]},gpu:{drawing:true}};
+   if(name==='harnessState')return api.harnessState();
+   if(name==='pause'){await new Promise(r=>holdPause=r);paused=args[0];f.manager.clear();return true;}
+   if(Object.hasOwn(f.a,name))return f.a[name](...args);
+   throw Error('Unavailable fixture capability');
+ };
+ window.mall={call,scopedCall:(world,...args)=>{assert.equal(world,activeWorld);return call(...args);},onUpdate(fn){update=fn;},onHarness(){}};
+ await import('../src/ui/app.mjs?community-map-route');
+ const panel=document.getElementById('panel'),btn=label=>[...panel.querySelectorAll('button')].find(b=>b.textContent===label),field=label=>panel.querySelector('[aria-label="'+label+'"]');
+ const until=async fn=>{for(let i=0;i<400;i++){const r=fn();if(r)return r;await new Promise(r=>setTimeout(r,5));}assert.fail(panel.textContent);};
+ const check=label=>{const el=field(label);el.checked=true;el.dispatchEvent(new window.Event('change'));};
+ (await until(()=>btn('Broadcast District'))).click();await until(()=>field('Local Twitch cosmetic review'));
+ for(const [label,value] of [['Public Twitch client ID',SELECT.clientId],['Twitch broadcaster numeric ID',SELECT.broadcasterId],['Twitch read-as numeric user ID',SELECT.readAsUserId]]){const el=field(label);el.value=value;el.dispatchEvent(new window.Event('input'));}
+ check('Request read-only Twitch device authorization');btn('Request Twitch device authorization').click();await until(()=>panel.textContent.includes('User code: '+CODE));
+ f.advance(5000);btn('Check authorization').click();await until(()=>!btn('Check authorization').disabled);
+ f.advance(5000);btn('Check authorization').click();await until(()=>f.sockets.length===1);
+ await until(()=>!btn('Refresh connection status').disabled);f.sockets[0].emit('message',f.welcome(),false);await flush();
+ btn('Refresh connection status').click();await until(()=>panel.textContent.includes('Receiving Twitch chat'));
+ check('Allow !lights');check('Allow !weather');check('Allow !dance');btn('Enable local cosmetic review').click();await until(()=>panel.textContent.includes('Local review enabled'));
+ const map=()=>document.querySelector('[data-viewer-map-preview]'),apply=()=>btn('Show approved effect on mall map');
+ const approve=async(command,label,author)=>{
+   f.advance(1000);f.sockets[0].emit('message',f.event(command,'map-'+author,author),false);
+   btn('Read buffered Twitch messages').click();await until(()=>f.a.broadcastTwitchStatus().queuedEvents===0);
+   btn('Review viewer proposals').click();await until(()=>btn('Approve '+label));
+   btn('Approve '+label).click();await until(()=>!apply().disabled);
+ };
+ const before=records(),changes=h.get('SELECT total_changes() n').n;
+ await approve('!lights','Lighting accent','101');apply().click();await until(()=>map());
+ document.getElementById('map-toggle').click();assert.equal(map(),null);
+ document.getElementById('map-toggle').click();await new Promise(r=>setTimeout(r,130));assert.equal(map(),null);
+ await approve('!weather','Mist overlay','102');apply().click();await until(()=>map()?.classList.contains('viewer-map-mist'));
+ window.dispatchEvent(new window.Event('blur'));assert.equal(map(),null);await new Promise(r=>setTimeout(r,130));assert.equal(map(),null);
+ await approve('!dance','Gesture cue','103');apply().click();await until(()=>map());
+ assert.deepEqual(records(),before);assert.equal(h.get('SELECT total_changes() n').n,changes);
+ // Local stop clears immediately while backend pause response is held.
+ document.getElementById('stop').click();assert.equal(map(),null);await until(()=>holdPause);holdPause();await until(()=>paused);
+ assert.equal(map(),null);assert.equal(f.a.broadcastTwitchStatus().state,'idle');
+ activeWorld='other-map';f.change({worldId:activeWorld,instance:{}});await update();
+ assert.equal(map(),null);
+ assert.equal(calls.some(c=>/harness(Task|Agent|Workflow|Memory)(Create|Update|Delete)|publish|sendChat/.test(c.name)),false);
+ assert.equal(f.http.calls.length,3);assert.equal(f.dc.calls.length,3);assert.equal(f.sockets.length,1);
+});
+
+test('map display leases reject arbitrary classes, route epochs and stale cleanup; detach removes own layer',async t=>{
+ keepGlobals(t,'window','document');const {window}=parseHTML('<html><body><div><svg id="map"></svg></div><section id="panel"></section></body></html>');
+ Object.assign(globalThis,{window,document:window.document});
+ const {createViewerMapPreview}=await import('../src/ui/viewer-map-preview.mjs');
+ const picture=document.getElementById('map'),panel=document.getElementById('panel');
+ let route='world-a',live=true;const manager=createViewerMapPreview({picture,route:()=>route});t.after(manager.clear);
+ const view=manager.mount(()=>panel.isConnected&&live),map=()=>document.querySelector('[data-viewer-map-preview]');
+ assert.equal(view.apply('evil class',()=>true,view.capture()),null);assert.equal(map(),null);
+ const firstEpoch=view.capture();route='world-b';manager.reconcile();route='world-a';manager.reconcile();
+ assert.equal(view.apply('lights-accent',()=>true,firstEpoch),null);
+ const old=view.apply('lights-accent',()=>true,view.capture());assert.ok(old);
+ const next=view.apply('weather-mist',()=>true,view.capture());assert.ok(next);old();assert.ok(map()?.classList.contains('viewer-map-mist'));
+ panel.remove();await flush();assert.equal(map(),null);next();
 });
