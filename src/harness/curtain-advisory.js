@@ -82,6 +82,70 @@ function priorCredentialGuard(key){
 }
 const digest=value=>createHash('sha256').update(JSON.stringify(value),'utf8').digest('hex');
 let processRun=null;
+// Privileged internal seam for a future local-only review caller. The caller
+// owns native authorization and the mounted dispatch receipt; this function
+// is not an IPC surface. Its callback must register actual transport/reader/
+// cancellation promises immediately, not a Promise.race that hides settlement.
+function runSharedLocalReview(request,action){
+  if(!exact(request,['scope','currentScope','signal','timeoutMs','approved','mounted'])||!validScope(request.scope)||
+    typeof request.currentScope!=='function'||!(request.signal instanceof AbortSignal)||request.signal.aborted||
+    !Number.isSafeInteger(request.timeoutMs)||request.timeoutMs<1||request.timeoutMs>LIMITS.callMs||
+    request.approved!==true||request.mounted!==true||typeof action!=='function'||processRun)throw fail();
+  const scope={...request.scope},outer=request.signal,timeout=request.timeoutMs,readScope=request.currentScope;
+  const started=Date.now(),initialMono=performance.now(),initialHr=process.hrtime.bigint();
+  if(!stamp(started)||!mono(initialMono)||typeof initialHr!=='bigint'||initialHr<0n)throw fail();
+  let lastWall=started,lastMono=initialMono,lastHr=initialHr;
+  const slot={abort:new AbortController(),pending:new Set(),callbackSettled:false,ended:false};
+  let resolveResult,rejectResult,result,failed=false,deadline,poll;
+  const reply=new Promise((resolve,reject)=>{resolveResult=resolve;rejectResult=reject;});
+  function stop(){
+    failed=true;result=undefined;slot.abort.abort();finish();
+  }
+  function finish(){
+    if(failed&&!slot.ended){slot.ended=true;clearTimeout(deadline);clearInterval(poll);outer.removeEventListener('abort',stop);rejectResult(fail());}
+    if(!slot.callbackSettled||slot.pending.size||processRun!==slot)return;
+    processRun=null;
+    if(!slot.ended){
+      slot.ended=true;clearTimeout(deadline);clearInterval(poll);outer.removeEventListener('abort',stop);resolveResult(result);
+    }
+    result=undefined;
+  }
+  function scopeMatches(){try{return sameScope(scope,readScope());}catch{return false;}}
+  function sample(){
+    const wall=Date.now(),elapsed=performance.now(),hr=process.hrtime.bigint();
+    if(!stamp(wall)||wall<lastWall||wall-started>=timeout||
+      !mono(elapsed)||elapsed<lastMono||elapsed-initialMono>=timeout||
+      typeof hr!=='bigint'||hr<lastHr||hr-initialHr>=BigInt(timeout)*1000000n)throw fail();
+    lastWall=wall;lastMono=elapsed;lastHr=hr;
+  }
+  const authorized=()=>processRun===slot&&!slot.abort.signal.aborted&&!outer.aborted;
+  function check(){
+    try{
+      sample();if(!authorized()||!scopeMatches())throw fail();
+      // A synchronous trusted scope reader can consume the deadline or
+      // cancel the owner. Check both again after the callback, before egress.
+      sample();if(!authorized())throw fail();
+    }catch{stop();throw fail();}
+  }
+  function trackSettlement(operation){
+    // Transport cleanup can be registered after cancellation but only while
+    // the actual callback remains pending. This conveys no new I/O authority.
+    if(processRun!==slot||slot.callbackSettled||!(operation instanceof Promise))throw fail();
+    const marker={};slot.pending.add(marker);
+    operation.then(()=>{slot.pending.delete(marker);if(!failed){try{check();}catch{}}finish();},
+      ()=>{slot.pending.delete(marker);stop();finish();});
+    return operation;
+  }
+  sample();if(!scopeMatches())throw fail();sample();if(processRun||outer.aborted)throw fail();
+  processRun=slot;outer.addEventListener('abort',stop,{once:true});
+  deadline=setTimeout(stop,timeout);
+  poll=setInterval(()=>{try{check();}catch{}},Math.min(100,timeout));
+  Promise.resolve().then(()=>{check();return action(Object.freeze({signal:slot.abort.signal,check,trackSettlement}));}).then(value=>{
+    try{check();result=value;}catch{}
+    slot.callbackSettled=true;finish();
+  },()=>{slot.callbackSettled=true;stop();finish();});
+  return reply;
+}
 function checkedInput(input){
   if(!exact(input,['projectId','agents','agenda'])||!id(input.projectId)||!array(input.agents,LIMITS.minAgents,LIMITS.maxAgents)||!safe(input.agenda,LIMITS.agendaBytes))throw fail();
   const agents=input.agents.map(x=>{if(!exact(x,['agentId','configRevision'])||!id(x.agentId)||!revision(x.configRevision))throw fail();return {...x};});
@@ -358,4 +422,4 @@ function createCouncilAdvisory({scope,now=Date.now,elapsedNow=()=>performance.no
   }
   return Object.freeze({preview,revalidate,run,cancel,clear,synthesisPreview,synthesisRevalidate,synthesisRun});
 }
-module.exports={createCouncilAdvisory,advisoryRoster,isAdvisoryScope:validScope,LIMITS};
+module.exports={createCouncilAdvisory,advisoryRoster,isAdvisoryScope:validScope,runSharedLocalReview,LIMITS};

@@ -412,3 +412,49 @@ shared ordinary Council lease while ignored-abort local transport is
 pending, and prior cloud key reflection with no credential re-read. No
 actual model, real credentials, native graphical dialog, external request
 or release was used.
+
+### Shared local-review lease (internal infrastructure)
+
+Trusted future local-only review callers can use
+`runSharedLocalReview({scope,currentScope,signal,timeoutMs,approved,mounted}, action)`
+from the existing Council controller module. This is not exposed via IPC
+and does not itself confer authorization: the caller must first perform
+its own exact native approval and verify the still-mounted one-use
+dispatch receipt. The exact scope includes the already-open Harness,
+organization, world, instance, owner and allowed-run state. Timeout
+must be 1–30,000 ms. The existing single processRun reservation excludes
+ordinary advisories, synthesis and other shared reviews in both
+directions.
+
+The trusted action receives a frozen `{signal,check,trackSettlement}`
+context. Call `check()` immediately before actual dispatch and around
+every awaited boundary; register each actual underlying native Promise
+for Fetch, reader operations and cancellation/cleanup immediately with
+`trackSettlement(promise)` before the callback settles. Never register
+only a wrapper racing an underlying operation. No new dispatch is
+permitted after cancellation or failed check; cleanup can still be
+tracked while the callback is pending. Return only safe projected
+results from the callback. The lease enforces exact scope, wall,
+monotonic and native hrtime deadline checks and local scope observation.
+A cancelled, failed, stale or timed-out caller receives a generic
+rejection without a result. If a transport ignores abort, the occupied
+lease remains until the actual callback and every registered operation
+settle. A caller must disclose that cancellation cannot attest actual
+transport completion. The helper itself does not call a model, open a
+network connection, persist data, or expose renderer actions.
+
+Disposable Harness synthetic tests exercise reciprocal ordinary/
+synthesis exclusion, ignored-abort callback and reader retention,
+success delayed until tracked settlement, malformed consent/scope,
+stale scope, timeout and reader failure. No native GUI, external API,
+model or real credential used.
+
+The shared lease also checks all three clocks and authorization **both
+before and after** each trusted current-scope callback, including initial
+reservation and every egress check. A synchronous scope read cannot
+silently consume the deadline or cancel the owner between the clock
+sample and the actual callback/egress. Regression tests block the first,
+second and third scope reads for 40 ms against a 20 ms deadline, and
+cancel the owner inside the pre-action/pre-egress scope callback. The
+former reproduced a late action on the previous implementation; both
+now refuse dispatch.

@@ -98,7 +98,7 @@
     {
       "id": "core",
       "name": "Authoritative independent runtime",
-      "description": "Keep the existing Harness and typed events; unify edition command transport without copying live databases.",
+      "description": "Keep the existing Harness and typed events; unify edition command transport without copying live databases. Existing Council module same process lease has a trusted internal bounded local-review reservation, no alternate runtime.",
       "milestone": 1,
       "dependencies": [
         "audit"
@@ -113,16 +113,17 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected shared lease579d845 independent42/42 plus blocked/reentrant scope zero dispatch and tracked settlement; root40/40 selected. No live native semantic dispatch.",
       "evidence": [
         "src/harness/index.js",
         "src/harness/db.js",
         "src/harness/events.js",
         "src/harness/server.js",
         "editions/godot/src/liminal_core.gd",
-        "docs/multiverse/ARCHITECTURE.md"
+        "docs/multiverse/ARCHITECTURE.md",
+        "test/shared-local-review-lease.test.js"
       ],
-      "knownLimitations": "Separate profiles; Godot application lifetime and one-shot worker are not a persistent cross-edition daemon.",
+      "knownLimitations": "Separate profiles; Godot application lifetime and one-shot worker are not a persistent cross-edition daemon. Shared review lease is trusted internal source; actual authorized embedding caller and full authoritative cross-edition runtime still open.",
       "remainingWork": "Specify and implement scoped versioned local command/event API, single-writer migrations, resumable independent service.",
       "acceptanceCriteria": [
         {
@@ -2783,20 +2784,20 @@
     "criterionCompletionPercent": 3.72
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T13:58:00Z",
+    "observedAtUTC": "2026-12-25T14:20:00Z",
     "sourceStaging": {
-      "ref": "cc60210d3aea4ff7137c857e6901875c54cd6ebc",
-      "tree": "749a00482a5121515e3d2f94214b9b30aa2310a0",
-      "status": "Staged corrected multicloud Council, Archivist and read-only Godot2D parity; no stable publication."
+      "ref": "e83fd4d9f78fbd1c32047b91fb6490265bcb5226",
+      "tree": "ed005ae4c87be70954f7fc33465e0bbb3830d714",
+      "status": "Staged native synthesis, Docker source UI, embedding seam and fascia; no stable publication."
     },
     "combinedSource": {
-      "ref": "b79ad32a8d14c2e344be2335749e14b5ae1f730f",
-      "tree": "5f4626f2fc2a87cae5cf10dc649d763dfab475a8",
-      "total": 1023,
-      "pass": 998,
+      "ref": "deecf862b1bc2ee605c43591e6cc28ca24182d5e",
+      "tree": "235f155bfa1b36dece19befe1ced538148bdfdc5",
+      "total": 1061,
+      "pass": 1033,
       "fail": 19,
-      "skip": 6,
-      "limitations": "19 restricted-host Discord AF_UNIX EPERM; existing optional local cases and Windows-only skipped. Offline CORE rehearsal0. Not full green."
+      "skip": 9,
+      "limitations": "19 unchanged restricted-host Discord AF_UNIX EPERM; optional local cases incl Docker and Windows-only skipped. Offline CORE rehearsal0."
     },
     "stablePullRequest": {
       "number": 227,
@@ -2804,10 +2805,10 @@
       "total": 22,
       "registeredAtCheck": 22,
       "successAtCheck": 20,
-      "activeAtCheck": 1,
+      "activeAtCheck": 0,
       "cancelledAtCheck": 1,
-      "failureAtCheck": 0,
-      "limitations": "Fresh exact head Electron Apple Silicon cancelled before steps; Intel Godot native smoke still active. No merge/release."
+      "failureAtCheck": 1,
+      "limitations": "Intel Godot native chosen file picker job160100838642 failed actual focus observation, screenshot shows sheet open; pasted and other native/performance/clipboard steps passed. Apple Electron canceled before steps. No merge/release, test-only repair underway."
     },
     "linuxPortableSource": {
       "ref": "cc60210d3aea4ff7137c857e6901875c54cd6ebc",

@@ -1730,3 +1730,30 @@ regressions, three optional sockets skipped, zero fail. Root both integrated
 branches 29 pass, one Unix fixture skipped, zero fail, actual disposable
 IPv4 fixtures included; main JS syntax passed. No actual Docker daemon,
 privileged access, native graphical interaction or other-platform support.
+
+### Shared local model-review lease foundation
+
+Corrected independently approved `579d845674bdaf380d9d40df5c40d938c7371fcb`
+(tree `ae4f97bf0a059ce54bab43e4c1bb9668644eb4a5`) exposes a narrow trusted
+internal review action using the same existing Council `processRun` lease,
+not a second executor. Exact current owner/Harness scope, approved mounted
+native caller and bounded 30s deadline required. Ordinary Council and
+synthesis mutually exclude reviews; registered real transport/reader/
+cleanup promises and actual callback must all settle before release, even
+on abort or timeout. Cancellation/stale/late result withheld promptly,
+no renderer/IPC/network/model path added.
+
+Independent original delayed scope getter caused action invocation after
+its deadline before refusing the result. Corrected both before and after
+callback native clocks, exact slot and outer abort; independent **42/42**
+plus 50ms sync block vs25ms at initial reservation/action/pre-egress and
+reentrant cancel at all three positions, actual zero dispatch. Root **40/40**
+selected mixed/ordinary/synthesis/lease after integration. Trusted future
+caller still must register every underlying real operation and recheck
+before egress; no live proof.
+
+Root prior exact combined `deecf862b1bc2ee605c43591e6cc28ca24182d5e`
+(tree `235f155bfa1b36dece19befe1ced538148bdfdc5`) official full suite
+1061 total, 1033 passed, 19 unchanged restricted-host Discord AF_UNIX
+EPERM failures and nine skips (additional Docker opt-ins); offline CORE
+rehearsal exit0. No full-green or actual cross-platform release claim.
