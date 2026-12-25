@@ -43,7 +43,7 @@ const {createObsNativeConsent}=require('./obs-native-consent');
 const {createKickNativeConsent}=require('./kick-native-consent');
 const {createBroadcastShutdown,observeBroadcastCleanup}=require('./broadcast-shutdown');
 const {createBroadcastConsentGuard}=require('./broadcast-consent-guard');
-const {createCouncilNativeConsent}=require('./council-native-consent');
+const {createCouncilNativeConsent,createCouncilExternalConsent}=require('./council-native-consent');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -151,6 +151,7 @@ async function pickStaffTranscript(provider){
 const hub=new HarnessHub({
   advisoryScope:()=>{const s=broadcastScope();return s?{...s,allowRun:broadcastShutdown.canBegin()}:null;},
   confirmAdvisory:createCouncilNativeConsent({guard:broadcastGuard,dialog}),
+  confirmExternalAdvisory:createCouncilExternalConsent({guard:broadcastGuard,dialog}),
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
   confirmWebsiteExport:async preview=>{

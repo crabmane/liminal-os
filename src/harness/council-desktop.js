@@ -9,10 +9,10 @@ const fail=()=>Error('Local advisory review changed or unavailable. Load a fresh
 const equal=(a,b)=>!!a&&!!b&&['organizationId','worldId','owner','instance','harness','allowRun'].every(k=>a[k]===b[k]);
 const id=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x)&&x.length===36;
 const DISPATCH_MS=5000,TERMINAL_CAP=32;
-function createCouncilDesktop({scope,confirm}={}){
+function createCouncilDesktop({scope,confirm,confirmExternal,readEnv}={}){
   if(typeof scope!=='function')throw fail();
   const actual=()=>{try{const s=scope();return isAdvisoryScope(s)?{...s}:null;}catch{return null;}};
-  const core=createCouncilAdvisory({scope:actual});
+  const core=createCouncilAdvisory({scope:actual,...(readEnv?{readEnv}:{})});
   let panel=null,held=null,pending=null;
   function clearTimer(slot){if(slot?.timer!==undefined){clearTimeout(slot.timer);slot.timer=undefined;}}
   function clear(){clearTimer(pending);panel=held=pending=null;core.clear();}
@@ -60,6 +60,13 @@ function createCouncilDesktop({scope,confirm}={}){
       // No provider call here. The still-mounted exact panel must receive
       // this one-use consent receipt and request dispatch separately.
       core.revalidate(p.scope,ticket);
+      if(h.view.requiresExternalApproval){
+        const external=typeof confirmExternal==='function'&&await confirmExternal(structuredClone({...h.view,organizationId:p.scope.organizationId,worldId:p.scope.worldId}));
+        if(pending!==slot||panel!==p)return envelope(p,ticket,refused());
+        if(!equal(p.scope,actual())){clear();return envelope(p,ticket,refused());}
+        if(external!==true){core.clear();return envelope(p,ticket,{status:'cancelled',responses:[],attempted:0});}
+        core.revalidate(p.scope,ticket);slot.approvedExternal=true;
+      }
       slot.wall=Date.now();slot.elapsed=performance.now();slot.hr=process.hrtime.bigint();
       if(!Number.isSafeInteger(slot.wall)||slot.wall<0||!Number.isFinite(slot.elapsed)||slot.elapsed<0||typeof slot.hr!=='bigint'||slot.hr<0n)throw fail();
       slot.phase='approved';
@@ -80,7 +87,7 @@ function createCouncilDesktop({scope,confirm}={}){
         !Number.isFinite(elapsed)||elapsed<slot.elapsed||elapsed-slot.elapsed>=DISPATCH_MS||
         typeof hr!=='bigint'||hr<slot.hr||hr-slot.hr>=BigInt(DISPATCH_MS)*1000000n)throw fail();
       clearTimer(slot);slot.phase='dispatching';
-      const result=await core.run(p.scope,{ticket,approved:true});
+      const result=await core.run(p.scope,{ticket,approved:true,...(slot.approvedExternal===true?{approvedExternal:true}:{})});
       if(pending!==slot||panel!==p)return envelope(p,ticket,refused());
       if(!equal(p.scope,actual())){clear();return envelope(p,ticket,refused());}
       return envelope(p,ticket,result);

@@ -196,3 +196,68 @@ exact cancellation through the actual Station button, ignored-abort lease with l
 real inference, packaged applications and all other editions remain
 unverified. No actual model, account, credentials, remote provider or
 publication was used.
+
+## Optional official OpenAI API participants (source integration)
+
+The same Station advisory roster now recognizes an existing active
+employee whose **canonical stored** `openai-compatible` configuration
+has exactly `https://api.openai.com/v1`, `remote:true`, a supported
+explicit OpenAI model ID, and an OpenAI-specific named API key variable.
+This is not a new agent schema or remote endpoint picker. Arbitrary
+compatible servers, noncanonical hosts/paths, invalid key variable
+names, Gemini/Anthropic/worker/Claude Code and tool-bearing scripted
+participants still do not qualify for this Council route. The ordinary
+Harness provider configuration is not changed. Local Ollama and scripted
+participants retain their existing no-tools adapter path.
+
+The roster and exact preview display the selected OpenAI model as
+**external OpenAI API**; no credential or configured environment
+variable name is projected. The fixed local-only approval is not
+sufficient: the owner sees a second cancel-default native prompt for
+the exact reviewed agenda, selected external participant professions
+and provider/model choices, warning about the official destination
+`https://api.openai.com/v1/chat/completions`, actual unknown API charges
+and that a consumer subscription does not imply API access. Each
+approved request sends only the fixed advisory instruction plus the
+owner agenda and selected profession as its user message. Project
+labels, employee IDs/names, memory, files, prior answers, tool schemas
+and other data are not sent. No secret is read during roster/preview,
+either dialog, or the one-use still-mounted dispatch receipt. Only
+the final scoped dispatch reads the exact named variable through the
+shared approved OpenAI advisory route. If any external participant
+was selected, the core requires a distinct explicit external approval;
+declining or stale scope/revision prevents every call in that review.
+
+The shared one-use router uses the standalone fixed official
+OpenAI no-tools Chat Completions adapter, with no fallback, no streaming,
+no task or history writes, output/usage bounds and separate deadline/
+scope checks. No further model or synthesis follows. Existing 2–4
+participants, 30-second per-call/120-second total limit and one process
+lease apply. The Council additionally tracks the underlying external
+Fetch, response body and reader operations: if the standalone adapter
+returns early upon abort but a transport ignores it, no replacement
+review begins until those operations actually settle. Cancellation
+never claims server computation or charging stopped. Reported, partial
+or unknown token counts are labelled independently from actual unknown
+cost; only public final text is returned.
+
+Verified source tests in `test/curtain-openai-council.test.mjs` use
+actual Station DOM, real Harness roster, two native consent seams with
+injected dialogs, a synthetic named-key lookup and synthetic Fetch
+through the actual shared official route. They check exact canonical
+provider selection, no key read at either approval and no dispatch
+before still-mounted receipt, second-dialog denial, late cancellation/
+scope/permission changes, literal bounded output, exact data sent,
+no credential/variable projection, no DB work, and ignored-abort Fetch
+and reader lease. Direct core approval omission is refused before key
+read. No actual API key, provider request, model execution, API charges,
+native graphical dialog or package release was used or verified.
+
+Cloud roster validation additionally requires the actual persisted provider
+record to match its validated values exactly and its compact Harness JSON
+serialization byte-for-byte. Ordinary provider-input normalization is
+unchanged; tampered stored whitespace, coercible model arrays, alternate
+endpoint/key/permission values, unknown and duplicate fields cannot be
+silently normalized into an eligible cloud participant. A real disposable
+SQLite regression edits the stored record after preview and checks both
+roster omission and refusal to dispatch/re-preview (no key/transport read).

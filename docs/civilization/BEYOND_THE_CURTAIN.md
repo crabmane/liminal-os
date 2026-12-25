@@ -1444,3 +1444,56 @@ Independent **43/43** router and direct adapters; root five advisory
 families **63/63** selected. No actual keys, accounts, inference, or
 native external provider configuration; local Council remains distinct
 until explicit native cloud consent is integrated.
+
+### Native separately approved OpenAI API Council source
+
+Corrected independently approved author `4de8d95fc36250847bc21efb2ec22337e126bb06`
+(tree `a0bff54438128638cff831eaf6ec7f9d8c3523b4`) extends the same actual
+Station advisory-only Council with existing stored, explicitly remote,
+canonical official `https://api.openai.com/v1` agent configurations only.
+No arbitrary compatible endpoint or provider reconfiguration. Existing
+model identifier and named credential reference must already be exactly
+canonical, including compact persisted JSON; duplicate/whitespace/coerced
+or unknown shapes refuse. Other ordinary provider normalization and local
+Ollama/scripted advisory behavior remain unaffected.
+
+A second native Cancel-default consent explicitly shows the agenda and
+profession data sent to OpenAI and selected models, limits and potential
+external cost (unknown), no assumption of consumer subscription access.
+No credential value or environment-variable name shown. Late consent,
+foreign/stale or canceled scope cannot dispatch; a separate exact
+still-mounted action remains required. Actual external adapter goes through
+the same one-use route, bounded process lease retained while ignored-abort
+Fetch or response reader is still active. No fallback, tool execution,
+project files/memory, task/workflow writes or automatic synthesis. Source
+synthetic responses only, no real key or inference/charge.
+
+Independent **76/76** including actual Station/SQLite consent and route;
+separate raw SQLite probe rejects six noncanonical provider variants, valid
+stored config still eligible. Root integrated local Council + OpenAI +
+Journal and shared router on both source trees **55/55** each. Native GUI,
+actual account/provider/price validation remain open. No external route is
+automatically enabled; owner consent is explicitly required on each run.
+
+Root prior combined source `a797f43028d0ebe4cd2bea9be10aff5f5b419cd4`
+(tree `87fb55199810465b41614e3c2834a3be6f4a56ca`) official full suite
+1000 total, 975 passed, 19 unchanged restricted-host Discord AF_UNIX listen
+EPERM failures and six skips; offline CORE rehearsal exit0. Not a full
+native acceptance pass. This is the previous tree, not this new cloud UI.
+
+### Canonical stored provider mapping for direct advisory
+
+[Mapping source](ADVISORY_PROFILE_MAPPING.md) reviewed independently at
+`9abd1b7f94d5800a2f5a9276d75e27da65b0b0f1` (tree
+`2232338928e7bb89b661c0b291dd47361aa65409`) maps only the three documented
+canonical remote OpenAI-compatible base URLs (OpenAI, Gemini, Anthropic)
+from existing exact five-field stored profiles to frozen narrow direct
+advisory candidates. Official provider compatibility documentation and
+existing stored slash normalization were independently confirmed. Raw
+whitespace/alias/foreign model config/trailing slash/proxy/accessor and
+wrong provider-specific key names refuse; no key lookup or network.
+The original ordinary profile is unchanged. Mapping is not execution
+approval, user permission, provider subscription or credential availability.
+Independent **40/40** mapping and direct adapter tests, root **48/48**
+mapping, shared route and direct adapters. Native Gemini/Anthropic Council
+consent wiring still needs implementation and separate verification.

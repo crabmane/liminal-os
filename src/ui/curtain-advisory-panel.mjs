@@ -5,19 +5,21 @@ const digest=x=>typeof x==='string'&&x.length===64&&/^[0-9a-f]{64}$/.test(x);
 const size=x=>typeof x==='string'?new TextEncoder().encode(x).length:Infinity;
 const safe=(x,n)=>typeof x==='string'&&x.length<=n&&size(x)<=n&&x.trim().length>0&&!/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(x);
 const agentOk=x=>x&&uuid(x.agentId)&&safe(x.name,160)&&safe(x.profession,160)&&digest(x.configRevision)&&
-  (x.kind==='scripted'&&x.scripted===true&&x.model===null||x.kind==='ollama'&&x.scripted===false&&safe(x.model,128));
+  (x.kind==='scripted'&&x.scripted===true&&x.model===null&&x.external===false||['ollama','openai-advisory'].includes(x.kind)&&x.scripted===false&&safe(x.model,128)&&x.external===(x.kind==='openai-advisory'));
 const projectOk=x=>x&&uuid(x.id)&&safe(x.name,120);
 const count=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 function responseOk(r,a){
-  if(!agentOk(r)||r.agentId!==a.agentId||r.configRevision!==a.configRevision||r.name!==a.name||r.profession!==a.profession||r.kind!==a.kind||r.model!==a.model||
-    typeof r.text!=='string'||r.text.length>1024||size(r.text)>1024||!r.text.trim()||!r.usage||!['reported','estimated-visible','unknown','scripted'].includes(r.usage.kind))return false;
+  if(!agentOk(r)||r.agentId!==a.agentId||r.configRevision!==a.configRevision||r.name!==a.name||r.profession!==a.profession||r.kind!==a.kind||r.model!==a.model||r.external!==a.external||
+    typeof r.text!=='string'||r.text.length>1024||size(r.text)>1024||!r.text.trim()||!r.usage||!['reported','reported-partial','estimated-visible','unknown','scripted'].includes(r.usage.kind))return false;
   const u=r.usage;
   if(a.scripted)return u.kind==='scripted'&&u.input===0&&u.output===0&&r.finish==='scripted';
+  if(a.external)return ['stop','length'].includes(r.finish)&&['reported','reported-partial','unknown'].includes(u.kind)&&(u.input===null||count(u.input,1000000000))&&(u.output===null||count(u.output,256));
   return ['stop','length','unknown'].includes(r.finish)&&(u.kind==='unknown'?u.input===null&&u.output===null:['reported','estimated-visible'].includes(u.kind)&&count(u.input,4096)&&count(u.output,256));
 }
 function usage(u){
   if(u.kind==='scripted')return 'Scripted fixture (not AI); no inference tokens.';
   if(u.kind==='unknown')return 'Token usage unknown.';
+  if(u.kind==='reported-partial')return 'Partially provider-reported: '+(u.input??'unknown')+' input / '+(u.output??'unknown')+' output tokens. Actual API charges unknown.';
   return (u.kind==='reported'?'Provider-reported':'Estimated visible text only')+': '+u.input+' input / '+u.output+' output tokens. No cost estimate.';
 }
 export function curtainAdvisoryPanel({call,node,button,row,text,box,open,registerCleanup,say}){
@@ -67,13 +69,13 @@ export function curtainAdvisoryPanel({call,node,button,row,text,box,open,registe
     }catch{if(active()&&serial===seq)status.textContent='Advisory roster unavailable.';}
     finally{if(active()&&serial===seq){busy=false;load.disabled=false;}}
   });
-  section.append(node('h3','Advisory-only Council'),text('One-use private review from 2–4 existing eligible local Ollama or text-only scripted participants. Separate native owner consent is required. The local endpoint may relay data elsewhere; local processing, model availability and cost are not verified. No tools, task, memory, file, publication, or automatic synthesis.',true),
+  section.append(node('h3','Advisory-only Council'),text('One-use private review from 2–4 existing eligible local Ollama, text-only scripted or explicitly configured official OpenAI API participants. External OpenAI data and possible charges require separate native consent. The local endpoint may relay data elsewhere; local processing, model availability and cost are not verified. No tools, task, memory, file, publication, or automatic synthesis.',true),
     row(load,button('Ordinary disabled Council workflow',()=>open('curtainCouncil')),button('Back to Curtain Archive',()=>open('curtainArchive'))),status,body);
   function mount(v){
-    if(!v.projects.length||v.agents.length<2){status.textContent='Need an existing project and two eligible active participants. Only fixed local Ollama or text-only scripted configurations qualify.';return;}
+    if(!v.projects.length||v.agents.length<2){status.textContent='Need an existing project and two eligible active participants. Only fixed local Ollama, text-only scripted or canonical official OpenAI API configurations qualify.';return;}
     const s=scope,select=(label,items)=>{const x=node('select',null,{'aria-label':label});x.append(node('option','Choose…',{value:'',selected:true}));for(const [id,labelText] of items)x.append(node('option',labelText,{value:id}));return x;};
     const project=select('Advisory project',v.projects.map(p=>[p.id,p.name]));
-    const agents=Array.from({length:4},(_,i)=>select('Advisory participant '+(i+1),v.agents.map(a=>[a.agentId,a.name+' · '+(a.scripted?'scripted (not AI)':a.model)])));
+    const agents=Array.from({length:4},(_,i)=>select('Advisory participant '+(i+1),v.agents.map(a=>[a.agentId,a.name+' · '+(a.scripted?'scripted (not AI)':(a.external?'OpenAI API · ':'')+a.model)])));
     const agenda=node('input',null,{type:'text',maxlength:1200,'aria-label':'Advisory agenda'});
     const summary=node('div',null,{'aria-label':'Advisory preview'}),results=node('div',null,{'aria-label':'Individual advisory responses'});
     const consent=node('input',null,{type:'checkbox','aria-label':'Approve this exact advisory preview'});
@@ -81,7 +83,7 @@ export function curtainAdvisoryPanel({call,node,button,row,text,box,open,registe
     const clearPreview=()=>{cancelRemote(s,held?.ticket);held=null;consent.checked=false;summary.replaceChildren();results.replaceChildren();controls();};
     function controls(){
       load.disabled=busy;for(const f of fields)f.disabled=busy;
-      preview.disabled=busy;consent.disabled=busy||!held;run.disabled=busy||!held||!consent.checked;
+      preview.disabled=busy;preview.textContent=agents.some(a=>v.agents.some(x=>x.agentId===a.value&&x.external))?'Preview advisory (OpenAI API)':'Preview local advisory';consent.disabled=busy||!held;run.disabled=busy||!held||!consent.checked;run.textContent=held?.requiresExternalApproval?'Run advisory (OpenAI API consent)':'Run local advisory';
       cancel.disabled=!runTicket;
     }
     const preview=button('Preview local advisory',async()=>{
@@ -95,10 +97,10 @@ export function curtainAdvisoryPanel({call,node,button,row,text,box,open,registe
         if(!mounted()||seq!==serial){if(same(p,s))void cancelRemote(s,p.ticket,true);return;}
         if(!same(p,s)||!uuid(p.ticket)||p.requiresApproval!==true||!projectOk(p.project)||p.project.id!==input.projectId||p.agenda!==input.agenda.trim()||
           !Array.isArray(p.agents)||p.agents.length!==selected.length||p.agents.some((a,i)=>!agentOk(a)||a.agentId!==selected[i].agentId||a.configRevision!==selected[i].configRevision)||
-          p.limits?.maxCalls!==selected.length||p.limits.maxOutputTokensEach!==256||p.limits.maxAcceptedBytesEach!==1024||p.limits.maxCallMs!==30000||p.limits.maxTotalMs!==120000)throw Error();
+          p.requiresExternalApproval!==selected.some(a=>a.external===true)||p.limits?.maxCalls!==selected.length||p.limits.maxOutputTokensEach!==256||p.limits.maxAcceptedBytesEach!==1024||p.limits.maxCallMs!==30000||p.limits.maxTotalMs!==120000)throw Error();
         held=p;status.textContent='Preview ready. No model call has started.';
-        summary.replaceChildren(box(node('strong','Exact advisory preview'),text('Project: '+p.project.name),text('Owner agenda: '+p.agenda),...p.agents.map(a=>text(a.name+' · '+a.profession+' · '+(a.scripted?'scripted (not AI)':a.model))),
-          text(p.limits.maxCalls+' independent calls maximum; 256 requested output tokens and 1 KiB accepted answer each, 30 seconds each / 120 seconds total. No cost estimate. Native confirmation is next.',true)));
+        summary.replaceChildren(box(node('strong','Exact advisory preview'),text('Project: '+p.project.name),text('Owner agenda: '+p.agenda),...p.agents.map(a=>text(a.name+' · '+a.profession+' · '+(a.scripted?'scripted (not AI)':(a.external?'OpenAI API · ':'')+a.model))),
+          text(p.requiresExternalApproval?'OpenAI API will receive the exact agenda, selected profession and fixed advisory instruction at api.openai.com. Separate external consent required; actual charges unknown.':'No external API participant selected.',true),text(p.limits.maxCalls+' independent calls maximum; 256 requested output tokens and 1 KiB accepted answer each, 30 seconds each / 120 seconds total. No cost estimate. Native confirmation is next.',true)));
       }catch{if(same(p,s))cancelRemote(s,p.ticket);if(mounted()&&seq===serial)status.textContent='Preview refused. Load a fresh roster.';}
       finally{if(mounted()&&seq===serial){busy=false;controls();}}
     });
@@ -123,7 +125,7 @@ export function curtainAdvisoryPanel({call,node,button,row,text,box,open,registe
         if(r.status!=='complete'){if(r.responses.length)throw Error();status.textContent='Advisory '+r.status+'. No answers released; an already-sent request may have run.';return;}
         if(r.attempted!==p.agents.length||r.responses.length!==p.agents.length||r.responses.some((x,i)=>!responseOk(x,p.agents[i])))throw Error();
         status.textContent='Independent advisory answers received. No tasks or further actions started.';
-        results.replaceChildren(...r.responses.map(x=>box(node('strong',x.name+' · '+(x.scripted?'scripted (not AI)':x.model)),text(x.text),text(usage(x.usage),true),...(x.finish==='length'?[text('Output length limit reported; answer may be truncated.',true)]:[]))));
+        results.replaceChildren(...r.responses.map(x=>box(node('strong',x.name+' · '+(x.scripted?'scripted (not AI)':(x.external?'OpenAI API · ':'')+x.model)),text(x.text),text(usage(x.usage)+(x.external?' Actual OpenAI API charges unknown.':''),true),...(x.finish==='length'?[text('Output length limit reported; answer may be truncated.',true)]:[]))));
       }catch{void cancelRemote(s,ticket,true);if(mounted()&&seq===serial){results.replaceChildren();status.textContent='Advisory result unavailable; no answers released.';}}
       finally{if(mounted()&&seq===serial){runTicket=null;busy=false;controls();}}
     },true);
