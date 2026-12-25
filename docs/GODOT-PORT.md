@@ -79,7 +79,7 @@ A packaged app takes `--worker-stop` the same way, in place of `--worker-once`.
 
 This targets only the worker associated with the current local profile lease, not the desktop or a future worker. It revokes a waiting approval or cancels LIMINAL OS's in-flight HTTP request. A remote model provider may still finish or bill a request it already received. The stop path has no network listener and does not grant the second process permission to write the profile.
 
-The app only sends requests to the fixed endpoints (Ollama and LM Studio loopback and the two vendor HTTPS APIs), does not follow redirects, and does not send prior chat or read any additional files for the model. Approval is bound to the reviewed endpoint and exact request body. The provider may retain data or continue billing after client-side cancellation; do not attach keys or sensitive work unless you intend to share it. Native fixture tests check provider schemas and response rejection, selected text import, and an actual loopback HTTP task lifecycle using a fake daemon. They do not establish authenticated Claude/GPT inference or real Ollama inference.
+The app only sends requests to the fixed endpoints (Ollama and LM Studio loopback and the two vendor HTTPS APIs), does not follow redirects, and does not send prior chat or read any additional files for the model. Approval is bound to the reviewed endpoint and exact request body. The provider may retain data or continue billing after client-side cancellation; do not attach keys or sensitive work unless you intend to share it. Native fixture tests check provider schemas and response rejection, selected text import, and an actual loopback HTTP task lifecycle using a fake daemon. They do not establish authenticated Claude/GPT inference or real Ollama inference. If no connection can be made, for example because Ollama is not running, the app says that nothing answered at that provider and that nothing was sent, and a chat message stays in its box until it is asked again or the app closes. The approval still counts as an attempt.
 
 **Usage limits:** In **Command Mode → Usage and request limits**, set a local per-provider daily limit (UTC). Defaults are 10 attempts each for Claude, GPT, and LM Studio and 50 for Ollama. An attempt is reserved and saved before a request is issued; no paid call is retried automatically. If a provider reports usable token counts, the app records those counts (including separately reported Claude cached input). Other attempts show as having no token data. The budget applies only to this LIMINAL OS profile; dollars and charges outside this profile are not tracked. Use your provider's own billing controls for a spending limit.
 
@@ -145,3 +145,66 @@ Use **Comfort and display → Check a recovery copy** to inspect one selected lo
 To recover in the same or a compatible newer preview, close every Godot LIMINAL OS instance and worker. Keep an untouched copy of the current profile and of the recovery file. With the app closed, copy the recovery file to the live profile location, naming that copy `colony-v1.json`. Reopen, check the expected notes and tasks, and resume dispatch only when ready. Never overwrite the only copy of a working profile or remove an active writer lock. For an older build, use a backup from before upgrading; a snapshot containing newer task types or custom crew assignments is not a format downgrade.
 
 A worker waiting for its start time returns `stopped` after clearing the saved handoff. An already-running worker returns `stopped` with a task ID only once the local cancellation is saved; a failed save returns an error. `stop_requested` from the separate Stop command is an acknowledgment of the signal, not a cancellation receipt.
+
+### Distribution notices
+
+New 2D candidate ZIPs produced by the packer command-line tools contain
+the project's original MIT license and the upstream Godot 4.8 engine
+license/copyright notices as root-level files. They use the same pinned
+upstream texts as the 3D distribution ([provenance](../editions/godot-3d/notices/README.md)).
+The Mac notices sit beside the sealed app, not within it. The packers
+verify the repeat hash after adding them; the manifest verifier checks the
+notice bytes and mode before the hosted native jobs extract the archives.
+Previously created artifacts lacking the notices must be checked using
+their own exact source checkout and must not be relabelled as the new
+notice-bearing candidate. This does not prove publisher signature,
+installed behavior, or independent licensing review.
+
+Local 2026-12-24 evidence (notice-bearing candidate, pinned official
+Godot 4.8-stable templates SHA-512 as in the workflow): four real platform
+archives were produced, the pinned manifest and license contents passed,
+and `export_twice_compare.py` compared 15 exported files and reproduced
+all four archive checksums from two fresh exports of the committed
+source. The actual extracted Linux x64 app returned `GODOT_SMOKE_OK`.
+
+| 2D archive | Bytes | SHA-256 |
+|---|---:|---|
+| Linux ARM64 | 30139955 | `6142390755006a6eb8f41f753933c91bcd14af5378f0324a436aebe55a698206` |
+| Linux x64 | 32085875 | `d6c3c1ee68736c99fe0834d3a3098f4e234fd6dbb4bb55728fece1e94be5c0ab` |
+| macOS Universal | 60326819 | `621c8fc6314aef731b7e956843a1caafeb0d886202a1da4cb298ab61c0704420` |
+| Windows x64 | 39178803 | `ff1011b9a977feda7aa571303b61b2914452b365c3a240ec2d302413664d6426` |
+
+On this Linux workspace, 782 of 783 2D Python tests passed (one skip);
+all seven 3D packaging/verification fixture tests passed. The four
+archives are not published. Native Windows, Mac Intel/Apple Silicon and
+Linux ARM64 launches, a separate machine rebuild, native accessibility,
+physical devices and the final unified release commit remain open.
+
+### Rebuilt together after the Update Center synchronization (2026-12-25 UTC)
+
+All seven Godot 2D/3D candidate archives were rebuilt from the same committed
+source tree `a956214c554cc70b67bb5305ed9680c6c784857f` (branch commit
+`19476e41a8a86f9d42f8a71f83230d88e30c164a`). This incorporates main
+`d37de415` and the main-owned Update Center confirmation. The official 4.8
+export templates were downloaded again and SHA-512 verified against the pinned
+value. The 2D export and two fresh committed-source exports compared 15 files;
+all four repacked archives reproduced their hashes (`GODOT_EXPORT_TWICE_OK`).
+The manifest pin and all license notices passed verification, and the extracted
+Linux x64 archive returned `GODOT_SMOKE_OK` on a disposable profile.
+
+| 2D archive | Bytes | SHA-256 |
+|---|---:|---|
+| Linux ARM64 | 30147069 | `9f93377d9512e3050b6f2517165cc81c1993ae2ccc42b9511537066f945a1ed0` |
+| Linux x64 | 32093076 | `48a595f0fb228a92a55a6cc40426ed7571f852f426d5473667e3e98c145ea0fb` |
+| macOS Universal | 60335081 | `625d560c0617f7a0881493d0fa2da723308043bf5275c79fddb71278fdf0449d` |
+| Windows x64 | 39186531 | `c40f0704654ac8ebfd982d7f750cf763817217ba2432a8133b77e5e2f94fdf93` |
+
+The three 3D archives again matched the notice-bearing digests in
+[the 3D distribution report](../editions/godot-3d/DISTRIBUTION.md) on two clean
+imports/exports per target; the exact Linux x64 ZIP passed the native verifier
+and two headless launches. All 29 focused packaging/verification Python tests
+passed. This is a single Linux workspace validation of the synchronized
+candidate; native Windows/macOS/Linux ARM64, graphical/hands-on tests,
+independent-machine checks, the five Electron archives from the same final
+commit, and final release review remain separate gates. No archives were
+published.

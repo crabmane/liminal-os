@@ -185,13 +185,13 @@ def window_text(window):
 
 
 def windows_of(pid):
-    """The visible top-level windows of one process, each with its title."""
+    """The visible top-level windows of one process, or with None of all of them, each with its title."""
     seen = []
 
     def visit(window, _):
         owner = wintypes.DWORD()
         GetWindowThreadProcessId(window, ctypes.byref(owner))
-        if owner.value == pid and IsWindowVisible(window):
+        if pid in (None, owner.value) and IsWindowVisible(window):
             seen.append((window, window_text(window)))
         return True
 

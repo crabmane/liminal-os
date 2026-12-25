@@ -192,3 +192,19 @@ Final integrated focused run: 27/27 passed. Full local 537 tests: 517 passed, on
 ### Conference backup safety follow-up
 
 The verified, checksummed fresh restore now retains bounded canonical owner conference plans on schema 10+ after validating existing project, optional department and every linked task against the restored authoritative database. Stale out-of-scope links or malformed records cause the whole plan to be omitted; other valid scopes survive. Over 100 candidate scope records disarms all conference plans. Revisions rotate, including empty plans. All existing execution, approval, permission, plugin, worker and schedule disarming remains intact. Source/backup bytes are unchanged. Focused conference/calendar/harness-backup tests: 16/16 passed, including 31 hostile alternatives and the scope cap. Native packaged and cross-edition recovery remain unverified. Strict acceptance remains one complete and seventeen partial.
+
+### Integrated candidate source checkpoint — 2026-12-25 UTC
+
+The agenda/Calendar, DreamNotes, verified HR acceptance, dispatch guards,
+conference planning and treasury work is synchronized on top of the current
+Update Center and seven-archive Godot distribution branch (`f41d3e1`). The
+three renderer merge conflicts were combined, not resolved by dropping one
+feature: Desktop retains both Calendar/DreamNotes and System Update Center;
+scoped draft calls remain bound to their mounted world, and passive updates
+preserve the editors and update checker. The original 49-file Hypernet scope
+remains unchanged. Combined source checks passed 30 focused tests (including
+both launcher and update flows) and the offline rehearsal. The entire local
+Node suite ran 557 tests: 537 passed, one designed skip, and 19 existing
+Discord AF_UNIX permission failures; no new failure was observed. No native
+packaged desktop test has been run on this integrated tree. This is a staged
+source integration, not a merged PR, verified final package, or release.

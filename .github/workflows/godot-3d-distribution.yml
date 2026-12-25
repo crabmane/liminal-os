@@ -1,0 +1,143 @@
+name: Godot 3D distribution candidates
+
+on:
+  pull_request:
+    paths: ['editions/godot-3d/**', 'editions/godot/tests/pack_godot_*.py', 'editions/godot/tests/macos_signed_list.py', 'LICENSE', '.github/workflows/godot-3d-distribution.yml']
+  push:
+    branches: [main]
+    paths: ['editions/godot-3d/**', 'editions/godot/tests/pack_godot_*.py', 'editions/godot/tests/macos_signed_list.py', 'LICENSE', '.github/workflows/godot-3d-distribution.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# These are short-lived candidate artifacts, not a release or publication.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      linux_sha: ${{ steps.archives.outputs.linux_sha }}
+      windows_sha: ${{ steps.archives.outputs.windows_sha }}
+      mac_sha: ${{ steps.archives.outputs.mac_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify pinned official Godot inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash editions/godot-3d/download_distribution_inputs.sh "$RUNNER_TEMP"
+      - name: Build each actual candidate twice and record its digest
+        id: archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s editions/godot-3d -p 'test_*.py'
+          for platform in linux-x64 windows-x64 macos-universal; do
+            python3 editions/godot-3d/package_distribution.py \
+              --editor "$RUNNER_TEMP/godot-3d-editor" \
+              --templates "$RUNNER_TEMP/Godot_v4.8-stable_export_templates.tpz" \
+              --platform "$platform" --output "$RUNNER_TEMP/3d-$platform"
+            (cd "$RUNNER_TEMP/3d-$platform" && sha256sum --check --strict SHA256SUMS.txt)
+            read -r digest filename < "$RUNNER_TEMP/3d-$platform/SHA256SUMS.txt"
+            case "$platform" in
+              linux-x64) key=linux_sha ;;
+              windows-x64) key=windows_sha ;;
+              macos-universal) key=mac_sha ;;
+            esac
+            printf '%s=%s\n' "$key" "$digest" >> "$GITHUB_OUTPUT"
+            printf '%s  %s\n' "$digest" "$filename" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: liminal-os-3d-unreleased-candidates
+          path: ${{ runner.temp }}/3d-*/*.zip
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
+
+  second-machine:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Independently verify official inputs and rebuild
+        shell: bash
+        env:
+          LINUX_EXPECTED: ${{ needs.build.outputs.linux_sha }}
+          WINDOWS_EXPECTED: ${{ needs.build.outputs.windows_sha }}
+          MAC_EXPECTED: ${{ needs.build.outputs.mac_sha }}
+        run: |
+          set -euo pipefail
+          bash editions/godot-3d/download_distribution_inputs.sh "$RUNNER_TEMP"
+          for platform in linux-x64 windows-x64 macos-universal; do
+            python3 editions/godot-3d/package_distribution.py \
+              --editor "$RUNNER_TEMP/godot-3d-editor" \
+              --templates "$RUNNER_TEMP/Godot_v4.8-stable_export_templates.tpz" \
+              --platform "$platform" --output "$RUNNER_TEMP/3d-$platform"
+            case "$platform" in
+              linux-x64) expected="$LINUX_EXPECTED" ;;
+              windows-x64) expected="$WINDOWS_EXPECTED" ;;
+              macos-universal) expected="$MAC_EXPECTED" ;;
+            esac
+            read -r digest filename < "$RUNNER_TEMP/3d-$platform/SHA256SUMS.txt"
+            [[ "$expected" =~ ^[a-f0-9]{64}$ && "$digest" == "$expected" ]]
+            (cd "$RUNNER_TEMP/3d-$platform" && sha256sum --check --strict SHA256SUMS.txt)
+            printf 'Independent runner matched %s  %s\n' "$digest" "$filename" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  native-candidate:
+    needs: [build, second-machine]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            platform: linux-x64
+            digest: linux_sha
+            machine: x86_64
+          - runner: windows-latest
+            platform: windows-x64
+            digest: windows_sha
+            machine: amd64
+          - runner: macos-15-intel
+            platform: macos-universal
+            digest: mac_sha
+            machine: x86_64
+          - runner: macos-15
+            platform: macos-universal
+            digest: mac_sha
+            machine: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: liminal-os-3d-unreleased-candidates
+          path: 3d-candidates
+      - name: Verify actual downloaded ZIP and launch twice on native system
+        shell: bash
+        env:
+          TARGET: ${{ matrix.platform }}
+          EXPECTED: ${{ needs.build.outputs[matrix.digest] }}
+          EXPECTED_MACHINE: ${{ matrix.machine }}
+          LIMINAL_DISPOSABLE_DESKTOP: 1
+        run: |
+          set -euo pipefail
+          python_cmd=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then python_cmd=python; fi
+          "$python_cmd" -c 'import platform,os; assert platform.machine().lower()==os.environ["EXPECTED_MACHINE"], platform.machine()'
+          file="$("$python_cmd" -c 'from pathlib import Path; import os; matches=list(Path("3d-candidates").rglob("LIMINAL-OS-Godot-3D-*-"+os.environ["TARGET"]+".zip")); assert len(matches)==1; print(matches[0].as_posix())')"
+          "$python_cmd" editions/godot-3d/verify_distribution_native.py "$file" \
+            --platform "$TARGET" --sha256 "$EXPECTED"
