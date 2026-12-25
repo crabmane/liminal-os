@@ -16,6 +16,8 @@ This is a free, MIT-licensed desktop project in active development. No account, 
 
 Each edition has its own local profile. The Electron desktop remains supported during the Godot migration. Do not assume that profiles, features, plugins or model settings automatically transfer between editions.
 
+The Electron edition includes a skippable first-launch **Arrival** and replayable **Employee Orientation** overlay. It is an atmospheric layer over the existing workspace, persists its preferences locally, labels fictional presentation separately from real status, and never gates essential work. See [Arrival, Departure, and Employee Orientation](docs/ARRIVAL_ORIENTATION.md) for implementation evidence and remaining milestones.
+
 ## What you can explore
 
 - **Central mall / Nexus:** a twelve-district isometric colony, connected rooms and transit.

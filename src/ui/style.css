@@ -397,3 +397,10 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .station-desktop [data-pin-app][aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .station-desktop .desktop-status{min-height:2.5em}
 @media(max-width:750px){.tabbar .tabs{max-width:65%;overflow-x:auto;padding:4px;scrollbar-width:thin}.tabbar .tabs button{flex:0 0 auto}}
+
+/* Arrival / orientation channel: cinematic presentation is a layer over the real workspace. */
+.cinematic-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 42%,#1c2b43 0%,#080d1c 60%,#02040a 100%);color:#d8e7ff}
+.cinematic-overlay[hidden]{display:none}.cinematic-frame{width:min(720px,100%);padding:clamp(24px,6vw,68px);border:1px solid #45638a;background:linear-gradient(180deg,#0c1627ee,#050914f5);box-shadow:0 0 0 8px #07101dcc,0 24px 80px #000b;position:relative}
+.cinematic-frame:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#b8dcff08 4px 5px)}
+.cinematic-kicker,.cinematic-status,.cinematic-help{font:11px/1.5 var(--pixel,ui-monospace,monospace);letter-spacing:.12em;color:#73d9dd}.cinematic-kicker{margin:0 0 24px}.cinematic-frame h1{font-size:clamp(25px,5vw,52px);margin:0 0 28px;color:#f5d79a}.cinematic-copy{white-space:pre-line;min-height:100px;font:clamp(16px,2.3vw,24px)/1.55 Georgia,serif;color:#edf4ff}.cinematic-status{min-height:20px;margin-top:22px;color:#aebfd9}.cinematic-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}.cinematic-help{margin:28px 0 0;color:#758bad;letter-spacing:.04em}.cinematic-overlay[data-mode="tutorial"] .cinematic-copy{font-family:var(--pixel,ui-monospace,monospace);font-size:clamp(15px,2vw,20px)}
+@media(prefers-reduced-motion:reduce){.cinematic-overlay{background:#050914}.cinematic-frame:before{display:none}}

@@ -21,6 +21,7 @@ import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
 import { relayPanel } from './relay-panel.mjs';
 import { settingsPanel } from './settings-panel.mjs';
+import { createArrival } from './cinematic.mjs';
 import { applyDisplay, updateLighting, playCue, cueFor } from './comfort.mjs';
 import { constructionBox } from './construction.mjs';
 import { serverPanel } from './server-panel.mjs';
@@ -56,6 +57,7 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a');
 // Map keys mean nothing to a button, so a click on one never leaves the camera or cursor stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
+const arrival = createArrival({ call, summary: () => data, openPanel, render: () => render(), say });
 let models=[], modelName='', cloudDisabled=false, whenValue='', nightCount=5, delayMessage='';
 function localDate(mins=2){
   const d=new Date(Date.now()+mins*60000);
@@ -1181,5 +1183,5 @@ if(globalThis.ResizeObserver){const watch=new ResizeObserver(fit);watch.observe(
 const fold=(button,el)=>button?.addEventListener('click',()=>{const shut=!el.classList.contains('collapsed');el.classList[shut?'add':'remove']('collapsed');button.setAttribute('aria-expanded',String(!shut));if(mode==='colony'){showColony();renderInspect();}});
 fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
 try { applyDisplay((await call('displayGet')).prefs); } catch {}
-try { await refresh(); render(); fit(); }
+try { await refresh(); render(); fit(); await arrival.start(); }
 catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }

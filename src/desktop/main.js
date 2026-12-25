@@ -101,6 +101,8 @@ const api = {
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
   displaySet: (change) => { shown = display.save(PROFILE, display.merge(shown, change)); applyScale(); return displayView(); },
+  cinematicGet: () => cinematicPrefs,
+  cinematicSet: (change) => { cinematicPrefs = require('../core/cinematic').save(PROFILE, require('../core/cinematic').merge(cinematicPrefs, change)); return cinematicPrefs; },
   summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
   runModel: (id, options) => mall().runModel(id, options),
@@ -442,6 +444,7 @@ const api = {
 // The profile folder holds the worlds and this computer's comfort and display choices.
 const PROFILE = process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('userData'), 'closing-shift');
 let shown = display.load(PROFILE);
+let cinematicPrefs = require('../core/cinematic').load(PROFILE);
 // Discord status, off until the user turns it on. It is told whether the world is the built-in one, never a name.
 let presence = null;
 const tellPresence = () => presence.world(worlds.activeId === DEFAULT_WORLD);
@@ -469,7 +472,7 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['displayGet','displaySet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['displayGet','displaySet','cinematicGet','cinematicSet','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }
