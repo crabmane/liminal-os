@@ -916,7 +916,7 @@ function mountSection(holder,id){
     const workspaceScoped=id==='engineeringEvidence'&&['harnessEngineeringEvidenceList','harnessWorkspaceInventory'].includes(name);
     if(workspaceScoped&&!panelCurrent())throw Error('The project selection changed. Reopen Engineering Evidence.');
     const calendarScoped=id==='calendar'&&['harnessCalendarEmployeeRoster','harnessCalendarEmployeeChange'].includes(name);
-    const trackerScoped=id==='timeTracker'&&['harnessTimeTracker','harnessTimeTrackerChange'].includes(name);
+    const trackerScoped=id==='timeTracker'&&['harnessTimeTracker','harnessTimeTrackerChange','harnessTimeTrackerPortable'].includes(name);
     if(trackerScoped&&!panelCurrent())throw Error('The Time Tracker selection changed. Reopen it.');
     if(calendarScoped&&!panelCurrent())throw Error('The calendar selection changed. Reopen it.');
     const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView'].includes(name)||id==='office'&&['harnessOfficeAssignmentHistory','harnessOfficeAssignmentCurrent','harnessOfficeLinkedAppointments','harnessOfficeLinkedAppointmentsCurrent'].includes(name);

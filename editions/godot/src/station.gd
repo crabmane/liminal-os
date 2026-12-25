@@ -20,6 +20,7 @@ const ElectronMemory = preload("res://src/electron_memory.gd")
 const CivilizationReport = preload("res://src/civilization_report.gd")
 const CityDirectory = preload("res://src/city_directory.gd")
 const RetailLayoutReview = preload("res://src/retail_layout_review.gd")
+const TimeTrackerReview = preload("res://src/time_tracker_review.gd")
 const PortableCounts = preload("res://src/portable_counts_review.gd")
 const PortableCountsLink = preload("res://src/portable_counts_link.gd")
 const CrewCard = preload("res://src/crew_card.gd")
@@ -102,6 +103,10 @@ var title: Label
 var info: Label
 var status: Label
 var features: VBoxContainer
+var time_tracker_source: TextEdit
+var time_tracker_result: Label
+var time_tracker_reviewed := ""
+var time_tracker_rejected := false
 var portable_counts_link: Control
 var portable_counts_source: TextEdit
 var portable_counts_result: TextEdit
@@ -439,6 +444,7 @@ func _world_panel() -> void:
 	_btn("Community world manifests", world_packages_panel.open.bind(self))
 	_btn("Shared Archive", _open_shared_tool.bind(_archive))
 	_calculator_entry(true)
+	_time_tracker_entry(true)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
 	_btn("Review Electron civilization report", _pick_civilization_report)
@@ -993,6 +999,82 @@ func _afterhours_floor() -> void:
 	_btn("Back to World Directory",_world_panel)
 
 ## Same closed historical format used in 3D; no local profile or CORE access.
+## Separate manual-only review. Never broaden the existing URL/loopback workforce receiver.
+func _time_tracker_entry(from_directory: bool) -> void:
+	var entry := Button.new()
+	entry.text = "Review Time Tracker history"
+	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	entry.pressed.connect(func():
+		if is_instance_valid(entry) and entry.get_parent() == features: _time_tracker_panel(from_directory))
+	features.add_child(entry)
+
+func _time_tracker_panel(from_directory: bool) -> void:
+	_clear_details()
+	title.text = "Time Tracker · historical counts"
+	info.text = "Unverified historical counts as supplied; no running timer, network, or save."
+	features.add_child(_label("Manually paste the canonical Electron owner preview (256 UTF-8 bytes max). Counts can disclose activity. Nothing is saved or sent."))
+	var source := TextEdit.new()
+	time_tracker_source = source
+	source.accessibility_name = "Pasted Time Tracker history JSON"
+	source.tab_input_mode = false
+	source.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	source.custom_minimum_size.y = 90
+	features.add_child(source)
+	var output := _label("No historical counts reviewed.")
+	time_tracker_result = output
+	output.accessibility_live = AccessibilityServer.LIVE_POLITE
+	var current := func() -> bool: return is_instance_valid(source) and is_instance_valid(output) and time_tracker_source == source and time_tracker_result == output and source.get_parent() == features
+	source.focus_entered.connect(func():
+		if current.call():
+			time_tracker_reviewed = ""
+			output.text = "No historical counts reviewed.")
+	source.text_changed.connect(func():
+		if not current.call(): return
+		if source.text.length() > TimeTrackerReview.BYTE_LIMIT or source.text.to_utf8_buffer().size() > TimeTrackerReview.BYTE_LIMIT:
+			source.clear()
+			source.clear_undo_history()
+			time_tracker_rejected = true
+			time_tracker_reviewed = ""
+			output.text = "Report exceeds 256 bytes. Enter a smaller report."
+		elif not source.text.is_empty():
+			time_tracker_rejected = false
+			if source.text.sha256_text() != time_tracker_reviewed:
+				time_tracker_reviewed = ""
+				output.text = "No historical counts reviewed."
+		elif not time_tracker_rejected:
+			time_tracker_reviewed = ""
+			output.text = "No historical counts reviewed.")
+	var review_button := _btn("Review historical counts",func():
+		if not current.call(): return
+		if source.text.length() > TimeTrackerReview.BYTE_LIMIT or source.text.to_utf8_buffer().size() > TimeTrackerReview.BYTE_LIMIT:
+			source.clear()
+			source.clear_undo_history()
+			time_tracker_rejected = true
+			time_tracker_reviewed = ""
+			output.text = "Not reviewed: malformed, inconsistent or oversized canonical Time Tracker counts."
+			return
+		var report := TimeTrackerReview.review(source.text)
+		time_tracker_reviewed = source.text.sha256_text()
+		output.text = TimeTrackerReview.format_review(report) if report.ok and not time_tracker_rejected else "Not reviewed: malformed, inconsistent or oversized canonical Time Tracker counts.")
+	features.add_child(output)
+	var clear := _btn("Clear pasted history",func():
+		if not current.call(): return
+		source.clear()
+		source.clear_undo_history()
+		time_tracker_rejected = false
+		time_tracker_reviewed = ""
+		output.text = "No historical counts reviewed."
+		source.grab_focus())
+	var back := _btn("Back to World Directory" if from_directory else "Back to district",func():
+		if not current.call(): return
+		if from_directory: _world_panel()
+		else: _select(selected))
+	var ring: Array[Control] = [source,review_button,clear,back]
+	for i: int in ring.size():
+		ring[i].focus_next=ring[i].get_path_to(ring[(i+1)%ring.size()])
+		ring[i].focus_previous=ring[i].get_path_to(ring[(i+ring.size()-1)%ring.size()])
+	source.grab_focus()
+
 func _portable_counts_panel(origin: String) -> void:
 	_clear_details()
 	title.text = "Portable operations / workforce"
@@ -1641,6 +1723,7 @@ func _select(id: String) -> void:
 			_btn("Command Mode · task board", _task_board)
 			_btn("Comfort and display", _settings)
 			_calculator_entry(false)
+			_time_tracker_entry(false)
 			_btn("Offline sample check (not AI)", _open_shared_tool.bind(_sample))
 		"archive": _btn("Open local Archive", _archive)
 		"hypernet":
@@ -2991,6 +3074,17 @@ func _calculator_panel(from_directory: bool) -> void:
 	field.grab_focus()
 
 func _clear_details(keep_update: bool = false) -> void:
+	time_tracker_reviewed = ""
+	time_tracker_rejected = false
+	if is_instance_valid(time_tracker_source):
+		var old := time_tracker_source
+		time_tracker_source = null
+		old.clear()
+		old.clear_undo_history()
+		old.editable = false
+	if is_instance_valid(time_tracker_result):
+		time_tracker_result.text = "No historical counts reviewed."
+		time_tracker_result = null
 	calculator_last_evaluated = ""
 	if is_instance_valid(calculator_source):
 		calculator_source.clear()

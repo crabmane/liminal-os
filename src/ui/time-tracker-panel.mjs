@@ -15,11 +15,22 @@ function validate(v){
     v.status!=='running'&&v.elapsedMs!==null)throw Error('Time Tracker outcome unavailable. Reload before editing.');
   return v;
 }
+export function validatePortableTimeTracker(body){
+  if(typeof body!=='string'||body.length>256||!/^[\x20-\x7e]+$/.test(body))throw Error('Historical counts unavailable.');
+  const m=/^\{"format":"liminal-time-tracker-history\/1","edition":"electron","scope":"selected-world-history","counts":\{"total":(0|[1-9][0-9]{0,2}),"stopped":(0|[1-9][0-9]{0,2}),"interrupted":(0|[1-9][0-9]{0,2})\},"recordedWallMs":(0|[1-9][0-9]{0,9})\}$/.exec(body);
+  if(!m||m[0]!==body)throw Error('Historical counts unavailable.');
+  const [total,stopped,interrupted,recordedWallMs]=m.slice(1).map(Number);
+  if(total>100||total!==stopped+interrupted||recordedWallMs>stopped*86400000)throw Error('Historical counts unavailable.');
+  return body;
+}
 export async function timeTrackerPanel({call,node,button,text,row,isCurrent,registerCleanup}){
   const out=node('section',null,{class:'local-time-tracker','aria-label':'Local Time Tracker'});
   let saved=null,disposed=false,pending=false,uncertain=false,selection='',confirmInterrupt=null;
   const current=()=>!disposed&&isCurrent()&&out.isConnected;
-  registerCleanup(()=>{disposed=true;saved=null;selection='';confirmInterrupt=null;out.replaceChildren();});
+  const portableText=node('textarea',null,{readonly:true,rows:3,'aria-label':'Historical counts JSON to manually copy'});
+  const portableHint=node('p','No historical counts preview.',{role:'status'});
+  const clearPortable=()=>{portableText.value='';portableHint.textContent='No historical counts preview.';};
+  registerCleanup(()=>{disposed=true;saved=null;selection='';confirmInterrupt=null;clearPortable();out.replaceChildren();});
   const status=node('p','',{role:'status','aria-live':'polite'});
   const reading=node('p','',{role:'status','aria-live':'polite','data-time-tracker-reading':'true'});
   const history=node('div',null,{'aria-label':'Recorded timer history'});
@@ -28,6 +39,16 @@ export async function timeTrackerPanel({call,node,button,text,row,isCurrent,regi
     const next=validate(await call('harnessTimeTracker'));if(!current())return;
     saved=next;selection='';confirmInterrupt=null;uncertain=false;
     return 'Time Tracker refreshed.';
+  }));
+  const preview=button('Preview historical counts for Godot',()=>run(async()=>{
+    const before=saved;
+    const reply=await call('harnessTimeTrackerPortable',before.worldId,before.scope,before.revision);
+    if(!current()||saved!==before)return;
+    if(!reply||reply.worldId!==before.worldId||reply.scope!==before.scope||reply.revision!==before.revision)throw Error('Historical counts unavailable.');
+    portableText.value=validatePortableTimeTracker(reply.body);
+    portableHint.textContent='Historical counts from the selected world at preview. Manually select and copy this JSON if you want to transfer it. It may disclose activity; no live or authenticated data.';
+    portableText.focus();
+    return 'Historical counts previewed; nothing copied automatically.';
   }));
   const start=button('Start timer',()=>run(()=>change({op:'start',projectId:selection||null},'Timer started.')));
   const stop=button('Stop timer',()=>run(()=>change({op:'stop',id:saved.active.id},'Timer stopped; wall time recorded.')));
@@ -47,7 +68,7 @@ export async function timeTrackerPanel({call,node,button,text,row,isCurrent,regi
   }
   async function run(fn){
     if(!current()||pending)return;
-    pending=true;draw();
+    pending=true;clearPortable();draw();
     try{const message=await fn();if(current())status.textContent=message||'';}
     catch(e){if(current()){uncertain=true;status.textContent=e.message+' Refresh before another change.';}}
     finally{pending=false;if(current())draw();}
@@ -68,7 +89,7 @@ export async function timeTrackerPanel({call,node,button,text,row,isCurrent,regi
     project.replaceChildren(node('option','No project',{value:'',selected:selection===''}));
     for(const p of saved.projects)project.append(node('option',p.name,{value:p.id,selected:selection===p.id}));
     const locked=pending||uncertain;
-    reload.disabled=pending;
+    reload.disabled=pending;preview.disabled=locked;
     project.disabled=locked||!!active;
     start.disabled=locked||!!active||saved.status!=='idle'||saved.history.length>=100;
     stop.disabled=locked||!active||saved.status!=='running';
@@ -76,11 +97,12 @@ export async function timeTrackerPanel({call,node,button,text,row,isCurrent,regi
     interrupt.textContent=confirmInterrupt===active?.id?'Confirm interruption':'Interrupt without duration';
   }
   out.append(text('Start or stop one personal timer in this world, optionally linked to an existing project. Elapsed time is the observed device wall-clock difference, including time while the app is closed; it is not attendance, billable labor, agent activity or productivity. No task, alert, or provider is started. This panel measures only on opening or Refresh/Start/Stop. Up to 24 hours per timer and 100 history rows; no automatic deletion. Restore interrupts an active timer without guessing time.',true),
-    status,reading,node('label','Optional project (before Start)',{for:'time-tracker-project'}),project,row(start,stop,interrupt,reload),node('h3','Recorded timer history'),history);
+    status,reading,node('label','Optional project (before Start)',{for:'time-tracker-project'}),project,row(start,stop,interrupt,reload),node('h3','Recorded timer history'),history,
+    node('h3','Portable historical counts'),text('Preview only total completed/interrupted records and the aggregate recorded wall duration of stopped timers. Active timers, individual records, identities, project titles, timestamps and notes are excluded. Counts can disclose activity; copy/paste manually only.',true),preview,portableHint,portableText);
   project.id='time-tracker-project';
   try{
     const v=validate(await call('harnessTimeTracker'));
     if(!disposed&&isCurrent()){saved=v;draw();}
-  }catch(e){if(!disposed&&isCurrent()){uncertain=true;status.textContent=e.message;start.disabled=stop.disabled=interrupt.disabled=project.disabled=true;}}
+  }catch(e){if(!disposed&&isCurrent()){uncertain=true;status.textContent=e.message;start.disabled=stop.disabled=interrupt.disabled=project.disabled=preview.disabled=true;}}
   return out;
 }

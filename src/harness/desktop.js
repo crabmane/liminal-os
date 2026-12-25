@@ -18,7 +18,7 @@ const { conferenceView, changeConference } = require('./conference');
 const { assignOffice, officeView, assignmentHistory, assignmentCurrent, linkedAppointments } = require('./office');
 const {workforceRoster,workforceView}=require('./workforce');
 const { readCalendar, changeCalendar, calendarEmployees } = require('./calendar');
-const {readTimeTracker,changeTimeTracker}=require('./time-tracker');
+const {readTimeTracker,changeTimeTracker,portableTimeTracker}=require('./time-tracker');
 const { assignClass, classView } = require('./classes');
 const { createFeedback, listFeedback } = require('./feedback');
 const { performanceView, acceptPerformance } = require('./performance');
@@ -491,6 +491,12 @@ class HarnessHub {
         const c=crmOpen();
         if(!c?.h.db.isOpen)throw Error('The selected Time Tracker has no open harness.');
         return {worldId:c.worldId,scope:c.scope,...readTimeTracker(c.h)};
+      },
+      harnessTimeTrackerPortable: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit Time Tracker scope and revision.');
+        const c=crmOpen(),[worldId,scope,revision]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active Time Tracker scope changed.');
+        return {worldId:c.worldId,scope:c.scope,revision,body:portableTimeTracker(c.h,revision)};
       },
       harnessTimeTrackerChange: (...args) => {
         if(args.length!==3)throw Error('Choose an explicit Time Tracker scope.');

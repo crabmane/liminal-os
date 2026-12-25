@@ -123,4 +123,22 @@ function timeTrackerBackupRecord(db){
   const value=JSON.stringify(record);
   return decodeTimeTracker(value)?{key:KEY,value}:null;
 }
-module.exports={KEY,LIMITS,decodeTimeTracker,readTimeTracker,changeTimeTracker,timeTrackerBackupRecord};
+// Explicit current-world historical export. Read only the exact saved record,
+// not current elapsed time or a project/employee roster. Active timers and
+// all identifiers, labels, time stamps and individual durations are excluded.
+function portableTimeTracker(h,expectedRevision){
+  if(!nullableId(expectedRevision))throw Error('Invalid Time Tracker snapshot request.');
+  const record=readRecord(h);
+  if(record.revision!==expectedRevision)throw Error('The Time Tracker changed. Reload before previewing counts.');
+  let stopped=0,interrupted=0,recordedWallMs=0;
+  for(const row of record.history){
+    if(row.outcome==='stopped'){stopped++;recordedWallMs+=row.elapsedMs;}
+    else interrupted++;
+  }
+  const total=record.history.length;
+  if(total!==stopped+interrupted||total>LIMITS.history||!Number.isSafeInteger(recordedWallMs)||recordedWallMs<0||recordedWallMs>stopped*LIMITS.maxElapsedMs)throw bad();
+  const body=JSON.stringify({format:'liminal-time-tracker-history/1',edition:'electron',scope:'selected-world-history',counts:{total,stopped,interrupted},recordedWallMs});
+  if(!/^[\x20-\x7e]{1,256}$/.test(body))throw bad();
+  return body;
+}
+module.exports={KEY,LIMITS,decodeTimeTracker,readTimeTracker,changeTimeTracker,timeTrackerBackupRecord,portableTimeTracker};
