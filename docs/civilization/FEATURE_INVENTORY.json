@@ -902,7 +902,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "3D actual source review hashes the entered text, returns bounded literal matches with line numbers, rejects malformed controls and oversized text; UI clears source on close. Existing library evidence remains scoped.",
+      "testStatus": "3D actual source review hashes the entered text, returns bounded literal matches with line numbers, rejects malformed controls and oversized text; UI clears source on close. Existing library evidence remains scoped. Exact corrected owner workspace Memory b9976c0 independently58/58 backend+actual Station plus original same-holder stale controls refused, earlier backend57 and actual synthetic Runner quarantine; root57/57 and full1234 total1213 pass19 baseline environment EPERM2 skips CORE0. Explicit preview/review/separate pinned digest save, owner record quarantine across recall/semantic/ordinary context/import, transaction rollback.",
       "evidence": [
         "src/harness/memory.js",
         "src/harness/knowledge.js",
@@ -910,9 +910,12 @@
         "test/library-citations.test.mjs",
         "editions/godot-3d/research_panel.gd",
         "editions/godot-3d/smoke_research_panel.gd",
-        "docs/city/CITY_DESIGN.md"
+        "docs/city/CITY_DESIGN.md",
+        "docs/civilization/WORKSPACE_MEMORY_REVIEW.md",
+        "test/workspace-memory.test.mjs",
+        "test/workspace-memory-station.test.mjs"
       ],
-      "knownLimitations": "Session-only 3D panel does not ingest a document or persist citations or prove claims. PDF/spreadsheet ingestion, hybrid/vector search, external verification and full shared library incomplete.",
+      "knownLimitations": "Session-only 3D panel does not ingest a document or persist citations or prove claims. PDF/spreadsheet ingestion, hybrid/vector search, external verification and full shared library incomplete. Saved owner record quarantined by default; original file ACL unchanged, separately authorized tools/user ordinary copies or ingestion can read/share; no content-wide DLP, actual user files or live model/native GUI.",
       "remainingWork": "Bounded explicit file ingestion, schema and provenance, local embeddings optional; exact source/revision citation; no auto ingestion.",
       "acceptanceCriteria": [
         {
@@ -957,7 +960,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected5b022dc independent12/12 hostile response probes, root20/20 with SQLite Archivist; no actual model. Corrected86365c0 independent29/29 actual SQLite/Station/embedding synthetic, selected cap and reentrant cancel+replace, original expiry; root29/29. No dispatch. Corrected native7ee1e4f independent44/44 actual synthetic/SQLite/Station and disposable local IPv4, prior literal stale authority and UI estimates fixed, root49/49 both trees.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected5b022dc independent12/12 hostile response probes, root20/20 with SQLite Archivist; no actual model. Corrected86365c0 independent29/29 actual SQLite/Station/embedding synthetic, selected cap and reentrant cancel+replace, original expiry; root29/29. No dispatch. Corrected native7ee1e4f independent44/44 actual synthetic/SQLite/Station and disposable local IPv4, prior literal stale authority and UI estimates fixed, root49/49 both trees. Exact corrected owner workspace Memory b9976c0 independently58/58 backend+actual Station plus original same-holder stale controls refused, earlier backend57 and actual synthetic Runner quarantine; root57/57 and full1234 total1213 pass19 baseline environment EPERM2 skips CORE0. Explicit preview/review/separate pinned digest save, owner record quarantine across recall/semantic/ordinary context/import, transaction rollback.",
       "evidence": [
         "src/harness/memory.js",
         "editions/godot/src/crew_memory.gd",
@@ -968,9 +971,12 @@
         "docs/civilization/ARCHIVIST_SEMANTIC_PREPARATION.md",
         "src/harness/archivist-semantic-preparation.js",
         "test/archivist-semantic-preparation.test.js",
-        "test/archivist-semantic-native.test.mjs"
+        "test/archivist-semantic-native.test.mjs",
+        "docs/civilization/WORKSPACE_MEMORY_REVIEW.md",
+        "test/workspace-memory.test.mjs",
+        "test/workspace-memory-station.test.mjs"
       ],
-      "knownLimitations": "Not a shared encrypted vault or automatic memory synchronization; note references are not full AI memory. Native source now integrates shared lease, authorized snippet reread and UI; actual installed embedding model/native GUI remain pending.",
+      "knownLimitations": "Not a shared encrypted vault or automatic memory synchronization; note references are not full AI memory. Native source now integrates shared lease, authorized snippet reread and UI; actual installed embedding model/native GUI remain pending. Saved owner record quarantined by default; original file ACL unchanged, separately authorized tools/user ordinary copies or ingestion can read/share; no content-wide DLP, actual user files or live model/native GUI.",
       "remainingWork": "Retention/export/delete, encryption/key management, provenance, approved share; verify linked revisions after restore.",
       "acceptanceCriteria": [
         {
@@ -1086,7 +1092,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected workspace shelves f65577c independently19/19 + actual two-Harness same-slug foreign regular directory substitution now refused; author8/8 and full known host errors only; root integrated scope13/13 independent, focused33/33, full1201 total1180 pass19 baseline AF_UNIX EPERM2 skips CORE0. Explicit bounded selected project metadata, no contents or unrestricted file manager. Exact corrected selected literal text preview4d03025 independent20/20 and actual original normal route cancellation/held inventory/newer lease and obsolete controller, integrated guard independent27/27, root28/28 and full1216 total1195 pass19 baseline host AF_UNIX EPERM2 skips CORE0. Exact bounded pinned plain text, no rendering/execution/automatic reads, disposable fixtures only.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected workspace shelves f65577c independently19/19 + actual two-Harness same-slug foreign regular directory substitution now refused; author8/8 and full known host errors only; root integrated scope13/13 independent, focused33/33, full1201 total1180 pass19 baseline AF_UNIX EPERM2 skips CORE0. Explicit bounded selected project metadata, no contents or unrestricted file manager. Exact corrected selected literal text preview4d03025 independent20/20 and actual original normal route cancellation/held inventory/newer lease and obsolete controller, integrated guard independent27/27, root28/28 and full1216 total1195 pass19 baseline host AF_UNIX EPERM2 skips CORE0. Exact bounded pinned plain text, no rendering/execution/automatic reads, disposable fixtures only. Exact corrected owner workspace Memory b9976c0 independently58/58 backend+actual Station plus original same-holder stale controls refused, earlier backend57 and actual synthetic Runner quarantine; root57/57 and full1234 total1213 pass19 baseline environment EPERM2 skips CORE0. Explicit preview/review/separate pinned digest save, owner record quarantine across recall/semantic/ordinary context/import, transaction rollback.",
       "evidence": [
         "src/harness/project-export.js",
         "src/desktop/note-export.js",
@@ -1095,9 +1101,12 @@
         "test/workspace-inventory.test.mjs",
         "src/harness/workspace-identity.js",
         "src/harness/workspace-preview.js",
-        "test/workspace-preview.test.mjs"
+        "test/workspace-preview.test.mjs",
+        "docs/civilization/WORKSPACE_MEMORY_REVIEW.md",
+        "test/workspace-memory.test.mjs",
+        "test/workspace-memory-station.test.mjs"
       ],
-      "knownLimitations": "File Explorer, document/spreadsheet/presentation/code editor, database manager and credential vault are not completed applications. Linux-only bounded conservative file metadata shelf, cap200/depth2; current trusted held anchor validation, no real privileged mount/device/native GUI. One explicit bounded selected safe text preview now exists; not general file management or protected offline-tamper guarantee. Literal selected text safe patterns not a complete secret classifier; manual local owner action, no external egress or model. Same-user and time-of-read limitations documented.",
+      "knownLimitations": "File Explorer, document/spreadsheet/presentation/code editor, database manager and credential vault are not completed applications. Linux-only bounded conservative file metadata shelf, cap200/depth2; current trusted held anchor validation, no real privileged mount/device/native GUI. One explicit bounded selected safe text preview now exists; not general file management or protected offline-tamper guarantee. Literal selected text safe patterns not a complete secret classifier; manual local owner action, no external egress or model. Same-user and time-of-read limitations documented. Saved owner record quarantined by default; original file ACL unchanged, separately authorized tools/user ordinary copies or ingestion can read/share; no content-wide DLP, actual user files or live model/native GUI.",
       "remainingWork": "Prefer appropriate existing editors with explicit selected files, scoped save and sandboxed preview.",
       "acceptanceCriteria": [
         {

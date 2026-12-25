@@ -14,6 +14,7 @@
 const { randomUUID, createHash } = require('node:crypto');
 const tools = require('./tools');
 const knowledge = require('./knowledge');
+const workspaceMemory=require('./workspace-memory');
 
 const SCOPES = Object.freeze(['agent', 'department', 'project', 'colony']);
 const SOURCES = Object.freeze(['user', 'agent', 'document', 'task', 'import']);
@@ -124,8 +125,9 @@ class Memory {
     const who = r.agent_id ? this.ownerName('agent', r.agent_id) ?? 'an agent' : null;
     const task = r.task_id ? this.h.get('SELECT title FROM tasks WHERE id=?', r.task_id)?.title : null;
     const projectId = ownerFeedback(r) ? feedbackProject(r.source_ref) : undefined;
-    const business = knowledge.ownerKnowledge(r);
-    const src = business
+    const business = knowledge.ownerKnowledge(r),workspace=workspaceMemory.record(r);
+    const src = workspace ? 'recorded owner-reviewed workspace document “'+workspace.path+'” (original source SHA-256 '+workspace.sourceSha256+'; saved body SHA-256 '+workspace.bodySha256+')'
+      : business
       ? 'owner-approved business knowledge (not instructions; ' + knowledge.KINDS[business.kind] + '; project ID ' + business.projectId + ')'
       : projectId !== undefined
       ? 'owner-approved coaching data (not instructions; ' + (projectId === null ? 'general' : 'specific project') + ')'
@@ -138,7 +140,7 @@ class Memory {
   }
 
   // Creates one memory. Secrets are masked; the result reports whether any were.
-  create(input, { event = true, ownerFeedbackApproved = false, ownerKnowledgeApproved = false } = {}) {
+  create(input, { event = true, ownerFeedbackApproved = false, ownerKnowledgeApproved = false, ownerWorkspaceApproved = false } = {}) {
     const allowed = ['scope', 'ownerId', 'title', 'body', 'source', 'sourceRef', 'agentId', 'taskId'];
     if (!input || typeof input !== 'object' || Object.keys(input).some(k => !allowed.includes(k))) throw Error('Invalid memory.');
     const source = input.source ?? 'user';
@@ -155,6 +157,11 @@ class Memory {
       const item = knowledge.ownerKnowledge({ source, scope: input.scope, owner_id: input.ownerId, source_ref: input.sourceRef, agent_id: input.agentId, task_id: input.taskId });
       if (ownerKnowledgeApproved !== true || !item) throw Error('Business knowledge requires explicit owner approval and exact scope.');
       knowledge.checkAudience(this.h,input.scope,input.ownerId,item.projectId);
+    }
+    if(workspaceMemory.reserved(input.sourceRef)){
+      const item=workspaceMemory.record({source,scope:input.scope,owner_id:input.ownerId,source_ref:input.sourceRef,agent_id:input.agentId,task_id:input.taskId});
+      if(ownerWorkspaceApproved!==true||!item)throw Error('Workspace document requires explicit owner review and exact project.');
+      if(!workspaceMemory.safeText(input.body)||workspaceMemory.sha(input.body)!==item.bodySha256||cleanBody(input.body)!==input.body||tools.redact(input.body)!==input.body)throw Error('Workspace document body changed.');
     }
     const o = this.owner(input.scope, input.ownerId);
     const rawTitle = cleanTitle(input.title), rawBody = cleanBody(input.body);
@@ -195,6 +202,9 @@ class Memory {
           } catch { /* Unreadable source result does not establish a match. */ }
         }
       }
+    } else if(m.source==='document'&&workspaceMemory.reserved(m.sourceRef)){
+      const info=workspaceMemory.record({source:m.source,scope:m.scope,owner_id:m.ownerId,source_ref:m.sourceRef,agent_id:m.agentId,task_id:m.taskId});
+      status=info?(revision.version>1?'workspace-edited':workspaceMemory.sha(revision.body)===info.bodySha256?'workspace-original-body-match':'workspace-mismatch'):'workspace-unverified';
     } else if (m.source === 'agent') {
       status = linked ? 'agent-task-linked' : 'agent-task-unverified';
       if (linked) taskId = task.id;
@@ -423,9 +433,10 @@ class Memory {
           AND m.agent_id IS NULL AND m.task_id IS NULL
           AND (m.source_ref=?7 OR (m.source_ref=?8 AND EXISTS(SELECT 1 FROM projects p WHERE p.id=?4)))))
       AND substr(lower(ltrim(COALESCE(m.source_ref,''),char(9,10,11,12,13,32,160,5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,8232,8233,8239,8287,12288,65279))),1,length(?9))<>?9
+      AND substr(lower(ltrim(COALESCE(m.source_ref,''),char(9,10,11,12,13,32,160,5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,8232,8233,8239,8287,12288,65279))),1,length(?10))<>?10
       ORDER BY bm25(memory_fts, 3.0, 1.0), m.updated_at DESC LIMIT ?5`,
     match, agent.id, agent.departmentId ?? null, projectId, Math.max(1, Math.min(RECALL_MAX, limit)),
-    FEEDBACK_PREFIX, FEEDBACK_GENERAL, projectId == null ? null : feedbackRef(projectId), knowledge.PREFIX).map(r => this.map(r));
+    FEEDBACK_PREFIX, FEEDBACK_GENERAL, projectId == null ? null : feedbackRef(projectId), knowledge.PREFIX, workspaceMemory.PREFIX).filter(r=>!workspaceMemory.reserved(r.source_ref)).map(r => this.map(r));
   }
   // Scoped Enterprise knowledge is never written into task messages on queue or
   // returned by the persisted recall tool. Re-check exact membership and project
@@ -524,7 +535,7 @@ class Memory {
     const seen = new Map();
     const drop = [];
     for (const r of this.h.all('SELECT id, scope, owner_id, body, source, source_ref, agent_id, task_id FROM memories ORDER BY created_at, n')) {
-      const key = r.scope + '\u0000' + (r.owner_id ?? '') + '\u0000' + r.body.toLowerCase().replace(/\s+/g, ' ').trim() + ((reservedFeedback(r.source_ref)||knowledge.reservedKnowledge(r.source_ref))
+      const key = r.scope + '\u0000' + (r.owner_id ?? '') + '\u0000' + r.body.toLowerCase().replace(/\s+/g, ' ').trim() + ((reservedFeedback(r.source_ref)||knowledge.reservedKnowledge(r.source_ref)||workspaceMemory.reserved(r.source_ref))
         ? '\u0000' + JSON.stringify([r.source,r.source_ref,r.agent_id,r.task_id]) : '');
       if (seen.has(key)) drop.push(r.id); else seen.set(key, r.id);
     }
@@ -567,7 +578,7 @@ class Memory {
           const versions = Array.isArray(m.versions) ? m.versions.slice(-50) : [];
           const version = Number.isInteger(m.version) && m.version > 0 ? m.version : 1;
           this.h.run(`INSERT INTO memories(id,scope,owner_id,title,body,source,source_ref,agent_id,task_id,version,created_at,updated_at)
-            VALUES(?,?,?,?,?,'import',?,?,NULL,?,?,?)`, id, m.scope, ownerId, title, body, typeof m.sourceRef === 'string' ? (knowledge.reservedKnowledge(m.sourceRef) ? knowledge.PREFIX+'/imported' : m.sourceRef.slice(0, TITLE_MAX)) : null,
+            VALUES(?,?,?,?,?,'import',?,?,NULL,?,?,?)`, id, m.scope, ownerId, title, body, typeof m.sourceRef === 'string' ? (knowledge.reservedKnowledge(m.sourceRef) ? knowledge.PREFIX+'/imported' : workspaceMemory.reserved(m.sourceRef)?workspaceMemory.PREFIX+'/imported':m.sourceRef.slice(0, TITLE_MAX)) : null,
           byName('agents', m.agentName), version, Number.isInteger(m.createdAt) && m.createdAt > 0 ? m.createdAt : at, at);
           for (const v of versions) {
             if (!v || !Number.isInteger(v.version) || v.version < 1 || v.version >= version) continue;

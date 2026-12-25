@@ -3,6 +3,7 @@
 // for reading. Linux O_PATH descriptors anchor every inspected component and
 // fdinfo mount IDs reject mount aliases, including same-device bind mounts.
 const fs=require('node:fs'),path=require('node:path');
+const {createHash}=require('node:crypto');
 const {redact}=require('./tools');
 const {roster}=require('./engineering-evidence');
 const LIMIT=200,DEPTH=2,PREVIEW_MAX=32768,PREVIEW_FILES=16,PREVIEW_TTL=30000;
@@ -111,21 +112,18 @@ function scan(h,projectId,retain=false){
    for(const d of item.dirs)retained.add(d.fd);
   }
   if(!candidates.size)return {view,lease:null};
-  const deadline=process.hrtime.bigint()+BigInt(PREVIEW_TTL)*1000000n;
-  let closed=false,used=false,timer=null,unregister=()=>{},closeFailed=false;
+  let deadline=process.hrtime.bigint()+BigInt(PREVIEW_TTL)*1000000n;
+  let closed=false,used=false,timer=null,unregister=()=>{},closeFailed=false,selected=null,committing=null;
   retainedLeases++;
   function close(){
    if(closed)return;closed=true;clearTimeout(timer);unregister();
    for(const fd of retained)try{fs.closeSync(fd);}catch{closeFailed=true;}
-   candidates.clear();if(!closeFailed)retainedLeases--;
+   candidates.clear();selected=null;committing=null;if(!closeFailed)retainedLeases--;
   }
   leaseCleanup=close;unregister=identity.registerLease(h,close);timer=setTimeout(close,PREVIEW_TTL);timer.unref?.();
   const alive=check=>!closed&&process.hrtime.bigint()<deadline&&check()===true&&!closed&&process.hrtime.bigint()<deadline;
-  function read(index,check){
-   if(used||closed||typeof check!=='function'||!Number.isInteger(index)||!candidates.has(index))throw fail();
-   used=true;
+  function readContent(index,{item,row},check){
    let contentFd,bytes;
-   const {item,row}=candidates.get(index);
    const verified=()=>{
     if(!alive(check))throw fail();
     verifyDirs(item.dirs);
@@ -149,11 +147,46 @@ function scan(h,projectId,retain=false){
     if(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(text)||/\r(?!\n)/.test(text)||redact(text)!==text||/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(text)||
       /(?:password|passwd|secret|token|api[_ -]?key|credential|authorization)\s*[:=]\s*[^\s]/i.test(text))throw fail();
     if(!alive(check))throw fail();
-    return {version:1,projectId,index,path:row.path,bytes:row.bytes,text};
+    return {version:1,projectId,index,path:row.path,bytes:row.bytes,text,sourceSha256:createHash('sha256').update(bytes).digest('hex')};
    }catch{throw Error('Selected text preview unavailable. Read a fresh inventory; changed, unsafe or non-UTF-8 text is refused.');}
-   finally{bytes?.fill(0);try{if(contentFd!==undefined)fs.closeSync(contentFd);}catch{closeFailed=true;throw fail();}finally{close();}}
+   finally{bytes?.fill(0);try{if(contentFd!==undefined)fs.closeSync(contentFd);}catch{closeFailed=true;throw fail();}}
   }
-  return {view,lease:Object.freeze({indices:[...candidates.keys()],read,close})};
+  function read(index,check,{retainSelected=false}={}){
+   if(used||closed||typeof check!=='function'||!Number.isInteger(index)||!candidates.has(index))throw fail();
+   used=true;let keep=false;
+   try{
+    const candidate=candidates.get(index),result=readContent(index,candidate,check);
+    if(retainSelected){
+     if(!alive(check))throw fail();
+     const keepFds=new Set([candidate.item.fd,...candidate.item.dirs.map(d=>d.fd)]);
+     for(const fd of [...retained])if(!keepFds.has(fd)){
+      retained.delete(fd);try{fs.closeSync(fd);}catch{closeFailed=true;throw fail();}
+     }
+     selected={index,candidate,sourceSha256:result.sourceSha256};candidates.clear();
+     // One short review window starts only after an explicit selected preview.
+     clearTimeout(timer);deadline=process.hrtime.bigint()+BigInt(PREVIEW_TTL)*1000000n;
+     timer=setTimeout(close,PREVIEW_TTL);timer.unref?.();keep=true;
+    }
+    return result;
+   }finally{if(!keep)close();}
+  }
+  function reread(check){
+   if(closed||!selected||typeof check!=='function')throw fail();
+   const original=selected;selected=null;
+   let ok=false;
+   try{
+    const result=readContent(original.index,original.candidate,check);
+    if(result.sourceSha256!==original.sourceSha256)throw fail();
+    committing=original.candidate;ok=true;return result;
+   }finally{if(!ok)close();}
+  }
+  function verifyCommit(check){
+   if(!committing||!alive(check))throw fail();
+   const {item}=committing;verifyDirs(item.dirs);
+   if(!fileSame(item.before,fstat(item.fd))||!fileSame(item.before,stat(item.abs))||mount(item.fd)!==rootMount||fs.realpathSync(item.abs)!==item.abs||!alive(check))throw fail();
+   committing=null;
+  }
+  return {view,lease:Object.freeze({indices:[...candidates.keys()],read,reread,verifyCommit,close})};
  }catch{if(leaseCleanup)leaseCleanup();else for(const fd of retained)try{fs.closeSync(fd);}catch{}throw fail();}
  finally{for(const d of [...observed,...held].reverse())if(!retained.has(d.fd))fs.closeSync(d.fd);}
 }

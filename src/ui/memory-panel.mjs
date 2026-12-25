@@ -144,6 +144,10 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
     };
     const evidence={
       'recorded-origin':'Recorded origin only; no source verification is claimed.',
+      'workspace-original-body-match':'Original saved body matches its recorded reviewed workspace body digest; the current file and factual truth are not verified.',
+      'workspace-edited':'Edited memory; original workspace provenance is historical, not the current file.',
+      'workspace-mismatch':'Stored original body does not match its recorded workspace digest.',
+      'workspace-unverified':'Workspace provenance is unverified.',
       'task-original-match':'Original revision matches the archived result and title of a completed local task.',
       'task-edited':'Edited revision of a linked completed task report; not treated as the original task result.',
       'task-mismatch':'Completed local task link exists, but the original revision does not match its archived result.',

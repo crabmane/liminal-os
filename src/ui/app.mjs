@@ -915,7 +915,7 @@ function mountSection(holder,id){
   const notesCurrent=panelCurrent;
   const panelCall=['notes','conference','calendar','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
-    const workspaceScoped=id==='engineeringEvidence'&&['harnessEngineeringEvidenceList','harnessWorkspaceInventory','harnessWorkspacePreview'].includes(name);
+    const workspaceScoped=id==='engineeringEvidence'&&['harnessEngineeringEvidenceList','harnessWorkspaceInventory','harnessWorkspacePreview','harnessWorkspaceMemoryReview','harnessWorkspaceMemorySave'].includes(name);
     if(id==='engineeringEvidence'&&name==='harnessWorkspacePreviewCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(workspaceScoped&&!panelCurrent())throw Error('The project selection changed. Reopen Engineering Evidence.');
     const calendarScoped=id==='calendar'&&['harnessCalendarEmployeeRoster','harnessCalendarEmployeeChange'].includes(name);
@@ -944,6 +944,13 @@ function mountSection(holder,id){
           try{
             const cancelled=window.mall.scopedCall?window.mall.scopedCall(mountedWorld,'harnessWorkspacePreviewCancel',mountedWorld,args[1],value.previewTicket):
               data.worldId===mountedWorld?call('harnessWorkspacePreviewCancel',mountedWorld,args[1],value.previewTicket):null;
+            void Promise.resolve(cancelled).catch(()=>{});
+          }catch{}
+        }
+        if(workspaceScoped&&['harnessWorkspacePreview','harnessWorkspaceMemoryReview'].includes(name)&&args.length===3&&args[0]===mountedWorld&&value?.worldId===mountedWorld&&value.scope===args[1]){
+          const token=name==='harnessWorkspacePreview'&&value.ticket===args[2]?.ticket?value.ticket:name==='harnessWorkspaceMemoryReview'&&value.saveTicket===args[2]?value.saveTicket:null;
+          if(typeof token==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(token))try{
+            const cancelled=window.mall.scopedCall?window.mall.scopedCall(mountedWorld,'harnessWorkspacePreviewCancel',mountedWorld,args[1],token):data.worldId===mountedWorld?call('harnessWorkspacePreviewCancel',mountedWorld,args[1],token):null;
             void Promise.resolve(cancelled).catch(()=>{});
           }catch{}
         }

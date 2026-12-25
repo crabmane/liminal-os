@@ -642,6 +642,14 @@ class HarnessHub {
         if(this.workspacePreview!==workspacePreview)throw Error('Workspace inventory scope changed.');
         return workspacePreview.preview(...args);
       },
+      harnessWorkspaceMemoryReview: (...args) => {
+        if(args.length!==3||this.workspacePreview!==workspacePreview)throw Error('Workspace memory review scope changed.');
+        return workspacePreview.reviewSave(...args);
+      },
+      harnessWorkspaceMemorySave: (...args) => {
+        if(args.length!==3||this.workspacePreview!==workspacePreview)throw Error('Workspace memory save scope changed.');
+        return workspacePreview.save(...args);
+      },
       harnessWorkspacePreviewCancel: (...args) => {
         if(args.length!==3)throw Error('Choose an exact inventory ticket.');
         if(this.workspacePreview!==workspacePreview)throw Error('Workspace inventory scope changed.');

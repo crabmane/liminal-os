@@ -24,33 +24,77 @@ export function engineeringEvidencePanel({call,say,open,node,button,row,text,box
     const active=()=>section.isConnected&&isCurrent()&&body.contains(project);
     const inventory=node('div',null,{'role':'status','aria-live':'polite'});
     const previewView=node('div',null,{'aria-label':'Selected literal text preview','role':'status'});
-    let previewTicket=null,pendingTicket=null,previewButtons=[],previewTimer=null;
+    let previewTicket=null,pendingTicket=null,previewButtons=[],previewTimer=null,memoryDraft=null;
     const opaque=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x);
     const cancel=id=>{if(opaque(id))try{void Promise.resolve(call('harnessWorkspacePreviewCancel',v.worldId,v.scope,id)).catch(()=>{});}catch{}};
     const scrub=el=>{for(const child of [...el.querySelectorAll('*')].reverse())child.textContent='';el.replaceChildren();};
     function clearPreview(){
       inventoryEpoch++;clearTimeout(previewTimer);previewTimer=null;
-      const ids=new Set([previewTicket,pendingTicket]);previewTicket=pendingTicket=null;
-      for(const id of ids)cancel(id);for(const b of previewButtons)b.disabled=true;previewButtons=[];
+      const d=memoryDraft,ids=new Set([previewTicket,pendingTicket,d?.ticket]);previewTicket=pendingTicket=null;memoryDraft=null;
+      if(d){d.phase='retired';d.ticket=d.receipt=d.body=d.sourceSha256=d.bodySha256=d.path=null;
+        if(d.button)d.button.disabled=true;if(d.saveButton)d.saveButton.disabled=true;}
+      for(const id of ids)cancel(id);for(const b of previewButtons){b.disabled=true;b.textContent='';b.remove();}previewButtons=[];
       scrub(previewView);previewView.replaceChildren(text('Literal text preview cleared. Read a fresh inventory for another eligible file.',true));
     }
     disposeInventory=()=>{clearPreview();scrub(inventory);};
     const clearButton=button('Clear text preview',clearPreview);
-    async function preview(entry,index,selected){
-      if(busy||!active()||project.value!==selected||!opaque(previewTicket))return;
-      const id=previewTicket,epoch=++inventoryEpoch,current=()=>active()&&inventoryEpoch===epoch&&project.value===selected;
+    const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+    const setBusy=value=>{busy=value;inventoryButton.disabled=value;load.disabled=value;refresh.disabled=value;project.disabled=value;};
+    async function reviewMemory(d,epoch,control){
+      const current=()=>active()&&inventoryEpoch===epoch&&memoryDraft===d&&project.value===d.projectId&&d.button===control&&control.isConnected&&previewView.contains(control);
+      if(busy||d.phase!=='previewed'||control.disabled||!current())return;
+      d.phase='reviewing';setBusy(true);control.disabled=true;
+      try{
+        const r=await call('harnessWorkspaceMemoryReview',v.worldId,v.scope,d.ticket);
+        if(!current())return;
+        if(r?.worldId!==v.worldId||r.scope!==v.scope||r.projectId!==d.projectId||r.saveTicket!==d.ticket||!opaque(r.receipt)||r.path!==d.path||r.bytes!==d.bytes||
+          r.sourceSha256!==d.sourceSha256||!hash(r.bodySha256)||r.body!==d.body||r.normalized!==true||typeof r.title!=='string'||!r.title.trim()||r.title.length>120||/[\p{Cc}\p{Cf}]/u.test(r.title))throw Error('Invalid Memory review.');
+        d.receipt=r.receipt;d.bodySha256=r.bodySha256;d.phase='reviewed';
+        const review=node('section',null,{'aria-label':'Confirm reviewed document Memory save'});
+        const receipt=r.receipt,saveControl=button('Save reviewed text to project Memory',()=>saveMemory(d,epoch,saveControl,receipt));
+        d.saveButton=saveControl;
+        review.append(text('Review exact local project Memory record. Save rechecks the original file without modifying it; the saved body uses LF and trims outer whitespace. This saved Memory record is owner-only Archive text, excluded from agent recall; that does not change access to the original workspace file. Independently authorized workspace tools or user copies and ordinary ingestion may still read or share its text. This is not content-wide data-loss prevention or verification of factual claims.',true),
+          text('Title: '+r.title,true),text('Original file SHA-256: '+r.sourceSha256,true),text('Saved body SHA-256: '+r.bodySha256,true),
+          node('pre',r.body,{tabindex:0,'aria-label':'Exact reviewed Memory body'}),
+          saveControl);
+        previewView.append(review);
+      }catch{if(current()){clearPreview();previewView.replaceChildren(text('Memory review unavailable. Read and preview again.',true));}}
+      finally{setBusy(false);}
+    }
+    async function saveMemory(d,epoch,control,receipt){
+      const current=()=>active()&&inventoryEpoch===epoch&&memoryDraft===d&&project.value===d.projectId&&d.saveButton===control&&control.isConnected&&previewView.contains(control);
+      if(busy||d.phase!=='reviewed'||!opaque(receipt)||d.receipt!==receipt||control.disabled||!current())return;
+      d.receipt=null;d.phase='saving';setBusy(true);control.disabled=true;
+      try{
+        const r=await call('harnessWorkspaceMemorySave',v.worldId,v.scope,{saveTicket:d.ticket,receipt});
+        if(!current())return;
+        if(r?.worldId!==v.worldId||r.scope!==v.scope||r.projectId!==d.projectId||r.saveTicket!==d.ticket||r.status!=='saved'||!opaque(r.memoryId)||r.version!==1||r.sourceSha256!==d.sourceSha256||r.bodySha256!==d.bodySha256)throw Error('Memory save outcome unavailable.');
+        clearPreview();previewView.replaceChildren(text('Saved one reviewed document to the selected project Memory Archive. Receipt '+r.memoryId+' · version 1. Saved record excluded from agent recall; original workspace file permissions are unchanged. No external action.',true));
+      }catch{if(current()){clearPreview();previewView.replaceChildren(text('Memory save not confirmed. Source or scope may have changed. Check the project Archive before trying again.',true));}}
+      finally{setBusy(false);}
+    }
+    async function preview(entry,index,selected,id,creationEpoch,control){
+      if(busy||!active()||project.value!==selected||previewTicket!==id||!opaque(id)||inventoryEpoch!==creationEpoch||control.disabled||!control.isConnected||!inventory.contains(control)||!previewButtons.includes(control))return;
+      const epoch=++inventoryEpoch,current=()=>active()&&inventoryEpoch===epoch&&project.value===selected;
       previewTicket=null;pendingTicket=id;busy=true;for(const b of previewButtons)b.disabled=true;inventoryButton.disabled=true;load.disabled=true;refresh.disabled=true;project.disabled=true;
       previewView.replaceChildren(text('Reading the one selected small local text file…',true));
       try{
         const r=await call('harnessWorkspacePreview',v.worldId,v.scope,{ticket:id,index});
         if(!current())return;
         if(r?.version!==1||r.worldId!==v.worldId||r.scope!==v.scope||r.ticket!==id||r.projectId!==selected||r.index!==index||r.path!==entry.path||r.bytes!==entry.bytes||
-          typeof r.text!=='string'||r.text.length>32768||new TextEncoder().encode(r.text).byteLength!==r.bytes||
+          typeof r.text!=='string'||r.text.length>32768||new TextEncoder().encode(r.text).byteLength!==r.bytes||!hash(r.sourceSha256)||!(r.saveTicket===null||opaque(r.saveTicket))||
           /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(r.text)||/\r(?!\n)/.test(r.text))throw Error('Invalid literal preview.');
         previewView.replaceChildren(text('One selected local file · '+entry.path+' · untrusted literal text only. Nothing is executed, sent, saved or interpreted.',true),
           node('pre',r.text,{tabindex:0,'aria-label':'Literal file text'}));
+        const body=r.text.replace(/\r\n/g,'\n').trim();
+        if(r.saveTicket!==null){
+          if(!body||body.length>8000){cancel(r.saveTicket);throw Error('Invalid Memory save eligibility.');}
+          const d={ticket:r.saveTicket,projectId:selected,path:r.path,bytes:r.bytes,sourceSha256:r.sourceSha256,body,phase:'previewed',button:null,saveButton:null};
+          const b=button('Review saving this text to project Memory',()=>reviewMemory(d,epoch,b));d.button=b;memoryDraft=d;
+          previewView.append(text('Optional owner-only local Memory save: review the normalized body, then separately save within 30 seconds of preview.',true),b);
+        }
         previewTimer=setTimeout(()=>{if(current())clearPreview();},30000);previewTimer?.unref?.();
-      }catch{if(current())previewView.replaceChildren(text('Selected text preview unavailable. Read a fresh inventory; changed, sensitive-looking or invalid text is refused.',true));}
+      }catch{cancel(id);if(current()){clearPreview();previewView.replaceChildren(text('Selected text preview unavailable. Read a fresh inventory; changed, sensitive-looking or invalid text is refused.',true));}}
       finally{if(pendingTicket===id)pendingTicket=null;busy=false;inventoryButton.disabled=false;load.disabled=false;refresh.disabled=false;project.disabled=false;}
     }
     const inventoryButton=button('Read safe workspace inventory',async()=>{
@@ -80,7 +124,7 @@ export function engineeringEvidencePanel({call,say,open,node,button,row,text,box
         if(!r.entries.length)inventory.append(text('No eligible names found in the reviewed range.',true));
         else for(const [index,entry] of r.entries.entries()){
           const card=box(text(entry.path+(entry.kind==='directory'?'/':'')+' · '+(entry.kind==='directory'?'Folder':entry.bytes+' bytes'),true));
-          if(r.previewable.includes(index)){const b=button('Preview '+entry.path+' as text',()=>preview(entry,index,selected));previewButtons.push(b);card.append(b);}
+          if(r.previewable.includes(index)){const b=button('Preview '+entry.path+' as text',()=>preview(entry,index,selected,r.previewTicket,epoch,b));previewButtons.push(b);card.append(b);}
           inventory.append(card);
         }
         previewView.replaceChildren(text(r.previewable.length?'Optional: explicitly preview one eligible small text/Markdown file within 30 seconds. Local text may still be private.':'No eligible text preview in this snapshot.',true));
