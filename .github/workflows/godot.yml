@@ -146,6 +146,7 @@ jobs:
           python3 editions/godot-3d/smoke-calculator.py "$gd"
           python3 editions/godot-3d/smoke-calculator-assets.py --godot "$gd"
           python3 editions/godot-3d/smoke-time-tracker-history.py "$gd"
+          python3 test/time-history-private-boundary.py "$gd"
           python3 editions/godot-3d/smoke-broadcast-assets.py "$gd"
           python3 editions/godot-3d/smoke-curtain-assets.py "$gd"
           python3 editions/godot-3d/smoke-seating-assets.py "$gd"
