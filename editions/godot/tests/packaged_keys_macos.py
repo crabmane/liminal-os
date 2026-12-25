@@ -104,12 +104,12 @@ def osascript(*lines, patience=30):
     return result.returncode, result.stdout.strip(), result.stderr.strip()
 
 
-def front():
+def front(patience=30):
     """The frontmost process as (process id, name); (None, why) where it cannot be read."""
     code, out, error = osascript('tell application "System Events"',
                                  "set frontProcess to first process whose frontmost is true",
                                  'return ((unix id of frontProcess) as text) & " " & (name of frontProcess)',
-                                 "end tell")
+                                 "end tell", patience=patience)
     number, _, name = out.partition(" ")
     return (int(number), name) if code == 0 and number.isdigit() else (None, error or out)
 

@@ -295,6 +295,31 @@ class Carried(unittest.TestCase):
         self.assertIn('"of_another_app": [0, "", ""]', shy[2])
         self.assertEqual(carried("shy", drawn=((None, 30, 22), ("LIMINAL OS Godot", 1100, 740)))[0]["keys"], clean[0]["keys"])
 
+    def test_first_refusal_requires_exact_titled_drawn_window_and_native_front_process(self):
+        clean=carried()
+        cold=carried("barred", drawn=(("LIMINAL OS Godot",1060,708),))
+        self.assertEqual((cold[0]["keys"],cold[1].pressed),(clean[0]["keys"],clean[1].pressed))
+        self.assertIn('"cold_named_front": true',cold[2])
+        self.assertFalse(mac.Mac.agreed)  # Never calibrate nameless fallback from refusal alone.
+        self.addCleanup(setattr,mac.Mac,"agreed",False)
+        for drawn,front,good in [
+            ([("LIMINAL OS Godot",1060,708)],Process.pid,True),
+            ([("LIMINAL OS Godot",1060,708)],1,False),
+            ([("LIMINAL OS Godot",1060,708)],None,False),
+            ([(None,1060,708)],Process.pid,False),
+            ([("Other LIMINAL OS Godot",1060,708)],Process.pid,False),
+            ([("LIMINAL OS Godot",1060,22)],Process.pid,False),
+        ]:
+            mac.Mac.agreed=False
+            with self.subTest((drawn,front)),mock.patch.object(keys,"windows_of",return_value=(None,"is not allowed assistive access")),mock.patch.object(keys,"drawn",return_value=drawn) as observation,mock.patch.object(keys,"front",return_value=(front,"app")),mock.patch.object(keys,"osascript",return_value=(0,"","")),contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(mac.Mac().window(Process()),Process.pid if good else None)
+                observation.assert_called_once_with(Process.pid)
+                self.assertFalse(mac.Mac.agreed)
+        dead=Process()
+        dead.code=0
+        with mock.patch.object(keys,"windows_of",return_value=(None,"is not allowed assistive access")),mock.patch.object(keys,"drawn",return_value=[("LIMINAL OS Godot",1060,708)]),mock.patch.object(keys,"front",return_value=(Process.pid,"app")):
+            self.assertIsNone(mac.Mac().window(dead))
+
     def test_what_draws_the_windows_is_not_believed_for_less(self):
         # Refused from the first start; no window drawn; only a small one; a large one under another title.
         for fault, drawn in (("barred", ((None, 1100, 740),)), ("shy", ()), ("shy", ((None, 1100, 22),)), ("shy", ((None, 22, 740),)), ("shy", (("Problem Reporter", 1100, 740),))):

@@ -211,14 +211,23 @@ class Mac:
                 Mac.agreed = shows_the_app(seen)
                 print("PACKAGED_JOURNEYS_WINDOWS " + json.dumps({"system_events": names, "drawn": seen, "agree": Mac.agreed}))
             return process.pid
-        # For one start of an app in some eighty, macOS has answered this one question with a refusal, however often it was
-        # asked, while the window was up with the keyboard and the next app was answered. The window is then looked for with
-        # what draws it. That is believed only after both have told of the same window earlier in this run.
-        if REFUSED in self.why and Mac.agreed:
+        # macOS sometimes refuses only this process's AX window query,
+        # including the first start of the whole suite. CoreGraphics lists
+        # the *actual launched PID's* ordinary on-screen windows. Before
+        # an AX+CG calibration, require the exact own title AND a separate
+        # frontmost-PID observation. Nameless windows still need calibration;
+        # an unanswered (rather than explicitly refused) AX query never
+        # enters this fallback. Desk.start independently requires the lease
+        # and Desk.forward/press still verify the native keyboard recipient.
+        if REFUSED in self.why:
             seen = base.drawn(process.pid)
-            if shows_the_app(seen):
-                print("PACKAGED_JOURNEYS_WINDOW_REFUSED " + json.dumps({"system_events": self.why, "drawn": seen, "of_another_app": base.osascript(OTHER, patience=ANSWER)}))
-                return process.pid
+            cold_named_front = (not Mac.agreed
+                                and any(name == base.TITLE and width >= ROOM and height >= ROOM
+                                        for name, width, height in seen)
+                                and base.front(patience=ANSWER)[0] == process.pid)
+            if (cold_named_front or Mac.agreed and shows_the_app(seen)) and process.poll() is None:
+                print("PACKAGED_JOURNEYS_WINDOW_REFUSED " + json.dumps({"system_events": self.why, "drawn": seen, "cold_named_front": cold_named_front, "of_another_app": base.osascript(OTHER, patience=ANSWER)}))
+                return process.pid if process.poll() is None else None
         return None
 
     def with_app(self, process):

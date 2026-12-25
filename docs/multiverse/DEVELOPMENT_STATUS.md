@@ -3019,6 +3019,33 @@ On f18a1ce the Intel Mac runner carried 26 of the 27 journeys, this one among th
 
 The rehearsal now has a second way to see a window: macOS's own list of what is drawn, which needs no such permission. It is used only on that refusal, only after it has told of a window System Events named too earlier in the same run, and only for a window of the app's own process, at least 200 points a side, under the app's title where macOS tells the title. The log then has a line with the refusal and with the answer about another app, so that a next time says whether every app was refused or one. Journeys that work the system's file chooser still need System Events and stop with its reason. 21 faults planted in this are each caught. Nothing asked of the app changed.
 
+**First-start refusal (hosted Intel job 160152738456).** The chosen-file
+journey stopped before sending a key on stable `98bdef`: its writer
+lease was present, and the actual failed desktop picture shows the
+normal titled LIMINAL OS Godot window and active application menu.
+System Events returned its assistive-access refusal. The first journey
+had no preceding AX/CoreGraphics calibration, so the old observer
+would not even query the drawn windows. Later in the same job at
+15:13:53 UTC both observers named LIMINAL OS Godot (1060 × 708); the
+next AX refusal was answered by that already-calibrated fallback and
+the later journeys passed. This supports an observer-gate defect;
+the exact first-start CoreGraphics response was not logged.
+
+The revised cold fallback runs only on the explicit AX refusal. It
+requires the actual launched process's ordinary on-screen CoreGraphics
+window with the **exact known application title**, existing minimum
+width and height, and a separate positive native frontmost PID
+observation. Nameless windows still require prior AX/CoreGraphics
+calibration, and a cold fallback cannot establish that calibration.
+Unanswered AX queries, wrong titles, small windows, foreign/unknown
+frontmost PID or dead processes cannot qualify. The same writer lease,
+bounded opening budget, keyboard guards and all post-step/save/close
+checks remain mandatory. A full made-up journey reproduces the old
+first-start failure and exercises the correction plus refusal cases.
+This is a test-only observer repair, not a native Mac result; the
+actual corrected hosted rehearsal remains to be run.
+
+
 Four files of unit tests for earlier journeys were run by hand only, because the workflow names each file. They are named now, and a test fails when one is not.
 
 Limits. The new lead and the new owner are chosen from short lists. Nobody is on a train or answering when the staff files change, no model task is handed down, and no report has a token count in it. What a page says and where the focus is are read on the source scene only.
