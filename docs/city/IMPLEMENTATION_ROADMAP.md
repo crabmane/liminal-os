@@ -19,7 +19,7 @@ See [status manifest](CITY_STATUS.json).
 | M7 procedural expansion | One adjacent bounded explorable courtyard with stable versioned block identifiers, seed-derived geometry, solid corridor and walls, and keyboard-accessible safe travel/return. Arbitrary chunk streaming, layout merging and district functions open |
 | M8 transportation | Continuous pedestrian path, checked menu travel and two signed physical fixed-transfer stops linking Central and courtyard. Real train movement, stairs/elevators and world connections open |
 | M9 atmosphere | Opt-in outdoor-only local wall-clock camera lighting and fixed palette interpolation; original indoor lighting preserved. Native graphics, weather, season, optional narrative and sound work open |
-| M10 cross-platform | Existing editions unchanged; byte-identical bundled registry. Native city and shared persistence proof open |
+| M10 cross-platform | Godot 2D has a keyboard-accessible read-only city reference from the World Directory and existing local tools; canonical registry byte-identical across source/2D/3D. Native city, shared writable persistence and full parity open |
 | M11 optimization and security | Bounded local seed/decoration, explicit save and narrow service map. Native profiling, asset/plugin review and regressions open |
 | M12 release | No city release yet. Signed/downloadable evidence, screenshots, install/recovery and verified accepted exact-head build open |
 

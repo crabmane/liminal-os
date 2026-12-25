@@ -8,6 +8,14 @@ test('canonical city spatial registry is identical in both packages; only Centra
   const canonical = fs.readFileSync(path.join(root,'src/core/city-layout.json'));
   const copy = fs.readFileSync(path.join(root,'editions/godot-3d/city-layout.json'));
   assert.deepEqual(copy,canonical);
+  assert.deepEqual(fs.readFileSync(path.join(root,'editions/godot/data/city-layout.json')),canonical);
+  const two=fs.readFileSync(path.join(root,'editions/godot/export_presets.cfg'),'utf8');
+  assert.equal([...two.matchAll(/^include_filter="data\/\*\.json"$/gm)].length,4);
+  const omitted=[...two.matchAll(/^exclude_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
+  assert.equal(omitted.length,4);
+  for(const names of omitted) for(const suffix of ['.gd','.gd.uid','.py']) assert.ok(names.includes('tests/city_directory_smoke'+suffix));
+  const hash=require('node:crypto').createHash('sha256').update(canonical).digest('hex');
+  assert.ok(fs.readFileSync(path.join(root,'editions/godot/src/city_directory.gd'),'utf8').includes('const DIGEST := "'+hash+'"'));
   const r=JSON.parse(canonical);
   assert.equal(r.version,1);
   assert.equal(r.id,'liminal-infinite-city');

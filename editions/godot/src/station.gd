@@ -17,6 +17,7 @@ const Providers = preload("res://src/providers.gd")
 const RecoveryCheck = preload("res://src/recovery_check.gd")
 const ElectronMemory = preload("res://src/electron_memory.gd")
 const CivilizationReport = preload("res://src/civilization_report.gd")
+const CityDirectory = preload("res://src/city_directory.gd")
 const CrewCard = preload("res://src/crew_card.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
@@ -109,6 +110,7 @@ var discord: Node
 var discord_note: Label
 var update_checker: Node
 var update_open := false
+var update_return_city := false
 var update_return_title := ""
 var update_return_info := ""
 
@@ -424,7 +426,38 @@ func _world_panel() -> void:
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
 	_btn("Review Electron civilization report", _pick_civilization_report)
+	_btn("Infinite City · cross-edition directory", _city_directory)
 	names.grab_focus()
+
+## Read-only canonical city schematic. No 3D travel, position, identity
+## import, shared profile, live observer or automatic tool action.
+func _city_directory() -> void:
+	_clear_details()
+	title.text = "Infinite City · directory"
+	info.text = "Godot 2D · fixed spatial reference only"
+	var city := CityDirectory.read_bundled()
+	if city.is_empty():
+		features.add_child(_label("City registry unavailable or changed. No city shortcuts offered."))
+		_btn("Back to World Directory",_world_panel).grab_focus()
+		return
+	features.add_child(_label("Central District · 3D source playground; coordinates are 3D meters, not your 2D position. Courtyard, physical transfer stops, overhead camera and decoration saves are 3D only."))
+	for building: Dictionary in city.buildings:
+		features.add_child(_label("%s · X %d / Z %d" % [building.name,int(building.x),int(building.z)],18))
+		match building.service:
+			"archive": _btn("Open 2D local Archive",_open_shared_tool.bind(_archive))
+			"core": features.add_child(_label("3D-only CORE observer; no live counts shown here."))
+			"crew": _btn("Open 2D Crew Quarters",_open_shared_tool.bind(_crew_roster))
+			"update": _btn("Open 2D System Update Center",_open_update_center.bind(true))
+	var planned := PackedStringArray()
+	for district: Dictionary in city.districts:
+		if district.status == "planned": planned.append(district.name)
+	features.add_child(_label("Planned, not offered as destinations: " + ", ".join(planned)))
+	features.add_child(_label("These are the existing 2D local tools; they neither travel nor synchronize profiles. F6 returns to World Directory."))
+	_btn("Back to World Directory",_world_panel)
+	for child: Node in features.get_children():
+		if child is Button:
+			child.grab_focus()
+			break
 
 # Read-only display of an explicitly selected, unsigned counts-only report.
 func _pick_civilization_report() -> void:
@@ -1536,7 +1569,8 @@ func _settings() -> void:
 
 ## Opening the page never contacts the network. A single explicit Check press
 ## starts the one bounded metadata request, and leaving the page cancels it.
-func _open_update_center() -> void:
+func _open_update_center(return_to_city: bool = false) -> void:
+	update_return_city = return_to_city
 	update_return_title = title.text
 	update_return_info = info.text
 	_update_page()
@@ -1576,10 +1610,13 @@ func _update_page() -> void:
 		var err := OS.shell_open(UpdateChecker.release_url(result.get("tag")))
 		if err != OK: status.text = "Could not open the official releases page.")
 	features.add_child(_label("Nothing is downloaded, installed, verified, executed or restarted by this tool. Short-lived Actions preview artifacts are not release assets. Before any manual update, make a private local recovery copy; keep the old app and backup, verify the official archive's checksum and source, and install in a new empty folder. Do not bypass OS signing or security protections."))
-	_btn("Back to comfort settings",func() -> void:
-		title.text = update_return_title
-		info.text = update_return_info
-		_settings())
+	if update_return_city:
+		_btn("Back to City directory",_city_directory)
+	else:
+		_btn("Back to comfort settings",func() -> void:
+			title.text = update_return_title
+			info.text = update_return_info
+			_settings())
 	# A refresh replaces the old controls; put keyboard focus on a usable action.
 	if update_checker.waiting: cancel_check.grab_focus()
 	else: check.grab_focus()

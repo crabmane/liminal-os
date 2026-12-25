@@ -130,6 +130,7 @@ jobs:
           python3 "$project/tests/community_room_x11_smoke.py" "$gd"
           python3 "$project/tests/electron_memory_smoke.py" "$gd"
           LIMINAL_CIVILIZATION_GODOT="$gd" node --test test/civilization-report.test.js
+          python3 "$project/tests/city_directory_smoke.py" "$gd"
           python3 "$project/tests/crew_card_smoke.py" "$gd"
           python3 "$project/tests/crew_card_export_smoke.py" "$gd"
           python3 editions/godot-3d/smoke-traveler.py "$gd"

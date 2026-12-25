@@ -170,3 +170,20 @@ not a simulated train journey or physical subway entrance. The original subway
 GLB is not placed: its stairs would require a reviewed terrain opening and
 collision route. No new profile data, authority, arbitrary coordinates or
 network operations. Native graphics and additional transit modes remain open.
+
+### M10 cross-edition source reference
+
+Godot 2D World Directory (F6) now offers **Infinite City · cross-edition
+directory**. The bundled data is byte-identical to the canonical source and
+3D registry, with a fixed SHA-256 acceptance pin and bounded read: every
+changed or malformed byte sequence refuses shortcuts. It lists the four
+Central coordinates and planned district names, identifies courtyard,
+overhead, physical transfers and decoration as 3D-only, and opens only the
+already existing local 2D Archive, Crew Quarters and System Update Center.
+CORE observer is explicitly 3D-only here. The spatial coordinates do not
+describe a live position or authorize travel. F6 returns from local tools; the
+reference has its own return button. No synchronization, new services, network
+requests, shared writable profiles or automatic tool action. The actual
+headless keyboard test also loads a disposable project with a tampered
+registry and verifies refusal. Native graphical/accessibility, other
+platforms and full cross-edition persistence remain separate gates.
