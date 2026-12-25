@@ -77,3 +77,18 @@ gate remains blocked, alongside exact-head full native acceptance and
 hands-on platform validation.
 
 No release was uploaded or published.
+
+## Audit remediation and exact remote rebuild
+
+The [scoped parser dependency remediation](enterprise-dependency-gate.md)
+cleared the full audit without suppressions. Exact remote candidate
+`697db26bcdcb9c099d3e5d2a5d812ab2fc4d64be` (tree
+`553f63e6bdf89f74d2449bf4f0a72b99e192ff3f`, epoch 1798175496)
+was independently rebuilt three times: 218 files, 126203796 bytes, SHA-256
+`c8eeba6eb7fe09faf7aae1b33a5ac0dcc194ae0bae34c7ed6ea5fa3fe9a16203`
+all identical. The fresh all-dependency audit reports zero vulnerabilities,
+version and 29 dependency license checks pass. An unrelated-directory
+extraction verified all files and actual Electron Run-As-Node v24.23.0
+passed 72/72 core tests including integrated offline launch with copied
+source test file. No native graphical, installer/hardware or public release
+validation is claimed.

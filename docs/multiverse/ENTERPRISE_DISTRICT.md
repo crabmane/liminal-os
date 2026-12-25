@@ -889,3 +889,12 @@ tests 72/72 using actual Electron Run-As-Node. It is not GUI acceptance.
 Full npm audit now reports high-severity dev dependency-chain entries; the
 zero-vulnerability release gate remains blocked even though the production-only
 audit reports zero. No waiver or stable release is claimed.
+
+The subsequent scoped parser override removed the development audit finding
+with ordinary full npm audit reporting zero, clean installation, independent
+47/47 UI and launch tests, integrated full suite 632/612 passes, one skip and
+19 unchanged host AF_UNIX EPERM failures. Exact remote candidate
+`697db26` independently repeated three Linux archives and 72/72 extracted
+core tests. [Dependency rationale](../enterprise-dependency-gate.md) and
+[packaged digest](../enterprise-packaged-gate.md) record the proof. Upgrade
+upstream when compatible; native checks and other acceptance remain open.

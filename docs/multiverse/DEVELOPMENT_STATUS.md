@@ -3266,3 +3266,18 @@ focused plus both Godot rehearsals). Two clean integrated resource packs
 repeat SHA-256 `70be78e49555f13623e39199dfc97ef757f5cb01b5be14014d22ec98c0ca5680`
 and mounted overview rehearsal passes. Native graphical, full living city,
 additional camera modes and final package validation remain open.
+
+### Enterprise launch and corrected dependency gate
+
+Actual synthetic offline launch through scoped owner approval, four exact
+scripted task writes, campaign and website review, actual local five-file
+check and recorded usage, final approval and reopen passed. Independent
+22/22 source tests. Fresh npm audit on the prior candidate identified a high
+dev parser chain; a scoped compatible-tested override removes the finding
+without exclusions. Clean install, current full audit zero, 29 license
+checks, independent 47/47 UI/launch and integrated 632/612/1/19 host Discord
+EPERM. Actual exact remote candidate `697db26` produced three identical
+218-file Linux Electron archives (126203796 bytes, SHA-256
+`c8eeba6eb7fe09faf7aae1b33a5ac0dcc194ae0bae34c7ed6ea5fa3fe9a16203`);
+actual extracted Run-As-Node 72/72. Native GUI and live providers, other
+platforms and later exact release commit remain separate verification.
