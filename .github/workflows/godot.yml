@@ -144,6 +144,7 @@ jobs:
           python3 editions/godot-3d/smoke-city.py "$gd"
           python3 editions/godot-3d/smoke-city-navigation.py "$gd"
           python3 editions/godot-3d/smoke-calculator.py "$gd"
+          python3 editions/godot-3d/smoke-time-tracker-history.py "$gd"
           python3 editions/godot-3d/smoke-broadcast-assets.py "$gd"
           python3 editions/godot-3d/smoke-curtain-assets.py "$gd"
           python3 editions/godot-3d/smoke-seating-assets.py "$gd"

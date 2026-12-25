@@ -15,6 +15,7 @@ const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
+const TimeTrackerHistoryPanel = preload("res://time_tracker_history_panel.gd")
 const CalculatorPanel = preload("res://calculator_panel.gd")
 const ResearchPanel = preload("res://research_panel.gd")
 const OperationsPanel = preload("res://operations_panel.gd")
@@ -63,6 +64,8 @@ var city_map_return: Button
 var city_search: Control
 var city_search_entry: Button
 var main_hud: VBoxContainer
+var time_tracker_history: Control
+var time_tracker_entry: Button
 var calculator_panel: Control
 var calculator_entry: Button
 var research_panel: Control
@@ -411,6 +414,9 @@ func _build_ui() -> void:
 	_build_update(hud)
 	_build_city_layout(hud)
 	_build_city_map(hud)
+	time_tracker_history = TimeTrackerHistoryPanel.new()
+	overlay.add_child(time_tracker_history)
+	time_tracker_history.close_requested.connect(func(): _close_session_review(time_tracker_history))
 	calculator_panel = CalculatorPanel.new()
 	overlay.add_child(calculator_panel)
 	calculator_panel.close_requested.connect(func(): _close_session_review(calculator_panel))
@@ -420,6 +426,7 @@ func _build_ui() -> void:
 	operations_panel = OperationsPanel.new()
 	overlay.add_child(operations_panel)
 	operations_panel.close_requested.connect(_close_operations)
+	operations_panel.time_tracker_requested.connect(_history_from_operations)
 	retail_panel = RetailPanel.new()
 	retail_panel.bind(city,walker)
 	overlay.add_child(retail_panel)
@@ -858,6 +865,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Local OBS status here", _open_broadcast],
 		["Explore retail aisles", _expedition_action],
 		["Calculator here", _open_calculator],
+		["Time Tracker history here", _open_time_tracker_history],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
@@ -890,7 +898,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 			if operations_route_row.get_parent() == null: directory_panel.add_child(operations_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			operations_route_row.add_child(action)
-		elif action.text in ["Inspect Crew roster","System Update Center"]:
+		elif action.text in ["Inspect Crew roster","System Update Center","Time Tracker history here"]:
 			if crew_update_row.get_parent() == null: directory_panel.add_child(crew_update_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			crew_update_row.add_child(action)
@@ -912,6 +920,9 @@ func _build_directory(hud: VBoxContainer) -> void:
 			close_city_row.add_child(action)
 		else:
 			directory_panel.add_child(action)
+		if action.text == "Time Tracker history here":
+			time_tracker_entry = action
+			action.accessibility_name = "Review historical Time Tracker counts here"
 		if action.text == "Calculator here":
 			calculator_entry = action
 			action.accessibility_name = "Calculator · local arithmetic here"
@@ -1093,6 +1104,17 @@ func _visit_broadcast() -> void:
 
 func _session_review_open() -> bool:
 	return session_panel != null and session_panel.is_open()
+
+func _open_time_tracker_history() -> void:
+	if not directory_panel.visible or not time_tracker_entry.is_visible_in_tree(): return
+	_open_session_review(time_tracker_history,time_tracker_entry)
+
+func _history_from_operations() -> void:
+	if session_panel != operations_panel or not operations_panel.is_open() or not operations_panel._history_entry.is_visible_in_tree(): return
+	# Explicitly leave (and scrub) operations/URL review before switching to
+	# an independent manual history panel. The physical visitor never moves.
+	_close_session_review(operations_panel)
+	if session_panel == null: _open_session_review(time_tracker_history,time_tracker_entry)
 
 func _open_calculator() -> void:
 	if not directory_panel.visible or not calculator_entry.is_visible_in_tree(): return

@@ -1,0 +1,149 @@
+extends SceneTree
+const Review=preload("res://time_tracker_review.gd")
+const OperationsPanel=preload("res://operations_panel.gd")
+var errors:=PackedStringArray()
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func need(ok: bool,message: String) -> void:
+	if not ok: errors.append(message)
+
+func key(code: Key) -> void:
+	for down: bool in [true,false]:
+		var event:=InputEventKey.new()
+		event.keycode=code
+		event.physical_keycode=code
+		event.pressed=down
+		root.push_input(event,true)
+
+func reach(target: Control) -> bool:
+	for i: int in 100:
+		if root.gui_get_focus_owner()==target: return true
+		key(KEY_TAB)
+	return false
+
+func compact(control: Control) -> bool:
+	var rect:=control.get_global_rect()
+	return rect.position.x>=0 and rect.position.y>=0 and rect.end.x<=root.get_visible_rect().end.x and rect.end.y<=root.get_visible_rect().end.y
+
+func find_button(host: Node,caption: String) -> Button:
+	if host is Button and host.text==caption: return host
+	for child: Node in host.get_children():
+		var found:=find_button(child,caption)
+		if found!=null: return found
+	return null
+
+func _run() -> void:
+	var args:=OS.get_cmdline_user_args()
+	if args.size()!=2 or args[0] not in ["review","reopen"]:quit(2);return
+	var corpus:Array=JSON.parse_string(FileAccess.get_file_as_string(args[1]))
+	var records:=[]
+	for row:Dictionary in corpus:
+		var r:=Review.review(row.text)
+		need(r.ok==row.valid,"Oracle case mismatch "+str(records.size()))
+		if r.ok:
+			need(r.total==int(row.total) and r.stopped==int(row.stopped) and r.interrupted==int(row.interrupted) and r.recordedWallMs==int(row.recordedWallMs),"Historical numeric mismatch.")
+			records.append(r)
+		else:records.append({"ok":false})
+	print("TIME_TRACKER_ORACLE:",JSON.stringify(records))
+	root.size=Vector2i(960,600)
+	var scene:Node=(load("res://archive.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	await physics_frame
+	var origin:Vector3=scene.walker.position
+	var panel:Control=scene.time_tracker_history
+	need(reach(scene.directory_button),"Directory not reachable.")
+	key(KEY_ENTER)
+	await process_frame
+	need(scene.directory_panel.visible and compact(scene.directory_panel),"Initial directory overflow.")
+	need(reach(scene.time_tracker_entry),"Conventional history route missing.")
+	key(KEY_ENTER)
+	await process_frame
+	need(panel.is_open() and panel.source.has_focus() and panel.source.text.is_empty() and panel.result.text=="No historical counts reviewed.","History not opened empty/focused.")
+	need(scene.walker.position==origin and not scene.main_hud.visible,"Opening history moved visitor or left HUD.")
+	need(compact(panel) and compact(panel.source) and compact(panel.close_button),"Landscape history overflow.")
+	if args[0]=="review":
+		var source:TextEdit=panel.source
+		var output:Label=panel.result
+		var old_review:Button=panel.review_button
+		var old_back:Button=panel.close_button
+		source.insert_text_at_caret(corpus[1].text)
+		need(reach(panel.review_button),"Manual Review unreachable.")
+		key(KEY_ENTER)
+		await process_frame
+		need(output.text.contains("Aggregate recorded wall-clock duration: 12345 ms") and output.text.contains("Interrupted (duration unknown): 1") and output.text.contains("NOT live or authenticated"),"Actual historical review missing or deferred edit erased it.")
+		need(reach(source),"Input unreachable after Review.")
+		need(output.text=="No historical counts reviewed.","Input focus retained old count.")
+		source.text=corpus[4].text
+		need(reach(panel.review_button),"Hostile Review unreachable.")
+		key(KEY_ENTER)
+		await process_frame
+		need(output.text.begins_with("Not reviewed"),"Hostile input accepted.")
+		need(reach(panel.clear_button),"Clear unreachable.")
+		key(KEY_ENTER)
+		need(source.text.is_empty() and not source.has_undo() and source.has_focus(),"Clear did not scrub source/undo/focus.")
+		source.insert_text_at_caret("x".repeat(300))
+		need(reach(panel.review_button),"Immediate oversized Review unreachable.")
+		key(KEY_ENTER)
+		need(source.text.is_empty() and not source.has_undo() and panel._reviewed_digest.is_empty() and output.text.begins_with("Not reviewed"),"Immediate oversize accepted or retained.")
+		need(reach(panel.clear_button),"Second Clear unreachable.")
+		key(KEY_ENTER)
+		source.insert_text_at_caret(corpus[3].text)
+		need(reach(panel.review_button),"Maximum aggregate Review unreachable.")
+		key(KEY_ENTER)
+		await process_frame
+		need(output.text.contains("8640000000 ms"),"Maximum aggregate not exact.")
+		need(not OperationsPanel.review(corpus[3].text).ok,"Existing operations/workforce receiver accepted the distinct history format.")
+		need(compact(panel) and compact(output) and compact(panel.close_button),"Landscape reviewed history overflow.")
+		root.size=Vector2i(600,960)
+		await process_frame
+		need(compact(panel) and compact(output) and compact(panel.close_button),"Portrait reviewed history overflow.")
+		root.size=Vector2i(960,600)
+		await process_frame
+		# Escape closes; old direct/submit controls cannot navigate/repaint a newer panel.
+		key(KEY_ESCAPE)
+		need(scene.directory_panel.visible and scene.time_tracker_entry.has_focus() and source.text.is_empty() and not source.has_undo() and output.text=="No historical counts reviewed.","Escape did not scrub/restore exact directory focus.")
+		key(KEY_ENTER)
+		need(panel.is_open() and panel.source.text.is_empty() and panel.result.text=="No historical counts reviewed.","Reopen retained report.")
+		old_review.pressed.emit()
+		old_back.pressed.emit()
+		need(panel.is_open() and panel.source.text.is_empty() and panel.result.text=="No historical counts reviewed.","Stale controls affected reopened history.")
+		root.size=Vector2i(600,960)
+		await process_frame
+		need(compact(panel) and compact(panel.source) and compact(panel.close_button),"Portrait history overflow.")
+		need(reach(panel.close_button),"Back unreachable.")
+		key(KEY_ENTER)
+		await process_frame
+		need(scene.directory_panel.visible and scene.time_tracker_entry.has_focus() and compact(scene.directory_panel),"Portrait directory Back failed.")
+		root.size=Vector2i(960,600)
+		await process_frame
+		# Existing registered Enterprise operations kiosk via checked shortcut
+		# and actual F physical interaction. History is an explicit separate
+		# action; it neither changes registry nor accepts workforce URLs.
+		var enterprise:=find_button(scene.directory_panel,"Visit Enterprise annex")
+		need(enterprise!=null and reach(enterprise),"Enterprise route unavailable.")
+		key(KEY_ENTER)
+		await physics_frame
+		need(scene.active_room=="enterprise" and scene.city.interact_at(scene.walker.position)=="operations-report","Registered operations kiosk approach failed.")
+		var kiosk:Vector3=scene.walker.position
+		key(KEY_F)
+		need(scene.operations_panel.is_open() and not panel.is_open(),"Physical F did not open existing operations review.")
+		scene.operations_panel._source.insert_text_at_caret("Private operations fixture, not transferred.")
+		need(reach(scene.operations_panel._history_entry),"Physical operations history action unreachable.")
+		key(KEY_ENTER)
+		need(panel.is_open() and panel.source.has_focus() and not scene.operations_panel.is_open() and scene.operations_panel._source.text.is_empty() and not scene.operations_panel._source.has_undo(),"Physical explicit transition did not scrub old operations review.")
+		need(scene.walker.position==kiosk and panel.source.text.is_empty(),"Physical history moved visitor or carried source.")
+		panel.source.insert_text_at_caret(corpus[0].text)
+		need(reach(panel.review_button),"Physical history Review unavailable.")
+		key(KEY_ENTER)
+		await process_frame
+		need(panel.result.text.contains("No stopped durations recorded; aggregate unavailable."),"Empty report fabricated measured duration.")
+		key(KEY_ESCAPE)
+		need(scene.directory_button.has_focus() and scene.walker.position==kiosk and not panel.is_open(),"Physical history exit moved visitor or lost focus.")
+		scene.time_tracker_entry.pressed.emit()
+		scene.operations_panel._history_entry.pressed.emit()
+		need(not panel.is_open() and scene.main_hud.visible,"Hidden launch controls opened History.")
+	for error:String in errors:printerr(error)
+	if errors.is_empty():print("GODOT_3D_TIME_TRACKER_HISTORY_OK:",args[0],":",records.size())
+	quit(0 if errors.is_empty() else 1)

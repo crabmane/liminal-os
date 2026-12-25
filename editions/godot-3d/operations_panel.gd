@@ -1,6 +1,7 @@
 extends PanelContainer
 ## Manual session-only review of organization operations or scoped workforce counts.
 signal close_requested
+signal time_tracker_requested
 
 const PortableCounts = preload("res://portable_counts_review.gd")
 const PortableLink = preload("res://portable_counts_link.gd")
@@ -13,6 +14,7 @@ var _rejected := false
 var _board: VBoxContainer
 var _link: Control
 var _link_entry: Button
+var _history_entry: Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -77,7 +79,12 @@ func _ready() -> void:
 		_clear()
 		_board.hide()
 		_link.open())
-	var ring: Array[Control] = [_source, _review, _results, reset, dismiss, _link_entry]
+	_history_entry=Button.new()
+	_history_entry.text="Close operations and review Time Tracker history"
+	_history_entry.pressed.connect(func():
+		if is_open() and _history_entry.is_visible_in_tree(): time_tracker_requested.emit())
+	board.add_child(_history_entry)
+	var ring: Array[Control] = [_source, _review, _results, reset, dismiss, _link_entry, _history_entry]
 	for i: int in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i + 1) % ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i + ring.size() - 1) % ring.size()])
