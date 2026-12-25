@@ -2068,7 +2068,7 @@
     {
       "id": "security_final",
       "name": "Independent expansion security and privacy review",
-      "description": "Existing threat models, source security tests and explicit full dependency audit. Existing world-closing sensitive overlays are immediately detached on authoritative changed-world summary before later awaited refresh.",
+      "description": "Existing threat models, source security tests and explicit full dependency audit. Existing world-closing sensitive overlays are immediately detached on authoritative changed-world summary before later awaited refresh. Godot3D release source now mirrors reviewed sealed 2D startup settings, empty default audio bus and packaged extension-list seal; builder copies exactly three regular validated editor plugin files and excludes them from runtime.",
       "milestone": 9,
       "dependencies": [
         "permissions",
@@ -2089,7 +2089,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Exact5a83a18 independently34/34 actual Calendar/DreamNotes held-world private text/draft gone, passive draft preserved, old result refused, prior Server/Curtain pause and native cleanup preserved; root21/21 both with HR/Office and HA guards. Separate overlapping summary ABA reproduced, correction pending. Recovered exact14c14a6 independent37/37 actual reordered summary/dependent reads/background/true ABA + held operational route after same-world Stop, project/route and true ABA, ordinary no-new-interaction completion correct; root24/24 and full exact source1136/1115 pass19 baseline2skip CORE0. No old repaint/focus/receipt action.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Exact5a83a18 independently34/34 actual Calendar/DreamNotes held-world private text/draft gone, passive draft preserved, old result refused, prior Server/Curtain pause and native cleanup preserved; root21/21 both with HR/Office and HA guards. Separate overlapping summary ABA reproduced, correction pending. Recovered exact14c14a6 independent37/37 actual reordered summary/dependent reads/background/true ABA + held operational route after same-world Stop, project/route and true ABA, ordinary no-new-interaction completion correct; root24/24 and full exact source1136/1115 pass19 baseline2skip CORE0. No old repaint/focus/receipt action. Exact99f9acc independently12/12 packager, actual clean and five harmless adjacent fixture direct/builder PCK startup no marker or external extension attempt, existing assets/ambience preserved; root12/12 and actual freshly exported integrated resource pack same five ignored. Native template not yet tested. Audit documents exact 2D historic fixture boundary.",
       "evidence": [
         "docs/enterprise-security-gate.md",
         "docs/multiverse/THREAT_MODEL.md",
@@ -2097,9 +2097,12 @@
         "docs/RELEASE_CHECKLIST.md",
         "docs/civilization/WORLD_OVERLAY_INVALIDATION.md",
         "test/world-overlay-invalidation.test.mjs",
-        "test/refresh-generation.test.mjs"
+        "test/refresh-generation.test.mjs",
+        "editions/godot-3d/addons/sealed_export/seal.gd",
+        "editions/godot-3d/smoke-package-boundary.py",
+        "editions/godot-3d/test_package_distribution.py"
       ],
-      "knownLimitations": "No full expanded candidate independent review, encryption/key lifecycle or multiplayer isolation proof. Immediate overlay invalidation is not proof of ordered overlapping summary; separate older-response ABA and operational interaction corrections now source-verified; no native OS proof.",
+      "knownLimitations": "No full expanded candidate independent review, encryption/key lifecycle or multiplayer isolation proof. Immediate overlay invalidation is not proof of ordered overlapping summary; separate older-response ABA and operational interaction corrections now source-verified; no native OS proof. 3D resource-pack boundary verified locally with editor runtime only; native signed distribution and full cross-platform package tests, historical 2D test/addon review and online vulnerability audit remain.",
       "remainingWork": "Threat-model new interfaces, audit data and packages, verify backup/restore/update, consent and revocation; no critical unresolved findings.",
       "acceptanceCriteria": [
         {
@@ -2937,10 +2940,10 @@
       "total": 22,
       "registeredAtCheck": 22,
       "successAtCheck": 20,
-      "activeAtCheck": 1,
+      "activeAtCheck": 0,
       "cancelledAtCheck": 0,
-      "failureAtCheck": 1,
-      "limitations": "Intel other-system native contrast failure; all four rebuilt archive digests matched, one Intel packaged key journey active. Exact diagnostic remote object d122d232 prepared but not moved while current native job active. No stable release."
+      "failureAtCheck": 2,
+      "limitations": "Exact native PR #227 terminal: genuine Intel other-system first Comfort byte stability after all four archive checksum matches, and Intel packaged chosen-file journey fails at startup despite lease true and actual screenshot visible; System Events assistive access refused. Both diagnosed; test-only contrast diagnostic prepared, new startup observer repair underway. No rerun/merge/release."
     },
     "linuxPortableSource": {
       "ref": "cb32a6be43923f6f48cd48a6aeb4478632981d39",

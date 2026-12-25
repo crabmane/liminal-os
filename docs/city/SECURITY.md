@@ -343,3 +343,145 @@ target name without changing the outside inert fixture bytes; hardlinks are
 not identifiable on read. Exact hashes are integrity checks, not source
 authenticity. No other profile, permissions, agent or operational records
 are changed by recovery.
+
+## Independent release-boundary audit (2026-12-25, locally staged)
+
+Exact audited source: `ab8b2c9cd4b97ac4ee3500d394c2355dd0f7c977`,
+tree `9540fc61b43dfa84b1b84ab60a029b5ca0348217`. The independent
+correction is `99f9acc65aa92e1a4a249cb5d83237b16f90e3e8`, tree
+`af846a8d327963f6d9115055b4e51404fcd70724`. It is a source candidate,
+not a release or merge authorization. This is a bounded audit of the
+new CORE/civilization interfaces and shipping boundaries, not a full
+penetration test of all editions, dependencies, scripts or host services.
+
+### Godot 3D: actual adjacent-resource execution gap found and corrected
+
+Before the change, the 3D configuration did not have the 2D edition's
+override-disable flag, empty default audio bus layout path, or export
+plugin that seals an empty native extension list into the project pack.
+An actual 3D resource PCK exported by the installed official Godot 4.8
+editor was started with the same Godot editor binary in runtime mode
+(`--main-pack`) in an isolated disposable directory/profile. A harmless
+adjacent override changed the project's displayed configuration name.
+The repository's existing benign 2D planted-resource fixtures then made
+the 3D runtime write two marker files for the override and the audio
+layout. A planted extension-list entry also triggered an attempted
+dynamic library open; the library did not exist and no native library
+was supplied or executed. This is a real source/package boundary
+failure, not a hypothetical external application compromise.
+
+The correction disables project-setting override files (including the
+related CLI override feature), sets the default audio bus layout path
+empty, and enables the same three byte-identical reviewed 2D sealed
+export files in the 3D editor. The default Master audio bus remains;
+no music, audio content, playback code, procedural ambience, assets or
+user operations were changed. Each 3D preset excludes the editor-only
+addon resource files as well as its previous smoke-only scripts.
+The separate release builder's flat-copy path now explicitly copies
+only the three reviewed addon inputs, matches them byte-for-byte
+against the 2D source, and rejects linked/changed inputs rather than
+silently building an unsealed export. No unrelated addon, generated
+UID file, import cache, smoke source or asset set is added to this
+builder by the correction.
+
+The new isolated `smoke-package-boundary.py` reuses the existing
+synthetic marker test, copies the supplied package into a new scratch
+folder without following app links, uses separate user data, checks
+ordinary clean startup and then the startup with all five adjacent
+fixture files. It is invoked by existing Linux, Windows and macOS 3D
+native smoke paths. It never writes beside the supplied original
+launcher or to an owner's profile. The previously exported vulnerable
+PCK failed this same test before the correction; a corrected direct
+PCK and one made from the release builder's copied clean project both
+passed. Actual resource ZIP exports for all three preview presets
+each contained 70 members, contained no smoke or editor addon members,
+had exactly an LF-only `.godot/extension_list.cfg`, and passed ZIP CRC
+checks. All 12 packaging/asset unit tests passed, including the new
+copy/exclusion and changed/linked-source regressions. Existing Atrium,
+Update Center (30 checks) and opt-in room ambience headless PCM
+rehearsals passed in separate fresh profiles. No audible speaker-output
+claim is made. These were editor-runtime exported-resource tests;
+official platform export templates were not locally available. The
+new Windows/macOS and native Linux package-launch gate must run on
+the exact release head. Source/resource tests are not proof of native
+distribution or OS trust. See the official
+[ProjectSettings override documentation](https://docs.godotengine.org/en/stable/classes/class_projectsettings.html#class-projectsettings-property-application-config-disable-project-settings-override).
+
+The earlier focused 3D distribution candidate
+`f41d3e1bf8c05a0eca895eea6c3df437b15b8d89` has the same vulnerable
+configuration and flat-copy builder. It must receive the equivalent
+minimal correction before a fresh native CI gate and release. Do not
+assume a passed unrelated preview job fixes this boundary.
+
+### Other edition/package observations
+
+- Exact audited **2D** source has project override disabled, an empty
+  default audio layout path and the existing sealed export addon. An
+  actual Linux resource ZIP contained 488 members: the new
+  city-directory smoke was excluded and the extension list was exactly
+  LF-only. The diagnostic-only contrast fixture from a separate
+  candidate was not in this source. There remain 290 historical
+  `tests/` members including 120 compiled scripts, and four compiled
+  or remap members of the historical editor-only addon. This review
+  does not establish that every historical packaged rehearsal is
+  appropriate or reachable safely. The owner must decide what historical
+  smoke functionality to retain, and a narrowly scoped editor-only
+  addon exclusion can be separately verified without changing the
+  existing smoke contracts. No 2D export settings were changed here.
+- An offline, ignore-scripts clean npm install on the audited source
+  installed 30 lockfile packages. Release version consistency (0.48.1),
+  allowed-lockfile license and exact notice checks passed with no
+  problems; only approved pinned `ws` 8.23.4 is an npm runtime
+  dependency. 39 focused source tests (release-audit parser,
+  release/check/packaging, pinned runtime and actual CORE project replay)
+  passed. The online vulnerability audit was not run during this
+  offline review; an earlier zero-vulnerability result is not a current
+  dependency scan.
+- A fresh **Electron Linux x64 portable folder** made with the previously
+  verified official Electron 45.6.1 archive (SHA-256 checked again)
+  passed the actual manifest verifier. It has 327 manifest members, all
+  230 packaged `src/` files byte-for-byte identical to the audited
+  Git blobs; no test tree, rehearsal script or other npm runtime module.
+  App, Electron, Chromium, ws and third-party notices are all present.
+  All 14 selected new CORE/civilization transport/session modules import
+  successfully in the actual bundled Electron Run-As-Node runtime
+  (Node 24.23.0) with network/listen/fetch and child-process functions
+  replaced by throwing guards in the test. No such action occurred on
+  import. This does not exercise GUI startup or a real provider.
+  The earlier independently rebuilt archives at
+  `25f579c0bd9e7a252367023e5a7457a65b6198a7` each have SHA-256
+  `058d014214f203ae99624d43863e9e3b91a0f22ba83bde5d4a969733f02039db`;
+  they were re-hashed during this audit but are not the current source
+  archive or proof of its repeat packaging.
+- The actual Godot asset validation tests verified the fixed original
+  Blender kit (4 City assets and the standalone CRT, drape, banquette
+  and fascia), asset manifests, bytes, geometry constraints and explicit
+  preset allowlists. The original manifests declare MIT and the
+  distribution notice checks verify the pinned Godot engine license and
+  copyright bytes. No outside asset fetching was performed.
+
+### Source-boundary observations and unresolved gates
+
+The Electron renderer uses a self-only resource policy, no direct
+network connection permission, sandbox/context isolation, disabled Node
+integration, denied external window/navigation, main-frame sender check
+and world-scoped API gate. New local Home Assistant, Docker and
+resource MCP routes separately require native review and explicit current
+dispatch; the private Twitch delivery, semantic embeddings and cloud
+advisory routes remain opt-in with their existing scope/approval
+controllers. The replay feature reads only an explicit current project's
+actual historical state receipts in bounded pages, rejects stale/foreign
+scope and canonical malformed data, and projects IDs/timestamps/states
+without raw payloads or executing tasks. No new default execution,
+external scan, credential lookup on import, publication or account
+connection was found in the reviewed paths. Existing explicitly
+authorized local tools are not an OS sandbox; a trusted local host and
+authorized settings are still required.
+
+There is no proof of every possible renderer/IPC interleaving, native
+GUI/installer, live provider/daemon, physical Pi, signing/notarization or
+physical-device upgrade/rollback. Review of historical 2D packaged
+test/editor resources remains open. The exact changed source needs
+independent review and fresh applicable native/export/reproducibility
+gates. Do not mark stable, publish or treat previous archive tests as
+current native proof solely from this audit.

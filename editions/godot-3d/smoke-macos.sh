@@ -45,5 +45,6 @@ for attempt in 1 2; do
   grep -Fq 'Godot Engine' "$scratch/run-$attempt.log"
   if grep -Fq 'ERROR:' "$scratch/run-$attempt.log"; then exit 1; fi
 done
+python3 "$project/smoke-package-boundary.py" "$binary"
 [[ -z "$(find "$HOME" -name archive-preview-v1.txt -print -quit)" ]]
 printf 'macOS %s: Universal 3D preview launched twice headlessly; no notebook written.\n' "$arch"

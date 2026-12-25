@@ -3,10 +3,17 @@ config_version=5
 [application]
 config/name="LIMINAL OS 3D Archive Preview"
 config/version="0.48.1"
+config/disable_project_settings_override=true
 run/main_scene="res://archive.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/use_custom_user_dir=true
 config/custom_user_dir_name="liminal-os-3d-preview"
+
+[audio]
+buses/default_bus_layout=""
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/sealed_export/plugin.cfg")
 
 [display]
 window/size/viewport_width=960

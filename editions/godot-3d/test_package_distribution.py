@@ -1,4 +1,5 @@
 import hashlib
+import fnmatch
 from pathlib import Path
 import stat
 import tempfile
@@ -7,10 +8,57 @@ import sys
 import json
 import shutil
 import unittest
+from unittest import mock
 from zipfile import ZipFile, ZipInfo
-from package_distribution import name, normalize, notices, version, verify_preview, copy_city_assets, CITY_ASSET_PINS, CITY_ASSET_ORIGINALS, copy_broadcast_assets, BROADCAST_ASSET_PINS, BROADCAST_ASSET_ORIGINALS, copy_curtain_assets, CURTAIN_ASSET_PINS, CURTAIN_ASSET_ORIGINALS, copy_seating_assets, SEATING_ASSET_PINS, SEATING_ASSET_ORIGINALS, copy_fascia_assets, FASCIA_ASSET_PINS, FASCIA_ASSET_ORIGINALS, PROJECT
+from package_distribution import copy_project, copy_sealed_export, name, normalize, notices, version, verify_preview, copy_city_assets, CITY_ASSET_PINS, CITY_ASSET_ORIGINALS, copy_broadcast_assets, BROADCAST_ASSET_PINS, BROADCAST_ASSET_ORIGINALS, copy_curtain_assets, CURTAIN_ASSET_PINS, CURTAIN_ASSET_ORIGINALS, copy_seating_assets, SEATING_ASSET_PINS, SEATING_ASSET_ORIGINALS, copy_fascia_assets, FASCIA_ASSET_PINS, FASCIA_ASSET_ORIGINALS, PROJECT
 
 class DistributionTests(unittest.TestCase):
+    def test_clean_release_project_copies_and_seals_only_reviewed_editor_plugin(self):
+        project = PROJECT.joinpath("project.godot").read_text()
+        self.assertIn("config/disable_project_settings_override=true", project)
+        self.assertIn('buses/default_bus_layout=""', project)
+        self.assertIn('enabled=PackedStringArray("res://addons/sealed_export/plugin.cfg")', project)
+        filters = [line.split('"')[1].split(",") for line in PROJECT.joinpath("export_presets.cfg").read_text().splitlines() if line.startswith("exclude_filter=")]
+        self.assertEqual(len(filters), 3)
+        names = [path.name for path in PROJECT.glob("smoke*.gd")] + ["smoke-package-boundary.py"]
+        for entries in filters:
+            self.assertIn("addons/sealed_export/*", entries)
+            self.assertTrue(all(any(fnmatch.fnmatch(name, pattern) for pattern in entries) for name in names))
+        with tempfile.TemporaryDirectory() as tmp:
+            project_copy = Path(tmp) / "clean"
+            copy_project(project_copy)
+            addon = project_copy / "addons" / "sealed_export"
+            expected = {"plugin.cfg", "plugin.gd", "seal.gd"}
+            self.assertEqual({path.name for path in addon.iterdir()}, expected)
+            for name in expected:
+                self.assertEqual((addon / name).read_bytes(), (PROJECT.parent / "godot" / "addons" / "sealed_export" / name).read_bytes())
+            self.assertEqual((project_copy / "project.godot").read_bytes(), (PROJECT / "project.godot").read_bytes())
+            self.assertFalse(list(project_copy.glob("smoke*")))
+
+    def test_seal_rejects_changed_and_linked_inputs_without_copying_extras(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            original = root / "godot" / "addons" / "sealed_export"
+            local = root / "godot-3d" / "addons" / "sealed_export"
+            original.parent.mkdir(parents=True)
+            local.parent.mkdir(parents=True)
+            shutil.copytree(PROJECT.parent / "godot" / "addons" / "sealed_export", original)
+            shutil.copytree(PROJECT / "addons" / "sealed_export", local)
+            (local / "unreviewed.gd").write_text("# Not part of the fixed export input")
+            with mock.patch("package_distribution.PROJECT", root / "godot-3d"):
+                copy_sealed_export(root / "output")
+                self.assertEqual({p.name for p in (root / "output/addons/sealed_export").iterdir()}, {"plugin.cfg","plugin.gd","seal.gd"})
+                copied = local / "seal.gd"
+                copied.write_bytes(copied.read_bytes() + b"\n# changed")
+                with self.assertRaisesRegex(ValueError, "match the reviewed"):
+                    copy_sealed_export(root / "changed")
+                copied.unlink()
+                copied.symlink_to(original / "seal.gd")
+                with self.assertRaisesRegex(ValueError, "regular file"):
+                    copy_sealed_export(root / "linked")
+                self.assertFalse((root / "changed").exists())
+                self.assertFalse((root / "linked").exists())
+
     def test_city_asset_metadata_and_preset_allowlist(self):
         # Validate actual embedded geometry using the original Blender kit
         # checker, including no external image, texture or buffer URIs.

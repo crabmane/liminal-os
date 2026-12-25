@@ -226,6 +226,30 @@ def copy_fixed_assets(source, originals, destination, pins, label):
     for filename, data in validated.items():
         (destination / filename).write_bytes(data)
 
+def copy_sealed_export(destination):
+    # The same small reviewed editor-only export plugin used by the 2D
+    # edition. Copy only its exact three source files, never imported UID
+    # files, cache, sibling addons or unrelated executable resources.
+    source = PROJECT / "addons" / "sealed_export"
+    reference = PROJECT.parent / "godot" / "addons" / "sealed_export"
+    for folder in (source.parent, source, reference.parent, reference):
+        if not stat.S_ISDIR(folder.lstat().st_mode):
+            raise ValueError("Sealed export input must be a regular directory")
+    validated = {}
+    for filename in ("plugin.cfg", "plugin.gd", "seal.gd"):
+        actual, original = source / filename, reference / filename
+        if not stat.S_ISREG(actual.lstat().st_mode) or not stat.S_ISREG(original.lstat().st_mode):
+            raise ValueError("Sealed export input must be a regular file")
+        data = actual.read_bytes()
+        if not data or data != original.read_bytes():
+            raise ValueError("3D sealed export must match the reviewed 2D source: " + filename)
+        validated[filename] = data
+    folder = destination / "addons" / "sealed_export"
+    folder.mkdir(parents=True)
+    for filename, data in validated.items():
+        (folder / filename).write_bytes(data)
+
+
 def copy_project(destination):
     destination.mkdir()
     # Source scripts are flat; the separate fixed city kit is handled below.
@@ -237,6 +261,7 @@ def copy_project(destination):
         if not stat.S_ISREG(item.lstat().st_mode):
             raise ValueError("Project input must be regular: " + item.name)
         shutil.copyfile(item, destination / item.name)
+    copy_sealed_export(destination)
     copy_city_assets(PROJECT / "city_assets", CITY_ASSET_ORIGINALS, destination / "city_assets")
     copy_broadcast_assets(PROJECT / "broadcast_assets", BROADCAST_ASSET_ORIGINALS, destination / "broadcast_assets")
     copy_curtain_assets(PROJECT / "curtain_assets", CURTAIN_ASSET_ORIGINALS, destination / "curtain_assets")
