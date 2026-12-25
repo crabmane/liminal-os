@@ -1,6 +1,7 @@
 'use strict';
 // Explicit local read-only HTTPS boundary. No WebSocket or stored credential.
 const https=require('node:https');
+const {reflectsCredential}=require('./credential-reflection');
 const {TextDecoder}=require('node:util');
 const {SUBSCRIBE,TYPE,VERSION,SCOPE}=require('./twitch-eventsub-reader');
 const VALIDATE='https://id.twitch.tv/oauth2/validate';
@@ -77,7 +78,9 @@ function createTwitchHttps(config={enabled:false},deps={}){
     const expiresAtMs=start+data.expires_in*1000;
     if(!whole(expiresAtMs)||expiresAtMs<=end)throw generic();
     // Project only the required scope, not arbitrary remote data or credentials.
-    return {kind:'validated-user-token',userId:readAsUserId,scopes:[SCOPE],validatedAtMs:end,expiresAtMs};
+    const attestation={kind:'validated-user-token',userId:readAsUserId,scopes:[SCOPE],validatedAtMs:end,expiresAtMs};
+    if(reflectsCredential(JSON.stringify(attestation),token))throw generic();
+    return attestation;
   }
   function subscriptionInput(x){
     if(!exact(x,['generation','url','method','requiredScope','body'])||!Number.isSafeInteger(x.generation)||x.generation<1||x.url!==SUBSCRIBE||x.method!=='POST'||x.requiredScope!==SCOPE||
@@ -94,7 +97,7 @@ function createTwitchHttps(config={enabled:false},deps={}){
     return {data:[{id:s.id,status:'enabled',type:TYPE,version:VERSION,condition:body.condition,transport:body.transport}]};
   }
   async function run(token,work){
-    if(!enabled||stopped||busy||!tokenOk(token))throw generic();
+    if(!enabled||stopped||busy||!tokenOk(token)||[clientId,broadcasterId,readAsUserId,VALIDATE,SUBSCRIBE].some(v=>reflectsCredential(v,token)))throw generic();
     busy=true;timedOut=false;let timer;
     try{
       // One absolute deadline for both validation and POST; a welcome
@@ -107,7 +110,7 @@ function createTwitchHttps(config={enabled:false},deps={}){
   function subscribe(token,input){
     return run(token,async()=>{
       const x=subscriptionInput(input);
-      if(JSON.stringify(x.body).includes(token))throw generic();
+      if(reflectsCredential(x.generation,token)||reflectsCredential(JSON.stringify(x.body),token))throw generic();
       // Validate the SAME supplied token again immediately before the POST.
       // No token or token hash is retained as an authorization cache.
       await validateToken(token);
@@ -116,7 +119,7 @@ function createTwitchHttps(config={enabled:false},deps={}){
       if(stopped)throw generic();
       if(status!==202)return {generation:x.generation,httpStatus:status,body:'{}'};
       const safe=projectResponse(data,x.body);
-      if(!safe||JSON.stringify(safe).includes(token))throw generic();
+      if(!safe||reflectsCredential(JSON.stringify(safe),token))throw generic();
       return {generation:x.generation,httpStatus:202,body:JSON.stringify(safe)};
     });
   }

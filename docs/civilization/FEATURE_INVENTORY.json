@@ -2268,7 +2268,7 @@
     {
       "id": "curtain_archive",
       "name": "Curtain Archive and Dream Council",
-      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools. Original Godot 3D optional theatre and distinct bounded local owner journal with explicit guarded save.",
+      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools. Original Godot 3D optional theatre and distinct bounded local owner journal with explicit guarded save. Existing actual Automation engine now accepts owner-reviewed disabled Dream Council workflow drafts with initial/final human gates.",
       "milestone": 7,
       "dependencies": [
         "agents",
@@ -2286,7 +2286,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run. Independent 24-process actual 3D source driver; exact final target walk/reopen, boundary/hostile storage, typed text and geometry. Mounted resource pack route/save/reopen; hardlink alias test documents non-sandbox boundary. Native graphical/device unverified.",
+      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run. Independent 24-process actual 3D source driver; exact final target walk/reopen, boundary/hostile storage, typed text and geometry. Mounted resource pack route/save/reopen; hardlink alias test documents non-sandbox boundary. Native graphical/device unverified. Independent 17/17 Council tests, actual approved two-agent scripted task/receipt fixture, cancellation/denial before dispatch, malformed/stale/foreign refusals and exact bounded approval prompt. No live model work.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/civilization/CURTAIN_ARCHIVE.md",
@@ -2294,9 +2294,12 @@
         "test/curtain-archive-ui.test.mjs",
         "editions/godot-3d/curtain_panel.gd",
         "editions/godot-3d/smoke-city-memory.py",
-        "docs/city/CITY_DESIGN.md"
+        "docs/city/CITY_DESIGN.md",
+        "docs/civilization/CURTAIN_COUNCIL.md",
+        "src/harness/curtain-council.js",
+        "test/curtain-council-ui.test.mjs"
       ],
-      "knownLimitations": "Electron read-only task evidence only existing opened Harness. Godot journal is unencrypted local owner note, separate from AI/project memory, no cross-edition writable authority, actual council/provider inference or semantic memory retrieval. Same-user hardlink aliases not detectable; no OS tenant sandbox.",
+      "knownLimitations": "Electron existing opened-scope retrospective and actual disabled unscheduled manual council workflow drafts, ordinary engine permissions and default task limits; no live configured-provider council, automated synthesis, semantic memory retrieval, read-only sandbox or dollar cap. Godot personal journal is unencrypted separate local note and same-user aliases not detectable.",
       "remainingWork": "Implement actual distinct reviewed reflection, bounded multi-agent roundtable, permitted memory evidence and accessible physical/conventional routes.",
       "acceptanceCriteria": [
         {
@@ -2377,7 +2380,7 @@
     {
       "id": "live_chat",
       "name": "Official multistream chat adapters",
-      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests. Separate bounded YouTube Live list polling and Kick signed webhook parser provide scoped read-only foundations without actual account connections. Exact bounded WebSocket library ws8.23.4 packaged with verified file integrity and license; live transport remains disabled/unwired.",
+      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests. Separate bounded YouTube Live list polling and Kick signed webhook parser provide scoped read-only foundations without actual account connections. Exact bounded WebSocket library ws8.23.4 packaged with verified file integrity and license; live transport remains disabled/unwired. Actual optional privileged Twitch WSS coordinator implemented with pinned loader, fixed scoped HTTPS validation and bounded lifecycle. Optional isolated public-client Twitch Device Code request helper implements official read-only device grant without embedded secret.",
       "milestone": 4,
       "dependencies": [
         "mcp",
@@ -2391,7 +2394,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only. Independent YouTube 24/24 with reproduced credential reflection refused, Kick 13/13 and signed timestamp/duplicate key probes; official-shaped injected HTTPS and generated RSA fixtures, no actual provider connection. Independent 34/34 package/dependency tests; actual portable Linux extracted bundled Electron probe validates a normal Receiver frame and refuses announced over-limit frame; no socket/live auth.",
+      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only. Independent YouTube 24/24 with reproduced credential reflection refused, Kick 13/13 and signed timestamp/duplicate key probes; official-shaped injected HTTPS and generated RSA fixtures, no actual provider connection. Independent 34/34 package/dependency tests; actual portable Linux extracted bundled Electron probe validates a normal Receiver frame and refuses announced over-limit frame; no socket/live auth. Independent 71/71 coordinator/packaging tests, reproduced raw/selective/double credential reflection and corrected refusal; actual extracted Linux bundled runtime pinned loader/optional-peer flags/default-off and frame-bound/reflection probes. Independent 34/34 device OAuth/HTTPS/EventSub/gate tests, fixed activation URI/code, conservative expiry/polling, bounded response, correlation/reflection, stop/late handling. No real client ID/device grant/account or network.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/curtain/TWITCH_EVENTSUB_READER.md",
@@ -2409,9 +2412,16 @@
         "test/kick-webhook.test.js",
         "docs/curtain/WSS_PACKAGING_IMPLEMENTATION.md",
         "scripts/runtime-dependencies.js",
-        "test/wss-runtime-packaging.test.js"
+        "test/wss-runtime-packaging.test.js",
+        "docs/curtain/TWITCH_LIVE_COORDINATOR.md",
+        "src/core/twitch-live-reader.js",
+        "src/core/credential-reflection.js",
+        "test/twitch-live-reader.test.js",
+        "docs/multiverse/TWITCH_DEVICE_OAUTH_FOUNDATION.md",
+        "src/core/twitch-device-oauth.js",
+        "test/twitch-device-oauth.test.js"
       ],
-      "knownLimitations": "Read-only protocol/HTTPS and Kick verifier source slices plus verified bounded WebSocket dependency staged. Actual provider account/key validation, WebSocket coordinator and live connections absent; native Mac/Windows packaging gates and trusted Kick relay not verified, secure vault/UI pending.",
+      "knownLimitations": "Actual optional Twitch HTTPS/WSS code and bounded YouTube polling/Kick verifier exist, all disabled/unconnected. No real OAuth credential/account or live provider request, no secure credential vault, no authorized Kick relay, no UI/native cross-platform connection testing.",
       "remainingWork": "Implement each disabled-by-default provider with actual official payload validation, scoped secure credentials and consent; stop/reconnect and quotas.",
       "acceptanceCriteria": [
         {
@@ -2512,7 +2522,22 @@
         {
           "id": "viewer_events-1",
           "requirement": "Strict normalized scope, untrusted command parsing, bounded rate/replay denial and emergency off.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "239ff8d9625b1856f6dfaf160f69d4fb7516c6c7 / 15befda93866efe1825358cf7c7f3ae1e3b0d959",
+            "observedAtUTC": "2026-12-25T09:53:00Z",
+            "scope": "Isolated default-off normalized cosmetic proposal policy only: seven independent source tests and both exact Linux portable bundled runtime tests include strict session/channel/platform matching, fixed commands, bounded per-instance rate/cooldown and replay denial, terminal emergency stop. No actual incoming provider events, world effect consumer, shared multi-connection quota, physical display, or native UI verified; these remain the other acceptance gates.",
+            "paths": [
+              "src/core/curtain-chat-gate.js",
+              "test/curtain-chat-gate.test.js",
+              "docs/curtain/CHAT_GATE.md",
+              "docs/civilization/BEYOND_THE_CURTAIN.md"
+            ],
+            "urls": [
+              "https://github.com/crabmane/liminal-os/commit/239ff8d9625b1856f6dfaf160f69d4fb7516c6c7",
+              "https://github.com/crabmane/liminal-os/commit/15befda93866efe1825358cf7c7f3ae1e3b0d959"
+            ]
+          }
         },
         {
           "id": "viewer_events-2",
@@ -2570,10 +2595,10 @@
   "progress": {
     "verifiedFeatures": 0,
     "totalFeatures": 47,
-    "verifiedAcceptanceCriteria": 5,
+    "verifiedAcceptanceCriteria": 6,
     "totalAcceptanceCriteria": 188,
     "completionPercent": 0.0,
-    "interpretation": "Beyond the Curtain adds five grouped gates and twenty criteria; strict verified scope is 5/188 (2.66%) criteria, 0/47 full gates. This is not existing feature maturity. Prior 5/168 baseline is preserved as an earlier snapshot.",
-    "criterionCompletionPercent": 2.66
+    "interpretation": "Six narrow scoped acceptance criteria independently verified (6/188, 3.19%); 0/47 full grouped gates. Viewer event policy is verified standalone and in portable runtime only, not live chat or world effects. Earlier 5/168 and 5/188 snapshots remain historical. This is not percentage of code or feature maturity.",
+    "criterionCompletionPercent": 3.19
   }
 }

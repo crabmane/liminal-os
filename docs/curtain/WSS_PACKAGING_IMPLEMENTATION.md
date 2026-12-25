@@ -21,7 +21,8 @@ The exact dependency was installed with `--ignore-scripts --omit=optional
 utf-8-validate --all` showed ws 8.23.4 only. The separately obtained official
 npm pack tarball was independently hashed and matched that integrity.
 Every one of its 19 regular files matched installed bytes. Their exact
-sizes and SHA-256 hashes are preserved in `scripts/runtime-ws-pin.json`;
+sizes and SHA-256 hashes were preserved in `scripts/runtime-ws-pin.json`
+(at the packaging commit; later moved unchanged into `src/core/runtime-ws-pin.json` for privileged runtime verification);
 no upstream code was vendored in source. Upstream source, MIT notice and
 recent security fixes are linked in [WSS review](WSS_PACKAGING_REVIEW.md).
 The existing full registry `npm run release:audit` passed with zero

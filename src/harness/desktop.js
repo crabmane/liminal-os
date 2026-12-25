@@ -143,7 +143,7 @@ class HarnessHub {
     // A view ticket binds even an empty pipeline to this exact open world instance.
     // A renderer can never specify a root or use the CRM to open a runtime.
     const crmScopes=new WeakMap();
-    let campaignHeld=null,captionHeld=null,websiteHeld=null,storyboardHeld=null,contactSheetHeld=null;
+    let campaignHeld=null,captionHeld=null,websiteHeld=null,storyboardHeld=null,contactSheetHeld=null,councilHeld=null;
     const crmOpen=()=>{
       const selected=world(),h=this.worlds.get(selected.id)?.harness;
       if(!h||h.folder!==path.resolve(selected.root,'harness'))return null;
@@ -538,6 +538,27 @@ class HarnessHub {
         const c=crmOpen();
         if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
         return require('./retrospective').review(c.h,taskId);
+      },
+      // Owner-authored council draft, scoped to an already-open Harness. No run here.
+      harnessCouncilList: () => {
+        councilHeld=null;
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...require('./curtain-council').roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessCouncilPreview: (worldId,scope,input) => {
+        councilHeld=null;
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Dream Council.');
+        const draft=require('./curtain-council').preview(c.h,input);
+        const ticket=randomUUID();
+        councilHeld={worldId,scope,ticket,draft,reviewedAt:Date.now()};
+        return {ticket,...draft.view};
+      },
+      harnessCouncilSave: (worldId,scope,ticket) => {
+        const c=crmOpen(),held=councilHeld;
+        councilHeld=null;
+        if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||held.ticket!==ticket||Date.now()<held.reviewedAt||Date.now()-held.reviewedAt>300000)throw Error('Review a fresh Council draft in this world.');
+        return require('./curtain-council').save(c.h,held.draft);
       },
       // Engineering Lab. Defining a check and importing a folder are not here: the main process
       // adds them behind a native confirmation and a folder dialog (see main.js).

@@ -85,3 +85,9 @@ test('one absolute operation deadline covers both validation and subscription; t
  let fire,scheduled=0,cleared=0;const f=fixture([json(200,validateData),{hold:true}],{setTimer(fn,ms){scheduled++;assert.equal(ms,LIMITS.timeoutMs);fire=fn;return 1;},clearTimer(handle){assert.equal(handle,1);cleared++;}});
  const p=f.helper.subscribe(TOKEN,input);while(f.calls.length<2)await new Promise(r=>setImmediate(r));assert.equal(scheduled,1);fire();await assert.rejects(p);assert.equal(f.requests[1].destroyed,true);assert.equal(cleared,1);assert.equal(f.helper.status().busy,false);
 });
+
+test('credential correlation in selected identifiers or derived same-token session refuses before any HTTPS request',async()=>{
+ let calls=0;const clientToken='FixtureClientToken1234567890';const correlated=createTwitchHttps({...config,clientId:clientToken},{request:()=>{calls++;}});await assert.rejects(correlated.validate(clientToken));assert.equal(calls,0);
+ const numeric='1234567890123456';const channel=createTwitchHttps({...config,broadcasterId:numeric},{request:()=>{calls++;}});await assert.rejects(channel.validate(numeric));assert.equal(calls,0);
+ const fixedUrlToken='api.twitch.tv';const f=fixture([]);await assert.rejects(f.helper.validate(fixedUrlToken));assert.equal(f.calls.length,0);
+});

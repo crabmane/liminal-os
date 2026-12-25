@@ -1,6 +1,6 @@
 // The Curtain Archive is a read-only retrospective, not an agent mind reader.
 // Only selected task event IDs and fixed event outcomes are rendered.
-export function curtainArchivePanel({call,node,button,row,text,box}){
+export function curtainArchivePanel({call,node,button,row,text,box,open}){
   const section=node('section',null,{'aria-label':'Curtain Archive'}),body=node('div');
   let busy=false;
   const load=button('Choose recorded task',async()=>{
@@ -14,7 +14,7 @@ export function curtainArchivePanel({call,node,button,row,text,box}){
   });
   section.append(node('h3','Curtain Archive · Task retrospective'),
     text('Choose a real recorded task. Review its event receipts, not private reasoning, model prompts or messages. A historical status is not verified correctness, readiness or authorization.',true),
-    row(load),body);
+    row(load,button('Open Dream Council',()=>open('curtainCouncil'))),body);
   function mount(state){
     if(state?.reason){body.replaceChildren(text(state.reason,true));return;}
     if(!Array.isArray(state?.tasks))throw Error('Unavailable task list.');

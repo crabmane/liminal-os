@@ -297,3 +297,34 @@ failures. Offline core rehearsal exited 0. No failures were skipped or
 changed. This is a local combined source check, not an all-green native
 release candidate. The corresponding staged focused source is
 [11266ce](https://github.com/crabmane/liminal-os/commit/11266ce151935e8061a1678941c75a09e4b80895).
+
+### Combined source regression and actual portable check
+At 10:04–10:06 UTC, combined local candidate
+`bbd066753c8ee8de62f18cc137fe63a1668646f3`
+(tree `b4f433eeb2573eee57e5d0d2f0dcf0937f6a1216`, staged focused
+source [83d6522](https://github.com/crabmane/liminal-os/commit/83d6522372876e7a245c58e1100d148123b8b372))
+ran full source suite on Node 24.24.0: 738 tests, 718 pass, 1 intended
+skip, 19 existing restricted Linux Discord AF_UNIX listen EPERM failures;
+offline rehearsal exit 0. Initial release check lacked the official
+Electron distribution in this checkout. After verifying the previously
+downloaded exact official Electron 45.6.1 Linux x64 archive SHA-256
+`c0970f342bf3d1483195437015f1bb0d319478f6c3d210d538ed21e4222f6a3c`
+and restoring the local untracked runtime folder, actual full
+`npm run release:check` exited 0: version 0.48.1, 30 license-audited
+lock packages, 255 files, identical repeated archives SHA-256
+`0cd2faa5de86c886c2bc2149e193b51822101887dda36bdd067e6bdf59ba315e`,
+problems []. The check itself cleans its temporary archive folders. This
+is not native installer/graphical or final hosted evidence, and does
+not erase the 19 source-environment failures or the open #227 gate.
+
+### Strict criterion progress after reviewed portable policy evidence
+A sixth narrow criterion now earns scoped verification: viewer_events-1
+(strict normalized scope, untrusted command parsing, bounded rate/replay
+denial and emergency off). The independent 7/7 tests and actual bundled
+portable runtime evidence from staged `239ff8d`/ `15befda` exercise
+the isolated default-off, per-instance proposal policy. This does not verify
+real provider connections, shared limits across multiple instances, actual
+cosmetic effects or viewer UI. The prior snapshot 5/188 remains historical;
+the updated inventory is **6/188 (3.19%) individually verified criteria**,
+**0/47 fully verified grouped gates**. No feature-wide completion or
+stable release is implied.

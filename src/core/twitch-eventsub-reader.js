@@ -192,4 +192,4 @@ function createTwitchReader(config={},transport={},clocks={}){
   function status(){return {state,reason,gap,cleanupFailed,trackedSockets:Number(!!active)+Number(!!pending),heldDeliveryIds:deliveries.size,heldMessageIds:messages.size};}
   return Object.freeze({start,revalidate,receive,subscriptionResult,tick,socketClosed,stop,status});
 }
-module.exports={SOCKET,SUBSCRIBE,TYPE,VERSION,SCOPE,LIMITS,createTwitchReader};
+module.exports={SOCKET,SUBSCRIBE,TYPE,VERSION,SCOPE,LIMITS,reconnectUrl,createTwitchReader};

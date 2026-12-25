@@ -275,3 +275,65 @@ over-limit declared frame without receiving the oversized payload. No
 socket, real provider, native GUI or Mac/Windows package runtime tested.
 Local root integrated package/release subset 20/20 passed. No release or
 account connection; the actual optional WSS coordinator remains separate.
+
+### Optional actual Twitch WSS coordinator
+The [privileged coordinator](../curtain/TWITCH_LIVE_COORDINATOR.md) now
+uses the exact verified app-local ws runtime, shared packaged pin,
+optional-native-peer disabling flags, fixed TLS/upgrade limits,
+bounded message/fragments/queue and generation checks. It is not wired
+to renderer/startup; explicit owner scope and in-memory read-only token
+are required, HTTPS and websocket stop together. Initial review
+reproduced selective percent-encoded credentials in chat and double
+encoded credentials in reconnect address. The corrected bounded helper
+refuses them before any outbound URL/correlation or projected event
+and terminates without delivering a message or second socket. Independent
+71/71 focused tests passed; root integrated subset 44/44. Two decoding
+levels are tested, not arbitrary obfuscation detection.
+
+Actual Linux portable corrected-runtime archive at source 7b9dd4e:
+126280122 bytes, SHA-256
+`1bd13b05c08f850d31a5cc966592de54dc36c3f8bb9a9da9933b3d6b8cdcd640`,
+257 manifest-verified files. Moved extracted bundled Electron Node
+verified actual pinned loader/optional-peer disable/default-off/encoded
+reflection refusal, and actual Receiver normal/over-limit frames. The
+probe constructed no socket, called no provider and had no credential.
+Actual authorization, native UI, live platform test and permission-gated
+account integration are outstanding; no connection or release claimed.
+
+### Actual owner-reviewed Dream Council workflow draft
+The [Council workflow desk](CURTAIN_COUNCIL.md) builds a real disabled,
+unscheduled manual Automation definition from one selected existing opened
+world project, a bounded owner agenda and two to four active existing
+agents. Scope/project/agent/provider/employment freshness is checked
+again against the one-use preview ticket before save. Saving creates no
+run, task or model invocation. Starting uses the existing Automation Plant:
+a real initial human gate precedes independent stations, zero workflow
+retries and five-minute ordinary task guard; a final owner review follows
+the individual reports. No model synthesis, permission grant or external
+action follows. Existing provider/tool/delegation controls apply; an
+advisory instruction is not an enforced read-only sandbox or dollar cap.
+
+Independent 17/17 focused tests passed. An actual disposable scripted
+(not AI) two-agent run exercised denial/cancel (zero tasks) and approval
+(two actual task receipts and final human review); foreign/stale/expired
+and malformed selection probes refused. Initial approval shows short exact
+draft-time agenda and public crew/project/provider labels; long scope uses
+complete SHA-256 fingerprints and explicit omitted-text notices, never
+misleading truncation. It warns the current graph/providers/tools may
+have changed and must be inspected. No live AI, credentials, automated
+dispatch or newly granted permission was used.
+
+### Optional Twitch public-client Device Code OAuth helper
+The [device authorization foundation](../multiverse/TWITCH_DEVICE_OAUTH_FOUNDATION.md)
+uses the official documented read-only public client device grant with
+no embedded secret, and fixed TLS POST endpoints. Explicit enablement,
+selected public client ID, fixed verified activation URI plus bounded user
+code, conservative wall/elapsed expiry, interval/single-flight, cancellation
+and credential correlation/reflection checks are enforced. Access token is
+passed only once to a trusted synchronous privileged callback, never in
+public status; refresh token is discarded. Actual registered client setup
+and scope-parameter interoperability (official table/sample discrepancy),
+binding issued user/client via official validation and UI/coordinator
+wiring remain separate. Independent 34/34 focused tests and root combined
+35/35 passed with injected synthetic requests only. No account, actual
+client credentials, device authorization, network request or publication.
