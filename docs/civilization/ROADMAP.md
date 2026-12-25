@@ -328,3 +328,30 @@ cosmetic effects or viewer UI. The prior snapshot 5/188 remains historical;
 the updated inventory is **6/188 (3.19%) individually verified criteria**,
 **0/47 fully verified grouped gates**. No feature-wide completion or
 stable release is implied.
+
+### Combined direct navigation regression and portable check
+The 10:18 source regression on local combined tree
+`d62d4d497fbd430a0a8158090be4f1681634efed` found one real additional
+failure beyond the 19 environment-limited Discord tests: the newly
+registered Dream Council panel was accessible via Curtain Archive but
+not directly listed in the Nexus district's tool list. Added the actual
+direct Nexus route rather than changing the route coverage assertion.
+Focused unchanged colony route/actual Council tests passed 17/17 on
+both source and combined trees; no test skipped.
+
+On that earlier exact combined tree the full local portable Linux
+`npm run release:check` passed (version 0.48.1, 30 audited lock packages,
+262 manifest files, two archives matched SHA-256
+`e9a8c28903e0060e95002fda3078aaeedce57f6b48522aa5f480a62a220f9cd1`,
+problems []). The actual source suite for that earlier tree was
+758 total, 737 passing, one skip, 20 failures including the direct
+route regression above and 19 known local AF_UNIX restrictions.
+Offline rehearsal exited 0. This is not a green release gate or a
+native installer/GUI result.
+
+Rerun after the direct Nexus route fix, combined runtime commit
+`2e2e5d5083c28cad4b3bda93e0819bbfdb49cff1`
+(tree `929be9821c649156a316e59b92b9590324f71186`, same runtime as the
+subsequent docs commit): 758 tests, **738 pass**, one intended skip and
+19 existing restricted-host Discord AF_UNIX listen EPERM only. The real
+additional route regression is corrected; no gate excluded.

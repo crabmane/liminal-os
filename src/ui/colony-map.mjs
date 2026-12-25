@@ -28,7 +28,7 @@ const D=(id,n,name,short,at,r,color,ground,role,o={})=>freeze({id,n,name,short,a
 // enter: [label, room] rooms of the local map; 'hood' is the Crew Neighborhood south of the atrium.
 export const DISTRICTS=freeze([
   D('nexus','01','The Nexus','THE NEXUS',[0,8],6,'#7fe9ff','#4b447f','Colony administration: AI agents, projects, tasks, approvals and settings.',
-    {tool:freeze(['Command Mode','command']),more:freeze([freeze(['Station desktop','desktop']),freeze(['Conference planning board','conference']),freeze(['Calendar','calendar']),freeze(['Comfort and display','settings']),freeze(['Executive Headquarters','enterprise']),freeze(['Curtain Archive','curtainArchive'])]),enter:freeze([freeze(['Atrium','atrium'])])}),
+    {tool:freeze(['Command Mode','command']),more:freeze([freeze(['Station desktop','desktop']),freeze(['Conference planning board','conference']),freeze(['Calendar','calendar']),freeze(['Comfort and display','settings']),freeze(['Executive Headquarters','enterprise']),freeze(['Curtain Archive','curtainArchive']),freeze(['Dream Council','curtainCouncil'])]),enter:freeze([freeze(['Atrium','atrium'])])}),
   D('mall','02','Infinite Mall','INFINITE MALL',[165,162],4.5,'#ffb86b','#8d84b6','Plugin stores, themes, sample storefronts and the receipt counter.',
     {tool:freeze(['Plugin Store','market']),more:freeze([freeze(['Ecosystem Wing','ecosystem'])]),enter:freeze([freeze(['Storefront','shop']),freeze(['Customer Service','outbox'])])}),
   D('engineering','03','Engineering District','ENGINEERING',[130,-85],4.2,'#6fb0ff','#39456b','Developer offices: repositories, checks and the offline test bench.',
