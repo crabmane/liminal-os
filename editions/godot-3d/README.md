@@ -251,3 +251,14 @@ as fact. No file, network, AI calls or persisted review data are involved.
 Escape/Close clear text, results and undo, and return focus. Source-only
 rehearsal runs through the existing annex driver, not a claim of native UI
 or live research acceptance.
+
+The roofed **Enterprise operations annex** links east of Research at
+X=16/Z150. Its desk (40,150), checked approach (40,151), opens the local
+report review through F, or choose **Review operations counts here** without
+travel. Paste the inner counts-only result JSON (up to 8 KiB) from a
+separately authorized organization operations MCP command to review its
+closed schema, aggregate counts and exact input hash. This is a manually
+supplied, unverified historical snapshot, never authenticated or live.
+Nothing is fetched, dispatched, approved, stored, or shared. Escape/Close
+clears input/results/undo and restores focus. The hosted source driver
+tests two actual selected disposable MCP scopes, not live operations.

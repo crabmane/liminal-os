@@ -14,6 +14,17 @@ func _key(code: Key) -> void:
 	Input.parse_input_event(event)
 	await process_frame
 
+func _tap(code: Key, shifted := false, control := false, character := 0) -> void:
+	for pressed in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.shift_pressed = shifted
+		event.ctrl_pressed = control
+		event.unicode = character
+		event.pressed = pressed
+		root.push_input(event,true)
+
 func _run() -> void:
 	var host := Control.new()
 	host.size = Vector2(960, 600)
@@ -22,11 +33,12 @@ func _run() -> void:
 	host.add_child(panel)
 	panel.open()
 	await process_frame
+	var opened_with_focus := panel._source.has_focus()
 	panel._source.text = "abc"
 	var review_button := panel._query.get_parent().get_child(1) as Button
 	review_button.pressed.emit()
 	var checks := [
-		panel.is_open() and panel._source.has_focus(),
+		panel.is_open() and opened_with_focus and review_button.has_focus(),
 		panel.size == host.size,
 		panel._results.text.contains("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
 		ResearchPanel.review("a\r\nKey [7]\r\nkey 7", "[7]").get("matches") == [{"line":2,"excerpt":"Key [7]"}],
@@ -47,13 +59,42 @@ func _run() -> void:
 		not ResearchPanel.review("source" + String.chr(65533)).get("ok", true),
 		ResearchPanel.review("x\nx y", "x ").get("matches", []).size() == 1
 	]
+	panel._source.grab_focus()
 	await _key(KEY_TAB)
 	checks.append(panel._query.has_focus())
 	panel._query.text = "abc"
 	await _key(KEY_ENTER)
-	checks.append(panel._results.text.contains("Line 1: abc"))
-	await _key(KEY_TAB)
-	checks.append(review_button.has_focus())
+	checks.append(panel._results.text.contains("Line 1: abc") and review_button.has_focus())
+	# Actual same-frame batch: back from review through query to source,
+	# type after focus, tab to old result and select all before text_changed.
+	_tap(KEY_TAB,true)
+	checks.append(panel._query.has_focus() and panel._results.text.is_empty())
+	_tap(KEY_TAB,true)
+	checks.append(panel._source.has_focus())
+	_tap(KEY_X,false,false,120)
+	_tap(KEY_TAB)
+	_tap(KEY_TAB)
+	_tap(KEY_TAB)
+	_tap(KEY_A,false,true)
+	checks.append(panel._results.has_focus() and panel._source.text.contains("x") and panel._results.text.is_empty() and panel._results.get_selected_text().is_empty() and not panel._results.has_undo())
+	await process_frame
+	# Restore and explicitly review, then edit the independent query before
+	# a deferred source notification or screen-reader selection could run.
+	panel._source.grab_focus()
+	panel._source.text = "abc"
+	await process_frame
+	panel._query.grab_focus()
+	panel._query.text = "abc"
+	await process_frame
+	_tap(KEY_ENTER)
+	checks.append(review_button.has_focus() and panel._results.text.contains("Line 1: abc"))
+	_tap(KEY_TAB,true)
+	checks.append(panel._query.has_focus() and panel._results.text.is_empty())
+	_tap(KEY_Y,false,false,121)
+	_tap(KEY_TAB)
+	_tap(KEY_TAB)
+	_tap(KEY_A,false,true)
+	checks.append(panel._results.has_focus() and panel._query.text.contains("y") and panel._results.text.is_empty() and panel._results.get_selected_text().is_empty() and not panel._results.has_undo())
 	host.size = Vector2(600, 960)
 	await process_frame
 	checks.append(panel.size == host.size and panel.get_combined_minimum_size().x <= 600)

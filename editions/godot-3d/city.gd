@@ -2,7 +2,7 @@ extends Node3D
 ## Fixed, offline spatial registry. Operational authority remains in existing
 ## Archive/CORE/Crew/Update tools. Decorative towers never imply activity.
 const REGISTRY := "res://city-layout.json"
-const REGISTRY_SHA256 := "c28ba9c8cf1d4fa2ce6ba9913241bb00de2230e26c0db33b4b247a2b839c7aa9"
+const REGISTRY_SHA256 := "ac32990851dde30328d1404f8722a9bf131c271abf3e6709e22829b7e56ebafb"
 const REGISTRY_LIMIT := 8192
 const SAVE := "city-layout-v1.json"
 const START := Vector3(0,0.9,80)
@@ -18,6 +18,8 @@ const AGENT_START := Vector3(-4,0.9,153)
 const AGENT_SERVICE := "crew-workplace"
 const RESEARCH_START := Vector3(10,0.9,153)
 const RESEARCH_SERVICE := "evidence-review"
+const ENTERPRISE_START := Vector3(40,0.9,151)
+const ENTERPRISE_SERVICE := "operations-report"
 const GENERATION_VERSION := 1
 const CENTRAL_TRANSFER := Vector3(1,0.9,83)
 const COURTYARD_TRANSFER := Vector3(1,0.9,112)
@@ -61,17 +63,17 @@ static func decode_registry(text: String) -> Dictionary:
 	if pin.start(HashingContext.HASH_SHA256) != OK or pin.update(bytes) != OK or pin.finish().hex_encode() != REGISTRY_SHA256: return {}
 	var value: Variant = JSON.parse_string(text)
 	if not _keys(value,["version","id","coordinateSystem","defaultSeed","districts","buildings"]): return {}
-	if not _integer(value.version,5,5) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
-	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 8: return {}
+	if not _integer(value.version,6,6) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
+	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 9: return {}
 	var district_ids := {}
 	for d in value.districts:
 		if not _keys(d,["id","name","status"]) or not d.id is String or not d.id in ["central","enterprise","agent","research","memory","technology","creative","commercial","residential","entertainment","transit","forgotten"] or district_ids.has(d.id) or not _label_ok(d.name): return {}
-		if d.status != ("playable-source" if d.id in ["central","memory","technology","agent","research"] else "planned"): return {}
+		if d.status != ("playable-source" if d.id in ["central","memory","technology","agent","research","enterprise"] else "planned"): return {}
 		district_ids[d.id] = true
 	var services := {}
 	var positions := {}
 	for b in value.buildings:
-		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE] or services.has(b.service): return {}
+		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE] or services.has(b.service): return {}
 		if not _label_ok(b.name): return {}
 		if b.service == MEMORY_SERVICE:
 			if b.id != "memory.notebook" or b.district != "memory" or b.x != MEMORY_START.x or b.z != MEMORY_START.z-1: return {}
@@ -81,6 +83,8 @@ static func decode_registry(text: String) -> Dictionary:
 			if b.id != "agent.crew" or b.district != "agent" or b.x != AGENT_START.x or b.z != AGENT_START.z-1: return {}
 		elif b.service == RESEARCH_SERVICE:
 			if b.id != "research.evidence" or b.district != "research" or b.x != RESEARCH_START.x or b.z != RESEARCH_START.z-1: return {}
+		elif b.service == ENTERPRISE_SERVICE:
+			if b.id != "enterprise.operations" or b.district != "enterprise" or b.x != ENTERPRISE_START.x or b.z != ENTERPRISE_START.z-1: return {}
 		else:
 			if b.id != "central." + b.service or b.district != "central": return {}
 			if not _integer(b.x,-6,6) or not _integer(b.z,60,72) or not int(b.x) in [-6,6] or not int(b.z) in [60,72]: return {}
@@ -230,7 +234,7 @@ func save_layout() -> bool:
 	return true
 
 func interact_at(position: Vector3) -> String:
-	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE]:
+	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE]:
 		if kiosks.has(service) and position.distance_to(kiosks[service]) < 2.1: return service
 	return ""
 
@@ -287,6 +291,7 @@ func _build() -> void:
 		_build_technology_annex()
 		_build_agent_annex()
 		_build_research_annex()
+		_build_enterprise_annex()
 	_build_transfer_stops()
 	for i in range(8):
 		_box(Vector3(0,0.028,49.5+i*5),Vector3(0.12,0.056,1.2),Color("#949b91"))
@@ -305,7 +310,7 @@ func _build() -> void:
 		_box(Vector3(0,0.65,0),Vector3(1.4,1.3,0.52),Color("#394b49"),true,false,kiosk)
 		_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
 		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
-		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else "READ ONLY"))),at+Vector3(0,1.63,0.31),0.004)
+		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else ("PASTED COUNTS" if service == ENTERPRISE_SERVICE else "READ ONLY")))),at+Vector3(0,1.63,0.31),0.004)
 		if service in ["crew",AGENT_SERVICE]:
 			var observation := Label3D.new()
 			observation.name = "CrewObservation"
@@ -486,7 +491,10 @@ func _build_research_annex() -> void:
 		# pinned registry. Its existing east wall at X=4 is our west wall.
 		# Keep that one solid body; avoid coincident render/collision surfaces.
 		if side == 1:
-			_box(Vector3(16,2.1,150),Vector3(0.4,4.2,16),Color("#8b9489"),true,false,hall)
+			# Fixed east opening to Enterprise corridor. Both annexes
+			# exist only when the same exact bundled v6 contract is accepted.
+			for z in [145.0,155.0]:
+				_box(Vector3(16,2.1,z),Vector3(0.4,4.2,6),Color("#8b9489"),true,false,hall)
 	_box(Vector3(12,2.1,142),Vector3(8,4.2,0.4),Color("#8b9489"),true,false,hall)
 	_box(Vector3(10,2.1,158),Vector3(12,4.2,0.4),Color("#8b9489"),true,false,hall)
 	for z in [146.5,153.8]:
@@ -507,6 +515,40 @@ func _build_research_annex() -> void:
 	_sign("COURTYARD RETURN",Vector3(6,3.3,142.24),0.005)
 	_sign("PASTED SOURCE REVIEW · LOCAL ONLY",Vector3(10,3.22,157.65),0.006,PI)
 	_sign("NO VERIFIED FACTS OR AUTOMATIC RESEARCH",Vector3(10,2.77,157.65),0.005,PI)
+
+## The administrative reporting annex joins the Research east bay.
+## Empty furnishings do not indicate live business operations or staff.
+static func in_enterprise_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x > 16.0 and position.x < 30.0 and absf(position.z-150.0) < 2.0) or (position.x >= 30.0 and position.x < 46.0 and absf(position.z-150.0) < 8.0))
+
+func _build_enterprise_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "EnterpriseAnnex"
+	add_child(hall)
+	_box(Vector3(23,-0.15,150),Vector3(14,0.3,4),Color("#74736a"),true,false,hall)
+	_box(Vector3(23,4.1,150),Vector3(14,0.4,4),Color("#53524b"),true,false,hall)
+	_box(Vector3(38,-0.15,150),Vector3(16,0.3,16),Color("#827b6a"),true,false,hall)
+	_box(Vector3(38,4.1,150),Vector3(16,0.4,16),Color("#53524b"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(23,2.1,150+side*2),Vector3(14,4.2,0.4),Color("#8b8577"),true,false,hall)
+		_box(Vector3(38,2.1,150+side*8),Vector3(16,4.2,0.4),Color("#8b8577"),true,false,hall)
+		_box(Vector3(30,2.1,150+side*5),Vector3(0.4,4.2,6),Color("#8b8577"),true,false,hall)
+		for x in [33.0,43.0]:
+			_box(Vector3(x,0.4,150+side*5.8),Vector3(3.1,0.8,1.5),Color("#635f54"),true,false,hall)
+			_box(Vector3(x,0.85,150+side*5.8),Vector3(3.2,0.14,1.6),Color("#bab29e"),false,false,hall)
+	_box(Vector3(46,2.1,150),Vector3(0.4,4.2,16),Color("#8b8577"),true,false,hall)
+	for x in [20.0,26.0,33.0,39.0,44.0]:
+		_box(Vector3(x,3.83,150),Vector3(2.4,0.14,0.35),Color("#ddd2bd"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#ddd5c7")
+		lamp.light_energy = 0.85
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,150)
+		hall.add_child(lamp)
+	_sign("ENTERPRISE / OPERATIONS ANNEX",Vector3(16.35,3.25,150),0.005,-PI/2)
+	_sign("RESEARCH RETURN",Vector3(30.24,3.3,150),0.005,PI/2)
+	_sign("PASTED AGGREGATE COUNTS",Vector3(45.65,3.22,150),0.006,-PI/2)
+	_sign("HISTORICAL · NOT LIVE OR VERIFIED",Vector3(45.65,2.77,150),0.005,-PI/2)
 
 func _refresh_generated() -> void:
 	for i in generated_blocks.size():

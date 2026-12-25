@@ -448,7 +448,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Actual local stdio census and operations tests passed; independent 19/19 scoped runtime tests passed, including two disposable organizations, revocation, real scripted task/approval/workflow records; no remote or external-client validation.",
+      "testStatus": "Actual local stdio census and operations tests passed; independent 19/19 scoped runtime tests passed, including two disposable organizations, revocation, real scripted task/approval/workflow records; no remote or external-client validation. Actual two-scope inner operations report text was rendered through the manual Godot 3D review path; this is not an authenticated connection.",
       "evidence": [
         "scripts/mcp-receipts.js",
         "src/core/mcp-client.js",
@@ -456,9 +456,11 @@
         "test/organization-census-mcp.test.js",
         "docs/civilization/OPERATIONS_MCP.md",
         "src/harness/operations-report.js",
-        "test/organization-operations-mcp.test.js"
+        "test/organization-operations-mcp.test.js",
+        "editions/godot-3d/operations_panel.gd",
+        "editions/godot-3d/smoke-city-memory.py"
       ],
-      "knownLimitations": "Counts-only original-world query-only reads; SQLite may create lock/bookkeeping sidecars. No general remote tool access, cross-edition commands or scoped multi-app write gateway.",
+      "knownLimitations": "Counts-only original-world query-only reads; SQLite may create lock/bookkeeping sidecars. No general remote tool access, cross-edition commands or scoped multi-app write gateway. Godot 3D accepts manually pasted aggregate JSON as unverified historical data only.",
       "remainingWork": "Retain separately scoped grants; validate guarded connections, disconnect/history, authenticated versioned command/event transport, and connector actions individually.",
       "acceptanceCriteria": [
         {
@@ -608,9 +610,10 @@
       "evidence": [
         "src/harness/crew.js",
         "src/ui/enterprise-panel.mjs",
-        "docs/multiverse/ENTERPRISE_DISTRICT.md"
+        "docs/multiverse/ENTERPRISE_DISTRICT.md",
+        "editions/godot-3d/operations_panel.gd"
       ],
-      "knownLimitations": "Executive, HR, Finance, Engineering, R&D, Marketing, Sales, Legal, Cybersecurity, QA, IT Support, Procurement, Logistics, Customer Service, Creative Studio and Operations are targets, not all physical/functional.",
+      "knownLimitations": "Executive, HR, Finance, Engineering, R&D, Marketing, Sales, Legal, Cybersecurity, QA, IT Support, Procurement, Logistics, Customer Service, Creative Studio and Operations are targets, not all physical/functional. Enterprise 3D annex adds a manually supplied historical aggregate review, not live department operations.",
       "remainingWork": "Register each department's actual tool route, queue, assigned workers and report; use legal/compliance assistance only, not automated legal commitments.",
       "acceptanceCriteria": [
         {
@@ -1145,7 +1148,7 @@
     {
       "id": "world",
       "name": "Persistent 3D city and stable district API",
-      "description": "Central plaza plus bounded Memory, Technology, Agent and Research annexes with collision-aware paths and pinned stable twelve-district registry.",
+      "description": "Central plaza plus bounded Memory, Technology, Agent, Research and Enterprise annexes with collision-aware paths and pinned stable twelve-district registry.",
       "milestone": 5,
       "dependencies": [
         "core",
@@ -1160,7 +1163,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Actual source walk/reopen and four-coordinate tamper refusal, two manual synthetic observer rehearsals, and literal entered-source review through physical and conventional routes. Native graphical validation remains separate.",
+      "testStatus": "Actual source walk/reopen and five-coordinate tamper refusal, manual observer rehearsals, literal entered-source review and historical operations reports from two disposable organization scopes. Native graphical validation remains separate.",
       "evidence": [
         "docs/city/CITY_STATUS.json",
         "docs/city/BUILDING_API.md",
@@ -1170,9 +1173,11 @@
         "docs/city/CITY_DESIGN.md",
         "editions/godot-3d/smoke-crew-live.py",
         "editions/godot-3d/research_panel.gd",
-        "editions/godot-3d/smoke_research_panel.gd"
+        "editions/godot-3d/smoke_research_panel.gd",
+        "editions/godot-3d/operations_panel.gd",
+        "editions/godot-3d/smoke_operations_panel.gd"
       ],
-      "knownLimitations": "Five bounded playable areas, not a full open-world city. Seven other district IDs planned; no fake occupancy. Research review is a local session-only tool, not actual external research.",
+      "knownLimitations": "Six bounded playable areas, not a full open-world city. Six other district IDs planned; no fake occupancy. Research review and Enterprise aggregate review are session-only tools, not external research or an authenticated/live organization console.",
       "remainingWork": "Small physical tool-linked additions; seeded blocks/chunk streaming, collision, LOD, map/camera/world editor and persistent layout.",
       "acceptanceCriteria": [
         {
@@ -1603,7 +1608,7 @@
     {
       "id": "creative",
       "name": "Creative studio and actual artifacts",
-      "description": "Actual owner-authored timed storyboard and caption exports, deterministic website output and reviewed campaign drafts.",
+      "description": "Actual owner-authored timed storyboard and caption exports, printable static shot-card contact sheets, deterministic website output and reviewed campaign drafts.",
       "milestone": 7,
       "dependencies": [
         "org",
@@ -1619,7 +1624,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Real storyboard JSON export and source HQ DOM/native callback fixture passed; 20 independent focused tests, 6 final export/security tests. Native packaged UI rehearsal staged but unrun; no rendering.",
+      "testStatus": "Real storyboard JSON and contact-sheet HTML exports, source identity and consent, shared reader and reciprocal export guard tests pass. Independent 32/32 contact-sheet focused, 33 root combined. Native packaged UI rehearsals staged but not newly run; no video rendering.",
       "evidence": [
         "src/harness/caption-export.js",
         "src/harness/website-draft.js",
@@ -1628,10 +1633,14 @@
         "docs/civilization/STORYBOARD_STUDIO.md",
         "src/harness/storyboard-export.js",
         "test/storyboard-export.test.js",
-        "test/storyboard-ui.test.mjs"
+        "test/storyboard-ui.test.mjs",
+        "docs/civilization/CONTACT_SHEET_STUDIO.md",
+        "src/harness/storyboard-contact-sheet.js",
+        "test/contact-sheet.test.js",
+        "test/contact-sheet-ui.test.mjs"
       ],
-      "knownLimitations": "Storyboard is owner-authored ordered shot/action/sound planning only, no generated canon, licensing verification, audio/video/render queue, external model or publication.",
-      "remainingWork": "Review and test native packaged UI; reuse approved project files for a real owned-asset rendering/validation workflow, preserve consent and no implicit publishing.",
+      "knownLimitations": "Storyboards and contact sheets are owner-authored timed planning only; no rendered footage, generated canon, licensing verification, general media queue or live external model/publishing.",
+      "remainingWork": "Verify native packaged UI and physical printing; reuse approved project assets in a real bounded local rendering/validation workflow, preserve consent and no implicit publishing.",
       "acceptanceCriteria": [
         {
           "id": "creative-1",

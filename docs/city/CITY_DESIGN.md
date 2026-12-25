@@ -417,3 +417,90 @@ on their exact runtime. Earlier full combined Node suite 678 total /
 658 pass / one intended skip / 19 unchanged host Discord AF_UNIX EPERM;
 offline rehearsal exit 0. No successful native CI, release, network
 research, AI inference or persistent research library is inferred.
+
+## Enterprise District: historical operations report annex (registry v6)
+
+Beyond the Research room's separate east bay at X=16/Z150, a solid roofed
+corridor leads to the Enterprise reporting room. Its fixed desk
+`enterprise.operations` is at (40,150), with the collision-checked approach
+(40,151). The new east passage opens only the corresponding bay in the
+Research wall; old city, courtyard, Agent shared partition and kiosk
+locations remain. Empty furnishings are decorative, not occupied offices,
+staff, real work or virtual operations. The physical F and conventional
+**Review operations counts here** open the same session-only panel; no
+travel is required to view a report.
+
+The panel does not contact the separately approved MCP tool. The user may
+paste only the inner counts-only `organization_operations` result JSON
+(up to 8 KiB). Explicit Review validates the exact version and closed
+schema, integer/count and partition relationships; a successful review
+displays supplied aggregate project/task/tool-approval/workflow-approval
+counts and SHA-256 of entered text, clearly **unverified historical
+snapshot, not live or authenticated**. It cannot determine source,
+organization identity, completeness, ongoing activity or authority.
+No organization switch, credential, filesystem/network request,
+approval, task dispatch, storage, or provider call is added. Returning to any editable source/query field now synchronously invalidates
+previous results and selection, before deferred text-change delivery. The
+explicit Review action leaves editable focus and generates a fresh result.
+Actual same-frame viewport keystroke tests typed into source/query, tabbed
+to results and attempted Ctrl+A before deferred signals: no old text,
+selection or undo remained in either panel. This is local display correctness,
+not a provenance or authentication claim. Escape/Close clears
+input/results/undo. Research and Enterprise share one modal lifecycle:
+while open, motion and underlying HUD focus are disabled; closing from
+a physical desk returns normal focus, and from conventional directory
+returns the exact directory entry. Both controls remain separate.
+
+Registry v6 appends only the ninth stable kiosk; prior eight IDs,
+coordinates, map/focus indices and saved v1/v2 cosmetic layouts remain.
+Both editions require exact canonical bundled bytes. Registry tamper
+removes all five annexes and their maps/shortcuts/review actions; the
+courtyard remains closed. The 2D reference explicitly labels the
+Enterprise panel as 3D-only, manually supplied and not live/shared.
+
+The existing hosted Godot export source driver rehearses standalone
+operations schema/lexer/actual controls, previous annexes, a separate
+Enterprise walk/F/return (including actual solid corridor, kiosk and
+wall collision, blocked checked shortcut), conventional access, both
+compact orientations, movement and focus restore, stale result clearing,
+input/result/undo scrub and five valid-shape coordinate tamper cases.
+A disposable genuine two-organization Harness fixture uses the existing
+selected-original-world MCP stdio command and obtains its actual inner
+counts-only result text; one scope reports two projects, three queued
+tasks, one waiting approval-only workflow step; the other reports one
+project, one queued task, no waiting step. Foreign selected grants are
+refused and DB bytes remain unchanged. No Runner, external inference,
+credentials, or real account data; test Node subprocess receives minimal
+environment and isolated HOME/temp/XDG. Both real supplied reports are
+rendered in the actual UI with correct digest/counts and separate
+sessions. A new process starts without a retained review. The actual
+existing scoped MCP regression tests remain independently applicable.
+
+This is source-level integration, not a live enterprise console, genuine
+authorization or report-provenance evidence, native GUI, hardware, or
+full cross-edition synchronization.
+
+### Independent review and mounted runtime pack
+
+Runtime local integration commit `49b1b15469b08da5b61ed69e08d94a6e0bff9ec9`, tree
+`79a7310cd060ce4d1bc03a18dcd5b01f13ed6783` includes the independently reviewed correction to
+Research and Enterprise result invalidation. Actual batched key input
+on the earlier code reproduced stale selectable results; the corrected
+source and independent unchanged reproduction clear text, selection and
+undo synchronously on editable focus before the deferred change signal.
+The reviewer also tested the closed report parser with max valid
+counts and 16 malformed/inconsistent variants, and enumerated 86
+actual static collision bodies without duplicate geometry.
+
+Using the official Godot 4.8 stable editor, two separate clean
+runtime-only copies made with the existing package driver produced
+byte-identical Linux PCK data packs: 506208 bytes, SHA-256
+`ea98fed73807cc80b2461125c6fdd062103b17314b903eef82e9e3ad61218053`.
+Mounted from an unrelated directory, the pack has the exact v6
+registry and Operations panel, excludes the source-only test script
+and UID, passes both externally supplied actual standalone panel tests,
+and passes the actual Enterprise route using two genuine disposable
+MCP organization reports and one seeded prior notebook continuity
+record. No actual user records were read. This is same-method
+headless PCK evidence, not a native runnable archive, physical device,
+GUI/printing, live network or provider validation.

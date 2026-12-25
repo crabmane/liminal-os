@@ -9,7 +9,7 @@ exploration slice, not a newly registered operational district.
 | District ID | Function | Evidence |
 |---|---|---|
 | central | Local notebook, CORE observation, crew gallery, update access | First playable 3D source plaza |
-| enterprise | HQ, departments, HR, finance, customer and marketing desks | City building integration planned; existing desktop Enterprise work remains |
+| enterprise | HQ, departments, HR, finance, customer and marketing desks | Partial 3D source slice: separate east Research-linked reporting room, conventional/physical review of manually supplied historical operations counts; no live business activity, organization selection, scheduling, dispatch or approvals |
 | agent | Employee offices, housing, training | Partial 3D source slice: north courtyard unassigned office wing and read-only crew roster/manual selected-ID observer; no assigned workplaces/residences, HR control or live population |
 | research | Authorized research and model lab | Partial 3D source slice: separate north-east evidence room and session-only plain-text literal review/hash; no source retrieval, AI/model lab or verified-fact claims |
 | memory | Search and manage scoped memories/documents | Partial 3D source slice: walk east through courtyard passage to a quiet local traveler notebook annex, or choose the checked directory/map approach. AI memory, library search and shared operational state remain planned |

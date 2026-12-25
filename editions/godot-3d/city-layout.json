@@ -1,11 +1,11 @@
 {
-  "version": 5,
+  "version": 6,
   "id": "liminal-infinite-city",
   "coordinateSystem": "godot-meters-xz",
   "defaultSeed": 42,
   "districts": [
     {"id": "central", "name": "Central District", "status": "playable-source"},
-    {"id": "enterprise", "name": "Enterprise District", "status": "planned"},
+    {"id": "enterprise", "name": "Enterprise District", "status": "playable-source"},
     {"id": "agent", "name": "Agent District", "status": "playable-source"},
     {"id": "research", "name": "Research District", "status": "playable-source"},
     {"id": "memory", "name": "Memory District", "status": "playable-source"},
@@ -25,6 +25,7 @@
     {"id": "memory.notebook", "district": "memory", "name": "Memory annex notebook", "service": "notebook", "x": 34, "z": 118},
     {"id": "technology.core", "district": "technology", "name": "Technology CORE observer", "service": "core-observer", "x": -34, "z": 118},
     {"id": "agent.crew", "district": "agent", "name": "Agent crew workplace", "service": "crew-workplace", "x": -4, "z": 152},
-    {"id": "research.evidence", "district": "research", "name": "Research evidence desk", "service": "evidence-review", "x": 10, "z": 152}
+    {"id": "research.evidence", "district": "research", "name": "Research evidence desk", "service": "evidence-review", "x": 10, "z": 152},
+    {"id": "enterprise.operations", "district": "enterprise", "name": "Enterprise operations report", "service": "operations-report", "x": 40, "z": 150}
   ]
 }

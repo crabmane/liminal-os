@@ -140,3 +140,14 @@ tree node. Cumulative reaped-child maximum RSS was 116312 KiB (~114 MiB).
 First/reopen wall durations were 5.231/5.136 seconds including deliberate
 frame waits. This is neither an FPS, GPU, sustained-load nor native device
 benchmark.
+
+## Enterprise annex v6 follow-up
+
+The Linux x86_64 Godot 4.8 headless lifecycle probe now makes 36 checked
+transfers per cycle across five annexes and existing Central routes.
+Eight loaded cycles measured 1292 scene nodes, 4607 objects, 18 resources
+and three cached mesh scenes; teardowns returned to 1623 objects and one
+tree node. Cumulative reaped-child maximum RSS was 117980 KiB (~115 MiB).
+First/reopen wall durations were 5.380/5.586 seconds including deliberate
+frame waits. This is neither rendered FPS, sustained-load, GPU, native
+device nor actual server-work performance evidence.

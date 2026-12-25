@@ -234,3 +234,31 @@ registry v5 pin refusal and old note persistence were exercised. Prior
 seven kiosk coordinates/order and saved layout v1/v2 are preserved. See
 [City design](../city/CITY_DESIGN.md). Evidence retrieval remains distinct
 from externally researched facts or a shared persistent library.
+
+### Creative Production: printable contact sheets
+
+The Contact Sheet Desk turns an existing canonical owner-authored
+`storyboard.json` into a deterministic static, printable HTML shot-card
+layout. It reuses the existing bounded artifact reader and writer,
+regenerates canonical storyboard bytes and timings, verifies source
+identity/hash again after native approval, and creates only the fixed
+new `storyboard-contact-sheet.html`. Safe text-node preview, escaped
+output, fixed offline CSP and reciprocal export modal guards were
+exercised in actual source tests. The original source is not changed.
+See [Contact Sheet Studio](CONTACT_SHEET_STUDIO.md). This does not render
+footage, synthesize images/audio, approve canon, or document a completed
+native or physical print test. Broader creative gates stay partial.
+
+### Enterprise District: historical operations report review
+
+The sixth bounded city area adds a physical Enterprise office desk and
+a conventional shortcut. It accepts only the closed counts-only format
+of an explicitly authorized local organization MCP operations report.
+The entered text is hashed, bounded counts and their relationships are
+validated, and the result is labeled unverified historical data. Actual
+disposable reports from two independent organization scopes exercised the
+existing real MCP query and the 3D review path; the foreign grant was
+refused and source databases unchanged. The panel cannot establish
+provenance, switch organizations, grant access, execute work or persist
+a report. See [City design](../city/CITY_DESIGN.md). This is a narrow
+read-only review, not a live shared Enterprise runtime or completed gate.

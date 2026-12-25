@@ -51,6 +51,7 @@ func _ready() -> void:
 	_source.custom_minimum_size.y = 110
 	_source.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_source.text_changed.connect(_source_changed)
+	_source.focus_entered.connect(_invalidate_results)
 	board.add_child(_source)
 	var tools := HBoxContainer.new()
 	board.add_child(tools)
@@ -76,8 +77,9 @@ func _add_query(tools: HBoxContainer) -> void:
 	_query.accessibility_name = "Literal search query"
 	_query.placeholder_text = "Find one line of literal text (optional)"
 	_query.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_query.focus_entered.connect(_invalidate_results)
 	_query.text_changed.connect(func(value: String) -> void:
-		_results.clear()
+		_invalidate_results()
 		if value.to_utf8_buffer().size() > QUERY_LIMIT:
 			_query.text = ""
 			_results.text = "Query exceeds 240 UTF-8 bytes. Enter a smaller query.")
@@ -113,20 +115,31 @@ func _clear() -> void:
 	_query.free()
 	_add_query(query_row)
 	_wire_focus()
+	_invalidate_results()
+
+func _invalidate_results() -> void:
+	# TextEdit.text_changed may be deferred. Entering an editable field
+	# immediately drops the previous selection and result before any edits
+	# or batched navigation can expose stale evidence.
+	if not is_instance_valid(_results): return
+	_results.deselect()
 	_results.clear()
 	_results.clear_undo_history()
 
 func _source_changed() -> void:
-	_results.clear()
+	_invalidate_results()
 	if _source.text.to_utf8_buffer().size() > SOURCE_LIMIT:
 		_source.clear()
 		_source.clear_undo_history()
 		_results.text = "Source exceeds 32 KiB. Paste a smaller source."
 
 func _run() -> void:
+	_find.grab_focus()
+	_invalidate_results()
 	var result := review(_source.text, _query.text)
 	if not result.ok:
 		_results.text = result.error
+		_results.clear_undo_history()
 		return
 	var message := "SHA-256: %s\nUTF-8 bytes: %d · Lines: %d\n" % [result.digest, result.bytes, result.lines]
 	if result.searched:
