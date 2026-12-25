@@ -837,7 +837,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Visit Research annex", _visit_research],
 		["Review pasted source here", _open_research],
 		["Visit Enterprise annex", _visit_enterprise],
-		["Review operations counts here", _open_operations],
+		["Review ops / workforce", _open_operations],
 		["Visit retail sample aisle", _visit_retail],
 		["Open bundled asset catalogue", _open_retail],
 		["Visit Curtain Archive", _visit_curtain],
@@ -875,7 +875,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 			if core_crew_row.get_parent() == null: directory_panel.add_child(core_crew_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			core_crew_row.add_child(action)
-		elif action.text in ["Visit Enterprise annex","Review operations counts here"]:
+		elif action.text in ["Visit Enterprise annex","Review ops / workforce"]:
 			if operations_route_row.get_parent() == null: directory_panel.add_child(operations_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			operations_route_row.add_child(action)
@@ -905,14 +905,17 @@ func _build_directory(hud: VBoxContainer) -> void:
 		if action.text == "City district directory and layout": city_entry = action
 		if action.text == "City navigation map": city_map_entry = action
 		if action.text == "Review pasted source here": research_entry = action
-		if action.text == "Review operations counts here": operations_entry = action
+		if action.text == "Review ops / workforce":
+			operations_entry = action
+			action.accessibility_name = "Review operations or workforce counts here"
+			action.tooltip_text = "Review pasted operations or workforce counts from Electron"
 		if action.text == "Open bundled asset catalogue": retail_entry = action
 		if action.text == "Open reflection journal": curtain_entry = action
 		if action.text == "Transit desk here": transit_entry = action
 		if action.text == "Local OBS status here": broadcast_entry = action
 		if action.text == "Explore retail aisles": expedition_entry = action
 		if action.text == "Visit Broadcast studio": broadcast_visit_entry = action
-		if action.text in ["Visit Memory notebook annex","Visit Technology CORE annex","Visit Agent crew annex","Visit Research annex","Review pasted source here","Visit Enterprise annex","Review operations counts here","Visit retail sample aisle","Open bundled asset catalogue","Visit Curtain Archive","Open reflection journal","Visit Transit station","Transit desk here","Visit Broadcast studio","Local OBS status here","Explore retail aisles"]: action.disabled = city.registry.is_empty()
+		if action.text in ["Visit Memory notebook annex","Visit Technology CORE annex","Visit Agent crew annex","Visit Research annex","Review pasted source here","Visit Enterprise annex","Review ops / workforce","Visit retail sample aisle","Open bundled asset catalogue","Visit Curtain Archive","Open reflection journal","Visit Transit station","Transit desk here","Visit Broadcast studio","Local OBS status here","Explore retail aisles"]: action.disabled = city.registry.is_empty()
 		stops.append(action)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]

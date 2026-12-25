@@ -179,7 +179,7 @@ func _test() -> void:
 		_finish()
 		return
 	if "enterprise" in OS.get_cmdline_user_args():
-		await _enterprise(scene,OS.get_cmdline_user_args()[1],OS.get_cmdline_user_args()[2])
+		await _enterprise(scene,OS.get_cmdline_user_args()[1],OS.get_cmdline_user_args()[2],OS.get_cmdline_user_args()[3],OS.get_cmdline_user_args()[4])
 		_finish()
 		return
 	if "research" in OS.get_cmdline_user_args():
@@ -500,7 +500,7 @@ func _research(scene: Node) -> void:
 	need(scene.observer_request == null and scene.crew_live_request == null and not scene.update_checker.waiting,"Research opened unrequested network.")
 	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.Traveler.CARD) and FileAccess.get_file_as_string(scene.NOTE) == "Memory annex continuity.","Research route changed unrelated data.")
 
-func _enterprise(scene: Node, first: String, second: String) -> void:
+func _enterprise(scene: Node, first: String, second: String, scoped: String, assigned: String) -> void:
 	var city = scene.city
 	need(city.get_node_or_null("EnterpriseAnnex") != null,"Enterprise actual geometry missing.")
 	# Only the actual mandatory Research east bay opens into Enterprise.
@@ -549,6 +549,38 @@ func _enterprise(scene: Node, first: String, second: String) -> void:
 		var find_control: Button = review._source.get_parent().get_child(3)
 		for control in [review._source,review._results,close_control,clear_control,find_control]:
 			need(root.get_visible_rect().encloses(control.get_global_rect()),"Operations control clipped at "+str(size))
+	# Actual Electron scoped SQLite assignments from the exact UI exporter.
+	review._source.grab_focus()
+	review._source.clear()
+	review._source.insert_text_at_caret(scoped)
+	await process_frame
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	var workforce: String = review._results.text
+	need(workforce.contains(scoped.sha256_text()) and workforce.contains("Roster entries: 3") and workforce.contains("one project; one current department; selected roster") and workforce.contains("no-scoped-work: 1") and workforce.contains("blocked: 1") and workforce.contains("active: 1") and workforce.contains("Schedule and actual available hours: unknown") and workforce.contains("NOT live or authenticated") and not workforce.contains("PRIVATE"),"Actual scoped workforce export misrepresented.")
+	for invalid in [scoped.replace('"roster":3','"roster":4'),scoped.replace('"projectFiltered":1','"projectFiltered":2'),scoped.replace('"departmentFiltered":1','"departmentFiltered":1,"unassignedOnly":1'),scoped.replace('"employeeFiltered":0','"employeeFiltered":1'),scoped.replace('"running":1','"running":0'),scoped.replace('"queued":1','"queued":01'),scoped.replace('"roster":3','"roster":3,"name":"PRIVATE"'),scoped.replace('"roster":3','"roster":3.0'),scoped+" ".repeat(1025),scoped+","]:
+		need(not review.review(invalid).ok,"Malformed workforce report accepted.")
+	var wrong: Dictionary = JSON.parse_string(scoped)
+	wrong.categories["no-scoped-work"]=0
+	wrong.categories.unknown=1
+	need(not review.review(JSON.stringify(wrong)).ok,"Project-filtered unknown category accepted.")
+	wrong=JSON.parse_string(scoped)
+	wrong.categories.active=0
+	wrong.categories["no-scoped-work"]+=1
+	need(not review.review(JSON.stringify(wrong)).ok,"Positive running without active/unavailable accepted.")
+	wrong=JSON.parse_string(scoped)
+	wrong.categories.active=0
+	wrong.categories.blocked=0
+	wrong.categories["no-scoped-work"]=3
+	wrong.tasks.running=0
+	wrong.tasks.queued=0
+	wrong.tasks.total=1
+	need(not review.review(JSON.stringify(wrong)).ok,"Approval without blocked/active/unavailable accepted.")
+	wrong.tasks.approval=0
+	wrong.tasks.queued=1
+	need(not review.review(JSON.stringify(wrong)).ok,"Queued work without any assigned open-work category accepted.")
+	review._source.grab_focus()
+	need(review._results.text.is_empty(),"Workforce review retained old result on source focus.")
 	root.size = Vector2i(960,600)
 	key(KEY_ESCAPE)
 	need(not review.is_open() and scene.main_hud.visible and scene.directory_button.has_focus() and review._source.text.is_empty() and review._results.text.is_empty() and not review._source.has_undo() and not review._results.has_undo(),"Escape retained operations counts, undo or focus.")
@@ -587,6 +619,14 @@ func _enterprise(scene: Node, first: String, second: String) -> void:
 	key(KEY_TAB)
 	key(KEY_ENTER)
 	need(review._results.text.contains(second.sha256_text()) and review._results.text.contains("queued: 1") and review._results.text.contains("Waiting steps: 0") and not review._results.text.contains("queued: 3"),"Second actual scope report did not replace first.")
+	# Conventional employee-filtered report, without identity.
+	review._source.grab_focus()
+	review._source.clear()
+	review._source.insert_text_at_caret(assigned)
+	await process_frame
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	need(review._results.text.contains(assigned.sha256_text()) and review._results.text.contains("Roster entries: 1") and review._results.text.contains("all projects; all departments; one assigned employee") and review._results.text.contains("queued: 2") and not review._results.text.contains(scoped.sha256_text()),"Assigned workforce report did not replace prior scope.")
 	var close_button: Button = review.get_child(0).get_child(0).get_child(0).get_child(2)
 	close_button.grab_focus()
 	key(KEY_ENTER)

@@ -583,7 +583,7 @@
     {
       "id": "hr",
       "name": "HR, training and employee progression",
-      "description": "Hire, dismiss, preserve archive, rehire, class metadata, feedback and reviewed task evidence. Actual explicit owner-scoped workforce workload counts from current active opened world, selected project/department/employee, honest recorded status and unknown schedule.",
+      "description": "Hire, dismiss, preserve archive, rehire, class metadata, feedback and reviewed task evidence. Actual explicit owner-scoped workforce workload counts from current active opened world, selected project/department/employee, honest recorded status and unknown schedule. Explicit counts-only historical workforce report exported from actual scoped Electron HR/Office and reviewed through Godot 3D Enterprise physical/conventional route.",
       "milestone": 2,
       "dependencies": [
         "org",
@@ -591,7 +591,8 @@
       ],
       "supportedEditions": [
         "Electron",
-        "Godot2D"
+        "Godot2D",
+        "Godot3D"
       ],
       "targetEditions": [
         "Electron",
@@ -599,7 +600,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA. Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway.",
       "evidence": [
         "src/harness/hr.js",
         "src/harness/classes.js",
@@ -610,9 +611,11 @@
         "src/ui/workforce-panel.mjs",
         "test/workforce.test.js",
         "test/workforce-ui.test.mjs",
-        "docs/civilization/WORKFORCE_WORKLOAD.md"
+        "docs/civilization/WORKFORCE_WORKLOAD.md",
+        "editions/godot-3d/operations_panel.gd",
+        "editions/godot-3d/smoke-city-memory.py"
       ],
-      "knownLimitations": "16-class HR data and local feedback do not establish model fine-tuning; complete scheduling/interview/capacity and cross-edition identity absent. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes.",
+      "knownLimitations": "16-class HR data and local feedback do not establish model fine-tuning; complete scheduling/interview/capacity and cross-edition identity absent. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials.",
       "remainingWork": "Complete assessments, teams/supervision, scheduling, capacity, promotion recommendations and explicit scope review.",
       "acceptanceCriteria": [
         {
@@ -691,7 +694,7 @@
     {
       "id": "offices",
       "name": "Employee offices and task projections",
-      "description": "Employee Office with persisted desk assignment and record links. Actual explicit owner-scoped workforce workload counts from current active opened world, selected project/department/employee, honest recorded status and unknown schedule.",
+      "description": "Employee Office with persisted desk assignment and record links. Actual explicit owner-scoped workforce workload counts from current active opened world, selected project/department/employee, honest recorded status and unknown schedule. Explicit counts-only historical workforce report exported from actual scoped Electron HR/Office and reviewed through Godot 3D Enterprise physical/conventional route.",
       "milestone": 2,
       "dependencies": [
         "org",
@@ -699,7 +702,8 @@
         "agents"
       ],
       "supportedEditions": [
-        "Electron"
+        "Electron",
+        "Godot3D"
       ],
       "targetEditions": [
         "Electron",
@@ -707,7 +711,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA. Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway.",
       "evidence": [
         "src/harness/office.js",
         "src/ui/office-panel.mjs",
@@ -716,9 +720,11 @@
         "src/ui/workforce-panel.mjs",
         "test/workforce.test.js",
         "test/workforce-ui.test.mjs",
-        "docs/civilization/WORKFORCE_WORKLOAD.md"
+        "docs/civilization/WORKFORCE_WORKLOAD.md",
+        "editions/godot-3d/operations_panel.gd",
+        "editions/godot-3d/smoke-city-memory.py"
       ],
-      "knownLimitations": "No complete physical 2D/3D office per employee or live cross-edition task state. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes.",
+      "knownLimitations": "No complete physical 2D/3D office per employee or live cross-edition task state. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials.",
       "remainingWork": "Add terminal/calendar/notes/communication links and status projection designed for unavailable/idle/wait/blocked.",
       "acceptanceCriteria": [
         {
@@ -2113,7 +2119,7 @@
     {
       "id": "parity",
       "name": "Cross-edition operational parity",
-      "description": "Shared read-only summaries/traces, identity exports, explicit separate profiles; same logical district IDs.",
+      "description": "Shared read-only summaries/traces, identity exports, explicit separate profiles; same logical district IDs. Explicit counts-only historical workforce report exported from actual scoped Electron HR/Office and reviewed through Godot 3D Enterprise physical/conventional route.",
       "milestone": 9,
       "dependencies": [
         "core",
@@ -2133,13 +2139,18 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway.",
       "evidence": [
         "docs/GODOT-PORT.md",
         "docs/multiverse/GODOT_3D_ROADMAP.md",
-        "docs/city/CITY_STATUS.json"
+        "docs/city/CITY_STATUS.json",
+        "docs/civilization/WORKFORCE_WORKLOAD.md",
+        "src/ui/workforce-panel.mjs",
+        "editions/godot-3d/operations_panel.gd",
+        "editions/godot-3d/smoke-city-memory.py",
+        "test/workforce-ui.test.mjs"
       ],
-      "knownLimitations": "No shared authoritative writable state; not all applications or agent operations on Godot; historical packages not parity.",
+      "knownLimitations": "No shared authoritative writable state; not all applications or agent operations on Godot; historical packages not parity. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials.",
       "remainingWork": "Versioned typed runtime client, actual identical approved task/receipt/memory across editions, no direct profile copying.",
       "acceptanceCriteria": [
         {

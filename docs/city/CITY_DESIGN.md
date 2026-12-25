@@ -428,7 +428,7 @@ corridor leads to the Enterprise reporting room. Its fixed desk
 Research wall; old city, courtyard, Agent shared partition and kiosk
 locations remain. Empty furnishings are decorative, not occupied offices,
 staff, real work or virtual operations. The physical F and conventional
-**Review operations counts here** open the same session-only panel; no
+**Review ops / workforce** open the same session-only panel; no
 travel is required to view a report.
 
 The panel does not contact the separately approved MCP tool. The user may

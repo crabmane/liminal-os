@@ -26,12 +26,15 @@ test('actual Station HR and Employee Office show explicit scoped real workload a
   // Persisted status fixture for a waiting task; paused world never dispatches.
   const h=hub.worlds.get(world.id).harness;
   h.setStatus(inside.id,'approval');
-  let reads=0,held=null,update,holdRefresh=false,finishRefresh;
+  let reads=0,held=null,forged=null,update,holdRefresh=false,finishRefresh;
   window.mall={
     call:async(key,...args)=>{
       if(key==='summary')return {worldId:world.id,worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused:world.paused};
       if(key==='harnessState'&&holdRefresh)return new Promise(resolve=>{finishRefresh=resolve;});
       if(key==='harnessWorkforceRoster'||key==='harnessWorkforceView')reads++;
+      if(key==='harnessWorkforceView'&&forged!==null){
+        const answer=api[key](...args);return {...answer,...forged};
+      }
       if(key==='harnessWorkforceView'&&held!==null){
         const response=api[key](...args);
         return new Promise(resolve=>{held=()=>resolve(response);});
@@ -66,9 +69,28 @@ test('actual Station HR and Employee Office show explicit scoped real workload a
   assert.match(scope().textContent,/Awaiting approval\/dependency/);
   assert.doesNotMatch(scope().textContent,/PRIVATE INSIDE TITLE|PRIVATE OUTSIDE TITLE|PRIVATE GOAL|Other actual/);
   assert.match(scope().textContent,/Schedule and actual available hours: unknown/);
+  assert.equal(scope().querySelector('textarea[aria-label="Portable workforce counts JSON"]'),null);
+  const beforeExport=reads;
+  btn('Prepare portable counts',scope()).click();
+  const exported=scope().querySelector('textarea[aria-label="Portable workforce counts JSON"]');
+  assert.ok(exported.hasAttribute('readonly'));assert.equal(reads,beforeExport);
+  const report=JSON.parse(exported.value);
+  assert.deepEqual(report,{format:'liminal-workforce-counts/1',edition:'electron',scope:'selected-world-filtered',
+    filters:{projectFiltered:1,departmentFiltered:1,unassignedOnly:0,employeeFiltered:0},
+    roster:1,categories:{unavailable:0,active:0,blocked:1,queued:0,idle:0,'no-scoped-work':0,unknown:0},
+    tasks:{total:1,queued:0,running:0,approval:1,waiting:0,done:0,failed:0,cancelled:0}});
+  for(const hidden of [b.id,dep.id,p.id,q.id,'Roster actual','Team actual','Selected actual','PRIVATE'])assert.ok(!exported.value.includes(hidden));
   // Changing the project immediately invalidates old scoped output.
   choose('Workforce project',q.id);
   assert.doesNotMatch(scope().textContent,/Snapshot as read|1 roster entries/);
+  assert.equal(exported.isConnected,false);
+  for(const injected of [{project:{id:p.id,name:'Different project'}},{department:'all'},{employeeId:b.id}]){
+    forged=injected;btn('Read workload snapshot',scope()).click();
+    await until(()=>scope().textContent.includes('Scope changed or records are unavailable'),'mismatched reply refused');
+    assert.doesNotMatch(scope().textContent,/Snapshot as read|Different project/);
+    assert.equal(btn('Prepare portable counts',scope()),undefined);
+  }
+  forged=null;
   btn('Read workload snapshot',scope()).click();
   await until(()=>scope().textContent.includes('1 roster entries · 1 queued'),'other explicit scope');
   assert.doesNotMatch(scope().textContent,/PRIVATE OUTSIDE TITLE/);

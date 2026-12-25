@@ -44,3 +44,42 @@ and foreign/closed world refusal, and actual Station DOM HR/Office
 navigation, explicit scope change, cancellation-refresh and late
 response discard. Synthetic fixture state is recorded for testing;
 no live inference or native display/accessibility certification is claimed.
+
+
+## Portable counts (Electron → Godot 3D)
+
+After an explicit successful workload snapshot, **Prepare portable counts**
+shows selectable, read-only JSON. The closed `liminal-workforce-counts/1`
+schema contains only fixed edition/format/scope strings, four zero-or-one
+filter flags, roster size, the seven classification counts and seven
+task-state counts plus their total. No world or organization identifier,
+scope ticket, project/department/employee name or ID, task ID, goal,
+result, provider, permission, credential, schedule or timestamp is copied.
+The Electron view checks the returned project, department and employee
+match the chosen query before displaying or exporting. Counts can still
+disclose activity (especially single-employee reports); select and copy
+deliberately. Nothing is sent or saved; scope change, refresh or leaving
+the panel discards the report.
+
+In Godot 3D, use the existing Enterprise physical kiosk (F) or
+**Review ops / workforce** directly in the Directory. Paste and Review
+snapshot. The same read-only session panel still accepts the older
+operations MCP report. Workforce JSON is limited to 1 KiB UTF-8, fixed
+keys/strings, canonical nonnegative integer tokens, roster maximum 500
+and task total maximum 1,000,000. Checks enforce scope flags, status and
+category partitions, and valid workload categories for positive open-task
+counts under actual classification precedence. Duplicate/unknown keys,
+extra fields, non-integer or inconsistent counts and excess bytes are
+refused. The hash is of supplied text, not proof of origin or
+authentication; historical reports are unverified, not live activity,
+capacity or shared state. No storage, network, model, authorization or
+task changes. Close clears pasted text, results and undo. Invalid city
+registry disables the same Enterprise kiosk and direct route.
+
+Actual Station tests verify explicit export from SQLite counts,
+non-disclosure, mismatched query refusal and scope-change invalidation.
+The existing Godot city-memory source rehearsal creates disposable paused
+Electron Harness assignments and exports two scopes using the actual
+portable exporter, exercising physical/conventional review, hostile
+inputs, focus, close/restart and unchanged unrelated local files.
+No native clipboard, packaged OS, graphical or live inference claim.

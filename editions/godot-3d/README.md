@@ -254,7 +254,7 @@ or live research acceptance.
 
 The roofed **Enterprise operations annex** links east of Research at
 X=16/Z150. Its desk (40,150), checked approach (40,151), opens the local
-report review through F, or choose **Review operations counts here** without
+report review through F, or choose **Review ops / workforce** without
 travel. Paste the inner counts-only result JSON (up to 8 KiB) from a
 separately authorized organization operations MCP command to review its
 closed schema, aggregate counts and exact input hash. This is a manually

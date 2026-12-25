@@ -1,5 +1,5 @@
 extends PanelContainer
-## Manual, session-only review of an organization_operations/1 MCP result.
+## Manual session-only review of organization operations or scoped workforce counts.
 signal close_requested
 
 const BYTE_LIMIT := 8192
@@ -12,6 +12,14 @@ const SCHEMA := {
 	"workflowApprovals":{"waitingSteps":0}
 }
 
+const WORKFORCE_SCHEMA := {
+	"format":"liminal-workforce-counts/1", "edition":"electron", "scope":"selected-world-filtered",
+	"filters":{"projectFiltered":0,"departmentFiltered":0,"unassignedOnly":0,"employeeFiltered":0},
+	"roster":0,
+	"categories":{"unavailable":0,"active":0,"blocked":0,"queued":0,"idle":0,"no-scoped-work":0,"unknown":0},
+	"tasks":{"total":0,"queued":0,"running":0,"approval":0,"waiting":0,"done":0,"failed":0,"cancelled":0}
+}
+const WORKFORCE_BYTE_LIMIT := 1024
 var _source: TextEdit
 var _results: TextEdit
 var _review: Button
@@ -29,7 +37,7 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	board.add_child(top)
 	var heading := Label.new()
-	heading.text = "Enterprise · Operations Review"
+	heading.text = "Enterprise · Operations / Workforce"
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
 	var reset := Button.new()
@@ -43,11 +51,11 @@ func _ready() -> void:
 		close_requested.emit())
 	top.add_child(dismiss)
 	var notice := Label.new()
-	notice.text = "Paste the separately approved organization_operations result JSON (8 KiB max). Manually supplied, unverified historical snapshot; not live or authenticated. Nothing is saved or sent."
+	notice.text = "Paste operation counts (8 KiB) or portable workforce counts (1 KiB) from Electron. Unverified historical snapshot, not live or authenticated. Counts can reveal activity. Nothing is saved or sent."
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	board.add_child(notice)
 	_source = TextEdit.new()
-	_source.accessibility_name = "Operations report JSON"
+	_source.accessibility_name = "Operations or workforce report JSON"
 	_source.placeholder_text = "Paste counts-only result JSON"
 	_source.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_source.custom_minimum_size.y = 110
@@ -61,7 +69,7 @@ func _ready() -> void:
 	_review.pressed.connect(_run)
 	board.add_child(_review)
 	_results = TextEdit.new()
-	_results.accessibility_name = "Historical operations report"
+	_results.accessibility_name = "Historical operations or workforce report"
 	_results.placeholder_text = "Reviewed historical counts"
 	_results.editable = false
 	_results.tab_input_mode = false
@@ -120,6 +128,21 @@ func _run() -> void:
 		_results.clear_undo_history()
 		return
 	var report: Dictionary = result.report
+	if report.format == WORKFORCE_SCHEMA.format:
+		var f: Dictionary = report.filters
+		var message := "Manually supplied, unverified historical workforce counts — NOT live or authenticated.\nScope as supplied: %s; %s; %s.\nSHA-256 of entered text: %s\nUTF-8 bytes: %d\nRoster entries: %d\nSchedule and actual available hours: unknown.\n" % [
+			"one project" if f.projectFiltered else "all projects",
+			"one current department" if f.departmentFiltered else ("unassigned department" if f.unassignedOnly else "all departments"),
+			"one assigned employee" if f.employeeFiltered else "selected roster",result.digest,result.bytes,report.roster]
+		message += "\nRECORDED WORKLOAD CATEGORIES\n"
+		for key: String in WORKFORCE_SCHEMA.categories:
+			message += "%s: %d\n" % [key,report.categories[key]]
+		message += "\nRecorded running does not prove live activity; no scoped work does not imply global idleness.\n\nRECORDED TASK STATES\n"
+		for key: String in WORKFORCE_SCHEMA.tasks:
+			message += "%s: %d\n" % [key,report.tasks[key]]
+		_results.text=message
+		_results.clear_undo_history()
+		return
 	var message := "Manually supplied, unverified historical snapshot — NOT live or authenticated.\nScope: selected original Electron world (as supplied).\nSHA-256 of entered text: %s\nUTF-8 bytes: %d\n" % [result.digest, result.bytes]
 	message += "\nPROJECTS\nTotal: %d\nWith unfinished tasks: %d\nWith pending tool approvals: %d\n" % [report.projects.total, report.projects.withUnfinishedTasks, report.projects.withPendingToolApprovals]
 	message += "\nTASKS\n"
@@ -146,10 +169,32 @@ static func review(source: String) -> Dictionary:
 		var token := hit.get_string()
 		if token.strip_edges().is_empty(): continue
 		tokens.append(token)
-		if tokens.size() > 140: return _failure()
+		if tokens.size() > 160: return _failure()
 	if offset != source.length(): return _failure()
 	var parsed := _parse_object(SCHEMA, tokens, 0)
-	if not parsed.ok or parsed.next != tokens.size(): return _failure()
+	if not parsed.ok or parsed.next != tokens.size():
+		if bytes > WORKFORCE_BYTE_LIMIT: return _failure()
+		parsed = _parse_object(WORKFORCE_SCHEMA,tokens,0)
+		if not parsed.ok or parsed.next != tokens.size(): return _failure()
+		var workforce: Dictionary = parsed.value
+		var f: Dictionary = workforce.filters
+		var group: Dictionary = workforce.categories
+		var t: Dictionary = workforce.tasks
+		for count: int in f.values():
+			if count > 1: return _failure()
+		var sum := 0
+		for count: int in group.values(): sum += count
+		if workforce.roster > 500 or sum != workforce.roster: return _failure()
+		if f.departmentFiltered and f.unassignedOnly: return _failure()
+		if f.employeeFiltered and workforce.roster > 1: return _failure()
+		if (f.projectFiltered and (group.idle != 0 or group.unknown != 0)) or (not f.projectFiltered and group["no-scoped-work"] != 0): return _failure()
+		if group.active > t.running or group.blocked > t.approval+t.waiting or group.queued > t.queued: return _failure()
+		if t.running > 0 and group.active+group.unavailable == 0: return _failure()
+		if t.approval+t.waiting > 0 and group.blocked+group.active+group.unavailable == 0: return _failure()
+		if t.queued > 0 and group.queued+group.blocked+group.active+group.unavailable == 0: return _failure()
+		if t.total != t.queued+t.running+t.approval+t.waiting+t.done+t.failed+t.cancelled: return _failure()
+		if workforce.roster == 0 and t.total != 0: return _failure()
+		return {"ok":true,"digest":source.sha256_text(),"bytes":bytes,"report":workforce}
 	var report: Dictionary = parsed.value
 	var tasks: Dictionary = report.tasks
 	var approvals: Dictionary = report.toolApprovals

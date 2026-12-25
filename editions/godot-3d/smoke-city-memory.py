@@ -76,6 +76,57 @@ process.stdout.write(JSON.stringify([first,second]));
     assert len(reports) == 2
     print("Actual selected-organization MCP fixture reports, isolated and read-only")
     return reports
+def workforce_fixture(base, env):
+    # Actual selected-world HarnessHub read and owner UI exporter; disposable,
+    # paused and never dispatched. Use the isolated environment of the MCP fixture.
+    script = r"""
+const assert=require('node:assert/strict');
+const {HarnessHub}=require('./src/harness/desktop');
+(async()=>{
+  const {portableWorkforceCounts}=await import('./src/ui/workforce-panel.mjs');
+  const hub=new HarnessHub(), world={id:'SYNTHETIC-WORKFORCE',root:process.argv[1],paused:true};
+  const api=hub.actions(()=>world);const a=api.harnessAgentCreate({name:'PRIVATE employee',profession:'Engineer',provider:{kind:'scripted'}});
+  const b=api.harnessAgentCreate({name:'PRIVATE worker B',profession:'Engineer',provider:{kind:'scripted'}});
+  const c=api.harnessAgentCreate({name:'PRIVATE worker C',profession:'Engineer',provider:{kind:'scripted'}});
+  const dep=api.harnessDepartmentCreate({name:'PRIVATE department'});
+  api.harnessAssign(a.id,dep.id);api.harnessAssign(b.id,dep.id);api.harnessAssign(c.id,dep.id);
+  const project=api.harnessProjectCreate({name:'PRIVATE project'}), other=api.harnessProjectCreate({name:'PRIVATE other'});
+  const h=hub.worlds.get(world.id).harness;
+  const make=(agent,project,status)=>{
+    const task=api.harnessTaskCreate({agentId:agent.id,projectId:project.id,title:'PRIVATE task',goal:'Never execute'});
+    if(status!=='queued')h.setStatus(task.id,status);
+  };
+  make(a,project,'running');make(b,project,'approval');make(a,project,'queued');
+  make(c,other,'queued');make(a,other,'queued');
+  const v=api.harnessWorkforceRoster(),read=q=>api.harnessWorkforceView(v.worldId,v.scope,q);
+  const before=h.get('SELECT COUNT(*) n FROM events').n;
+  const q={projectId:project.id,department:dep.id,employeeId:null};
+  const assigned={projectId:null,department:'all',employeeId:a.id};
+  const first=portableWorkforceCounts(read(q),q),second=portableWorkforceCounts(read(assigned),assigned);
+  assert.throws(()=>portableWorkforceCounts(read(q),assigned),/scope changed/i);
+  const corrupt=read(q);corrupt.categories.active=0;corrupt.categories['no-scoped-work']++;
+  assert.throws(()=>portableWorkforceCounts(corrupt,q),/counts unavailable/i);
+  const unknown=read(q);unknown.categories['no-scoped-work']=0;unknown.categories.unknown=1;
+  assert.throws(()=>portableWorkforceCounts(unknown,q),/counts unavailable/i);
+  assert.equal(h.get('SELECT COUNT(*) n FROM events').n,before);
+  for(const payload of [first,second])for(const privateValue of [a.id,b.id,c.id,dep.id,project.id,other.id,v.worldId,v.scope,'PRIVATE'])assert.ok(!payload.includes(privateValue));
+  assert.equal(JSON.parse(first).roster,3);assert.equal(JSON.parse(first).categories['no-scoped-work'],1);
+  assert.equal(JSON.parse(second).roster,1);assert.equal(JSON.parse(second).tasks.queued,2);
+  hub.closeAll();process.stdout.write(JSON.stringify([first,second]));
+})().catch(()=>process.exitCode=1);
+"""
+    home, scratch = base.parent / "fixture-home", base.parent / "fixture-tmp"
+    fixture_env = {key: env[key] for key in ("PATH", "SystemRoot", "WINDIR", "LANG", "LC_ALL") if key in env}
+    fixture_env.update(HOME=str(home), USERPROFILE=str(home), TMPDIR=str(scratch), TMP=str(scratch), TEMP=str(scratch),
+                       XDG_DATA_HOME=str(home / "data"), XDG_CONFIG_HOME=str(home / "config"), XDG_CACHE_HOME=str(home / "cache"))
+    outcome = subprocess.run(["node", "-e", script, str(base)], cwd=REPO, env=fixture_env,
+                             text=True, capture_output=True, timeout=50)
+    assert outcome.returncode == 0, "Isolated workforce fixture failed (status %s)" % outcome.returncode
+    reports = json.loads(outcome.stdout)
+    assert len(reports) == 2
+    print("Actual scoped SQLite workforce exports, no identities or task prose")
+    return reports
+
 with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
     base = Path(temp)
     data, config, cache = (base / name for name in ("data", "config", "cache"))
@@ -93,7 +144,8 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
     print(broadcast.stdout, broadcast.stderr)
     assert broadcast.returncode == 0 and "GODOT_3D_BROADCAST_OK" in broadcast.stdout and "SCRIPT ERROR" not in broadcast.stderr
     first, second = operations_fixture(base / "fixture-profile", env)
-    for args in ([], ["research"], ["enterprise", first, second], ["reopen"]):
+    scoped, assigned = workforce_fixture(base / "workforce-fixture", env)
+    for args in ([], ["research"], ["enterprise", first, second, scoped, assigned], ["reopen"]):
         result = subprocess.run(command + ["--", *args], env=env, text=True, capture_output=True, timeout=100)
         print(result.stdout, result.stderr)
         assert result.returncode == 0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
