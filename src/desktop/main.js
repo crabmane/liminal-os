@@ -21,6 +21,7 @@ const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
 const { machineTelemetry } = require('../core/telemetry');
+const { profileStorageAction } = require('../core/profile-storage');
 const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
@@ -456,6 +457,7 @@ const api = {
     catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not write the patch.');}
     return {commits:data.commits,uncommitted:data.uncommitted};
   },
+  serverRoomStorage:profileStorageAction(()=>mall().root),
   serverRoom:()=>machineTelemetry({os,metrics:app.getAppMetrics(),
     harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),

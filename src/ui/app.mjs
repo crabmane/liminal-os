@@ -211,6 +211,7 @@ async function refresh(){
   if(prior && prior!==data.worldId){
     expansion=null; if(overlay==='expansion')overlay=null;
     if(overlay==='conference')overlay=null;
+    if(overlay==='server'){overlay=null;say('World changed. Reopen the Server Room to measure the new profile.');}
     if(['enterprise','engineeringEvidence','websiteStudio'].includes(overlay)){overlay=null;say('World changed. The enterprise desk was closed; unsaved drafts were not saved.');}
     if(overlay==='calendar'){overlay=null;say('World changed. The calendar was closed.');}
     if(overlay==='notes'){overlay=null;say('World changed. The notebook was closed; unsaved edits were not saved.');}
@@ -807,9 +808,15 @@ function mountSection(holder,id){
   // The persistent editor must never submit an old draft to a newly selected
   // world while refresh is in flight. Bind its calls to the world at mounting.
   const mountedWorld=data.worldId;
-  const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio'].includes(id)?(name,...args)=>{
+  const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server'].includes(id)?(name,...args)=>{
     if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the panel in that world.');
-    return call(name,...args);
+    const result=call(name,...args);
+    // A read can finish while refresh has selected a different world but not
+    // yet detached its old panel. Never display that reply in the old desk.
+    return id==='server'?result.then(value=>{
+      if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the Server Room.');
+      return value;
+    }):result;
   }:call;
   const ctx={call:panelCall,act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,websiteStudio:websiteStudioPanel};
@@ -904,9 +911,9 @@ function render(live=false){
     // place, so they start from an empty holder.
     const kept=shown?.overlay===overlay&&shown.holder.isConnected&&!['worlds','maintenance'].includes(overlay);
     const holder=kept?shown.holder:node('section');
-    // HQ owns unsaved local desk state. Preserve it on unsolicited redraws,
-    // but rebuild after explicit organization operations (act holds busy).
-    const stable=stablePanels.has(overlay)||(overlay==='enterprise'&&!busy);
+    // HQ owns unsaved local desk state; Server Room owns its measured snapshot.
+    // Preserve both on unsolicited redraws, but rebuild after an explicit action (act holds busy).
+    const stable=stablePanels.has(overlay)||(['enterprise','server'].includes(overlay)&&!busy);
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const way=mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
     // Every action leaves the keyboard on the heading. A live event leaves the heading and the way
