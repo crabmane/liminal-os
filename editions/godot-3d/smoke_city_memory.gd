@@ -95,6 +95,7 @@ func _test() -> void:
 		scene._open_operations()
 		scene._visit_retail()
 		scene._open_retail()
+		need(city.saved_layout_share().is_empty() and city.preview_shared_layout('{"decor":"original","retail":"original","seed":1,"version":3}',scene.walker).has("error"),"Tampered registry exposed saved share or import preview.")
 		scene._visit_curtain()
 		scene._open_curtain()
 		scene._visit_transit()

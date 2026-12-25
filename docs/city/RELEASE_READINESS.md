@@ -419,3 +419,27 @@ Author two independent allowlisted mounted runtime PCK bytes match SHA-256
 actual mounted seating, F journal, saved reflection, return/reopen and
 stale external edit refusal passed. Native graphical/device validation
 and complete platform release still open.
+
+### Actual guarded Retail cosmetic layout sharing
+
+Independently approved source `9dae693aa5e41463388466228da90e28aa864645`
+(tree `5d80904dbc226a0756273d6713248351091a15e0`) adds owner-selectable
+saved-only canonical v3 layout text and strict pasted preview of the
+existing versioned seed/decor/furniture fields, not a file manager.
+No arbitrary path, network or new profile store; no write on import or
+preview. Existing Save requires exact guarded candidate and unchanged
+prior bytes, collision and visitor checks; cancel/close restore prior
+session seed/decor/furniture. Invalid/oversized/pending/stale edits and
+unsafe colliding previews refuse; v1/v2 normalize in review and use
+existing writer. Clipboard copying on native hardware not claimed.
+
+Independent actual Godot five-process share suite and ordinary expedition
+3/3, scenario2/2; Node registry1/1. Root integrated actual five share
+stages `GODOT_3D_RETAIL_SHARE_RESTART_AND_REFUSAL_OK` with Godot4.8.
+Author actual allowlisted mounted runtime PCK SHA-256
+`490ec061c714580283e2f8ae021b5dba937534a9d75a9bf403a61aa4554554bd`
+passed all five stages, including v1/v2/v3, fresh/reopen, stale invalid
+existing file refusal and expected disk bytes, prior 13 navigation and
+legacy furniture stages. Explicit selectable text tested; no native
+clipboard device, unrestricted user-file access or full city customization
+claim. The shared physical Retail room layout is a bounded data-only slice.

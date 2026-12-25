@@ -189,3 +189,20 @@ authority is added. Both actual transformed meshes fit their original
 solid bench envelope; fallback keeps the old visual and collision
 body when bytes are absent or altered, including after a legitimate
 cached decode in the disposable tamper fixture.
+
+Retail layout sharing is data-only text using the existing canonical
+layout decoder/schema. The read-only export is generated from previously
+verified exact saved bytes, never the current preview, and rechecks the
+fixed path identity using the existing save guard. No new persistent file
+or path, clipboard API, network, app/tool authority or inventory is
+introduced. The import field retains raw text and replaces >128-byte input
+with an invalid sentinel; the actual preview reads and checks the bound
+and compact ASCII syntax again before the canonical decoder. Unknown
+fields, paths, invalid IDs, noncanonical JSON and stale/invalid existing
+layout refuse before mutating cosmetic state. Existing exact furniture
+candidate and rollback checks guard the visitor. The original guarded save
+is still explicit and rechecks the exact confirmed share triple and visitor
+state, prior bytes and pending-file protections. Cancel or closing restores
+the prior session cosmetic values with the existing safe furniture rollback.
+No claim is made that the local profile guard is an OS sandbox against
+same-user races or that native clipboard selection/copy has been validated.

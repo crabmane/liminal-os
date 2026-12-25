@@ -235,6 +235,44 @@ func _prior_unchanged(dir: DirAccess) -> bool:
 	prior.close()
 	return not observed.is_empty() and observed.bytes == loaded_bytes
 
+## A data-only export of the previously verified on-disk save, never a
+## current cosmetic preview. Normalize legacy v1/v2 to the existing v3
+## share representation without changing the file.
+func saved_layout_share() -> String:
+	if not kiosks.has(RETAIL_SERVICE) or not had_saved_layout or not _prior_unchanged(DirAccess.open("user://")): return ""
+	var source: String = loaded_bytes.get_string_from_utf8()
+	if source.to_utf8_buffer()!=loaded_bytes: return ""
+	var found := decode_layout(source)
+	if found.is_empty(): return ""
+	return JSON.stringify({"version":3,"seed":found.seed,"decor":found.decor,"retail":found.get("retail","original")})
+
+## Validate every shared field and the existing save/visitor state before
+## changing any preview. Only existing cosmetic fields and geometry apply.
+func preview_shared_layout(source: String,visitor: CharacterBody3D) -> Dictionary:
+	if source.is_empty() or source.length()>128 or source.to_utf8_buffer().size()>128:
+		return {"error":"Invalid layout text. Use at most 128 UTF-8 bytes."}
+	for i in source.length():
+		if source.unicode_at(i)<32 or source.unicode_at(i)>126:
+			return {"error":"Invalid layout text. Use exact compact canonical layout JSON."}
+	# Reject malformed syntax quietly before the existing strict decoder.
+	if JSON.new().parse(source)!=OK: return {"error":"Invalid layout text or malformed JSON."}
+	var found := decode_layout(source)
+	if found.is_empty(): return {"error":"Invalid layout text or unsupported canonical layout schema."}
+	if not kiosks.has(RETAIL_SERVICE) or not _prior_unchanged(DirAccess.open("user://")):
+		return {"error":"Preview refused: local layout unavailable, invalid or changed since load."}
+	if not retail_preview_ready(visitor):
+		return {"error":"Preview refused: move clear of furniture, then reopen the catalogue."}
+	var candidate: String=found.get("retail","original")
+	if candidate!=retail_layout and not _retail_candidate_clear(candidate,visitor.global_position):
+		return {"error":"Preview refused: candidate furniture would obstruct the visitor."}
+	# All three inputs are now strictly validated and stable in this call.
+	# Existing preview methods update only fixed local cosmetic state.
+	if candidate!=retail_layout and not preview_retail_layout(candidate,visitor.global_position):
+		return {"error":"Preview refused: furniture clearance changed."}
+	preview_layout(found.seed)
+	preview_decor(found.decor)
+	return {"seed":seed,"decor":decor,"retail":retail_layout}
+
 func save_layout() -> bool:
 	# Only an explicit menu action persists the bounded cosmetic layout.
 	# Godot's path operations are not an OS sandbox for same-user race attacks.

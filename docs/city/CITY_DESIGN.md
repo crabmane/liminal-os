@@ -750,3 +750,41 @@ panels and aged-brass trim. Both face inward within their unchanged
 remain available; invalid or missing pinned bytes retain the original
 primitive visual. [Asset preview and source](../../assets/seating/README.md).
 No actual seating occupancy, agent activity or operating state is implied.
+
+### Share a verified saved Retail layout
+
+The existing bundled asset catalogue now has an appended keyboard-accessible
+Share layout subview. Its read-only selectable text is a small canonical
+v3 JSON snapshot of the actual previously saved cosmetic layout (seed,
+decoration ID, furniture preset), rechecked against the existing guarded
+loaded-bytes identity. Legacy v1/v2 saves normalize into explicit v3 share
+fields without writing or migrating the file. Unsaved defaults, current
+ordinary/imported previews, missing/invalid/stale saved bytes are never
+exported. The snapshot describes the verified read, not a live file watch;
+Refresh rechecks it. The tool does not automatically copy, publish or send
+anything, and native clipboard behavior is not claimed verified.
+
+Paste exact canonical v1/v2/v3 text of at most 128 UTF-8 bytes. Overlength
+input is replaced by an invalid sentinel rather than truncating to a valid
+prefix; newline/control, malformed, noncanonical, duplicate-key, unknown
+fields/IDs and out-of-range seed are refused. Existing verified Retail
+registry, prior save identity, frozen visitor/rollback and furniture
+clearance must all pass before applying the three cosmetic fields. A valid
+preview returns to the original catalogue with exact field values and
+the existing Save current cosmetic preview button focused; ordinary
+seed/furniture edits are locked until Save or Cancel. The saved file remains
+unchanged until the existing guarded writer succeeds. Save rejects changed
+preview values, visitor identity/position, stale on-disk data, invalid
+records or pending-file conflicts. Cancel/Close restores the complete
+prior session seed, decoration and previously safe furniture, or refuses
+to close if that rollback cannot be performed safely. This preserves
+ordinary independent cosmetic previews and the existing canonical v2/v3
+writer semantics. No new schema, file path, external credential, real
+inventory, operational data, network request or clipboard API was added.
+
+Actual source rehearsal covers old physical F access and compact keyboard
+navigation, saved/no-save distinction, read-only text selection, hostile
+paste/unsafe actual furniture approach refusal, exact preview/rollback,
+explicit existing Save, legacy normalization, restart, stale Refresh and
+external-edit conflict rejection. Exported-package/headless evidence remains
+distinct from native clipboard, graphics and installer acceptance.

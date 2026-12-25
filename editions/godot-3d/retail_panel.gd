@@ -5,6 +5,19 @@ signal close_requested
 signal expedition_requested
 
 const Assets = preload("res://city_assets.gd")
+const SHARE_LIMIT := 128
+const SHARE_OVERFLOW := "!"
+var _catalogue_board: VBoxContainer
+var _share_board: VBoxContainer
+var _share_button: Button
+var _share_export: TextEdit
+var _share_input: TextEdit
+var _share_refresh: Button
+var _share_preview: Button
+var _share_back: Button
+var _share_notice: Label
+var _import_expected: Dictionary = {}
+var _import_prior: Dictionary = {}
 var _city: Node3D
 var _visitor: CharacterBody3D
 var _room_choice: OptionButton
@@ -31,9 +44,13 @@ func _ready() -> void:
 	for side: String in ["left","top","right","bottom"]:
 		margin.add_theme_constant_override("margin_"+side,16)
 	add_child(margin)
+	var outer := VBoxContainer.new()
+	margin.add_child(outer)
 	var board := VBoxContainer.new()
+	_catalogue_board=board
+	board.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	board.add_theme_constant_override("separation",8)
-	margin.add_child(board)
+	outer.add_child(board)
 	var heading := Label.new()
 	heading.text = "Retail · Bundled City Kit"
 	board.add_child(heading)
@@ -108,7 +125,13 @@ func _ready() -> void:
 	_expedition_button.text = "Generated aisle expedition"
 	_expedition_button.pressed.connect(func(): expedition_requested.emit())
 	exit_row.add_child(_expedition_button)
-	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button]
+	_share_button=Button.new()
+	_share_button.text="Share layout"
+	_share_button.accessibility_name="Share saved cosmetic layout and preview pasted layout"
+	_share_button.pressed.connect(_open_share)
+	exit_row.add_child(_share_button)
+	_build_share(outer)
+	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button]
 	for i in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i-1+ring.size())%ring.size()])
@@ -116,6 +139,10 @@ func _ready() -> void:
 
 func open() -> void:
 	if not is_instance_valid(_city): return
+	_import_expected.clear()
+	_import_prior.clear()
+	_set_import_lock(false)
+	_close_share(false)
 	_clear_report()
 	_choice.select(0)
 	_seed.text = str(_city.seed)
@@ -129,12 +156,15 @@ func open() -> void:
 	_choice.grab_focus()
 
 func close() -> void:
+	if is_open() and not _import_expected.is_empty():
+		if not _restore_import(): return
 	if is_open() and is_instance_valid(_city) and is_instance_valid(_visitor):
 		if _city.retail_layout != _room_baseline and not _city.restore_retail_preview(_visitor):
 			_status.text = "Close refused: prior room could not be restored safely. Preview remains open; nothing saved."
 			_room_cancel.grab_focus()
 			return
 		_city.end_retail_preview(_visitor)
+	_close_share(false)
 	_clear_report()
 	_status.text = ""
 	hide()
@@ -167,7 +197,7 @@ func _typed_seed() -> int:
 	return raw.to_int()
 
 func _preview_seed() -> void:
-	if not is_open() or not is_instance_valid(_city): return
+	if not is_open() or not is_instance_valid(_city) or not _import_expected.is_empty(): return
 	var seed := _typed_seed()
 	if seed < 0:
 		_status.text = "Invalid seed. Enter 0 to 9999 using digits only; previous preview unchanged."
@@ -177,7 +207,7 @@ func _preview_seed() -> void:
 		_status.text = "Preview seed %d. City and shelf palette updated; not saved." % _city.seed
 
 func _preview_room() -> void:
-	if not is_open() or not is_instance_valid(_visitor): return
+	if not is_open() or not is_instance_valid(_visitor) or not _import_expected.is_empty(): return
 	var index := _room_choice.selected
 	if index < 0 or index >= _city.RETAIL_LAYOUTS.size(): return
 	if _city.RETAIL_LAYOUTS[index] == _city.retail_layout:
@@ -193,6 +223,9 @@ func _preview_room() -> void:
 
 func _cancel_room() -> void:
 	if not is_open() or not is_instance_valid(_visitor): return
+	if not _import_expected.is_empty():
+		_restore_import()
+		return
 	if _city.restore_retail_preview(_visitor):
 		_room_choice.select(_city.RETAIL_LAYOUTS.find(_room_baseline))
 		_status.text = "Room preview cancelled. Prior furniture restored; no save."
@@ -207,9 +240,159 @@ func _save_preview() -> void:
 	if _room_choice.selected < 0 or _room_choice.selected >= _city.RETAIL_LAYOUTS.size() or _city.RETAIL_LAYOUTS[_room_choice.selected] != _city.retail_layout:
 		_status.text = "Save refused. Preview the selected room first; existing layout unchanged."
 		return
+	if not _import_expected.is_empty():
+		if not _city.retail_preview_ready(_visitor) or _city.seed!=_import_expected.seed or _city.decor!=_import_expected.decor or _city.retail_layout!=_import_expected.retail:
+			_status.text="Save refused: shared preview no longer matches the confirmed values or visitor. Cancel it before retrying."
+			return
 	if _city.save_layout():
+		_import_expected.clear()
+		_import_prior.clear()
+		_set_import_lock(false)
 		_room_baseline = _city.retail_layout
 		_city.begin_retail_preview(_visitor)
 		_status.text = "Saved cosmetic preview seed %d. No operational data changed." % _city.seed
 	else:
 		_status.text = "Save refused. Existing local layout and all operational data untouched."
+
+
+func _build_share(parent: VBoxContainer) -> void:
+	_share_board=VBoxContainer.new()
+	_share_board.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	_share_board.add_theme_constant_override("separation",8)
+	parent.add_child(_share_board)
+	var title:=Label.new()
+	title.text="Share saved cosmetic layout"
+	_share_board.add_child(title)
+	var notice:=Label.new()
+	notice.text="Only saved seed, decoration and furniture preset. Select the verified saved snapshot text; no automatic copy, file or network transfer. Paste exact compact canonical layout JSON (v1, v2 or v3) to preview, then Save from the catalogue."
+	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_share_board.add_child(notice)
+	_share_export=TextEdit.new()
+	_share_export.editable=false
+	_share_export.tab_input_mode=false
+	_share_export.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	_share_export.custom_minimum_size.y=84
+	_share_export.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	_share_export.accessibility_name="Verified saved layout snapshot, selectable read-only text"
+	_share_board.add_child(_share_export)
+	_share_refresh=Button.new()
+	_share_refresh.text="Refresh verified saved snapshot"
+	_share_refresh.pressed.connect(_refresh_share)
+	_share_board.add_child(_share_refresh)
+	var paste_label:=Label.new()
+	paste_label.text="Pasted layout (max 128 UTF-8 bytes)"
+	_share_board.add_child(paste_label)
+	_share_input=TextEdit.new()
+	_share_input.tab_input_mode=false
+	_share_input.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	_share_input.custom_minimum_size.y=84
+	_share_input.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	_share_input.accessibility_name="Paste exact canonical layout JSON to review"
+	_share_input.text_changed.connect(_limit_share_input)
+	_share_board.add_child(_share_input)
+	_share_notice=Label.new()
+	_share_notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_share_board.add_child(_share_notice)
+	_share_preview=Button.new()
+	_share_preview.text="Preview pasted layout (not saved)"
+	_share_preview.pressed.connect(_preview_shared)
+	_share_board.add_child(_share_preview)
+	_share_back=Button.new()
+	_share_back.text="Back to catalogue"
+	_share_back.pressed.connect(func(): close_share())
+	_share_board.add_child(_share_back)
+	var ring: Array[Control]=[_share_export,_share_refresh,_share_input,_share_preview,_share_back]
+	for i in ring.size():
+		ring[i].focus_next=ring[i].get_path_to(ring[(i+1)%ring.size()])
+		ring[i].focus_previous=ring[i].get_path_to(ring[(i-1+ring.size())%ring.size()])
+	_share_board.hide()
+
+func share_is_open() -> bool:
+	return is_open() and _share_board.visible
+
+func _open_share() -> void:
+	if not is_open(): return
+	_clear_share_fields()
+	_catalogue_board.hide()
+	_share_board.show()
+	_refresh_share()
+	_share_export.grab_focus()
+
+func close_share() -> void:
+	_close_share(true)
+
+func _close_share(focus: bool) -> void:
+	_clear_share_fields()
+	_share_board.hide()
+	_catalogue_board.show()
+	if focus and is_open(): _share_button.grab_focus()
+
+func _clear_share_fields() -> void:
+	for field in [_share_export,_share_input]:
+		field.deselect()
+		field.clear()
+		field.clear_undo_history()
+	_share_notice.text=""
+
+func _refresh_share() -> void:
+	if not share_is_open(): return
+	_share_export.deselect()
+	_share_export.text=_city.saved_layout_share()
+	_share_export.clear_undo_history()
+	_share_notice.text="No current verified saved layout to share. Unsaved, invalid or stale local data is not exported." if _share_export.text.is_empty() else "Saved snapshot verified at this read. Refresh to recheck. Preview changes are not exported."
+
+func _limit_share_input() -> void:
+	var raw:=_share_input.text
+	# TextEdit preserves raw line breaks; never trim or normalize into a
+	# valid record. Keep an invalid sentinel rather than a valid prefix.
+	if raw.length()>SHARE_LIMIT or raw.to_utf8_buffer().size()>SHARE_LIMIT:
+		_share_input.text=SHARE_OVERFLOW
+		_share_input.clear_undo_history()
+		if share_is_open(): _share_notice.text="Input exceeded 128 UTF-8 bytes. Paste a complete bounded layout again."
+
+func _set_import_lock(active: bool) -> void:
+	_seed.editable=not active
+	_room_choice.disabled=active
+	_preview.disabled=active
+	_room_preview.disabled=active
+	_room_cancel.text="Cancel shared preview" if active else "Cancel room preview"
+
+func _preview_shared() -> void:
+	if not share_is_open() or not is_instance_valid(_visitor): return
+	_limit_share_input()
+	if not _import_expected.is_empty():
+		_share_notice.text="Save or cancel the current shared preview before previewing another."
+		return
+	if _city.retail_layout!=_room_baseline:
+		_share_notice.text="Save or cancel the current room furniture preview first."
+		return
+	var prior: Dictionary={"seed":_city.seed,"decor":_city.decor,"retail":_city.retail_layout}
+	var found: Dictionary=_city.preview_shared_layout(_share_input.text,_visitor)
+	if found.has("error"):
+		_share_notice.text=found.error+" No preview or save changed."
+		return
+	_import_prior=prior
+	_import_expected=found
+	_seed.text=str(found.seed)
+	_room_choice.select(_city.RETAIL_LAYOUTS.find(found.retail))
+	_set_import_lock(true)
+	_close_share(false)
+	_status.text="Shared preview (NOT SAVED): seed %d · decor %s · furniture %s. Save or Cancel this exact preview." % [found.seed,found.decor,found.retail]
+	_save.grab_focus()
+
+func _restore_import() -> bool:
+	if _import_expected.is_empty(): return true
+	if not _city.restore_retail_preview(_visitor):
+		_status.text="Shared preview rollback refused: prior room could not be restored safely. Nothing saved."
+		_close_share(false)
+		_room_cancel.grab_focus()
+		return false
+	_city.preview_layout(_import_prior.seed)
+	_city.preview_decor(_import_prior.decor)
+	_seed.text=str(_city.seed)
+	_room_choice.select(_city.RETAIL_LAYOUTS.find(_city.retail_layout))
+	_import_expected.clear()
+	_import_prior.clear()
+	_set_import_lock(false)
+	_status.text="Shared preview cancelled. Prior session seed, decoration and furniture restored; nothing saved."
+	return true
