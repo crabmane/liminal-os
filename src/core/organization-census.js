@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { OrganizationRegistry } = require('./organizations');
 const { snapshotCivilization } = require('../harness/civilization-report');
+const { snapshotOperations } = require('../harness/operations-report');
 
 function identity(file, kind, optional = false) {
   let st;
@@ -23,7 +24,9 @@ function identity(file, kind, optional = false) {
   return [st.dev, st.ino, ...(kind === 'catalogue' ? [st.mtimeNs, st.ctimeNs, st.size] : [])].join(':');
 }
 
-function organizationCensus(base, approvedId) {
+// The approved scope is shared, not the tool grants: each explicit invocation
+// chooses one fixed counts-only snapshot. No client can supply a read function.
+function scopedReader(base, approvedId, snapshot, revokeOnReadError=false) {
   if (typeof base !== 'string' || !path.isAbsolute(base) || typeof approvedId !== 'string')
     throw Error('Pass the approved absolute installation profile and selected organization ID.');
   // Profile root itself must not be a link. A platform parent alias is
@@ -53,10 +56,17 @@ function organizationCensus(base, approvedId) {
     validate();
     // Existing portable counts-only contract. Opens SQLite read-only/query-only
     // per call, preserving queued tasks, workspace and memory content.
-    const census = snapshotCivilization(dir);
-    validate();
-    return census;
+    try {
+      const result = snapshot(dir);
+      validate();
+      return result;
+    } catch(e) {
+      if (revokeOnReadError) revoked = true;
+      throw e;
+    }
   };
 }
 
-module.exports = { organizationCensus };
+const organizationCensus = (base,approvedId)=>scopedReader(base,approvedId,snapshotCivilization);
+const organizationOperations = (base,approvedId)=>scopedReader(base,approvedId,snapshotOperations,true);
+module.exports = { organizationCensus, organizationOperations };

@@ -1,6 +1,7 @@
 'use strict';
 // Opt-in stdio server. The receipt mode is scoped to one approved profile;
-// the separate organization census mode exposes counts in one selected original world.
+// separate explicit census and operations modes expose only their respective counts
+// from one selected original world. An existing census grant does not add operations.
 // No listeners, process spawning, external calls, private notes, source content or model routes.
 const fs=require('node:fs'),path=require('node:path'),{DatabaseSync}=require('node:sqlite');
 const VERSION='2025-11-25', LIMIT=32768;
@@ -12,7 +13,10 @@ const TOOLS=[
 ];
 const CENSUS_TOOL={name:'organization_census',description:'Read current workforce counts in the explicitly selected organization original world. No identities, task results, or private content.',
   inputSchema:{type:'object',properties:{},additionalProperties:false}};
-function session(db,census=null){
+const OPERATIONS_TOOL={name:'organization_operations',description:'Read only aggregate project, task and approval state counts in the explicitly selected organization original world. No identities, titles, private content or authority.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false}};
+function session(db,census=null,operations=false){
+  const scopedTool=operations?OPERATIONS_TOOL:CENSUS_TOOL;
   let initialized=false,ready=false;
   return (request)=>{
     const id=request?.id;
@@ -26,18 +30,18 @@ function session(db,census=null){
     if(request.method==='initialize'){
       if(initialized || typeof request.params?.protocolVersion!=='string')return fail(-32602,'Expected a new initialize request');
       initialized=true;
-      return ok({protocolVersion:VERSION,capabilities:{tools:{}},serverInfo:{name:census?'liminal-organization-census':'liminal-receipts',version:'0.3.0'}});
+      return ok({protocolVersion:VERSION,capabilities:{tools:{}},serverInfo:{name:census?(operations?'liminal-organization-operations':'liminal-organization-census'):'liminal-receipts',version:'0.3.0'}});
     }
     if(request.method==='ping')return ok({});
     if(!ready)return fail(-32002,'Initialize the session first');
-    if(request.method==='tools/list')return ok({tools:census?[CENSUS_TOOL]:TOOLS});
+    if(request.method==='tools/list')return ok({tools:census?[scopedTool]:TOOLS});
     if(request.method!=='tools/call')return fail(-32601,'Unknown method');
     const {name,arguments:args={}}=request.params??{};
     if(!args||typeof args!=='object'||Array.isArray(args))return fail(-32602,'Invalid tool arguments');
     if(census){
-      if(name!==CENSUS_TOOL.name || Object.keys(args).length!==0)return fail(-32602,'Tool or arguments not allowed');
+      if(name!==scopedTool.name || Object.keys(args).length!==0)return fail(-32602,'Tool or arguments not allowed');
       try{return ok({content:[{type:'text',text:JSON.stringify(census())}]});}
-      catch{return fail(-32603,'Selected organization census is unavailable; reopen an explicitly approved scope.');}
+      catch{return fail(-32603,operations?'Selected organization operations are unavailable; reopen an explicitly approved scope.':'Selected organization census is unavailable; reopen an explicitly approved scope.');}
     }
     try{
       const sql='SELECT id,payload FROM receipts';
@@ -62,10 +66,11 @@ function safe(row,includeCounts){
 }
 function main(args){
   let db,route;
-  if(args[0]==='--organization-census'){
+  if(args[0]==='--organization-census'||args[0]==='--organization-operations'){
     if(args.length!==3)throw Error('Pass the approved absolute installation profile and selected organization ID.');
-    const {organizationCensus}=require('../src/core/organization-census');
-    route=session(null,organizationCensus(args[1],args[2]));
+    const {organizationCensus,organizationOperations}=require('../src/core/organization-census');
+    const operations=args[0]==='--organization-operations';
+    route=session(null,(operations?organizationOperations:organizationCensus)(args[1],args[2]),operations);
   }else{
     const [profile]=args;
     if(args.length!==1||!profile)throw Error('Pass the approved local profile directory.');
