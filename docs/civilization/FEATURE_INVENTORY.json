@@ -839,7 +839,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Exact corrected CPU ba84d42 independent32/32, author36/36, actual observed host sampling interval 253ms; integrated56/56 including old shutdown barriers. Explicit current scoped host aggregate measurement only.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Exact corrected CPU ba84d42 independent32/32, author36/36, actual observed host sampling interval 253ms; integrated56/56 including old shutdown barriers. Explicit current scoped host aggregate measurement only. Exact corrected AMDGPU0a319e6 independent43/43, author42/42, integrated53/53. Fixed Linux AMDGPU sysfs path and driver, bounded metadata/bytes with actual disposable filesystem refusal tests and initial/second blocking scope probes zero I/O after deadline, observed cleanup. No real GPU access or measurement on hardware.",
       "evidence": [
         "src/harness/economy.js",
         "src/core/model-cost.mjs",
@@ -847,9 +847,12 @@
         "docs/multiverse/TREASURY_ESTIMATE.md",
         "docs/civilization/LOCAL_CPU_UTILIZATION.md",
         "test/cpu-utilization.test.js",
-        "test/cpu-utilization-ui.test.mjs"
+        "test/cpu-utilization-ui.test.mjs",
+        "docs/civilization/LOCAL_AMDGPU_UTILIZATION.md",
+        "test/amd-gpu-busy.test.js",
+        "test/amd-gpu-busy-ui.test.mjs"
       ],
-      "knownLimitations": "No full confirmed monetary ledger, provider charges, daily/monthly multi-scope hard cap or energy/GPU accounting. Host CPU utilization explicit bounded sample, not GPU/process identity/continuous monitoring. No other hardware/native device proof.",
+      "knownLimitations": "No full confirmed monetary ledger, provider charges, daily/monthly multi-scope hard cap or energy/GPU accounting. Host CPU utilization explicit bounded sample, not GPU/process identity/continuous monitoring. No other hardware/native device proof. Optional Linux AMDGPU busy percentage only where exact documented sysfs support; unsupported unavailable, not general GPU telemetry or physical hardware test. No device identities or background.",
       "remainingWork": "Build scoped reported/unknown cost and resource ledger with explicit price provenance and reservation policy.",
       "acceptanceCriteria": [
         {
@@ -1548,7 +1551,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent local filesystem and actual renderer paths: 20 focused source tests passed; no native cross-platform or remote device evidence. Independent exact source review 18/18 plus 4/4 follow-up; integrated focused 17/17 including real local OS, profile storage/manifest and missing/malformed counters. Independent Docker corrected e2950a0 11/12 pass one Unix fixture opt-out; two actual IPv4 disposable tests; actual Unix fixture EPERM before transport; root11/1. No real Docker. Corrected native Docker UI656c3d7 independent47/47 executed3optional skip, root29/1 both trees, actual disposable IPv4 fixture, no daemon. Exact corrected CPU ba84d42 independent32/32, author36/36, actual observed host sampling interval 253ms; integrated56/56 including old shutdown barriers. Explicit current scoped host aggregate measurement only.",
+      "testStatus": "Independent local filesystem and actual renderer paths: 20 focused source tests passed; no native cross-platform or remote device evidence. Independent exact source review 18/18 plus 4/4 follow-up; integrated focused 17/17 including real local OS, profile storage/manifest and missing/malformed counters. Independent Docker corrected e2950a0 11/12 pass one Unix fixture opt-out; two actual IPv4 disposable tests; actual Unix fixture EPERM before transport; root11/1. No real Docker. Corrected native Docker UI656c3d7 independent47/47 executed3optional skip, root29/1 both trees, actual disposable IPv4 fixture, no daemon. Exact corrected CPU ba84d42 independent32/32, author36/36, actual observed host sampling interval 253ms; integrated56/56 including old shutdown barriers. Explicit current scoped host aggregate measurement only. Exact corrected AMDGPU0a319e6 independent43/43, author42/42, integrated53/53. Fixed Linux AMDGPU sysfs path and driver, bounded metadata/bytes with actual disposable filesystem refusal tests and initial/second blocking scope probes zero I/O after deadline, observed cleanup. No real GPU access or measurement on hardware.",
       "evidence": [
         "src/core/telemetry.js",
         "src/ui/server-panel.mjs",
@@ -1567,9 +1570,12 @@
         "test/docker-server-room.test.mjs",
         "docs/civilization/LOCAL_CPU_UTILIZATION.md",
         "test/cpu-utilization.test.js",
-        "test/cpu-utilization-ui.test.mjs"
+        "test/cpu-utilization-ui.test.mjs",
+        "docs/civilization/LOCAL_AMDGPU_UTILIZATION.md",
+        "test/amd-gpu-busy.test.js",
+        "test/amd-gpu-busy-ui.test.mjs"
       ],
-      "knownLimitations": "No authorized external device inventory, network maps, NAS/Pi temperature/energy or independent server monitoring. Docker native source UI Linux fixed socket preflight and explicit read; actual native GUI/daemon not verified, Node framed-body (not whole-wire) validation, no remote commands. Actual mounted UI lifecycle is not native DOM attestation; genuine approved receipt permits one exact scoped read only, no arbitrary command/replay. Host CPU utilization explicit bounded sample, not GPU/process identity/continuous monitoring. No other hardware/native device proof.",
+      "knownLimitations": "No authorized external device inventory, network maps, NAS/Pi temperature/energy or independent server monitoring. Docker native source UI Linux fixed socket preflight and explicit read; actual native GUI/daemon not verified, Node framed-body (not whole-wire) validation, no remote commands. Actual mounted UI lifecycle is not native DOM attestation; genuine approved receipt permits one exact scoped read only, no arbitrary command/replay. Host CPU utilization explicit bounded sample, not GPU/process identity/continuous monitoring. No other hardware/native device proof. Optional Linux AMDGPU busy percentage only where exact documented sysfs support; unsupported unavailable, not general GPU telemetry or physical hardware test. No device identities or background.",
       "remainingWork": "Keep explicit local metrics; implement individually authorized configured device endpoints and physical data-center projections with unavailable values. No automatic scans.",
       "acceptanceCriteria": [
         {

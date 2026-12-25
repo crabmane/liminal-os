@@ -57,6 +57,29 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
   register(()=>{generation++;cpu.replaceChildren();cpuRead.disabled=true;});
   out.append(box(node('h3','Local CPU utilization'),
     text('Aggregate busy share of OS-reported logical CPU time, not processor frequency, load average, per-process utilization or physical hardware inventory.',true),row(cpuRead),cpu));
+  const gpu=node('div',null,{'aria-live':'polite'});
+  const gpuSupported=s.platform==='linux';
+  let gpuGeneration=0;
+  const gpuCurrent=()=>gpu.isConnected&&(typeof isCurrent!=='function'||isCurrent());
+  gpu.append(text(!gpuSupported?'AMDGPU utilization unavailable on this platform.':paused?'Dispatch stopped. GPU sampling is paused.':'Not measured. Choose Measure for one local AMDGPU snapshot.',true));
+  const gpuRead=button('Measure AMDGPU utilization',async()=>{
+    if(!gpuSupported||paused||gpuRead.disabled||!gpuCurrent())return;
+    const ticket=++gpuGeneration;
+    gpuRead.disabled=true;gpu.replaceChildren(text('Reading local AMDGPU activity once…'));
+    try{
+      const r=await call('serverRoomGpu');
+      if(!gpuCurrent()||ticket!==gpuGeneration)return;
+      if(!r||Object.keys(r).length!==3||r.status!=='measured'||typeof r.measuredAt!=='string'||
+         new Date(r.measuredAt).toISOString()!==r.measuredAt||!Array.isArray(r.readings)||r.readings.length<1||r.readings.length>8||
+         !Array.from(r.readings).every(n=>whole(n)&&n<=100))throw Error('Unavailable');
+      gpu.replaceChildren(text('Measured '+new Date(r.measuredAt).toLocaleTimeString()+' on this device. Individual supported AMDGPU readings; not all GPUs or continuous telemetry.',true),
+        ...r.readings.map((n,i)=>text('Supported GPU reading '+(i+1)+': '+n+'% busy')));
+    }catch{if(gpuCurrent()&&ticket===gpuGeneration)gpu.replaceChildren(text('AMDGPU utilization unavailable. No reading was inferred.',true));}
+    finally{if(ticket===gpuGeneration)gpuRead.disabled=false;}
+  },false,paused||!gpuSupported);
+  register(()=>{gpuGeneration++;gpu.replaceChildren();gpuRead.disabled=true;});
+  out.append(box(node('h3','Local AMDGPU utilization'),
+    text('Linux-only driver-reported busy percentages from supported visible devices. No identities, GPU inventory, aggregate across devices, temperature, capacity or control actions.',true),row(gpuRead),gpu));
   const storage=node('div',null,{'aria-live':'polite'});
   storage.append(text('Not measured. This checks only the filesystem containing this world’s local profile.',true));
   const measure=button('Measure profile storage',async()=>{
