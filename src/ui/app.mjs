@@ -837,8 +837,8 @@ function mountSection(holder,id){
   const notesCurrent=panelCurrent;
   const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
-    if((['notes','curtainArchive'].includes(id)||id==='server'&&['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch'].includes(name))&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
-    if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
+    if((['notes','curtainArchive'].includes(id)||id==='server'&&['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch','homeAssistantReview','homeAssistantDispatch'].includes(name))&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
+    if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
     if(['notes','curtainArchive'].includes(id))return result.then(value=>{

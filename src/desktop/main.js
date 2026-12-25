@@ -46,6 +46,7 @@ const {createBroadcastConsentGuard}=require('./broadcast-consent-guard');
 const {createCouncilNativeConsent,createCouncilExternalConsent,createCouncilSynthesisConsent}=require('./council-native-consent');
 const {createArchivistNativeConsent}=require('./archivist-native-consent');
 const {createDockerInventorySession,createDockerNativeConsent}=require('./docker-inventory-session');
+const {createHomeAssistantSession,createHomeAssistantNativeConsent}=require('./home-assistant-session');
 const {createResourceMcpSession,createResourceMcpNativeConsent}=require('./resource-mcp-session');
 function incomingTransfer(id){
   const now=Date.now();
@@ -101,17 +102,22 @@ const kick=createKickSession({scope:broadcastScope,canProceed:()=>broadcastGuard
 const obs=createObsSession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('obs'),...createObsNativeConsent({guard:broadcastGuard,dialog,clipboard}),
   observe:provider=>({twitch:broadcast,youtube,kick})[provider]?.observeConnection()??'unknown'});
 const dockerInventory=createDockerInventorySession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('advisory')&&!mall().isPaused(),confirm:createDockerNativeConsent({guard:broadcastGuard,dialog})});
+const homeAssistant=createHomeAssistantSession({
+  scope:()=>organizations.selectedId===ACTIVE_ORGANIZATION?broadcastScope():null,
+  canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
+  confirm:createHomeAssistantNativeConsent({guard:broadcastGuard,dialog})
+});
 const resourceMcp=createResourceMcpSession({
   scope:()=>{const s=broadcastScope();return s&&organizations.selectedId===ACTIVE_ORGANIZATION?{...s,base:organizations.base}:null;},
   canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
   confirm:createResourceMcpNativeConsent({guard:broadcastGuard,dialog})
 });
-const clearBroadcast=()=>{let failed=false;try{resourceMcp.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
-const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp),quit:()=>app.quit(),
+const clearBroadcast=()=>{let failed=false;try{resourceMcp.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
-    const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local MCP subprocess, listener or remote Kick subscription may still need review.',
-      detail:'Local intake and MCP stop were requested. Cleanup did not finish within the normal shutdown window or reported a failure. No cleanup success is confirmed. Review any remaining connection or registered webhook/subscription manually in an authorized session. Forced exit can interrupt cleanup.',
+    const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local MCP subprocess, one-time local HTTP request, listener or remote Kick subscription may still need review.',
+      detail:'Local intake, HTTP cancellation and MCP stop were requested. Cleanup did not finish within the normal shutdown window or reported a failure. No cleanup success is confirmed. Review any remaining connection or registered webhook/subscription manually in an authorized session. Forced exit can interrupt cleanup.',
       buttons:owner?['Keep app open','Quit with cleanup unverified']:['Quit with cleanup unverified'],defaultId:0,cancelId:0,noLink:true};
     try{const choice=owner?await dialog.showMessageBox(owner,options):await dialog.showMessageBox(options);return choice.response===(owner?1:0);}
     catch{if(owner)return false;try{dialog.showErrorBox(options.title,options.detail);}catch{console.warn('Broadcast cleanup could not be verified; manual review required.');}return true;}
@@ -259,6 +265,7 @@ const api = {
   ...kick.actions,
   ...obs.actions,
   ...dockerInventory.actions,
+  ...homeAssistant.actions,
   ...resourceMcp.actions,
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
@@ -300,7 +307,7 @@ const api = {
         detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
         buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
       });
-      if(choice.response===1){resourceMcp.clear();organizations.select(id);}
+      if(choice.response===1){resourceMcp.clear();homeAssistant.clear();organizations.select(id);}
       return organizationView();
     }finally{organizationPickerOpen=false;}
   },

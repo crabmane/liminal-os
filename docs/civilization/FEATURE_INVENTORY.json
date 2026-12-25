@@ -1528,28 +1528,33 @@
     {
       "id": "home_controls",
       "name": "Authorized server and smart-home control",
-      "description": "Docker, Home Assistant, NAS, Raspberry Pi, Minecraft/game server and secure remote management are targeted integrations. Optional source-only Home Assistant reachability: separately approved fixed numeric loopback127.0.0.1:8123/api/ unauthenticated GET, exact documented response or generic auth-required; neither proves identity or authentication.",
+      "description": "Docker, Home Assistant, NAS, Raspberry Pi, Minecraft/game server and secure remote management are targeted integrations. Optional source-only Home Assistant reachability: separately approved fixed numeric loopback127.0.0.1:8123/api/ unauthenticated GET, exact documented response or generic auth-required; neither proves identity or authentication. Actual explicit Electron Server Room native review then still-mounted one-use dispatch control, read-only local reachability status, observed close.",
       "milestone": 6,
       "dependencies": [
         "home_inventory",
         "automation"
       ],
-      "supportedEditions": [],
+      "supportedEditions": [
+        "Electron"
+      ],
       "targetEditions": [
         "Electron",
         "Godot2D",
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Corrected0df61918 independently10/10 actual disposable local IPv4 HTTP including receipt expiry race and scope across every callback; root10/10 both with explicit TCP fixture opt-in. No actual Home Assistant service/credentials/native GUI.",
+      "testStatus": "Corrected0df61918 independently10/10 actual disposable local IPv4 HTTP including receipt expiry race and scope across every callback; root10/10 both with explicit TCP fixture opt-in. No actual Home Assistant service/credentials/native GUI. Final83cf2b9 independently30/30 actual native-controller/Station and disposable HTTP +10/10 legacy static/Storage; author52/53 targeted with one optional Unix skip, full default1134 with1100pass15skip19 baseline EPERM; root46/47 both one optional Unix skip.",
       "evidence": [
         "docs/WORKERS.md",
         "docs/RASPBERRY-PI.md",
         "src/core/home-assistant-reachability.js",
         "test/home-assistant-reachability.test.js",
-        "docs/civilization/LOCAL_HOME_ASSISTANT_REACHABILITY.md"
+        "docs/civilization/LOCAL_HOME_ASSISTANT_REACHABILITY.md",
+        "src/desktop/home-assistant-session.js",
+        "src/ui/home-assistant-panel.mjs",
+        "test/home-assistant-server-room.test.mjs"
       ],
-      "knownLimitations": "No verified control adapter inventory, device connections or distributed home inference. Source only no user-facing native adapter, no controls or auth/device data; fixed configured port8123 (not current HA OS default80), no automatic discovery, retry or poll. An unauthenticated request may log failed login or contribute to configured IP ban; explicit consent required.",
+      "knownLimitations": "No verified control adapter inventory, device connections or distributed home inference. Source Station control wired and synthetic native/actual local fixture verified, no real OS native authentication, control or device data; fixed configured port8123 (not current HA OS default80), no automatic discovery, retry or poll. An unauthenticated request may log failed login or contribute to configured IP ban; explicit consent required.",
       "remainingWork": "Implement documented read-only per-service health first; scoped explicit approval, dry run, bounded commands, audit and revoke before permitted controls. Native separate review/explicit dispatch, scope/quit/cleanup and real owner-authorized configured service validation; no secret until explicitly approved.",
       "acceptanceCriteria": [
         {

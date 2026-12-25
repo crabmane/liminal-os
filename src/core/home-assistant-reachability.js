@@ -151,4 +151,5 @@ function prepareHomeAssistantReachability(input,{currentScope,requestImpl=reques
   }
   return Object.freeze({review,fingerprint,run});
 }
-module.exports={prepareHomeAssistantReachability,HOST,PORT,PATH,LIMIT};
+const observeHomeAssistantReachability=()=>({active:active!==null,pending:active!==null,failed:false});
+module.exports={prepareHomeAssistantReachability,observeHomeAssistantReachability,HOST,PORT,PATH,LIMIT};

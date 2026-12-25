@@ -1,10 +1,15 @@
 # Home Assistant local reachability (source foundation)
 
-This is a deliberately narrow Server Room / home-controls dependency,
-not a configured Home Assistant integration. Nothing calls it automatically;
-there is no renderer IPC, installed service, native dialog or user-facing
-route yet. The existing local resource inventory and Docker read are
-unchanged.
+A deliberately narrow Electron Server Room / home-controls feature, not a
+configured Home Assistant integration. Nothing calls it automatically;
+the existing local resource inventory and Docker read are unchanged.
+The owner may open Desktop > Server Room (also through its map building),
+choose **Review local Home Assistant check**, read the native Cancel-default
+warning, and only after approving choose **Check approved local Home Assistant
+address** in the still-open panel. Cancel or Stop All clears the review and
+requests cancellation; any previous observation is cleared on navigation,
+world change, pause or newer review. No service is installed. No native
+desktop/live account verification has been performed.
 
 ## One explicit check, never a login or device action
 
@@ -12,17 +17,35 @@ The trusted main caller can prepare
 `prepareHomeAssistantReachability({scope},{currentScope})`. Preparation is
 inert: no connection, environment credential lookup, DNS or detection.
 It produces a frozen review of one fixed unauthenticated HTTP GET to
-`http://127.0.0.1:8123/api/` and exact fingerprint. A future main-owned,
-Cancel-default native consent should present this review, including its
-warning, then issue a separate current, explicit dispatch. The source seam
-requires exact `{approved:true,approvedLocalHomeAssistant:true,fingerprint}`
-and AbortSignal. This is not a renderer-supplied permission boundary: only
-trusted main code may prepare or dispatch. Every run attempt consumes the
-ticket, which expires after 60 seconds. Execution ends at the earlier of
-that absolute expiry or three seconds from dispatch; no callback extends
-the review. Organization, world, runtime
-instance and owner must remain exactly current before dispatch, each
-message/fragment, and result. Revocation discards the observation.
+`http://127.0.0.1:8123/api/` and exact fingerprint. Main-owned Cancel-default consent presents the exact
+review, including its IP-ban warning. It creates an opaque one-use receipt valid for at most 15
+seconds, within an absolute 30-second native review lifetime. A separate
+click in the still-open panel dispatches it. Renderer input contains only
+the generated ticket and opaque receipt, not a URL or permission boolean.
+The shared native consent dialog guard refuses overlapping dialogs. The
+Home Assistant lane itself keeps one request at a time until real transport
+closure. Docker/MCP retain their independent execution lanes. Main clears
+the review at Stop All, world switch/archive, organization selection for
+next launch, renderer navigation/disconnect and quit. The normal shutdown
+barrier observes actual Home Assistant transport settlement. The core
+source seam requires exact `{approved:true,approvedLocalHomeAssistant:true,fingerprint}`
+and AbortSignal. Only trusted main code prepares and calls the approved core operation.
+Main cannot attest the actual DOM mount: a compromised same-world renderer
+that captures a genuine still-valid native-approved receipt could request
+that same fixed one-shot read. It cannot choose another path/host, attach
+credentials, replay, infer identity or execute an unapproved read. Normal
+mounted renderer callbacks independently guard route/instance/epoch and
+discard stale or detached native replies, including lost cancellation IPC.
+No late approval triggers a request. Each attempt consumes the separate
+core preparation's one-use ticket, which expires 60 seconds after
+preparation. That is an internal upper bound, not a renderer receipt:
+the native review expires absolutely at 30 seconds and the native
+one-use receipt at the earlier of that deadline or 15 seconds after
+approval. Core execution ends at the earlier of core expiry or three
+seconds from dispatch, and the main session cancels at its possibly
+earlier native deadline. No callback extends either review. Organization,
+world, runtime instance and owner must remain exactly current before
+dispatch, each message/fragment, and result. Revocation discards the observation.
 
 The official REST documentation requires an access token for requests.
 Therefore a 401 from this path is an expected possible observation, not
@@ -34,8 +57,11 @@ configuration to make it work. Never approve unless you already trust the
 local machine and expect a service at that address. A separately approved
 future credential management flow is outside this slice.
 
-The result projects only fixed fields: version, HTTP status, observation
-status, `authenticated:false`, and `identityVerified:false`.
+The core projects only fixed fields: version, HTTP status, observation
+status, `authenticated:false`, and `identityVerified:false`. Main validates
+those fields and exposes only the corresponding observation/status,
+receipt ticket and local measurement timestamp to the mounted renderer,
+with both authentication and identity verification false.
 
 - `http-authentication-required` (401): a local HTTP service sent 401
   headers. The body and challenge values are not read/projected. This
@@ -89,8 +115,8 @@ outside that frame. No second response/frame is requested or projected.
 ## Verification
 
 ```sh
-node --test test/home-assistant-reachability.test.js
-LIMINAL_TEST_HOME_ASSISTANT_TCP=1 node --test test/home-assistant-reachability.test.js
+node --test test/home-assistant-reachability.test.js test/home-assistant-server-room.test.mjs
+LIMINAL_TEST_HOME_ASSISTANT_TCP=1 node --test test/home-assistant-reachability.test.js test/home-assistant-server-room.test.mjs
 ```
 
 Synthetic tests exercise exact consent, one-use scope/abort, fixed
@@ -103,6 +129,12 @@ destination before substituting only that fixture's port. The actual
 GET request path, headers, 200 signature, 401 response and redirect refusal
 are verified. The fixture does not connect to a real Home Assistant
 daemon, host/account, device or external server. With the optional test
-enabled all ten tests passed in the development environment. Live
-behavior, native approval/Server Room integration, TLS, actual service
-identity and cross-edition parity remain unverified.
+enabled all ten core tests passed in the development environment. The
+Electron Station source rehearsal exercises the real renderer and main
+session/core with synthetic native consent and transport. It checks
+Cancel-default, separate native receipt dispatch, shared dialog refusal,
+world/pausing/quit state, bounded native expiry, stale callback, lost
+cancel/Stop All IPC, malformed projection and both HTTP observations.
+All six Station/session tests passed. This is not a native visual or real account test. Live behavior, actual
+native approval/Server Room interaction, TLS, service identity and
+cross-edition parity remain unverified.
