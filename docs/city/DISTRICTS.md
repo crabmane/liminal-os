@@ -2,7 +2,9 @@
 
 Canonical identifiers are defined by
 [`src/core/city-layout.json`](../../src/core/city-layout.json). The
-Godot 3D packaged copy must remain byte-identical.
+Godot 3D and 2D packaged copies must remain byte-identical and match
+the pinned digest. The bounded courtyard is part of the Central
+exploration slice, not a newly registered operational district.
 
 | District ID | Function | Evidence |
 |---|---|---|
@@ -16,7 +18,7 @@ Godot 3D packaged copy must remain byte-identical.
 | commercial | Mall, plugin storefront and distribution | Planned city district; mall remains linked to Central |
 | residential | Customizable owner spaces | Planned city district |
 | entertainment | Optional recreational spaces | Planned city district |
-| transit | Routes to worlds, stations, roads | Planned; the first road is only walkable scenery |
+| transit | Routes to worlds, stations, roads | Planned as an operational district; Central/courtyard fixed transfers exist but no train ride |
 | forgotten | Optional supernatural fiction | Planned; must not mutate operational data |
 
 No district is marked functional on the basis of a name or decorative

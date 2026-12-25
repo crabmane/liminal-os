@@ -5,7 +5,7 @@ boundaries, not a replacement runtime. M1 supplies the first Central
 District vertical slice: real collision/physical and menu access,
 registered district/building identifiers, original geometry and explicit
 cosmetic seed persistence. Full acceptance remains evidence-based.
-See [status manifest](CITY_STATUS.json).
+See [status manifest](CITY_STATUS.json) and [M12 release handoff](RELEASE_READINESS.md).
 
 | Gate | Source progress and next required evidence |
 |---|---|
@@ -20,8 +20,11 @@ See [status manifest](CITY_STATUS.json).
 | M8 transportation | Continuous pedestrian path, checked menu travel and two signed physical fixed-transfer stops linking Central and courtyard. Real train movement, stairs/elevators and world connections open |
 | M9 atmosphere | Opt-in outdoor-only local wall-clock camera lighting and fixed palette interpolation; original indoor lighting preserved. Native graphics, weather, season, optional narrative and sound work open |
 | M10 cross-platform | Godot 2D has a keyboard-accessible read-only city reference from the World Directory and existing local tools; canonical registry byte-identical across source/2D/3D. Native city, shared writable persistence and full parity open |
-| M11 optimization and security | Bounded local seed/decoration, explicit save and narrow service map. Native profiling, asset/plugin review and regressions open |
-| M12 release | No city release yet. Signed/downloadable evidence, screenshots, install/recovery and verified accepted exact-head build open |
+| M11 optimization and security | Bounded local seed/decoration, explicit save, matching 2D/3D registry SHA-256 pins and reproduced tamper refusal. Eight headless lifecycle cycles stable; native profiling and final package/plugin review open |
+| M12 release | Independent exact staged db301f1 source route/persistence, directory/refusal, overview/atmosphere, registry and package fixture tests pass. Device acceptance, backup/rollback and release handoff documented; final synced exact-head native/packaged checks, signing/trust, screenshots and publication remain open |
 
 A milestone source slice is not final release acceptance. Keep stable
 publication blocked until the actual edition release gates are satisfied.
+
+Strict manifest: 11 partial criteria, zero fully accepted; neither native
+parity nor the complete city vision follows from completing a source slice.

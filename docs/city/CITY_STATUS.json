@@ -2,16 +2,60 @@
   "version": 1,
   "expansion": "infinite-city",
   "criteria": [
-    {"id":"persistent-explorable-city","status":"partial","evidence":"Central plaza and one bounded exploration-only courtyard connected by a solid pedestrian passage; deterministic seed-derived buildings."},
-    {"id":"physical-app-integration","status":"partial","evidence":"Four existing local tools reachable at signed kiosks; Crew census reviews the actual existing Electron aggregate export without authority or live claims."},
-    {"id":"persistent-employees","status":"partial","evidence":"Explicit portrait gallery + manually refreshed per-identity scoped task-count sign with neutral/expiry states; no live city positions."},
-    {"id":"customize-expand","status":"partial","evidence":"Cosmetic palette and fixed decorative modules selected/previewed; first bounded deterministic courtyard; free-form construction unimplemented."},
-    {"id":"restart-layout","status":"partial","evidence":"Bounded seed plus four decorative variants, explicit v1→v2 profile migration; generated heights restore from existing seed; complete building edits unimplemented."},
-    {"id":"operational-events","status":"partial","evidence":"Explicit validated manual task snapshot only; no event-driven subscription."},
-    {"id":"conventional-spatial","status":"partial","evidence":"Godot 2D city reference opens existing local tools without travel; first Central tools reachable by conventional menus and physical kiosks; position/facing schematic, checked approach routes, two physical fixed-transfer stops, bounded overhead camera and keyboard return tested."},
-    {"id":"regression-tests","status":"partial","evidence":"Source rehearsals cover current coordinates, facing, keyboard map, obstructed approach refusal, physical F routes including fixed-transfer choices and collision refusal, real CLI census/crew observation and overhead Camera3D projection; native exact-head gates outstanding."},
-    {"id":"permissions","status":"partial","evidence":"No new operational route authority; asset/plugin/multiplayer review open."},
-    {"id":"platform-validation","status":"partial","evidence":"Earlier staged Linux x64 3D package repeated and started headlessly; current integrated city resource packs repeat and mounted actual overview navigation passes. Native GUI, other platforms and devices unverified."},
-    {"id":"no-fabricated-execution","status":"partial","evidence":"First slice has no simulated operational results; future district integration unverified."}
+    {
+      "id": "persistent-explorable-city",
+      "status": "partial",
+      "evidence": "Central plaza and one bounded exploration-only courtyard connected by a solid pedestrian passage; deterministic seed-derived buildings."
+    },
+    {
+      "id": "physical-app-integration",
+      "status": "partial",
+      "evidence": "Four existing local tools reachable at signed kiosks; Crew census reviews the actual existing Electron aggregate export without authority or live claims."
+    },
+    {
+      "id": "persistent-employees",
+      "status": "partial",
+      "evidence": "Explicit portrait gallery + manually refreshed per-identity scoped task-count sign with neutral/expiry states; no live city positions."
+    },
+    {
+      "id": "customize-expand",
+      "status": "partial",
+      "evidence": "Cosmetic palette and fixed decorative modules selected/previewed; first bounded deterministic courtyard; free-form construction unimplemented."
+    },
+    {
+      "id": "restart-layout",
+      "status": "partial",
+      "evidence": "Bounded seed plus four decorative variants, explicit v1\u2192v2 profile migration; generated heights restore from existing seed; complete building edits unimplemented."
+    },
+    {
+      "id": "operational-events",
+      "status": "partial",
+      "evidence": "Explicit validated manual task snapshot only; no event-driven subscription."
+    },
+    {
+      "id": "conventional-spatial",
+      "status": "partial",
+      "evidence": "Godot 2D city reference opens existing local tools without travel; first Central tools reachable by conventional menus and physical kiosks; position/facing schematic, checked approach routes, two physical fixed-transfer stops, bounded overhead camera and keyboard return tested."
+    },
+    {
+      "id": "regression-tests",
+      "status": "partial",
+      "evidence": "Source rehearsals cover current coordinates, facing, keyboard map, obstructed approach refusal, physical F routes including fixed-transfer choices and collision refusal, real CLI census/crew observation and overhead Camera3D projection; independent exact staged tree db301f1 source 2D directory/refusal, 3D route/persistence/navigation/overview/atmosphere, Node registry and nine Python package fixtures passed; native exact-head gates outstanding."
+    },
+    {
+      "id": "permissions",
+      "status": "partial",
+      "evidence": "No new operational authority; both Godot registries enforce the same bounded exact digest. Independent source regression refuses tampered registrations; final package/plugin/multiplayer security review open."
+    },
+    {
+      "id": "platform-validation",
+      "status": "partial",
+      "evidence": "Exact staged db301f repeated all seven Godot 2D/3D native distribution archives. Linux x64 actual headless executable startup/restart and 2D recovery/3D registry marker verified. Other targets export/architecture/integrity only; native graphics/devices/final head remain open."
+    },
+    {
+      "id": "no-fabricated-execution",
+      "status": "partial",
+      "evidence": "First slice has no simulated operational results; future district integration unverified."
+    }
   ]
 }

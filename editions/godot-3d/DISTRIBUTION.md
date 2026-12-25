@@ -92,3 +92,46 @@ artifacts for two days and has content-read permissions only. The workflow
 structure and Bash syntax parsed locally; hosted execution and Windows/Mac
 native checks have **not** occurred for this workflow. These six jobs are
 additional gates, not a replacement for the existing Godot/Electron checks.
+
+## Infinite City M12 local package rehearsal (2026-12-25)
+
+Built exact staged source `db301f117ef58b1b9ef5c32ac5a006b0c2d3b04c`
+(tree `2aa9f4371a1a271eba0fd4d94ef2d29861074951`) in an isolated Linux
+x86-64 checkout. The official Godot 4.8 editor ZIP SHA-512 was
+`3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b`;
+its executable reported `4.8.stable.official.6b1d9928d`. The official export
+template archive SHA-512 matched the checked-in pin
+`1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307`.
+For each platform, `package_distribution.py --editor <verified-editor>
+--templates <verified-template-archive> --platform <target> --output
+<isolated-output-directory>` completed two fresh imports and exports, checked
+the city GLB smoke and archive CRC, architecture and notice members, and
+required byte-identical repeat ZIPs. Each subsequent `sha256sum -c
+SHA256SUMS.txt` passed.
+
+| Archive (v0.48.1; local, unreleased) | Bytes | SHA-256 |
+|---|---:|---|
+| LIMINAL-OS-Godot-3D-0.48.1-linux-x64.zip | 30541335 | `f79fa5a77cdaa3e97ea702ca91077e486b518b49439bc26758315fbd46ba48bd` |
+| LIMINAL-OS-Godot-3D-0.48.1-windows-x64.zip | 37688871 | `6bf42a815d60c9ea56a62411c23dd48da62e77b8c8302616f72e597d15d03c91` |
+| LIMINAL-OS-Godot-3D-0.48.1-macos-universal.zip | 58783680 | `ab3dcfc38596b6d78f2cd4b1b92b03e85d4984d856648e50e8fc6d4ff05a54a6` |
+
+Nine Python package format, platform and hostile archive tests passed.
+The exact Linux x64 ZIP passed `verify_distribution_native.py` with its
+independently recorded digest, including two real headless packaged ELF
+startup logs and no notebook. Independent extraction into another temporary
+directory and two starts from an unrelated working directory in an isolated
+home also succeeded; the only files created were fontconfig cache entries
+(no notebook, traveler, layout or rehearsal records). Two additional
+explicit `-- --archive-rehearsal` starts from an isolated profile produced
+the intended `archive-rehearsal.state` marker (`city_registry true true`)
+with successful real startup logs reporting 12 districts and four kiosks,
+and no notebook, traveler or layout writes. These are real native Linux
+headless executable checks, not merely PCK export tests.
+
+Limits: repeat builds were on one Linux machine. Windows x64 PE and Mac
+universal archive architecture/contents were validated, but native Windows
+or macOS execution, signing/notarization, graphical interaction, physical
+installs and cross-machine reproduction were not tested here. The Linux
+checks do not establish those claims. No release, uploaded asset, hosted CI
+or publisher trust was created. This evidence describes the exact tested
+source tree, not a later commit containing additional executable changes.

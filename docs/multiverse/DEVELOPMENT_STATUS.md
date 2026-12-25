@@ -3329,3 +3329,19 @@ Linux-preview 2D resource pack SHA-256
 mounted from unrelated directory passed actual City UI rehearsal. This
 source/pack-resource compatibility evidence does not prove native GUI,
 shared persistence or complete cross-platform parity.
+
+### City M12 staged native distribution evidence
+
+Independent source release readiness audit keeps all 11 strict acceptance
+criteria partial. Exact staged `db301f` produced seven actual Godot 2D/3D
+platform archives, each repeated byte-for-byte using SHA-512-pinned official
+Godot 4.8 editor/templates. All package integrity/architecture/license checks
+passed. Actual Linux x64 2D executable passed disposable startup/restart,
+recovery and transit settlement; 3D executable launched twice and explicitly
+reported its real canonical registry, with no unintended profile writes.
+Other architecture artifacts are export evidence only. See
+[City release readiness](../city/RELEASE_READINESS.md),
+[2D package evidence](../city/M12_GODOT2D_PACKAGE_EVIDENCE.md) and
+[3D distribution](../../editions/godot-3d/DISTRIBUTION.md). Native GUI,
+Windows/macOS/ARM execution, device trust/signing, final exact-head CI and
+complete City features remain open. No stable release published.

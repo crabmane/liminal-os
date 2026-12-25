@@ -2,7 +2,9 @@
 
 The canonical JSON registry is bundled as a pure data file under
 `src/core/city-layout.json` and copied exactly to
-`editions/godot-3d/city-layout.json`. The source test compares bytes;
+`editions/godot-3d/city-layout.json` and
+`editions/godot/data/city-layout.json`. The source test compares bytes
+and both readers require the same pinned digest;
 the Godot packager explicitly copies only that named JSON and includes it
 in each preset. Electron package assembly already includes core JSON
 files; no Electron renderer or state writer consumes it yet.
@@ -20,5 +22,6 @@ A future extension must introduce a new validated registry version,
 real typed application permission scopes, immutable operational
 identifiers and verified capability mapping; an arbitrary string
 cannot become a service. Persistence for the first spatial slice is
-a strict canonical v1 JSON record containing only seed and version
-in the 3D profile; it is not cross-edition writable state.
+a strict canonical v1 (seed and version) or v2 (seed, version and
+allowlisted decoration) JSON record at the same fixed path in the 3D
+profile; explicit save migrates v1 to v2, never automatically; it is not cross-edition writable state.
