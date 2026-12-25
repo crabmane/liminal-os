@@ -1497,3 +1497,19 @@ approval, user permission, provider subscription or credential availability.
 Independent **40/40** mapping and direct adapter tests, root **48/48**
 mapping, shared route and direct adapters. Native Gemini/Anthropic Council
 consent wiring still needs implementation and separate verification.
+
+### Active development blocker: mixed-provider secret isolation
+
+Do not connect real credentials to this development branch's advisory
+cloud feature yet. Independent review of the next mixed-provider source
+(not staged or released) reproduced a synthetic cross-provider credential
+reflection: an agenda/answer containing another selected provider's fake
+key can evade the currently provider-local reflection check. No actual
+credentials, network request or user data were involved. Corrective work
+must validate every selected bounded credential after final approved
+still-mounted dispatch but before any provider request, then fail closed
+on raw/common reversible selected-secret reflections across all outbound
+prompts and visible results. No arbitrary key enumeration or persistence.
+This risk may apply to multiple profiles within the existing cloud source
+as well. Native external provider validation and public release remain
+blocked until independent adversarial correction is verified.
