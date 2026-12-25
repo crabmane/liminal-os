@@ -3258,3 +3258,29 @@ window state is unknown. All 46 macOS journey helper tests, 224 actual
 headless Godot Update/Comfort assertions and 15 focused Electron tests
 passed locally. Native macOS behavior still requires fresh exact-head
 hosted checks; no release readiness claimed.
+
+### Intel macOS pasted-source journey: diagnostic follow-up
+
+The exact prior #227 head `95e6efb` finished at 18 of 22 checks:
+Intel Mac packaged-smoke [job 159947318294](https://github.com/crabmane/liminal-os/actions/runs/51735722394/job/159947318294)
+reported `pasted, run 1, step 14, save the source: Nothing was saved.`
+The actual job screenshot shows ABYSSAL Import source, title `harbor`,
+and an empty body placeholder. Earlier native journeys passed, including
+file choice and crew; the later independent clipboard and POOLNET rest
+checks passed. The native failure is not proof of a database save defect,
+and its actual cause is unconfirmed. Two Apple Silicon jobs were cancelled
+without a passing result; Intel contrast rewrap remains the other failure.
+
+The macOS journey now reads the exact synthetic TextEdit clipboard text
+immediately before and after the single native Command+V. It fails closed
+if the expected fixture is absent, without logging its contents, writing
+the clipboard, replaying a sent key, or bypassing the real save assertion.
+A source rehearsal uses actual keyboard events to confirm title→Tab
+focuses the editable empty source field and Preview refuses empty input
+without saving. This supplements (does not replace) the original source
+fixture and native clipboard journey. The new harness diagnostics passed
+47 local Python helper tests; the Godot source paste rehearsal passes the
+empty-body refusal and original 103 presses/two actual saves/seven lines.
+This is diagnostic evidence, not a claim that macOS paste is fixed.
+Fresh exact-head hosted testing is required for all prior gates; the
+separately reproduced Comfort gutter defect has a validated source fix.

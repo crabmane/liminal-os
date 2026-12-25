@@ -134,6 +134,36 @@ def carried(fault="", drawn=((None, 1100, 740),), said=None):
     return line, events, said.getvalue()
 
 
+class PastedBoard(unittest.TestCase):
+    def test_paste_observes_board_on_both_sides_without_replaying(self):
+        for after in (mac.pasted.pasted.BODY, ""):
+            trace = []
+            desk = object.__new__(mac.Desk)
+            desk.word, desk.window, desk.rule, desk.gap = "pasted", 5, None, 0
+            desk.keys, desk.starts, desk.sent = 0, 1, []
+            desk.alive = lambda: None
+            desk.back_in_front = lambda *_: None
+            desk.presses = lambda *_: [mac.rooms.PASTE]
+            desk.desktop = types.SimpleNamespace(
+                held=lambda: [], press=lambda _window, commands, _gap: (trace.extend(commands) or 5, 1, ""),
+            )
+            def need(ok, message):
+                if not ok:
+                    raise AssertionError(message)
+            desk.need = need
+            board = iter([mac.pasted.pasted.BODY, after])
+            def read():
+                trace.append("board")
+                return next(board)
+            with mock.patch.object(mac.clipboard.MacDesk, "text", side_effect=read):
+                if after:
+                    desk.send({"name": "paste", "key": "ctrl+v", "times": 1})
+                else:
+                    with self.assertRaisesRegex(AssertionError, r"after Command\+V"):
+                        desk.send({"name": "paste", "key": "ctrl+v", "times": 1})
+            self.assertEqual(trace, ["board", mac.PASTE, "board"])
+
+
 class Keys(unittest.TestCase):
     def test_every_key_of_every_journey_has_its_place_on_a_mac(self):
         for word, (rule, _saves, _told, kind, _parts) in mac.JOURNEYS.items():

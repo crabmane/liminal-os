@@ -85,6 +85,8 @@ import packaged_story_windows as story
 import packaged_teams_windows as teams
 import packaged_costs_windows as costs
 import packaged_pasted_windows as pasted
+import packaged_clipboard as clipboard
+from paste_elsewhere import ended
 import packaged_traveler_windows as traveler
 import packaged_work_windows as journeys
 
@@ -240,8 +242,23 @@ class Desk(journeys.Desk):
         self.need(self.interrupted <= INTERRUPTIONS, journeys.NOT_SENT + f"the app was no longer in front: {front}.")
         self.forward()
 
+    def check_pasted_board(self, when):
+        # Read what TextEdit copied at the actual native keystroke, not only at
+        # setup. Do not write the board or replay an already-delivered paste.
+        try:
+            actual = ended(clipboard.MacDesk().text() or "")
+        except (clipboard.Trouble, OSError, UnicodeDecodeError, subprocess.TimeoutExpired) as error:
+            self.need(False, f"Could not observe the test clipboard {when}: {error}")
+            return
+        self.need(actual == pasted.pasted.BODY,
+                  f"TextEdit fixture not on the clipboard {when} (observed {len(actual)} characters).")
+        print(f"PACKAGED_PASTED_CLIPBOARD {when}: fixture matched ({len(actual)} characters).")
+
     def send(self, step):
         commands = [command(events) for events in self.presses(self.rule, step)]
+        observed_paste = commands == [PASTE] and self.word == "pasted"
+        if observed_paste:
+            self.check_pasted_board("before Command+V")
         front, tries = self.window, 0
         while commands:
             self.alive()
@@ -256,6 +273,8 @@ class Desk(journeys.Desk):
                 self.need(tries < 3, journeys.NOT_SENT + "the app did not stay in front.")
                 self.forward()
         self.sent.append(f"run {self.starts}, {step['name']}: {journeys.named(step)}; in front then: {front}")
+        if observed_paste:
+            self.check_pasted_board("after Command+V")
         self.back_in_front(front, step["name"])
         self.alive()
 
