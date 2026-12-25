@@ -162,3 +162,31 @@ and headless runtime test. It does not establish current final-candidate
 bytes, a native graphical window, installer, other platforms, platform
 trust, live model validation or a public stable release. No archive was
 published.
+
+### Current Broadcast/Curtain Linux package evidence (2026-12-25 UTC)
+
+Exact local staged source `46a186af4b36ec462b4279f80e98f287c3416c63`,
+tree `98aa5c9594f76e410bb0ad94a0671b9f5f13b6a7`,
+remote staging commit `3f5e1e1ed195d5d3ae98c287a65a81f186f46057`.
+Two independent clean Git archive builds with SOURCE_DATE_EPOCH 1798196665
+used the pinned upstream Linux x64 Electron 45.6.1 ZIP (124,250,018 bytes,
+SHA-256 `c0970f342bf3d1483195437015f1bb0d319478f6c3d210d538ed21e4222f6a3c`)
+and verified source-lock `ws` 8.23.4.
+
+Both `LIMINAL-OS-Closing-Shift-0.48.1-linux-x64.tar.gz` archives were
+byte-identical: 126,318,962 bytes (120.47 MiB), SHA-256
+`0ddc71002537d4120cf3458367af272c9476b0d829d17f23f54e2583f760f9e8`.
+Both unrelated moved pristine extractions passed all 271 file hashes.
+The manifest SHA-256 was
+`70ec18d21bf7709d18bb6d2e886f88afccb63443060cd62555b70b9e8fce4ecb`.
+Exactly 19 pinned `ws` runtime files shipped. Separate rehearsal copies,
+made after manifest verification, used the intact bundled Electron
+Run-As-Node (Node 24.23.0): 128 passed, 3 opt-in skips in 131 selected
+tests; explicit local-only loopback run 13/13 passed (8 overlapping).
+133 distinct tests passed per package. Test-only files and 14 Linkedom
+development fixture dependency directories were not distributed.
+
+No graphical application/installer interaction, actual Twitch/YouTube/Kick
+login, real provider traffic, external deployment, other platform runtime,
+physical device, trust/notarization, upgrade/rollback or public stable
+release has been verified by this rehearsal.

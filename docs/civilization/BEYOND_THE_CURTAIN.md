@@ -574,3 +574,35 @@ with opt-in local TCP synthetic fixtures. No public listener, external
 relay proxy, real key/account or live Kick traffic was attempted.
 Production public TLS/route mapping and provider signup require separately
 approved deployment and correct scope.
+
+### Independently repeated Linux portable rehearsal (2026-12-25 UTC)
+
+The exact staged local source `46a186af4b36ec462b4279f80e98f287c3416c63`
+(tree `98aa5c9594f76e410bb0ad94a0671b9f5f13b6a7`, corresponding
+remote staging commit `3f5e1e1ed195d5d3ae98c287a65a81f186f46057`)
+was independently archived twice with the pinned Electron distribution
+and the locked `ws` dependency. The Linux x64 portable archives were
+byte-identical: 126,318,962 bytes, SHA-256
+`0ddc71002537d4120cf3458367af272c9476b0d829d17f23f54e2583f760f9e8`.
+Both pristine moved extracts passed all 271 manifest entries; each
+included exactly 19 pinned `ws` runtime files, without test files or
+development dependencies. See [staged release evidence](../STAGED_RELEASE_CHECK.md).
+
+Both shipped Electron 45.6.1 / Node 24.23.0 runtimes executed a separate
+test copy of the real bundled source with test-only fixtures. Each passed
+128 of 131 selected tests with three opt-in local loopback skips; a
+second explicit loopback-only run passed all 13 (eight overlapping
+tests). Thus 133 distinct tests passed in each package, including actual
+local IPv4 parser/callback/listener/close fixtures with synthetic auth,
+the YouTube and Twitch Station-to-manager paths, Kick relay and the
+Curtain Council/Archivist. This is bundled-runtime evidence, not actual
+GUI interaction, live platform consent, external provider traffic,
+public relay deployment or a stable release.
+
+The combined source checkout `4ad9e39798b8a77a0babb267a075d2618844a063`
+(tree `1053bd84cceda28136254adf70563679b87ed806`) ran its full Node
+suite: 828 tests, 805 passed, 19 failed on the unchanged restricted-host
+Discord AF_UNIX listen EPERM, and four skips (three opt-in socket
+fixtures separately passed, one Windows-only fixture). The actual local
+offline CORE rehearsal exited 0. The full source suite did not pass;
+no failing gate was suppressed or made optional.
