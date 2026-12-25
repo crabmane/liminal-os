@@ -254,3 +254,36 @@ No OBS module or native Kick viewer is in this exact staged tree.
 The evidence is not an actual graphical installation, live external
 provider authorization, account credential, production relay, cross-platform
 native package, hosted CI or published stable release.
+
+### Current native Kick/OBS Station and City v10 portable evidence
+
+Exact remote staged ref `5f341873e5323e7140ef0a6da1f7188df054e73c`,
+local commit `7ee31b5dd4cdde9e883ec6dc77cd34d3bbec9335`,
+tree `aa57a57c4b5df4546a975d2591b473e564279416`, independently
+built twice from clean Git archives with verified cached official
+Electron45.6.1 and locked ws8.23.4. Both actual compressed Linux
+x64 portable archives were identical, **126,351,730 bytes**,
+SHA-256 `32ea117455908828afe7e0cf737d48d9b5d17938e60866fb80d46eb23b7ca377`.
+Both independently moved pristine extracts verified all 286 manifest
+files before and after rehearsal, manifest SHA-256
+`1a2e5923071ecef937e3860cbe1b522a1f8f1e75877ddc83d913037f79b3c535`.
+Archive checker reported no problem; actual bundled WS Receiver
+valid and oversize refusal passed.
+
+Each shipped Electron45.6.1/Node24.23.0/ws8.23.4 Run-As-Node
+independently passed 88/88 Kick/native consent/quit/UI/gate (five real
+local TCP), 105/105 dual and single Twitch/YouTube and Curtain,
+3/3 native local YouTube callbacks, 16/16 OBS source/manager/actual
+Station and injected native clipboard (seven actual localhost HTTP),
+and 1/1 packaged source City v10 canonical registry comparison.
+The five groups are disjoint: **213/213 distinct tests passed
+per archive**, including 15 actual localhost cases, no skips/failures.
+Canonical v10 SHA `03a1321ffc397fbdc268d8ecfa24139116756efae6355f61041135eb004d6957`
+matches packaged Electron and both Godot source fixtures. This test
+does not exercise a Godot executable; separate actual mounted Godot
+data pack evidence is recorded in the City readiness file.
+Two archives, checksum and logs retained; only newly generated
+disposable verification copies removed after comparison.
+No actual new credential/account, live provider, native GUI,
+real clipboard, OBS process, Windows/macOS/ARM native run, release
+publication or external deployment occurred.

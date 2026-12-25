@@ -976,3 +976,55 @@ Discord AF_UNIX EPERM failures, six skips (five local opt-in
 fixtures independently passed, one Windows-only). Offline CORE
 `npm run rehearse` exited 0. No full suite green or native
 release claim.
+
+Latest independently repeated [native Kick/OBS Station Linux portable
+evidence](../STAGED_RELEASE_CHECK.md), exact staged
+`5f341873e5323e7140ef0a6da1f7188df054e73c` / tree
+`aa57a57c4b5df4546a975d2591b473e564279416`: two identical
+126351730-byte archives, 286 verified files each, 213/213 distinct
+actual bundled runtime tests per archive, 15 actual localhost-only
+cases and no skip/fail. The exact scope includes native source
+Station controls via injected native consent/clipboard, not actual
+native graphical interaction or real streaming accounts.
+
+### Owner-reviewed community cosmetic proposal foundation
+
+The [community review controller](../multiverse/CURTAIN_COMMUNITY_REVIEW.md)
+reuses the existing exact viewer command gate. It is off by default,
+requires explicit owner-scoped allowlist and a trusted normalized
+provider/channel/session event, accepts only post-enable receipt,
+pseudonymizes viewer/message IDs with ephemeral keyed HMAC and does
+not retain raw text/IDs. Bounded queue of three proposals/30 seconds,
+exact opaque previously viewed proposal approve/reject and fixed
+local cosmetic effect enum only. No arbitrary command, callback,
+model, tool, file, network or privileged execution. Reset/Stop
+clear immediately; foreign/stale scope or clock failure ends lane.
+One process lane, bounded128 used-session fingerprints, no
+same-session replay reset. Actual visual effects/adapter/UI are
+not yet wired by this core slice.
+
+Initial independent review reproduced a real four-second effect
+persisting under frozen wall clock and the lack of a maximum
+review session lifetime. Corrected exact
+`df01b2ca8e1ccabd4d3b1d33ed647223df7ed59d` (tree
+`76b06689d4b5b3dccc40b709d4d71140b1737fef`) uses validated
+wall+monotonic deadlines for proposal/effect/session, expires
+on either and clears on rollback/failure, limits review to 15
+minutes from explicit enable, caps each effect by session
+remainder. Gate replay/cooldown uses monotonic elapsed, forward
+wall jump cannot purge replay early; projected wall plus actual
+wall bounds receipt age. Independent exact **22/22** passed,
+including actual 4059 ms frozen-wall dance expiry, dual-clock queue/
+effect/session and clock failure, process cap and exact viewed
+approval. Future rendering must independently enforce monotonic
+expiry with bounded fresh observation or turn effect off; never
+extend based on refresh. No actual chat/live account, renderer
+or privileged action executed during tests.
+
+Root integrated `64dd5d6520a1afb84933faf1fed62613e5b04746`
+(tree `9ab006a29c65723981812b2bace325b3afb60349`), exact
+focused22/22, official full `npm test` 916 total, 891 passed,
+19 unchanged restricted-host Discord AF_UNIX EPERM failures and
+six skips (five explicit local opt-ins separately tested and
+one Windows-only). Offline CORE rehearsal exit0. Not all green
+and not a live/graphical/release claim.

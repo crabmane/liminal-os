@@ -2585,7 +2585,7 @@
     {
       "id": "viewer_events",
       "name": "Permission-gated cosmetic community interaction",
-      "description": "Default-off typed cosmetic event proposals from untrusted chat, never privileged commands.",
+      "description": "Default-off typed cosmetic event proposals from untrusted chat, never privileged commands. Privileged owner-scoped community review controller queues bounded proposals from existing normalized-event gate, exact viewed ID owner approval sets only fixed expiring local cosmetic state, dual-clock 15-minute session and process replay cap.",
       "milestone": 8,
       "dependencies": [
         "live_chat",
@@ -2599,15 +2599,18 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "7/7 independent offline policy tests plus core rehearsal passed. No provider/connection/UI/world-effect testing.",
+      "testStatus": "7/7 independent offline policy tests plus core rehearsal passed. No provider/connection/UI/world-effect testing. Corrected independent22/22 actual gate/controller including real 4059ms frozen-wall expiry, dual deadlines and scope/rate/replay/owner tests. Root same22/22; full916/891 pass19 baseline EPERM6skip offline rehearsal0. No live or renderer effect.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "src/core/curtain-chat-gate.js",
         "test/curtain-chat-gate.test.js",
-        "docs/curtain/CHAT_GATE.md"
+        "docs/curtain/CHAT_GATE.md",
+        "docs/multiverse/CURTAIN_COMMUNITY_REVIEW.md",
+        "src/core/curtain-community-review.js",
+        "test/curtain-community-review.test.js"
       ],
-      "knownLimitations": "Volatile per-instance exact fixed cosmetic proposal gate, no trusted live adapter, shared quota across connections, world event consumer or viewer identity verification.",
-      "remainingWork": "Use trusted monotonic local elapsed time and provider IDs, shared per-org quota and stop; connect actual authorized adapter and approved cosmetic consumer; verify end-to-end and refusal.",
+      "knownLimitations": "Volatile per-instance exact fixed cosmetic proposal gate, no trusted live adapter, shared quota across connections, world event consumer or viewer identity verification. Fixed cosmetic local-state foundation only, no live adapter, native UI, actual rendered effect, avatars/polls or externally privileged action. Future renderer must independently enforce conservative monotonic expiry/no extension.",
+      "remainingWork": "Wire explicit separately native-consented trusted provider normalized manual drain and exact scoped review UI, safe contained local rendering under dual-clock expiry, actual real account and GUI validation.",
       "acceptanceCriteria": [
         {
           "id": "viewer_events-1",
@@ -2692,29 +2695,30 @@
     "criterionCompletionPercent": 3.19
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T11:54:00Z",
+    "observedAtUTC": "2026-12-25T12:10:00Z",
     "sourceStaging": {
-      "ref": "2544881a6a1149ff43116fe07bcc8dbc6d4e9305",
-      "tree": "28aea2f1c22ae7c49720fc33f063f7daddf11326",
-      "status": "Focused source branch with standalone OBS manager, not merged/stable."
+      "ref": "5f341873e5323e7140ef0a6da1f7188df054e73c",
+      "tree": "aa57a57c4b5df4546a975d2591b473e564279416",
+      "status": "Focused verified native source staging, not merged/stable."
     },
     "combinedSource": {
-      "ref": "d8498b1f69d119706fd852b5ecc1d2d67e3c0769",
-      "tree": "73bdf06e0c845e5732859a57f36ace09b455de71",
-      "total": 900,
-      "pass": 875,
+      "ref": "64dd5d6520a1afb84933faf1fed62613e5b04746",
+      "tree": "9ab006a29c65723981812b2bace325b3afb60349",
+      "total": 916,
+      "pass": 891,
       "fail": 19,
       "skip": 6,
-      "limitations": "19 restricted-host Discord AF_UNIX EPERM; five opt-in local fixtures separately passed, one Windows-only. Offline CORE rehearsal exit0. Not fully green."
+      "limitations": "19 restricted-host Discord AF_UNIX EPERM; five opt-in local fixtures independently passed, one Windows-only. Offline CORE rehearsal exit0. Not fully green."
     },
     "stablePullRequest": {
       "number": 227,
       "head": "f73c25fcb2bbbd192a597cd48eae4d9c4091a22c",
       "total": 22,
       "success": 19,
-      "active": 1,
+      "active": 0,
       "cancelled": 2,
-      "limitations": "Linux x64 and ARM64 and Windows packaged journeys passed; Intel Mac pending, two Apple Silicon pre-step cancellations. No merge, no release."
+      "limitations": "Intel Mac packaged real-key journey failed actual chosen document chooser remaining open and pasted research source not saved; screenshots/logs investigated, root cause not yet determined. Two Apple Silicon pre-step cancellations. All other 19 checks passed. No merge/release.",
+      "failed": 1
     }
   }
 }
