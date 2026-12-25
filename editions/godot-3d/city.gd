@@ -8,6 +8,8 @@ const THRESHOLD := 47.0
 const COURTYARD_START := Vector3(0,0.9,111)
 const COURTYARD_THRESHOLD := 87.0
 const GENERATION_VERSION := 1
+const CENTRAL_TRANSFER := Vector3(1,0.9,83)
+const COURTYARD_TRANSFER := Vector3(1,0.9,112)
 const DEFAULT_SEED := 42
 const DECOR_OPTIONS := ["original","quiet-plaza","open-skyline","minimal"]
 const DECOR_LABELS := ["Original street and skyline","Quiet plaza (no street props)","Open skyline (no backdrop props)","Minimal (no modular props)"]
@@ -192,6 +194,24 @@ func interact_at(position: Vector3) -> String:
 		if kiosks.has(service) and position.distance_to(kiosks[service]) < 2.1: return service
 	return ""
 
+## Physical signs are a navigation affordance only, not registered services.
+func near_transfer_stop(position: Vector3) -> bool:
+	return position.is_finite() and (position.distance_to(CENTRAL_TRANSFER) < 1.65 or position.distance_to(COURTYARD_TRANSFER) < 1.65)
+
+func _build_transfer_stops() -> void:
+	var stops := Node3D.new()
+	stops.name = "FixedTransferStops"
+	add_child(stops)
+	for item in [{"id":"CentralTransfer","position":CENTRAL_TRANSFER},{"id":"CourtyardTransfer","position":COURTYARD_TRANSFER}]:
+		var marker := Node3D.new()
+		marker.name = item.id
+		marker.position = Vector3(2.5,0,item.position.z)
+		stops.add_child(marker)
+		# A real solid signpost and a fixed transfer label facing the walking lane.
+		_box(Vector3(0,0.65,0),Vector3(0.45,1.3,0.7),Color("#51696b"),true,false,marker)
+		_box(Vector3(0,1.47,0),Vector3(0.25,0.8,1.65),Color("#344a4d"),true,false,marker)
+		_sign("FIXED TRANSFER  ·  F\nCHOOSE DESTINATION",marker.position+Vector3(-0.15,1.47,0),0.005,-PI/2)
+
 func _build() -> void:
 	# A continuous outdoor plaza, closed outer collision boundary. The central
 	# road is decoration only; vehicles and transit are not implemented here.
@@ -222,6 +242,7 @@ func _build() -> void:
 	for side in [-1,1]:
 		_box(Vector3(side*10.5,2.1,87),Vector3(15,4.2,0.4),Color("#586a67"),true)
 	_build_courtyard()
+	_build_transfer_stops()
 	for i in range(8):
 		_box(Vector3(0,0.028,49.5+i*5),Vector3(0.12,0.056,1.2),Color("#949b91"))
 	_sign("CITY CENTRAL / 01",Vector3(0,3.9,47.24),0.012)

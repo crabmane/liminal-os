@@ -17,8 +17,8 @@ See [status manifest](CITY_STATUS.json).
 | M5 living employees | Manual identity-scoped actual Electron observer counts displayed in physical Crew kiosk with neutral/expiry states and accessible report. Actual positions, schedules, employment event integration and native graphics open |
 | M6 management | Explicit cosmetic seed and four fixed GLB decoration variants; canonical v1→v2 migration on explicit save. Construction, ownership, zoning, free-form layout editing open |
 | M7 procedural expansion | One adjacent bounded explorable courtyard with stable versioned block identifiers, seed-derived geometry, solid corridor and walls, and keyboard-accessible safe travel/return. Arbitrary chunk streaming, layout merging and district functions open |
-| M8 transportation | First continuous pedestrian path and menu fast travel. Operational transit, elevators and world connections open |
-| M9 atmosphere | Original static palette and lamps only. Weather, day/night, optional narrative and sound work open |
+| M8 transportation | Continuous pedestrian path, checked menu travel and two signed physical fixed-transfer stops linking Central and courtyard. Real train movement, stairs/elevators and world connections open |
+| M9 atmosphere | Opt-in outdoor-only local wall-clock camera lighting and fixed palette interpolation; original indoor lighting preserved. Native graphics, weather, season, optional narrative and sound work open |
 | M10 cross-platform | Existing editions unchanged; byte-identical bundled registry. Native city and shared persistence proof open |
 | M11 optimization and security | Bounded local seed/decoration, explicit save and narrow service map. Native profiling, asset/plugin review and regressions open |
 | M12 release | No city release yet. Signed/downloadable evidence, screenshots, install/recovery and verified accepted exact-head build open |

@@ -8,6 +8,7 @@ const Quarters = preload("res://quarters.gd")
 const City = preload("res://city.gd")
 const CityMap = preload("res://city_map.gd")
 const CityOverview = preload("res://city_overview.gd")
+const CityAtmosphere = preload("res://city_atmosphere.gd")
 const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const CrewReport = preload("res://crew_report.gd")
@@ -16,6 +17,8 @@ const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
 var city_overview: Node3D
 var overview_button: Button
+var city_atmosphere: Node
+var atmosphere_button: Button
 var desk: Vector3 = Vector3(0, 0, -2.6)
 var archive_button: Button
 var location_label: Label
@@ -163,6 +166,9 @@ func _ready() -> void:
 	city_overview = CityOverview.new()
 	add_child(city_overview)
 	city_overview.bind(walker, camera)
+	city_atmosphere = CityAtmosphere.new()
+	add_child(city_atmosphere)
+	city_atmosphere.bind(walker,camera,city_overview.get_node("CentralOverviewCamera"),env.environment)
 	_build_ui()
 	signed_in = Traveler.kept()
 	_show_visitor()
@@ -222,10 +228,20 @@ func _build_ui() -> void:
 	overview_button.tooltip_text = "Fixed overhead city view. Walking, turning and spatial F pause; Escape returns."
 	overview_button.pressed.connect(_toggle_overview)
 	overview_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	hud.add_child(overview_button)
+	var outdoor_row := HBoxContainer.new()
+	hud.add_child(outdoor_row)
+	outdoor_row.add_child(overview_button)
+	atmosphere_button = Button.new()
+	atmosphere_button.text = "Local-time light: off"
+	atmosphere_button.tooltip_text = "Opt-in local clock lighting outside only. No weather, location lookup or saved setting."
+	atmosphere_button.pressed.connect(_toggle_city_atmosphere)
+	atmosphere_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	outdoor_row.add_child(atmosphere_button)
+	atmosphere_button.hide()
 	overview_button.hide()
 	city_overview.mode_changed.connect(func(enabled: bool) -> void:
-		overview_button.text = "First person (Esc)" if enabled else "City overview")
+		overview_button.text = "First person (Esc)" if enabled else "City overview"
+		city_atmosphere.refresh_local_time())
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	panel = VBoxContainer.new()
@@ -568,6 +584,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_open_snapshot()
 		elif walker.position.distance_to(Quarters.DESK) < 2.1:
 			_open_roster()
+		elif active_room in ["city","courtyard"] and city.near_transfer_stop(walker.position):
+			_open_city_map()
 		elif active_room == "city":
 			match city.interact_at(walker.position):
 				"archive": _open()
@@ -581,8 +599,9 @@ func _update_room() -> void:
 	var next := "courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive")))
 	if next == active_room: return
 	active_room = next
+	city_atmosphere.refresh_local_time()
 	var first := _room_name().to_upper() + "  /  3D PREVIEW"
-	location_label.text = first + "\nWASD move · Q/E turn · F at desk / kiosks · Tab / Enter use controls · Esc closes panel"
+	location_label.text = first + "\nWASD move · Q/E turn · F at desk / kiosks / stops · Tab / Enter use controls · Esc closes panel"
 	location_label.text += "\nNotebook: %s+S to save locally" % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 
 func _build_directory(hud: VBoxContainer) -> void:
@@ -1307,6 +1326,8 @@ func _open_city_map() -> void:
 	city_map.observe(city.registry,position,forward,active_room == "city")
 	var district := "Central District" if active_room == "city" else "%s (outside city map)" % _room_name()
 	city_map_text.text = "%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nCentral map only; courtyard is beyond north passage." % [district, position.x,position.z,forward.x,forward.z]
+	if city.near_transfer_stop(position):
+		city_map_text.text = city_map_text.text.replace("Central map only; courtyard is beyond north passage.","Fixed transfer: choose a destination (no train ride).")
 	if city.registry.is_empty(): city_map_text.text += "\nRegistry unavailable; kiosk routing disabled."
 	city_map_panel.get_parent().show()
 	city_map_panel.show()
@@ -1442,15 +1463,33 @@ func _overview_available() -> bool:
 func _suspend_city_overview() -> void:
 	city_overview.set_overview(false)
 	overview_button.hide()
+	atmosphere_button.hide()
 	directory_button.focus_next = NodePath()
 
 func _update_overview_button() -> void:
-	if not _overview_available():
-		_suspend_city_overview()
+	var camera_available := _overview_available()
+	var light_available: bool = city_atmosphere.outside() and not (panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
+	if not camera_available:
+		city_overview.set_overview(false)
+		overview_button.hide()
+		directory_button.focus_next = NodePath()
 	else:
 		overview_button.show()
 		directory_button.focus_next = directory_button.get_path_to(overview_button)
 		overview_button.focus_previous = overview_button.get_path_to(directory_button)
+	atmosphere_button.visible = light_available
+	atmosphere_button.text = "Local-time light: on" if city_atmosphere.enabled() else "Local-time light: off"
+	if light_available:
+		var prior := overview_button if camera_available else directory_button
+		prior.focus_next = prior.get_path_to(atmosphere_button)
+		atmosphere_button.focus_previous = atmosphere_button.get_path_to(prior)
+	else:
+		overview_button.focus_next = NodePath()
+
+func _toggle_city_atmosphere() -> void:
+	if not atmosphere_button.visible: return
+	city_atmosphere.set_enabled(not city_atmosphere.enabled())
+	_update_overview_button()
 
 func _toggle_overview() -> void:
 	if not _overview_available(): return

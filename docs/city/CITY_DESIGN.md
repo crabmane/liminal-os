@@ -155,3 +155,18 @@ Linux-preview resource packs, 468152 bytes each, SHA-256
 From an unrelated directory the mounted actual City navigation rehearsal
 passed, including blocked courtyard arrival refusal and safe return.
 This is resource-pack/headless proof, not native graphics or a full city.
+
+### M8 fixed-transfer source slice
+
+Two original solid signposts at Central (x2.5, z83) and the courtyard
+(x2.5, z112) offer nearby F interaction. A visitor approaches on the existing
+walkable floor and F opens the same accessible Central navigation panel,
+without moving the visitor. The visitor then explicitly chooses the checked
+Central arrival or courtyard destination; occupied destinations refuse travel.
+Conventional directory/map access, four registered operational kiosks and
+overhead view restrictions are unchanged. Both signposts are navigation only,
+not service registrations or running stations. This is a fixed transfer,
+not a simulated train journey or physical subway entrance. The original subway
+GLB is not placed: its stairs would require a reviewed terrain opening and
+collision route. No new profile data, authority, arbitrary coordinates or
+network operations. Native graphics and additional transit modes remain open.

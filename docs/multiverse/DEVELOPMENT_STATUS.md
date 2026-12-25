@@ -3296,3 +3296,21 @@ packs repeated SHA-256
 `36ba68e939aaafe652d3dbc9dcd445334f0b6effd0a38b3a93f4005fe27506b6`;
 mounted real navigation passed. No operational building or activity
 inference added; native graphics and unbounded streaming remain open.
+
+### City M8 fixed transfer and M9 local-time atmosphere
+
+Two real physical stop signs lead to the existing accessible city map; F
+opens the choice without moving, and an explicit destination uses the
+existing collision refusal. Both directions and blocked targets, old
+registered kiosks and original walking routes pass. These are fixed transfers,
+not simulated train rides. No terrainless subway stairs, new authority or
+profile/network change. Local-time outdoor lighting is off by default and
+uses a camera-specific environment copy, an actual local clock and bounded
+palette. Indoors, disabled state and external camera transitions restore
+prior resources; no location lookup, weather, sound or operational activity
+inference. Independent actual source atmosphere, overview, transit and
+registry tests passed; full prior M8 source632/612 pass/1 skip/19 unchanged
+host AF_UNIX EPERM. Two clean integrated resource packs repeat SHA-256
+`93f50f7c4c4c10792a8d51b19223edeaefd09974988c411ae458023d5dca4afb`
+and mounted actual atmosphere/navigation pass. Native visuals and further
+transport/atmosphere features remain open.

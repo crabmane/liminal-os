@@ -113,6 +113,59 @@ func _test() -> void:
 	for i in 4: key(KEY_TAB)
 	key(KEY_ENTER)
 	need(scene.walker.position == city.START and scene.active_room == "city","Central arrival return failed.")
+	# Actual walking to both physical stops; F opens the same map without
+	# teleporting, and requires a user-selected fixed destination.
+	need(city.get_node("FixedTransferStops").get_child_count() == 2,"Two physical transfer signs missing.")
+	key(KEY_F)
+	need(not scene.city_map_panel.visible,"F away from transfer stop opened the map.")
+	for i in 20:
+		await physics_frame
+		scene._move(Vector3.RIGHT)
+	for i in 60:
+		await physics_frame
+		scene._move(Vector3.BACK)
+	need(city.near_transfer_stop(scene.walker.position),"Walking could not reach Central transfer.")
+	need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(2.5,0.9,83)),Vector3.ZERO,null,0.001,true),"Transfer sign is not solid.")
+	var central_stop: Vector3 = scene.walker.position
+	key(KEY_F)
+	await process_frame
+	need(scene.city_map_panel.visible and scene.walker.position == central_stop and scene.city_map_text.text.contains("Fixed transfer"),"Physical Central F did not open explicit destination choice.")
+	need(scene.city_map_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,"Physical transfer map extends beyond viewport.")
+	for i in 6: key(KEY_TAB)
+	scene._solid(city.COURTYARD_START,Vector3(0.8,1.6,0.8),Color.WHITE)
+	var transfer_block: Node = scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.walker.position == central_stop and scene.city_map_panel.visible,"Physical transfer accepted blocked courtyard.")
+	transfer_block.queue_free()
+	await process_frame
+	await physics_frame
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.walker.position == city.COURTYARD_START and scene.active_room == "courtyard","Physical transfer to courtyard failed.")
+	for i in 20:
+		await physics_frame
+		scene._move(Vector3.RIGHT)
+	for i in 20:
+		await physics_frame
+		scene._move(Vector3.BACK)
+	var courtyard_stop: Vector3 = scene.walker.position
+	need(city.near_transfer_stop(courtyard_stop),"Walking could not reach courtyard transfer.")
+	key(KEY_F)
+	await process_frame
+	need(scene.city_map_panel.visible and scene.walker.position == courtyard_stop and not scene.city_map.visitor_in_city,"Courtyard F did not open map without moving.")
+	for i in 4: key(KEY_TAB)
+	scene._solid(city.START,Vector3(0.8,1.6,0.8),Color.WHITE)
+	transfer_block = scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.walker.position == courtyard_stop and scene.city_map_panel.visible,"Physical transfer accepted blocked Central arrival.")
+	transfer_block.queue_free()
+	await process_frame
+	await physics_frame
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.walker.position == city.START and scene.active_room == "city" and scene.directory_button.has_focus(),"Physical transfer return failed.")
 	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD),"Navigation wrote profile.")
 	_finish()
 
