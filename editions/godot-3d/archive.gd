@@ -62,6 +62,12 @@ var expedition_entry: Button
 var expedition_pending := false
 var expedition_epoch := 0
 var expedition_last := -1
+var story_controls: VBoxContainer
+var story_toggle: Button
+var story_calm: Button
+var story_collect: Button
+var story_use: Button
+var story_status: Label
 var curtain_panel: Control
 var curtain_entry: Button
 var transit_panel: Control
@@ -276,6 +282,35 @@ func _build_ui() -> void:
 	outdoor_row.add_child(atmosphere_button)
 	atmosphere_button.hide()
 	overview_button.hide()
+	story_controls=VBoxContainer.new()
+	hud.add_child(story_controls)
+	var story_row := HBoxContainer.new()
+	story_controls.add_child(story_row)
+	story_toggle=Button.new()
+	story_toggle.text="Fictional supplies: off"
+	story_toggle.tooltip_text="Optional local play only. Disable or press Escape to clear all fictional state. All tools and returns remain available."
+	story_toggle.pressed.connect(_toggle_story)
+	story_row.add_child(story_toggle)
+	story_calm=Button.new()
+	story_calm.text="Calm visuals: off"
+	story_calm.tooltip_text="Use steady lighting and hide fictional mannequins. No flashing or animation."
+	story_calm.pressed.connect(_calm_story)
+	story_row.add_child(story_calm)
+	var supply_row := HBoxContainer.new()
+	story_controls.add_child(supply_row)
+	story_collect=Button.new()
+	story_collect.text="Collect nearby fictional supply"
+	story_collect.pressed.connect(_collect_story)
+	supply_row.add_child(story_collect)
+	story_use=Button.new()
+	story_use.text="Use fictional supply"
+	story_use.pressed.connect(_use_story)
+	supply_row.add_child(story_use)
+	story_status=Label.new()
+	story_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	story_status.custom_minimum_size.x=400
+	story_controls.add_child(story_status)
+	story_controls.hide()
 	city_overview.mode_changed.connect(func(enabled: bool) -> void:
 		overview_button.text = "First person (Esc)" if enabled else "City overview"
 		city_atmosphere.refresh_local_time())
@@ -559,6 +594,7 @@ func _save() -> void:
 
 func _process(delta: float) -> void:
 	_update_overview_button()
+	_update_story()
 	_expire_crew_observation()
 	clock_elapsed += delta
 	if clock_elapsed >= 1.0:
@@ -621,10 +657,17 @@ func _input(event: InputEvent) -> void:
 	if directory_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_directory()
+		_update_story()
 		return
 	if card_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_card()
+		return
+	if expedition.running and expedition.story.enabled and not panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		expedition.story_disable()
+		_update_story()
+		story_toggle.grab_focus()
 		return
 	if not panel.visible or not event is InputEventKey or not event.pressed or event.echo:
 		return
@@ -927,6 +970,7 @@ func _expedition_action() -> void:
 		return
 	_visit_city_approach(Expedition.START)
 	_close_directory()
+	_update_story()
 
 func _visit_retail() -> void:
 	if not directory_panel.visible or not city.kiosks.has(City.RETAIL_SERVICE): return
@@ -1997,6 +2041,7 @@ func _overview_available() -> bool:
 
 func _suspend_city_overview() -> void:
 	city_overview.set_overview(false)
+	story_controls.hide()
 	overview_button.hide()
 	atmosphere_button.hide()
 	directory_button.focus_next = NodePath()
@@ -2029,3 +2074,48 @@ func _toggle_city_atmosphere() -> void:
 func _toggle_overview() -> void:
 	if not _overview_available(): return
 	city_overview.toggle()
+
+
+func _story_available() -> bool:
+	return expedition.running and not (city_overview.active() or _session_review_open() or panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
+
+func _update_story() -> void:
+	var available := _story_available()
+	expedition.story_tick(Time.get_ticks_msec(),walker.position,not available)
+	story_controls.visible=available
+	if not available: return
+	var active: bool=expedition.story.enabled
+	story_toggle.text="Fictional supplies: on" if active else "Fictional supplies: off"
+	story_calm.visible=active
+	story_calm.text="Calm visuals: on" if expedition.story.calm else "Calm visuals: off"
+	story_collect.visible=active
+	story_use.visible=active
+	var description: String=expedition.story.text()
+	if story_status.text!=description: story_status.text=description
+	var ring: Array[Control]=[directory_button,story_toggle]
+	if active: ring.append_array([story_calm,story_collect,story_use])
+	for i in ring.size():
+		var next := ring[(i+1)%ring.size()]
+		ring[i].focus_next=ring[i].get_path_to(next)
+		if next!=directory_button: next.focus_previous=next.get_path_to(ring[i])
+
+func _toggle_story() -> void:
+	if not _story_available(): return
+	if expedition.story.enabled: expedition.story_disable()
+	else: expedition.story_enable(Time.get_ticks_msec())
+	_update_story()
+
+func _calm_story() -> void:
+	if not _story_available(): return
+	expedition.story_calm()
+	_update_story()
+
+func _collect_story() -> void:
+	if not _story_available(): return
+	expedition.story_collect(walker.position)
+	_update_story()
+
+func _use_story() -> void:
+	if not _story_available(): return
+	expedition.story.use_supply()
+	_update_story()

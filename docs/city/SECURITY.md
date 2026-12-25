@@ -145,3 +145,16 @@ Closing the directory while preparing cancels and unloads. Existing checked
 Retail/City return refuse actual obstruction, and essential app controls
 remain available. Only the explicit existing cosmetic layout save persists
 a seed; fictional furniture and aisle exploration have no operational effect.
+
+
+Fictional Retail supply mode is off on every expedition entry and restart.
+It owns only bounded session-local scalar state and collected indices for the
+twelve existing logical chunks. Props are non-colliding, at most three
+resident overlays, with a static silhouette only in fictional night unless
+calm visuals are enabled. No gameplay state controls movement, directory,
+tasks, real inventory, permissions, provider or file operations. Explicit
+disable and Escape during exploration remove the optional state and visual
+effects immediately; returning unloads the scene. Timing pauses during
+tools; local monotonic increments cap deliberate or suspended-process gaps.
+The only seed comes from the existing guarded city cosmetic layout; no
+scenario write path or persistence is introduced.

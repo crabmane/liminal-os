@@ -679,3 +679,40 @@ and explicit existing seed save/restart. Separate headless lifecycle visits
 all twelve logical chunks in each direction over three seed cycles, checking
 three resident chunks and zero after teardown. This is bounded scene/node
 resource evidence, not a native graphical or FPS claim.
+
+
+### Optional fictional Retail supply mode
+
+Every generated aisle expedition starts with fiction OFF. Explicitly enable
+the optional fictional supply activity from its conventional HUD button;
+the real directory and all existing productivity tools remain available.
+A 24-second day / 16-second night arcade cycle advances only during active
+exploration using bounded monotonic time, pausing in tools and the directory.
+One deterministic supply prop per stable seeded chunk can be explicitly
+collected from its side-gap approach. The local fictional energy meter
+decreases at fictional night outside the marked rest zones (every
+third aisle), recovers at rest, and can be replenished with an explicitly
+used supply. Energy is presentation only: zero does not block any movement,
+return or application. Collected IDs persist across chunk eviction only
+for that opt-in session. No survival grind, death, real inventory or access
+gating is implemented or implied.
+
+During fictional night only, original stationary mannequin silhouettes
+may appear in the side bays and the aisle fixtures are dimmed. These
+are fictional props, not agents, actual activity, adversaries or collision
+obstacles. Calm visuals immediately hides the silhouettes and restores
+steady lighting while keeping optional game progression; there is no
+animation, flashing or jump scare. Disable (or Escape while exploring)
+immediately removes all generated fictional overlays, restores original
+lamp energies and clears progression. Leaving the expedition or restarting
+also clears the opt-in state. Only existing City seed influences placement;
+no new profile files, model calls, network, real storage or task actions.
+
+Source verification covers bounded deterministic state, actual keyboard
+toggle/collect/use/Calm/Escape, real elapsed phase change, paused directory
+and notebook, physical rest-zone approach and recovery, actual forward and
+reverse streaming without respawning collected supplies, non-colliding
+mannequins, compact controls, unchanged position at disable, checked
+return/re-entry and separate process restart. This is an optional bounded
+fictional environmental supply activity, not a full survival game or
+verified native graphical/agent simulation.

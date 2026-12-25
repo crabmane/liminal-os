@@ -288,3 +288,48 @@ Broadcast local TCP/no profile, then three actual expedition scenarios
 passed with saved profile unchanged after initial explicit save.
 This is bounded real chunk loading, not unbounded infinite geometry,
 native graphical profiling, physical hardware or survival gameplay.
+
+### Optional fictional Retail supply scenario
+
+Independently approved exact author
+`5e894ed44a335311893cb7d2a2a7c71e13ff08fe` (tree
+`84d094721b9103884527b98e5a8f27733517e8bb`) adds a deliberately
+small opt-in *fictional* supply/rest activity within the existing
+streamed Retail expedition. It defaults off on every visit/restart,
+explicit owner enable only, deterministic one supply marker per
+seeded chunk, local elapsed 24s day/16s night, energy/supply and
+rest alcoves, original stationary noncolliding stocker silhouettes
+during fictional night, optional calm visuals and immediate Escape/
+disable/reset. No actual employee activity, computing resources,
+file/data/agent state, permissions, real operation or productivity
+access depends on the scenario. Energy never blocks movement or
+tools. Existing directory/checked return and critical controls
+remain available. Objects restricted to resident chunks; no live
+AI, external assets, network or new persistence.
+
+Independent exact full gameplay/restart source driver passed actual
+night/drain/rest, keyboard consent, calm/duplicate/paused timer,
+Escape/no profile, deterministic marker signature
+`afa6feecd45aca8a22a38f0d8507dfdf26f74619a04fe00299e66ce86156db73`.
+Independent full physical walk collected all twelve distinct
+markers via actual side bays and explicit Enter, resident3 through
+stream, clear and checked return unloaded all. Repeated 100 story
+enable/phase/calm/disable cycles left exact baseline190 descendants
+and zero story groups; prior 72 windows expedition maintained
+same mesh hash, nodes1828→1828/resources23→23 (fixed HUD overhead
+versus prior), no lifecycle leak. Existing saved seed731 used
+correctly without byte changes; old v10 and imported mesh/collision
+and prior legacy routes passed. Not rendered FPS or unrestricted
+full survival/base-defense narrative.
+
+Root two clean actual headless Godot4.8 Linux x64 data packs were
+byte-identical **565596 bytes**, SHA-256
+`8e29c34e8260605fe30bbc53507c416924ad748cf1dab6a9c2b7ba8a81a64ef3`.
+Mounted from unrelated directory: exact v10 resources, previous
+Operations/Research/Transit/imported asset and all Retail furniture
+and Broadcast local TCP/rollback/hostile, three streamed expedition
+stages same mesh hash and 72-window lifecycle, then actual mounted
+scenario gameplay and separate process restart same marker signature
+with no persisted profile. Smoke files excluded. This is source
+and mounted-data-runner evidence only; no native graphical build,
+live streaming or public release.

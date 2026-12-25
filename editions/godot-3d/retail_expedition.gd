@@ -2,6 +2,7 @@ extends Node3D
 ## Fixed coordinate envelope, three resident chunks, no file or network IO.
 ## The design seed affects only original cosmetic geometry. Each chunk's
 ## logical ID and walkable aisle remain stable across every seed.
+const Scenario = preload("res://retail_scenario.gd")
 const ORIGIN_X := 1024.0
 const CHUNK_LENGTH := 16.0
 const COUNT := 12
@@ -15,6 +16,7 @@ var prepared := false
 var current := -1
 var chunks: Dictionary = {}
 var caps: Array[StaticBody3D] = []
+var story := Scenario.new()
 
 static func design(value: int,index: int) -> Dictionary:
 	if value < 0 or value > 9999 or index < 0 or index >= COUNT: return {}
@@ -37,6 +39,7 @@ static func index_at(at: Vector3) -> int:
 func prepare(value: int) -> bool:
 	if value < 0 or value > 9999 or running or prepared: return false
 	seed=value
+	story.disable()
 	prepared=true
 	for side in [-1,1]:
 		var body := _box(self,Vector3(0,2.1,0),Vector3(0.4,4.2,8),Color("#535956"),true)
@@ -58,6 +61,7 @@ func track(at: Vector3) -> bool:
 	return true
 
 func clear() -> void:
+	story.disable()
 	running=false
 	prepared=false
 	current=-1
@@ -83,6 +87,7 @@ func _stream(index: int) -> void:
 	caps[0].position.x=ORIGIN_X+first*CHUNK_LENGTH
 	caps[1].position.x=ORIGIN_X+(first+WINDOW)*CHUNK_LENGTH
 	current=index
+	if story.enabled: _sync_story()
 
 func _box(parent: Node3D, at: Vector3, dimensions: Vector3, color: Color, solid: bool) -> Node3D:
 	var root: Node3D = StaticBody3D.new() if solid else Node3D.new()
@@ -143,3 +148,87 @@ func _build_chunk(index: int) -> Node3D:
 	sign.position=Vector3(8,2.9,-3.75)
 	room.add_child(sign)
 	return room
+
+
+## Optional fictional supplies and rest zones are independent of base
+## geometry and operational state. No story prop has collision.
+func story_marker(index: int) -> Vector3:
+	var local := Scenario.marker_local(seed,index,COUNT)
+	return local+Vector3(ORIGIN_X+index*CHUNK_LENGTH,0,0) if local.is_finite() else Vector3.INF
+
+func story_safe(at: Vector3) -> bool:
+	var index := index_at(at)
+	return index>=0 and index%3==0 and Vector2(at.x-(ORIGIN_X+index*CHUNK_LENGTH+13),at.z).length()<=1.4
+
+func story_enable(now_ms: int) -> bool:
+	if not running or not story.start(seed,COUNT,now_ms): return false
+	_sync_story()
+	return true
+
+func story_disable() -> void:
+	story.disable()
+	_sync_story()
+
+func story_calm() -> void:
+	if not running or not story.enabled: return
+	story.calm=not story.calm
+	_sync_story()
+
+func story_tick(now_ms: int,at: Vector3,paused: bool) -> void:
+	if not running or not story.enabled: return
+	var prior := story.night()
+	story.tick(now_ms,story_safe(at),paused)
+	if story.night()!=prior: _sync_story()
+
+func story_collect(at: Vector3) -> bool:
+	if not running or not story.enabled: return false
+	var index := index_at(at)
+	var marker := story_marker(index)
+	var near := marker.is_finite() and absf(at.y-0.9)<0.5 and Vector2(at.x-marker.x,at.z-marker.z).length()<=1.2
+	if not story.collect(index,near): return false
+	_sync_story()
+	return true
+
+func _story_sign(parent: Node3D, text: String, at: Vector3) -> void:
+	var label := Label3D.new()
+	label.text=text
+	label.font_size=24
+	label.pixel_size=0.007
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.position=at
+	parent.add_child(label)
+
+func _sync_story() -> void:
+	for index in chunks:
+		var room: Node3D=chunks[index]
+		var prior := room.get_node_or_null("FictionalStory")
+		if prior!=null:
+			room.remove_child(prior)
+			prior.queue_free()
+		for lamp in room.find_children("*","OmniLight3D",true,false):
+			lamp.light_energy=0.28 if story.enabled and story.night() and not story.calm else 0.8
+		if not story.enabled: continue
+		var overlay := Node3D.new()
+		overlay.name="FictionalStory"
+		room.add_child(overlay)
+		if not story.collected.has(index):
+			var at := Scenario.marker_local(seed,index,COUNT)
+			var marker := _box(overlay,at,Vector3(0.42,0.5,0.42),Color("#9bbec5"),false)
+			marker.name="SupplyMarker"
+			_story_sign(overlay,"FICTIONAL SUPPLY",at+Vector3(0,0.72,0))
+		if index%3==0:
+			var rest := _box(overlay,Vector3(13,0.024,0),Vector3(2.5,0.025,2.5),Color("#9ab5a2"),false)
+			rest.name="RestZone"
+			_story_sign(overlay,"FICTIONAL REST ZONE",Vector3(13,2.65,0))
+		# A static original mannequin silhouette, never an AI agent or moving
+		# enemy, and never a collision obstacle. Calm visuals hide it entirely.
+		if story.night() and not story.calm:
+			var marker := Scenario.marker_local(seed,index,COUNT)
+			var stocker := Node3D.new()
+			stocker.name="FictionalStocker"
+			stocker.position=Vector3(10.5 if marker.x==5.5 else 5.5,0,-marker.z)
+			overlay.add_child(stocker)
+			_box(stocker,Vector3(0,0.78,0),Vector3(0.38,1.35,0.35),Color("#5f6d68"),false)
+			_box(stocker,Vector3(0,1.61,0),Vector3(0.32,0.32,0.32),Color("#a7a69b"),false)
+			_box(stocker,Vector3(-0.27,0.95,0),Vector3(0.12,0.7,0.15),Color("#5f6d68"),false)
+			_box(stocker,Vector3(0.27,0.95,0),Vector3(0.12,0.7,0.15),Color("#5f6d68"),false)
