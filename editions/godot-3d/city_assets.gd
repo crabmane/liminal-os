@@ -1,0 +1,75 @@
+extends RefCounted
+## Fixed, reviewed original city-kit bytes. No player paths, plugin GLBs,
+## external textures, collisions or operational services are accepted.
+const ASSETS := {
+	"CITY_OfficeTower":{"bytes":197684,"sha":"ede06513c6fdf4da912f58bfc0b511379c719f8e7d6d474cb1a5fa4c05becc62"},
+	"CITY_HotelFacade":{"bytes":102916,"sha":"3d2a897337c6cdc10f2f7caf76912c1f1e021ba2c7ba2bd3fb319d02a00b0b94"},
+	"CITY_SubwayEntrance":{"bytes":34108,"sha":"f0ce44bb40cc5d8aa54a2b09be0f6819105f47f9641f4d509d1fed107704e09a"},
+	"CITY_StreetModule":{"bytes":24072,"sha":"c28d10bf4439084e4ae1fca7ca9d5427ca608a5e8680d8c47e1a35ee04b11ff2"},
+}
+static var scenes: Dictionary = {}
+
+static func _mesh_only(node: Node) -> bool:
+	# A future kit must not introduce a collision body, script or behavior.
+	if not node.get_class() in ["Node3D","MeshInstance3D"] or node.get_script() != null:
+		return false
+	if node is MeshInstance3D and node.mesh == null:
+		return false
+	for child in node.get_children():
+		if not _mesh_only(child): return false
+	return true
+
+static func load_model(asset_id: String) -> PackedScene:
+	if not ASSETS.has(asset_id): return null
+	if scenes.has(asset_id): return scenes[asset_id]
+	var expected: Dictionary = ASSETS[asset_id]
+	var file := FileAccess.open("res://city_assets/" + asset_id + ".glb.raw",FileAccess.READ)
+	if file == null or file.get_length() != expected.bytes: return null
+	var bytes := file.get_buffer(expected.bytes)
+	file.close()
+	var hash := HashingContext.new()
+	if bytes.size() != expected.bytes or hash.start(HashingContext.HASH_SHA256) != OK or hash.update(bytes) != OK or hash.finish().hex_encode() != expected.sha: return null
+	# Only exact bundled bytes reach the parser. They contain no external URIs.
+	# Runtime decode avoids Godot's nondeterministic imported .scn node IDs.
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_buffer(bytes,"",state) != OK: return null
+	var model := doc.generate_scene(state)
+	if model == null: return null
+	if not _mesh_only(model):
+		model.free()
+		return null
+	var packed := PackedScene.new()
+	var result := packed.pack(model)
+	model.free()
+	if result != OK: return null
+	scenes[asset_id] = packed
+	return packed
+
+static func _place(parent: Node3D, model_id: String, asset_id: String, at: Vector3, yaw: float = 0.0) -> bool:
+	var scene := load_model(model_id)
+	if scene == null: return false
+	var instance := scene.instantiate() as Node3D
+	if instance == null: return false
+	instance.name = asset_id
+	instance.position = at
+	instance.rotation.y = yaw
+	instance.set_meta("city_kit_asset",model_id)
+	instance.set_meta("decorative_only",true)
+	parent.add_child(instance)
+	return true
+
+static func decorate(parent: Node3D) -> Node3D:
+	# Separate from city registration, collision geometry and interactions.
+	# Invalid or absent decorative assets cannot remove the working plaza.
+	if parent.has_node("CityKit"): return parent.get_node("CityKit") as Node3D
+	var kit := Node3D.new()
+	kit.name = "CityKit"
+	parent.add_child(kit)
+	# Keep street modules clear of the four kiosks and center road.
+	# Skyline shells are beyond the existing closed north collision boundary.
+	_place(kit,"CITY_StreetModule","StreetEast",Vector3(5.5,0.08,81))
+	_place(kit,"CITY_StreetModule","StreetWest",Vector3(-5.5,0.08,81),PI)
+	_place(kit,"CITY_OfficeTower","OfficeBackdrop",Vector3(-12,0,97),PI)
+	_place(kit,"CITY_HotelFacade","HotelBackdrop",Vector3(12,0,97),PI)
+	return kit

@@ -196,6 +196,7 @@ func _build() -> void:
 		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
 		_sign("F · "+("LOCAL NOTE" if service == "archive" else ("MANUAL METADATA" if service == "update" else "READ ONLY")),at+Vector3(0,1.63,0.31),0.004)
 	_tint_facades()
+	preload("res://city_assets.gd").decorate(self)
 
 func _tint_facades() -> void:
 	for i in facade_materials.size():

@@ -1,0 +1,701 @@
+{
+  "assets": [
+    {
+      "bounds": {
+        "max_blender_m": [
+          6.0,
+          5.0,
+          27.7
+        ],
+        "min_blender_m": [
+          -6.0,
+          -5.975,
+          0.0
+        ]
+      },
+      "bytes": 197684,
+      "collision_boxes_blender_local": [
+        {
+          "center_blender_m": [
+            0,
+            0,
+            0.25
+          ],
+          "size_blender_m": [
+            12,
+            10,
+            0.5
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            0,
+            2.25
+          ],
+          "size_blender_m": [
+            11.4,
+            9.4,
+            3.5
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            0,
+            14.4
+          ],
+          "size_blender_m": [
+            9.6,
+            8.0,
+            20.8
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            0,
+            25.1
+          ],
+          "size_blender_m": [
+            10.1,
+            8.4,
+            0.6
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            0,
+            26.4
+          ],
+          "size_blender_m": [
+            6.5,
+            5.8,
+            2.0
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -5.2,
+            3.45
+          ],
+          "size_blender_m": [
+            5.0,
+            1.55,
+            0.34
+          ]
+        }
+      ],
+      "description": "Stepped concrete office high-rise with recessed-looking paired windows and a corporate entrance canopy.",
+      "file": "CITY_OfficeTower.glb",
+      "footprint_grid_m": [
+        12,
+        12
+      ],
+      "id": "CITY_OfficeTower",
+      "materials": [
+        "CITY_Brass",
+        "CITY_Concrete",
+        "CITY_DarkConcrete",
+        "CITY_Glass",
+        "CITY_Slate",
+        "CITY_WarmConcrete",
+        "CITY_WindowShadow"
+      ],
+      "mesh_vertices": 2368,
+      "modeled_parts": 296,
+      "sha256": "ede06513c6fdf4da912f58bfc0b511379c719f8e7d6d474cb1a5fa4c05becc62",
+      "triangles": 3552
+    },
+    {
+      "bounds": {
+        "max_blender_m": [
+          5.9,
+          4.7,
+          13.87
+        ],
+        "min_blender_m": [
+          -5.9,
+          -5.93,
+          0.0
+        ]
+      },
+      "bytes": 102916,
+      "collision_boxes_blender_local": [
+        {
+          "center_blender_m": [
+            0,
+            0,
+            0.22
+          ],
+          "size_blender_m": [
+            11.8,
+            9.4,
+            0.44
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            0,
+            6.7
+          ],
+          "size_blender_m": [
+            11.2,
+            8.8,
+            12.52
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            0,
+            13.1
+          ],
+          "size_blender_m": [
+            11.8,
+            9.3,
+            0.42
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -5.12,
+            3.08
+          ],
+          "size_blender_m": [
+            7.5,
+            1.62,
+            0.32
+          ]
+        },
+        {
+          "center_blender_m": [
+            -3.35,
+            -5.75,
+            1.53
+          ],
+          "size_blender_m": [
+            0.32,
+            0.35,
+            3.05
+          ]
+        },
+        {
+          "center_blender_m": [
+            3.35,
+            -5.75,
+            1.53
+          ],
+          "size_blender_m": [
+            0.32,
+            0.35,
+            3.05
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -5.08,
+            0.1
+          ],
+          "size_blender_m": [
+            6.7,
+            1.28,
+            0.2
+          ]
+        }
+      ],
+      "description": "Low-rise liminal hotel shell with a weathered terrazzo podium, recessed-looking lobby glazing and warm covered entrance.",
+      "file": "CITY_HotelFacade.glb",
+      "footprint_grid_m": [
+        12,
+        12
+      ],
+      "id": "CITY_HotelFacade",
+      "materials": [
+        "CITY_Brass",
+        "CITY_Concrete",
+        "CITY_DarkConcrete",
+        "CITY_Glass",
+        "CITY_Lamp",
+        "CITY_Slate",
+        "CITY_Tile",
+        "CITY_WarmConcrete",
+        "CITY_WindowShadow"
+      ],
+      "mesh_vertices": 1232,
+      "modeled_parts": 154,
+      "sha256": "3d2a897337c6cdc10f2f7caf76912c1f1e021ba2c7ba2bd3fb319d02a00b0b94",
+      "triangles": 1848
+    },
+    {
+      "bounds": {
+        "max_blender_m": [
+          2.85,
+          3.575,
+          3.51
+        ],
+        "min_blender_m": [
+          -2.85,
+          -4.0,
+          -2.02
+        ]
+      },
+      "bytes": 34108,
+      "collision_boxes_blender_local": [
+        {
+          "center_blender_m": [
+            0,
+            -3.5,
+            -0.1
+          ],
+          "size_blender_m": [
+            5.7,
+            1.0,
+            0.2
+          ]
+        },
+        {
+          "center_blender_m": [
+            -2.0,
+            0.2,
+            -0.15
+          ],
+          "size_blender_m": [
+            0.32,
+            6.6,
+            2.1
+          ]
+        },
+        {
+          "center_blender_m": [
+            -2.0,
+            0.2,
+            1.02
+          ],
+          "size_blender_m": [
+            0.42,
+            6.6,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            -2.4,
+            -1.9,
+            1.61
+          ],
+          "size_blender_m": [
+            0.26,
+            0.26,
+            3.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            -2.4,
+            1.9,
+            1.61
+          ],
+          "size_blender_m": [
+            0.26,
+            0.26,
+            3.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            2.0,
+            0.2,
+            -0.15
+          ],
+          "size_blender_m": [
+            0.32,
+            6.6,
+            2.1
+          ]
+        },
+        {
+          "center_blender_m": [
+            2.0,
+            0.2,
+            1.02
+          ],
+          "size_blender_m": [
+            0.42,
+            6.6,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            2.4,
+            -1.9,
+            1.61
+          ],
+          "size_blender_m": [
+            0.26,
+            0.26,
+            3.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            2.4,
+            1.9,
+            1.61
+          ],
+          "size_blender_m": [
+            0.26,
+            0.26,
+            3.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -2.8,
+            -0.26
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -2.3699999999999997,
+            -0.41
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -1.94,
+            -0.5599999999999999
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -1.5099999999999998,
+            -0.71
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -1.0799999999999998,
+            -0.86
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -0.6499999999999999,
+            -1.01
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -0.21999999999999975,
+            -1.1600000000000001
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            0.20999999999999996,
+            -1.31
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            0.6400000000000001,
+            -1.46
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            1.0700000000000003,
+            -1.61
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            1.5,
+            -1.76
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            1.9299999999999997,
+            -1.91
+          ],
+          "size_blender_m": [
+            3.6,
+            0.43,
+            0.22
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            3,
+            -1.9
+          ],
+          "size_blender_m": [
+            3.6,
+            1.15,
+            0.2
+          ]
+        },
+        {
+          "center_blender_m": [
+            0,
+            -0.05,
+            3.29
+          ],
+          "size_blender_m": [
+            5.6,
+            5.25,
+            0.3
+          ]
+        }
+      ],
+      "description": "Covered underground entrance module with open approach, descending concrete stair treads, balustrades, sign fascia and lower landing.",
+      "file": "CITY_SubwayEntrance.glb",
+      "footprint_grid_m": [
+        6,
+        8
+      ],
+      "id": "CITY_SubwayEntrance",
+      "materials": [
+        "CITY_Brass",
+        "CITY_Concrete",
+        "CITY_DarkConcrete",
+        "CITY_Enamel",
+        "CITY_Lamp",
+        "CITY_Slate",
+        "CITY_Tile",
+        "CITY_WarmConcrete"
+      ],
+      "mesh_vertices": 344,
+      "modeled_parts": 43,
+      "sha256": "f0ce44bb40cc5d8aa54a2b09be0f6819105f47f9641f4d509d1fed107704e09a",
+      "triangles": 516
+    },
+    {
+      "bounds": {
+        "max_blender_m": [
+          2.0,
+          4.0,
+          4.875
+        ],
+        "min_blender_m": [
+          -2.0,
+          -4.0,
+          -0.24
+        ]
+      },
+      "bytes": 24072,
+      "collision_boxes_blender_local": [
+        {
+          "center_blender_m": [
+            -1,
+            0,
+            -0.12
+          ],
+          "size_blender_m": [
+            2,
+            8,
+            0.24
+          ]
+        },
+        {
+          "center_blender_m": [
+            1,
+            0,
+            0.04
+          ],
+          "size_blender_m": [
+            2,
+            8,
+            0.16
+          ]
+        },
+        {
+          "center_blender_m": [
+            -0.02,
+            0,
+            0.055
+          ],
+          "size_blender_m": [
+            0.18,
+            8,
+            0.19
+          ]
+        },
+        {
+          "center_blender_m": [
+            0.3,
+            -3.2,
+            0.48
+          ],
+          "size_blender_m": [
+            0.19,
+            0.19,
+            0.64
+          ]
+        },
+        {
+          "center_blender_m": [
+            0.3,
+            3.2,
+            0.48
+          ],
+          "size_blender_m": [
+            0.19,
+            0.19,
+            0.64
+          ]
+        },
+        {
+          "center_blender_m": [
+            1.55,
+            1.9,
+            0.29
+          ],
+          "size_blender_m": [
+            0.48,
+            0.48,
+            0.32
+          ]
+        },
+        {
+          "center_blender_m": [
+            1.55,
+            1.9,
+            2.54
+          ],
+          "size_blender_m": [
+            0.17,
+            0.17,
+            4.45
+          ]
+        }
+      ],
+      "description": "Repeatable eight-meter sidewalk/road edge module with curb, drains, bollards, concrete paving joints and a bent-head streetlight.",
+      "file": "CITY_StreetModule.glb",
+      "footprint_grid_m": [
+        4,
+        8
+      ],
+      "id": "CITY_StreetModule",
+      "materials": [
+        "CITY_Asphalt",
+        "CITY_Brass",
+        "CITY_Concrete",
+        "CITY_Curb",
+        "CITY_DarkConcrete",
+        "CITY_Lamp",
+        "CITY_Slate",
+        "CITY_Tile",
+        "CITY_WarmConcrete"
+      ],
+      "mesh_vertices": 216,
+      "modeled_parts": 27,
+      "sha256": "c28d10bf4439084e4ae1fca7ca9d5427ca608a5e8680d8c47e1a35ee04b11ff2",
+      "triangles": 324
+    }
+  ],
+  "blender_axes": {
+    "front": "-Y",
+    "up": "+Z"
+  },
+  "collision_note": "Suggested conservative local Blender-space AABBs; no collision exported. Solid office and hotel shells are not interiors; transit receiving scene must leave a foundation opening.",
+  "generator_blender": "4.3.2",
+  "gltf_axes": {
+    "front": "+Z",
+    "up": "+Y"
+  },
+  "grid_m": 1,
+  "license": "MIT",
+  "palette_srgb": {
+    "Asphalt": "#414849",
+    "Brass": "#ac9c7f",
+    "Concrete": "#787e77",
+    "Curb": "#92978a",
+    "DarkConcrete": "#4b5552",
+    "Enamel": "#dee0c8",
+    "Glass": "#516d6e",
+    "Lamp": "#d0d7b3",
+    "Slate": "#3d484d",
+    "Tile": "#676f69",
+    "WarmConcrete": "#9b9988",
+    "WindowShadow": "#2f3e43"
+  },
+  "schema": "liminal-city-modular-kit/v1",
+  "units": "metres"
+}

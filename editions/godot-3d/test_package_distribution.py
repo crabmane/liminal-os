@@ -3,11 +3,30 @@ from pathlib import Path
 import stat
 import tempfile
 import struct
+import sys
+import json
+import shutil
 import unittest
 from zipfile import ZipFile, ZipInfo
-from package_distribution import name, normalize, notices, version, verify_preview
+from package_distribution import name, normalize, notices, version, verify_preview, copy_city_assets, CITY_ASSET_PINS, CITY_ASSET_ORIGINALS, PROJECT
 
 class DistributionTests(unittest.TestCase):
+    def test_city_asset_metadata_and_preset_allowlist(self):
+        # Validate actual embedded geometry using the original Blender kit
+        # checker, including no external image, texture or buffer URIs.
+        sys.path.insert(0,str(CITY_ASSET_ORIGINALS.parent))
+        from validate_kit import validate
+        manifest=validate(CITY_ASSET_ORIGINALS)
+        for asset in manifest["assets"]:
+            self.assertEqual(CITY_ASSET_PINS[asset["file"]+".raw"],asset["sha256"])
+        preset=PROJECT.joinpath("export_presets.cfg").read_text()
+        filters=[line.split('"')[1] for line in preset.splitlines() if line.startswith("include_filter=")]
+        self.assertEqual(len(filters),3)
+        for entry in filters:
+            self.assertTrue({"city_assets/"+name for name in CITY_ASSET_PINS}.issubset(set(entry.split(","))))
+            self.assertFalse(any("*" in part for part in entry.split(",") if part.startswith("city_assets/")))
+        self.assertEqual(json.loads(PROJECT.joinpath("city_assets/manifest.json").read_text()),manifest)
+
     def test_names(self):
         v=version()
         self.assertEqual(name("linux-x64",v),f"LIMINAL-OS-Godot-3D-{v}-linux-x64.zip")
@@ -58,6 +77,33 @@ class DistributionTests(unittest.TestCase):
             (src/"Archive01.x86_64").write_bytes(header)
             broken=root/"wrong.zip";normalize("linux-x64",src,broken)
             with self.assertRaises(ValueError): verify_preview(broken,"linux-x64",version())
+
+    def test_city_asset_copy_requires_exact_original_and_fixed_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/"source";originals=root/"originals"
+            shutil.copytree(PROJECT/"city_assets",source)
+            shutil.copytree(CITY_ASSET_ORIGINALS,originals)
+            copy_city_assets(source, originals, root/"copied")
+            self.assertEqual({p.name for p in (root/"copied").iterdir()}, set(CITY_ASSET_PINS))
+            for filename, pin in CITY_ASSET_PINS.items():
+                self.assertEqual(hashlib.sha256((root/"copied"/filename).read_bytes()).hexdigest(),pin)
+            unexpected=source/"unknown.glb";unexpected.write_bytes(b"unsupported")
+            with self.assertRaisesRegex(ValueError,"unreviewed"):
+                copy_city_assets(source, originals, root/"refused1")
+            unexpected.unlink()
+            fixed=source/"manifest.json";old=fixed.read_bytes()
+            fixed.write_bytes(old+b"# changed metadata")
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                copy_city_assets(source, originals, root/"refused2")
+            fixed.write_bytes(old)
+            original=originals/"CITY_StreetModule.glb";original.write_bytes(b"wrong")
+            with self.assertRaisesRegex(ValueError,"differs from original"):
+                copy_city_assets(source, originals, root/"refused3")
+            original.write_bytes((CITY_ASSET_ORIGINALS/original.name).read_bytes())
+            fixed.unlink();fixed.symlink_to(PROJECT/"city_assets"/fixed.name)
+            with self.assertRaisesRegex(ValueError,"bounded regular"):
+                copy_city_assets(source, originals, root/"refused4")
+            self.assertFalse(any((root/f"refused{i}").exists() for i in range(1,5)))
 
     def test_macos_repack_and_traversal(self):
         with tempfile.TemporaryDirectory() as tmp:

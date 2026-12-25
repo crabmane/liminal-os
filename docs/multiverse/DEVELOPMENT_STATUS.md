@@ -3192,3 +3192,18 @@ package, not native graphical city traversal, other-platform launches,
 physical devices, or measured FPS. The original Blender asset kit is
 source-ready but not loaded in the current primitive plaza. City
 acceptance manifest remains conservative (no fully complete strict gate).
+
+### Infinite City: real minimap and original kit integration
+
+Central City includes a coordinate/facing map, four collision-checked
+registered approaches and conventional keyboard routes. Independent
+headless tests cover actual obstruction refusal and corrupt registry
+handling. The four original GLBs are loaded through a fixed hash and
+length allowlist; real street/office/hotel meshes decorate the existing
+plaza without changing colliders or authority. Actual engine mesh facts,
+navigation, original city persistence, and nine Python packaging tests
+pass. Two clean integrated Linux resource packs repeat SHA-256
+`9a3af5d17ab764394c0c723dac3d08a7d0750fad9a62e6bcd939db8a4d5e7a1f`;
+mounted navigation passes from an unrelated directory. Native graphical,
+executable package and performance evidence remain open. No simulated
+productivity, new services, user-imported assets or model requests.

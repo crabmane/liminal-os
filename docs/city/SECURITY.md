@@ -19,7 +19,7 @@ concurrent-writer race. This is not a signed backup or shared writable
 city database. Separate edition profiles, organization isolation, native
 approval workflows, and existing release gates remain binding.
 
-No multiplayer, asset import, plugin-code execution, location/weather
+No multiplayer, user-supplied asset import, plugin-code execution, location/weather
 network lookup, arbitrary IPC method or cloud service is enabled.
 
 Navigation accepts only the fixed City arrival or the four exact IDs
@@ -30,3 +30,9 @@ no arbitrary coordinate, planned district target, runtime action, or
 persistent profile write is exposed. Arriving at a kiosk is independent
 of interacting with its existing tool. It never initiates network or
 model calls. Existing tool approval and scope checks remain unchanged.
+
+M3 uses only the fixed original GLB byte allowlist, verifies size and
+SHA-256 before parsing, and rejects non-mesh or scripted nodes. The
+original validated embedded buffers have no external URI, third-party
+assets or operational authority. Invalid assets leave existing tools
+and collision intact. General-purpose asset importing remains disabled.

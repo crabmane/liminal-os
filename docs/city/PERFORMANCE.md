@@ -34,3 +34,9 @@ collision obstacle at every approach, no arbitrary/planned teleport,
 and no layout/notebook/traveler writes. M1 city rehearsal also passed.
 These are source/control/physics checks, not measured rendering or
 native graphical accessibility evidence.
+
+M3 actual Godot geometry totals 6048 rendered triangles across four
+decorative instances (3552 + 1848 + 324 + 324); the 516-triangle subway
+model is validated but intentionally not placed. Original geometry is
+parsed once per process and cached; startup CPU cost, graphical FPS,
+GPU memory, device-specific resource limits and scaling remain unmeasured.

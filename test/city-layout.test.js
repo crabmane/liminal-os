@@ -21,6 +21,14 @@ test('canonical city spatial registry is identical in both packages; only Centra
   assert.equal(new Set(r.buildings.map(b=>b.x+':'+b.z)).size,4);
   assert.ok(r.buildings.every(b=>b.district==='central'&&[-6,6].includes(b.x)&&[60,72].includes(b.z)));
   const presets=fs.readFileSync(path.join(root,'editions/godot-3d/export_presets.cfg'),'utf8');
-  assert.equal((presets.match(/^include_filter="city-layout.json"$/gm)||[]).length,3);
-  assert.equal((presets.match(/smoke_city.gd,smoke_city.gd.uid/g)||[]).length,3);
+  const include=[...presets.matchAll(/^include_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
+  const exact=['city-layout.json','city_assets/manifest.json',...['CITY_OfficeTower','CITY_HotelFacade','CITY_SubwayEntrance','CITY_StreetModule'].map(id=>'city_assets/'+id+'.glb.raw')].sort();
+  assert.equal(include.length,3);
+  for(const names of include) assert.deepEqual(names.sort(),exact);
+  const excluded=[...presets.matchAll(/^exclude_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
+  assert.equal(excluded.length,3);
+  for(const names of excluded) for(const prefix of ['smoke_city','smoke_city_navigation','smoke_city_assets']){
+    assert.ok(names.includes(prefix+'.gd'));
+    assert.ok(names.includes(prefix+'.gd.uid'));
+  }
 });

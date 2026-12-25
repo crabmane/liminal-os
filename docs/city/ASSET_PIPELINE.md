@@ -1,6 +1,6 @@
 # Original city asset pipeline
 
-M1 uses Godot primitives only, with meter-scale boxes, simple collision
+M1 introduced Godot primitives, with meter-scale boxes, simple collision
 shapes, shared material palette names and a small fixed block inventory.
 No downloaded models, textures, external asset licenses or audio are
 required. Visual strips and facade details have no collision bodies;
@@ -10,10 +10,17 @@ The [original Blender starter kit](../../assets/city/README.md) now
 provides four real authored GLBs, editable Blender source, collision metadata
 and validation tools. All four GLBs reproduced byte-for-byte and reimported
 successfully; the documentation render is an actual asset render, not game
-footage. Live GLB loading, collision-engine integration, light baking and
-streaming remain later work.
-Keep the prototype primitive geometry independent until native package
-tests support nested model files in all platforms. Reuse an original
+footage. M3 loads the four exact original GLB resources through Godot at runtime; two street modules and the office/hotel skyline are visible scene nodes. The subway mesh is validated but not placed. Collider integration for imported geometry, interiors, light baking and streaming remain later work.
+Existing primitive geometry and collision remain independent of the decorative mesh kit. Native package validation of these exact inputs remains open. Reuse an original
 repository-owned library rather than pulling copyrighted assets.
 Imported assets must be treated as untrusted data, validated for limits
 and scripts/URI references before they can enter a future renderer.
+
+See [runtime city kit](../../editions/godot-3d/CITY_KIT.md) for the fixed-byte
+loader, explicit packaging allowlist and failure behavior. Actual integrated
+source geometry and four kiosk routes passed. Two clean Linux-preview PCKs
+(457852 bytes each) repeated SHA-256
+`9a3af5d17ab764394c0c723dac3d08a7d0750fad9a62e6bcd939db8a4d5e7a1f`.
+Mounting the pack from an unrelated directory passed the actual navigation
+rehearsal including four decorative asset instances. This is a resource pack,
+not a verified executable installer or graphical measurement.

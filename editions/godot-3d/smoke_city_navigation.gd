@@ -35,6 +35,8 @@ func _test() -> void:
 		need(false,"Missing registry.")
 		_finish()
 		return
+	var kit: Node3D = city.get_node_or_null("CityKit")
+	need(kit != null and kit.get_child_count() == 4, "Actual original city geometry missing from playable scene.")
 	var initial: Vector3 = scene.walker.position
 	await _show_map(scene)
 	need(not scene.city_map.visitor_in_city and scene.city_map_text.text.contains("outside city map"),"Archive incorrectly plotted in city.")

@@ -153,9 +153,45 @@ def run(args, env, timeout=180):
         raise ValueError(f"Godot command failed: {result.stdout[-3000:]}\n{result.stderr[-3000:]}")
     return result.stdout
 
+# Fixed original asset pack, not a recursive or user-selected import path.
+# The .raw suffix prevents Godot's nondeterministic imported scene IDs; the
+# runtime decodes the exact original GLB bytes using GLTFDocument only.
+CITY_ASSET_PINS = {
+    "CITY_HotelFacade.glb.raw": "3d2a897337c6cdc10f2f7caf76912c1f1e021ba2c7ba2bd3fb319d02a00b0b94",
+    "CITY_OfficeTower.glb.raw": "ede06513c6fdf4da912f58bfc0b511379c719f8e7d6d474cb1a5fa4c05becc62",
+    "CITY_StreetModule.glb.raw": "c28d10bf4439084e4ae1fca7ca9d5427ca608a5e8680d8c47e1a35ee04b11ff2",
+    "CITY_SubwayEntrance.glb.raw": "f0ce44bb40cc5d8aa54a2b09be0f6819105f47f9641f4d509d1fed107704e09a",
+    "manifest.json": "071fa5d660e403779d1584a29b6de8a26fe46d037fbb02d5c92d43504bab97e8",
+}
+CITY_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "city" / "generated"
+
+def copy_city_assets(source, originals, destination):
+    for directory in (source, originals):
+        if not stat.S_ISDIR(directory.lstat().st_mode):
+            raise ValueError("City asset directory must be ordinary")
+    if {item.name for item in source.iterdir()} != set(CITY_ASSET_PINS):
+        raise ValueError("Unexpected, missing or unreviewed city asset input")
+    validated = {}
+    for filename, expected in CITY_ASSET_PINS.items():
+        file = source / filename
+        if not stat.S_ISREG(file.lstat().st_mode) or file.stat().st_size > 1_000_000:
+            raise ValueError("City asset input must be bounded regular: " + filename)
+        data = file.read_bytes()
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError("City asset input digest mismatch: " + filename)
+        original = originals / filename.removesuffix(".raw")
+        if (not stat.S_ISREG(original.lstat().st_mode)
+                or original.stat().st_size != len(data) or original.read_bytes() != data):
+            raise ValueError("City asset differs from original Blender output: " + filename)
+        validated[filename] = data
+    destination.mkdir()
+    for filename, data in validated.items():
+        (destination / filename).write_bytes(data)
+
 def copy_project(destination):
     destination.mkdir()
-    # Source project is flat. Do not carry machine imports, build tools, smoke
+    # Source scripts are flat; the separate fixed city kit is handled below.
+    # Do not carry machine imports, build tools, smoke
     # scripts, or any non-regular inputs into the exported project.
     for item in PROJECT.iterdir():
         if item.name.startswith("smoke") or (item.name != "city-layout.json" and item.suffix not in {".gd", ".tscn", ".godot", ".cfg", ".uid"}):
@@ -163,6 +199,7 @@ def copy_project(destination):
         if not stat.S_ISREG(item.lstat().st_mode):
             raise ValueError("Project input must be regular: " + item.name)
         shutil.copyfile(item, destination / item.name)
+    copy_city_assets(PROJECT / "city_assets", CITY_ASSET_ORIGINALS, destination / "city_assets")
 
 def build(editor, template, target, output):
     if sys.platform != "linux":
@@ -196,6 +233,10 @@ def build(editor, template, target, output):
                 copy_project(project)
                 exported.mkdir()
                 run([str(editor), "--headless", "--path", str(project), "--editor", "--import"], env)
+                # Validate actual runtime GLB decoding in each clean source copy.
+                # Test script stays outside the shipping project.
+                run([str(editor), "--headless", "--path", str(project), "--script",
+                     str(PROJECT/"smoke_city_assets.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--export-release", PLATFORMS[target][0],
                      str(exported/PLATFORMS[target][1])], env)
                 archive = root/f"repeat{ix}.zip"
