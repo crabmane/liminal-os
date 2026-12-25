@@ -913,6 +913,8 @@ function mountSection(holder,id){
   const notesCurrent=panelCurrent;
   const panelCall=['notes','conference','calendar','timeTracker','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
+    const workspaceScoped=id==='engineeringEvidence'&&['harnessEngineeringEvidenceList','harnessWorkspaceInventory'].includes(name);
+    if(workspaceScoped&&!panelCurrent())throw Error('The project selection changed. Reopen Engineering Evidence.');
     const calendarScoped=id==='calendar'&&['harnessCalendarEmployeeRoster','harnessCalendarEmployeeChange'].includes(name);
     const trackerScoped=id==='timeTracker'&&['harnessTimeTracker','harnessTimeTrackerChange'].includes(name);
     if(trackerScoped&&!panelCurrent())throw Error('The Time Tracker selection changed. Reopen it.');
@@ -925,7 +927,7 @@ function mountSection(holder,id){
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
-    if(trackerScoped||calendarScoped||workforceRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
+    if(workspaceScoped||trackerScoped||calendarScoped||workforceRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
       if(!notesCurrent())throw Error('The panel selection changed. Reopen it.');
       return value;
     });

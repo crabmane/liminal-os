@@ -624,6 +624,13 @@ class HarnessHub {
         if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen Engineering Evidence.');
         return require('./engineering-evidence').review(c.h,projectId);
       },
+      // Explicit owner metadata-only selected project inventory, no runner.
+      harnessWorkspaceInventory: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit project inventory scope.');
+        const c=crmOpen(),[worldId,scope,projectId]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active project scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...require('./workspace-inventory').workspaceInventory(c.h,projectId)};
+      },
       // A separate minimal retrospective projection, on an already-open world only.
       harnessRetrospectiveList: () => {
         const c=crmOpen();

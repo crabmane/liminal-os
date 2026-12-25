@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { openHarnessDb, SCHEMA } = require('./db');
+const workspaceIdentity=require('./workspace-identity');
 const { EventLog, TERMINAL } = require('./events');
 const providers = require('./providers');
 const avatars = require('./avatar');
@@ -136,20 +137,24 @@ class Harness {
     this.folder = fs.realpathSync(folder);
     this.now = now;
     this.onChange = () => {};
-    this.db = openHarnessDb(path.join(this.folder, 'harness.db'));
-    this.events = new EventLog(this.db, { now });
-    this.memory = new Memory(this);
-    this.automation = new Automation(this);
-    this.dev = new DevTools(this);
-    this.plugins = new Plugins(this);
-    this.workers = new Workers(this);
-    this.crew = new Crew(this);
-    this.hr = new HumanResources(this);
-    this.recover();
-    this.dev.recover();
-    this.workers.recover();
+    const identity=workspaceIdentity.begin(this.folder);
+    try {
+      this.db = openHarnessDb(path.join(this.folder, 'harness.db'));
+      workspaceIdentity.finish(this,identity);
+      this.events = new EventLog(this.db, { now });
+      this.memory = new Memory(this);
+      this.automation = new Automation(this);
+      this.dev = new DevTools(this);
+      this.plugins = new Plugins(this);
+      this.workers = new Workers(this);
+      this.crew = new Crew(this);
+      this.hr = new HumanResources(this);
+      this.recover();
+      this.dev.recover();
+      this.workers.recover();
+    } catch(e) { workspaceIdentity.close(this);workspaceIdentity.release(identity);throw e; }
   }
-  close() { this.workers.close(); this.plugins.close(); this.dev.close(); this.db.close(); }
+  close() { try{this.workers.close(); this.plugins.close(); this.dev.close(); this.db.close();}finally{workspaceIdentity.close(this);} }
   // Tells the runner after the current transaction has committed, never from inside one.
   changed() { queueMicrotask(() => { if (this.db.isOpen) this.onChange(); }); }
   get schema() { return SCHEMA; }
@@ -267,12 +272,14 @@ class Harness {
     const base = slug(name);
     let folder = base;
     for (let n = 2; this.get('SELECT 1 FROM projects WHERE folder=?', folder) || fs.existsSync(path.join(this.workspaces, folder)); n++) folder = `${base}-${n}`;
-    fs.mkdirSync(path.join(this.workspaces, folder), { recursive: true, mode: 0o700 });
+    const identity=workspaceIdentity.beforeCreate(this);
+    const createdPath=fs.mkdirSync(path.join(this.workspaces, folder), { recursive: true, mode: 0o700 });
     const id = randomUUID();
     this.events.transaction(() => {
       this.run('INSERT INTO projects(id,name,folder,created_at) VALUES(?,?,?,?)', id, name, folder, this.now());
       this.events.append('project.created', { name });
     });
+    workspaceIdentity.afterCreate(this,identity,id,createdPath);
     return this.project(id);
   }
   project(id) {
