@@ -435,9 +435,19 @@ func _repaint(node: Node) -> void:
 	if node is CanvasItem: node.queue_redraw()
 	for child: Node in node.get_children(): _repaint(child)
 
+# The application sets its clock whenever it gets the keyboard, and a Mac can hand that over a while
+# after the start. Measured with the clock standing still: it moves on a label nobody sees until then.
+func _look(screen: String) -> void:
+	var clock: Label = station.time_label
+	var spare := Label.new()
+	station.time_label = spare
+	await _look_still(screen)
+	station.time_label = clock
+	spare.free()
+
 # Measure every text that is whole on screen. The side panel is scrolled a page at a time
 # until everything in it has been on screen once.
-func _look(screen: String) -> void:
+func _look_still(screen: String) -> void:
 	if not problem.is_empty() or (not only.is_empty() and not screen.contains(only)): return
 	var scroll := station.features.get_parent() as ScrollContainer
 	scroll.scroll_vertical = 0

@@ -2915,9 +2915,10 @@ The contrast check measured one window size at the standard reading size, and th
 - A text taller than the panel that shows it is never whole on screen. The stage measures it where it fills the panel from top to foot. At the usual size there is no such text.
 - A first letter such as J hangs out of its line to the left, by about a tenth of its size. The room the check allows for that grows with the letters now. The first hosted run, on `0ec6423`, stopped on one such letter.
 - A screen the stage cannot measure no longer hides the next one: the run goes on and names them all.
+- The application sets its clock when it gets the keyboard. On `82ee579` the hosted Intel Mac run saw one screen change once while it was measured, which this fits: a Mac can hand the keyboard over a while after the start. The clock now stands still while a screen is measured.
 - It runs on Linux ARM64, on an X11 display made for the run, after the Wayland measurement of the same job.
 
-13 unit tests hold the choice of run and the rest. 62 planted faults, each caught.
+13 unit tests hold the choice of run and the rest. 64 planted faults, each caught.
 
 Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. One large window with one reading size, on Linux with software rendering. 125%, a window with a higher pixel density and the packaged apps were not measured, and no person has looked at it.
 

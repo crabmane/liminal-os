@@ -114,6 +114,11 @@ class Displays(unittest.TestCase):
         self.assertIn("var hang := maxi(1, int(item.px / 10.0))", stage)
         self.assertEqual(len(re.findall(r"\bfaults\.append\(", stage)), 3)
         self.assertIn("\tproblem = \"\\n\".join(faults)\n\tvar ok := problem.is_empty()", stage)
+        # The clock moves when the application gets the keyboard, which can be in the middle of a screen.
+        self.assertIn("\tstation.time_label = spare\n\tawait _look_still(screen)\n\tstation.time_label = clock\n", stage)
+        self.assertEqual(stage.count("await _look_still("), 1)
+        station = (HERE.parent / "src" / "station.gd").read_text(encoding="utf-8")
+        self.assertIn("if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):\n\t\t_set_time()", station)
         # The window's own size is only written down. Every place goes through the one function above.
         self.assertEqual(len(re.findall(r"root\.size", stage)), 3)
         self.assertEqual(len(re.findall(r"(?<!_in_frame\()\b(?:root\.get_final_transform|\w+\.get_viewport_transform)\(\)", stage)), 2)
