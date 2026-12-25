@@ -188,6 +188,15 @@ FASCIA_ASSET_PINS = {
 }
 FASCIA_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "retail_fascia" / "generated"
 
+CALCULATOR_ASSET_PINS = {
+    "ATRIUM_CALCULATOR.glb.raw": "e1aa384cd77d6a89e0dbd762c58f9c80bff04c49f547b4db697981a14527b870",
+    "manifest.json": "0476451644ef39963569055ffdfdc36a1c073831e656b5cf288fd2f8eae2a1f2",
+}
+CALCULATOR_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "calculator" / "generated"
+
+def copy_calculator_assets(source, originals, destination):
+    copy_fixed_assets(source, originals, destination, CALCULATOR_ASSET_PINS, "Calculator")
+
 def copy_city_assets(source, originals, destination):
     copy_fixed_assets(source, originals, destination, CITY_ASSET_PINS, "City")
 
@@ -267,6 +276,7 @@ def copy_project(destination):
     copy_curtain_assets(PROJECT / "curtain_assets", CURTAIN_ASSET_ORIGINALS, destination / "curtain_assets")
     copy_seating_assets(PROJECT / "seating_assets", SEATING_ASSET_ORIGINALS, destination / "seating_assets")
     copy_fascia_assets(PROJECT / "retail_fascia_assets", FASCIA_ASSET_ORIGINALS, destination / "retail_fascia_assets")
+    copy_calculator_assets(PROJECT / "calculator_assets", CALCULATOR_ASSET_ORIGINALS, destination / "calculator_assets")
 
 def build(editor, template, target, output):
     if sys.platform != "linux":
@@ -312,6 +322,8 @@ def build(editor, template, target, output):
                      str(PROJECT/"smoke_seating_assets.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--script",
                      str(PROJECT/"smoke_retail_fascia.gd")], env)
+                run([str(editor), "--headless", "--path", str(project), "--script",
+                     str(PROJECT/"smoke_calculator_asset.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--export-release", PLATFORMS[target][0],
                      str(exported/PLATFORMS[target][1])], env)
                 archive = root/f"repeat{ix}.zip"

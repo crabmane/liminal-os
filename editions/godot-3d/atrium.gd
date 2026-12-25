@@ -5,6 +5,7 @@ const START := Vector3(0,0.9,24.0)
 const DIRECTORY := Vector3(3.7,0,9.4)
 const OBSERVATION := Vector3(-3.7,0,9.4)
 const THRESHOLD := 5.0
+const DirectoryConsole = preload("res://calculator_asset.gd")
 # Set by the host from the same validated City registry before entering tree.
 var retail_open := false
 var curtain_open := false
@@ -58,8 +59,19 @@ func _ready() -> void:
 	for side in [-1,1]:
 		_block(Vector3(side*6.8,0.24,20),Vector3(2.2,0.48,0.64),Color("#706856"))
 		_mesh(Vector3(side*6.8,0.52,20),Vector3(2.2,0.07,0.64),Color("#af9b77"))
-	_block(DIRECTORY+Vector3(0,0.65,0),Vector3(0.78,1.3,0.45),Color("#3a4a49"))
-	_mesh(DIRECTORY+Vector3(0,1.25,0.24),Vector3(0.67,0.42,0.05),Color("#93b7aa"),true)
+	var directory_body := _block(DIRECTORY+Vector3(0,0.65,0),Vector3(0.78,1.3,0.45),Color("#3a4a49"))
+	# Keep the exact original solid and route. Replace only its visual and
+	# the shallow display after a fresh pin check and passive scene decode.
+	var console_scene := DirectoryConsole.load_console()
+	var console: Node3D = console_scene.instantiate() as Node3D if console_scene != null else null
+	if console != null:
+		console.name = "DirectoryCalculatorConsole"
+		console.position = DIRECTORY
+		console.set_meta("decorative_only",true)
+		add_child(console)
+		(directory_body.get_child(0) as MeshInstance3D).hide()
+	else:
+		_mesh(DIRECTORY+Vector3(0,1.25,0.24),Vector3(0.67,0.42,0.05),Color("#93b7aa"),true)
 	_sign("DIRECTORY", DIRECTORY+Vector3(0,1.76,0.26),0.005)
 	# A separate physical observation desk exposes the read-only CORE import.
 	_block(OBSERVATION+Vector3(0,0.55,0),Vector3(1.25,1.1,0.55),Color("#414f4c"))
@@ -98,7 +110,7 @@ func _mesh(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -
 	add_child(visual)
 	return visual
 
-func _block(at: Vector3, dimensions: Vector3, tint: Color) -> void:
+func _block(at: Vector3, dimensions: Vector3, tint: Color) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = at
 	var visual := _mesh(Vector3.ZERO,dimensions,tint)
@@ -109,3 +121,4 @@ func _block(at: Vector3, dimensions: Vector3, tint: Color) -> void:
 	hit.shape.size = dimensions
 	body.add_child(hit)
 	add_child(body)
+	return body
