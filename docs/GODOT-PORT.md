@@ -179,3 +179,32 @@ all seven 3D packaging/verification fixture tests passed. The four
 archives are not published. Native Windows, Mac Intel/Apple Silicon and
 Linux ARM64 launches, a separate machine rebuild, native accessibility,
 physical devices and the final unified release commit remain open.
+
+### Rebuilt together after the Update Center synchronization (2026-12-25 UTC)
+
+All seven Godot 2D/3D candidate archives were rebuilt from the same committed
+source tree `a956214c554cc70b67bb5305ed9680c6c784857f` (branch commit
+`19476e41a8a86f9d42f8a71f83230d88e30c164a`). This incorporates main
+`d37de415` and the main-owned Update Center confirmation. The official 4.8
+export templates were downloaded again and SHA-512 verified against the pinned
+value. The 2D export and two fresh committed-source exports compared 15 files;
+all four repacked archives reproduced their hashes (`GODOT_EXPORT_TWICE_OK`).
+The manifest pin and all license notices passed verification, and the extracted
+Linux x64 archive returned `GODOT_SMOKE_OK` on a disposable profile.
+
+| 2D archive | Bytes | SHA-256 |
+|---|---:|---|
+| Linux ARM64 | 30147069 | `9f93377d9512e3050b6f2517165cc81c1993ae2ccc42b9511537066f945a1ed0` |
+| Linux x64 | 32093076 | `48a595f0fb228a92a55a6cc40426ed7571f852f426d5473667e3e98c145ea0fb` |
+| macOS Universal | 60335081 | `625d560c0617f7a0881493d0fa2da723308043bf5275c79fddb71278fdf0449d` |
+| Windows x64 | 39186531 | `c40f0704654ac8ebfd982d7f750cf763817217ba2432a8133b77e5e2f94fdf93` |
+
+The three 3D archives again matched the notice-bearing digests in
+[the 3D distribution report](../editions/godot-3d/DISTRIBUTION.md) on two clean
+imports/exports per target; the exact Linux x64 ZIP passed the native verifier
+and two headless launches. All 29 focused packaging/verification Python tests
+passed. This is a single Linux workspace validation of the synchronized
+candidate; native Windows/macOS/Linux ARM64, graphical/hands-on tests,
+independent-machine checks, the five Electron archives from the same final
+commit, and final release review remain separate gates. No archives were
+published.
