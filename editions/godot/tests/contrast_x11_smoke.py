@@ -326,6 +326,12 @@ def chosen_files(folder):
     return folder
 
 
+def wrapped_again(screens, large=False):
+    """The screens that changed once under the measurement and have no wrapped read-only text known to do so."""
+    known = {"saved > community catalog > bundle export"} | ({"saved > ABYSSAL > file read"} if large else set())
+    return [screen["name"] for screen in screens if screen.get("rewrapped") and screen["name"] not in known]
+
+
 def luminance(color):
     """Relative luminance of an sRGB colour given as three numbers from 0 to 1 (WCAG 2.2)."""
     linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in color]
@@ -579,10 +585,9 @@ def main():
     quoted = {row["screen"] for row in kept_rows if row["state"] == "read-only"}
     assert quoted == {"saved > " + name for name in READ_ONLY}, quoted
     # A wrapped read-only text that gains a scroll bar wraps once more on the first change of
-    # theme. The stage measures from there and says so; only the long bundle text may do it.
-    assert {screen["name"] for screen in kept_screens if screen.get("rewrapped")} <= {"saved > community catalog > bundle export"}, kept_screens
-
-    failures = []
+    # theme. The stage measures from there and says so; only the texts named here may do it.
+    moved = wrapped_again(kept_screens, large)
+    failures = ["These screens changed once while they were measured: %s" % ", ".join(moved)] if moved else []
     for what, rows, screens in (("", rows, screens), (" with saved work", kept_rows, kept_screens)):
         exempt, judged, faint = [], [], []
         for row in rows:

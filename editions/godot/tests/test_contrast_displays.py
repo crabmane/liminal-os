@@ -106,6 +106,16 @@ class Displays(unittest.TestCase):
         self.assertIn(contrast.SMALLEST, contrast.FLOORS)
         self.assertIn([1027, 680], contrast.FLOORS)
 
+    def test_a_screen_that_changed_once_is_named_unless_its_text_is_known_to_wrap_again(self) -> None:
+        bundle, tide, archive = "saved > community catalog > bundle export", "saved > ABYSSAL > file read", "saved > Shared Archive"
+        screens = [{"name": name, "rewrapped": True} for name in (bundle, tide, archive)] + [{"name": "saved > World Directory"}]
+        self.assertEqual(contrast.wrapped_again(screens), [tide, archive])
+        self.assertEqual(contrast.wrapped_again(screens, True), [archive])
+        self.assertLessEqual({name.removeprefix("saved > ") for name in (bundle, tide)}, set(contrast.READ_ONLY))
+        source = (HERE / "contrast_x11_smoke.py").read_text(encoding="utf-8")
+        self.assertIn("moved = wrapped_again(kept_screens, large)", source)
+        self.assertIn('assert not [screen["name"] for screen in screens if screen.get("rewrapped")], screens', source)
+
     def test_what_stands_above_the_scrolled_part_of_the_panel_leaves_room_for_it(self) -> None:
         # At the largest reading size about thirty letters fit on a row there, and eleven rows are half the window.
         longest = {}

@@ -2916,11 +2916,12 @@ The contrast check measured one window size at the standard reading size, and th
 - A first letter such as J hangs out of its line to the left, by about a tenth of its size. The room the check allows for that grows with the letters now. The first hosted run, on `0ec6423`, stopped on one such letter.
 - A screen the stage cannot measure no longer hides the next one: the run goes on and names them all.
 - The application sets its clock when it gets the keyboard. On `82ee579` the hosted Intel Mac run saw one screen change once while it was measured, which this fits: a Mac can hand the keyboard over a while after the start. The clock now stands still while a screen is measured.
+- The read-only text on ABYSSAL's "file read" page wraps once more after it opens at this size, as the long bundle text does at the usual one. The stage measures it from the settled picture, and the driver allows it there by name.
 
 Found and fixed in the application: on DEAD SIGNAL's "Search whole folder" page the introduction was 1,022 letters long and stood above the scrolled part of the panel. At the 150% reading size it was taller than the window and pushed the two boxes, the list and all four buttons out of it. Three sentences of it stay there now; the full rules stand in the scrolled part, above the boxes. The hosted run on `82ee579` stopped on this page, and it was the only one it named. A unit test keeps every such introduction to 340 letters.
 - It runs on Linux ARM64, on an X11 display made for the run, after the Wayland measurement of the same job.
 
-14 unit tests hold the choice of run and the rest. 64 planted faults, each caught.
+15 unit tests hold the choice of run and the rest. 66 planted faults, each caught.
 
 Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. One large window with one reading size, on Linux with software rendering. 125%, a window with a higher pixel density and the packaged apps were not measured, and no person has looked at it.
 
