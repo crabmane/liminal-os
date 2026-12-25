@@ -737,3 +737,47 @@ Offline CORE `npm run rehearse` exited 0. Full suite is not green.
 The focused branch preserves its existing stylesheet and appends the
 exact reviewed independent-column CSS, rather than adding unrelated
 Arrival cinematic source. A native UI or release gate remains separate.
+
+### Privileged Kick desktop manager (not yet wired)
+
+The [Kick desktop session seam](../multiverse/KICK_DESKTOP_SESSION.md)
+accepts only explicit public scope identifiers and two distinct
+native approval callbacks with an owner-selected strict bounded regular
+JSON file, not raw renderer credentials. It binds exact current
+organization/world instance/owner identity, and never exposes native
+configuration path, route URL, private ticket, provider subscription ID
+or credential fields. The second confirmation is native-only and
+requires the operator to attest already-authorized forwarding and
+exact cleanup. Scope changes/late callbacks stop the exact owned
+session; pending/failed cleanup blocks replacement. A reported
+receiving state requires a signed verified owner-drained message.
+
+Independent review initially reproduced raw/encoded literal reflections
+of the native-only local URL, selected configuration path and private
+subscription ID; a correlated synthetic credential also matched a
+public fixed failure label. Corrected author commit
+`ad30114f4bac756c9a1eb4ed9faf71b18b2737b0` (tree
+`6e2579bee3b17340293b66530582bba6e4298937`) rejects all known
+native-only reference reflections, including mixed/selective/double
+percent escapes and Unicode paths; fixed public label correlation is
+refused before provider authorization. Both scoped manager and
+coordinator use bounded ephemeral keyed fingerprints, max six values
+and 64 candidate confirmations per boundary per full queue, no raw
+credential/path retention and wipe on terminal release. Independent
+immutable **82/82** included actual local-only synthetic signed TCP,
+exact DELETE and stale/cleanup fixtures, plus 300 randomized Unicode
+path/encoded/adjoining malformed/noncandidate and post-clear probes.
+Combined 128×496 signed-row drain 13.31 ms on local Linux. This is
+local synthetic correctness/performance, not a native UI/device timing.
+
+Root integrated combined `d2259fd8f9a0dc59f4ee585cb4b02546a75b7876`
+(tree `03fc4a1768a5d43bbd8223b2d8345407f8f82923`) initial selected
+80 tests 75 pass, five opt-in local skips, zero failed. Official full
+`npm test` 882 total, 857 pass, 19 unchanged restricted-host Discord
+AF_UNIX EPERM failures and six skips (five local opt-ins separately
+verified, one Windows-only). `npm run rehearse` exited 0. Native
+platform-specific reparse/mount behavior, native file chooser/IPC,
+actual account, registered webhook forwarding and provider live traffic
+remain unverified. No real credentials, external endpoint or deployment
+was used. This seam requires separate native main/preload/renderer
+integration; it is not an available live Kick UI.

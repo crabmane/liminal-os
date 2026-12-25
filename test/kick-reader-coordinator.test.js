@@ -159,6 +159,15 @@ test('exact raw/mixed/double reflection and cross-queue collision budget fail cl
  assert.equal(rows.filter(r=>r.text.includes(collision)).length,64);
  await g.helper.stop();assert.deepEqual(g.helper.drain('local-owner'),[]);
 });
+test('private subscription ID and staged route/ticket never pass privileged event drain as reflected text',async t=>{
+ const f=fixture(),p=await prepare(f);await f.helper.subscribe(consent(p));t.after(()=>f.helper.stop());
+ const encodedId=SUB.replace('Y','%2559'),encodedUrl=p.localUrl.replace(':','%3a'),encodedTicket='%25'+p.ticket.charCodeAt(0).toString(16)+p.ticket.slice(1);
+ for(const [i,text] of [SUB,encodedId,p.localUrl,encodedUrl,p.ticket,encodedTicket].entries())
+   assert.equal(await fakeRequest(f.server,event(49152,2200+i,'fixture '+text)).done,204);
+ assert.deepEqual(f.helper.drain('local-owner'),[]);assert.equal(f.helper.status().state,'awaiting-delivery');
+ assert.equal(await fakeRequest(f.server,event(49152,2210,'ordinary literal')).done,204);
+ assert.deepEqual(f.helper.drain('local-owner'),[{platform:'kick',receivedAtMs:AT,text:'ordinary literal'}]);
+});
 test('optional actual local TCP staged path: rejects signed message before activation, accepts only after verified receipt, shuts down cleanly',{skip:process.env.LIMINAL_TEST_LOOPBACK!=='1'},async t=>{
  const f=fixture({real:true});t.after(()=>f.helper.stop());const p=await prepare(f),port=Number(new URL(p.localUrl).port),d=event(port,7);
  const send=d=>new Promise((resolve,reject)=>{const req=http.request({host:HOST,port,path:'/kick/relay-1',method:'POST',headers:d.headers,agent:false},res=>{const chunks=[];res.on('data',x=>chunks.push(x));res.on('end',()=>{assert.equal(Buffer.concat(chunks).length,0);resolve(res.statusCode);});});req.on('error',reject);req.end(d.raw);});

@@ -8,6 +8,7 @@ const {createStagedKickRelayHttp,HOST}=require('./kick-relay-http');
 const {createKickSubscriptions,EVENT,VERSION,METHOD,LIMITS:SUB}=require('./kick-subscriptions');
 const {validatedKickPublicKey}=require('./kick-rsa-public-key');
 const {reflectsCredential}=require('./credential-reflection');
+const {createPrivateProjectionGuard}=require('./private-projection-guard');
 const LIMITS=Object.freeze({sessionMs:15*60*1000,operationMs:SUB.timeoutMs,events:128});
 const failure=()=>Error('Kick reader operation failed or was refused.');
 const exact=(o,keys)=>!!o&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&Reflect.ownKeys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(o,k),'value'));
@@ -72,7 +73,7 @@ function createKickReaderCoordinator(config={enabled:false},deps={}){
   const wall=deps.now??Date.now,mono=deps.monotonic??(()=>performance.now());
   const sessionMs=deps.sessionMs??LIMITS.sessionMs;
   if(typeof wall!=='function'||typeof mono!=='function'||!Number.isInteger(sessionMs)||sessionMs<1||sessionMs>LIMITS.sessionMs)throw failure();
-  let state=disabled?'disabled':'idle',auth=null,keyFetch=null,relay=null,subs=null,token=null,publicKey=null,ticket=null,localUrl=null,ownedId=null,cleanupApproved=false;
+  let state=disabled?'disabled':'idle',auth=null,keyFetch=null,relay=null,subs=null,token=null,publicKey=null,ticket=null,localUrl=null,ownedId=null,cleanupApproved=false,outputGuard=null;
   let lastWall=-1,lastMono=-1,sessionWall=0,sessionMono=0,tokenWall=0,tokenMono=0,timer,stopPromise=null;
   let remoteCleanupPending=false,remoteCleanupFailed=false,localCleanupFailed=false;
   function clock(){
@@ -125,7 +126,7 @@ function createKickReaderCoordinator(config={enabled:false},deps={}){
     if(terminalState(state))return Promise.resolve(view());
     // Stop local intake and all preparation immediately, before any remote
     // cleanup. Promise is installed before cleanup begins to prevent reentry.
-    state=reason;ticket=localUrl=null;if(timer!==undefined){clearTimeout(timer);timer=undefined;}
+    state=reason;ticket=localUrl=null;outputGuard?.clear();outputGuard=null;if(timer!==undefined){clearTimeout(timer);timer=undefined;}
     let resolveStop;stopPromise=new Promise(resolve=>resolveStop=resolve);
     try{auth?.stop();}catch{}try{keyFetch?.stop();}catch{}
     try{relay?.stop();}catch{localCleanupFailed=true;}
@@ -182,6 +183,7 @@ function createKickReaderCoordinator(config={enabled:false},deps={}){
       ticket=randomBytes(32).toString('base64url');localUrl='http://'+HOST+':'+bind.port+'/kick/'+scope.routeId;
       const out={status:'prepared',ticket,localUrl};
       if(credentialsIn(JSON.stringify(out)))throw failure();
+      outputGuard=createPrivateProjectionGuard([ticket,localUrl]);
       state='prepared';return out; // only trusted operator, never renderer status
     }catch{await finish(terminalState(state)?state:'failed');throw failure();}
   }
@@ -196,7 +198,7 @@ function createKickReaderCoordinator(config={enabled:false},deps={}){
       const receipt=await subs.create(token);
       if(state!=='subscribing')throw failure();
       if(!ownedProjection(receipt,'verified'))throw failure();
-      ownedId=receipt.subscriptionId;
+      ownedId=receipt.subscriptionId;if(!outputGuard)throw failure();outputGuard.add(ownedId);
       fresh();const active=relay.activate(ownedId);
       if(active.routeActive!==true||active.listenerOpen!==true||active.cleanupFailed)throw failure();
       state='awaiting-delivery';return {status:state};
@@ -209,7 +211,7 @@ function createKickReaderCoordinator(config={enabled:false},deps={}){
     // Relay returns bounded verified plain-message projections. Refuse
     // credential-reflecting rows before handing to any renderer coordinator.
     const budget={left:MATCH_CONFIRMATIONS};
-    const safe=rows.slice(0,LIMITS.events).filter(r=>exact(r,['platform','receivedAtMs','text'])&&r.platform==='kick'&&Number.isSafeInteger(r.receivedAtMs)&&typeof r.text==='string'&&r.text.length<=500&&!credentialsIn(JSON.stringify(r),budget));
+    const safe=rows.slice(0,LIMITS.events).filter(r=>exact(r,['platform','receivedAtMs','text'])&&r.platform==='kick'&&Number.isSafeInteger(r.receivedAtMs)&&typeof r.text==='string'&&r.text.length<=500&&!credentialsIn(JSON.stringify(r),budget)&&!!outputGuard&&!outputGuard.has(r.text,budget));
     if(safe.length)state='receiving';return safe;
   }
   return Object.freeze({prepare,subscribe,drain,stop:()=>finish(),status});
