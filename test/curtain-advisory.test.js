@@ -155,14 +155,37 @@ test('advisory actual read loop refuses >1024 nonempty fragments even below byte
  await assert.rejects(providers.advisoryChat(local,request(undefined,{timeoutMs:30000})));
  assert.ok(reads<=1025,'Nonempty fragmentation must remain bounded');
 });
+// Keep only fixture startup deterministic under concurrent CI load. After
+// the first actual reader invocation, the adapter's observed hrtime follows
+// real native monotonic elapsed time (not an injected production clock).
+function holdStartupHrtime(t){
+ const native=process.hrtime.bigint.bind(process.hrtime);let began=null;
+ t.mock.method(process.hrtime,'bigint',()=>began===null?100n:100n+native()-began);
+ return {begin(){began??=native();},native};
+}
 test('advisory independent monotonic deadline catches a valid single read that starves the timeout timer',async t=>{
- const {performance}=require('node:perf_hooks');let reads=0,signal;
- t.mock.method(globalThis,'fetch',async(_url,opts)=>{signal=opts.signal;return {ok:true,status:200,body:{getReader(){return {read:async()=>{
-   if(++reads!==1)return {done:true};const start=performance.now();while(performance.now()-start<8){}
+ const {performance}=require('node:perf_hooks');t.mock.method(performance,'now',()=>100);
+ const clock=holdStartupHrtime(t),nativeTimeout=AbortSignal.timeout;
+ let reads=0,fetches=0,signal,timerSignal;
+ t.mock.method(AbortSignal,'timeout',ms=>{assert.equal(ms,1);return timerSignal=nativeTimeout(ms);});
+ t.mock.method(globalThis,'fetch',async(_url,opts)=>{fetches++;signal=opts.signal;return {ok:true,status:200,body:{getReader(){return {read:async()=>{
+   assert.equal(++reads,1);assert.equal(signal.aborted,false);assert.equal(timerSignal.aborted,false);
+   clock.begin();const start=clock.native();while(clock.native()-start<8000000n){}
    return {done:false,value:Buffer.from(JSON.stringify(RESPONSE))};
  },cancel:async()=>{}};}}};});
  await assert.rejects(providers.advisoryChat(local,request(undefined,{timeoutMs:1})));
- assert.equal(signal?.aborted,true);assert.ok(reads<=1);
+ assert.equal(fetches,1);assert.equal(reads,1);assert.equal(signal.aborted,true);
+ // The timeout's own event-loop callback did not execute during the valid
+ // read. Only the independent elapsed deadline could abort the combined signal.
+ assert.equal(timerSignal.aborted,false);
+});
+test('advisory elapsed deadline reached before dispatch is a valid refusal with zero egress',async t=>{
+ const {performance}=require('node:perf_hooks');t.mock.method(performance,'now',()=>100);
+ let clockReads=0,fetches=0;
+ t.mock.method(process.hrtime,'bigint',()=>++clockReads===1?100n:1000100n);
+ t.mock.method(globalThis,'fetch',()=>{fetches++;assert.fail('Expired operation must not dispatch');});
+ await assert.rejects(providers.advisoryChat(local,request(undefined,{timeoutMs:1})),/unavailable or refused/);
+ assert.equal(clockReads,2);assert.equal(fetches,0);
 });
 test('controller per-call deadline rejects first response after injected 31 seconds, without second dispatch',async t=>{
  for(const adjust of [f=>f.advance(LIMITS.callMs+1000),f=>f.wall(LIMITS.callMs+1000),f=>f.elapsed(LIMITS.callMs+1000)]){
@@ -190,14 +213,13 @@ test('advisory accepts exact nonempty fragment cap with valid byte content, reje
 });
 test('advisory independent hrtime rejects valid bounded fragments when performance.now is frozen and timer is starved',async t=>{
  const {performance}=require('node:perf_hooks');t.mock.method(performance,'now',()=>100);
- let reads=0,signal;const bytes=Buffer.from(JSON.stringify(RESPONSE));
+ const clock=holdStartupHrtime(t);let reads=0,signal;const bytes=Buffer.from(JSON.stringify(RESPONSE));
  t.mock.method(globalThis,'fetch',async(_url,opts)=>{signal=opts.signal;return {ok:true,status:200,body:{getReader(){return {read:async()=>{
-   const n=++reads;if(n<=128){const start=process.hrtime.bigint();while(process.hrtime.bigint()-start<1000000n){}return {done:false,value:Buffer.from(' ')};}
+   const n=++reads;if(n<=128){clock.begin();const start=clock.native();while(clock.native()-start<1000000n){}return {done:false,value:Buffer.from(' ')};}
    return n===129?{done:false,value:bytes}:{done:true};
  },cancel:async()=>{}};}}};});
- // Leave enough startup margin to actually exercise many valid fragment
- // reads even when the broad Harness suite is CPU-contended. The chain
- // itself lasts >100ms and never yields to the timer callback.
+ // Startup is deterministic; the actual chain lasts >100ms if not stopped
+ // and never yields to the timeout's event-loop callback.
  await assert.rejects(providers.advisoryChat(local,request(undefined,{timeoutMs:100})));
  assert.equal(signal?.aborted,true);assert.ok(reads>0&&reads<129);
 });

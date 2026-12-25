@@ -2862,20 +2862,20 @@
     "criterionCompletionPercent": 5.32
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T15:23:00Z",
+    "observedAtUTC": "2026-12-25T15:36:00Z",
     "sourceStaging": {
-      "ref": "071d791c6606ae28fa82d21cec361a405308c6cd",
-      "tree": "de1fb2994d7bced18855f577cc3efb5eb9e83c84",
-      "status": "Staged bounded actual Retail pool and 24/48 routes; ten narrow acceptance criteria verified; no native or stable release."
+      "ref": "17b0884953df0c4265cc8c623f21225a58faeb7a",
+      "tree": "f608bc383c894d6fc9c5ad9905ffd78eed3c3278",
+      "status": "Staged real scoped private Twitch Station two-step delivery, scoped Godot3D notebook recovery and Home Assistant reachability source only; 10 narrow criteria, no release."
     },
     "combinedSource": {
-      "ref": "57933e2365f86ba8c617fa78c49b097a35f97639",
-      "tree": "e5c191738e21c03c104b68944a621c44c5462c68",
-      "total": 1114,
-      "pass": 1093,
-      "fail": 19,
+      "ref": "eaebf23be3677eb38928320311a944a44ee39c2d",
+      "tree": "9318ccdd175bd5090262f24fb3b68130c4d98c9f",
+      "total": 1128,
+      "pass": 1106,
+      "fail": 20,
       "skip": 2,
-      "limitations": "Disposable loopback/TCP opt-ins, 19 unchanged restricted-host Discord AF_UNIX EPERM and two optional skips. Runtime base before pooling; two stale UI expectations corrected test-only. Offline CORE rehearsal separately exit0."
+      "limitations": "19 prior restricted-host Discord Unix failures and one existing advisory test deadline under full concurrent load, signal undefined before fetch; investigation pending. Opt-in disposable local TCP/loopback/Home Assistant; CORE0. No all-green claim. Subsequent test-only b8eb1934 corrected fixture startup scheduling without altering runtime: root full concurrent 1129 total1108 pass19 baseline host EPERM2 skip; prior exact eaebf23 unchanged for package proof."
     },
     "pooledRetail": {
       "ref": "693e0324c07928fd03fcdd76ac8f5ace3507d3a4",
@@ -2898,19 +2898,19 @@
       "limitations": "Intel Mac other-system job160152738245 reproduced all four archive bytes and passed unit checks, then failed actual first Comfort screen byte stability. Native cause not established. Independent diagnostic and narrow source-only exclusion ready; no bypass, merge or release."
     },
     "linuxPortableSource": {
-      "ref": "49c817a8675ffece0512376e78c5c30cc060e5eb",
-      "tree": "65c44e301f97a63cca6bfec491ce708855cde960",
-      "localCombinedRef": "02b3bf2f06707b4f79c969c5a4d6e23f4c23b9d8",
-      "localCombinedTree": "2a0ad61dade8ab45b5944a917706fcfee55142fd",
+      "ref": "17b0884953df0c4265cc8c623f21225a58faeb7a",
+      "tree": "f608bc383c894d6fc9c5ad9905ffd78eed3c3278",
+      "localCombinedRef": "eaebf23be3677eb38928320311a944a44ee39c2d",
+      "localCombinedTree": "9318ccdd175bd5090262f24fb3b68130c4d98c9f",
       "archives": 2,
-      "bytesEach": 124542302,
-      "sha256": "5fd142b45b1dd02ad4fab7889e4615f8c15e1db1fbebc9477d10081380e1e0e4",
-      "manifestMembersEach": 319,
-      "runtimeTestsEach": 388,
-      "passEach": 387,
+      "bytesEach": 124547177,
+      "sha256": "f7741490529ac7a2692ee17c98486164f3e08adfc832cce2f575eac2028aae49",
+      "manifestMembersEach": 321,
+      "runtimeTestsEach": 408,
+      "passEach": 407,
       "skipEach": 1,
       "failEach": 0,
-      "limitations": "Actual bundled Linux Electron Run-As-Node local/synthetic targeted tests, optional Unix fixture skipped. No real daemon, native GUI, live account, other OS or stable claim."
+      "limitations": "Actual bundled Linux Electron targeted local/synthetic runtime checks, optional Unix fixture skipped, actual private Twitch Station lost-cancellation and HA remapped disposable TCP. No real service, native GUI, other OS or stable."
     }
   }
 }

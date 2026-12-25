@@ -64,6 +64,18 @@ sent to a model. Stop or clear the sample when finished. See the
 [cosmetic review](../multiverse/CURTAIN_COMMUNITY_REVIEW.md) and
 [Broadcaster sample guide](TWITCH_BROADCASTER_REVIEW.md).
 
+Optional private delivery proof: after selecting the recent manually drained
+sample rows, press **Review private local delivery**. Read the exact native
+confirmation; Cancel sends nothing. Approval alone starts no listener. If the
+pane is still open and the approval is current, press **Deliver approved
+private snapshot** separately. This one-time local in-process receiver verifies
+the selected literal bytes and returns delivery status only; it does not
+publish chat, provide an OBS feed, expose a URL, or send to an AI. A new drain,
+Stop or leaving the pane invalidates the selection or mounted dispatch. The
+source is tested with synthetic receipts and disposable local HTTP only; actual
+Twitch account and native graphical verification remain open. See the
+[private snapshot boundaries](TWITCH_PRIVATE_SNAPSHOT.md).
+
 ## 2. YouTube Live (separate viewer)
 
 **What you need:** In your own Google Cloud project, enable YouTube Data API v3,
