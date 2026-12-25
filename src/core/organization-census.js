@@ -7,6 +7,7 @@ const path = require('node:path');
 const { OrganizationRegistry } = require('./organizations');
 const { snapshotCivilization } = require('../harness/civilization-report');
 const { snapshotOperations } = require('../harness/operations-report');
+const { snapshotResourceUsage } = require('../harness/resource-usage-report');
 
 function identity(file, kind, optional = false) {
   let st;
@@ -69,4 +70,5 @@ function scopedReader(base, approvedId, snapshot, revokeOnReadError=false) {
 
 const organizationCensus = (base,approvedId)=>scopedReader(base,approvedId,snapshotCivilization);
 const organizationOperations = (base,approvedId)=>scopedReader(base,approvedId,snapshotOperations,true);
-module.exports = { organizationCensus, organizationOperations };
+const organizationResourceUsage = (base,approvedId)=>scopedReader(base,approvedId,snapshotResourceUsage,true);
+module.exports = { organizationCensus, organizationOperations, organizationResourceUsage };

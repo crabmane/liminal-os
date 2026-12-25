@@ -1828,3 +1828,58 @@ disposable IPv4 fixtures including prior rejected search preserve receipt,
 ignored socket close retains lease, late errors and stale estimates cleared.
 Root integrated both source trees **49/49** selected. No installed provider,
 actual embeddings/model/network to external, native GUI or paid validation.
+
+Root exact combined tree `db81671aebfc905f5d47633bca960ae4c7ee6e14`
+(local `a8b1a24058f8b317ea1250d08ca66264442eb59b`) official full
+source suite after native semantic, Dream corridor and Electron layout
+review: **1,081 total, 1,053 passed, 19 unchanged restricted-host Discord
+AF_UNIX listen EPERM failures, nine skips**. Offline CORE rehearsal exit0.
+Actual three-way layout source oracle passed 79 cases separately. This is
+not a full native green result.
+
+### Exact repeated portable runtime after semantic review and Electron parity
+
+Staged source `b6cdf62723e000617af49a85cf14c0482b4508d3` and local
+`df26b46d8f62410c63f98ac7e7af81cc72234200` share exact tree
+`c2295b1eb17a4ee0edf0dbf371ad2bd0733b0997`. Independent two clean
+source archives built with actual Linux package script, official pinned
+Electron45.6.1 ZIP SHA `c0970f342bf3d1483195437015f1bb0d319478f6c3d210d538ed21e4222f6a3c`
+and all 72 runtime file hashes rechecked, ws8.23.4 pinned. Both actual
+deterministic archives byte-identical, 124,517,048 bytes SHA-256
+`b5cb691203512de10396b33fcd56437edc1e9e9cb6d3847d81e72f209221e71d`.
+Moved extraction verified 310 manifest members /311 regular files including
+manifest, 290,048,563 bytes extracted; checksum manifest61,213B SHA
+`6b70000b812b06b2950c050613a96e28d5cd92301a32501d56d91cddf3be291d`.
+Both actual bundled Electron45.6.1/Node24.23.0 Run-As-Node: **343 total,
+342 passed, one known optional Unix socket fixture skipped**, zero fail
+or canceled, direct process exit0. Actual native semantic source and
+Retail renderer/layout tests plus TCP/loopback opt-ins passed. Added
+explicit test-only fixtures and dev Linkedom after integrity verification,
+no runtime source modifications. No actual graphical app, real model/key,
+Docker daemon, account, other OS/physical device, installer or public
+release claim.
+
+### Separately scoped MCP actual resource usage read
+
+[Resource usage MCP](RESOURCE_USAGE_MCP.md) corrected independently
+approved `98099112480ec718da9a374e432f4db78d72ec24` (tree
+`fdc539a27a166f89f5aa0b40646eb82b08e0dc58`) adds an explicit separate
+stdio launch/grant for existing selected organization original-world
+aggregate recorded resource usage; existing census/operations grants do
+not authorize it. Fixed documented JSON-RPC/MCP protocol, exact empty
+arguments, strict bounded UTF-8/duplicate frames, original-world storage
+identity/read-only/query-only with permanent revoke on invalid or changed
+scope. SQL projects only the five existing ledger fields, reuses actual
+Treasury grouping/caps, distinct reported vs estimated token counts,
+scripted/unknown/omitted, explicit cost unavailable, no identity/model/
+raw prose/credentials/workspace/Runner or new DB.
+
+Independent first malformed escaped NUL JSON key alias caused SQLite
+JSON path to falsely count reported token fields. Corrected pre-projection
+BLOB NUL key rejection; independent actual stdio fixture 45 malformed
+variants unknown, one valid exact in2/out1, same DB bytes. Unread stdout
+backpressure stops intake and bounded subprocess failure rather than
+unbounded queue, independent actual 20,000 request pipe test. Independent
+17/17 actual resource/census/operations and8/8 economy; root 17/17 actual
+stdio. Existing read-side SQLite sidecar caveat, no actual user/provider
+or externally connected client. Native connection test still separate.

@@ -1,0 +1,96 @@
+# Selected-original-world resource usage MCP
+
+This is a separately granted, local stdio-only counts projection of the
+existing Electron Harness returned-step ledger. Explicitly select the
+organization in the existing installation catalogue and approve this
+new invocation; an old receipt, census or operations grant cannot be
+used to read resource usage.
+
+```sh
+node scripts/mcp-receipts.js --organization-resource-usage ABSOLUTE_BASE_PROFILE SELECTED_ORGANIZATION_ID
+```
+
+The owning MCP client starts this subprocess; do not give an untrusted
+client access to an arbitrary installation path. The existing selected
+organization original/default-world boundary applies, even if a child
+world is active. The process exposes only `organization_resource_usage`
+with empty arguments, after the versioned initialize and initialized
+handshake. Client arguments cannot select a world, organization, model,
+provider, file or query. No listener, remote discovery, worker/task
+dispatch, model, environment access, approval or data export/write.
+The scope is local explicit launch approval, not tenant authentication.
+
+## Meaning of the snapshot
+
+The result is `liminal-organization-resource-usage/1`, edition
+`electron`, scope `selected-original-world`. `reported` and
+`estimated` each contain an exact total of valid returned model steps,
+input tokens and output tokens. The ledger's stored `estimated` flag
+controls this split; it is not an independent provider-billing claim.
+`scriptedSteps`, `unknownSteps`, `omittedModelSteps`, `inspectedSteps`
+and `olderHistoryOmitted` describe the existing bounded Treasury
+partition. Scripted steps contribute no reported/estimated token totals,
+even if historical fixture counters exist. Unknown/malformed steps
+contribute only to their count, never inferred tokens. The latest 10,000
+step rows and at most 64 distinct recorded model groups are considered.
+Older/group-omitted history remains explicitly incomplete, not silently
+included. Duplicate JSON keys and any NUL-bearing top-level keys (including escaped NUL aliases of real ledger fields) are treated as unknown. All accepted
+counts are exact safe nonnegative integer aggregates; overflow, schema
+damage, unreadable storage or an expired grant yields unavailable, not
+zero. Actual API cost is always null; no rates or charges inferred.
+A valid empty ledger yields true zero counts.
+
+Internally the existing shared model-usage grouping algorithm uses
+the provider and model ledger fields solely for validation and group
+caps. SQLite projects just five relevant fields (model/provider labels,
+tokens in/out, and estimated flag); private event prose, IDs, employee
+names, task data, department/worker info, workspace, credential values
+and raw payloads are never returned or loaded as raw event objects by
+this reader. No model or provider names leave the aggregate report.
+
+Reads use an existing canonical SQLite database with read-only access,
+query-only/trusted-schema-off, schema version/ordinary events table and
+column checks, bounded busy timeout, and one consistent transaction.
+The current source limits the existing database/sidecar file sizes to
+512 MiB each and all event rows to one million before the targeted
+table integrity check; then the Treasury payload/history/group caps
+apply. Oversize or incompatible stores are refused. No application
+records or schema are written, no database or Harness/Runner opened
+for execution. SQLite read-side WAL/shared-memory bookkeeping can
+create or update sidecars (not a guarantee of byte-for-byte filesystem
+immutability for those sidecars). The selected catalogue and stored
+application database bytes remain unchanged in the closed-fixture tests.
+
+The existing scope reader verifies canonical profile, original-world
+harness, DB and catalogue identity before and after each read. Changed
+selection (even reselected), replaced database or read failure
+permanently revokes this subprocess grant; explicitly reopen a reviewed
+scope after repair. Hardlinked/redirected database/sidecars are refused.
+A hostile same-user host is outside this local scope's trust boundary.
+
+## Protocol and verification
+
+The existing fixed MCP 2025-11-25 version is used with UTF-8 newline
+framing, JSON-RPC initialization/notification, tools/list and tools/call.
+Resource mode has strict bounded UTF-8 bytes (32 KiB/frame), duplicate
+JSON field rejection, bounded nesting, and an empty tool input schema.
+If stdout reaches stream backpressure, the mode stops processing requests
+immediately (including already-buffered subsequent input), discards its
+input state, closes the session with a failure code, and exits within one
+second if the output pipe remains blocked. At most one bounded response
+can cross the stream high-water mark; stalled clients must reopen an
+explicitly approved scope rather than expect a replay.
+It does not support additional tool metadata, pagination or alternate
+protocol transports. See the official
+[MCP transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports),
+[lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)
+and [tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+documentation (checked 2026-12-25).
+
+Tests: `node --test test/organization-resource-usage-mcp.test.js`.
+Actual stdio child uses two disposable organizations, original and
+child worlds, real persisted Runner steps from synthetic provider and
+scripted fixtures (not live AI), malformed ledger rows, reselect and
+replacement, grant separation, malformed protocol, group/history caps
+and overflow, and database byte comparisons. No live inference or paid
+service was accessed.

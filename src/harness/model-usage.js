@@ -11,6 +11,10 @@ function modelUsage(h) {
     SELECT CASE WHEN length(CAST(data AS BLOB))<=4096 THEN data END AS data FROM events WHERE type='step.model' ORDER BY id DESC LIMIT ?
   ) SELECT CASE WHEN json_valid(data) THEN CASE
     WHEN json_type(data,'$.tokensIn')='integer' AND json_type(data,'$.tokensOut')='integer' THEN data END END AS data FROM limited`, MAX_STEPS+1);
+  return summarizeModelUsageRows(rows);
+}
+// Shared ledger partition for a separately scoped, SQL-projected counts-only reader.
+function summarizeModelUsageRows(rows) {
   const partial = rows.length > MAX_STEPS, groups = new Map();
   let unknownSteps=0, omittedModelSteps=0, scriptedSteps=0;
   const unavailable=()=>({version:1,available:false,reason:'Recorded model usage exceeds the exact integer range.',models:[],apiCost:null});
@@ -41,4 +45,4 @@ function modelUsage(h) {
   return {version:1,available:true,models:[...groups.values()],scriptedSteps,unknownSteps,omittedModelSteps,
     inspectedSteps:Math.min(rows.length,MAX_STEPS),olderHistoryOmitted:partial,apiCost:null};
 }
-module.exports={modelUsage,MAX_STEPS,MAX_MODELS};
+module.exports={modelUsage,summarizeModelUsageRows,MAX_STEPS,MAX_MODELS};

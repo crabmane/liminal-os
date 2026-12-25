@@ -454,7 +454,7 @@
     {
       "id": "mcp",
       "name": "Scoped MCP and integration gateway",
-      "description": "Existing receipt MCP plus separately approved local organization census and operations count tools.",
+      "description": "Existing receipt MCP plus separately approved local organization census and operations count tools. Separate explicit original-world resource usage aggregate stdio tool; reported/estimated/scripted/unknown distinct, no cost or raw content.",
       "milestone": 1,
       "dependencies": [
         "core",
@@ -469,7 +469,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Actual local stdio census and operations tests passed; independent 19/19 scoped runtime tests passed, including two disposable organizations, revocation, real scripted task/approval/workflow records; no remote or external-client validation. Actual two-scope inner operations report text was rendered through the manual Godot 3D review path; this is not an authenticated connection.",
+      "testStatus": "Actual local stdio census and operations tests passed; independent 19/19 scoped runtime tests passed, including two disposable organizations, revocation, real scripted task/approval/workflow records; no remote or external-client validation. Actual two-scope inner operations report text was rendered through the manual Godot 3D review path; this is not an authenticated connection. Corrected9809911 independent17/17 actual stdio +8/8 economy, 45 malformed NUL field variations all unknown, bounded unread stdout, root17/17.",
       "evidence": [
         "scripts/mcp-receipts.js",
         "src/core/mcp-client.js",
@@ -479,9 +479,13 @@
         "src/harness/operations-report.js",
         "test/organization-operations-mcp.test.js",
         "editions/godot-3d/operations_panel.gd",
-        "editions/godot-3d/smoke-city-memory.py"
+        "editions/godot-3d/smoke-city-memory.py",
+        "docs/civilization/RESOURCE_USAGE_MCP.md",
+        "src/core/mcp-resource-usage.js",
+        "src/harness/resource-usage-report.js",
+        "test/organization-resource-usage-mcp.test.js"
       ],
-      "knownLimitations": "Counts-only original-world query-only reads; SQLite may create lock/bookkeeping sidecars. No general remote tool access, cross-edition commands or scoped multi-app write gateway. Godot 3D accepts manually pasted aggregate JSON as unverified historical data only.",
+      "knownLimitations": "Counts-only original-world query-only reads; SQLite may create lock/bookkeeping sidecars. No general remote tool access, cross-edition commands or scoped multi-app write gateway. Godot 3D accepts manually pasted aggregate JSON as unverified historical data only. Local stdio exact separate original-world read only; native bundled connection test and external clients not yet validated.",
       "remainingWork": "Retain separately scoped grants; validate guarded connections, disconnect/history, authenticated versioned command/event transport, and connector actions individually.",
       "acceptanceCriteria": [
         {
@@ -2795,44 +2799,44 @@
     "criterionCompletionPercent": 3.72
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T14:31:00Z",
+    "observedAtUTC": "2026-12-25T14:42:00Z",
     "sourceStaging": {
-      "ref": "03c6a2571cc91291493442714492ca0fffa78705",
-      "tree": "78b2f8804866b4a4c730e3dd646f74de04268e35",
-      "status": "Staged shared review lease, inert semantic preparation, native local synthesis/Docker source and original fascia; no stable publication."
+      "ref": "b6cdf62723e000617af49a85cf14c0482b4508d3",
+      "tree": "c2295b1eb17a4ee0edf0dbf371ad2bd0733b0997",
+      "status": "Staged actual native semantic source, deterministic Dream corridor and three-edition read-only Retail layout parity; no stable publication."
     },
     "combinedSource": {
-      "ref": "deecf862b1bc2ee605c43591e6cc28ca24182d5e",
-      "tree": "235f155bfa1b36dece19befe1ced538148bdfdc5",
-      "total": 1061,
-      "pass": 1033,
+      "ref": "a8b1a24058f8b317ea1250d08ca66264442eb59b",
+      "tree": "db81671aebfc905f5d47633bca960ae4c7ee6e14",
+      "total": 1081,
+      "pass": 1053,
       "fail": 19,
       "skip": 9,
-      "limitations": "19 unchanged restricted-host Discord AF_UNIX EPERM; optional local cases incl Docker and Windows-only skipped. Offline CORE rehearsal0."
+      "limitations": "19 unchanged restricted-host Discord AF_UNIX EPERM; existing optional local cases and Windows-only skipped. Offline CORE rehearsal0."
     },
     "stablePullRequest": {
       "number": 227,
       "head": "98bdef1734a62f48caa874eb62321d68c97ba78d",
       "total": 22,
       "registeredAtCheck": 8,
-      "successAtCheck": 2,
-      "activeAtCheck": 6,
+      "successAtCheck": 7,
+      "activeAtCheck": 1,
       "cancelledAtCheck": 0,
       "failureAtCheck": 0,
-      "limitations": "Fresh exact test-only native chooser repair; prior failed head not credited. Remaining native jobs register after export; no native Mac proof or merge/release."
+      "limitations": "Fresh exact test-only native chooser repair; seven initial jobs passed including both Electron Mac architectures, export active pending native jobs. Prior failed head not credited and no merge/release."
     },
     "linuxPortableSource": {
-      "ref": "03c6a2571cc91291493442714492ca0fffa78705",
-      "tree": "78b2f8804866b4a4c730e3dd646f74de04268e35",
+      "ref": "b6cdf62723e000617af49a85cf14c0482b4508d3",
+      "tree": "c2295b1eb17a4ee0edf0dbf371ad2bd0733b0997",
       "archives": 2,
-      "bytesEach": 124509904,
-      "sha256": "e76e00f7b732b30f05fa7dd511cc45664529cd099b329445a877126c589ccbe7",
-      "manifestMembersEach": 309,
-      "runtimeTestsEach": 337,
-      "passEach": 336,
+      "bytesEach": 124517048,
+      "sha256": "b5cb691203512de10396b33fcd56437edc1e9e9cb6d3847d81e72f209221e71d",
+      "manifestMembersEach": 310,
+      "runtimeTestsEach": 343,
+      "passEach": 342,
       "skipEach": 1,
       "failEach": 0,
-      "limitations": "Actual Electron Run-As-Node synthetic/local; two disposable IPv4 Docker tests pass, actual Unix fixture prior EPERM not counted; no real model/daemon/native GUI."
+      "limitations": "Actual bundled Electron Run-As-Node synthetic/local, optional Unix fixture skipped, TCP opt-ins pass; no graphical/native actual OS or local embedding/Docker/live accounts."
     }
   }
 }

@@ -66,6 +66,11 @@ function safe(row,includeCounts){
 }
 function main(args){
   let db,route;
+  if(args[0]==='--organization-resource-usage'){
+    if(args.length!==3)throw Error('Pass the approved absolute installation profile and selected organization ID.');
+    const {organizationResourceUsage}=require('../src/core/organization-census');
+    return require('../src/core/mcp-resource-usage').serveResourceUsage(organizationResourceUsage(args[1],args[2]));
+  }
   if(args[0]==='--organization-census'||args[0]==='--organization-operations'){
     if(args.length!==3)throw Error('Pass the approved absolute installation profile and selected organization ID.');
     const {organizationCensus,organizationOperations}=require('../src/core/organization-census');
