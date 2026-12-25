@@ -15,12 +15,12 @@ See [status manifest](CITY_STATUS.json).
 | M3 modular architecture | Original primitive city block and verified reusable Blender/GLB source kit; exact original GLBs loaded as four decorative instances in Central; clean resource packs repeat and mounted navigation passes. Imported colliders, interiors, graphical/device validation open |
 | M4 functional buildings | Four Central kiosks route to existing local tools; Crew gallery now has a read-only civilization census using the real Electron counts export and explicit file confirmation. Dedicated enterprise/technology/memory districts, live telemetry/projects remain open |
 | M5 living employees | Manual identity-scoped actual Electron observer counts displayed in physical Crew kiosk with neutral/expiry states and accessible report. Actual positions, schedules, employment event integration and native graphics open |
-| M6 management | Explicit cosmetic seed only. Construction, ownership, zoning, layout editing open |
+| M6 management | Explicit cosmetic seed and four fixed GLB decoration variants; canonical v1→v2 migration on explicit save. Construction, ownership, zoning, free-form layout editing open |
 | M7 procedural expansion | Deterministic facade palette only. Stable generation/chunks/layout merging open |
 | M8 transportation | First continuous pedestrian path and menu fast travel. Operational transit, elevators and world connections open |
 | M9 atmosphere | Original static palette and lamps only. Weather, day/night, optional narrative and sound work open |
 | M10 cross-platform | Existing editions unchanged; byte-identical bundled registry. Native city and shared persistence proof open |
-| M11 optimization and security | Bounded local seed, explicit save and narrow service map. Native profiling, asset/plugin review and regressions open |
+| M11 optimization and security | Bounded local seed/decoration, explicit save and narrow service map. Native profiling, asset/plugin review and regressions open |
 | M12 release | No city release yet. Signed/downloadable evidence, screenshots, install/recovery and verified accepted exact-head build open |
 
 A milestone source slice is not final release acceptance. Keep stable

@@ -21,10 +21,20 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-") as temp:
     run()
     run("reopen")
     save = data / "liminal-os-3d-preview" / "city-layout-v1.json"
+    # Exact canonical v1 bytes emitted by the previous seed-only writer.
+    save.write_text('{"seed":231,"version":1}', encoding="utf-8")
+    run("migrate")
+    run("migrated")
     save.write_text("{invalid", encoding="utf-8")
     run("malformed")
     assert save.read_text() == "{invalid"
-    for invalid in (b" " * 129, b'{"seed":4,"version":1,"seed":5}', b"\xff"):
+    for invalid in (b" " * 129, b'{"seed":4,"version":1,"seed":5}', b"\xff",
+                    b'{"decor":"../asset","seed":4,"version":2}',
+                    b'{"decor":"minimal","seed":4,"version":2,"x":3}',
+                    b'{"decor":"minimal","decor":"original","seed":4,"version":2}',
+                    b'{"decor":"minimal","seed":4.0,"version":2}',
+                    b'{"decor":"minimal","seed":4,"version":3}',
+                    b'{"decor":false,"seed":4,"version":2}' ):
         save.write_bytes(invalid)
         run("refused")
         assert save.read_bytes() == invalid

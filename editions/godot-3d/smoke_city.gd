@@ -24,6 +24,10 @@ func _walk(scene: Node, direction: Vector3, ticks: int) -> void:
 func _tints(city: Node) -> Array:
 	return city.facade_materials.map(func(m): return m.albedo_color)
 
+func _props(city: Node) -> Array:
+	var kit: Node = city.get_node("CityKit")
+	return ["StreetEast","StreetWest","OfficeBackdrop","HotelBackdrop"].map(func(id): return kit.get_node(id).visible)
+
 func _test() -> void:
 	root.size = Vector2i(960,600)
 	var scene = (load("res://archive.tscn") as PackedScene).instantiate()
@@ -38,8 +42,22 @@ func _test() -> void:
 		_finish()
 		return
 	_need(city.registry.districts.filter(func(d): return d.status == "playable-source").size() == 1,"An unbuilt district was presented as available.")
+	if args.has("migrate"):
+		var previous := FileAccess.get_file_as_string(save)
+		_need(city.seed == 231 and city.decor == "original" and _props(city) == [true,true,true,true],"Old seed did not migrate in memory with original modules.")
+		_need(previous == '{"seed":231,"version":1}',"Legacy bytes changed on load.")
+		_need(city.preview_decor("quiet-plaza") and _props(city) == [false,false,true,true],"Old profile prop preview failed.")
+		_need(FileAccess.get_file_as_string(save) == previous,"Preview migrated old bytes without save.")
+		_need(city.save_layout() and city.decode_layout(FileAccess.get_file_as_string(save)) == {"seed":231,"decor":"quiet-plaza"},"Explicit old profile migration failed.")
+		_finish()
+		return
+	if args.has("migrated"):
+		_need(city.seed == 231 and city.decor == "quiet-plaza" and _props(city) == [false,false,true,true],"Migrated layout did not survive restart.")
+		_finish()
+		return
 	if args.has("reopen"):
 		_need(city.seed == 231 and city.saved_seed == 231 and city.state_message.contains("loaded"),"Saved cosmetic seed did not survive restart.")
+		_need(city.decor == "minimal" and city.saved_decor == "minimal" and _props(city) == [false,false,false,false],"Saved modular layout did not survive restart.")
 		var restored := _tints(city)
 		city.preview_layout(232)
 		_need(_tints(city) != restored,"Seed does not change the facade palette.")
@@ -142,12 +160,36 @@ func _test() -> void:
 	_need(_tints(city) == first,"Same seed did not reproduce the facade palette.")
 	city.preview_layout(231)
 	_key(KEY_TAB)
+	_need(scene.city_decor.has_focus(),"Decor choice not reachable.")
+	# A selection is not a preview; explicit keyboard activation applies.
+	scene.city_decor.select(3)
+	_need(_props(city) == [true,true,true,true],"Selection changed geometry without preview.")
+	_key(KEY_TAB)
+	_need(scene.city_decor_preview.has_focus(),"Preview props not keyboard reachable.")
+	_key(KEY_ENTER)
+	_need(city.decor == "minimal" and _props(city) == [false,false,false,false] and not FileAccess.file_exists(save),"Decor preview did not change actual modules or wrote disk.")
+	_need(city.preview_decor("quiet-plaza") and _props(city) == [false,false,true,true],"Quiet plaza variant wrong.")
+	_need(city.preview_decor("open-skyline") and _props(city) == [true,true,false,false],"Open skyline variant wrong.")
+	_need(city.preview_decor("original") and _props(city) == [true,true,true,true],"Original prop restore failed.")
+	_need(not city.preview_decor("../../asset") and city.decor == "original","Unknown decoration or path accepted.")
+	city.preview_decor("minimal")
+	_key(KEY_TAB)
 	_need(scene.city_save.has_focus(),"Save layout control not reachable.")
 	_key(KEY_ENTER)
-	_need(city.decode_seed(FileAccess.get_file_as_string(save)) == 231,"Explicit layout save was not persisted.")
+	_need(city.decode_layout(FileAccess.get_file_as_string(save)) == {"seed":231,"decor":"minimal"} and FileAccess.get_file_as_string(save).contains('"version":2'),"Explicit v2 layout save was not persisted.")
+	await process_frame
+	_need(scene.city_panel.get_global_rect().end.y <= root.size.y and scene.city_panel.get_global_rect().end.x <= root.size.x and scene.city_save.get_global_rect().end.y <= root.size.y,"Layout controls clipped after preview/save.")
+	# Fixed registry and collision routes remain identical with minimal props.
+	for service in city.ROUTES:
+		var approach: Vector3 = city.kiosks[service] + Vector3(0,0.9,1.1)
+		_need(city.interact_at(approach) == service and not scene.walker.test_move(Transform3D(Basis.IDENTITY,approach),Vector3.ZERO,null,0.001,true),"Decor change blocked a functional approach.")
 	# A conflicting valid file or deletion must not be silently rewritten.
 	var original := FileAccess.get_file_as_string(save)
 	var conflict := FileAccess.open(save,FileAccess.WRITE)
+	conflict.store_string(JSON.stringify({"version":2,"seed":231,"decor":"original"}))
+	conflict.close()
+	_need(not city.save_layout() and city.decode_layout(FileAccess.get_file_as_string(save)) == {"seed":231,"decor":"original"},"Same-seed different decoration was overwritten.")
+	conflict = FileAccess.open(save,FileAccess.WRITE)
 	conflict.store_string(JSON.stringify({"version":1,"seed":232}))
 	conflict.close()
 	_need(not city.save_layout() and city.decode_seed(FileAccess.get_file_as_string(save)) == 232,"Stale valid layout overwritten.")

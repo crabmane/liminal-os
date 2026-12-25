@@ -8,7 +8,7 @@ crew portraits are not live presence. Merely opening Update Center
 does not make a network request.
 
 The only new mutable city state is the local 3D profile's fixed
-`city-layout-v1.json`: a canonical bounded JSON version/seed record,
+`city-layout-v1.json`: a canonical bounded JSON v1 seed-only or v2 seed/decoration record,
 without identities, credentials, paths, project names or task data.
 Absent state loads an offline default, visits and previews never write,
 and malformed, linked, oversized or stale records are refused.
@@ -60,3 +60,12 @@ rejects alternate numeric syntax, comments, extra members and trailing
 commas before existing shape/identity/count validation. Existing
 employment scope revocation remains authoritative at the next manual
 request; no live presence or immediate revocation monitoring is claimed.
+
+M6 changes only visibility of the four exact pre-existing mesh-only
+decorative nodes. The record adds a fixed enum, never paths, geometry,
+coordinates, operational state or owner identities. On load and preview,
+v1 bytes remain untouched; explicit save writes v2 at the same fixed
+path using the earlier bounded exact-byte compare and pending-file
+checks. Unsupported versions, unknown fields/decorations and ambiguous
+JSON fail closed. Older builds refuse v2 unchanged; retain a private
+v1 backup for rollback. No same-OS-user race guarantee is claimed.

@@ -29,6 +29,8 @@ var quarters: Node3D
 var city: Node3D
 var city_panel: VBoxContainer
 var city_seed: SpinBox
+var city_decor: OptionButton
+var city_decor_preview: Button
 var city_status: Label
 var city_entry: Button
 var city_save: Button
@@ -1161,7 +1163,7 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	heading.text = "INFINITE CITY · DISTRICT DIRECTORY"
 	city_panel.add_child(heading)
 	var listing := ItemList.new()
-	listing.custom_minimum_size = Vector2(400,168)
+	listing.custom_minimum_size = Vector2(400,104)
 	for district in city.registry.get("districts",[]):
 		listing.add_item(district.name + (" · playable" if district.status == "playable-source" else " · planned; not built"))
 	if listing.item_count == 0: listing.add_item("City registry unavailable.")
@@ -1169,7 +1171,7 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	var guidance := Label.new()
 	guidance.custom_minimum_size.x = 400
 	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	guidance.text = "Central kiosks open existing notebook, CORE, crew and update tools. No model work or simulated task status. Seed selects one of five facade palettes only."
+	guidance.text = "Only Central is built. Seed changes palette; props are visual only. Existing kiosk tools and routes are unchanged."
 	city_panel.add_child(guidance)
 	city_seed = SpinBox.new()
 	city_seed.min_value = 0
@@ -1183,6 +1185,19 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 		city.preview_layout(int(city_seed.value))
 		city_status.text = "Preview seed %d. Not saved." % city.seed)
 	city_panel.add_child(preview)
+	var decor_row := HBoxContainer.new()
+	city_panel.add_child(decor_row)
+	city_decor = OptionButton.new()
+	city_decor.accessibility_name = "City decorative layout choice"
+	for description in City.DECOR_LABELS: city_decor.add_item(description)
+	city_decor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	decor_row.add_child(city_decor)
+	city_decor_preview = Button.new()
+	city_decor_preview.text = "Preview props"
+	city_decor_preview.pressed.connect(func() -> void:
+		if city.preview_decor(City.DECOR_OPTIONS[city_decor.selected]):
+			city_status.text = "Preview: %s. Not saved." % City.DECOR_LABELS[city_decor.selected])
+	decor_row.add_child(city_decor_preview)
 	city_save = Button.new()
 	city_save.text = "Save current preview locally"
 	city_save.pressed.connect(func() -> void:
@@ -1196,7 +1211,7 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	close.text = "Return to mall directory"
 	close.pressed.connect(_close_city_layout)
 	city_panel.add_child(close)
-	var stops: Array[Control] = [listing,city_seed.get_line_edit(),preview,city_save,close]
+	var stops: Array[Control] = [listing,city_seed.get_line_edit(),preview,city_decor,city_decor_preview,city_save,close]
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
 		stops[i].focus_next = stops[i].get_path_to(following)
@@ -1215,7 +1230,8 @@ func _open_city_layout() -> void:
 	if card_panel.visible: _close_card()
 	if directory_panel.visible: _close_directory()
 	city_seed.value = city.seed
-	city_status.text = "%s Current seed %d." % [city.state_message,city.seed]
+	city_decor.select(City.DECOR_OPTIONS.find(city.decor))
+	city_status.text = "%s Seed %d · %s." % [city.state_message,city.seed,City.DECOR_LABELS[city_decor.selected]]
 	city_panel.get_parent().show()
 	city_panel.show()
 	city_seed.get_line_edit().grab_focus()

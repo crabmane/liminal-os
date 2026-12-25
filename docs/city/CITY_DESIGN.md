@@ -36,8 +36,10 @@ registered districts. Only Central is playable in this slice. Other names
 are plainly marked planned/not built. Enter a seed (0–9999), select
 **Preview layout seed** to change facade palette, then **Save current
 preview locally** to persist that cosmetic choice. Five palettes cycle
-deterministically; seed does not yet generate street geometry. A preview
-is session-only until an explicit save. No city data is required for
+deterministically; seed does not yet generate street geometry. Choose a
+decorative layout and select **Preview props** to show/hide the original
+fixed street modules and skyline backdrops. Selecting an option alone
+is not a preview. A preview is session-only until an explicit save. No city data is required for
 old tools to work.
 
 ### Central navigation slice (M2)
@@ -103,3 +105,30 @@ The existing actual backend employment-scope tests remain separate
 evidence. Native graphical validation, agent positions, schedules,
 office occupancy and event subscription are still open; no fabricated
 avatar activity or completed work is shown.
+
+### M6 · Owner-selected modular decoration
+
+Four allowlisted presets (Original, Quiet plaza, Open skyline, Minimal)
+show/hide only the existing original mesh-only CityKit StreetEast,
+StreetWest, OfficeBackdrop and HotelBackdrop nodes. No assets are
+moved, imported or reloaded; all transforms, placement IDs, primitive
+collision and functional kiosk coordinates/routes remain unchanged.
+No spurious employee activity, ownership, construction or zoning is
+implied. A seed preview still changes the existing facade palette.
+
+The same fixed private layout file now accepts canonical version 1
+(seed-only) or version 2 (seed + allowlisted decoration). Loading a
+v1 file uses Original in memory and never writes it; only explicitly
+saving a preview migrates the file to canonical v2. The exact prior
+bytes, absence, pending file and link checks are retained, including
+same-seed changes to decoration. Preserve a copy of the v1 file before
+upgrade if rollback is desired: the previous seed-only source refuses
+v2 as unknown and leaves it untouched (it will not silently downgrade).
+
+The real prior-source 3D smoke created a seed-231 v1 file. The new
+source preserved it until explicit save, produced v2 quiet-plaza, and
+reopened it successfully; the prior source then refused the v2 record
+without changing its bytes. Focus, compact viewport, fixed collision
+approaches, all four real preview variants, no automatic save and
+malformed/stale/pending/link refusal are source-tested. Native graphical
+validation and free-form construction remain open.

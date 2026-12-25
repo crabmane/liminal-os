@@ -6,12 +6,16 @@ const SAVE := "city-layout-v1.json"
 const START := Vector3(0,0.9,80)
 const THRESHOLD := 47.0
 const DEFAULT_SEED := 42
+const DECOR_OPTIONS := ["original","quiet-plaza","open-skyline","minimal"]
+const DECOR_LABELS := ["Original street and skyline","Quiet plaza (no street props)","Open skyline (no backdrop props)","Minimal (no modular props)"]
 const PALETTE := ["#637574","#7b8078","#7f8e85","#898071","#536a6a"]
 const ROUTES := ["archive","core","crew","update"]
 var registry: Dictionary = {}
 var kiosks: Dictionary = {}
 var seed := DEFAULT_SEED
 var saved_seed := DEFAULT_SEED
+var decor := "original"
+var saved_decor := "original"
 var loaded_bytes := PackedByteArray()
 var had_saved_layout := false
 var layout_refused := false
@@ -55,12 +59,22 @@ static func decode_registry(text: String) -> Dictionary:
 		services[b.service] = true
 	return value
 
-static func decode_seed(text: String) -> int:
-	if text.to_utf8_buffer().size() > 128: return -1
+static func decode_layout(text: String) -> Dictionary:
+	if text.to_utf8_buffer().size() > 128: return {}
 	var value: Variant = JSON.parse_string(text)
-	if not _keys(value,["version","seed"]) or not _integer(value.version,1,1) or not _integer(value.seed,0,9999): return -1
-	if text != JSON.stringify({"version":1,"seed":int(value.seed)}): return -1
-	return int(value.seed)
+	if not value is Dictionary or not _integer(value.get("seed"),0,9999): return {}
+	var normalized := {"version":1,"seed":int(value.seed)}
+	if _keys(value,["version","seed"]) and _integer(value.version,1,1):
+		if text != JSON.stringify(normalized): return {}
+		return {"seed":normalized.seed,"decor":"original"}
+	if not _keys(value,["version","seed","decor"]) or not _integer(value.version,2,2) or not value.decor is String or not value.decor in DECOR_OPTIONS: return {}
+	normalized = {"version":2,"seed":int(value.seed),"decor":value.decor}
+	if text != JSON.stringify(normalized): return {}
+	return {"seed":normalized.seed,"decor":normalized.decor}
+
+static func decode_seed(text: String) -> int:
+	var found := decode_layout(text)
+	return found.get("seed",-1)
 
 static func _read_layout(file: FileAccess) -> Dictionary:
 	if file == null or file.get_length() > 128: return {}
@@ -69,8 +83,10 @@ static func _read_layout(file: FileAccess) -> Dictionary:
 	if bytes.size() != length or file.get_length() != length: return {}
 	var text := bytes.get_string_from_utf8()
 	if bytes != text.to_utf8_buffer(): return {}
-	var found := decode_seed(text)
-	return {"seed":found,"bytes":bytes} if found >= 0 else {}
+	var found := decode_layout(text)
+	if found.is_empty(): return {}
+	found.bytes = bytes
+	return found
 
 func _ready() -> void:
 	registry = decode_registry(FileAccess.get_file_as_string(REGISTRY))
@@ -99,6 +115,8 @@ func _load_layout() -> void:
 		return
 	seed = found.seed
 	saved_seed = seed
+	decor = found.decor
+	saved_decor = decor
 	loaded_bytes = found.bytes
 	had_saved_layout = true
 	state_message = "Saved local layout loaded."
@@ -108,6 +126,23 @@ func preview_layout(next_seed: int) -> bool:
 	seed = next_seed
 	_tint_facades()
 	return true
+
+func preview_decor(next: String) -> bool:
+	if not next in DECOR_OPTIONS: return false
+	decor = next
+	_apply_decor()
+	return true
+
+func _apply_decor() -> void:
+	# Only the four reviewed render-only nodes, never registered kiosks or
+	# primitive city collision. Every transform and asset pin stays fixed.
+	var kit := get_node_or_null("CityKit")
+	if kit == null: return
+	for prop in ["StreetEast","StreetWest","OfficeBackdrop","HotelBackdrop"]:
+		var model := kit.get_node_or_null(prop) as Node3D
+		if model == null or not model.get_meta("decorative_only",false): continue
+		var street: bool = prop in ["StreetEast","StreetWest"]
+		model.visible = decor == "original" or (street and decor == "open-skyline") or (not street and decor == "quiet-plaza")
 
 func _prior_unchanged(dir: DirAccess) -> bool:
 	if layout_refused or dir == null or dir.is_link(SAVE) or dir.dir_exists(SAVE): return false
@@ -120,14 +155,14 @@ func _prior_unchanged(dir: DirAccess) -> bool:
 	return not observed.is_empty() and observed.bytes == loaded_bytes
 
 func save_layout() -> bool:
-	# Only an explicit menu action persists the bounded cosmetic seed.
+	# Only an explicit menu action persists the bounded cosmetic layout.
 	# Godot's path operations are not an OS sandbox for same-user race attacks.
 	var dir := DirAccess.open("user://")
-	if not _prior_unchanged(dir): return false
+	if not _integer(seed,0,9999) or not decor in DECOR_OPTIONS or not _prior_unchanged(dir): return false
 	var pending := SAVE + ".tmp"
 	if dir.file_exists(pending) or dir.dir_exists(pending) or dir.is_link(pending): return false
 	var path := "user://" + pending
-	var bytes := JSON.stringify({"version":1,"seed":seed})
+	var bytes := JSON.stringify({"version":2,"seed":seed,"decor":decor})
 	var file := FileAccess.open(path,FileAccess.WRITE)
 	if file == null: return false
 	file.store_string(bytes)
@@ -141,6 +176,7 @@ func save_layout() -> bool:
 		return false
 	if FileAccess.get_file_as_string("user://" + SAVE) != bytes: return false
 	saved_seed = seed
+	saved_decor = decor
 	loaded_bytes = bytes.to_utf8_buffer()
 	had_saved_layout = true
 	state_message = "Cosmetic layout saved locally. No operational state changed."
@@ -207,6 +243,7 @@ func _build() -> void:
 			clear_crew_observation()
 	_tint_facades()
 	preload("res://city_assets.gd").decorate(self)
+	_apply_decor()
 
 ## Readout only; never changes registry, agents, collision, or persisted state.
 func clear_crew_observation() -> void:
