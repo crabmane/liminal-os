@@ -1,4 +1,4 @@
-# Versioned city spatial contract v3
+# Versioned city spatial contract v4
 
 The canonical JSON registry is bundled as a pure data file under
 `src/core/city-layout.json` and copied exactly to
@@ -10,18 +10,18 @@ in each preset. Electron package assembly already includes core JSON
 files; no Electron renderer or state writer consumes it yet.
 
 The document contains version, fixed city ID, coordinate convention,
-default cosmetic seed, twelve stable district IDs, and six fixed
-building IDs with district, name, X/Z location, and one of six fixed
-service IDs. Central and the limited Memory notebook and Technology CORE annexes are tagged
+default cosmetic seed, twelve stable district IDs, and seven fixed
+building IDs with district, name, X/Z location, and one of seven fixed
+service IDs. Central and the limited Memory notebook, Technology CORE and Agent crew annexes are tagged
 `playable-source`. The original four Central building IDs, positions,
 service IDs and route order remain unchanged. Existing `memory.notebook`
 uses service ID `notebook` at (34,118) and opens the **same** local
 3D traveler notebook as Central Archive; it is not a shared memory store.
-New `technology.core` uses service ID `core-observer` at (-34,118) and opens the same explicit manual CORE observer/report panel as Central CORE. It does not add device telemetry, network discovery, polling, or write authority. Only the exact bundled v3 registry is accepted by the current readers.
+Existing `technology.core` uses service ID `core-observer` at (-34,118) and opens the same explicit manual CORE observer/report panel as Central CORE. It does not add device telemetry, network discovery, polling, or write authority. New `agent.crew` uses service ID `crew-workplace` at (-4,152) with the same read-only imported roster and explicit selected-ID observer as Central Crew. No employment controls, assigned residence/desk, live presence or profile writes. Only the exact bundled v4 registry is accepted by the current readers.
 The runtime permits only fixed notebook, CORE, crew and update routes,
 with a collision-checked approach to each physical kiosk. It has no interpreted
 commands, URLs, plugins, script loading or provider controls.
-Labels are static bundled text, not a live process report.
+District and building labels are static bundled text; the two Crew kiosks can display only a validated, explicitly read and expiring task-count snapshot, scoped to the local room, never live presence.
 
 A future extension must introduce another validated registry version,
 real typed application permission scopes, immutable operational

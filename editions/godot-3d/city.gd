@@ -2,7 +2,7 @@ extends Node3D
 ## Fixed, offline spatial registry. Operational authority remains in existing
 ## Archive/CORE/Crew/Update tools. Decorative towers never imply activity.
 const REGISTRY := "res://city-layout.json"
-const REGISTRY_SHA256 := "5629b04911198fd087da3db58b21adee616f3af50fff95f1a9cc8a8453c601c1"
+const REGISTRY_SHA256 := "7aa18c4c335af25a6d0df77df7951243c74bf23cd3fd4c65584a4ebf3a8d265d"
 const REGISTRY_LIMIT := 8192
 const SAVE := "city-layout-v1.json"
 const START := Vector3(0,0.9,80)
@@ -14,6 +14,8 @@ const MEMORY_PASSAGE_X := 10.0
 const MEMORY_SERVICE := "notebook"
 const TECHNOLOGY_START := Vector3(-34,0.9,119)
 const TECHNOLOGY_SERVICE := "core-observer"
+const AGENT_START := Vector3(-4,0.9,153)
+const AGENT_SERVICE := "crew-workplace"
 const GENERATION_VERSION := 1
 const CENTRAL_TRANSFER := Vector3(1,0.9,83)
 const COURTYARD_TRANSFER := Vector3(1,0.9,112)
@@ -33,6 +35,7 @@ var had_saved_layout := false
 var layout_refused := false
 var state_message := ""
 var crew_observation_sign: Label3D
+var agent_observation_sign: Label3D
 var generated_blocks: Array[StaticBody3D] = []
 var facade_materials: Array[StandardMaterial3D] = []
 
@@ -56,22 +59,24 @@ static func decode_registry(text: String) -> Dictionary:
 	if pin.start(HashingContext.HASH_SHA256) != OK or pin.update(bytes) != OK or pin.finish().hex_encode() != REGISTRY_SHA256: return {}
 	var value: Variant = JSON.parse_string(text)
 	if not _keys(value,["version","id","coordinateSystem","defaultSeed","districts","buildings"]): return {}
-	if not _integer(value.version,3,3) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
-	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 6: return {}
+	if not _integer(value.version,4,4) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
+	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 7: return {}
 	var district_ids := {}
 	for d in value.districts:
 		if not _keys(d,["id","name","status"]) or not d.id is String or not d.id in ["central","enterprise","agent","research","memory","technology","creative","commercial","residential","entertainment","transit","forgotten"] or district_ids.has(d.id) or not _label_ok(d.name): return {}
-		if d.status != ("playable-source" if d.id in ["central","memory","technology"] else "planned"): return {}
+		if d.status != ("playable-source" if d.id in ["central","memory","technology","agent"] else "planned"): return {}
 		district_ids[d.id] = true
 	var services := {}
 	var positions := {}
 	for b in value.buildings:
-		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE] or services.has(b.service): return {}
+		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE] or services.has(b.service): return {}
 		if not _label_ok(b.name): return {}
 		if b.service == MEMORY_SERVICE:
 			if b.id != "memory.notebook" or b.district != "memory" or b.x != MEMORY_START.x or b.z != MEMORY_START.z-1: return {}
 		elif b.service == TECHNOLOGY_SERVICE:
 			if b.id != "technology.core" or b.district != "technology" or b.x != TECHNOLOGY_START.x or b.z != TECHNOLOGY_START.z-1: return {}
+		elif b.service == AGENT_SERVICE:
+			if b.id != "agent.crew" or b.district != "agent" or b.x != AGENT_START.x or b.z != AGENT_START.z-1: return {}
 		else:
 			if b.id != "central." + b.service or b.district != "central": return {}
 			if not _integer(b.x,-6,6) or not _integer(b.z,60,72) or not int(b.x) in [-6,6] or not int(b.z) in [60,72]: return {}
@@ -221,7 +226,7 @@ func save_layout() -> bool:
 	return true
 
 func interact_at(position: Vector3) -> String:
-	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE]:
+	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE]:
 		if kiosks.has(service) and position.distance_to(kiosks[service]) < 2.1: return service
 	return ""
 
@@ -276,6 +281,7 @@ func _build() -> void:
 	if not registry.is_empty():
 		_build_memory_annex()
 		_build_technology_annex()
+		_build_agent_annex()
 	_build_transfer_stops()
 	for i in range(8):
 		_box(Vector3(0,0.028,49.5+i*5),Vector3(0.12,0.056,1.2),Color("#949b91"))
@@ -295,14 +301,16 @@ func _build() -> void:
 		_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
 		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
 		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE] else ("MANUAL METADATA" if service == "update" else "READ ONLY")),at+Vector3(0,1.63,0.31),0.004)
-		if service == "crew":
-			crew_observation_sign = Label3D.new()
-			crew_observation_sign.name = "CrewObservation"
-			crew_observation_sign.font_size = 32
-			crew_observation_sign.pixel_size = 0.004
-			crew_observation_sign.outline_size = 4
-			crew_observation_sign.position = Vector3(0,2.45,0.32)
-			kiosk.add_child(crew_observation_sign)
+		if service in ["crew",AGENT_SERVICE]:
+			var observation := Label3D.new()
+			observation.name = "CrewObservation"
+			observation.font_size = 32
+			observation.pixel_size = 0.004
+			observation.outline_size = 4
+			observation.position = Vector3(0,2.45,0.32)
+			kiosk.add_child(observation)
+			if service == "crew": crew_observation_sign = observation
+			else: agent_observation_sign = observation
 			clear_crew_observation()
 	_tint_facades()
 	preload("res://city_assets.gd").decorate(self)
@@ -326,7 +334,13 @@ func _build_courtyard() -> void:
 				_box(Vector3(side*10,2.1,z),Vector3(0.4,4.2,8),Color("#586a67"),true,false,chunk)
 		else:
 			_box(Vector3(side*10,2.1,118),Vector3(0.4,4.2,20),Color("#586a67"),true,false,chunk)
-	_box(Vector3(0,2.1,128),Vector3(20,4.2,0.4),Color("#586a67"),true,false,chunk)
+	# Keep the original central walk/outer wall intact at X=0. The north
+	# walkway opens only in a separate bay centered at X=-4.
+	if registry.is_empty():
+		_box(Vector3(0,2.1,128),Vector3(20,4.2,0.4),Color("#586a67"),true,false,chunk)
+	else:
+		_box(Vector3(-8,2.1,128),Vector3(4,4.2,0.4),Color("#586a67"),true,false,chunk)
+		_box(Vector3(4,2.1,128),Vector3(12,4.2,0.4),Color("#586a67"),true,false,chunk)
 	for i in range(4):
 		var side := -1 if i < 2 else 1
 		var visual := _box(Vector3(side*7.25,3,114+(i%2)*8),Vector3(4,6,5),Color("#596663"),true,false,chunk)
@@ -411,6 +425,42 @@ func _build_technology_annex() -> void:
 	_sign("CORE OBSERVATION · MANUAL READ ONLY",Vector3(-39.6,3.2,118),0.006,PI/2)
 	_sign("DECORATIVE RACKS · NO DEVICE TELEMETRY",Vector3(-39.58,2.75,118),0.005,PI/2)
 
+## Fixed north office wing. Empty cubicles are original architecture;
+## no desk claims, resident assignments, agent placement or fake activity.
+static func in_agent_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.z > 128.0 and position.z < 142.0 and absf(position.x+4.0) < 2.0) or (position.z >= 142.0 and position.z < 158.0 and absf(position.x+4.0) < 8.0))
+
+func _build_agent_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "AgentAnnex"
+	add_child(hall)
+	_box(Vector3(-4,-0.15,135),Vector3(4,0.3,14),Color("#716d5f"),true,false,hall)
+	_box(Vector3(-4,4.1,135),Vector3(4,0.4,14),Color("#535650"),true,false,hall)
+	_box(Vector3(-4,-0.15,150),Vector3(16,0.3,16),Color("#756f65"),true,false,hall)
+	_box(Vector3(-4,4.1,150),Vector3(16,0.4,16),Color("#535650"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(-4+side*2,2.1,135),Vector3(0.4,4.2,14),Color("#898579"),true,false,hall)
+		_box(Vector3(-4+side*8,2.1,150),Vector3(0.4,4.2,16),Color("#898579"),true,false,hall)
+		_box(Vector3(-4+side*5,2.1,142),Vector3(6,4.2,0.4),Color("#898579"),true,false,hall)
+		for z in [145.0,150.0,155.0]:
+			# Solid empty desk and partition; no assigned occupant or computer claim.
+			_box(Vector3(-4+side*6.4,0.4,z),Vector3(1.6,0.8,2.3),Color("#8c8775"),true,false,hall)
+			_box(Vector3(-4+side*5.4,0.85,z+1.25),Vector3(3.2,1.7,0.18),Color("#676e67"),true,false,hall)
+			_box(Vector3(-4+side*6.6,0.85,z),Vector3(1.6,0.15,2.3),Color("#bbb39f"),false,false,hall)
+	_box(Vector3(-4,2.1,158),Vector3(16,4.2,0.4),Color("#898579"),true,false,hall)
+	for z in [132.0,138.0,145.0,150.0,155.0]:
+		_box(Vector3(-4,3.83,z),Vector3(2.4,0.14,0.35),Color("#d3d0bb"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#dbd4c5")
+		lamp.light_energy = 0.85
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(-4,3.5,z)
+		hall.add_child(lamp)
+	_sign("AGENT DISTRICT / CREW ANNEX",Vector3(-4,3.25,128.35),0.005,PI)
+	_sign("COURTYARD RETURN",Vector3(-4,3.3,142.24),0.005)
+	_sign("CREW ROSTER · MANUAL READ ONLY",Vector3(-4,3.22,157.65),0.006,PI)
+	_sign("UNASSIGNED DESKS · NO LIVE OCCUPANCY",Vector3(-4,2.77,157.65),0.005,PI)
+
 func _refresh_generated() -> void:
 	for i in generated_blocks.size():
 		var body := generated_blocks[i]
@@ -423,14 +473,18 @@ func _refresh_generated() -> void:
 
 ## Readout only; never changes registry, agents, collision, or persisted state.
 func clear_crew_observation() -> void:
-	if crew_observation_sign != null:
-		crew_observation_sign.text = "CREW STATUS · NO OBSERVATION"
-		crew_observation_sign.modulate = Color("#a9b5b1")
+	for sign in [crew_observation_sign,agent_observation_sign]:
+		if sign != null:
+			sign.text = "CREW STATUS · NO OBSERVATION"
+			sign.modulate = Color("#a9b5b1")
 
-func show_crew_observation(tasks: Dictionary) -> void:
-	if crew_observation_sign == null: return
-	crew_observation_sign.text = "SELECTED CREW · MANUAL SNAPSHOT\nQueued %d · Running %d · Waiting %d\nNOT LIVE PRESENCE" % [tasks.queued,tasks.running,tasks.waiting]
-	crew_observation_sign.modulate = Color("#dce3d1")
+func show_crew_observation(tasks: Dictionary, room: String) -> void:
+	# Only the local room's physical display shows the explicitly read
+	# snapshot; the other kiosk remains neutral. Never infer presence.
+	var sign: Label3D = crew_observation_sign if room == "city" else (agent_observation_sign if room == "agent" else null)
+	if sign == null: return
+	sign.text = "SELECTED CREW · MANUAL SNAPSHOT\nQueued %d · Running %d · Waiting %d\nNOT LIVE PRESENCE" % [tasks.queued,tasks.running,tasks.waiting]
+	sign.modulate = Color("#dce3d1")
 
 func _tint_facades() -> void:
 	for i in facade_materials.size():

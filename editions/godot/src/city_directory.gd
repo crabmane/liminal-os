@@ -1,7 +1,7 @@
 extends RefCounted
 ## Fixed byte-pinned spatial reference only; no persistent or operational state.
 const PATH := "res://data/city-layout.json"
-const DIGEST := "5629b04911198fd087da3db58b21adee616f3af50fff95f1a9cc8a8453c601c1"
+const DIGEST := "7aa18c4c335af25a6d0df77df7951243c74bf23cd3fd4c65584a4ebf3a8d265d"
 const LIMIT := 8192
 
 static func decode(bytes: PackedByteArray) -> Dictionary:

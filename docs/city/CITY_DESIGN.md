@@ -261,3 +261,72 @@ scripted task. It checks real count (Done 1), wrong token refusal, redirect
 refusal, pending cancellation, token clearing and no saved observer data.
 This is not live AI, hardware telemetry, native graphics or home-device
 validation. Technology District and all city gates remain partial.
+
+## Agent District: north crew workplace annex (registry v4)
+
+A roofed office corridor opens from a separate north courtyard bay at
+X=-4/Z128, leaving the old X=0 end-wall and east/west corridors intact.
+Solid empty desks and partitions are explicitly unassigned. No residents,
+housing, agents, live activity, schedules, task execution or new HR tools
+are simulated. The registered `agent.crew` kiosk (-4,152) and its
+collision-checked approach (-4,153) open the existing imported crew
+identity roster, including its explicit selected-ID read-only localhost
+observer and historical census viewer. Entering or opening any panel
+does not initiate a request. Imported portraits (if explicitly supplied)
+remain session-local under the same earlier policy.
+
+A successful explicitly initiated, validated task-count read displays its
+bounded manual snapshot on the local room's Crew kiosk only; the other
+kiosk remains neutral. No source ID/token appears on the physical sign.
+Refusal, unavailable data, expiration or close clear the display.
+The observer's formerly oversized identity-description header is now a
+compact visible selected name and ID while the observation panel is open.
+This fixes a reproduced inherited maximum-count back/close control clip
+at (20,607)–(460,638) in a 960×600 viewport without weakening the bound. Independent review then
+reproduced clipping for a legal 64-byte wide-glyph display name with maximum
+counts. The observer header now uses two nonwrapping lines and visual
+ellipsis only; full original display name and UUID remain available via
+label text, tooltip and accessibility name. The complete wrapped roster
+description is restored on Back, Close or reopening. The scoped synthetic
+observer fixture tests the legal maximum imported name, actual UUID and
+maximum count report at both 960×600 and 600×960 in both rooms.
+
+All earlier district IDs, kiosk coordinates, focus ring indices and v1/v2
+cosmetic save formats remain; the new map/direct route is appended and
+shares an existing compact row with Technology. The Central schematic
+still does not plot annexes. The directory explicitly labels all annexes
+as 3D spaces; 2D has its own Crew panel/profile. Exact registry pin failure
+seals all three annex corridors and disables their direct routes and
+registrations. The new source rehearsal walks the north path and back,
+tests solid desk/wall/kiosk collision, physical F, obstruction refusal,
+source compact landscape/portrait focus, no automatic requests or writes;
+separate valid-shape coordinate changes to all three annexes are rejected,
+and the prior saved Memory note reopens. A real disposable Electron CLI
+synthetic scripted fixture confirms the manual observer actual identity
+count, matched local sign, refused wrong credentials, maximum count
+layout, expiry and absence of stale report or token on close. No live AI,
+native GUI/physical hardware, complete occupancy or HR integration claimed.
+
+### Final integrated Agent/operations preview evidence
+
+The independently corrected Agent source `708acd3` was integrated alongside
+separately scoped operations MCP source `3e1f417`. Combined local source
+`81d721b` (tree `d886656d00844b8f28545456808e4bbbc404d1e1`) produced two
+clean actual Godot 4.8 Linux preview resource packs of 484516 bytes each,
+SHA-256 `64c7e6a13b296c2a68adc1c8ed8fc5d05ed40b6fafb9aa401814040e63884c67`.
+The mounted pack exposes the exact pinned v4 registry and excludes the
+source annex and crew smoke scripts. An external rehearsal script run from
+an unrelated disposable directory using that actual mounted pack passed the
+three-annex walk, collision, compact navigation and notebook continuity.
+This is reproducible data-pack
+verification, not an OS-native executable, graphical or installation gate.
+
+Combined local rehearsal with the latest #227 repair and MCP source passed
+the actual five-process annex/tamper/reopen walk, actual scoped CLI observer
+with 64-byte wide-name and maximum-count compact controls, 2D directory
+and refusal, Update/Comfort 224 headless assertions, and 8 focused
+manifest/operations/city tests. Full combined Node suite before the narrow
+Godot-only maximum-name correction: 671 total, 651 passed, one intended
+skip and 19 unchanged local Discord AF_UNIX EPERM failures. Offline rehearsal
+passed. Neither these source checks nor the resource-pack checks close a
+native platform or stable-release gate.

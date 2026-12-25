@@ -117,3 +117,14 @@ teardown. The cumulative reaped-child maximum RSS was 113740 KiB
 including deliberate process/physics waits; no leak, FPS, GPU, native
 desktop or device performance certification is implied. The deliberate
 tampered-registry process also refused kiosk registration.
+
+## Agent annex v4 follow-up
+
+The Linux x86_64 Godot 4.8 headless lifecycle probe now makes 30 checked
+transfers per cycle across all three annexes and unchanged Central routes.
+All eight loaded cycles measured 1118 scene nodes, 4217 objects, 16
+resources and three cached mesh scenes; teardown returned to 1621 objects
+and one tree node. Cumulative reaped-child maximum RSS was 114848 KiB
+(approximately 112 MiB). First/reopen wall durations were 4.938/4.544
+seconds including deliberate frame waits. This is not a rendered FPS,
+GPU resource, long-duration leak, real desktop or device benchmark.

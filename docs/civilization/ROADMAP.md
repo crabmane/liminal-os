@@ -91,7 +91,7 @@ roadmap; update those documents with actual evidence, not an invented total.
 | 2 | Two isolated organizations, persistent employee office and real approved task linked to actual records, existing conference board, training and costs; then sixteen scoped corporate departments. | [Enterprise roadmap](../multiverse/ENTERPRISE_DISTRICT.md), [Conference board](../multiverse/CONFERENCE_BOARD.md), [Treasury](../multiverse/TREASURY_ESTIMATE.md), [Living Hypernet](../multiverse/LIVING_HYPERNET.md). Keep one authoritative HR record and revoke on dismissal. |
 | 3 | Import a selected bounded actual document, cite exact revision, search and edit only approved memory scope; verify reopen, restore, delete and denied foreign request. | Existing FTS/knowledge graph and citations in [Living Hypernet status](../multiverse/LIVING_HYPERNET_STATUS.json). Build Grand Library with real scoped storage, then opt-in local semantic retrieval. |
 | 4 | One genuine new local productivity application or existing scoped integration with actual operation, conventional route and persistence. Expand retro desktop, Hypernet, CRM, correspondence and external integrations individually. | [Calendar](../multiverse/LOCAL_CALENDAR.md), [Enterprise launch rehearsal](../enterprise-launch-rehearsal.md), [World SDK](../multiverse/WORLD_SDK.md). Never mistake launcher, draft, bookmark or fixture for full functional app. |
-| 5 | Expand adjacent City district one actual functional tool at a time; preserve collision, stable IDs, keyboard/pointer/menu route and local save. Add continuous projections only through an authorized runtime contract. | [City roadmap M0–M12](../city/IMPLEMENTATION_ROADMAP.md), [Building API](../city/BUILDING_API.md), [3D roadmap](../multiverse/GODOT_3D_ROADMAP.md). Existing Central + bounded Memory and Technology annexes; other districts, fully persistent construction, transportation and society are still open. Existing optional narrative/arrival stays separate. |
+| 5 | Expand adjacent City district one actual functional tool at a time; preserve collision, stable IDs, keyboard/pointer/menu route and local save. Add continuous projections only through an authorized runtime contract. | [City roadmap M0–M12](../city/IMPLEMENTATION_ROADMAP.md), [Building API](../city/BUILDING_API.md), [3D roadmap](../multiverse/GODOT_3D_ROADMAP.md). Existing Central + bounded Memory, Technology and Agent annexes; other districts, fully persistent construction, transportation and society are still open. Existing optional narrative/arrival stays separate. |
 | 6 | Technology/data-center first: one true local-host telemetry panel with source time/unknown values and no external connections. Later one explicitly configured authorized read-only server endpoint; separate approvals for Docker/Home Assistant/NAS/server controls and remote workers. | [Workers](../WORKERS.md), [Raspberry Pi](../RASPBERRY-PI.md). Measure real device; no auto-discovery, public port or physical support invented from ARM64 CI. |
 | 7 | One scoped local creative project with original versioned assets, real reviewable storyboard/episode artifact and deterministic local render/export. Add authorized editor integration and production queues only after real checks. | [City asset pipeline](../city/ASSET_PIPELINE.md), [Enterprise artifact workflow](../enterprise-launch-rehearsal.md), [Multiverse roadmap](../multiverse/ROADMAP.md). Preserve CROSSROADS and its canon stores; no automatic external publishing. |
 | 8 | Validate a data-only third-party extension from isolated profile, compatibility and dependency refusal, explicit safe removal/rollback. Then opt-in LAN/shared data with authentication and isolation before multi-user writes. | [World SDK](../multiverse/WORLD_SDK.md), [Plugin SDK](../PLUGIN_SDK.md), [Threat model](../multiverse/THREAT_MODEL.md). Existing private worker is not multiplayer. |
@@ -186,3 +186,24 @@ world-switch refusal, and no path disclosure or passive polling are covered
 by 20 focused source tests. See [local storage measurement](../home/PROFILE_STORAGE.md).
 Neither slice satisfies an entire new broad gate or establishes native or
 remote-device support; the audit's criterion numerator remains unchanged.
+
+## Next independently validated source slices
+
+- Agent District: a physically connected north workplace corridor reuses the
+  existing explicit read-only selected-identity crew roster and observer.
+  Registry v4 preserves prior IDs and layouts. Desks are unassigned and
+  static; a manual read displays real bounded task-count data only at the
+  local kiosk. Source walking, registry refusal and actual synthetic CLI
+  observer are demonstrated; no live AI, actual occupancy or native proof.
+  See [City design](../city/CITY_DESIGN.md).
+- Scoped MCP operations: a separately authorized local stdio grant exposes
+  only aggregate actual project, task, tool-approval and workflow-review
+  counts from one selected original world. A previous census grant cannot
+  use it. Read-only and query-only database access does not instantiate
+  the harness or dispatch queued work; SQLite may create bookkeeping
+  sidecars. Two disposable organization profiles and real approval states
+  passed 19 independent focused tests; no live remote client or native
+  platform proof. See [operations MCP](OPERATIONS_MCP.md).
+
+These remain partial broader gates rather than an increase in the strict
+criterion numerator.

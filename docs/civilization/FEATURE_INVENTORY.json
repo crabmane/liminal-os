@@ -433,7 +433,7 @@
     {
       "id": "mcp",
       "name": "Scoped MCP and integration gateway",
-      "description": "Existing receipt MCP and local explicitly selected organization census.",
+      "description": "Existing receipt MCP plus separately approved local organization census and operations count tools.",
       "milestone": 1,
       "dependencies": [
         "core",
@@ -448,15 +448,18 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Fresh 5/5 actual stdio subprocess census tests pass; not remote MCP integration",
+      "testStatus": "Actual local stdio census and operations tests passed; independent 19/19 scoped runtime tests passed, including two disposable organizations, revocation, real scripted task/approval/workflow records; no remote or external-client validation.",
       "evidence": [
         "scripts/mcp-receipts.js",
         "src/core/mcp-client.js",
         "src/core/organization-census.js",
-        "test/organization-census-mcp.test.js"
+        "test/organization-census-mcp.test.js",
+        "docs/civilization/OPERATIONS_MCP.md",
+        "src/harness/operations-report.js",
+        "test/organization-operations-mcp.test.js"
       ],
-      "knownLimitations": "Census is read-only, bounded to original-world counts; no general remote tool access or scoped multi-app write gateway.",
-      "remainingWork": "Document typed tool discovery, least authority approval and revoke; prove guarded connector actions individually.",
+      "knownLimitations": "Counts-only original-world query-only reads; SQLite may create lock/bookkeeping sidecars. No general remote tool access, cross-edition commands or scoped multi-app write gateway.",
+      "remainingWork": "Retain separately scoped grants; validate guarded connections, disconnect/history, authenticated versioned command/event transport, and connector actions individually.",
       "acceptanceCriteria": [
         {
           "id": "mcp-1",
@@ -1139,7 +1142,7 @@
     {
       "id": "world",
       "name": "Persistent 3D city and stable district API",
-      "description": "Central and Memory annex, collision-aware paths and pinned stable twelve district registry.",
+      "description": "Central plaza plus bounded Memory, Technology and Agent annexes with collision-aware paths and pinned stable twelve-district registry.",
       "milestone": 5,
       "dependencies": [
         "core",
@@ -1154,16 +1157,17 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Technology/Memory current scoped source walk, restart, registry tamper, and observer fixture passed; no graphical/native validation.",
+      "testStatus": "Actual source walk/reopen/tamper across three annexes and two read-only synthetic observer rehearsals; local resource-pack and native graphical validation tracked separately.",
       "evidence": [
         "docs/city/CITY_STATUS.json",
         "docs/city/BUILDING_API.md",
         "editions/godot-3d/city.gd",
         "editions/godot-3d/smoke-city-memory.py",
         "editions/godot-3d/smoke-core-live.py",
-        "docs/city/CITY_DESIGN.md"
+        "docs/city/CITY_DESIGN.md",
+        "editions/godot-3d/smoke-crew-live.py"
       ],
-      "knownLimitations": "Three bounded playable areas (Central, Memory notebook annex, Technology CORE annex), not a full open-world city; other district IDs remain planned. Technology observes manual read-only aggregate task data, not device telemetry.",
+      "knownLimitations": "Four bounded playable areas (Central, Memory notebook annex, Technology CORE annex, Agent crew workplace), not a full open-world city. Other district IDs planned. Agent desks unassigned and no fake occupancy; manual selected identity observation only.",
       "remainingWork": "Small physical tool-linked additions; seeded blocks/chunk streaming, collision, LOD, map/camera/world editor and persistent layout.",
       "acceptanceCriteria": [
         {
@@ -1258,14 +1262,16 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Actual scoped Electron scripted crew observer reads from Central/Agent kiosks; only selected local-room sign, neutral on refusal, expiry or close. No live AI or native acceptance.",
       "evidence": [
         "src/core/colony.js",
         "src/core/crew-life.js",
         "editions/godot-3d/crew_report.gd",
-        "docs/city/CITY_STATUS.json"
+        "docs/city/CITY_STATUS.json",
+        "editions/godot-3d/smoke-crew-live.py",
+        "docs/city/CITY_DESIGN.md"
       ],
-      "knownLimitations": "3D crew report is manually fetched aggregate, not continuous actual employee positions; no full city society.",
+      "knownLimitations": "3D crew report is manually fetched aggregate, not continuous actual employee positions. Agent District desks are explicitly unassigned; no full city society.",
       "remainingWork": "Use low-cost deterministic residents and separate confirmed real-state projections, schedules/homes/resources.",
       "acceptanceCriteria": [
         {

@@ -1,4 +1,4 @@
-"""Actual Memory and Technology annex walks, local notebook continuity and restarted process."""
+"""Actual Memory, Technology and Agent annex walks, local notebook continuity and restarted process."""
 import os
 from pathlib import Path
 import shutil
@@ -27,7 +27,8 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
     # Valid shape/version, only one reviewed coordinate differs.
     canonical = registry.read_bytes()
     for old, changed in ((b'"x": 34, "z": 118', b'"x": 35, "z": 118'),
-                         (b'"x": -34, "z": 118', b'"x": -35, "z": 118')):
+                         (b'"x": -34, "z": 118', b'"x": -35, "z": 118'),
+                         (b'"x": -4, "z": 152', b'"x": -5, "z": 152')):
         assert old in canonical
         registry.write_bytes(canonical.replace(old, changed))
         result = subprocess.run([sys.argv[1], "--headless", "--path", str(invalid), "--script",

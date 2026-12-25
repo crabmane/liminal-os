@@ -26,6 +26,23 @@ func _read(scene: Node, port: int, token: String) -> void:
 		await process_frame
 	_need(scene.crew_live_request == null,"Request failed to settle.")
 
+func _compact_bounds(scene: Node, place: String, expected: String) -> void:
+	var header: Label = scene.roster_status
+	_need(header.text.contains("W".repeat(64)) and header.text.contains(expected),"Full valid imported name/ID lost in "+place)
+	_need(header.tooltip_text == header.text and header.accessibility_name == header.text,"Full imported identity not accessible in "+place)
+	_need(header.autowrap_mode == TextServer.AUTOWRAP_OFF and header.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,"Header not bounded in "+place)
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		var font := header.get_theme_font("font")
+		var id_width := font.get_string_size("ID "+expected,HORIZONTAL_ALIGNMENT_LEFT,-1,header.get_theme_font_size("font_size")).x
+		_need(header.get_line_count() == 2 and id_width <= header.size.x,"Compact header rewrapped or full ID clipped in "+place+" at "+str(size))
+		_need(root.get_visible_rect().encloses(header.get_global_rect()) and root.get_visible_rect().encloses(scene.crew_live_back.get_global_rect()) and root.get_visible_rect().encloses(scene.crew_live_status.get_global_rect()),"Maximum observer header/report/back bounds clipped in "+place+" at "+str(size))
+	root.size = Vector2i(960,600)
+	await process_frame
+	await process_frame
+
 func _test() -> void:
 	root.size = Vector2i(960,600)
 	var scene = (load("res://archive.tscn") as PackedScene).instantiate()
@@ -38,7 +55,7 @@ func _test() -> void:
 	for i in 6: _key(KEY_TAB)
 	_key(KEY_ENTER)
 	scene._read_roster(plan.card)
-	_need(scene.roster[0].id == plan.id,"Unexpected source identity order.")
+	_need(scene.roster[0].id == plan.id and scene.roster[0].name == "W".repeat(64),"Unexpected source identity order or maximum imported display label.")
 	for i in 3: _key(KEY_TAB)
 	_need(scene.roster_live.has_focus(),"Could not reach crew observer with keyboard.")
 	_key(KEY_ENTER)
@@ -63,6 +80,7 @@ func _test() -> void:
 	scene.crew_live_back.grab_focus()
 	_key(KEY_ENTER)
 	_need(not scene.crew_live_panel.visible and scene.crew_live_token.text.is_empty() and scene.crew_live_port.text.is_empty(),"Back retained observer connection settings.")
+	_need(scene.roster_status.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART and scene.roster_status.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING and scene.roster_status.tooltip_text.is_empty() and scene.roster_status.accessibility_name.is_empty() and scene.roster_status.text.contains("W".repeat(64)),"Returning to roster failed to restore full identity display.")
 	scene.roster_next.grab_focus()
 	_key(KEY_ENTER)
 	_key(KEY_TAB)
@@ -100,7 +118,8 @@ func _test() -> void:
 	await process_frame
 	_need(sign3d.text.contains("Running 1000000000") and scene.crew_live_status.text.contains("Other 1000000000"),"Maximum valid counts not rendered.")
 	var box: Rect2 = scene.crew_live_back.get_global_rect()
-	_need(box.end.x <= root.size.x and box.end.y <= root.size.y,"Maximum observer counts clipped close control at 960x600.")
+	_need(box.end.x <= root.size.x and box.end.y <= root.size.y,"Maximum observer counts clipped close control at 960x600: "+str(box)+" viewport "+str(root.size))
+	await _compact_bounds(scene,"Central",plan.id)
 	scene.crew_observation_until = Time.get_ticks_msec()
 	await process_frame
 	scene._expire_crew_observation()
@@ -117,6 +136,38 @@ func _test() -> void:
 	await _read(scene,plan.port,plan.token)
 	_key(KEY_ESCAPE)
 	_need(sign3d.text.contains("NO OBSERVATION") and scene.crew_observation_until == 0,"Close retained physical state.")
+	# The north annex shares imported roster and existing exact-ID observer
+	# without mirroring counts to Central or implying live occupancy.
+	var annex_sign = scene.city.agent_observation_sign
+	_need(annex_sign.text.contains("NO OBSERVATION"),"Agent annex startup fabricated presence.")
+	scene._open_city_map()
+	scene._travel_city_kiosk("agent.crew")
+	_need(scene.active_room == "agent","Agent approach unavailable.")
+	_key(KEY_F)
+	_need(scene.roster_panel.visible and scene.crew_live_request == null and scene.roster.size() == 2,"Agent F did not reuse existing explicitly imported roster.")
+	scene.roster_list.select(0)
+	scene._inspect_roster(0)
+	scene.roster_live.grab_focus()
+	_key(KEY_ENTER)
+	_need(scene.crew_live_request == null and annex_sign.text.contains("NO OBSERVATION"),"Agent observer started without explicit read.")
+	await _read(scene,plan.port,plan.token)
+	_need(annex_sign.text.contains("MANUAL SNAPSHOT") and annex_sign.text.contains("NOT LIVE PRESENCE") and sign3d.text.contains("NO OBSERVATION") and scene.crew_live_status.text.contains("Done 1"),"Validated Agent observation not scoped to local sign.")
+	_need(not annex_sign.text.contains(plan.id),"Agent ID escaped to physical display.")
+	_need(scene.roster_status.text.contains(plan.id),"Compact observer header concealed authorized identity.")
+	await _read(scene,plan.maximum_port,plan.token)
+	await _compact_bounds(scene,"Agent",plan.id)
+	_need(annex_sign.text.contains("Running 1000000000") and scene.crew_live_status.text.contains("Other 1000000000"),"Agent maximum valid counts not rendered.")
+	root.size = Vector2i(960,600)
+	await _read(scene,plan.port,"0".repeat(64))
+	_need(annex_sign.text.contains("NO OBSERVATION"),"Agent failed authorization retained state.")
+	await _read(scene,plan.port,plan.token)
+	scene.crew_observation_until = Time.get_ticks_msec()
+	await process_frame
+	scene._expire_crew_observation()
+	_need(annex_sign.text.contains("NO OBSERVATION") and scene.crew_live_request == null,"Agent expiry retained state.")
+	await _read(scene,plan.port,plan.token)
+	_key(KEY_ESCAPE)
+	_need(annex_sign.text.contains("NO OBSERVATION") and scene.crew_live_token.text.is_empty() and scene.crew_observation_until == 0,"Closing Agent observer retained state.")
 	_need(not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD),"Reading counts wrote a profile.")
 	for problem: String in failures: printerr(problem)
 	if failures.is_empty(): print("GODOT_3D_CREW_LIVE_OK")

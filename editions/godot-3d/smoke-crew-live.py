@@ -31,8 +31,13 @@ with tempfile.TemporaryDirectory(prefix="liminal-crew-live-") as tmp:
         call("task","add","--agent",person,"--project","Test","--title",f"Private task {i}","--goal","Synthetic")
     card=root/"crew.json"
     call("agent","export","--out",str(card))
+    # A legal long imported display label can differ from the source name.
+    # Keep the actual exported UUID and real scoped Electron observer.
+    imported=json.loads(card.read_bytes())
+    imported["identities"][0]["name"]="W"*64
+    card.write_text(json.dumps(imported),encoding="utf8")
     card_bytes=card.read_bytes()
-    first,other=json.loads(card_bytes)["identities"]
+    first,other=imported["identities"]
     followed=[]
     class Redirect(BaseHTTPRequestHandler):
         def do_GET(self):

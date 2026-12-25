@@ -229,3 +229,14 @@ or explicitly initiate the existing local read-only observer service.
 The static racks are not detected devices; no network discovery,
 hardware telemetry, device controls, automatic requests or shared
 profile state is added. The same source rehearsal covers both annexes.
+
+The roofed **Agent crew annex** opens through the north courtyard bay at
+X=-4/Z128; its fixed desk at (-4,152), checked approach (-4,153), opens
+the existing imported crew roster through F. The optional manual
+selected-ID read-only observer and historical census are unchanged in scope.
+Unassigned desks do not indicate live occupants, employees, assigned
+housing, or actual work. Validated manual counts can appear only on the
+local Crew sign and clear on close, refusal or expiry. Both direct and
+map shortcuts remain keyboard-accessible; the existing schematic is
+Central-only. Run the same source walkthrough and crew observer fixture
+for evidence, not native graphical or live AI acceptance.

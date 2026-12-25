@@ -88,7 +88,7 @@ func _test() -> void:
 		match building.service:
 			"archive", "notebook": need(scene.panel.visible,"Local notebook F route missing.")
 			"core", "core-observer": need(scene.snapshot_panel.visible and scene.observer_request == null,"CORE F route performed unrequested work.")
-			"crew": need(scene.roster_panel.visible and scene.roster.is_empty(),"Crew F route invented presence.")
+			"crew", "crew-workplace": need(scene.roster_panel.visible and scene.roster.is_empty(),"Crew F route invented presence.")
 			"update": need(scene.update_panel.visible and not scene.update_checker.waiting,"Update F route started network.")
 		key(KEY_ESCAPE)
 		if scene.directory_panel.visible: key(KEY_ESCAPE)

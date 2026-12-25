@@ -5,17 +5,17 @@
     {
       "id": "persistent-explorable-city",
       "status": "partial",
-      "evidence": "Central plaza, bounded seeded courtyard and roofed Memory/Technology annexes linked by actual solid pedestrian passages; seed-controlled courtyard geometry retains original stable IDs."
+      "evidence": "Central plaza, bounded seeded courtyard and roofed Memory/Technology/Agent annexes linked by actual solid pedestrian passages; seed-controlled courtyard geometry retains original stable IDs."
     },
     {
       "id": "physical-app-integration",
       "status": "partial",
-      "evidence": "Four original Central tools plus Memory notebook and Technology manual read-only CORE annex desks reach existing tools. Memory is only the 3D traveler notebook; Technology is manual CORE aggregate, not device telemetry/control. Crew census remains explicit aggregate review."
+      "evidence": "Four original Central tools plus Memory notebook, Technology manual read-only CORE and Agent read-only crew annex desks reach existing tools. No shared memory/device telemetry/employee assignment. Crew census remains explicit aggregate review."
     },
     {
       "id": "persistent-employees",
       "status": "partial",
-      "evidence": "Explicit portrait gallery + manually refreshed per-identity scoped task-count sign with neutral/expiry states; no live city positions."
+      "evidence": "Explicit imported portrait gallery + manually refreshed exact-identity scoped task counts; Agent office and Central display only local room snapshot, neutral/expiry states. Empty desks unassigned; no actual live positions or population."
     },
     {
       "id": "customize-expand",
@@ -35,17 +35,17 @@
     {
       "id": "conventional-spatial",
       "status": "partial",
-      "evidence": "2D reference distinguishes 3D-only annexes; six fixed kiosk routes retain original order; physical F, checked shortcuts, local note save/restart and compact source focus/return."
+      "evidence": "2D reference distinguishes 3D-only annexes; seven fixed kiosk routes retain original order; physical F, checked shortcuts, local note save/restart and compact source focus/return."
     },
     {
       "id": "regression-tests",
       "status": "partial",
-      "evidence": "Headless actual Memory/Technology collision, notebook save/restart, compact keyboard landscape/portrait, obstruction and tampered bundle; existing actual CLI observer synthetic task read from Technology kiosk, old navigation/overview/atmosphere, 2D reference, layout migration and package fixtures; final native exact-head gates outstanding."
+      "evidence": "Headless actual three-annex collision, notebook save/restart, compact keyboard landscape/portrait, obstruction and three tampered coordinate variants; existing actual CLI CORE/crew observer synthetic task reads, maximum counts, old navigation/overview/atmosphere, 2D reference, layout migration and package fixtures; final native exact-head gates outstanding."
     },
     {
       "id": "permissions",
       "status": "partial",
-      "evidence": "No new operational authority. Both edition readers pin exact registry v3; modified coordinates seal both annex passages and refuse kiosk registration. Technology panel requires explicit existing localhost port/token read; no new device access. Final package/plugin/multiplayer review open."
+      "evidence": "No new operational authority. Both edition readers pin exact registry v4; modified coordinates seal all annex passages and refuse kiosk registration. Existing manual scoped localhost observer only, no device or employee control, no cross-room count mirrors, clear refusal/expiry/close. Final package/plugin/multiplayer review open."
     },
     {
       "id": "platform-validation",
