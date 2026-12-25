@@ -460,3 +460,26 @@ Root20/20 combined verifier/relay/gate passes. No actual HTTP listener,
 key retrieval, OAuth, account, public relay deployment or tool command.
 Future authenticated transport routing, upstream preallocation/rate caps,
 durable replay and authorized key rotation are separately required.
+
+### Actual bounded local YouTube OAuth callback coordinator
+The [loopback coordinator](YOUTUBE_LOOPBACK_COORDINATOR.md) adds an
+explicitly approved, single-use actual Node HTTP listener on IPv4
+127.0.0.1 with OS-selected ephemeral port, bounded header/parser/sockets
+and deadlines. It builds the official PKCE URL only after that port is
+verified, checks exact peer/local port, raw Host and duplicate headers,
+GET root callback, no body/forwarded/upgrade/Expect, then closes the
+listener and other sockets before the exact helper exchange. Browser
+response is fixed, no-store plain text, never reflecting state,
+authorization code, secret or token. Stop/expiration/stale callbacks
+cannot revive authorization. It does not open a browser or access
+accounts on its own.
+
+Independent19/19 focused and **2/2 actual local IPv4 TCP smoke tests**
+passed using a synthetic HTTPS token provider (real listener and parser,
+no external Google call). An independent additional actual concurrent
+socket probe admitted eight, refused ninth, and two competing callback
+requests produced exactly one synthetic exchange/private receipt and
+closed listener. Root19/19 and actual local2/2 passed. This is real local
+TCP evidence, not a native desktop browser/registered-client/live Google
+authorization or selected-chat validation. Privileged desktop owner
+consent/browser opening and read-only viewer wiring remain separate.
