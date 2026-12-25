@@ -3,6 +3,7 @@ extends PanelContainer
 ## can be inspected, and only shared cosmetic layout state can be saved.
 signal close_requested
 signal expedition_requested(total: int)
+signal recovery_requested
 
 const Assets = preload("res://city_assets.gd")
 const EvidenceReview = preload("res://research_panel.gd")
@@ -12,6 +13,7 @@ const SHARE_OVERFLOW := "!"
 var _catalogue_board: VBoxContainer
 var _document_panel: Control
 var _document_button: Button
+var _recovery_button: Button
 var _share_board: VBoxContainer
 var _share_button: Button
 var _share_export: TextEdit
@@ -81,7 +83,15 @@ func _ready() -> void:
 	_verify = Button.new()
 	_verify.text = "Verify selected bundled asset"
 	_verify.pressed.connect(_verify_asset)
-	board.add_child(_verify)
+	var verify_row:=HBoxContainer.new()
+	board.add_child(verify_row)
+	_verify.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	verify_row.add_child(_verify)
+	_recovery_button=Button.new()
+	_recovery_button.text="Notebook recovery"
+	_recovery_button.accessibility_name="Open fixed local notebook recovery snapshot (no file chooser)"
+	_recovery_button.pressed.connect(func(): recovery_requested.emit())
+	verify_row.add_child(_recovery_button)
 	_report = TextEdit.new()
 	_report.accessibility_name = "Bundled asset verification result"
 	_report.editable = false
@@ -161,7 +171,7 @@ func _ready() -> void:
 	_document_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(_document_panel)
 	_document_panel.close_requested.connect(close_document)
-	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button,_document_button,_expedition_length]
+	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button,_document_button,_expedition_length,_recovery_button]
 	for i in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i-1+ring.size())%ring.size()])
@@ -451,8 +461,9 @@ func configure_expedition(running: bool,total: int) -> void:
 	var index:=Expedition.SECTOR_COUNTS.find(total if running else Expedition.COUNT)
 	_expedition_length.select(index if index>=0 else 0)
 	_expedition_length.disabled=running
-	_document_button.focus_next=_document_button.get_path_to(_choice if running else _expedition_length)
-	_choice.focus_previous=_choice.get_path_to(_document_button if running else _expedition_length)
+	_document_button.focus_next=_document_button.get_path_to(_recovery_button if running else _expedition_length)
+	_choice.focus_previous=_choice.get_path_to(_recovery_button)
+	_recovery_button.focus_previous=_recovery_button.get_path_to(_document_button if running else _expedition_length)
 	_expedition_caption()
 
 func _expedition_caption() -> void:

@@ -386,6 +386,8 @@ func long_test(scene: Node) -> void:
 		scene.retail_entry.grab_focus();key(KEY_ENTER)
 		need(panel.is_open() and panel._expedition_length.disabled and panel._expedition_length.get_selected_id()==total and scene.walker.position==far,"Far-end catalogue changed active length or visitor.")
 		panel._document_button.grab_focus();key(KEY_TAB)
+		need(panel._recovery_button.has_focus(),"Locked active length skipped appended recovery action.")
+		key(KEY_TAB)
 		need(panel._choice.has_focus(),"Locked active length trapped keyboard focus.")
 		key(KEY_ESCAPE);key(KEY_ESCAPE)
 		need(exp.running and scene.walker.position==far,"Far-end tool close changed expedition.")

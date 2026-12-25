@@ -19,6 +19,7 @@ const OperationsPanel = preload("res://operations_panel.gd")
 const RetailPanel = preload("res://retail_panel.gd")
 const Expedition = preload("res://retail_expedition.gd")
 const CurtainPanel = preload("res://curtain_panel.gd")
+const NotebookRecovery=preload("res://notebook_recovery.gd")
 const Dream = preload("res://curtain_dream.gd")
 const TransitPanel = preload("res://transit_panel.gd")
 const BroadcastPanel = preload("res://broadcast_panel.gd")
@@ -76,6 +77,8 @@ var story_collect: Button
 var story_use: Button
 var story_status: Label
 var curtain_panel: Control
+var recovery_panel: Control
+var notebook_recovery_button: Button
 var dream: Node3D
 var dream_pending := false
 var dream_epoch := 0
@@ -380,13 +383,19 @@ func _build_ui() -> void:
 	close.text = "Close notebook"
 	close.pressed.connect(_close)
 	panel.add_child(close)
+	notebook_recovery_button=Button.new()
+	notebook_recovery_button.text="Notebook recovery snapshot"
+	notebook_recovery_button.pressed.connect(_recovery_from_notebook)
+	panel.add_child(notebook_recovery_button)
 	# Keep keyboard traversal in the notebook while it is open.
 	note.focus_next = note.get_path_to(save)
 	save.focus_previous = save.get_path_to(note)
 	save.focus_next = save.get_path_to(close)
 	close.focus_previous = close.get_path_to(save)
-	close.focus_next = close.get_path_to(note)
-	note.focus_previous = note.get_path_to(close)
+	close.focus_next = close.get_path_to(notebook_recovery_button)
+	notebook_recovery_button.focus_previous=notebook_recovery_button.get_path_to(close)
+	notebook_recovery_button.focus_next=notebook_recovery_button.get_path_to(note)
+	note.focus_previous = note.get_path_to(notebook_recovery_button)
 	panel.hide()
 	background.hide()
 	_build_card(hud)
@@ -407,6 +416,11 @@ func _build_ui() -> void:
 	overlay.add_child(retail_panel)
 	retail_panel.close_requested.connect(_close_retail)
 	retail_panel.expedition_requested.connect(_expedition_from_catalogue)
+	retail_panel.recovery_requested.connect(_recovery_from_retail)
+	recovery_panel=NotebookRecovery.new()
+	recovery_panel.bind(func(): return not _has_draft(),_note_restored)
+	overlay.add_child(recovery_panel)
+	recovery_panel.close_requested.connect(func(): _close_session_review(recovery_panel))
 	curtain_panel = CurtainPanel.new()
 	overlay.add_child(curtain_panel)
 	curtain_panel.close_requested.connect(_close_curtain)
@@ -2249,3 +2263,23 @@ func _ambience_volume_changed(value: float) -> void:
 	if not _ambience_available(): return
 	room_ambience.set_volume(int(value))
 	_update_ambience()
+
+func _recovery_from_notebook() -> void:
+	if not panel.visible: return
+	_close()
+	_open_session_review(recovery_panel,null)
+
+func _recovery_from_retail() -> void:
+	if session_panel!=retail_panel or not retail_panel.is_open(): return
+	_close_retail()
+	if retail_panel.is_open(): return
+	_open_session_review(recovery_panel,retail_entry)
+
+func _note_restored(text: String) -> void:
+	# The recovery modal checks that no unsaved notebook draft exists.
+	# Keep the existing local notebook editor synchronized after readback.
+	saved_text=text
+	note.editable=true
+	note.text=text
+	note.clear_undo_history()
+	_show_save_state()

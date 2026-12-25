@@ -291,3 +291,55 @@ validate actual collisions and transformed visible triangles, compare
 overlapping regenerated meshes and far-end fictional behavior, and measure
 resident node/resource bounds. Timing is local headless evidence, not
 native graphics, FPS or physical hardware validation.
+
+
+### Portable 3D notebook recovery snapshot
+
+The fixed local 3D notebook now has a separate owner-initiated recovery
+view, accessible from the ordinary notebook and the Retail catalogue
+(physical or conventional, no travel required). It does not read the note
+on open; **Read saved notebook snapshot** explicitly reads the current
+saved file, never an unsaved draft. The selectable, unencrypted text
+contains the exact note and should not be shared if sensitive. It is not
+an AI memory export, encrypted backup or credential vault. No clipboard
+API, file dialog, arbitrary path, model or network request is used.
+
+The exact canonical compact JSON schema `liminal-notebook-recovery/1`
+contains only `schema`, UTF-8 byte count `bytes`, content `sha256`, and
+`textBase64` (canonical standard Base64). The record is at most 11,264 UTF-8
+bytes and the decoded note at most 8 KiB, including empty saved notes.
+Malformed, duplicate, extra, noncanonical fields, wrong digest, invalid
+UTF-8 and C0/C1 controls (except tab/LF), unsupported schemas and oversized
+inputs are refused. Authored Unicode format controls are preserved in the
+canonical bytes, not silently removed or rendered as active bidi formatting.
+The preview displays all Unicode Cf characters and line/paragraph separators
+as visible U+ escapes using `\u{XXXX}`; literal backslashes are doubled. The
+shown byte count and SHA-256 always refer to original exact bytes, not the
+escaped display. If a control-safe preview cannot be generated, restore is
+refused. The saved Base64 snapshot remains exact.
+Editing/paste review also clears the previous saved export, so the view
+never mislabels a previously read snapshot as the current revision.
+Preview shows exact decoded plain text and current saved revision digest
+(or absence); editing invalidates it. Explicit Restore checks the same
+snapshot, no unsaved notebook draft (including one introduced after
+preview), exact current existence and bytes, and absent fixed pending
+file, including identical-content/no-op restores. It verifies pending bytes, rechecks prior bytes and uses the
+existing guarded same-directory rename/readback pattern. The original
+ordinary notebook save route is not changed by this slice. Recovery never
+overwrites an unsaved draft; manually save or revert it first. A changed,
+unreadable or oversized current notebook or existing pending file refuses
+rather than overwrites. Closing clears recovery text, selection and undo;
+successful restore refreshes the clean notebook editor.
+
+Only the existing fixed `user://archive-preview-v1.txt` and its fixed
+pending sibling are accessed. The guard rejects symbolic links and
+directory targets it can observe. Godot's portable file interface cannot
+atomically prove regular-file/no-follow open, identify hardlinks or exclude
+same-user filesystem replacement races; this remains a user-owned local
+profile boundary, not an OS sandbox, concurrent multiwriter lock or
+forensic backup utility. Do not place device/FIFO or arbitrary linked
+files in this profile. Synthetic hardlink test verifies rename detaches the
+target name without changing the outside inert fixture bytes; hardlinks are
+not identifiable on read. Exact hashes are integrity checks, not source
+authenticity. No other profile, permissions, agent or operational records
+are changed by recovery.

@@ -145,6 +145,7 @@ jobs:
           python3 editions/godot-3d/smoke-retail-fascia.py "$gd"
           python3 editions/godot-3d/smoke-curtain-dream.py "$gd"
           python3 editions/godot-3d/smoke-room-ambience.py "$gd"
+          python3 editions/godot-3d/smoke-notebook-recovery.py "$gd"
           python3 editions/godot-3d/smoke-city-memory.py "$gd"
           python3 editions/godot-3d/smoke-retail-expedition.py "$gd"
           python3 editions/godot-3d/smoke-retail-scenario.py "$gd"
