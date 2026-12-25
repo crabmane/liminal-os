@@ -109,6 +109,12 @@ test('fixed HTTPS metadata request refuses redirects, enforces size and wall-clo
   assert.equal(good.calls.length,1);
   const req=good.calls[0];
   assert.equal(req.hostname,'api.github.com');assert.equal(req.path,METADATA_PATH);assert.equal(req.method,'GET');assert.equal(req.port,443);assert.equal(req.agent,false);
+  // Simulate an insecure ambient TLS default in this fake transport only. The
+  // request's explicit setting must win; do not modify the test process's real
+  // TLS environment or make a network request.
+  const ambientRejectUnauthorized=false;
+  assert.equal(req.rejectUnauthorized??ambientRejectUnauthorized,true);
+  assert.equal(req.rejectUnauthorized,true);
   assert.deepEqual(Object.keys(req.headers).sort(),['Accept','Accept-Encoding','User-Agent']);
   assert.equal(req.headers.Authorization,undefined);assert.equal(req.headers.Cookie,undefined);
   const absent=transport({statusCode:404});assert.equal(await readOfficialRelease({request:absent.request}),null);
@@ -137,7 +143,7 @@ test('fixed HTTPS metadata request refuses redirects, enforces size and wall-clo
   await assert.rejects(readOfficialRelease({request:refused.request}),/not available/);
 });
 
-test('actual local archive checksum validates byte count and SHA-256 without extraction or path disclosure, rejecting wrong files and links',async()=>{
+test('actual local archive checksum validates byte count and SHA-256 without extraction or path disclosure, rejecting wrong files and symbolic-link entries',async()=>{
   const dir=tempDir('system-update-local-'), expected=releaseView(release(),current,'linux','x64').asset;
   const f=path.join(dir,expected.name);
   fs.writeFileSync(f,bytes);
@@ -173,6 +179,11 @@ test('actual local archive checksum validates byte count and SHA-256 without ext
   if(process.platform!=='win32'){
     fs.symlinkSync(wrong,f);
     assert.deepEqual(await verifyLocalArtifact(f,expected),{status:'unsafe-file'});
+    fs.unlinkSync(f);
+    // A hard link is still a regular file entry. A match describes the exact
+    // checked bytes at that time, not proof of a unique inode or alias-free path.
+    fs.linkSync(wrong,f);
+    assert.equal((await verifyLocalArtifact(f,expected)).status,'match');
   }
   await assert.rejects(verifyLocalArtifact(wrong,{...expected,sha256:null}),/No verified release digest/);
   await assert.rejects(verifyLocalArtifact(wrong,{...expected,sha256:sha256+'\n'}),/No verified release digest/);

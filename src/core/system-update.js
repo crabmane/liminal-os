@@ -46,6 +46,9 @@ function readOfficialRelease({request=https.request,timeoutMs=CHECK_TIMEOUT,maxB
     const timer=setTimeout(()=>finish(Error('Release check timed out.')),timeoutMs);
     try{
       req=request({hostname:'api.github.com',port:443,path:METADATA_PATH,method:'GET',agent:false,
+        // Release digests are only as trustworthy as the authenticated metadata.
+        // Do not inherit an insecure ambient TLS default.
+        rejectUnauthorized:true,
         headers:{Accept:'application/vnd.github+json','User-Agent':'LIMINAL-OS-manual-release-check','Accept-Encoding':'identity'},
       },r=>{
         res=r;
@@ -121,7 +124,9 @@ const same=(a,b)=>a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&a.mtimeMs===b.m
 // A bounded, read-only checksum of the exact archive the person picked. The
 // expected hash and byte count come from the checked release, not the renderer.
 // Verify open descriptor and directory entry before/after; refuse non-files,
-// links, changing downloads and the wrong archive. Nothing is ever extracted.
+// symbolic-link file entries, changing downloads and the wrong archive. A
+// matching hash proves these bytes, not a unique inode or alias-free directory.
+// Nothing is ever extracted.
 async function verifyLocalArtifact(file,asset){
   if(!asset||!isAssetName(asset.name)||!isSHA(asset.sha256)||!Number.isSafeInteger(asset.bytes)||asset.bytes<1||asset.bytes>ARCHIVE_MAX)
     throw Error('No verified release digest is available.');

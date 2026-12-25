@@ -1,6 +1,6 @@
 # Installing LIMINAL OS: The Dream Colony
 
-LIMINAL OS is a portable desktop app: you unpack a folder and run it. There is no installer, nothing is written outside your user profile, and the release is not code-signed. It works offline by default. Your chosen model may use the network when an agent runs; the System Update Center contacts the public GitHub releases endpoint only when you press its check button. An optional [Discord status](DISCORD.md), off by default, talks to the Discord app on the same computer.
+LIMINAL OS is a portable desktop app: you unpack a folder and run it. There is no installer, nothing is written outside your user profile, and the release is not code-signed. It works offline by default. Your chosen model may use the network when an agent runs; the System Update Center contacts the public GitHub releases endpoint only after you press its check button and confirm the native prompt. An optional [Discord status](DISCORD.md), off by default, talks to the Discord app on the same computer.
 
 | Machine | What to get | Start it |
 |---|---|---|
