@@ -201,7 +201,7 @@
     {
       "id": "providers",
       "name": "Model routing and provider lifecycle",
-      "description": "Existing fixed scope adapters and model lab; local-first optional inference. Standalone approved-scope fixed official HTTPS Gemini text-only advisory provider source, no tools/registry/live invocation.",
+      "description": "Existing fixed scope adapters and model lab; local-first optional inference. Standalone approved-scope fixed official HTTPS Gemini text-only advisory provider source, no tools/registry/live invocation. Standalone direct Anthropic Claude text-only advisory adapter and existing bounded local Ollama no-tools option; no external auto route.",
       "milestone": 1,
       "dependencies": [
         "core",
@@ -217,7 +217,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected Gemini exact independent7/7 plus original-equivalent empty/fragment flood, elapsed rollback and dotted header-only credential reflection probes; no actual key/network/model. Final Gemini exact8/8 independent native hrtime defense against within-cap valid late fragment under frozen injected performance clock, no live/network.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected Gemini exact independent7/7 plus original-equivalent empty/fragment flood, elapsed rollback and dotted header-only credential reflection probes; no actual key/network/model. Final Gemini exact8/8 independent native hrtime defense against within-cap valid late fragment under frozen injected performance clock, no live/network. Final independent Anthropic13/13 plus mixed-case credential reflection, strict length/empty/excess fragmentation, frozen dual-native-clock deadline and late cancel probes; local Council independent20/20 actual SQLite+30/30 ordinary regression, author84/84. No installed model/credentials/live.",
       "evidence": [
         "src/harness/providers.js",
         "src/harness/model-lab.js",
@@ -225,9 +225,15 @@
         "docs/MAGNITUDE.md",
         "docs/civilization/GEMINI_ADVISORY_ADAPTER.md",
         "src/harness/gemini-advisory.js",
-        "test/gemini-advisory.test.js"
+        "test/gemini-advisory.test.js",
+        "docs/multiverse/ANTHROPIC_ADVISORY.md",
+        "src/harness/anthropic-advisory.js",
+        "test/anthropic-advisory.test.js",
+        "docs/multiverse/CURTAIN_ADVISORY.md",
+        "src/harness/curtain-advisory.js",
+        "test/curtain-advisory.test.js"
       ],
-      "knownLimitations": "Provider adapters and synthetic transports are not live validation; consumer subscriptions are not API keys. Gemini adapter source exists, not yet provider registry or native UI integration, no actual provider eligibility/live/price verification.",
+      "knownLimitations": "Provider adapters and synthetic transports are not live validation; consumer subscriptions are not API keys. Gemini adapter source exists, not yet provider registry or native UI integration, no actual provider eligibility/live/price verification. Anthropic direct and Gemini are standalone advisory-only source adapters, not model registry/native choices or ordinary tool providers. Local Ollama Council core no UI and no real inference. No external data/cost consent or live eligibility tested.",
       "remainingWork": "Capability/health/rate and cost routing; explicit provider inventory including OpenAI, Anthropic, Claude Code, Codex, Gemini, Ollama, LM Studio, OpenRouter, DeepSeek, Mistral, Groq and custom endpoints.",
       "acceptanceCriteria": [
         {
@@ -2276,7 +2282,7 @@
     {
       "id": "curtain_archive",
       "name": "Curtain Archive and Dream Council",
-      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools. Original Godot 3D optional theatre and distinct bounded local owner journal with explicit guarded save. Existing actual Automation engine now accepts owner-reviewed disabled Dream Council workflow drafts with initial/final human gates. Explicit read-only Archivist report finds actual unfinished/failed task rows and projects without task records in existing opened scope.",
+      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools. Original Godot 3D optional theatre and distinct bounded local owner journal with explicit guarded save. Existing actual Automation engine now accepts owner-reviewed disabled Dream Council workflow drafts with initial/final human gates. Explicit read-only Archivist report finds actual unfinished/failed task rows and projects without task records in existing opened scope. Separate bounded no-tools local Dream Council advisory core reuses selected actual Harness employee/provider/project revision with one-use approved scope, no task/tool/memory writes. Local exact Ollama and labeled scripted only.",
       "milestone": 7,
       "dependencies": [
         "agents",
@@ -2294,7 +2300,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run. Independent 24-process actual 3D source driver; exact final target walk/reopen, boundary/hostile storage, typed text and geometry. Mounted resource pack route/save/reopen; hardlink alias test documents non-sandbox boundary. Native graphical/device unverified. Independent 17/17 Council tests, actual approved two-agent scripted task/receipt fixture, cancellation/denial before dispatch, malformed/stale/foreign refusals and exact bounded approval prompt. No live model work. Independent 7 focused tests and actual malformed million-byte NUL identifier SQL boundary repro/fix, no writes; valid Unicode, stale/foreign scope and existing routes.",
+      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run. Independent 24-process actual 3D source driver; exact final target walk/reopen, boundary/hostile storage, typed text and geometry. Mounted resource pack route/save/reopen; hardlink alias test documents non-sandbox boundary. Native graphical/device unverified. Independent 17/17 Council tests, actual approved two-agent scripted task/receipt fixture, cancellation/denial before dispatch, malformed/stale/foreign refusals and exact bounded approval prompt. No live model work. Independent 7 focused tests and actual malformed million-byte NUL identifier SQL boundary repro/fix, no writes; valid Unicode, stale/foreign scope and existing routes. Independent20/20 actual SQLite/synthetic plus30/30 ordinary regression and deadline probes, author84/84; no actual model/UI.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/civilization/CURTAIN_ARCHIVE.md",
@@ -2308,9 +2314,12 @@
         "test/curtain-council-ui.test.mjs",
         "docs/multiverse/CURTAIN_ARCHIVIST.md",
         "src/harness/curtain-archivist.js",
-        "test/curtain-archivist-ui.test.mjs"
+        "test/curtain-archivist-ui.test.mjs",
+        "docs/multiverse/CURTAIN_ADVISORY.md",
+        "src/harness/curtain-advisory.js",
+        "test/curtain-advisory.test.js"
       ],
-      "knownLimitations": "Electron opened-scope retrospective/task Archivist and real disabled unscheduled manual council draft. Archivist does not inspect memory bodies, infer forgotten state or generate advice. No live configured-provider council/automated synthesis, semantic memory retrieval, enforced read-only sandbox or cost cap. Godot journal is unencrypted separate note/same-user alias limitation.",
+      "knownLimitations": "Electron opened-scope retrospective/task Archivist and real disabled unscheduled manual council draft. Archivist does not inspect memory bodies, infer forgotten state or generate advice. No live configured-provider council/automated synthesis, semantic memory retrieval, enforced read-only sandbox or cost cap. Godot journal is unencrypted separate note/same-user alias limitation. Native UI/actual local model inference/multi-provider external consent and consolidated synthesis not yet verified.",
       "remainingWork": "Implement actual distinct reviewed reflection, bounded multi-agent roundtable, permitted memory evidence and accessible physical/conventional routes.",
       "acceptanceCriteria": [
         {
@@ -2715,20 +2724,20 @@
     "criterionCompletionPercent": 3.19
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T12:37:00Z",
+    "observedAtUTC": "2026-12-25T12:58:00Z",
     "sourceStaging": {
-      "ref": "543c19731f915a0251def709d67c950e6c3583a1",
-      "tree": "1337f544fadd30b39bd82e03d300f0e0b4079121",
-      "status": "Focused source includes native Broadcaster and optional fictional scenario; not merged/stable."
+      "ref": "47e65fa8fdf063ec6312e23581fc5e43c08841bb",
+      "tree": "0d6a23040608bd6eb42d9ee90621339e0e406940",
+      "status": "Focused staged source includes original Curtain asset and Gemini advisory-only foundation, not merged/stable."
     },
     "combinedSource": {
-      "ref": "0ef52e8f685eb1afa90c5bfd9df16b75f1661343",
-      "tree": "367419b3fd110f4d938b9b91afd511b952fbe4b5",
-      "total": 929,
-      "pass": 904,
+      "ref": "428bbfeaf7fb6ba276dad912cf9073e1b0267a72",
+      "tree": "b73bd53faa33557490c2685edadc9d981e491589",
+      "total": 970,
+      "pass": 945,
       "fail": 19,
       "skip": 6,
-      "limitations": "19 restricted-host Discord AF_UNIX EPERM; five opt-in local fixtures independently passed, one Windows-only. Offline CORE rehearsal exit0. Not fully green."
+      "limitations": "19 restricted-host Discord AF_UNIX EPERM, five explicit local opt-ins previously independently verified, one Windows-only. Offline rehearsal0. Not fully green."
     },
     "stablePullRequest": {
       "number": 227,

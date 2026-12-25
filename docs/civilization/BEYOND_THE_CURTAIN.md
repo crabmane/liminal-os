@@ -1207,3 +1207,81 @@ valid chunk delayed across microtask chain exceeded the approved
 native elapsed deadline: refused and reader canceled once.
 Root selected8/8. No real provider inference, credential or
 billing validation.
+
+### Strict no-tools local Dream Council advisory core
+
+The [local advisory controller](../multiverse/CURTAIN_ADVISORY.md)
+is separate from the existing saved disabled ordinary Council workflow
+draft, which retains its original permissions. It reuses the existing
+already-open Harness selected exact project, 2–4 eligible active
+employee records and provider digests/config/employment revision,
+exact organization/world instance/window owner and allowRun state,
+bounded owner agenda and 2-minute one-use preview. Only fixed literal
+loopback native Ollama route and explicitly labeled scripted fixture
+are accepted here; no remote, worker or Claude Code auto-switch.
+After separate explicit approval, at most four sequential one-shot
+independent advisory requests; no prior reply context, no tools field,
+task runner/delegation/memory/files/project history/permission write,
+no synthesis or external action. Ollama official documented options
+include `think:false`, requested `num_predict:256`; 1KiB accepted
+answer/64KiB raw, 30-second per-call/120-second total budget, strict
+response and usage with reported/estimated-visible/unknown/scripted
+labels, no cost claim or private thinking. Loopback alone does not
+prove local physical processing or privacy; no real inference tested.
+
+Independent initial exact source review reproduced timer-starvation
+empty/fragment floods and per-call deadline violation despite
+overall budget; further frozen performance clock valid chunk chain
+revealed an independent deadline requirement. Final author
+`713f2693560ed183f340bdd81999ef18473a625c` (tree
+`4dc934c0320c16e63f49032efee6653257ffc1b7`) uses actual
+nonempty genuine byte views/1024 fragments, bounded copies and
+native performance plus independent hrtime check before/after every
+advisory read/parse/projection, rejects invalid/rollback. Controller
+dual per-call and aggregate deadlines recheck actual scope/revision
+before/after each reply and before next, abort/withhold on mismatch;
+ignored-abort process lease retained until actual transport settles,
+no hidden fallback/retry. Ordinary provider default options unchanged.
+Independent **20/20 actual SQLite/synthetic advisory + 30/30 ordinary
+Harness/foundation/Magnitude regressions**, plus direct empty flood
+refused first read, fragment cap after1025, frozen performance microtask
+late valid response refused/canceled at actual native elapsed, 31-second
+first response no subsequent call. Author broader84/84.
+
+No live installed model, account credentials, external inference,
+native dialog/Station execution or billing validation. Native explicit
+owner interface and remote adapter integration are separate work.
+
+### Standalone direct Anthropic advisory provider
+
+The [direct Anthropic adapter](../multiverse/ANTHROPIC_ADVISORY.md)
+uses official documented developer workspace-scoped Bearer credential
+named environment variable and pinned version 2026-10-21; not consumer
+OAuth or organization-key workspace routing. Fixed HTTPS Messages
+endpoint, one exact reviewed immutable no-tools request, bounded
+role/system/text/max_tokens and response/usage, omit thinking,
+reject tool parts, no fallback/redirect/retry/secret projection or
+billing calculation. Source integration into the existing advisory
+registry and native per-request external transfer/cost consent remain
+required before actual use.
+
+Independent initial probes found mixed-case split hex credential
+reflection, zero/excess chunks and content length mismatch, late fetch
+body cancellation and abort during credential read. Final author
+`0a4f2fc238c18e04b5e2337c83faf6bd969d5b7c` (tree
+`d59e01e7375a6613c9d835aafe49ba14a4b1f1fd`) uses strict
+nonempty bounded chunks/actual declared byte match, credential
+reflection raw/encoded/mixed-case, zero transport after pre-dispatch
+cancel, late body cancellation, valid nonrollback independent
+performance and native hrtime deadlines. Independent exact **13/13**
+and original frozen-performance valid 4000-chunk late reply refused,
+clock invalid/rollback and all earlier probes pass. No real credential,
+model, network or paid request.
+
+Root all three advisory families on exact combined
+`428bbfeaf7fb6ba276dad912cf9073e1b0267a72` (tree
+`b73bd53faa33557490c2685edadc9d981e491589`) 41/41 selected
+tests. Official full `npm test` 970 total, 945 passed, 19
+unchanged restricted-host Discord AF_UNIX EPERM failures and
+six skips. Offline CORE rehearsal exit0. This is not a full
+green native/release result and no live model inference occurred.
