@@ -190,3 +190,35 @@ No graphical application/installer interaction, actual Twitch/YouTube/Kick
 login, real provider traffic, external deployment, other platform runtime,
 physical device, trust/notarization, upgrade/rollback or public stable
 release has been verified by this rehearsal.
+
+### Current strict Kick key boundary Linux portable evidence
+
+Exact source staging ref
+`60950fea483f81183dbe43ddddf529247154bb51`, local commit
+`0ba483b4bb70c4ab9c7baf73b53c7e6ee7355d9d` and tree
+`14b1e6ad48b73f42bee005ce0e3966169be21788` were independently
+built twice via clean Git archives using the already verified official
+Linux x64 Electron45.6.1 runtime ZIP and locked `ws` 8.23.4,
+SOURCE_DATE_EPOCH 1798197417. Both real 0.48.1 Linux portable archives
+were identical: 126,323,966 bytes, SHA-256
+`6ffc813b6974e23ef3b67aca546756b15b99b644313bedae56256c6284e17d17`.
+Both independently moved pristine extracts verified all 273 manifest
+entries; manifest SHA-256
+`5c371af37ad50c6aaf99ab19399f914254c39b2148cd8211007f37f63d91bf49`.
+Bundled runnable Electron SHA-256
+`22c9a270398df8c10980cf5607c41f3f6fccb52d943cd29b3f415c7535681d09`.
+
+Separately copied rehearsal fixtures and the 14 Linkedom dev dependency
+directories were not shipped. Each bundled Electron/Node24.23.0
+Run-As-Node passed 46/49 Kick/gate preflight tests (three explicit
+local-only opt-in skips), 91/91 previous actual Twitch/YouTube Station
+bridge and Curtain Council/Archivist/Archive tests, and 13/13 in the
+explicit actual local-only TCP Kick HTTP and YouTube callback suite
+(eight repeated cases). This is **142 distinct passed tests per package**,
+no remaining opt-in local skip, including real signed synthetic Kick
+events and the corrected strict malformed RSA checks. Valid pinned WS
+Receiver frame and announced oversize refusal passed both. The pristine
+moved extracts reverified; bundled executable and application source/`ws`
+were byte-compared against their test copies. No live provider, account
+credentials, native graphics, hosted CI, other native platforms,
+installation, upgrade, public release or paid action involved.
