@@ -3281,3 +3281,18 @@ EPERM. Actual exact remote candidate `697db26` produced three identical
 `c8eeba6eb7fe09faf7aae1b33a5ac0dcc194ae0bae34c7ed6ea5fa3fe9a16203`);
 actual extracted Run-As-Node 72/72. Native GUI and live providers, other
 platforms and later exact release commit remain separate verification.
+
+### City M7 bounded deterministic courtyard
+
+North of the Central plaza is a continuous physical corridor and enclosed
+exploration-only courtyard. Four solid generated structures keep stable
+IDs and footprints, varying bounded height/tint by the existing seed.
+Original registered functional kiosks and layout v1/v2 parsing remain
+unchanged. Accessible directory travel uses the existing collision refusal
+and a fixed arrival; actual walking, outer wall, return, seed variation and
+restart plus old route regressions pass. Central camera and map remain
+clearly bounded to their original plaza. Two exact Linux preview resource
+packs repeated SHA-256
+`36ba68e939aaafe652d3dbc9dcd445334f0b6effd0a38b3a93f4005fe27506b6`;
+mounted real navigation passed. No operational building or activity
+inference added; native graphics and unbounded streaming remain open.

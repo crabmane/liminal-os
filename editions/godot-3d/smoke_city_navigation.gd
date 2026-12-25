@@ -92,6 +92,27 @@ func _test() -> void:
 		key(KEY_ESCAPE)
 		if scene.directory_panel.visible: key(KEY_ESCAPE)
 		await _show_map(scene)
+	# The new courtyard shortcut shares the collision gate, and must also refuse
+	# an actual occupied target before allowing the safe exploration-only trip.
+	for i in 6: key(KEY_TAB)
+	need(root.gui_get_focus_owner().text == "Courtyard (exploration)","Courtyard route is not keyboard accessible.")
+	var old: Vector3 = scene.walker.position
+	scene._solid(city.COURTYARD_START,Vector3(0.8,1.6,0.8),Color.WHITE)
+	var obstacle: Node = scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.walker.position == old and scene.city_map_panel.visible,"Occupied courtyard shortcut was accepted.")
+	obstacle.queue_free()
+	await process_frame
+	await physics_frame
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.walker.position == city.COURTYARD_START and scene.active_room == "courtyard","Clear courtyard shortcut failed.")
+	await _show_map(scene)
+	need(not scene.city_map.visitor_in_city,"Courtyard plotted on Central map.")
+	for i in 4: key(KEY_TAB)
+	key(KEY_ENTER)
+	need(scene.walker.position == city.START and scene.active_room == "city","Central arrival return failed.")
 	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD),"Navigation wrote profile.")
 	_finish()
 

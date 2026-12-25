@@ -132,3 +132,26 @@ without changing its bytes. Focus, compact viewport, fixed collision
 approaches, all four real preview variants, no automatic save and
 malformed/stale/pending/link refusal are source-tested. Native graphical
 validation and free-form construction remain open.
+
+### M7 bounded courtyard slice
+
+A six-meter-wide north pedestrian passage leads from Central's original wall
+to a 20 × 20 m courtyard (z108–128). Its four named `courtyard_v1_block_0`
+through `3` solid structures have fixed footprints and version-1 deterministic
+seed-derived heights/tints. Central's four registered kiosks, original GLB
+positions, seed and decoration settings remain unchanged. No buildings in the
+courtyard imply services, employees, tasks, or operations. It offers safe walking
+and keyboard-accessible checked travel from the Central schematic, with existing
+arrival return and an explicit outside-Central map status. The overhead view only
+covers Central and cannot activate in the passage/courtyard. Existing v1/v2
+layout save stores the seed and decorations only; no automatic write or new
+authority. The four structures regenerate in a bounded fixed chunk, not an
+infinite streaming world. Native graphical and complete district/chunk
+integration remain unverified.
+
+Exact source `702a0798cd582776239673016ddc1ab4fdfcad1b` produced two clean
+Linux-preview resource packs, 468152 bytes each, SHA-256
+`36ba68e939aaafe652d3dbc9dcd445334f0b6effd0a38b3a93f4005fe27506b6`.
+From an unrelated directory the mounted actual City navigation rehearsal
+passed, including blocked courtyard arrival refusal and safe return.
+This is resource-pack/headless proof, not native graphics or a full city.

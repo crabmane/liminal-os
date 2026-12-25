@@ -16,7 +16,7 @@ See [status manifest](CITY_STATUS.json).
 | M4 functional buildings | Four Central kiosks route to existing local tools; Crew gallery now has a read-only civilization census using the real Electron counts export and explicit file confirmation. Dedicated enterprise/technology/memory districts, live telemetry/projects remain open |
 | M5 living employees | Manual identity-scoped actual Electron observer counts displayed in physical Crew kiosk with neutral/expiry states and accessible report. Actual positions, schedules, employment event integration and native graphics open |
 | M6 management | Explicit cosmetic seed and four fixed GLB decoration variants; canonical v1→v2 migration on explicit save. Construction, ownership, zoning, free-form layout editing open |
-| M7 procedural expansion | Deterministic facade palette only. Stable generation/chunks/layout merging open |
+| M7 procedural expansion | One adjacent bounded explorable courtyard with stable versioned block identifiers, seed-derived geometry, solid corridor and walls, and keyboard-accessible safe travel/return. Arbitrary chunk streaming, layout merging and district functions open |
 | M8 transportation | First continuous pedestrian path and menu fast travel. Operational transit, elevators and world connections open |
 | M9 atmosphere | Original static palette and lamps only. Weather, day/night, optional narrative and sound work open |
 | M10 cross-platform | Existing editions unchanged; byte-identical bundled registry. Native city and shared persistence proof open |

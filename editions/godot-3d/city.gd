@@ -5,6 +5,9 @@ const REGISTRY := "res://city-layout.json"
 const SAVE := "city-layout-v1.json"
 const START := Vector3(0,0.9,80)
 const THRESHOLD := 47.0
+const COURTYARD_START := Vector3(0,0.9,111)
+const COURTYARD_THRESHOLD := 87.0
+const GENERATION_VERSION := 1
 const DEFAULT_SEED := 42
 const DECOR_OPTIONS := ["original","quiet-plaza","open-skyline","minimal"]
 const DECOR_LABELS := ["Original street and skyline","Quiet plaza (no street props)","Open skyline (no backdrop props)","Minimal (no modular props)"]
@@ -21,6 +24,7 @@ var had_saved_layout := false
 var layout_refused := false
 var state_message := ""
 var crew_observation_sign: Label3D
+var generated_blocks: Array[StaticBody3D] = []
 var facade_materials: Array[StandardMaterial3D] = []
 
 static func _keys(value: Variant, fields: Array) -> bool:
@@ -125,6 +129,7 @@ func preview_layout(next_seed: int) -> bool:
 	if not _integer(next_seed,0,9999): return false
 	seed = next_seed
 	_tint_facades()
+	_refresh_generated()
 	return true
 
 func preview_decor(next: String) -> bool:
@@ -213,12 +218,15 @@ func _build() -> void:
 			_box(Vector3(side*8.5,0.35,z+4.4),Vector3(1.7,0.7,0.6),Color("#555e59"),true)
 			_box(Vector3(side*7.6,2.6,z-4.6),Vector3(0.16,5.2,0.16),Color("#63716d"),true)
 			_box(Vector3(side*7.6,5.12,z-4.6),Vector3(0.56,0.18,0.72),Color("#c7caad"),false,true)
-	_box(Vector3(0,2.1,87),Vector3(36,4.2,0.4),Color("#586a67"),true)
+	# Split the former north wall around one bounded walking passage.
+	for side in [-1,1]:
+		_box(Vector3(side*10.5,2.1,87),Vector3(15,4.2,0.4),Color("#586a67"),true)
+	_build_courtyard()
 	for i in range(8):
 		_box(Vector3(0,0.028,49.5+i*5),Vector3(0.12,0.056,1.2),Color("#949b91"))
 	_sign("CITY CENTRAL / 01",Vector3(0,3.9,47.24),0.012)
 	_sign("MALL / CREW PASSAGE",Vector3(0,2.75,47.26),0.006)
-	_sign("CITY BOUNDARY · OTHER DISTRICTS PLANNED",Vector3(0,3.15,86.76),0.009,PI)
+	_sign("COURTYARD PASSAGE · EXPLORATION ONLY",Vector3(0,3.15,86.76),0.009,PI)
 	for building in registry.get("buildings",[]):
 		var service: String = building.service
 		var at := Vector3(building.x,0,building.z)
@@ -244,6 +252,39 @@ func _build() -> void:
 	_tint_facades()
 	preload("res://city_assets.gd").decorate(self)
 	_apply_decor()
+
+## One fixed-generation neighborhood. IDs/footprints are independent of seed;
+## only bounded tower heights and tints change. No service or activity is assigned.
+func _build_courtyard() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "CourtyardV1"
+	add_child(chunk)
+	_box(Vector3(0,-0.15,97.5),Vector3(6,0.3,21),Color("#535d60"),true,false,chunk)
+	_box(Vector3(0,-0.15,118),Vector3(20,0.3,20),Color("#535d60"),true,false,chunk)
+	for side in [-1,1]:
+		_box(Vector3(side*3,2.1,97.5),Vector3(0.4,4.2,21),Color("#586a67"),true,false,chunk)
+		_box(Vector3(side*6.5,2.1,108),Vector3(7,4.2,0.4),Color("#586a67"),true,false,chunk)
+		_box(Vector3(side*10,2.1,118),Vector3(0.4,4.2,20),Color("#586a67"),true,false,chunk)
+	_box(Vector3(0,2.1,128),Vector3(20,4.2,0.4),Color("#586a67"),true,false,chunk)
+	for i in range(4):
+		var side := -1 if i < 2 else 1
+		var visual := _box(Vector3(side*7.25,3,114+(i%2)*8),Vector3(4,6,5),Color("#596663"),true,false,chunk)
+		var body := visual.get_parent() as StaticBody3D
+		body.name = "courtyard_v1_block_%d" % i
+		generated_blocks.append(body)
+	_sign("COURTYARD V1 · EXPLORATION ONLY",Vector3(0,3.4,127.7),0.007,PI)
+	_sign("CENTRAL PLAZA RETURN",Vector3(0,3.4,108.1),0.007)
+	_refresh_generated()
+
+func _refresh_generated() -> void:
+	for i in generated_blocks.size():
+		var body := generated_blocks[i]
+		var height := float(6 + (seed*17 + i*7 + GENERATION_VERSION*3)%8)
+		body.position.y = height*0.5
+		var visual := body.get_child(0) as MeshInstance3D
+		(visual.mesh as BoxMesh).size.y = height
+		visual.material_override.albedo_color = Color(PALETTE[(seed*17+i*13+7)%PALETTE.size()])
+		(body.get_child(1).shape as BoxShape3D).size.y = height
 
 ## Readout only; never changes registry, agents, collision, or persisted state.
 func clear_crew_observation() -> void:

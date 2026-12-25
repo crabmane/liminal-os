@@ -24,6 +24,9 @@ func _walk(scene: Node, direction: Vector3, ticks: int) -> void:
 func _tints(city: Node) -> Array:
 	return city.facade_materials.map(func(m): return m.albedo_color)
 
+func _generated(city: Node) -> Array:
+	return city.generated_blocks.map(func(b): return [b.name,b.position,(b.get_child(0).mesh as BoxMesh).size,(b.get_child(1).shape as BoxShape3D).size])
+
 func _props(city: Node) -> Array:
 	var kit: Node = city.get_node("CityKit")
 	return ["StreetEast","StreetWest","OfficeBackdrop","HotelBackdrop"].map(func(id): return kit.get_node(id).visible)
@@ -57,6 +60,8 @@ func _test() -> void:
 		return
 	if args.has("reopen"):
 		_need(city.seed == 231 and city.saved_seed == 231 and city.state_message.contains("loaded"),"Saved cosmetic seed did not survive restart.")
+		for i in city.generated_blocks.size():
+			_need(city.generated_blocks[i].position.y == float(6+(231*17+i*7+3)%8)*0.5,"Generated geometry did not survive restart.")
 		_need(city.decor == "minimal" and city.saved_decor == "minimal" and _props(city) == [false,false,false,false],"Saved modular layout did not survive restart.")
 		var restored := _tints(city)
 		city.preview_layout(232)
@@ -115,10 +120,34 @@ func _test() -> void:
 	_need(root.gui_get_focus_owner().text == "Visit City Central","City shortcut missing or inaccessible.")
 	_key(KEY_ENTER)
 	_need(scene.active_room == "city" and scene.walker.position.is_equal_approx(city.START),"City arrival failed.")
-	# Solid far boundary and floor stop the walker.
+	# Solid far boundary and floor still stop the walker away from the new passage.
+	scene.walker.position.x = 4.5
 	await _walk(scene,Vector3.BACK,220)
 	_need(scene.walker.position.z < 86.9 and scene.walker.position.z > 85.8,"Walker did not meet city boundary collision.")
 	_need(abs(scene.walker.position.y-0.9) < 0.01,"City route fell through floor.")
+	# Walk through the actual opening into the bounded generated neighborhood, then return.
+	scene.walker.position = Vector3(0,0.9,86)
+	await _walk(scene,Vector3.BACK,480)
+	_need(scene.active_room == "courtyard" and scene.walker.position.z > 109,"Physical courtyard passage blocked.")
+	_need(not scene.city_overview.available() and city.interact_at(scene.walker.position).is_empty(),"Courtyard implied authority or Central overhead coverage.")
+	await _walk(scene,Vector3.BACK,400)
+	_need(scene.walker.position.z > 126 and scene.walker.position.z < 128,"Courtyard outer wall failed.")
+	await _walk(scene,Vector3.FORWARD,850)
+	_need(scene.active_room == "city" and scene.walker.position.z < 87,"Physical return passage blocked.")
+	var generation := _generated(city)
+	_need(generation.size() == 4 and city.preview_layout(43) and _generated(city) != generation,"Seed did not vary actual generated geometry.")
+	_need(city.preview_layout(city.DEFAULT_SEED) and _generated(city) == generation,"Generation not reproducible.")
+	# Accessible map route and return, with no persisted writes.
+	scene._open_city_map()
+	for i in 6: _key(KEY_TAB)
+	_need(root.gui_get_focus_owner().text == "Courtyard (exploration)","Courtyard shortcut missing from keyboard order.")
+	_key(KEY_ENTER)
+	_need(scene.active_room == "courtyard" and scene.walker.position == city.COURTYARD_START,"Courtyard shortcut failed.")
+	scene._open_city_map()
+	_need(not scene.city_map.visitor_in_city and scene.city_map_text.text.contains("outside city map"),"Courtyard incorrectly plotted on Central map.")
+	for i in 4: _key(KEY_TAB)
+	_key(KEY_ENTER)
+	_need(scene.active_room == "city" and scene.walker.position == city.START,"Return shortcut failed.")
 	# Verify physical kiosk input routes to actual tools, not new placeholder panels.
 	for service in city.ROUTES:
 		scene.walker.position = city.kiosks[service] + Vector3(0,0.9,1.1)

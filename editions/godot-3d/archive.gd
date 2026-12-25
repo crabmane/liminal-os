@@ -578,7 +578,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## The physical doorway and accessible shortcuts use one visitor and one set of tools.
 func _update_room() -> void:
-	var next := "city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive"))
+	var next := "courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive")))
 	if next == active_room: return
 	active_room = next
 	var first := _room_name().to_upper() + "  /  3D PREVIEW"
@@ -796,7 +796,7 @@ func _cancel_observer() -> void:
 
 
 func _room_name() -> String:
-	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District"}[active_room]
+	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only"}[active_room]
 
 func _build_roster(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
@@ -1271,13 +1271,20 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	var arrival := Button.new()
 	arrival.text = "Travel to City Central arrival (0, 80)"
 	arrival.pressed.connect(_travel_city_kiosk.bind("arrival"))
-	city_map_panel.add_child(arrival)
+	var destinations := HBoxContainer.new()
+	city_map_panel.add_child(destinations)
+	destinations.add_child(arrival)
 	stops.append(arrival)
 	city_map_return = Button.new()
 	city_map_return.text = "Return to mall directory"
 	city_map_return.pressed.connect(_close_city_map)
 	city_map_panel.add_child(city_map_return)
 	stops.append(city_map_return)
+	var courtyard := Button.new()
+	courtyard.text = "Courtyard (exploration)"
+	courtyard.pressed.connect(_travel_city_kiosk.bind("courtyard"))
+	destinations.add_child(courtyard)
+	stops.append(courtyard)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
 		stops[i].focus_next = stops[i].get_path_to(following)
@@ -1299,7 +1306,7 @@ func _open_city_map() -> void:
 	var position := walker.position
 	city_map.observe(city.registry,position,forward,active_room == "city")
 	var district := "Central District" if active_room == "city" else "%s (outside city map)" % _room_name()
-	city_map_text.text = "%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nKiosk approaches listed below; no live agent status." % [district, position.x,position.z,forward.x,forward.z]
+	city_map_text.text = "%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nCentral map only; courtyard is beyond north passage." % [district, position.x,position.z,forward.x,forward.z]
 	if city.registry.is_empty(): city_map_text.text += "\nRegistry unavailable; kiosk routing disabled."
 	city_map_panel.get_parent().show()
 	city_map_panel.show()
@@ -1316,7 +1323,9 @@ func _travel_city_kiosk(id: String) -> void:
 	city_overview.set_overview(false)
 	if not city_map_panel.visible: return
 	var destination := City.START
-	if id != "arrival":
+	if id == "courtyard":
+		destination = City.COURTYARD_START
+	elif id != "arrival":
 		var match_building: Dictionary = {}
 		for building in city.registry.get("buildings",[]):
 			if building.id == id: match_building = building
