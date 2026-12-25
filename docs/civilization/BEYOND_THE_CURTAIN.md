@@ -1961,3 +1961,7 @@ Root exact combined source `03053b49768c119c3b226b241fc6e9ca77ad4f87`
 AF_UNIX EPERM failures and nine skips**. Offline CORE rehearsal exit0.
 This includes viewer cosmetics, local resource MCP client and other
 combined source, not full native release or live provider validation.
+
+## Repeat exact Linux development package (25 Dec 2026, 15:02 UTC)
+
+Two independent clean git archive builds of remote source cd09030b16309e0c0efc152fb78a3f98e4675482, local f87dcae793d2aaa0cb840a71e066d3e41c76e81d, tree e63cf79a26cd87cf7476e67e82cd7a28640e5c80, produced byte-identical 124,523,007-byte Linux x64 portable gzip archives, SHA-256 `37042b03862b05cdcc65dca490f3ac873719440e597c1ed825665d4ebb024ed5`. Pinned Electron 45.6.1 ZIP and all 72 runtime hashes verified; each fresh moved extraction contained 314 manifest members plus manifest, 290,076,418 bytes, manifest SHA `cb8aaf373d1e277b21685359c63f1aa127a11c7c02beaee95fee9c5b257c0e03`. Actual bundled Electron 45.6.1 Node 24.23.0 ran 379 tests in each extraction: 378 passed, zero failed, one optional Unix Docker socket test skipped. Real child resource-MCP stdio client, original-world scoped usage, disposable TCP fixtures, viewer-map fixed cosmetic effects and stale layout refusal passed. Root independently compared both archives and their hashes. This is a development package, not native GUI, physical-device, live account/model/daemon validation or a published release.

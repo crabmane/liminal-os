@@ -4,6 +4,90 @@
 
 Not a published release. The additive Employee Office and recovery, version citations, historical usage ledger, virtual building labels, and optional Midnight Bureau folio are tracked in [Living Hypernet](multiverse/LIVING_HYPERNET.md). A new candidate profile capture preserves all historical fixtures and verifies the two newly added colony/property tables. Native CI and remaining expansion milestones are not complete. See that roadmap and its evidence manifest for actual tests and limitations.
 
+### Unpublished release-note candidate: Living Digital Civilization / Beyond the Curtain
+
+Development snapshot, 25 December 2026 UTC: integration/unified-v2 at
+**03053b49768c119c3b226b241fc6e9ca77ad4f87**, tree
+0e94c3c2f7e828407ef3f95ab8b8068a65a5d717. The version remains 0.48.1.
+This is a proposed changelog of source slices, not a release, tag, upgrade
+offer, package download or claim that all requested features are finished.
+Do not transfer the release status of a base commit to this accumulated tree.
+
+**What's new in this candidate (source scope):**
+
+- **Living civilization and Enterprise:** scoped HR/department records and
+  acceptance evidence; Archive citations, owner-authored notes, conference
+  plans/calendar and recorded usage estimates; Enterprise CRM, approved local
+  business drafts, website/project evidence and recurring-workflow review.
+  These reuse the local Harness rather than a parallel operational database.
+  Scoped operations and resource MCP reports, local profile usage and
+  independently approved Docker counts add real data views, not remote server
+  administration. The bundled resource MCP client (03053b4) is a trusted
+  native-only source seam, not a new external MCP connection UI. See the
+  [civilization roadmap](civilization/ROADMAP.md),
+  [Enterprise District](multiverse/ENTERPRISE_DISTRICT.md) and
+  [resource MCP](civilization/RESOURCE_USAGE_MCP.md).
+- **Curtain Archive and Dream Council (Electron):** selected task receipts,
+  persistent Dream Journal via ordinary scoped Memory Archive/DreamNotes
+  (3cd637c), literal retrieval and revision citations (f7ba02c), optional
+  local semantic ranking through explicit native approval of selected current
+  excerpts (16bf956), and bounded advisory-only Council with selected local or
+  separately approved supported external model routes (caaeceb), optional
+  separate local synthesis (f1d2ea9) and shared process lease (8f48597).
+  Real model/credential/graphical native consent testing is still outstanding.
+  No hidden thinking, invented task evidence, external fallback, automatic
+  action or secret-bearing data transfer is implied. See
+  [Council and Archivist boundaries](multiverse/CURTAIN_ADVISORY.md).
+- **Broadcast (Electron):** independent opt-in Twitch and YouTube viewers,
+  exclusive Kick relay preparation and separately approved subscription
+  (d8498b1), local OBS status source (b0b384e), transient provider-specific
+  search (d0f58f6), Twitch-only local sample review and approved fixed
+  cosmetic display (94524e9, 9e242f3). The map cosmetic is visual only and
+  requires its own owner click. No posting, moderation, permanent chat
+  archive, AI chat analysis, public relay deployment or live streaming claim.
+  Derived YouTube/Kick analysis remains deliberately deferred; see
+  [Broadcast setup](civilization/BROADCAST_SETUP.md) and
+  [provider data-use boundaries](civilization/BROADCAST_REVIEW_PROVIDER_BOUNDARIES.md).
+- **Separate Godot previews:** 2D remains an isometric app with its own world
+  profile; Electron and Godot 2D have a narrow read-only portable Retail
+  layout review (a8b1a24, b79ad32). The 3D Central City/annexes, fixed
+  transfer/roster/research and Enterprise report desks, Broadcast studio
+  (38bba42), original Curtain waiting room, explorable deterministic Retail
+  chunk expedition and optional fictional scenario/share (1dd589f, ce21717,
+  62bc8ef), optional dream corridor (8a69c17) and non-musical room ambience
+  (1e49dc6) are bounded source features, not full City/multiverse parity.
+  Optional scenery and lore never execute real work. See [Godot port](GODOT-PORT.md),
+  [City readiness](city/RELEASE_READINESS.md) and
+  [Beyond the Curtain](civilization/BEYOND_THE_CURTAIN.md). No automatic
+  profile sharing, wholesale 3D functionality or physical Pi support is
+  established by these slices.
+
+**What the tests establish, and what they do not:**
+
+| Evidence | Scope only |
+| --- | --- |
+| Recorded combined Node source regression at a9d6b47, 25 Dec 10:41 UTC | 791 tests: 771 passed, one intended skip, 19 restricted-host Discord AF_UNIX EPERM failures; offline rehearsal exit 0. Historical; not an all-green full suite of 03053b4. [Record](civilization/ROADMAP.md) |
+| Recorded actual Linux x64 Electron portable package at focused fa612b94f86eac497377e0155a28bdfb8b56daff | Two matching archive builds and two moved, unrelated extracted runtimes, each 79/79 targeted SQLite/DOM/protocol-fixture tests. Not native graphical, live account, other OS, installer or final tree evidence. [Record](civilization/BEYOND_THE_CURTAIN.md) |
+| Recorded local Godot 2D/3D candidate builds at e881298b6e85ae0b7a9c41b66119746544d27acf | Four 2D archives and three 3D archives rebuilt in one Linux workspace; checksums/notices/architecture checked and actual Linux x64 headless 2D/3D starts. Not all target native launches, physical device, independent-machine repeat or this candidate's final archives. [Record](GODOT-PORT.md) |
+| Separate stable-readiness draft [PR #227](https://github.com/crabmane/liminal-os/pull/227), live check at 14:59 UTC | Exact head 98bdef1734a62f48caa874eb62321d68c97ba78d: [Linux](https://github.com/crabmane/liminal-os/actions/runs/51799672586), [Windows](https://github.com/crabmane/liminal-os/actions/runs/51799672618) and [macOS Electron](https://github.com/crabmane/liminal-os/actions/runs/51799672639) workflows reported successful; [Godot](https://github.com/crabmane/liminal-os/actions/runs/51799672592) still in progress. Draft open, not merged. Older Intel chooser failure and cancelled Apple job are not substituted for the fresh result; recheck all required individual jobs before any merge. This is a different head, not validation of 03053b4. |
+
+The candidate has individually reviewed source tests across the listed
+vertical slices. The 03053b4 combined source regression recorded 1,102 tests: 1,074
+passed, 19 unchanged restricted-host Discord AF_UNIX EPERM failures, and
+nine skips; offline CORE rehearsal exited zero. Two earlier focused actual
+Linux x64 archives at local f87dcae each ran 379 tests (378 passed, one
+optional Unix Docker socket skip, zero failures), with identical SHA-256
+37042b03862b05cdcc65dca490f3ac873719440e597c1ed825665d4ebb024ed5.
+An all-green exact release candidate, actual native launches and hands-on
+upgrades are still required. Historical narrower evidence and focused tests are tracked in the
+linked feature and roadmap records; no final percentage, signed package,
+production availability or successful live model/stream is inferred. Windows
+and macOS remain unsigned/ad hoc preview trust paths until separately verified
+publisher signing/notarization. Generic ARM64 CI does not prove physical
+Raspberry Pi performance; no 3D Pi build is promised. Follow the
+[candidate upgrade and release checks](RELEASE_CHECKLIST.md#living-civilization--beyond-the-curtain-candidate-upgrade-checks)
+before any distribution decision.
+
 ## v0.48.0 · Colony expansion and research
 
 The sixth colony-rework milestone adds the four explorable procedural gate plans, saved bay fit-outs and on-demand research evidence. The old Local view, existing tasks and public transit have not been replaced. See [Dream Colony R6](DREAM_COLONY.md#r6--expansion-wings-and-research-v0480) for scope and acceptance. This work targets draft PR #18; it is not a public binary release.

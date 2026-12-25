@@ -23,7 +23,7 @@ Tick each line for the exact commit being released. A line run on an earlier com
 
 ### Godot preview
 
-The current export and five packaged smoke jobs cover the **Godot 2D isometric preview** (`editions/godot`) only. They do not package or validate the planned 3D edition. Before any public 3D readiness claim, verify its own exact-candidate packages on each claimed target: checksum, launch, restart and an actual interaction in an isolated 3D profile. Keep existing Electron and Godot 2D data out of the test. See the [edition tracks](multiverse/ROADMAP.md#edition-tracks).
+The four archived Godot exports and their five packaged smoke gates cover the **Godot 2D isometric preview** (`editions/godot`). The workflow also contains separate 3D preview source/launch steps; these do not prove that all three distributable 3D archives have been built, independently reproduced, launched and interacted with on each claimed target. Before any public 3D readiness claim, verify its own exact-candidate packages: checksum, launch, restart and actual interaction in an isolated 3D profile. Keep existing Electron and Godot 2D data out of the test. See the [edition tracks](multiverse/ROADMAP.md#edition-tracks).
 
 - [ ] Godot export passed on the exact commit, including the repeat-export checksum comparison.
 - [ ] The exact commit's five packaged smoke jobs passed: Windows x64, Linux x64 and ARM64, macOS Intel and Apple Silicon. These verify archive integrity before extraction and start the actual builds. They are not a test of interactive installation.
@@ -62,6 +62,91 @@ Test on an otherwise clean OS account or disposable test machine, never on the o
 - [ ] Keep the previous release's packages for rollback.
 
 Anything unticked goes in the release notes as not verified, in plain words. Do not describe a failed or untested gate as passing. Archive checksums establish matching bytes, not a publisher signature.
+
+## Living Civilization / Beyond the Curtain candidate upgrade checks
+
+This is the focused supplement for the [unpublished source-note snapshot](BUILD_STATUS.md#unpublished-release-note-candidate-living-digital-civilization--beyond-the-curtain).
+Every box is intentionally open until recorded on the final candidate. It
+does not replace sections 1–5. No version bump, tag, publication or external
+account authorization is granted by this checklist.
+
+**Prepare the safe test environment**
+
+- [ ] Stop All in the old build, explicitly stop any Broadcast/OBS sessions,
+  model operations and workers, then exit every app/worker. Confirm cleanup
+  status; a failed or pending remote cleanup is not success.
+- [ ] Use a separate disposable OS account/profile. On Electron export a new
+  checksummed backup for each world via Maintenance, and separately copy
+  project workspace files (the backup excludes them). Preserve an untouched
+  previous-version profile and package and record their version/commit and
+  hashes. See [install/restore](INSTALL.md#5-back-up-and-restore).
+- [ ] Back up Godot 2D and 3D separately with their own app closed; follow
+  [Godot recovery](GODOT-PORT.md) and the [3D profile notes](../editions/godot-3d/README.md).
+  Do not point any edition at another edition's live profile, overwrite the
+  only backup, copy a live database or remove an active writer lock.
+- [ ] Obtain candidate archives from the trusted exact-head build, verify the
+  SHA-256 and byte count before extraction, retain normal OS security, and
+  unpack in fresh directories beside the old version. A checksum is not a
+  publisher signature. Do not download or install merely because a preview
+  or Update Center indicator appears.
+
+**Upgrade on copies and validate actual behavior**
+
+- [ ] Electron: open a copied previous-version profile; verify projects,
+  task history, crew identity/permissions, saved memory and citations,
+  schedule/calendar/conference plans, and layouts. Verify no model, pending
+  approval, worker or plugin permission was unexpectedly armed. Record an
+  intentional new paused/offline task and note, relaunch, compare actual
+  persisted state. Test update metadata verification only when explicitly
+  requested; no automatic installation.
+- [ ] Electron: exercise explicit Archive/Journal, literal retrieval,
+  Council review/denial, Enterprise/CRM and resource evidence using synthetic
+  records and no credentials. Verify selected scope/revision, native Cancel
+  default, late approval cancellation and Stop All. For the optional
+  Broadcast path test panel/session cleanup, bounded literal text and exact
+  owner-approved local cosmetics; they must not change tasks, memories,
+  world state or stream output. A model/Discord/Docker/MCP live check is
+  a separately authorized test, not part of an offline fixture.
+- [ ] Godot 2D: verify genuine native map/keyboard/pointer, saved synthetic
+  notebook/task and a reviewed portable Retail layout; restart and verify
+  that imported review data does not grant access to an Electron profile.
+  Godot 3D: verify native walk/collision, physical and conventional routes,
+  actual separate-profile notebook, City/annex navigation, optional Curtain
+  and Retail scenes, ambience off/on and reduced motion. Follow the existing
+  [hands-on 2D](multiverse/HANDS_ON.md) and [3D](city/RELEASE_READINESS.md)
+  checklists; source headless and package start tests do not replace these.
+- [ ] Verify each platform/architecture independently; for any Pi claim,
+  test on a physical Pi with low effects and record performance. Use
+  [staged integrity](STAGED_RELEASE_CHECK.md) for all twelve exact-head
+  consumer archives (5 Electron, 4 Godot 2D, 3 Godot 3D); independently
+  repeat each claimed package and review shipped contents. Verify actual
+  final signatures/notarization using normal platform trust mechanisms.
+- [ ] Live model/embedding/Claude/OpenAI/Gemini, local daemon, streaming
+  providers, OBS and network/MCP integrations require separate explicit
+  owner approval and real verification. Keep keys, OAuth/config files,
+  private local URLs and backups out of chat, Git, screenshots and public
+  artifacts; local model daemon may relay data, paid charges may apply,
+  consumer AI subscriptions do not imply API access. Use
+  [Broadcast setup](civilization/BROADCAST_SETUP.md) and
+  [provider boundaries](civilization/BROADCAST_REVIEW_PROVIDER_BOUNDARIES.md);
+  no public relay deployment, derived YouTube/Kick review, posting or
+  account approval is authorized here.
+
+**Rollback and sign-off**
+
+- [ ] If an upgrade fails or data differs, stop/close candidate and workers;
+  preserve its test profile/logs privately for diagnosis. Start the old
+  verified package against a fresh copy of the untouched **pre-upgrade**
+  profile or restore that version's compatible backup into a new profile.
+  Never open the migrated candidate profile in an older build or overwrite
+  the sole backup. Restoration intentionally disarms execution; compare
+  prior data and permissions before re-enabling anything.
+- [ ] Confirm all original settings and expected notes/tasks are readable
+  after rollback, and test old package restart. Keep the previous package
+  and independent backup until verified upgrade acceptance. Record actual
+  hashes, OS/device, selected edition/profile, result and evidence for every
+  box, including failures, cancellations and limitations. Independent final
+  review and owner approval remain required before any release.
 
 ## Independent-build evidence (historical)
 
