@@ -64,3 +64,35 @@ This is **not** a ditto-generated final app or a native Mac repeat. The
 native jobs must verify actual extraction, re-signing, package launch and
 reproducibility. ZIP64 is refused and the input is bounded to 1 GiB; unknown
 local and central extras are retained independently, not silently conflated.
+
+### Actual Electron candidate archives, 2026-12-25 UTC
+
+Pinned source commit
+`f23e4405af067ee703e867cdfb21c12759d9f0e0` (tree
+`1ae2888ccf90eebe2df4eac810aee25510ebfec5`, commit epoch 1798165770).
+Downloaded the official Electron v45.6.1 Linux x64, Linux ARM64 and Windows
+x64 runtime ZIPs and verified the upstream checksum list before extracting.
+The existing real portable packagers and release archiver each produced
+two independently staged directories and archives with matching checksums
+and file manifests. App and upstream notices and canonical source line
+endings passed. Linux/Windows machine headers were validated. Linux x64
+archive SHA-256 was verified before extraction; the extracted app's 205
+files passed the real portable verifier and its packaged Electron binary
+in documented Node mode ran the actual Harness smoke task, including a
+successful scoped read and the scripted (not AI) result, with
+`SMOKE PASSED`. This does not establish a graphical app launch.
+
+| Archive | Exact bytes | SHA-256 (same in both builds) |
+| --- | ---: | --- |
+| LIMINAL-OS-Closing-Shift-0.48.1-linux-x64.tar.gz | 126184075 | `7070f6e00562c1a0db8fb5c4a8f2416406934c51b47f89b4481f3569c228843c` |
+| LIMINAL-OS-Closing-Shift-0.48.1-linux-arm64.tar.gz | 128716073 | `4538e5458ef41e425ad84e3eb0deedd1c24c43c54c8e792b098e99cb138f9eba` |
+| LIMINAL-OS-Closing-Shift-0.48.1-win-x64.zip | 162155264 | `8da82d7282ec4fe268d6359ed18b291c2f0d49ce8b922ba0ac0c916dd9b55b2b` |
+
+Windows and Linux ARM64 were cross-assembled on Linux; their native
+execution, independent runner matches and install/upgrade evidence remain
+required. The five Electron archives are not yet complete: actual native
+macOS Intel and Apple Silicon artifacts are absent. The seven Godot
+archives documented in GODOT-PORT were built from the earlier consolidated
+commit e881298 whose Godot and packager inputs match this source; exact-head
+final provenance is still pending. Ten actual local archive candidates
+do not satisfy the twelve-asset stable release gate.
