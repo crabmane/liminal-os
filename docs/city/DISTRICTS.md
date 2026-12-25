@@ -15,7 +15,7 @@ exploration slice, not a newly registered operational district.
 | memory | Search and manage scoped memories/documents | Partial 3D source slice: walk east through courtyard passage to a quiet local traveler notebook annex, or choose the checked directory/map approach. AI memory, library search and shared operational state remain planned |
 | technology | Real system telemetry, development and diagnostics | Partial 3D source slice: enclosed west courtyard CORE observer room, existing explicit manual read-only CORE report/loopback aggregate only; decorative racks, no hardware inventory or device telemetry/control |
 | creative | Project creative workflows | Planned city district |
-| commercial | Mall, plugin storefront and distribution | Planned city district; mall remains linked to Central |
+| commercial | Mall, plugin storefront and distribution | Bounded Retail sample aisle connected east of Atrium; real bundled asset verification and local cosmetic seed, no marketplace or user storage |
 | residential | Customizable owner spaces | Planned city district |
 | entertainment | Optional recreational spaces | Planned city district |
 | transit | Routes to worlds, stations, roads | Planned as an operational district; Central/courtyard fixed transfers exist but no train ride |

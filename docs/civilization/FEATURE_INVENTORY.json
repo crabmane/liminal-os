@@ -1148,7 +1148,7 @@
     {
       "id": "world",
       "name": "Persistent 3D city and stable district API",
-      "description": "Central plaza plus bounded Memory, Technology, Agent, Research and Enterprise annexes with collision-aware paths and pinned stable twelve-district registry.",
+      "description": "Central plaza plus bounded Memory, Technology, Agent, Research, Enterprise and original Retail annexes with collision-aware paths and pinned stable twelve-district registry.",
       "milestone": 5,
       "dependencies": [
         "core",
@@ -1163,7 +1163,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Actual source walk/reopen and five-coordinate tamper refusal, manual observer rehearsals, literal entered-source review and historical operations reports from two disposable organization scopes. Native graphical validation remains separate.",
+      "testStatus": "Actual source walk/reopen and five-coordinate tamper refusal, manual observer rehearsals, literal entered-source review and historical operations reports from two disposable organization scopes. Native graphical validation remains separate. Actual Retail route, keyboard-entered seed preview/save/restart, real bundled assets and sixth coordinate tamper tested at source level.",
       "evidence": [
         "docs/city/CITY_STATUS.json",
         "docs/city/BUILDING_API.md",
@@ -1175,9 +1175,11 @@
         "editions/godot-3d/research_panel.gd",
         "editions/godot-3d/smoke_research_panel.gd",
         "editions/godot-3d/operations_panel.gd",
-        "editions/godot-3d/smoke_operations_panel.gd"
+        "editions/godot-3d/smoke_operations_panel.gd",
+        "editions/godot-3d/retail_panel.gd",
+        "editions/godot-3d/city_assets.gd"
       ],
-      "knownLimitations": "Six bounded playable areas, not a full open-world city. Six other district IDs planned; no fake occupancy. Research review and Enterprise aggregate review are session-only tools, not external research or an authenticated/live organization console.",
+      "knownLimitations": "Seven bounded playable areas; five other district IDs planned. No full open-world city, live occupancy. Research/Enterprise session-only review and fixed Retail asset tool do not represent unrestricted storage or live business.",
       "remainingWork": "Small physical tool-linked additions; seeded blocks/chunk streaming, collision, LOD, map/camera/world editor and persistent layout.",
       "acceptanceCriteria": [
         {
@@ -2317,25 +2319,32 @@
     {
       "id": "infinite_retail",
       "name": "Infinite Retail and physical storage",
-      "description": "Original deterministic retail layouts representing verified authorized storage and assets.",
+      "description": "Original deterministic retail layouts representing verified authorized storage and assets. Original physical mall-connected showroom and direct menu with four bundled licensed city sample asset hashes, explicit seeded cosmetic preview/save.",
       "milestone": 5,
       "dependencies": [
         "world",
         "file_docs",
         "permissions"
       ],
-      "supportedEditions": [],
+      "supportedEditions": [
+        "Godot3D"
+      ],
       "targetEditions": [
         "Electron",
         "Godot2D",
         "Godot3D"
       ],
-      "implementationStatus": "In development",
-      "testStatus": "Audited existing repository and primary provider documentation; no new acceptance criterion verified.",
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Fifteen actual Godot source processes passed; independent actual key input correction, bounded digits, same-size cached asset tamper refusal, persisted seed and stale layout restore; mounted two identical runtime-only PCK packs and actual route/reopen. Native graphical/device unverified.",
       "evidence": [
-        "docs/civilization/BEYOND_THE_CURTAIN.md"
+        "docs/civilization/BEYOND_THE_CURTAIN.md",
+        "editions/godot-3d/city.gd",
+        "editions/godot-3d/retail_panel.gd",
+        "editions/godot-3d/city_assets.gd",
+        "editions/godot-3d/smoke-city-memory.py",
+        "docs/city/CITY_DESIGN.md"
       ],
-      "knownLimitations": "Existing pinned asset kit and cosmetic layout; no infinite streaming or filesystem representation yet.",
+      "knownLimitations": "Bounded six shelf bays and four fixed bundled assets; no user filesystem enumeration, backups, project exports, freeform construction, infinite chunk streaming, optional survival or native graphical validation.",
       "remainingWork": "Build bounded asset catalogue and seeded showroom first; add scoped document/backup operations and streaming independently.",
       "acceptanceCriteria": [
         {
@@ -2363,7 +2372,7 @@
     {
       "id": "live_chat",
       "name": "Official multistream chat adapters",
-      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection.",
+      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests.",
       "milestone": 4,
       "dependencies": [
         "mcp",
@@ -2377,14 +2386,17 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing.",
+      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/curtain/TWITCH_EVENTSUB_READER.md",
         "src/core/twitch-eventsub-reader.js",
-        "test/twitch-eventsub-reader.test.js"
+        "test/twitch-eventsub-reader.test.js",
+        "docs/curtain/TWITCH_HTTPS_READER.md",
+        "src/core/twitch-https-reader.js",
+        "test/twitch-https-reader.test.js"
       ],
-      "knownLimitations": "Synthetic official-shaped wire and injected transport only. No actual Twitch WSS bounded transport/authentication, YouTube/Kick adapters, live accounts, secure credential vault or approved Kick relay.",
+      "knownLimitations": "Bounded Node HTTPS helper exists, but no actual provider credentials/live request, bounded WSS transport or coordinator; no secure credential vault/approved Kick relay or live platform validation.",
       "remainingWork": "Implement each disabled-by-default provider with actual official payload validation, scoped secure credentials and consent; stop/reconnect and quotas.",
       "acceptanceCriteria": [
         {

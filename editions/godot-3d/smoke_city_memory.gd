@@ -1,5 +1,5 @@
 extends SceneTree
-## Exercise collision and existing Archive/CORE/Crew, local Evidence and Operations Review in five indoor annexes.
+## Exercise collision and existing Archive/CORE/Crew, local Evidence/Operations Review, and bounded Retail catalogue.
 var failures := PackedStringArray()
 
 func _initialize() -> void:
@@ -15,6 +15,27 @@ func key(code: Key) -> void:
 		event.physical_keycode = code
 		event.pressed = pressed
 		root.push_input(event,true)
+
+func type_seed(catalogue, input: String, preview: bool = true) -> void:
+	catalogue._seed.grab_focus()
+	for pressed in [true,false]:
+		var select := InputEventKey.new()
+		select.keycode = KEY_A
+		select.physical_keycode = KEY_A
+		select.ctrl_pressed = true
+		select.pressed = pressed
+		root.push_input(select,true)
+	if input.is_empty(): key(KEY_BACKSPACE)
+	for i in input.length():
+		for pressed in [true,false]:
+			var event := InputEventKey.new()
+			event.unicode = input.unicode_at(i)
+			event.pressed = pressed
+			root.push_input(event,true)
+	need(catalogue._seed.text == input.substr(0,5),"Real key events did not enter exact seed: "+input)
+	key(KEY_TAB)
+	need(catalogue._preview.has_focus(),"Typed seed did not Tab to Preview.")
+	if preview: key(KEY_ENTER)
 
 func walk(scene: Node, direction: Vector3, ticks: int) -> void:
 	for i in ticks:
@@ -38,21 +59,24 @@ func _test() -> void:
 	await physics_frame
 	var city = scene.city
 	if "invalid" in OS.get_cmdline_user_args():
-		need(city.registry.is_empty() and city.kiosks.is_empty() and city.get_node_or_null("MemoryAnnex") == null and city.get_node_or_null("TechnologyAnnex") == null and city.get_node_or_null("AgentAnnex") == null and city.get_node_or_null("ResearchAnnex") == null and city.get_node_or_null("EnterpriseAnnex") == null,"Tampered registry exposed annex or kiosk.")
+		need(city.registry.is_empty() and city.kiosks.is_empty() and city.get_node_or_null("MemoryAnnex") == null and city.get_node_or_null("TechnologyAnnex") == null and city.get_node_or_null("AgentAnnex") == null and city.get_node_or_null("ResearchAnnex") == null and city.get_node_or_null("EnterpriseAnnex") == null and city.get_node_or_null("RetailAnnex") == null,"Tampered registry exposed annex or kiosk.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(10,0.9,118)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened east courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-10,0.9,118)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened west courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-4,0.9,128)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened northern courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(6,0.9,128)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened research courtyard wall.")
+		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(9,0.9,22)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened Atrium retail bay.")
 		scene._open_directory()
 		var route: Button = scene.city_map_entry.get_parent().get_child(1)
 		need(route.disabled and route.text == "Visit Memory notebook annex","Invalid registry enabled direct annex route.")
-		var annex_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-3)
+		var annex_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-4)
 		var technology: Button = annex_row.get_child(0)
 		var agent: Button = annex_row.get_child(1)
 		need(agent.disabled and agent.text == "Visit Agent crew annex","Invalid registry enabled direct Agent route.")
 		need(technology.disabled and technology.text == "Visit Technology CORE annex","Invalid registry enabled direct Technology route.")
-		var research_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-2)
-		var enterprise_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-1)
+		var research_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-3)
+		var enterprise_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-2)
+		var retail_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-1)
+		need(retail_row.get_child(0).disabled and retail_row.get_child(1).disabled,"Tampered registry offered Retail access.")
 		need(enterprise_row.get_child(0).disabled and enterprise_row.get_child(1).disabled,"Tampered registry offered Enterprise access.")
 		need(research_row.get_child(0).disabled and research_row.get_child(1).disabled,"Tampered registry offered Research access.")
 		var original: Vector3 = scene.walker.position
@@ -63,6 +87,8 @@ func _test() -> void:
 		scene._open_research()
 		scene._visit_enterprise()
 		scene._open_operations()
+		scene._visit_retail()
+		scene._open_retail()
 		need(scene.walker.position == original and not scene.panel.visible,"Direct call bypassed missing registry.")
 		scene._open_city_layout()
 		need(scene.city_panel.get_child(2).text.contains("annex closed") and not scene.city_panel.get_child(2).text.contains("built"),"Invalid layout advertised an unavailable annex.")
@@ -72,11 +98,24 @@ func _test() -> void:
 		scene._travel_city_kiosk("agent.crew")
 		scene._travel_city_kiosk("research.evidence")
 		scene._travel_city_kiosk("enterprise.operations")
-		need(not scene.city_map_buttons.has("memory.notebook") and not scene.city_map_buttons.has("technology.core") and not scene.city_map_buttons.has("agent.crew") and not scene.city_map_buttons.has("research.evidence") and not scene.city_map_buttons.has("enterprise.operations") and not scene.research_panel.is_open() and not scene.operations_panel.is_open() and scene.walker.position == original and scene.city_map_text.text.contains("annex closed") and not scene.city_map_text.text.contains("Agent/Research north"),"Map allowed or advertised invalid annex shortcut.")
+		scene._travel_city_kiosk("commercial.assets")
+		need(not scene.city_map_buttons.has("memory.notebook") and not scene.city_map_buttons.has("technology.core") and not scene.city_map_buttons.has("agent.crew") and not scene.city_map_buttons.has("research.evidence") and not scene.city_map_buttons.has("enterprise.operations") and not scene.city_map_buttons.has("commercial.assets") and not scene.retail_panel.is_open() and not scene.research_panel.is_open() and not scene.operations_panel.is_open() and scene.walker.position == original and scene.city_map_text.text.contains("annex closed") and not scene.city_map_text.text.contains("Agent/Research north"),"Map allowed or advertised invalid annex shortcut.")
 		_finish()
 		return
 	if city.registry.is_empty():
-		need(false,"Canonical v6 registry unavailable.")
+		need(false,"Canonical v7 registry unavailable.")
+		_finish()
+		return
+	if "retail" in OS.get_cmdline_user_args():
+		await _retail(scene)
+		_finish()
+		return
+	if "retail-reopen" in OS.get_cmdline_user_args():
+		await _retail_reopen(scene)
+		_finish()
+		return
+	if "retail-tampered-asset" in OS.get_cmdline_user_args():
+		await _retail_tampered_asset(scene)
 		_finish()
 		return
 	if "enterprise" in OS.get_cmdline_user_args():
@@ -144,6 +183,10 @@ func _test() -> void:
 		need(root.gui_get_focus_owner() is Button and root.gui_get_focus_owner().text == "Visit Enterprise annex" and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Enterprise directory shortcut missing or clipped at "+str(size))
 		key(KEY_TAB)
 		need(root.gui_get_focus_owner() == scene.operations_entry and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Direct operations shortcut missing or clipped at "+str(size))
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner() is Button and root.gui_get_focus_owner().text == "Visit retail sample aisle" and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Retail directory shortcut missing or clipped at "+str(size))
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner() == scene.retail_entry and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Direct catalogue shortcut missing or clipped at "+str(size))
 		key(KEY_ESCAPE)
 		scene._open_city_map()
 		await process_frame
@@ -159,6 +202,8 @@ func _test() -> void:
 		need(root.gui_get_focus_owner() == scene.city_map_buttons["research.evidence"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Research map shortcut missing or clipped at "+str(size))
 		key(KEY_TAB)
 		need(root.gui_get_focus_owner() == scene.city_map_buttons["enterprise.operations"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Enterprise map shortcut missing or clipped at "+str(size))
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner() == scene.city_map_buttons["commercial.assets"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Retail map shortcut missing or clipped at "+str(size))
 		key(KEY_ESCAPE)
 		need(scene.city_map_entry.has_focus(),"Map Escape did not restore old directory shortcut.")
 		key(KEY_ESCAPE)
@@ -477,6 +522,158 @@ func _enterprise(scene: Node, first: String, second: String) -> void:
 	key(KEY_ESCAPE)
 	need(scene.observer_request == null and scene.crew_live_request == null and not scene.update_checker.waiting,"Enterprise opened unrequested network.")
 	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.Traveler.CARD) and FileAccess.get_file_as_string(scene.NOTE) == "Memory annex continuity.","Enterprise route changed unrelated data.")
+
+func _retail_signature(city: Node) -> Array:
+	var result := []
+	for shelf in city.retail_shelves:
+		result.append([shelf.get_parent().name,shelf.get_parent().position,shelf.material_override.albedo_color])
+	return result
+
+func _retail(scene: Node) -> void:
+	var city = scene.city
+	var catalogue = scene.retail_panel
+	var assets = catalogue.Assets
+	need(city.get_node_or_null("RetailAnnex") != null and city.retail_shelves.size() == 6,"Retail geometry not present.")
+	need(assets.verify_asset("../outside").is_empty() and assets.verify_asset("missing").is_empty(),"Unknown asset ID accepted.")
+	var old_cache: int = assets.scenes.size()
+	# Physical path from the original mall, through the formerly closed
+	# third east shutter, around fixed shelving, to the catalogue desk.
+	scene._open_directory()
+	scene._visit("atrium")
+	await walk(scene,Vector3.FORWARD,40)
+	await walk(scene,Vector3.RIGHT,730)
+	need(scene.active_room == "retail" and scene.walker.position.x > 34.0 and absf(scene.walker.position.y-0.9)<0.01,"Could not walk from Atrium to retail desk: "+str(scene.walker.position))
+	need(not scene.city_overview.available() and not scene.city_atmosphere.outside(),"Retail annex falsely outdoors.")
+	for at in [Vector3(36,0.9,22),Vector3(27,0.9,16.2),Vector3(43,0.9,22),Vector3(16,0.9,20),Vector3(9,0.9,16)]:
+		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,at),Vector3.ZERO,null,0.001,true),"Retail or old mall collision missing at "+str(at))
+	need(not scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(9,0.9,22)),Vector3.ZERO,null,0.001,true),"Retail bay obstructed.")
+	need(city.interact_at(scene.walker.position) == city.RETAIL_SERVICE,"Walked catalogue desk not interactive.")
+	key(KEY_F)
+	need(catalogue.is_open() and catalogue._choice.has_focus() and not scene.main_hud.visible and catalogue._report.text.is_empty(),"Physical F failed or catalogue autoverified assets.")
+	var pos: Vector3 = scene.walker.position
+	scene._move(Vector3.LEFT)
+	need(scene.walker.position == pos,"Retail catalogue did not lock movement.")
+	key(KEY_TAB)
+	need(catalogue._verify.has_focus(),"Catalogue explicit verification inaccessible.")
+	key(KEY_ENTER)
+	for i in catalogue._choice.item_count:
+		catalogue._choice.select(i)
+		catalogue._verify.grab_focus()
+		key(KEY_ENTER)
+		var id: String = catalogue._choice.get_item_text(i)
+		need(catalogue._report.text.contains(id) and catalogue._report.text.contains(str(assets.ASSETS[id].bytes)) and catalogue._report.text.contains(assets.ASSETS[id].sha),"Actual bundled asset bytes not verified: "+id)
+	need(assets.scenes.size() == old_cache,"Catalogue created model cache or scene.")
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		for control in [catalogue._choice,catalogue._verify,catalogue._report,catalogue._seed,catalogue._preview,catalogue._save,catalogue._close_button,catalogue._status]:
+			need(root.get_visible_rect().encloses(control.get_global_rect()),"Retail catalogue clipped at "+str(size))
+	root.size = Vector2i(960,600)
+	var original := _retail_signature(city)
+	type_seed(catalogue,"777")
+	var seeded := _retail_signature(city)
+	need(city.seed == 777 and seeded != original and not FileAccess.file_exists("user://"+city.SAVE),"Seed preview failed or wrote before Save.")
+	for i in seeded.size():
+		need(seeded[i][0] == original[i][0] and seeded[i][1] == original[i][1],"Seed changed stable aisle footprint/ID.")
+	type_seed(catalogue,str(city.DEFAULT_SEED))
+	need(_retail_signature(city) == original,"Same seed did not reproduce prior shelves.")
+	type_seed(catalogue,"777")
+	need(_retail_signature(city) == seeded,"Preview seed not reproducible.")
+	for boundary in ["0","9999"]:
+		type_seed(catalogue,boundary)
+		need(city.seed == boundary.to_int(),"Valid bounded seed refused: "+boundary)
+	type_seed(catalogue,"777")
+	type_seed(catalogue,"778",false)
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	need(catalogue._status.text.contains("Save refused") and city.seed == 777 and not FileAccess.file_exists("user://"+city.SAVE),"Unpreviewed valid seed saved stale preview.")
+	for invalid in ["","-1","10000","999999999","12a","1.2","1+2"]:
+		type_seed(catalogue,invalid)
+		need(catalogue._status.text.contains("Invalid seed") and city.seed == 777 and _retail_signature(city) == seeded,"Invalid user seed changed preview: "+invalid)
+		key(KEY_TAB)
+		need(catalogue._save.has_focus(),"Save not reachable after invalid seed.")
+		key(KEY_ENTER)
+		need(catalogue._status.text.contains("Save refused") and not FileAccess.file_exists("user://"+city.SAVE),"Invalid entered seed saved prior preview.")
+	type_seed(catalogue,"777")
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	need(catalogue._status.text.contains("Saved cosmetic preview") and city.saved_seed == 777 and FileAccess.file_exists("user://"+city.SAVE),"Explicit layout save failed.")
+	key(KEY_ESCAPE)
+	need(not catalogue.is_open() and catalogue._report.text.is_empty() and scene.main_hud.visible and scene.directory_button.has_focus(),"Catalogue close retained result or lost focus.")
+	await walk(scene,Vector3.LEFT,550)
+	need(scene.active_room == "atrium" and scene.walker.position.x < 9.0,"Retail physical return blocked: "+str(scene.walker.position))
+	scene._open_directory()
+	for i in 19: key(KEY_TAB)
+	var before: Vector3 = scene.walker.position
+	scene._solid(city.RETAIL_START,Vector3(0.8,1.6,0.8),Color.WHITE)
+	var obstacle: Node = scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.directory_panel.visible and scene.walker.position == before and scene.directory_room.text.contains("obstructed"),"Retail shortcut accepted occupied approach.")
+	obstacle.queue_free()
+	await process_frame
+	await physics_frame
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.active_room == "retail" and scene.walker.position == city.RETAIL_START,"Clear retail shortcut refused.")
+	scene._open_city_map()
+	need(scene.city_map_text.text.contains("Retail") and not scene.city_map.visitor_in_city,"Retail plotted on Central-only map.")
+	for i in 12: key(KEY_TAB)
+	key(KEY_ENTER)
+	need(scene.walker.position == city.RETAIL_START and scene.active_room == "retail","Retail map approach failed.")
+	# Conventional catalogue from Archive without travel or implicit verification.
+	scene._open_directory()
+	scene._visit("archive")
+	var archive_pos: Vector3 = scene.walker.position
+	scene._open_directory()
+	for i in 20: key(KEY_TAB)
+	need(root.gui_get_focus_owner() == scene.retail_entry,"Conventional catalogue action inaccessible.")
+	key(KEY_ENTER)
+	need(catalogue.is_open() and scene.walker.position == archive_pos and catalogue._report.text.is_empty() and catalogue._seed.text == "777","Conventional retail moved visitor or retained prior result.")
+	catalogue._close_button.grab_focus()
+	key(KEY_ENTER)
+	need(not catalogue.is_open() and scene.directory_panel.visible and scene.retail_entry.has_focus(),"Catalogue Close lost exact conventional focus.")
+	key(KEY_ESCAPE)
+	need(scene.observer_request == null and scene.crew_live_request == null and not scene.update_checker.waiting,"Retail requested unrelated network.")
+	need(not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD),"Retail wrote unrelated profile.")
+
+func _retail_reopen(scene: Node) -> void:
+	var city = scene.city
+	var catalogue = scene.retail_panel
+	need(city.seed == 777 and city.saved_seed == 777 and city.had_saved_layout,"Saved shared seed did not reopen.")
+	var saved := _retail_signature(city)
+	city.preview_layout(city.DEFAULT_SEED)
+	need(_retail_signature(city) != saved,"Saved seed palette identical to default unexpectedly.")
+	city.preview_layout(777)
+	need(_retail_signature(city) == saved,"Restarted retail palette not deterministic.")
+	scene._open_directory()
+	scene._open_retail()
+	need(catalogue.is_open() and catalogue._seed.text == "777" and catalogue._report.text.is_empty(),"Reopened catalogue retained prior asset report or wrong seed.")
+	# A concurrent external layout edit is not silently overwritten.
+	var changed := '{"decor":"original","seed":999,"version":2}'
+	var file := FileAccess.open("user://"+city.SAVE,FileAccess.WRITE)
+	file.store_string(changed)
+	file.close()
+	type_seed(catalogue,"778")
+	catalogue._save.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._status.text.contains("Save refused") and FileAccess.get_file_as_string("user://"+city.SAVE)==changed,"Catalogue bypassed existing stale-layout refusal.")
+	key(KEY_ESCAPE)
+
+func _retail_tampered_asset(scene: Node) -> void:
+	var catalogue = scene.retail_panel
+	scene._open_directory()
+	scene._open_retail()
+	need(catalogue.is_open(),"Tampered asset should not remove non-asset retail functionality.")
+	catalogue._choice.select(0)
+	catalogue._verify.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._report.text.contains("unavailable or mismatched") and not catalogue._report.text.contains("Verified exact"),"Tampered bundled asset reported verified.")
+	need(catalogue.Assets.verify_asset("CITY_OfficeTower").is_empty(),"Same-size tampered fixed asset accepted.")
+	need(not catalogue.Assets.verify_asset("CITY_HotelFacade").is_empty(),"Untouched bundled asset not verified.")
+	key(KEY_ESCAPE)
+	need(not FileAccess.file_exists("user://"+scene.city.SAVE),"Tamper inspection wrote layout.")
 
 func _finish() -> void:
 	for failure in failures: printerr(failure)

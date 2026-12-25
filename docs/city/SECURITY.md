@@ -85,7 +85,7 @@ disposable project with tampered bundled bytes. Exact canonical byte and
 digest consistency are checked by the Node registry test.
 
 The two fixed transfer stops only open the existing map. Explicit travel
-is allowed to the fixed Central arrival, courtyard, or nine registered
+is allowed to the fixed Central arrival, courtyard, or ten registered
 kiosk approaches and uses the existing obstruction query; no transport
 service, train ride, new authority, automatic polling, or persisted
 operational state. The optional atmosphere reads local system clock only
@@ -103,3 +103,5 @@ Registry v2 added only the exact Memory notebook approach; invalid raw registry 
 Source review and scripted probes do not certify native app security,
 same-user path-race resistance, arbitrary external content imports,
 screen-reader compatibility, or final packaged distribution.
+
+Registry v7 adds only the fixed Retail sample aisle. Its Atrium shutter and all entry routes remain closed on any registry pin mismatch. Explicit catalogue verification resolves one of four fixed asset IDs, checks exact byte length and SHA-256 before presenting results (fresh bytes, not renderer cache), with no arbitrary paths, user files, import, network, plugin or storage authority. The existing explicit guarded cosmetic layout save is the only persistent action; it stores the seed and existing data-only decoration.

@@ -262,3 +262,5 @@ supplied, unverified historical snapshot, never authenticated or live.
 Nothing is fetched, dispatched, approved, stored, or shared. Escape/Close
 clears input/results/undo and restores focus. The hosted source driver
 tests two actual selected disposable MCP scopes, not live operations.
+
+**Retail sample aisle**: walk east through the Atrium at Z22 to the signed catalogue kiosk (36,22), or use the city map/directory. Open the same bundled asset catalogue without travel from the directory. Select one of four included assets and explicitly verify actual byte length and SHA-256 against its built-in pin. The six decorative shelves change color with the existing cosmetic seed; type a seed (ASCII digits, 0–9999), Tab/Preview or Enter, and explicitly save to retain the preview on restart. Invalid or changed-but-unpreviewed input cannot save a previous preview. This is a bounded original sample aisle, not a user file browser, marketplace, storage system or infinite streaming world.

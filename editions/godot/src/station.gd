@@ -440,7 +440,7 @@ func _city_directory() -> void:
 		features.add_child(_label("City registry unavailable or changed. No city shortcuts offered."))
 		_btn("Back to World Directory",_world_panel).grab_focus()
 		return
-	features.add_child(_label("Central District, Memory notebook, Technology CORE, Agent crew, Research evidence and Enterprise operations annexes · 3D source spaces; coordinates are 3D meters, not your 2D position. Courtyard, physical transfer stops, overhead camera and decoration saves are 3D only."))
+	features.add_child(_label("Central District, Memory notebook, Technology CORE, Agent crew, Research evidence, Enterprise operations and Retail catalogue annexes · 3D source spaces; coordinates are 3D meters, not your 2D position. Courtyard, physical transfer stops, overhead camera and decoration saves are 3D only."))
 	for building: Dictionary in city.buildings:
 		features.add_child(_label("%s · X %d / Z %d" % [building.name,int(building.x),int(building.z)],18))
 		match building.service:
@@ -448,6 +448,7 @@ func _city_directory() -> void:
 			"core": features.add_child(_label("3D-only CORE observer; no live counts shown here."))
 			"crew": _btn("Open 2D Crew Quarters",_open_shared_tool.bind(_crew_roster))
 			"update": _btn("Open 2D System Update Center",_open_update_center.bind(true))
+			"asset-catalogue": features.add_child(_label("3D-only Retail annex: verify reviewed bundled city assets and preview/save shared cosmetic seed. Not user filesystem or actual inventory."))
 			"operations-report": features.add_child(_label("3D-only Enterprise annex: manually pasted historical operations counts, not live or verified. No shared profile, approvals, dispatch or network."))
 			"evidence-review": features.add_child(_label("3D-only Research annex: session-only pasted source literal search and hash. No source fetch, AI, fact verification, or data sharing."))
 			"crew-workplace": features.add_child(_label("3D-only Agent annex: existing read-only imported crew roster; no office assignment, employment controls or live presence. The 2D Crew Quarters above has its own profile."))

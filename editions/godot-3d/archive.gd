@@ -15,6 +15,7 @@ const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
 const ResearchPanel = preload("res://research_panel.gd")
 const OperationsPanel = preload("res://operations_panel.gd")
+const RetailPanel = preload("res://retail_panel.gd")
 const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
 var city_overview: Node3D
@@ -50,6 +51,8 @@ var research_panel: Control
 var research_entry: Button
 var operations_panel: Control
 var operations_entry: Button
+var retail_panel: Control
+var retail_entry: Button
 var session_panel: Control
 var session_return_entry: Button
 var roster_panel: VBoxContainer
@@ -132,11 +135,15 @@ func _ready() -> void:
 	for side in [-1,1]:
 		_solid(Vector3(side*3.2,1.5,5),Vector3(3.6,3,0.3),Color("#667168"))
 	_solid(Vector3(0,2.85,5),Vector3(2.8,0.3,0.3),Color("#667168"))
-	add_child(Atrium.new())
-	quarters = Quarters.new()
-	add_child(quarters)
+	# Build the authoritative pinned registry once before constructing the
+	# Atrium. A failed registry keeps the original retail shutter solid.
 	city = City.new()
 	add_child(city)
+	var atrium := Atrium.new()
+	atrium.retail_open = city.kiosks.has(City.RETAIL_SERVICE)
+	add_child(atrium)
+	quarters = Quarters.new()
+	add_child(quarters)
 	for side in [-1, 1]:
 		_solid(Vector3(side*5,1.5,0),Vector3(0.3,3,10),Color("#596561"))
 		for i in range(3):
@@ -182,7 +189,7 @@ func _ready() -> void:
 	signed_in = Traveler.kept()
 	_show_visitor()
 	# Test-only packaged startup proves the bundled registry and actual kiosk mesh routes loaded.
-	_rehearsal_state("city_registry", city.registry.get("districts",[]).size() == 12, city.kiosks.size() == 9)
+	_rehearsal_state("city_registry", city.registry.get("districts",[]).size() == 12, city.kiosks.size() == 10)
 
 func _solid(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -> void:
 	var block := StaticBody3D.new()
@@ -301,6 +308,10 @@ func _build_ui() -> void:
 	operations_panel = OperationsPanel.new()
 	overlay.add_child(operations_panel)
 	operations_panel.close_requested.connect(_close_operations)
+	retail_panel = RetailPanel.new()
+	retail_panel.bind(city)
+	overlay.add_child(retail_panel)
+	retail_panel.close_requested.connect(_close_retail)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -607,7 +618,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_open_roster()
 		elif active_room in ["city","courtyard"] and city.near_transfer_stop(walker.position):
 			_open_city_map()
-		elif active_room in ["city","memory","technology","agent","research","enterprise"]:
+		elif active_room in ["city","memory","technology","agent","research","enterprise","retail"]:
 			match city.interact_at(walker.position):
 				"archive", "notebook": _open()
 				"core", "core-observer": _open_snapshot()
@@ -615,11 +626,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				"update": _open_update()
 				"evidence-review": _open_research()
 				"operations-report": _open_operations()
+				"asset-catalogue": _open_retail()
 
 
 ## The physical doorway and accessible shortcuts use one visitor and one set of tools.
 func _update_room() -> void:
-	var next := "enterprise" if not city.registry.is_empty() and City.in_enterprise_annex(walker.position) else ("research" if not city.registry.is_empty() and City.in_research_annex(walker.position) else ("agent" if not city.registry.is_empty() and City.in_agent_annex(walker.position) else ("technology" if not city.registry.is_empty() and City.in_technology(walker.position) else ("memory" if not city.registry.is_empty() and City.in_memory(walker.position) else ("courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive"))))))))
+	var next := "retail" if not city.registry.is_empty() and City.in_retail_annex(walker.position) else ("enterprise" if not city.registry.is_empty() and City.in_enterprise_annex(walker.position) else ("research" if not city.registry.is_empty() and City.in_research_annex(walker.position) else ("agent" if not city.registry.is_empty() and City.in_agent_annex(walker.position) else ("technology" if not city.registry.is_empty() and City.in_technology(walker.position) else ("memory" if not city.registry.is_empty() and City.in_memory(walker.position) else ("courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive")))))))))
 	if next == active_room: return
 	active_room = next
 	city_atmosphere.refresh_local_time()
@@ -648,6 +660,8 @@ func _build_directory(hud: VBoxContainer) -> void:
 	var core_crew_row := HBoxContainer.new()
 	var operations_route_row := HBoxContainer.new()
 	var crew_update_row := HBoxContainer.new()
+	var retail_route_row := HBoxContainer.new()
+	var close_city_row := HBoxContainer.new()
 	for entry: Array in [
 		["Visit Central Atrium", _visit.bind("atrium")],
 		["Return to Archive 01", _visit.bind("archive")],
@@ -668,6 +682,8 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Review pasted source here", _open_research],
 		["Visit Enterprise annex", _visit_enterprise],
 		["Review operations counts here", _open_operations],
+		["Visit retail sample aisle", _visit_retail],
+		["Open bundled asset catalogue", _open_retail],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
@@ -700,6 +716,14 @@ func _build_directory(hud: VBoxContainer) -> void:
 			if crew_update_row.get_parent() == null: directory_panel.add_child(crew_update_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			crew_update_row.add_child(action)
+		elif action.text in ["Visit retail sample aisle","Open bundled asset catalogue"]:
+			if retail_route_row.get_parent() == null: directory_panel.add_child(retail_route_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			retail_route_row.add_child(action)
+		elif action.text in ["Close directory","Visit City Central"]:
+			if close_city_row.get_parent() == null: directory_panel.add_child(close_city_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			close_city_row.add_child(action)
 		else:
 			directory_panel.add_child(action)
 		if action.text == "System Update Center": update_entry = action
@@ -707,7 +731,8 @@ func _build_directory(hud: VBoxContainer) -> void:
 		if action.text == "City navigation map": city_map_entry = action
 		if action.text == "Review pasted source here": research_entry = action
 		if action.text == "Review operations counts here": operations_entry = action
-		if action.text in ["Visit Memory notebook annex","Visit Technology CORE annex","Visit Agent crew annex","Visit Research annex","Review pasted source here","Visit Enterprise annex","Review operations counts here"]: action.disabled = city.registry.is_empty()
+		if action.text == "Open bundled asset catalogue": retail_entry = action
+		if action.text in ["Visit Memory notebook annex","Visit Technology CORE annex","Visit Agent crew annex","Visit Research annex","Review pasted source here","Visit Enterprise annex","Review operations counts here","Visit retail sample aisle","Open bundled asset catalogue"]: action.disabled = city.registry.is_empty()
 		stops.append(action)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -794,7 +819,15 @@ func _visit_enterprise() -> void:
 	_visit_city_approach(City.ENTERPRISE_START)
 	_close_directory()
 
-## Both paste-only session panels use one modal lifecycle and focus return.
+func _visit_retail() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.RETAIL_SERVICE): return
+	if not _city_approach_clear(City.RETAIL_START):
+		directory_room.text = "Retail aisle approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.RETAIL_START)
+	_close_directory()
+
+## Session panels use one modal lifecycle and focus return.
 ## Neither source nor report is retrieved, read from disk, or sent on open.
 func _session_review_open() -> bool:
 	return session_panel != null and session_panel.is_open()
@@ -806,6 +839,10 @@ func _open_research() -> void:
 func _open_operations() -> void:
 	if not city.kiosks.has(City.ENTERPRISE_SERVICE): return
 	_open_session_review(operations_panel,operations_entry)
+
+func _open_retail() -> void:
+	if not city.kiosks.has(City.RETAIL_SERVICE): return
+	_open_session_review(retail_panel,retail_entry)
 
 func _open_session_review(tool: Control, entry: Button) -> void:
 	if session_panel != null: return
@@ -828,6 +865,9 @@ func _close_research() -> void:
 
 func _close_operations() -> void:
 	_close_session_review(operations_panel)
+
+func _close_retail() -> void:
+	_close_session_review(retail_panel)
 
 func _close_session_review(tool: Control) -> void:
 	if tool == null or session_panel != tool: return
@@ -977,7 +1017,7 @@ func _cancel_observer() -> void:
 
 
 func _room_name() -> String:
-	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only","memory":"Memory District · notebook annex","technology":"Technology District · CORE annex","agent":"Agent District · crew annex","research":"Research District · evidence annex","enterprise":"Enterprise District · operations annex"}[active_room]
+	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only","memory":"Memory District · notebook annex","technology":"Technology District · CORE annex","agent":"Agent District · crew annex","research":"Research District · evidence annex","enterprise":"Enterprise District · operations annex","retail":"Retail · sample aisle"}[active_room]
 
 func _build_roster(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
@@ -1361,13 +1401,13 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	var listing := ItemList.new()
 	listing.custom_minimum_size = Vector2(400,104)
 	for district in city.registry.get("districts",[]):
-		listing.add_item(district.name + (" · local notebook annex" if district.id == "memory" else (" · manual CORE annex" if district.id == "technology" else (" · read-only crew annex" if district.id == "agent" else (" · local evidence review" if district.id == "research" else (" · historical operations annex" if district.id == "enterprise" else (" · playable" if district.status == "playable-source" else " · planned; not built")))))))
+		listing.add_item(district.name + (" · local notebook annex" if district.id == "memory" else (" · manual CORE annex" if district.id == "technology" else (" · read-only crew annex" if district.id == "agent" else (" · local evidence review" if district.id == "research" else (" · historical operations annex" if district.id == "enterprise" else (" · bundled catalogue annex" if district.id == "commercial" else (" · playable" if district.status == "playable-source" else " · planned; not built"))))))))
 	if listing.item_count == 0: listing.add_item("City registry unavailable.")
 	city_panel.add_child(listing)
 	var guidance := Label.new()
 	guidance.custom_minimum_size.x = 400
 	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	guidance.text = "Registry unavailable; each annex closed. No kiosk routes." if city.registry.is_empty() else "Central + Memory + Technology + Agent + Research + Enterprise built. No shared profiles, live presence or device telemetry."
+	guidance.text = "Registry unavailable; each annex closed. No kiosk routes." if city.registry.is_empty() else "Central and six annexes built. No shared profiles, live presence or device telemetry."
 	city_panel.add_child(guidance)
 	city_seed = SpinBox.new()
 	city_seed.min_value = 0
@@ -1472,7 +1512,8 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		city_map_buttons[building.id] = action
 		stops.append(action)
 	var arrival := Button.new()
-	arrival.text = "Travel to City Central arrival (0, 80)"
+	arrival.text = "Travel to City Central arrival"
+	arrival.accessibility_name = "Travel to City Central arrival (0, 80)"
 	arrival.pressed.connect(_travel_city_kiosk.bind("arrival"))
 	var destinations := HBoxContainer.new()
 	city_map_panel.add_child(destinations)
@@ -1488,6 +1529,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	stops.append(city_map_return)
 	var courtyard := Button.new()
 	courtyard.text = "Courtyard (exploration)"
+	courtyard.accessibility_name = "Courtyard (exploration only)"
 	courtyard.pressed.connect(_travel_city_kiosk.bind("courtyard"))
 	destinations.add_child(courtyard)
 	stops.append(courtyard)
@@ -1548,6 +1590,16 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		city_map_buttons["enterprise.operations"] = enterprise
 		stops.append(enterprise)
 	if annex_row.get_parent() == null: annex_row.free()
+	if city.kiosks.has(City.RETAIL_SERVICE):
+		var retail := Button.new()
+		retail.text = "Retail"
+		retail.accessibility_name = "Travel to Retail sample aisle bundled asset catalogue (36, 23)"
+		retail.tooltip_text = "Visit the Atrium-connected local bundled asset catalogue. No user filesystem."
+		retail.pressed.connect(_travel_city_kiosk.bind("commercial.assets"))
+		retail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		destinations.add_child(retail)
+		city_map_buttons["commercial.assets"] = retail
+		stops.append(retail)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
 		stops[i].focus_next = stops[i].get_path_to(following)
@@ -1569,11 +1621,11 @@ func _open_city_map() -> void:
 	var position := walker.position
 	city_map.observe(city.registry,position,forward,active_room == "city")
 	var district := "Central District" if active_room == "city" else "%s (outside city map)" % _room_name()
-	city_map_text.text = "%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nCentral map only; Memory east, Technology west; Agent/Research north, Enterprise beyond Research." % [district, position.x,position.z,forward.x,forward.z]
+	city_map_text.text = "%s · X %.1f m · Z %.1f m\nFacing X %+.2f / Z %+.2f. Z increases downward.\nCentral map only; annexes elsewhere, Retail via Atrium." % [district, position.x,position.z,forward.x,forward.z]
 	if city.near_transfer_stop(position):
-		city_map_text.text = city_map_text.text.replace("Central map only; Memory east, Technology west; Agent/Research north, Enterprise beyond Research.","Fixed transfer: choose a destination (no train ride).")
+		city_map_text.text = city_map_text.text.replace("Central map only; annexes elsewhere, Retail via Atrium.","Fixed transfer: choose a destination (no train ride).")
 	if city.registry.is_empty():
-		city_map_text.text = city_map_text.text.replace("Central map only; Memory east, Technology west; Agent/Research north, Enterprise beyond Research.","Central map only; each annex closed.")
+		city_map_text.text = city_map_text.text.replace("Central map only; annexes elsewhere, Retail via Atrium.","Central map only; each annex closed.")
 		city_map_text.text += "\nRegistry unavailable; each annex closed; kiosk routing disabled."
 	city_map_panel.get_parent().show()
 	city_map_panel.show()

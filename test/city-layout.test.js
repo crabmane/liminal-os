@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-test('canonical city spatial registry is identical in both packages; only Central and bounded Memory/Technology/Agent/Research/Enterprise source spaces are playable', ()=>{
+test('canonical city spatial registry is identical in both packages; only Central and bounded Memory/Technology/Agent/Research/Enterprise/Retail source spaces are playable', ()=>{
   const root = path.resolve(__dirname, '..');
   const canonical = fs.readFileSync(path.join(root,'src/core/city-layout.json'));
   const copy = fs.readFileSync(path.join(root,'editions/godot-3d/city-layout.json'));
@@ -18,22 +18,23 @@ test('canonical city spatial registry is identical in both packages; only Centra
   assert.ok(fs.readFileSync(path.join(root,'editions/godot/src/city_directory.gd'),'utf8').includes('const DIGEST := "'+hash+'"'));
   assert.ok(fs.readFileSync(path.join(root,'editions/godot-3d/city.gd'),'utf8').includes('const REGISTRY_SHA256 := "'+hash+'"'));
   const r=JSON.parse(canonical);
-  assert.equal(r.version,6);
+  assert.equal(r.version,7);
   assert.equal(r.id,'liminal-infinite-city');
   assert.equal(r.defaultSeed,42);
   assert.equal(r.districts.length,12);
   assert.equal(new Set(r.districts.map(d=>d.id)).size,12);
-  assert.deepEqual(r.districts.filter(d=>d.status==='playable-source').map(d=>d.id),['central','enterprise','agent','research','memory','technology']);
-  assert.equal(r.districts.filter(d=>d.status==='planned').length,6);
-  assert.deepEqual(r.buildings.map(b=>b.id),['central.archive','central.core','central.crew','central.update','memory.notebook','technology.core','agent.crew','research.evidence','enterprise.operations']);
-  assert.deepEqual(r.buildings.map(b=>b.service),['archive','core','crew','update','notebook','core-observer','crew-workplace','evidence-review','operations-report']);
-  assert.equal(new Set(r.buildings.map(b=>b.x+':'+b.z)).size,9);
+  assert.deepEqual(r.districts.filter(d=>d.status==='playable-source').map(d=>d.id),['central','enterprise','agent','research','memory','technology','commercial']);
+  assert.equal(r.districts.filter(d=>d.status==='planned').length,5);
+  assert.deepEqual(r.buildings.map(b=>b.id),['central.archive','central.core','central.crew','central.update','memory.notebook','technology.core','agent.crew','research.evidence','enterprise.operations','commercial.assets']);
+  assert.deepEqual(r.buildings.map(b=>b.service),['archive','core','crew','update','notebook','core-observer','crew-workplace','evidence-review','operations-report','asset-catalogue']);
+  assert.equal(new Set(r.buildings.map(b=>b.x+':'+b.z)).size,10);
   assert.ok(r.buildings.slice(0,4).every(b=>b.district==='central'&&[-6,6].includes(b.x)&&[60,72].includes(b.z)));
   assert.deepEqual(r.buildings[4],{id:'memory.notebook',district:'memory',name:'Memory annex notebook',service:'notebook',x:34,z:118});
   assert.deepEqual(r.buildings[5],{id:'technology.core',district:'technology',name:'Technology CORE observer',service:'core-observer',x:-34,z:118});
   assert.deepEqual(r.buildings[6],{id:'agent.crew',district:'agent',name:'Agent crew workplace',service:'crew-workplace',x:-4,z:152});
   assert.deepEqual(r.buildings[7],{id:'research.evidence',district:'research',name:'Research evidence desk',service:'evidence-review',x:10,z:152});
   assert.deepEqual(r.buildings[8],{id:'enterprise.operations',district:'enterprise',name:'Enterprise operations report',service:'operations-report',x:40,z:150});
+  assert.deepEqual(r.buildings[9],{id:'commercial.assets',district:'commercial',name:'Retail bundled asset catalogue',service:'asset-catalogue',x:36,z:22});
   const presets=fs.readFileSync(path.join(root,'editions/godot-3d/export_presets.cfg'),'utf8');
   const include=[...presets.matchAll(/^include_filter="([^"]+)"$/gm)].map(m=>m[1].split(','));
   const exact=['city-layout.json','city_assets/manifest.json',...['CITY_OfficeTower','CITY_HotelFacade','CITY_SubwayEntrance','CITY_StreetModule'].map(id=>'city_assets/'+id+'.glb.raw')].sort();

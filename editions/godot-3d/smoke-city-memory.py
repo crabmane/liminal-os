@@ -1,4 +1,4 @@
-"""Actual Memory, Technology, Agent, Research and Enterprise annex walks, local notebook continuity and restarted process."""
+"""Actual Memory, Technology, Agent, Research, Enterprise and Retail annex walks, local notebook continuity and restarted process."""
 import json
 import os
 from pathlib import Path
@@ -106,7 +106,8 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
                          (b'"x": -34, "z": 118', b'"x": -35, "z": 118'),
                          (b'"x": -4, "z": 152', b'"x": -5, "z": 152'),
                          (b'"x": 10, "z": 152', b'"x": 11, "z": 152'),
-                         (b'"x": 40, "z": 150', b'"x": 41, "z": 150')):
+                         (b'"x": 40, "z": 150', b'"x": 41, "z": 150'),
+                         (b'"x": 36, "z": 22', b'"x": 37, "z": 22')):
         assert old in canonical
         registry.write_bytes(canonical.replace(old, changed))
         result = subprocess.run([sys.argv[1], "--headless", "--path", str(invalid), "--script",
@@ -115,3 +116,30 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
         print(result.stdout, result.stderr)
         assert result.returncode == 0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
         assert note.read_text() == "Memory annex continuity."
+
+    # The retail Save test uses its own disposable profile, leaving the
+    # previously verified Memory note and no-layout fixture untouched.
+    retail = base / "retail"
+    for name in ("data","config","cache"):
+        (retail/name).mkdir(parents=True)
+    retail_env = dict(env,XDG_DATA_HOME=str(retail/"data"),XDG_CONFIG_HOME=str(retail/"config"),XDG_CACHE_HOME=str(retail/"cache"))
+    for stage,seed in (("retail",777),("retail-reopen",999)):
+        result = subprocess.run(command+["--",stage], env=retail_env, text=True,capture_output=True,timeout=100)
+        print(result.stdout,result.stderr)
+        assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+        layout = retail/"data"/"liminal-os-3d-preview"/"city-layout-v1.json"
+        assert json.loads(layout.read_text())=={"decor":"original","seed":seed,"version":2}
+    # Restore the valid registry in a disposable project copy, then alter
+    # just one trusted asset byte (same size). No source-project edits.
+    registry.write_bytes(canonical)
+    asset=invalid/"city_assets"/"CITY_OfficeTower.glb.raw"
+    asset_bytes=asset.read_bytes()
+    asset.write_bytes(asset_bytes[:-1]+bytes([asset_bytes[-1]^1]))
+    broken = base/"asset-profile"
+    for name in ("data","config","cache"):
+        (broken/name).mkdir(parents=True)
+    broken_env=dict(env,XDG_DATA_HOME=str(broken/"data"),XDG_CONFIG_HOME=str(broken/"config"),XDG_CACHE_HOME=str(broken/"cache"))
+    result=subprocess.run([sys.argv[1],"--headless","--path",str(invalid),"--script","res://smoke_city_memory.gd","--","retail-tampered-asset"],env=broken_env,text=True,capture_output=True,timeout=100)
+    print(result.stdout,result.stderr)
+    assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+    assert note.read_text()=="Memory annex continuity."

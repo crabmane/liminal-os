@@ -151,3 +151,5 @@ startup/recovery and 3D registry marker were verified, and the 2D embedded
 resource directory rehearsal passed. No native Windows/macOS/Linux ARM64
 execution, GUI, device installation, signing, or final merged-head proof.
 These remain partial, not a stable release.
+
+Retail v7 hands-on check: walk from Atrium through the east shutter; verify the signed desk and all four built-in asset hashes; preview a seed and explicitly save, return/reopen, verify the same shelf palette and previous Central tool routes. Inspect native graphics, compact layouts and keyboard accessibility; do not infer real inventory or marketplace support.

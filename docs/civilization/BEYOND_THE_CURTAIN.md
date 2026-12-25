@@ -144,3 +144,28 @@ envelopes; no real account or network request occurred. A secure, bounded
 native WebSocket implementation must be chosen before live connection;
 the installed dependency set has no vetted pre-allocation payload cap.
 Actual TLS, OAuth token binding and provider validation are still open.
+
+### Separate fixed Twitch HTTPS helper
+The [HTTPS reader](../curtain/TWITCH_HTTPS_READER.md) provides the actual
+Node request implementation for the fixed token-validation and read-only
+subscription endpoints, with exact selected user/client/scope, TLS
+verification, redirects and content compression refused, bounded streamed
+response, one overall eight-second deadline and cancellation. No credential
+is retained, returned or logged. Independent source tests passed 26/26 and
+additional cancel/late-response/deadline probes. These used injected HTTP
+transport fixtures, not actual credentials or DNS/TLS/provider requests.
+The future authenticated coordinator must cancel both halves in lockstep,
+enforce the welcome deadline and prevent stale callback acceptance. A
+bounded WebSocket library still needs dependency and packaging review.
+
+### Implemented original bounded Retail showroom
+An actual mall-connected 3D walkable showroom with six deterministic shelf
+bays, verified four bundled City asset records, conventional catalogue
+route, exact typed cosmetic seed preview and explicit guarded save/reopen
+is independently tested. Prior registry IDs and v1/v2 save compatibility
+are preserved. Two copies of the final runtime-only PCK matched exactly;
+actual mounted Retail route and persistence passed. See
+[City design](../city/CITY_DESIGN.md). No real user files are enumerated,
+moved or deleted, no unlimited world streaming or survival simulation is
+claimed. The original catalogue is functional; broader secure storage,
+construction and performance goals remain open.

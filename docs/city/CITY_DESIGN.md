@@ -504,3 +504,37 @@ MCP organization reports and one seeded prior notebook continuity
 record. No actual user records were read. This is same-method
 headless PCK evidence, not a native runnable archive, physical device,
 GUI/printing, live network or provider validation.
+
+## Beyond the Curtain: Infinite Retail bounded sample (registry v7)
+
+A roofed fluorescent passage opens through the east Atrium shutter at X9/Z22 into a subdued original retail hall at X23–43/Z14–30. Six fixed, solid display shelves vary their five-color cosmetic finish deterministically from the existing safe city seed. The signed desk (36,22), approach (36,23), opens through F, directory or coordinate map. The same catalogue is available conventionally without travel. The four supplied GLB assets are verified on explicit selection using actual bundled file length and SHA-256; shelf geometry is fictional display furniture, not a user file inventory. Preview a seed, then explicitly save through the existing guarded v1/v2 cosmetic layout record. No arbitrary browsing, file moves, import, purchase, plugin install, copying external lore, or infinite streaming. Finiteness and lack of actual inventory are explicit. Native visual quality and broader procedural expansion remain unverified.
+
+### Retail exact-source independent review and mounted package evidence
+Independent reviewer verified v6→v7 preserves every one of nine existing
+kiosk IDs, services, labels and coordinates. Four original bundled GLBs
+were decoded and their exact lengths/hashes checked with no external
+resource URI. A same-size modified cached Office GLB was explicitly refused.
+Earlier full 15-process source driver passed. Actual keyboard input
+revealed a SpinBox typed-seed discard; final exact source
+`a1dc20bd4a8464fd2827e7f154b5593d1bfdd9b5`, tree
+`d57b9c65b8cbfe6230a47434171b87f27d6ffca4` fixes it with bounded,
+explicit digit validation. Reviewer repeated actual Ctrl+A, typed 123,
+Tab and Preview; exact value used, invalid/oversize entries and
+unpreviewed Save refused, explicit Save and reopen retained data,
+external layout replacement preserved. Direct insert of nine digits
+is retained as a five-character invalid sentinel, not a valid clamped
+four-digit seed. This does not claim the old Central SpinBox has the
+same typed editing behavior.
+
+On the official Godot 4.8 editor, two separate clean runtime-only
+copies of this final exact source produced byte-identical Linux PCK
+data packs: 516584 bytes, SHA-256
+`6185f69fe182a3b28a8674987524fce2ff1ab2e0a39785c8923d144f2d0a6c41`.
+Mounted from an unrelated directory, the exact v7 pinned registry and
+Retail runtime resource were present, test file/UID excluded, both
+previous panel smokes passed and actual external source Retail physical
+route, typed Save/reopen and stale save refusal passed. The layout
+persisted seed777 and refused overwriting externally changed seed999.
+This is headless, same-method data-pack evidence, not graphical native
+launch, authenticated storage, full procedural streaming or performance
+proof on a physical device.

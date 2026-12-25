@@ -19,16 +19,35 @@ static func _mesh_only(node: Node) -> bool:
 		if not _mesh_only(child): return false
 	return true
 
+static func _verified_bytes(asset_id: String) -> PackedByteArray:
+	# Reject non-allowlisted IDs before constructing the fixed bundled path.
+	if not ASSETS.has(asset_id): return PackedByteArray()
+	var expected: Dictionary = ASSETS[asset_id]
+	var file := FileAccess.open("res://city_assets/" + asset_id + ".glb.raw",FileAccess.READ)
+	if file == null: return PackedByteArray()
+	if file.get_length() != expected.bytes:
+		file.close()
+		return PackedByteArray()
+	var bytes := file.get_buffer(expected.bytes)
+	var unchanged: bool = file.get_length() == expected.bytes
+	file.close()
+	var hash := HashingContext.new()
+	if not unchanged or bytes.size() != expected.bytes or hash.start(HashingContext.HASH_SHA256) != OK or hash.update(bytes) != OK or hash.finish().hex_encode() != expected.sha: return PackedByteArray()
+	return bytes
+
+static func verify_asset(asset_id: String) -> Dictionary:
+	# Explicit catalogue verification checks the actual bundled bytes anew,
+	# even if the existing renderer has a previously verified cached model.
+	# No model loading, arbitrary path access, or scene instantiation.
+	var bytes := _verified_bytes(asset_id)
+	if bytes.is_empty(): return {}
+	return {"id":asset_id,"bytes":bytes.size(),"sha256":ASSETS[asset_id].sha}
+
 static func load_model(asset_id: String) -> PackedScene:
 	if not ASSETS.has(asset_id): return null
 	if scenes.has(asset_id): return scenes[asset_id]
-	var expected: Dictionary = ASSETS[asset_id]
-	var file := FileAccess.open("res://city_assets/" + asset_id + ".glb.raw",FileAccess.READ)
-	if file == null or file.get_length() != expected.bytes: return null
-	var bytes := file.get_buffer(expected.bytes)
-	file.close()
-	var hash := HashingContext.new()
-	if bytes.size() != expected.bytes or hash.start(HashingContext.HASH_SHA256) != OK or hash.update(bytes) != OK or hash.finish().hex_encode() != expected.sha: return null
+	var bytes := _verified_bytes(asset_id)
+	if bytes.is_empty(): return null
 	# Only exact bundled bytes reach the parser. They contain no external URIs.
 	# Runtime decode avoids Godot's nondeterministic imported .scn node IDs.
 	var doc := GLTFDocument.new()

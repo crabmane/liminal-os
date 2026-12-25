@@ -2,7 +2,7 @@ extends Node3D
 ## Fixed, offline spatial registry. Operational authority remains in existing
 ## Archive/CORE/Crew/Update tools. Decorative towers never imply activity.
 const REGISTRY := "res://city-layout.json"
-const REGISTRY_SHA256 := "ac32990851dde30328d1404f8722a9bf131c271abf3e6709e22829b7e56ebafb"
+const REGISTRY_SHA256 := "7ade63992541fe3045f60d93391b81ca99e10c5d5c94cd5024048bca21ba1bcf"
 const REGISTRY_LIMIT := 8192
 const SAVE := "city-layout-v1.json"
 const START := Vector3(0,0.9,80)
@@ -20,6 +20,8 @@ const RESEARCH_START := Vector3(10,0.9,153)
 const RESEARCH_SERVICE := "evidence-review"
 const ENTERPRISE_START := Vector3(40,0.9,151)
 const ENTERPRISE_SERVICE := "operations-report"
+const RETAIL_START := Vector3(36,0.9,23)
+const RETAIL_SERVICE := "asset-catalogue"
 const GENERATION_VERSION := 1
 const CENTRAL_TRANSFER := Vector3(1,0.9,83)
 const COURTYARD_TRANSFER := Vector3(1,0.9,112)
@@ -42,6 +44,7 @@ var crew_observation_sign: Label3D
 var agent_observation_sign: Label3D
 var generated_blocks: Array[StaticBody3D] = []
 var facade_materials: Array[StandardMaterial3D] = []
+var retail_shelves: Array[MeshInstance3D] = []
 
 static func _keys(value: Variant, fields: Array) -> bool:
 	if not value is Dictionary or value.size() != fields.size(): return false
@@ -63,17 +66,17 @@ static func decode_registry(text: String) -> Dictionary:
 	if pin.start(HashingContext.HASH_SHA256) != OK or pin.update(bytes) != OK or pin.finish().hex_encode() != REGISTRY_SHA256: return {}
 	var value: Variant = JSON.parse_string(text)
 	if not _keys(value,["version","id","coordinateSystem","defaultSeed","districts","buildings"]): return {}
-	if not _integer(value.version,6,6) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
-	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 9: return {}
+	if not _integer(value.version,7,7) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
+	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 10: return {}
 	var district_ids := {}
 	for d in value.districts:
 		if not _keys(d,["id","name","status"]) or not d.id is String or not d.id in ["central","enterprise","agent","research","memory","technology","creative","commercial","residential","entertainment","transit","forgotten"] or district_ids.has(d.id) or not _label_ok(d.name): return {}
-		if d.status != ("playable-source" if d.id in ["central","memory","technology","agent","research","enterprise"] else "planned"): return {}
+		if d.status != ("playable-source" if d.id in ["central","memory","technology","agent","research","enterprise","commercial"] else "planned"): return {}
 		district_ids[d.id] = true
 	var services := {}
 	var positions := {}
 	for b in value.buildings:
-		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE] or services.has(b.service): return {}
+		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE] or services.has(b.service): return {}
 		if not _label_ok(b.name): return {}
 		if b.service == MEMORY_SERVICE:
 			if b.id != "memory.notebook" or b.district != "memory" or b.x != MEMORY_START.x or b.z != MEMORY_START.z-1: return {}
@@ -85,6 +88,8 @@ static func decode_registry(text: String) -> Dictionary:
 			if b.id != "research.evidence" or b.district != "research" or b.x != RESEARCH_START.x or b.z != RESEARCH_START.z-1: return {}
 		elif b.service == ENTERPRISE_SERVICE:
 			if b.id != "enterprise.operations" or b.district != "enterprise" or b.x != ENTERPRISE_START.x or b.z != ENTERPRISE_START.z-1: return {}
+		elif b.service == RETAIL_SERVICE:
+			if b.id != "commercial.assets" or b.district != "commercial" or b.x != RETAIL_START.x or b.z != RETAIL_START.z-1: return {}
 		else:
 			if b.id != "central." + b.service or b.district != "central": return {}
 			if not _integer(b.x,-6,6) or not _integer(b.z,60,72) or not int(b.x) in [-6,6] or not int(b.z) in [60,72]: return {}
@@ -176,6 +181,7 @@ func preview_layout(next_seed: int) -> bool:
 	seed = next_seed
 	_tint_facades()
 	_refresh_generated()
+	_refresh_retail_palette()
 	return true
 
 func preview_decor(next: String) -> bool:
@@ -234,7 +240,7 @@ func save_layout() -> bool:
 	return true
 
 func interact_at(position: Vector3) -> String:
-	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE]:
+	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE]:
 		if kiosks.has(service) and position.distance_to(kiosks[service]) < 2.1: return service
 	return ""
 
@@ -292,6 +298,7 @@ func _build() -> void:
 		_build_agent_annex()
 		_build_research_annex()
 		_build_enterprise_annex()
+		_build_retail_annex()
 	_build_transfer_stops()
 	for i in range(8):
 		_box(Vector3(0,0.028,49.5+i*5),Vector3(0.12,0.056,1.2),Color("#949b91"))
@@ -310,7 +317,7 @@ func _build() -> void:
 		_box(Vector3(0,0.65,0),Vector3(1.4,1.3,0.52),Color("#394b49"),true,false,kiosk)
 		_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
 		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
-		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else ("PASTED COUNTS" if service == ENTERPRISE_SERVICE else "READ ONLY")))),at+Vector3(0,1.63,0.31),0.004)
+		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else ("PASTED COUNTS" if service == ENTERPRISE_SERVICE else ("BUNDLED KIT" if service == RETAIL_SERVICE else "READ ONLY"))))),at+Vector3(0,1.63,0.31),0.004)
 		if service in ["crew",AGENT_SERVICE]:
 			var observation := Label3D.new()
 			observation.name = "CrewObservation"
@@ -549,6 +556,53 @@ func _build_enterprise_annex() -> void:
 	_sign("RESEARCH RETURN",Vector3(30.24,3.3,150),0.005,PI/2)
 	_sign("PASTED AGGREGATE COUNTS",Vector3(45.65,3.22,150),0.006,-PI/2)
 	_sign("HISTORICAL · NOT LIVE OR VERIFIED",Vector3(45.65,2.77,150),0.005,-PI/2)
+
+## Bounded original retail aisle: fixed shelf footprints and stable IDs,
+## seeded color accents; decorative merchandise is never real inventory.
+static func in_retail_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x > 9.0 and position.x < 23.0 and absf(position.z-22.0) < 2.0) or (position.x >= 23.0 and position.x < 43.0 and absf(position.z-22.0) < 8.0))
+
+func _build_retail_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "RetailAnnex"
+	add_child(hall)
+	_box(Vector3(16,-0.15,22),Vector3(14,0.3,4),Color("#7b8074"),true,false,hall)
+	_box(Vector3(16,4.1,22),Vector3(14,0.4,4),Color("#555b55"),true,false,hall)
+	_box(Vector3(33,-0.15,22),Vector3(20,0.3,16),Color("#929486"),true,false,hall)
+	_box(Vector3(33,4.1,22),Vector3(20,0.4,16),Color("#555b55"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(16,2.1,22+side*2),Vector3(14,4.2,0.4),Color("#a5a396"),true,false,hall)
+		_box(Vector3(33,2.1,22+side*8),Vector3(20,4.2,0.4),Color("#a5a396"),true,false,hall)
+		_box(Vector3(23,2.1,22+side*5),Vector3(0.4,4.2,6),Color("#a5a396"),true,false,hall)
+		# Original solid shelving bays, all kept outside the broad center aisle.
+		for x in [27.0,33.0,39.0]:
+			var shelf := _box(Vector3(x,1.1,22+side*5.8),Vector3(3.6,2.2,1.4),Color("#6d786f"),true,false,hall)
+			var body := shelf.get_parent() as StaticBody3D
+			body.name = "retail_v1_bay_%d" % retail_shelves.size()
+			retail_shelves.append(shelf)
+			for y in [0.35,0.95,1.55]:
+				_box(Vector3(x,y,22+side*5.04),Vector3(3.5,0.12,0.18),Color("#bec1ac"),false,false,hall)
+			_box(Vector3(x,2.18,22+side*5.0),Vector3(3.5,0.3,0.18),Color("#8c9079"),false,false,hall)
+	_box(Vector3(43,2.1,22),Vector3(0.4,4.2,16),Color("#a5a396"),true,false,hall)
+	for x in [13.0,19.0,27.0,33.0,39.0]:
+		_box(Vector3(x,3.83,22),Vector3(2.4,0.14,0.35),Color("#e3dfc5"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#dddcc5")
+		lamp.light_energy = 0.85
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,22)
+		hall.add_child(lamp)
+	_sign("RETAIL / SAMPLE AISLE",Vector3(9.36,3.25,22),0.005,-PI/2)
+	_sign("ATRIUM RETURN",Vector3(23.24,3.3,22),0.005,PI/2)
+	_sign("BUNDLED CITY KIT · CATALOGUE",Vector3(42.65,3.22,22),0.006,-PI/2)
+	_sign("DECORATIVE SHELVES · NO USER STORAGE",Vector3(42.65,2.77,22),0.005,-PI/2)
+	_refresh_retail_palette()
+
+func _refresh_retail_palette() -> void:
+	const RETAIL_PALETTE := ["#80938a","#949c7a","#79928e","#aa9483","#858b77"]
+	for i in retail_shelves.size():
+		var key := ("retail-v1:%d:%d" % [seed,i]).sha256_text().substr(0,8).hex_to_int()
+		retail_shelves[i].material_override.albedo_color = Color(RETAIL_PALETTE[key%RETAIL_PALETTE.size()])
 
 func _refresh_generated() -> void:
 	for i in generated_blocks.size():

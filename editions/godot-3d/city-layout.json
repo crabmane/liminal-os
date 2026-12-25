@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "id": "liminal-infinite-city",
   "coordinateSystem": "godot-meters-xz",
   "defaultSeed": 42,
@@ -11,7 +11,7 @@
     {"id": "memory", "name": "Memory District", "status": "playable-source"},
     {"id": "technology", "name": "Technology District", "status": "playable-source"},
     {"id": "creative", "name": "Creative District", "status": "planned"},
-    {"id": "commercial", "name": "Commercial District", "status": "planned"},
+    {"id": "commercial", "name": "Commercial District", "status": "playable-source"},
     {"id": "residential", "name": "Residential District", "status": "planned"},
     {"id": "entertainment", "name": "Entertainment District", "status": "planned"},
     {"id": "transit", "name": "Transit District", "status": "planned"},
@@ -26,6 +26,7 @@
     {"id": "technology.core", "district": "technology", "name": "Technology CORE observer", "service": "core-observer", "x": -34, "z": 118},
     {"id": "agent.crew", "district": "agent", "name": "Agent crew workplace", "service": "crew-workplace", "x": -4, "z": 152},
     {"id": "research.evidence", "district": "research", "name": "Research evidence desk", "service": "evidence-review", "x": 10, "z": 152},
-    {"id": "enterprise.operations", "district": "enterprise", "name": "Enterprise operations report", "service": "operations-report", "x": 40, "z": 150}
+    {"id": "enterprise.operations", "district": "enterprise", "name": "Enterprise operations report", "service": "operations-report", "x": 40, "z": 150},
+    {"id": "commercial.assets", "district": "commercial", "name": "Retail bundled asset catalogue", "service": "asset-catalogue", "x": 36, "z": 22}
   ]
 }
