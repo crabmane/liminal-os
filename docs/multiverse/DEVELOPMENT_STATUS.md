@@ -3163,3 +3163,32 @@ The office's earlier backup restoration gap is fixed in source: restore still er
 Actual export/restore/reopen tests verified a fully armed source disarms, a real completed approved scripted task and its report persist for active and former employees, firing/rehire gates continue working, twelve invalid/checksummed backup cases safely become vacant, and source records and archive bytes remain unchanged. Office + map + harness backup/upgrade + profile upgrade + world/workflow backup + M9 regression: 78/78 pass; independent rehearsal pass. [Living Hypernet catalog](LIVING_HYPERNET_CATALOG.md) added to preserve full scope. A reviewed native Electron acceptance path tests physical office assignment, exact persisted task/memory/ledger and real app relaunch; Node syntax and source tests passed, but no local display (Xvfb absent), so hosted native acceptance remains pending.
 
 Full suite after integration: 476 total, 456 pass, 1 designed skip, 19 unchanged Discord UNIX-socket EPERM failures (parent: 473 total, 453 pass, 1 skip, same 19 failures). Independent rehearsal passed; no threshold/test gate weakened. The expansion remains 1 complete / 17 partial; native and physical-device evidence is still pending.
+
+## Infinite City M0/M1 source and first packaged Linux checkpoint (2026-12-25)
+
+The staged unified source commit
+`0377bc574b48f89237728061f682bc8a7e8cf0c6` (tree
+`d93ef08b7f821721a8e5703e7de7acb6cf2a50bf`) adds the first physically
+connected Central District plaza to the Godot 3D mall. Four real existing
+tool kiosks, the conventional directory, bounded local cosmetic seed and
+versioned fixed registry work in the source rehearsal. The 11 additional
+districts are deliberately planned rather than simulated. The independent
+audit reproduced real doorway/kiosk/seed and additional lateral boundary
+checks; legacy Crew, Atrium and all 30 updater assertions passed. Combined
+58 focused Node tests passed; full source 620 total, 600 passed, one
+designed skip and 19 unchanged local Discord AF_UNIX bind EPERM failures;
+offline rehearsal and seven 3D packaging fixtures passed.
+
+Two fresh Linux x64 3D candidate exports of that exact source tree used
+the verified Godot 4.8-stable editor and SHA-512-pinned templates. The
+actual 30,470,194-byte ZIP repeated SHA-256
+`0425e1a451c9ae01486481f4e5f23c20a34b5e622f9e33736a9a5c346d82518f`.
+The separate native Linux verifier checked the actual digest, archive and
+two headless starts; a fresh third packaged startup with the explicit
+rehearsal flag showed `city_registry true true`, with no notebook or
+city seed file created. An independent earlier checkout produced the
+same archive digest. This proves the registry loads in that Linux
+package, not native graphical city traversal, other-platform launches,
+physical devices, or measured FPS. The original Blender asset kit is
+source-ready but not loaded in the current primitive plaza. City
+acceptance manifest remains conservative (no fully complete strict gate).
