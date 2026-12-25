@@ -33,6 +33,8 @@ const defaultSocket=(url,options)=>new (loadPinnedWs().WebSocket)(url,options);
 function createTwitchLiveReader(config={enabled:false},deps={}){
   if(!(exact(config,['enabled'])&&config.enabled===false)&&!(exact(config,['enabled','organizationId','clientId','broadcasterId','readAsUserId'])&&config.enabled===true&&id(config.organizationId)&&client(config.clientId)&&decimal(config.broadcasterId)&&decimal(config.readAsUserId)))throw error();
   const enabled=config.enabled,ownerOrg=enabled?config.organizationId:null,selected=enabled?{clientId:config.clientId,broadcasterId:config.broadcasterId,readAsUserId:config.readAsUserId}:null;
+  const invalidateReview=deps.onReviewInvalidated??(()=>{});
+  if(typeof invalidateReview!=='function')throw error();
   const factory=deps.socketFactory??defaultSocket,wallNow=deps.wallNow??Date.now,elapsedNow=deps.elapsedNow??(()=>Math.floor(performance.now())),setTick=deps.setInterval??setInterval,clearTick=deps.clearInterval??clearInterval;
   if([factory,wallNow,elapsedNow,setTick,clearTick].some(f=>typeof f!=='function'))throw error();
   let phase=enabled?'ready':'disabled',reason=null,gap=false,cleanupFailed=false,token=null,httpsReader=null,controller=null,interval=null,epoch=0,renewAt=Infinity,authBusy=false,subscriptionBusy=false,localSessionId=null,reviewGeneration=0;
@@ -48,6 +50,7 @@ function createTwitchLiveReader(config={enabled:false},deps={}){
   }
   function finish(next,why,mayGap=false){
     if(terminal())return status();
+    try{invalidateReview();}catch{}
     localSessionId=null;phase=next;reason=why;gap=gap||mayGap;epoch++;token=null;events.length=0;authBusy=false;subscriptionBusy=false;
     if(interval!==null){try{clearTick(interval);}catch{cleanupFailed=true;}interval=null;}
     try{httpsReader?.stop();}catch{cleanupFailed=true;}
@@ -77,6 +80,7 @@ function createTwitchLiveReader(config={enabled:false},deps={}){
     if(!s||typeof s.on!=='function'||typeof s.terminate!=='function')throw error();
     // A new socket generation permanently invalidates the prior cosmetic
     // review scope, even if handoff begins and completes between reads.
+    try{invalidateReview();}catch{}
     reviewGeneration=generation;sockets.set(generation,s);
     try{
       s.on('error',()=>{if(current(run,generation))closeReason(generation,'socket-error');});
@@ -96,7 +100,7 @@ function createTwitchLiveReader(config={enabled:false},deps={}){
         if(r.status==='event'&&current(run,generation)){
           if(reflectsCredential(JSON.stringify(r.event),token)){finish('disconnected','credential-reflection-refused',true);return;}
           if(events.length>=LIMITS.queue){finish('disconnected','local-event-capacity',true);return;}
-          events.push(r.event);
+          events.push({event:r.event,receivedElapsedMs:r.receivedElapsedMs,generation});
         }
       });
     }catch{try{closeSocket(generation);}catch{}throw error();}
@@ -171,11 +175,12 @@ function createTwitchLiveReader(config={enabled:false},deps={}){
   }
   function drainEvents(organizationId){
     if(terminal()||organizationId!==ownerOrg)return [];
-    return events.splice(0,events.length);
+    return events.splice(0,events.length).map(r=>r.event);
   }
+  function drainEventsWithReceipt(organizationId){if(terminal()||organizationId!==ownerOrg)return [];return events.splice(0,events.length);}
   function stop(){return finish('stopped','owner-stop');}
   function status(){return {state:phase,reason,gap,cleanupFailed,trackedSockets:sockets.size,queuedEvents:events.length};}
-  return Object.freeze({start,stop,status,drainEvents,observeSessionId:organizationId=>organizationId===ownerOrg&&phase==='receiving'&&!cleanupFailed?localSessionId:null,
+  return Object.freeze({start,stop,status,drainEvents,drainEventsWithReceipt,observeSessionId:organizationId=>organizationId===ownerOrg&&phase==='receiving'&&!cleanupFailed?localSessionId:null,
     observeReviewGeneration:organizationId=>organizationId===ownerOrg&&phase==='receiving'&&!cleanupFailed?reviewGeneration:null});
 }
 module.exports={OPTIONS,LIMITS,loadPinnedWs,createTwitchLiveReader};

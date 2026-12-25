@@ -177,7 +177,7 @@ function createTwitchReader(config={},transport={},clocks={}){
     if(!normalized)return fixedStatus('ignored','unsupported-chat-text');
     // Only the trusted consumer receives inert normalized data. No badges,
     // raw envelope, subscription secrets, remote media or command invocation.
-    return {status:'event',event:normalized};
+    return {status:'event',event:normalized,receivedElapsedMs:t.e};
   }
   function tick(){
     if(stopped()||state==='ready')return fixedStatus(state,reason);

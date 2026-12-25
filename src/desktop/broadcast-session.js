@@ -2,10 +2,12 @@
 // Privileged desktop session only: one explicitly authorized Twitch reader.
 // No renderer credential input, storage, logs, model, posting or effects.
 const {randomUUID}=require('node:crypto');
+const {performance}=require('node:perf_hooks');
 const {createTwitchDeviceOAuth,ACTIVATE,SCOPE}=require('../core/twitch-device-oauth');
 const {createTwitchLiveReader,LIMITS}=require('../core/twitch-live-reader');
 const {validateEvent,COMMANDS}=require('../core/curtain-chat-gate');
 const {createCommunityReview}=require('../core/curtain-community-review');
+const {prepareTwitchReview,LIMITS:REVIEW_LIMITS}=require('../core/twitch-review');
 const exact=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&[Object.prototype,null].includes(Object.getPrototypeOf(x))&&Reflect.ownKeys(x).length===k.length&&k.every(p=>Object.hasOwn(x,p)&&Object.hasOwn(Object.getOwnPropertyDescriptor(x,p),'value'));
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
 const decimal=x=>typeof x==='string'&&/^[1-9]\d{0,24}$/.test(x);
@@ -20,9 +22,9 @@ const reference=x=>!!x&&(typeof x==='object'||typeof x==='function');
 const validScope=x=>exact(x,['organizationId','worldId','instance','owner'])&&id(x.organizationId)&&id(x.worldId)&&reference(x.instance)&&reference(x.owner);
 const sameScope=(a,b)=>validScope(a)&&validScope(b)&&a.organizationId===b.organizationId&&a.worldId===b.worldId&&a.instance===b.instance&&a.owner===b.owner;
 const allowedCommands=a=>Array.isArray(a)&&Object.getPrototypeOf(a)===Array.prototype&&a.length>0&&a.length<=3&&Reflect.ownKeys(a).length===a.length+1&&Array.from({length:a.length},(_,i)=>Object.getOwnPropertyDescriptor(a,String(i))).every(d=>d&&Object.hasOwn(d,'value')&&typeof d.value==='string'&&Object.hasOwn(COMMANDS,d.value))&&new Set(a).size===a.length;
-function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,communityElapsedNow,deviceFactory=createTwitchDeviceOAuth,liveFactory=createTwitchLiveReader,now=Date.now,canProceed=()=>true}={}){
-  if([scope,confirm,confirmCommunity,deviceFactory,liveFactory,now,canProceed].some(f=>typeof f!=='function'))throw Error('Privileged local Broadcast owner required.');
-  let current=null,cleanupBlocked=false,reviewPending=null,reviewEnabled=false;
+function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,confirmBroadcaster=async()=>false,communityElapsedNow,sampleElapsedNow=()=>Math.floor(performance.now()),sampleSetTimer=setTimeout,sampleClearTimer=clearTimeout,deviceFactory=createTwitchDeviceOAuth,liveFactory=createTwitchLiveReader,now=Date.now,canProceed=()=>true}={}){
+  if([scope,confirm,confirmCommunity,confirmBroadcaster,sampleElapsedNow,sampleSetTimer,sampleClearTimer,deviceFactory,liveFactory,now,canProceed].some(f=>typeof f!=='function'))throw Error('Privileged local Broadcast owner required.');
+  let current=null,cleanupBlocked=false,reviewPending=null,reviewEnabled=false,samplePending=null,sample=null;
   const permitted=()=>{try{return canProceed()===true;}catch{return false;}};
   function actual(){
     try{const s=scope();return validScope(s)?s:null;}catch{return null;}
@@ -72,6 +74,73 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     slotFor(ticket);const s=reviewScope();if(!s){clearCommunity();throw error();}return community.reset(s);
   }
   function reviewStop(ticket){slotFor(ticket);clearCommunity();return {status:'stopped'};}
+  function cancelSampleTimer(s){if(s?.timer!==null&&s?.timer!==undefined){try{sampleClearTimer(s.timer);}catch{}s.timer=null;}if(s)s.timerToken=null;}
+  function clearSample(){samplePending=null;cancelSampleTimer(sample);sample=null;}
+  const emptySample=()=>({enabled:false,revision:null,rows:[]});
+  function sampleBinding(){const binding=reviewBinding();return binding?.scope??null;}
+  function sampleActive(slot){if(!sample)return false;if(sample.slot!==slot||!sameReview(sample.scope,sampleBinding())){clearSample();return false;}return true;}
+  function sampleClock(slot){
+    if(!sampleActive(slot))return null;
+    let wall,elapsed;try{wall=now();elapsed=sampleElapsedNow();}catch{clearSample();return null;}
+    if(!Number.isSafeInteger(wall)||wall<0||!Number.isSafeInteger(elapsed)||elapsed<0||!sampleActive(slot)||
+       (sample.lastClock&&(wall<sample.lastClock.wall||elapsed<sample.lastClock.elapsed))){clearSample();return null;}
+    sample.lastClock={wall,elapsed};return sample.lastClock;
+  }
+  function freshReceipt(r,t){return Number.isSafeInteger(r.receivedAtMs)&&r.receivedAtMs>=0&&Number.isSafeInteger(r.receivedElapsedMs)&&r.receivedElapsedMs>=0&&
+    r.receivedAtMs<=t.wall&&r.receivedElapsedMs<=t.elapsed&&t.wall-r.receivedAtMs<REVIEW_LIMITS.ageMs&&t.elapsed-r.receivedElapsedMs<REVIEW_LIMITS.ageMs;}
+  function sampleRows(slot){
+    const t=sampleClock(slot);if(!t)return false;
+    if(sample.rows.some(r=>!freshReceipt(r,t))){clearSample();return false;}return true;
+  }
+  function scheduleSampleExpiry(slot){
+    const t=sampleClock(slot);if(!t)return;
+    const s=sample;cancelSampleTimer(s);if(!s.rows.length)return;
+    const remaining=Math.min(...s.rows.map(r=>REVIEW_LIMITS.ageMs-Math.max(t.wall-r.receivedAtMs,t.elapsed-r.receivedElapsedMs)));
+    if(!Number.isFinite(remaining)||remaining<=0){clearSample();return;}
+    const token={};s.timerToken=token;
+    try{s.timer=sampleSetTimer(()=>{if(sample===s&&s.timerToken===token)clearSample();},remaining);s.timer?.unref?.();}catch{clearSample();}
+  }
+  function sampleView(ticket){
+    const slot=slotFor(ticket);if(!sampleRows(slot))return emptySample();
+    return {enabled:true,revision:sample.revision,rows:sample.rows.map(r=>({text:r.text,receivedAtMs:r.receivedAtMs}))};
+  }
+  async function sampleBegin(ticket){
+    const slot=slotFor(ticket),selected=sampleBinding();if(!selected||samplePending||sample)throw error();
+    const pending={slot,selected};samplePending=pending;
+    try{
+      const approved=await confirmBroadcaster({broadcasterId:slot.selected.broadcasterId,readAsUserId:slot.selected.readAsUserId});
+      if(samplePending!==pending||current!==slot||!sameReview(selected,sampleBinding())||approved!==true)return emptySample();
+      sample={slot,scope:selected,revision:randomUUID(),rows:[],lastClock:null,timer:null,timerToken:null};return sampleView(ticket);
+    }catch{throw error();}finally{if(samplePending===pending)samplePending=null;}
+  }
+  function sampleObserve(ticket,revision){
+    if(!current||ticket!==current.ticket||typeof revision!=='string'||!/^[0-9a-f-]{36}$/.test(revision))throw error();
+    if(!sampleRows(current))return {enabled:false,current:false};
+    return {enabled:true,current:sample.revision===revision};
+  }
+  function sampleClear(ticket){const slot=slotFor(ticket);if(!sampleActive(slot))return emptySample();cancelSampleTimer(sample);sample.rows=[];sample.revision=randomUUID();return sampleView(ticket);}
+  function sampleStop(ticket){slotFor(ticket);clearSample();return {status:'stopped'};}
+  function samplePrepare(ticket,request){
+    const slot=slotFor(ticket);
+    if(!exact(request,['revision','indices'])||typeof request.revision!=='string'||!Array.isArray(request.indices)||request.indices.length>REVIEW_LIMITS.messages||
+       Reflect.ownKeys(request.indices).length!==request.indices.length+1||!sampleRows(slot)||sample.revision!==request.revision)throw error();
+    const indices=[];
+    for(let i=0;i<request.indices.length;i++){const d=Object.getOwnPropertyDescriptor(request.indices,String(i)),n=d?.value;if(!d||!Object.hasOwn(d,'value')||!Number.isInteger(n)||n<1||n>sample.rows.length||indices.includes(n))throw error();indices.push(n);}
+    const owned=sample,revision=sample.revision,events=indices.sort((a,b)=>a-b).map(i=>({text:sample.rows[i-1].text,receivedAtMs:sample.rows[i-1].receivedAtMs}));
+    const selected={...slot.scope};
+    return prepareTwitchReview({approved:true,platform:'twitch',scope:selected,ticket,events},{now,current:()=>{
+      if(sample!==owned||sample.revision!==revision||!sampleRows(slot)||current!==slot)return null;
+      return {active:true,platform:'twitch',scope:{...slot.scope},ticket:slot.ticket};
+    }});
+  }
+  function collectSample(slot,events){
+    if(!sampleRows(slot))return;const clock=sample.lastClock;
+    // Only the existing manual drain's already validated literal projection.
+    sample.rows.push(...events.filter(r=>freshReceipt(r,clock)&&typeof r.text==='string'&&r.text.trim().length>0&&!/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\uFFFD]/u.test(r.text)).map(r=>({...r})));
+    sample.rows=sample.rows.slice(-REVIEW_LIMITS.messages);
+    while(sample.rows.reduce((n,r)=>n+Buffer.byteLength(r.text,'utf8'),0)>REVIEW_LIMITS.totalBytes)sample.rows.shift();
+    sample.revision=randomUUID();scheduleSampleExpiry(slot);
+  }
   function coexistenceBlocked(){
     if(cleanupBlocked)return true;
     try{
@@ -101,7 +170,7 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
   function finish(slot,state,reason,gap=false){
     if(!slot.live)return;
     // Invalidate this slot before invoking any cancellation callbacks.
-    clearCommunity();slot.live=false;slot.state=state;slot.reason=reason;slot.gap=slot.gap||gap;
+    clearCommunity();clearSample();slot.live=false;slot.state=state;slot.reason=reason;slot.gap=slot.gap||gap;
     slot.device=null;slot.busy=false;slot.starting=false;slot.sessionId=null;slot.queued=0;
     try{slot.oauth?.stop();}catch{cleanupBlocked=true;}
     try{const stopped=slot.coordinator?.stop();if(stopped?.cleanupFailed===true||slot.coordinator?.status()?.cleanupFailed===true)cleanupBlocked=true;}catch{cleanupBlocked=true;}
@@ -109,7 +178,7 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     slot.oauth=null;slot.coordinator=null;
   }
   function clear(){
-    clearCommunity();const old=current;current=null;if(old)finish(old,'stopped','owner-stop');
+    clearCommunity();clearSample();const old=current;current=null;if(old)finish(old,'stopped','owner-stop');
   }
   function currentScope(slot){
     if(current!==slot)return false;
@@ -126,7 +195,7 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
         slot.gap=slot.gap||s.gap===true;
         if(TERMINAL.has(s.state)){finish(slot,s.state,REASONS.has(s.reason)?s.reason:'connection-ended',slot.gap);return;}
         if(!LIVE.has(s.state)||!Number.isSafeInteger(s.queuedEvents)||s.queuedEvents<0||s.queuedEvents>LIMITS.queue){finish(slot,'failed','coordinator-refused',true);return;}
-        slot.state=s.state;slot.queued=s.queuedEvents;if(s.state!=='receiving')clearCommunity();return;
+        slot.state=s.state;slot.queued=s.queuedEvents;if(s.state!=='receiving'){clearCommunity();clearSample();}else if(sample&&!sameReview(sample.scope,sampleBinding()))clearSample();return;
       }
       if(slot.oauth){
         const s=slot.oauth.status();
@@ -157,7 +226,7 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     if(!Number.isSafeInteger(stamp)||stamp<0||!exact(grant,['accessToken','scope','expiresAtMs'])||!token(grant.accessToken)||grant.scope!==SCOPE||!Number.isSafeInteger(grant.expiresAtMs)||grant.expiresAtMs<=stamp)throw error();
     slot.device=null;slot.state='validating';slot.starting=true;
     try{
-      slot.coordinator=liveFactory({enabled:true,organizationId:slot.scope.organizationId,...slot.selected});
+      slot.coordinator=liveFactory({enabled:true,organizationId:slot.scope.organizationId,...slot.selected},{onReviewInvalidated:()=>{if(current===slot)clearSample();}});
       // Real coordinator independently validates chosen client/user and
       // read scope via the HTTPS helper before using WebSocket.
       const result=slot.coordinator.start(grant.accessToken,slot.scope.organizationId);
@@ -210,7 +279,9 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     const slot=slotFor(ticket);
     if(!slot.live||!['receiving','handoff'].includes(slot.state))return {view:view(slot),events:[]};
     try{
-      const rows=slot.coordinator.drainEvents(slot.scope.organizationId);
+      const receiptMode=!!sample&&typeof slot.coordinator.drainEventsWithReceipt==='function';
+      const receipts=receiptMode?slot.coordinator.drainEventsWithReceipt(slot.scope.organizationId):null;
+      const rows=receiptMode?receipts.map(r=>r.event):slot.coordinator.drainEvents(slot.scope.organizationId);
       if(!active(slot)||!Array.isArray(rows)||rows.length>LIMITS.queue)throw error();
       const events=[],normalized=[];
       for(const row of rows){
@@ -226,6 +297,13 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
         if(!binding||normalized.some(e=>e.sessionId!==binding.adapterSessionId))clearCommunity();
         else try{for(const e of normalized)community.ingest({...e,sessionId:binding.scope.sessionId});}catch{clearCommunity();}
       }
+      if(sample)try{
+        if(!receiptMode){clearSample();}
+        else{const gen=slot.coordinator.observeReviewGeneration(slot.scope.organizationId);
+          const candidates=events.map((e,i)=>({...e,receivedElapsedMs:receipts[i].receivedElapsedMs,generation:receipts[i].generation})).filter(e=>e.generation===gen);
+          collectSample(slot,candidates);
+        }
+      }catch{clearSample();}
       return {view:view(slot),events};
     }catch{if(active(slot))finish(slot,'failed','event-projection-refused',true);return {view:current===slot?view(slot):idleView(),events:[]};}
   }
@@ -238,6 +316,13 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     broadcastTwitchPoll:(...a)=>{args(a,1);return poll(a[0]);},
     broadcastTwitchDrain:(...a)=>{args(a,1);return drain(a[0]);},
     broadcastTwitchStop:(...a)=>{args(a,1);return stop(a[0]);},
+    broadcastBroadcasterBegin:(...a)=>{args(a,1);return sampleBegin(a[0]);},
+    broadcastBroadcasterView:(...a)=>{args(a,1);return sampleView(a[0]);},
+    broadcastBroadcasterObserve:(...a)=>{args(a,2);return sampleObserve(a[0],a[1]);},
+    broadcastBroadcasterPrepare:(...a)=>{args(a,2);return samplePrepare(a[0],a[1]);},
+    broadcastBroadcasterClear:(...a)=>{args(a,1);return sampleClear(a[0]);},
+    broadcastBroadcasterStop:(...a)=>{args(a,1);return sampleStop(a[0]);},
+    broadcastBroadcasterStopIfRevision:(...a)=>{args(a,2);const slot=slotFor(a[0]);if(sampleActive(slot)&&sample.revision===a[1])clearSample();return {status:'stopped'};},
     broadcastCommunityBegin:(...a)=>{args(a,2);return beginReview(a[0],a[1]);},
     broadcastCommunityView:(...a)=>{args(a,1);return reviewView(a[0]);},
     broadcastCommunityObserve:(...a)=>{args(a,1);return reviewObserve(a[0]);},

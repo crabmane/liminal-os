@@ -32,7 +32,7 @@ test('exact official welcome then subscription request, matched HTTP202 and lite
  assert.deepEqual(f.requests,[{generation:1,url:SUBSCRIBE,method:'POST',requiredScope:SCOPE,body:{type:TYPE,version:VERSION,condition,transport:{method:'websocket',session_id:'socket-A'}}}]);
  assert.equal(f.reader.subscriptionResult(1,202,JSON.stringify({data:[sub()]})).status,'receiving');
  const r=f.reader.receive(1,f.notice());
- assert.deepEqual(r,{status:'event',event:{schema:'liminal-chat-event/1',platform:'twitch',channelId:config.broadcasterId,sessionId:config.localSessionId,messageId:'chat-1',authorId:'111',receivedAtMs:BASE,text:'!lights'}});
+ assert.deepEqual(r,{status:'event',event:{schema:'liminal-chat-event/1',platform:'twitch',channelId:config.broadcasterId,sessionId:config.localSessionId,messageId:'chat-1',authorId:'111',receivedAtMs:BASE,text:'!lights'},receivedElapsedMs:1000});
  const gate=createChatGate({enabled:true,scope:{platform:'twitch',channelId:config.broadcasterId,sessionId:config.localSessionId},allow:['!lights']},()=>BASE);
  assert.equal(gate.review(r.event).proposal.effect,'lights-accent'); // isolated manual consumer only; reader invokes nothing.
  assert.equal(f.requests.length,1);assert.equal(f.opens.length,1);assert.equal(f.closes.length,0);

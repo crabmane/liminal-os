@@ -1114,3 +1114,46 @@ Discord AF_UNIX EPERM failures and six skips (five opt-in local
 fixtures independently passed and one Windows-only). Offline
 CORE rehearsal exit0; full suite remains ungreen and not a native
 release gate result.
+
+### Actual Station Broadcaster local sample review
+
+The corrected native-source [Twitch Broadcaster review](TWITCH_BROADCASTER_REVIEW.md)
+now opens from the Station, separately owner-approved for transient
+sample collection. Only future actual manual Read drains of validated
+Twitch literal text/UTC are eligible, never arbitrary renderer viewer
+text/IDs, no extra provider poll. Bounded current sample latest50,
+32 KiB/15min, exact opaque revision and selected row indices; another
+drain invalidates the old revision, owner/world/transport generation,
+stop/clear or lifecycle departure clears both sample and report.
+Actual selected local extractive question/repeated suggestion
+candidates and optional untrusted review draft are literal; no model
+invocation, tools, automatic clipboard, stored chat, moderation or
+publication. Native callback/owner consent source wiring tested with
+injected prompts, not actual OS GUI/account.
+
+Initial independent230/230 focused review still reproduced a real
+privacy-retention defect under a frozen wall: a sixteen-minute-old
+private selected sample remained viewable/preparable and could
+survive display departure. Final author
+`afb3ae76e4c13aa7ef40ae6736999ea9abb6a142` (tree
+`14c7641ec2a004844ebfea053c09383ae306dc2e`) records private
+trusted monotonic receipt sidecar at actual normalized queue
+ingress, not at later manual drain, retains ordinary chat and
+community normalized projection unchanged. Reject pre-aged/missing/
+foreign generation, nonfinite/rollback clock, and expire the whole
+private sample at earliest row wall/elapsed deadline via local
+generation/slot/revision-bound timer even absent renderer UI;
+stale timer cannot erase a newer approved sample. Independent
+**231/231** actual local-only focused incl prior provider/community/
+OBS/shutdown, plus independent real manager/wire frozen wall elapsed
+16min, old queue rows omitted while ordinary Read retained, rollback,
+old generation omitted after handoff with exactly three existing
+HTTPS calls, stale timer new sample survived. No live/provider/
+model/actual clipboard/native GUI or remote activity.
+
+Root integrated combined `e5070286ebdbd89f83ce2eb0b7f4bec74ef66000`
+(tree `e13b02c0f4e440d3255a27d25dce0ed1abc72687`) official
+`npm test` 929 total, 904 passed, 19 unchanged restricted-host
+Discord AF_UNIX EPERM, six skips (five opt-in local fixtures separately
+tested and one Windows-only). Offline CORE rehearsal exit0. No
+all-green full suite/native release claim.

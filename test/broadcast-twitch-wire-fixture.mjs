@@ -46,16 +46,16 @@ function fixture(options={}){
  const sockets=[],timers=new Map(),intervals=new Map();let timerId=0,intervalId=0;
  const clocks={wallNow:()=>wall,elapsedNow:()=>elapsed};
  const timer={setTimer(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimer:id=>timers.delete(id)};
- const manager=createBroadcastSession({scope:()=>scoped,confirm:async selected=>{confirms++;assert.deepEqual(selected,SELECT);return options.confirm?options.confirm():true;},
+ const manager=createBroadcastSession({scope:()=>scoped,confirmBroadcaster:options.confirmBroadcaster??(async()=>false),confirm:async selected=>{confirms++;assert.deepEqual(selected,SELECT);return options.confirm?options.confirm():true;},
   deviceFactory:(cfg,deps)=>createTwitchDeviceOAuth(cfg,{...deps,...clocks,...timer,request:dc.request}),
-  liveFactory:cfg=>createTwitchLiveReader(cfg,{...clocks,httpsFactory:c=>createTwitchHttps(c,{request:http.request,now:()=>wall,...timer}),socketFactory:(url,o)=>{const s=new Socket(url,o);sockets.push(s);return s;},setInterval(fn,ms){const id=++intervalId;intervals.set(id,{fn,ms});return id;},clearInterval:id=>intervals.delete(id)}),
-  now:()=>wall,communityElapsedNow:()=>elapsed,...options.deps});
+  liveFactory:(cfg,extra)=>createTwitchLiveReader(cfg,{...extra,...clocks,httpsFactory:c=>createTwitchHttps(c,{request:http.request,now:()=>wall,...timer}),socketFactory:(url,o)=>{const s=new Socket(url,o);sockets.push(s);return s;},setInterval(fn,ms){const id=++intervalId;intervals.set(id,{fn,ms});return id;},clearInterval:id=>intervals.delete(id)}),
+  now:()=>wall,communityElapsedNow:()=>elapsed,sampleElapsedNow:()=>elapsed,sampleSetTimer:timer.setTimer,sampleClearTimer:timer.clearTimer,...options.deps});
  const a=manager.actions,advance=ms=>{wall+=ms;elapsed+=ms;};
  const frame=(type,payload,extra={})=>Buffer.from(JSON.stringify({metadata:{message_id:'delivery-'+(++seq),message_type:type,message_timestamp:new Date(wall).toISOString(),...(['notification','revocation'].includes(type)?{subscription_type:TYPE,subscription_version:VERSION}:{}),...extra},payload}));
  const welcome=(socket='socket-A')=>frame('session_welcome',{session:{id:socket,status:'connected',reconnect_url:null,keepalive_timeout_seconds:10,connected_at:new Date(wall).toISOString()}});
  const reconnect=()=>frame('session_reconnect',{session:{id:'socket-A',status:'reconnecting',keepalive_timeout_seconds:null,reconnect_url:'wss://eventsub.wss.twitch.tv?opaque=fixture',connected_at:new Date(wall).toISOString()}});
  const event=(text='!lights',id='chat-1',author='111',socket='socket-A')=>frame('notification',{subscription:{...sub,transport:{...sub.transport,session_id:socket}},event:{broadcaster_user_id:SELECT.broadcasterId,chatter_user_id:author,source_broadcaster_user_id:null,source_message_id:null,message_id:id,message:{text}}});
- return {a,manager,dc,http,sockets,timers,intervals,advance,welcome,reconnect,event,wallNow:()=>wall,confirms:()=>confirms,scope:()=>scoped,change:newScope=>{scoped={...scoped,...newScope};}};
+ return {a,manager,dc,http,sockets,timers,intervals,advance,advanceWall:ms=>{wall+=ms;},advanceElapsed:ms=>{elapsed+=ms;},welcome,reconnect,event,wallNow:()=>wall,confirms:()=>confirms,scope:()=>scoped,change:newScope=>{scoped={...scoped,...newScope};}};
 }
 const safe=v=>{const s=JSON.stringify(v);for(const p of [DEVICE,ACCESS,REFRESH])assert.equal(s.includes(p),false);};
 

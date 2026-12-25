@@ -62,6 +62,13 @@ const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:p
 const broadcast=createBroadcastSession({
   scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('twitch'),
   confirmCommunity:createCommunityNativeConsent({guard:broadcastGuard,dialog}),
+  confirmBroadcaster:async selected=>{
+    const choice=await broadcastGuard.dialog('twitch',owner=>dialog.showMessageBox(owner,{type:'question',title:'Enable local Twitch sample review',
+      message:'Collect only future manually drained Twitch messages into a temporary local review sample?',
+      detail:'Selected broadcaster ID: '+selected.broadcasterId+'. Read-as user ID: '+selected.readAsUserId+'. Up to 50 literal messages and UTC receipt times, no viewer identifiers. You manually choose rows to prepare extractive questions and repeated suggestions. No model, tools, provider requests, clipboard, publication or persistent storage. Clear or stop at any time; disconnect or handoff clears the sample.',
+      buttons:['Cancel','Enable local review'],defaultId:0,cancelId:0,noLink:true}));
+    return choice?.response===1;
+  },
   confirm:async selected=>{
     const choice=await broadcastGuard.dialog('twitch',owner=>dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only Twitch chat',
       message:'Request a Twitch device authorization and connect to the selected chat only after you authorize?',

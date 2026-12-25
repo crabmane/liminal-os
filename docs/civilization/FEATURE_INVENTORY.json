@@ -2511,7 +2511,7 @@
     {
       "id": "broadcast_district",
       "name": "Broadcast District and controlled displays",
-      "description": "Physical broadcasting rooms, unified chat viewer, dashboard, configurable safe local OBS projection. Actual Electron conventional Nexus/Station Twitch read-only authorization/status/drain/stop panel; optional explicit managed session. Separate default-off YouTube tab beside Twitch, with native config selection, explicit browser open and manually polled scoped literal text only. Explicit opt-in dual mode permits independently authorized Twitch and YouTube side-by-side, separately attributed provider-local chronological literal views, filters and exact session cleanup. No aggregate view or metrics. Standalone opt-in local OBS Browser Source capability serves only selected independent local reader connection status enums and fixed title; no chat or private fields. Privileged OBS desktop session seam enforces separate owner start and native capability reveal, exact owner scope and pure selected local observation; renderer status contains no capability. Native Kick source viewer now available from Station, separately exclusive against other live/retiring providers. Original connected Godot3D Broadcast studio with explicit strict direct loopback read of selected safe OBS connection status capability; actual physical/conventional no-travel route. Actual native Electron Station local OBS controls now wired with explicit selected providers, separate native-only clipboard copy, no renderer capability, pure local observed reader statuses, shutdown scope. Pure Twitch-only Broadcaster explicit selected bounded literal local question/suggestion candidates and reviewable untrusted draft input, no AI invocation.",
+      "description": "Physical broadcasting rooms, unified chat viewer, dashboard, configurable safe local OBS projection. Actual Electron conventional Nexus/Station Twitch read-only authorization/status/drain/stop panel; optional explicit managed session. Separate default-off YouTube tab beside Twitch, with native config selection, explicit browser open and manually polled scoped literal text only. Explicit opt-in dual mode permits independently authorized Twitch and YouTube side-by-side, separately attributed provider-local chronological literal views, filters and exact session cleanup. No aggregate view or metrics. Standalone opt-in local OBS Browser Source capability serves only selected independent local reader connection status enums and fixed title; no chat or private fields. Privileged OBS desktop session seam enforces separate owner start and native capability reveal, exact owner scope and pure selected local observation; renderer status contains no capability. Native Kick source viewer now available from Station, separately exclusive against other live/retiring providers. Original connected Godot3D Broadcast studio with explicit strict direct loopback read of selected safe OBS connection status capability; actual physical/conventional no-travel route. Actual native Electron Station local OBS controls now wired with explicit selected providers, separate native-only clipboard copy, no renderer capability, pure local observed reader statuses, shutdown scope. Pure Twitch-only Broadcaster explicit selected bounded literal local question/suggestion candidates and reviewable untrusted draft input, no AI invocation. Actual native source Twitch Broadcaster UI separately owner-enabled; trusted manual drain-only sample, exact revision/indices, deterministic local extractive draft (not AI inference).",
       "milestone": 7,
       "dependencies": [
         "live_chat",
@@ -2528,7 +2528,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent renderer29/29 and main backend55/55, root integrated focused34/34; all use controlled DOM/native-confirm/provider fixtures, no actual live network or native GUI. Independent actual Station DOM→production Broadcast manager→production protocol helpers integrated bridge31/31 focused, injected wire and synthetic native confirm; root30/30 targeted. Independently reviewed YouTube UI22/24 and corrected backend39, root combined41 tests. DOM and provider/native action fixtures; real network only standalone local TCP coordinator tests with synthetic HTTPS. Actual independent46/46 YouTube production Station DOM→manager→OAuth/loopback/reader bridge test, controlled native/browser/provider fixture; root30/30 combined bridge/map. Final independently approved dual lifecycle100/100 focused and14/14 actual localhost synthetic plus5 independent edge probes; root96/96 combined focused; full858/834 pass19 baseline Discord EPERM5skip, offline rehearsal0. OBS corrected exact source independently11/11 plus4/4 adversarial real local HTTP/served JavaScript; bounded input, pagehide abort, no late repaint, actual local cleanup. No actual OBS/CEF/native graphical integration. Final corrected OBS desktop manager14/14 and2 independent actual local probes, synchronous one-use reveal (queued/async/thenable refusal), scope/snapshot teardown, actual listener closure. Exact d14e520 independent actual source navigation, compact 27 directory/16 map actions, real local TCP and actual existing synthetic overlay interoperability, v10 tamper rejection; two mounted PCKs550012 bytes SHA c54b2b1080106930ac1c069311a40afdd5556ca4f726a5cd4942f6c74bfe2402 and real mounted Broadcast/local no-profile tests passed. Corrected exact OBS Station independent203/203 incl actual local Station/manager and synthetic native clipboard plus independent actual YouTube frozen/rollback dual-clock no additional requests. Root selected 45/45. No actual OBS/GUI/clipboard or live accounts. Final independent Broadcaster5/5 plus exact scope retarget/row mutation,32KiB/15min,Unicode/literal bounds; no live/AI/GUI.",
+      "testStatus": "Independent renderer29/29 and main backend55/55, root integrated focused34/34; all use controlled DOM/native-confirm/provider fixtures, no actual live network or native GUI. Independent actual Station DOM→production Broadcast manager→production protocol helpers integrated bridge31/31 focused, injected wire and synthetic native confirm; root30/30 targeted. Independently reviewed YouTube UI22/24 and corrected backend39, root combined41 tests. DOM and provider/native action fixtures; real network only standalone local TCP coordinator tests with synthetic HTTPS. Actual independent46/46 YouTube production Station DOM→manager→OAuth/loopback/reader bridge test, controlled native/browser/provider fixture; root30/30 combined bridge/map. Final independently approved dual lifecycle100/100 focused and14/14 actual localhost synthetic plus5 independent edge probes; root96/96 combined focused; full858/834 pass19 baseline Discord EPERM5skip, offline rehearsal0. OBS corrected exact source independently11/11 plus4/4 adversarial real local HTTP/served JavaScript; bounded input, pagehide abort, no late repaint, actual local cleanup. No actual OBS/CEF/native graphical integration. Final corrected OBS desktop manager14/14 and2 independent actual local probes, synchronous one-use reveal (queued/async/thenable refusal), scope/snapshot teardown, actual listener closure. Exact d14e520 independent actual source navigation, compact 27 directory/16 map actions, real local TCP and actual existing synthetic overlay interoperability, v10 tamper rejection; two mounted PCKs550012 bytes SHA c54b2b1080106930ac1c069311a40afdd5556ca4f726a5cd4942f6c74bfe2402 and real mounted Broadcast/local no-profile tests passed. Corrected exact OBS Station independent203/203 incl actual local Station/manager and synthetic native clipboard plus independent actual YouTube frozen/rollback dual-clock no additional requests. Root selected 45/45. No actual OBS/GUI/clipboard or live accounts. Final independent Broadcaster5/5 plus exact scope retarget/row mutation,32KiB/15min,Unicode/literal bounds; no live/AI/GUI. Corrected exact Broadcaster Station independent231/231 incl actual local DOM/manager and synthetic wire, frozen/pre-aged actual receipt dual-clock timer privacy, stale scope/generation/timer; root selected23/23.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/civilization/BROADCAST_DISTRICT.md",
@@ -2564,9 +2564,11 @@
         "test/obs-station-native.smoke.mjs",
         "docs/civilization/TWITCH_BROADCASTER_REVIEW.md",
         "src/core/twitch-review.js",
-        "test/twitch-review.test.js"
+        "test/twitch-review.test.js",
+        "src/ui/broadcaster-review-panel.mjs",
+        "test/broadcaster-station.test.mjs"
       ],
-      "knownLimitations": "Two independently authorized read-only sessions can coexist in explicitly selected dual workspace, separate platform-local bounded transient literal text and local timestamps; no cross-provider aggregation/derived metrics/export. No live account, native GUI, multiple channels per provider, three-provider simultaneous mode, 3D actual live chat wall, explicit local-only Station OBS source or public OBS, avatars, analytics or persistent chat. Actual native source Station wiring exists, but actual graphical/clipboard/OBS testing unverified; no externally authorized provider or public output. 3D explicit one-shot local status only, not authenticated external provider or actual live stream/real OBS. No persistent capability or external/network authority. Broadcaster source prepares local extractive draft only, not verified live account/model summary, moderation or UI.",
+      "knownLimitations": "Two independently authorized read-only sessions can coexist in explicitly selected dual workspace, separate platform-local bounded transient literal text and local timestamps; no cross-provider aggregation/derived metrics/export. No live account, native GUI, multiple channels per provider, three-provider simultaneous mode, 3D actual live chat wall, explicit local-only Station OBS source or public OBS, avatars, analytics or persistent chat. Actual native source Station wiring exists, but actual graphical/clipboard/OBS testing unverified; no externally authorized provider or public output. 3D explicit one-shot local status only, not authenticated external provider or actual live stream/real OBS. No persistent capability or external/network authority. Broadcaster source prepares local extractive draft only, native source UI exists but no real account/model summary or moderation.",
       "remainingWork": "Validate actual owner-authorized provider accounts, three-provider/multi-channel scope, actual OBS application/clipboard/scene review, safe physical chat/display events and community features. No automatic publication.",
       "acceptanceCriteria": [
         {
@@ -2707,31 +2709,31 @@
     "criterionCompletionPercent": 3.19
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T12:16:00Z",
+    "observedAtUTC": "2026-12-25T12:34:00Z",
     "sourceStaging": {
-      "ref": "01465625617211da6eec5d12b8c2b29591c02d32",
-      "tree": "4867f806b2b1621a77b73607e6c5acd8b7b84231",
-      "status": "Focused source controller and evidence, not merged or stable."
+      "ref": "d18634da492e6b437dad6c270a0c17ff75530d86",
+      "tree": "83ae51fa1051cacb3f08a03d2dbe81ee142f77f0",
+      "status": "Focused source branch includes optional fictional Retail scenario, not merged or stable."
     },
     "combinedSource": {
-      "ref": "1dd589f7e6975393e7b23e78a6303b1e6aa1d42a",
-      "tree": "97213e5ed2501f801dc61d2229bfdf4026e5ea74",
-      "total": 916,
-      "pass": 891,
+      "ref": "e5070286ebdbd89f83ce2eb0b7f4bec74ef66000",
+      "tree": "e13b02c0f4e440d3255a27d25dce0ed1abc72687",
+      "total": 929,
+      "pass": 904,
       "fail": 19,
       "skip": 6,
-      "limitations": "19 restricted-host Discord AF_UNIX EPERM; five opt-in local fixtures independently passed, one Windows-only skip. Offline CORE rehearsal exit0. Not fully green."
+      "limitations": "19 restricted-host Discord AF_UNIX EPERM; five opt-in local fixtures separately tested, one Windows-only. Offline CORE rehearsal exit0. Not fully green."
     },
     "stablePullRequest": {
       "number": 227,
       "head": "80e468121d92d59c02b735e5decbb234b211ad28",
       "total": 22,
       "registeredAtCheck": 8,
-      "successAtCheck": 1,
-      "activeAtCheck": 7,
-      "cancelledAtCheck": 0,
+      "successAtCheck": 6,
+      "activeAtCheck": 1,
+      "cancelledAtCheck": 1,
       "failureAtCheck": 0,
-      "limitations": "Fresh exact-head native matrix started after independently reviewed test-only Mac synchronization patch. Previous exact head had 19 green, two pre-step cancellations, one actual Intel chooser/pasted revision failure. Prior checks cannot be credited. No native outcome yet or merge/release."
+      "limitations": "Fresh exact-head Electron Apple Silicon cancelled pre-step (job160087871623); Godot export pending, further native jobs expected. Prior-head results not credited. No merge/release."
     }
   }
 }
