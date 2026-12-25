@@ -11,7 +11,7 @@ export function curtainCouncilPanel({call,node,button,row,text,box,open}){
   });
   section.append(node('h3','Dream Council · Workflow draft'),
     text('Build a manual workflow from 2–4 existing agents. Saving creates only a disabled, unscheduled definition. Start and approve it separately in the Automation Plant. Existing providers, ordinary task budgets, delegation and tool permissions remain in effect. Advisory instructions are not an enforced read-only sandbox.',true),
-    row(load,button('Back to Curtain Archive',()=>open('curtainArchive'))),body);
+    row(load,button('Open Advisory-only Council',()=>open('curtainAdvisory')),button('Back to Curtain Archive',()=>open('curtainArchive'))),body);
   function mount(v){
     if(v.reason){body.replaceChildren(text(v.reason,true));return;}
     if(!v.projects.length||v.agents.length<2){body.replaceChildren(text('Choose an opened world with a project and at least two active agents.',true));return;}

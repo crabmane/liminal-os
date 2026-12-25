@@ -21,6 +21,7 @@ import { enterprisePanel } from './enterprise-panel.mjs';
 import { engineeringEvidencePanel } from './engineering-evidence-panel.mjs';
 import { curtainArchivePanel } from './curtain-archive-panel.mjs';
 import { curtainCouncilPanel } from './curtain-council-panel.mjs';
+import { curtainAdvisoryPanel } from './curtain-advisory-panel.mjs';
 import { broadcastPanel } from './broadcast-panel.mjs';
 import { websiteStudioPanel } from './website-studio-panel.mjs';
 import { calendarPanel } from './calendar-panel.mjs';
@@ -216,7 +217,7 @@ async function refresh(){
     if(overlay==='conference')overlay=null;
     if(overlay==='server'){overlay=null;say('World changed. Reopen the Server Room to measure the new profile.');}
     if(overlay==='broadcast'){overlay=null;say('World changed. The Broadcast District was closed; its prior connection is no longer shown.');}
-    if(['curtainArchive','curtainCouncil'].includes(overlay)){overlay=null;say('World changed. The unsaved retrospective was discarded.');}
+    if(['curtainArchive','curtainCouncil','curtainAdvisory'].includes(overlay)){overlay=null;say('World changed. The unsaved retrospective was discarded.');}
     if(['enterprise','engineeringEvidence','websiteStudio'].includes(overlay)){overlay=null;say('World changed. The enterprise desk was closed; unsaved drafts were not saved.');}
     if(overlay==='calendar'){overlay=null;say('World changed. The calendar was closed.');}
     if(overlay==='notes'){overlay=null;say('World changed. The notebook was closed; unsaved edits were not saved.');}
@@ -805,7 +806,7 @@ function closeOverlay(){
 let keysWanted=false;
 // The section on screen, kept while the same panel redraws.
 let shown=null;
-const stablePanels=new Set(['desktop','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','broadcast']);
+const stablePanels=new Set(['desktop','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
 function openPanel(name){
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
@@ -813,18 +814,18 @@ function mountSection(holder,id){
   // The persistent editor must never submit an old draft to a newly selected
   // world while refresh is in flight. Bind its calls to the world at mounting.
   const mountedWorld=data.worldId;
-  const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','broadcast'].includes(id)?(name,...args)=>{
+  const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(id)?(name,...args)=>{
     if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
     // A read can finish while refresh has selected a different world but not
     // yet detached its old panel. Never display that reply in the old desk.
-    return ['server','curtainArchive','curtainCouncil','broadcast'].includes(id)?result.then(value=>{
+    return ['server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(id)?result.then(value=>{
       if(data.worldId!==mountedWorld)throw Error(id==='server'?'The active world changed. Reopen the Server Room.':id==='broadcast'?'The active world changed. Reopen the Broadcast District.':'The active world changed. Reopen the Curtain Archive.');
       return value;
     }):result;
   }:call;
   const ctx={call:panelCall,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
+  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -900,7 +901,7 @@ async function sourceShare(host,r){
     }),true)));
 }
 function render(live=false){
-  if(['curtainArchive','curtainCouncil','broadcast'].includes(shown?.overlay)&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
+  if(['curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
@@ -911,7 +912,7 @@ function render(live=false){
   });
   const content=[];
   if(overlay){
-    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',conference:'Nexus · Conference planning board',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',notes:'DreamNotes · local notebook',calendar:'Calendar · local appointments',updates:'System Update Center · manual releases',enterprise:'Executive Headquarters · organizations',engineeringEvidence:'Engineering District · Evidence desk',curtainArchive:'Curtain Archive · Task retrospective',curtainCouncil:'Dream Council · Workflow draft',broadcast:'Broadcast District · read-only viewers',websiteStudio:'Engineering District · Website Studio'};
+    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',conference:'Nexus · Conference planning board',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',notes:'DreamNotes · local notebook',calendar:'Calendar · local appointments',updates:'System Update Center · manual releases',enterprise:'Executive Headquarters · organizations',engineeringEvidence:'Engineering District · Evidence desk',curtainArchive:'Curtain Archive · Task retrospective',curtainCouncil:'Dream Council · Workflow draft',curtainAdvisory:'Advisory-only Council',broadcast:'Broadcast District · read-only viewers',websiteStudio:'Engineering District · Website Studio'};
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.
@@ -944,7 +945,7 @@ function render(live=false){
       for(const event of data.events.slice(0,5)) list.append(node('li',names[event.kind]??event.kind));
       content.push(node('h3','Latest recorded activity'),list);
     }
-    content.push(node('h3','Station tools'),row(button('Station desktop',()=>openPanel('desktop'),true),button('Executive Headquarters',()=>openPanel('enterprise'))),row(button('Engineering Evidence',()=>openPanel('engineeringEvidence')),button('Website Studio',()=>openPanel('websiteStudio')),button('Curtain Archive',()=>openPanel('curtainArchive'))),row(button('Command Mode',()=>openPanel('command')),button('Employee Office',()=>openPanel('office')),button('Conference planning board',()=>openPanel('conference')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('HR Department',()=>openPanel('hr')),button('Crew Quarters',()=>openPanel('crew')),button('Casebook',()=>openPanel('case')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
+    content.push(node('h3','Station tools'),row(button('Station desktop',()=>openPanel('desktop'),true),button('Executive Headquarters',()=>openPanel('enterprise'))),row(button('Engineering Evidence',()=>openPanel('engineeringEvidence')),button('Website Studio',()=>openPanel('websiteStudio')),button('Curtain Archive',()=>openPanel('curtainArchive')),button('Advisory-only Council',()=>openPanel('curtainAdvisory'))),row(button('Command Mode',()=>openPanel('command')),button('Employee Office',()=>openPanel('office')),button('Conference planning board',()=>openPanel('conference')),button('Memory Archive',()=>openPanel('memory')),button('Automation Plant',()=>openPanel('automation')),button('Engineering Lab',()=>openPanel('lab')),button('Plugin Store',()=>openPanel('market')),button('Relay Tower',()=>openPanel('relay')),button('Comfort and display',()=>openPanel('settings')),button('Staff Tower',()=>openPanel('staff')),button('HR Department',()=>openPanel('hr')),button('Crew Quarters',()=>openPanel('crew')),button('Casebook',()=>openPanel('case')),button('Colony',()=>openPanel('colony')),button('Workflows',()=>openPanel('workflows')),button('Workflow Graph',()=>openPanel('graphs')),
       button('Layout Studio',()=>openPanel('layout')),button('Ecosystem',()=>openPanel('ecosystem')),
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){

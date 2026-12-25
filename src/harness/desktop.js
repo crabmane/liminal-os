@@ -29,6 +29,7 @@ const contactSheet=require('./storyboard-contact-sheet');
 const website=require('./website-draft');
 const {previewLaunch,saveLaunch}=require('./launch-plan');
 const { progressionFromView } = require('./progression');
+const {createCouncilDesktop}=require('./council-desktop');
 
 const { createKnowledge, createKnowledgeReview, reviewInput, KINDS: KNOWLEDGE_KINDS } = require('./knowledge');
 
@@ -72,8 +73,9 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, advisoryScope, confirmAdvisory } = {}) {
     this.send = send;
+    this.advisoryScope=advisoryScope;this.confirmAdvisory=confirmAdvisory;this.advisoryController=null;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
     this.confirmKnowledgeReview=confirmKnowledgeReview;
@@ -117,7 +119,9 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
+  clearAdvisory(){this.advisoryController?.clear();}
   close(worldId) {
+    this.clearAdvisory();
     const w = this.worlds.get(worldId);
     if (!w) return;
     this.worlds.delete(worldId);
@@ -134,11 +138,18 @@ class HarnessHub {
     return { tasks: r.tasks, tokensIn: r.tokensIn, tokensOut: r.tokensOut, estimated: !!r.estimated, modelSeconds: Math.round(r.ms / 100) / 10 };
   }
   // Stop All covers every open world, like the rest of the app's dispatch.
-  stopAll() { for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
+  stopAll() { this.clearAdvisory();for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
   resume(worldId) { const w = this.worlds.get(worldId); if (w && w.runner.paused) w.runner.resume(); }
 
   // IPC actions. world() returns { id, root, paused } for the active world.
   actions(world) {
+    this.clearAdvisory();
+    const advisory=this.advisoryController=createCouncilDesktop({scope:()=>{
+      const selected=world(),w=this.worlds.get(selected.id),owner=this.advisoryScope?.();
+      if(this.advisoryController!==advisory||!w||!owner||owner.worldId!==selected.id||owner.allowRun!==true||selected.paused||w.runner.paused||!w.runner.active||
+        w.harness.folder!==path.resolve(selected.root,'harness')||!w.harness.db.isOpen)return null;
+      return {organizationId:owner.organizationId,worldId:owner.worldId,instance:owner.instance,owner:owner.owner,harness:w.harness,allowRun:true};
+    },confirm:this.confirmAdvisory});
     const use = () => { const a = world(); return this.open(a.id, a.root, { paused: a.paused }); };
     // A view ticket binds even an empty pipeline to this exact open world instance.
     // A renderer can never specify a root or use the CRM to open a runtime.
@@ -162,6 +173,7 @@ class HarnessHub {
         travelers: h.rows.map(r => ({ id: r.id, name: r.name, refusal: harness.identityRefusal(r) })) };
     };
     return {
+      ...advisory.actions,
       // A traveler from the Godot edition, taken in from the window. The person chooses the file
       // in the system's own dialog and it is read here, once. The window is told who is in it and
       // sends back only the ticket and an ID from that file: never a path, file text, or an ID or

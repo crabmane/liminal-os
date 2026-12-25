@@ -14,7 +14,7 @@ export function curtainArchivePanel({call,node,button,row,text,box,open}){
   });
   section.append(node('h3','Curtain Archive · Task retrospective'),
     text('Choose a real recorded task. Review its event receipts, not private reasoning, model prompts or messages. A historical status is not verified correctness, readiness or authorization.',true),
-    row(load,button('Open Dream Council',()=>open('curtainCouncil'))),body);
+    row(load,button('Open Dream Council',()=>open('curtainCouncil')),button('Open Advisory-only Council',()=>open('curtainAdvisory'))),body);
   let archiveBusy=false;
   const scan=button('Review unfinished work',async()=>{
     if(archiveBusy||!section.isConnected)return;

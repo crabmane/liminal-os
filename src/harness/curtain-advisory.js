@@ -51,7 +51,7 @@ function candidate(h,input){
     AND (department_id IS NULL OR (typeof(department_id)='text' AND length(CAST(department_id AS BLOB))=36))`,input.agentId,LIMITS.configBytes);
   if(!r||!stamp(r.updated_at))throw fail();
   const a=h.activeAgent(input.agentId),c=providers.advisoryConfig(a.provider),configRevision=providerDigest(c);
-  if(a.id!==input.agentId||configRevision!==input.configRevision||!safe(a.name,160)||!safe(a.profession,160)||!safe(a.state,40)||
+  if(a.id!==input.agentId||(input.configRevision!==undefined&&configRevision!==input.configRevision)||!safe(a.name,160)||!safe(a.profession,160)||!safe(a.state,40)||
     !nullableId(a.departmentId)||!nullableId(a.leadId)||!stamp(a.createdAt)||!Number.isSafeInteger(a.employmentVersion)||a.employmentVersion<0)throw fail();
   // Existing providerDigest binds canonical config for owner review. Raw
   // config digest and updated/employment/department/lead/state bind the
@@ -64,6 +64,16 @@ function snapshot(h,input){
     const project=projectFor(h,input.projectId),agents=input.agents.map(a=>candidate(h,a));
     return {project,agents,binding:digest([project,agents.map(a=>a.binding),input.agenda])};
   }catch{throw fail();}
+}
+// Bounded owner roster; use the same selected-row checks and existing
+// provider digests as execution. No raw provider/script or paths projected.
+function advisoryRoster(h){
+  const p=h.all("SELECT id FROM projects WHERE typeof(id)='text' AND length(CAST(id AS BLOB))=36 ORDER BY created_at,id LIMIT 101");
+  const a=h.all("SELECT id FROM agents WHERE fired_at IS NULL AND typeof(id)='text' AND length(CAST(id AS BLOB))=36 ORDER BY created_at,id LIMIT 101");
+  const projects=[],agents=[];
+  for(const row of p.slice(0,100))try{if(id(row.id)){const x=projectFor(h,row.id);projects.push({id:x.id,name:x.name});}}catch{}
+  for(const row of a.slice(0,100))try{if(id(row.id))agents.push(candidate(h,{agentId:row.id}).view);}catch{}
+  return {projects,agents,omitted:p.length>100||a.length>100};
 }
 function createCouncilAdvisory({scope,now=Date.now,elapsedNow=()=>performance.now()}={}){
   if(typeof scope!=='function'||typeof now!=='function'||typeof elapsedNow!=='function')throw fail();
@@ -87,6 +97,13 @@ function createCouncilAdvisory({scope,now=Date.now,elapsedNow=()=>performance.no
     held={ticket,scope:s,input:clean,binding:view.binding,at};
     return {ticket,project:{id:view.project.id,name:view.project.name},agents:view.agents.map(a=>({...a.view})),agenda:clean.agenda,
       limits:{maxCalls:clean.agents.length,maxOutputTokensEach:providers.ADVISORY.maxOutputTokens,maxAcceptedBytesEach:providers.ADVISORY.maxTextBytes,maxCallMs:LIMITS.callMs,maxTotalMs:LIMITS.totalMs},requiresApproval:true};
+  }
+  // Privileged native approval handoff can verify current preview without
+  // consuming it or dispatching. Run independently repeats these checks.
+  function revalidate(expected,ticket){
+    const row=held;if(!row||row.ticket!==ticket||running||processRun||!sameScope(expected,row.scope)||!sameScope(row.scope,actual()))throw fail();
+    if(expired(clock(),row.at,LIMITS.previewMs)||snapshot(row.scope.harness,row.input).binding!==row.binding)throw fail();
+    return true;
   }
   function check(slot){
     if(slot.abort.signal.aborted||running!==slot||processRun!==slot||!sameScope(slot.scope,actual()))throw fail();
@@ -153,6 +170,6 @@ function createCouncilAdvisory({scope,now=Date.now,elapsedNow=()=>performance.no
     if(running&&!sameScope(running.scope,expected))throw fail();
     clear();return {status:'cancel-requested'};
   }
-  return Object.freeze({preview,run,cancel,clear});
+  return Object.freeze({preview,revalidate,run,cancel,clear});
 }
-module.exports={createCouncilAdvisory,LIMITS};
+module.exports={createCouncilAdvisory,advisoryRoster,isAdvisoryScope:validScope,LIMITS};

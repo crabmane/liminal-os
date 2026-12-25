@@ -1,10 +1,10 @@
 # Curtain advisory council — bounded local provider foundation
 
-This is a **source-only owner advisory controller**, not a native dialog,
-live AI demonstration, task run, automatic synthesis, or new runtime.
-The existing Dream Council workflow draft and existing Harness tasks,
-tools, budgets, memory, agents, Electron/Godot editions and Broadcast
-viewers are unchanged. No model was actually invoked against an installed
+This is a bounded owner advisory controller with a separate Electron
+Station panel and native-consent source integration, not a live AI
+demonstration, task run, synthesis, or new runtime. Existing Dream Council
+workflow drafts, ordinary Harness tasks/tools/budgets/memory/agents,
+Godot editions and Broadcast viewer behavior are preserved. No model was actually invoked against an installed
 Ollama daemon, cloud account or external service. No credentials,
 publication, provider spending, files or persisted advisory records
 are created.
@@ -68,10 +68,11 @@ local computation claim.
 privileged code only. Scope must refer to the exact current organization,
 world, owner identity, world instance, already-open actual Harness
 instance, and an authoritative `allowRun:true` observation. This
-boolean is not a substitute for native permission: a future desktop
-integration must bind it to real user/session/world authority and Stop
-All/pause/shutdown. It must call lifecycle clear immediately on
-scope/window loss, reset, Stop All or quit. No renderer, chat, model,
+boolean is not a substitute for native permission: the Electron bridge
+below binds it to current user/session/world authority, actual runner
+ownership and Stop All/pause/shutdown, and clears on scope/window loss,
+reset, Stop All or quit. Other future integrations must preserve those
+checks. No renderer, chat, model,
 plugin or external payload may create this controller or provide scope.
 
 Preview accepts one existing project, 2–4 distinct current active
@@ -124,6 +125,74 @@ selected revisions, actual private project file/memory not sent, no
 database/task/tool/event changes, independent sequential calls,
 mid-run roster/scope/clock changes, cancel and ignored-abort lease,
 malformed stored byte bounds and active employee/local-only selection. Independent regression probes reproduced four failures before correction: empty-chunk microtask flood, >1024 nonempty fragments below byte cap, a valid single read beyond a 1 ms deadline while timers were starved, and a first reply arriving after 31 seconds yet dispatching the second call. All are now refused; wall-only, elapsed-only and combined 31-second jumps stop after one attempted request. A separate real elapsed 1 ms bounded valid-fragment chain with frozen performance.now also reproduced acceptance before the independent hrtime correction, and now aborts. The regression suite uses a 100 ms deadline with >128 ms of valid fragment work to leave startup margin under concurrent suite load and verify actual reads; invalid or rolled-back hrtime refuses dispatch.
-Synthetic wire fixtures are not live/inference evidence. Native owner
-approval, user-visible panel, explicit lifecycle wiring, installed model
-interoperability and packaged execution remain separate work.
+Synthetic wire fixtures are not live/inference evidence. The Electron panel, native-consent source seam and lifecycle wiring are tested below; actual native graphical approval, installed model interoperability and packaged execution remain separate work.
+
+## Electron advisory-only Station integration
+
+The Electron edition now exposes a separate **Advisory-only Council**
+in the Station tools, the physical mall/colony tool directory, Curtain
+Archive and ordinary Dream Council. The older disabled workflow draft
+remains a separate button with its original explicit workflow approval
+and normal task/tool behavior; this advisory route never creates that
+workflow, task, memory, file or agent-state event.
+
+The new `harnessAdvisoryList` requires the exact already-open Harness
+owned by the current running world. It does not open or start a
+Harness and refuses while the world/runner is paused or another
+process owns the runner. The bounded roster selects existing eligible
+current employees using the same selected-row byte/shape checks and
+canonical provider config revision as actual execution. Ordinary
+tool-bearing scripted demos, remote, worker, Claude Code, Magnitude,
+Anthropic, Gemini and other endpoints are not offered; a text-only
+scripted fixture already in the roster is explicitly labelled not AI.
+No provider script, raw endpoint, key setting or workspace path is
+projected. The owner chooses a project, 2–4 distinct participants and a
+one-line agenda, explicitly previews, checks the exact approval box and
+selects Run. The preview is inert and any edit invalidates it.
+
+The privileged `council-desktop.js` bridge uses an opaque per-view scope
+ticket and exact one-use preview ticket, bound to actual organization,
+world, owner window, world instance, open Harness and allowed running
+state. It retains its own preview copy for native consent rather than
+accepting an echoed renderer approval or raw provider configuration.
+The separate `council-native-consent.js` prompt shows organization,
+world, project, selected participants/professions/provider model labels,
+agenda, fixed loopback destination, and bounded call limits. Cancel is
+default. It explicitly warns that the configured local endpoint can
+relay information elsewhere, and locality/cost are unverified.
+This shares the native authorization dialog lane with Broadcast and
+is refused during shutdown. After native approval the exact scope and current selected records are rechecked by the actual advisory controller, and only a short five-second, one-use dispatch receipt is returned. Native consent itself sends no provider request. The still-mounted exact Station panel must explicitly hand that receipt back through a separate scoped dispatch operation; it rechecks generation, wall/monotonic/hrtime lease and the original core preview before any provider call. A detached panel never sends that handoff even when cleanup IPC is lost. Unused receipts expire and are cleared. Only the owner agenda/profession are sent; no
+credential picker or new provider setup is performed.
+
+Run and Cancel are explicit. Cancel invalidates an exact outstanding
+ticket and aborts local inference request handling; the UI clears and
+withholds late text even if an already-sent model request keeps running.
+A disposed/changed panel cannot adopt a late result or cancel a newer ticket. Cleanup attempts the exact known cancellation ticket, verifies the scoped acknowledgement, and retries at most once on rejected, malformed or timed-out delivery (300 ms per attempt). Idempotent terminal acknowledgement is limited to bounded exact tickets in the same scope and cannot clear a newer review. If cancellation cannot be verified, the Station warns the owner to use Stop All; late text remains withheld. Already dispatched requests may still have run. The shared native lifecycle cleanup (world switch/archive,
+Stop All, window close, renderer loss/navigation/reload, quit) clears the
+Hub advisory controller in addition to ordinary Broadcast cleanup;
+the Hub's own Stop All, close and replacement action binding also clear
+it. The already-reviewed process lease remains held until an ignored
+abort transport actually settles; a new preview cannot dispatch work
+while that lease is unresolved. No claim of remote daemon cancellation
+or automatic recovery is made.
+
+The UI renders only bounded literal individual responses, each with
+fixed participant identity/provider label and reported/estimated-visible/
+unknown/scripted usage. A truncated answer is labelled. There is no
+automatic synthesis, model/private reasoning display, hidden dispatch,
+or cost claim. There is no page navigation or executable markup from
+the output; losing the world/section hides it.
+
+Source verification: `test/curtain-advisory-ui.test.mjs` drives the
+actual Station DOM via the Archive, real HarnessHub, selected disposable
+SQLite records, real native consent helper with an injected dialog,
+actual local provider adapter via synthetic Fetch, and stored text-only
+scripted fixture. It verifies no unopened runtime creation, eligible
+roster exclusion, inert preview, cancel-default owner consent, no call
+before approval, literal hostile markup, separate labeled per-agent
+usage, no task/memory/event/tool/workflow persistence, late/canceled
+native consent, revision/world-instance/Stop All/shutdown changes,
+exact cancellation through the actual Station button, ignored-abort lease with late reply and newer preview, malformed native owner scope refusal and main lifecycle wiring. The independently reproduced detached pending-consent race is covered with both first-only and both cancellation IPC failures; neither can dispatch a late native approval, exact retries stop after two attempts, and an unverified cleanup shows the global Stop All warning. Short receipt expiry, one-use dispatch and stale cancellation acknowledgement preserving a newer review are also tested. Native graphical Electron dialogs, installed local model,
+real inference, packaged applications and all other editions remain
+unverified. No actual model, account, credentials, remote provider or
+publication was used.

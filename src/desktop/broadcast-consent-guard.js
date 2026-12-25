@@ -10,7 +10,7 @@ function createBroadcastConsentGuard({scope,blocked}){
   let dialogOpen=false;
   function actual(){try{const s=scope();return valid(s)?{...s}:null;}catch{return null;}}
   function allowed(provider,expected){
-    if(!['twitch','youtube','kick','obs'].includes(provider)||!same(expected,actual()))return false;
+    if(!['twitch','youtube','kick','obs','advisory'].includes(provider)||!same(expected,actual()))return false;
     try{return blocked(provider)===false;}catch{return false;}
   }
   function canProceed(provider){const s=actual();return !!s&&allowed(provider,s);}

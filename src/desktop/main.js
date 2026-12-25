@@ -43,6 +43,7 @@ const {createObsNativeConsent}=require('./obs-native-consent');
 const {createKickNativeConsent}=require('./kick-native-consent');
 const {createBroadcastShutdown,observeBroadcastCleanup}=require('./broadcast-shutdown');
 const {createBroadcastConsentGuard}=require('./broadcast-consent-guard');
+const {createCouncilNativeConsent}=require('./council-native-consent');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -57,7 +58,7 @@ const modules=new Map();
 const mall=()=>worlds.active;
 const broadcastScope=()=>worlds&&win&&!win.isDestroyed()?{organizationId:ACTIVE_ORGANIZATION,worldId:worlds.activeId,instance:mall(),owner:win}:null;
 // Other-provider observations never invoke renderer Status/reconcile/cleanup.
-const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:provider=>!broadcastShutdown.canBegin()||(provider==='obs'?false:provider==='kick'?broadcast.exclusiveBlocked()||youtube.exclusiveBlocked():
+const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:provider=>!broadcastShutdown.canBegin()||(provider==='advisory'?false:provider==='obs'?false:provider==='kick'?broadcast.exclusiveBlocked()||youtube.exclusiveBlocked():
   kick.coexistenceBlocked()||(provider==='twitch'?youtube.coexistenceBlocked():broadcast.coexistenceBlocked()))});
 const broadcast=createBroadcastSession({
   scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('twitch'),
@@ -95,7 +96,7 @@ const youtube=createYouTubeSession({
 const kick=createKickSession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('kick'),...createKickNativeConsent({guard:broadcastGuard,dialog})});
 const obs=createObsSession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('obs'),...createObsNativeConsent({guard:broadcastGuard,dialog,clipboard}),
   observe:provider=>({twitch:broadcast,youtube,kick})[provider]?.observeConnection()??'unknown'});
-const clearBroadcast=()=>{let failed=false;for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const clearBroadcast=()=>{let failed=false;try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
 const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
@@ -148,6 +149,8 @@ async function pickStaffTranscript(provider){
 }
 // Dream Colony harness: one Harness + Runner per world, events pushed to the window as they happen.
 const hub=new HarnessHub({
+  advisoryScope:()=>{const s=broadcastScope();return s?{...s,allowRun:broadcastShutdown.canBegin()}:null;},
+  confirmAdvisory:createCouncilNativeConsent({guard:broadcastGuard,dialog}),
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
   confirmWebsiteExport:async preview=>{

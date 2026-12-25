@@ -1309,3 +1309,28 @@ families **47/47** passed. No actual provider call, key, cost or native
 selection is verified. This routing seam is not yet connected to the
 Council's native multi-provider selection; future caller must abort on
 actual scope/lifecycle changes rather than merely refusing stale output.
+
+### Native local advisory-only Dream Council
+
+The existing Electron Station and Curtain Archive now offer a distinct
+[Advisory-only Council](../multiverse/CURTAIN_ADVISORY.md) alongside the
+ordinary disabled workflow draft. The existing open Harness selects two
+through four eligible active employees and their exact local provider/project
+revision. Native Cancel-default consent returns only a five-second one-use,
+scope-bound approval receipt. Actual execution requires a separate explicit
+still-mounted panel dispatch using that receipt. No cloud profile can be
+selected through this local Council. No task/tool/memory writes or automatic
+synthesis, and scripted fixtures are labeled not AI.
+
+Independent review of the initial implementation reproduced a detached
+panel cancellation IPC failure that could dispatch on late native consent.
+Corrected author `8ec3f894db65e3eb63b2c09b1e4facec08e545b3` (tree
+`dccb223a68f4e5c792bd158512ec7b8e34522aa6`) uses two-phase approval,
+wall/performance/native monotonic receipt expiry, exact lifecycle revalidation
+and bounded same-ticket cancellation retries, preserving newer tickets.
+Both one and two failed cancel IPCs with late affirmative consent now result
+in zero dispatch calls. Unverified cleanup displays a Stop All warning;
+already dispatched real work cannot be assumed to cancel or avoid a charge.
+Author 156/156 broad, independent 35/35 including the original adversarial
+Station fixtures; root source integration 35/35 on each of both branches.
+Native GUI, installed model, actual provider or cost remain unverified.
