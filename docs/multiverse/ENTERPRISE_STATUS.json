@@ -74,8 +74,8 @@
     },
     {
       "id": "export_restore_organization",
-      "state": "planned",
-      "evidence": "Individual world backups exist; complete organization-level export/restore not established."
+      "state": "partial",
+      "evidence": "Executive HQ source backup and verified new-UUID paused restore of current organization business metadata + one selected world; native chooser/confirmation and restart rehearsal staged, no other worlds/workspace files/credential files or cross-edition recovery."
     },
     {
       "id": "cross_platform",

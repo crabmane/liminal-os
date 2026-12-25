@@ -5,6 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { Multiverse, DEFAULT: DEFAULT_WORLD } = require('../core/multiverse');
 const { OrganizationRegistry } = require('../core/organizations');
+const { organizationRecoveryApi } = require('./organization-recovery-api');
 const { Workflows } = require('../core/workflows');
 const { WorkflowGraphs } = require('../core/workflow-graph');
 const { StaffDesk } = require('../core/staff');
@@ -480,6 +481,27 @@ const BASE_PROFILE = process.env.LIMINAL_2D_PROFILE || path.join(app.getPath('us
 const organizations = new OrganizationRegistry(BASE_PROFILE);
 const ACTIVE_ORGANIZATION = organizations.selectedId;
 const PROFILE = organizations.profileFor(ACTIVE_ORGANIZATION);
+Object.assign(api,organizationRecoveryApi({
+  registry:organizations,activeId:ACTIVE_ORGANIZATION,worlds:()=>worlds,
+  chooseExport:async()=>{
+    const selected=await dialog.showOpenDialog(win,{title:'Choose a private folder for the selected-world organization backup',properties:['openDirectory']});
+    return selected.canceled?null:selected.filePaths?.[0]??null;
+  },
+  chooseImport:async()=>{
+    const selected=await dialog.showOpenDialog(win,{title:'Choose a trusted organization selected-world backup',properties:['openDirectory']});
+    return selected.canceled?null:selected.filePaths?.[0]??null;
+  },
+  confirm:async review=>{
+    const recovering=review.kind==='recover';
+    const choice=await dialog.showMessageBox(win,{
+      type:'question',title:recovering?'Recover to a new organization':'Export a private selected-world backup',
+      message:recovering?'Recover '+review.sourceName+' / '+review.sourceWorld+' into '+review.name+'?':'Save current business profile and selected world data?',
+      detail:recovering?'Verified snapshot: '+review.files+' files, '+review.bytes+' bytes. Only restore a backup you trust. Checksums detect changed bytes, not the author. The selected world becomes the new organization’s first world, paused with live execution permissions disarmed. Existing organizations, running work and next-launch choice stay unchanged. Other worlds, workspace files and credential files are excluded.':'This local folder contains unencrypted business records, task history and memory; do not share it. Other worlds, arbitrary workspace files and credential files are excluded. Your current work stays open.',
+      buttons:['Cancel',recovering?'Recover new organization':'Export backup'],defaultId:0,cancelId:0,noLink:true,
+    });
+    return choice.response===1;
+  }
+}));
 let shown = display.load(PROFILE);
 // Discord status, off until the user turns it on. It is told whether the world is the built-in one, never a name.
 let presence = null;

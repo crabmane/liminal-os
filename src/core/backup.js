@@ -34,12 +34,12 @@ function checkOptional(file) {
   try{checkFile(file);return true;}catch(e){if(e.code==='ENOENT')return false;throw e;}
 }
 function proper(file,limit=MAX_BYTES){
-  checkFile(file,limit);
+  const before=checkFile(file,limit);
   // Read one bounded snapshot, not a buffer sized by the file after validation.
-  const fd=fs.openSync(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW??0));
+  const fd=fs.openSync(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW??0)|(fs.constants.O_NONBLOCK??0));
   try{
     const info=fs.fstatSync(fd),size=info.size;
-    if(!info.isFile()||info.nlink!==1||size>limit)throw Error('Invalid backup file.');
+    if(!info.isFile()||info.nlink!==1||size>limit||info.dev!==before.dev||info.ino!==before.ino||size!==before.size)throw Error('Invalid or replaced backup file.');
     const bytes=Buffer.alloc(size+1);
     let received=0;
     while(received<bytes.length){
@@ -60,7 +60,24 @@ function writePrivate(destination,bytes){
   fs.mkdirSync(path.dirname(destination),{recursive:true,mode:0o700});
   fs.writeFileSync(destination,bytes,{flag:'wx',mode:0o600});
 }
-function verifyDatabases(data){
+// The new enterprise envelope accepts only databases with the exact current
+// built-in side-store schemas. Legacy world-only backup compatibility stays
+// unchanged. A historically migrated side store with a different schema
+// must be handled through the existing recovery procedure, not silently opened.
+function strictSideStore(db,name,folder){
+  const constructors={
+    'mall.db':()=>new (require('./shift').Mall)(folder),
+    'staff.db':()=>new (require('./staff').StaffDesk)(folder),
+    'housing.db':()=>new (require('./layout').LayoutStore)(folder),
+    'colony.db':()=>new (require('./colony').Colony)(folder),
+    'ecosystem.sqlite':()=>new (require('./ecosystem').Ecosystem)(folder),
+  };
+  const expected=constructors[name]();
+  const shape=d=>JSON.stringify(d.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name").all());
+  try{if(shape(db)!==shape(expected.db))throw Error('Enterprise backup side-store schema differs from this version: '+name);}
+  finally{expected.close();}
+}
+function verifyDatabases(data,{strict=false}={}){
   const working=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),'liminal-backup-verify-'));
   let projects;
   try{
@@ -84,6 +101,7 @@ function verifyDatabases(data){
           projects=new Set(ids);
         }
         if(name===HARNESS)verifyHarness(db);
+        else if(strict)strictSideStore(db,name,path.join(working,'reference'));
       }finally{db.close();}
     }
   }finally{fs.rmSync(working,{recursive:true,force:true});}
@@ -148,7 +166,7 @@ function disarmHarness(file,now=Date.now()){
   finally{db.close();}
   return {counts,folders};
 }
-function exportBackup(mall,parent){
+function exportBackup(mall,parent,{strict=false}={}){
   const dir=rootChecked(parent),source=rootChecked(mall.root);
   const target=fs.mkdtempSync(path.join(dir,'liminal-world-backup-'));
   const entries=[];
@@ -184,21 +202,26 @@ function exportBackup(mall,parent){
       for(const [name,value] of Object.entries(sample.docs))put(p.id+'/'+name,Buffer.from(value,'utf8'));
     }
     writePrivate(path.join(target,'manifest.json'),JSON.stringify({version:2,scope:SCOPES[2],entries},null,2));
-    inspectBackup(target);
-    return {folder:target,files:entries.length,bytes:size};
+    const verified=inspectBackup(target,{strict});
+    return {folder:target,files:entries.length,bytes:size,...(strict?{manifestSha256:verified.manifestSha256}:{})};
   }catch(e){
     fs.rmSync(target,{recursive:true,force:true});throw e;
   }
 }
-function inspectBackup(dir) {
+function inspectBackup(dir,{expectedManifest=null,strict=false}={}) {
   const root=rootChecked(dir);
-  const m=JSON.parse(proper(path.join(root,'manifest.json'),MAX_MANIFEST).toString('utf8'));
+  const raw=proper(path.join(root,'manifest.json'),MAX_MANIFEST);
+  if(expectedManifest!==null&&hash(raw)!==expectedManifest)throw Error('Backup manifest changed after review.');
+  const m=JSON.parse(strict?new TextDecoder('utf-8',{fatal:true}).decode(raw):raw.toString('utf8'));
+  const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
   if(![1,2].includes(m?.version)||m.scope!==SCOPES[m.version]||
     !Array.isArray(m.entries)||!m.entries.length||m.entries.length>MAX_ENTRIES)throw Error('Unsupported backup manifest.');
+  if(strict&&(m.version!==2||!exact(m,['version','scope','entries'])))throw Error('Invalid enterprise world manifest.');
   const data=new Map();let size=0;
   for(const row of m.entries){
     if(!row||typeof row.file!=='string'||data.has(row.file)||!Number.isSafeInteger(row.bytes)||row.bytes<0||
       row.bytes>MAX_BYTES||typeof row.sha256!=='string'||!HASH.test(row.sha256))throw Error('Invalid backup entry.');
+    if(strict&&!exact(row,['file','bytes','sha256']))throw Error('Invalid enterprise world manifest entry.');
     const sample=SAMPLE.exec(row.file);
     if(!(row.file==='mall.db'||(m.version===2&&Object.hasOwn(STORES,row.file))||(sample&&ID.test(sample[1]))))
       throw Error('Invalid backup entry path.');
@@ -208,19 +231,23 @@ function inspectBackup(dir) {
     if(checkFile(entryPath).size!==row.bytes)throw Error('Backup checksum did not match.');
     const material=proper(entryPath,row.bytes);
     if(material.length!==row.bytes||hash(material)!==row.sha256)throw Error('Backup checksum did not match.');
+    if(strict&&sample){
+      if(material.length>16384)throw Error('Enterprise snapshot sample exceeds its size limit.');
+      new TextDecoder('utf-8',{fatal:true}).decode(material);
+    }
     data.set(row.file,material);
   }
   if(!data.has('mall.db'))throw Error('No database in backup.');
-  const projects=verifyDatabases(data);
+  const projects=verifyDatabases(data,{strict});
   for(const id of projects)if(!data.has(id+'/README.md'))throw Error('Backup sample is missing its README.');
   for(const name of data.keys()){
     const entry=SAMPLE.exec(name);
     if(entry&&!projects.has(entry[1]))throw Error('Backup sample belongs to another project.');
   }
-  return {data,size};
+  return {data,size,manifestSha256:hash(raw)};
 }
-function restoreBackup(from,newProfile){
-  const {data}=inspectBackup(from);
+function restoreBackup(from,newProfile,options){
+  const {data}=inspectBackup(from,options);
   const destination=path.resolve(newProfile);
   const parent=rootChecked(path.dirname(destination));
   if(path.join(parent,path.basename(destination))!==destination)throw Error('Invalid restore destination.');

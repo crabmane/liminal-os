@@ -1771,6 +1771,52 @@ let app;
     (await enterpriseSummary()).projects.some(project => project.id === oldProject.id) &&
     restoredEnterprise.organizations.find(org => org.id === 'legacy')?.mission === 'Original private mission' &&
     !JSON.stringify(restoredEnterprise).includes('Isolated objective'));
+  // Actual main-owned recovery API + Electron UI; stand in only for native
+  // dialogs to exercise both decisions without writing outside scratch.
+  const recoveryParent=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'liminal-enterprise-archive-')));
+  scratch.enterpriseRecovery=recoveryParent;
+  const standInRecoveryFolder=async folder=>app.evaluate(({dialog},value)=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[value]});
+  },folder);
+  await standInRecoveryFolder(recoveryParent);
+  await standInOrganizationDialog(0);
+  await click(p,'Export selected-world backup…');
+  await p.waitForFunction(()=>document.getElementById('notice')?.textContent.includes('Organization backup cancelled'));
+  check('Cancelled native organization export writes nothing', fs.readdirSync(recoveryParent).length===0 &&
+    (await app.evaluate(()=>globalThis.__enterpriseConfirm))?.cancelId===0);
+  await standInOrganizationDialog(1);
+  await click(p,'Export selected-world backup…');
+  await p.waitForFunction(()=>document.getElementById('notice')?.textContent.includes('Verified selected-world backup saved'));
+  const archiveFolders=fs.readdirSync(recoveryParent);
+  if(archiveFolders.length!==1)throw Error('Expected exactly one local selected-world backup');
+  const recoveryFolder=path.join(recoveryParent,archiveFolders[0]);
+  await standInRecoveryFolder(recoveryFolder);
+  await standInOrganizationDialog(0);
+  await p.locator('#enterprise-recovery-name').fill('Recovered Works');
+  await click(p,'Recover into new organization…');
+  await p.waitForFunction(()=>document.getElementById('notice')?.textContent.includes('Organization recovery cancelled'));
+  check('Cancelled native organization recovery leaves directory unchanged',
+    (await enterpriseView()).organizations.length===restoredEnterprise.organizations.length);
+  await standInOrganizationDialog(1);
+  await p.locator('#enterprise-recovery-name').fill('Recovered Works');
+  await click(p,'Recover into new organization…');
+  await p.waitForFunction(()=>document.getElementById('notice')?.textContent.includes('Recovered Recovered Works.'));
+  const recoveredView=await enterpriseView();
+  const recoveredOrganization=recoveredView.organizations.find(item=>item.name==='Recovered Works');
+  if(!recoveredOrganization)throw Error('Recovered organization missing');
+  check('Approved recovery creates new organization without switching or copying inactive notes',
+    recoveredView.activeId==='legacy'&&recoveredView.selectedId==='legacy'&&
+    recoveredView.organizations.length===restoredEnterprise.organizations.length+1&&
+    (await enterpriseSummary()).projects.some(project=>project.id===oldProject.id));
+  await shot(p,'accept-enterprise-recovery');
+  await chooseEnterprise(recoveredOrganization.id,1);
+  await closeForRelaunch(app);
+  await startEnterprise();
+  const recoveredOnce=await enterpriseView(),recoveredSummary=await enterpriseSummary();
+  check('Recovered selected world survives real process restart paused with original business metadata',
+    recoveredOnce.activeId===recoveredOrganization.id && recoveredSummary.paused===true &&
+    recoveredSummary.projects.length===1&&recoveredSummary.projects[0].id===oldProject.id&&
+    recoveredOnce.organizations.find(org=>org.id===recoveredOrganization.id)?.mission==='Original private mission');
   await closeForRelaunch(app);
 
   check('No renderer errors', errors.length === 0, errors);

@@ -56,5 +56,18 @@ export async function enterprisePanel({call,act,say,open,node,button,row,text,bo
       await call('organizationsCreate',input);
       say('Organization created. Your current organization stays open; choose the new one for a later launch.');
     },'Create organization'));
+  const recoveryName=node('input',null,{id:'enterprise-recovery-name','aria-label':'New recovery organization name',maxlength:80});
+  out.append(box(node('h3','Selected-world recovery'),
+    text('Save this organization’s business profile and current world only. The backup is unencrypted and may contain private work. Other worlds, workspace files and credential files are not included.',true),
+    button('Export selected-world backup…',()=>act(async()=>{
+      const result=await call('organizationsExport');
+      say(result?'Verified selected-world backup saved ('+result.files+' files): '+result.folderLabel:'Organization backup cancelled.');
+    }),true),
+    node('label','New recovery organization name',{for:'enterprise-recovery-name'}),recoveryName,
+    text('Recover only a trusted local backup into a new organization. Its selected world becomes the first world with execution paused; your current and next-launch choices stay unchanged.',true),
+    button('Recover into new organization…',()=>act(async()=>{
+      const result=await call('organizationsRecover',recoveryName.value);
+      say(result?'Recovered '+result.name+'. Choose it explicitly for a future launch.':'Organization recovery cancelled.');
+    }),true)));
   return out;
 }

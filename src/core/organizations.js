@@ -228,7 +228,7 @@ class OrganizationRegistry {
     checkOperational(profile);
     return profile;
   }
-  create(input) {
+  #createProfile(input,populate) {
     this.#checkCurrent();
     if(this.#state.organizations.length>=CAP) throw Error('This installation already has 12 organizations.');
     const content=fields(input);
@@ -242,10 +242,19 @@ class OrganizationRegistry {
     directory(this.organizations);
     fs.mkdirSync(folder,{mode:0o700});
     directory(folder);
-    fs.mkdirSync(path.join(folder,'profile'),{mode:0o700});
+    const profile=path.join(fs.realpathSync(folder),'profile');
+    // Restore prepares an entirely new profile before publishing its identity.
+    // A failed operation never selects or replaces an existing profile.
+    populate(profile);
+    checkOperational(profile);
     const record={id,...content,legacy:false};
     this.#persist({...this.#state,organizations:[...this.#state.organizations,record]});
     return copy(record);
+  }
+  create(input) {return this.#createProfile(input,profile=>fs.mkdirSync(profile,{mode:0o700}));}
+  restore(input,backupFolder,manifestSha256) {
+    if(typeof manifestSha256!=='string'||!/^[a-f0-9]{64}$/.test(manifestSha256))throw Error('Missing reviewed backup digest.');
+    return this.#createProfile(input,profile=>require('./backup').restoreBackup(backupFolder,profile,{expectedManifest:manifestSha256,strict:true}));
   }
   update(id,input) {
     this.#checkCurrent();
@@ -262,4 +271,4 @@ class OrganizationRegistry {
     return this.list();
   }
 }
-module.exports={OrganizationRegistry};
+module.exports={OrganizationRegistry,businessFields:fields};

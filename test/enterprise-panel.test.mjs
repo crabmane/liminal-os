@@ -9,6 +9,7 @@ import {keepGlobals} from './dom.mjs';
 const require=createRequire(import.meta.url);
 const {OrganizationRegistry}=require('../src/core/organizations.js');
 const {Multiverse}=require('../src/core/multiverse.js');
+const {organizationRecoveryApi}=require('../src/desktop/organization-recovery-api.js');
 const {tempDir}=require('./tempdir.js');
 const display=require('../src/core/display.js');
 const until=async (fn,label)=>{
@@ -33,6 +34,11 @@ test('Nexus and Station desktop enter the real HQ panel; registry operations per
     return {activeId,selectedId:state.selectedId,organizations:state.organizations.map(org=>org.id===activeId?org:
       {id:org.id,name:org.name,legacy:org.legacy})};
   };
+  const exports=tempDir('liminal-enterprise-recovery-ui-');
+  const recovery=organizationRecoveryApi({registry,activeId,worlds:()=>worlds,
+    chooseExport:async()=>fs.realpathSync(exports),
+    chooseImport:async()=>path.join(fs.realpathSync(exports),fs.readdirSync(exports)[0]),
+    confirm:async()=>true});
   const calls=[];
   window.mall={
     call:async(name,...args)=>{
@@ -44,6 +50,8 @@ test('Nexus and Station desktop enter the real HQ panel; registry operations per
         case 'organizationsCreate':registry.create(args[0]);return view();
         case 'organizationsUpdate':assert.equal(args[0],activeId);registry.update(...args);return view();
         case 'organizationsSelect':if(allowSelect)registry.select(args[0]);return view();
+        case 'organizationsExport':return recovery.organizationsExport(...args);
+        case 'organizationsRecover':return recovery.organizationsRecover(...args);
         default:throw Error('unavailable fixture capability '+name);
       }
     },
@@ -91,5 +99,15 @@ test('Nexus and Station desktop enter the real HQ panel; registry operations per
   findButton('Executive Headquarters').click();
   await until(()=>panel.querySelector('.enterprise-headquarters'),'desktop HQ route');
   assert.match(panel.textContent,/Another organization is selected/);
+  findButton('Export selected-world backup…').click();
+  await until(()=>document.getElementById('notice').textContent.includes('Verified selected-world backup saved'),'exported real local world');
+  panel.querySelector('#enterprise-recovery-name').value='Recovered UI';
+  findButton('Recover into new organization…').click();
+  await until(()=>panel.textContent.includes('Recovered UI')&&registry.list().organizations.some(o=>o.name==='Recovered UI'),'real recovery in HQ');
+  const restored=registry.list().organizations.find(o=>o.name==='Recovered UI');
+  assert.equal(restored.name,'Recovered UI');assert.equal(registry.selectedId,newRecord.id);
+  const restoredWorlds=new Multiverse(registry.profileFor(restored.id));
+  try{assert.equal(restoredWorlds.active.summary().projects[0].id,project.id);assert.ok(restoredWorlds.active.isPaused());}
+  finally{restoredWorlds.close();}
   assert.equal(calls.filter(name=>name==='organizationsSelect').length,2);
 });

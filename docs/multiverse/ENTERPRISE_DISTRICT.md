@@ -203,3 +203,66 @@ unmerged branch. Integrate only after the prerequisite and Phase 1 source
 have been safely synchronized and validated. On the strict owner
 acceptance tally, 0/16 fully verified, 14 partial, 2 planned; the full
 product-launch demonstration remains planned. No stable release claim.
+
+### Selected-world organization recovery (2026-12-25)
+
+Executive HQ now has explicit export and recover controls. Export uses
+the actual active-at-start organization's business metadata plus exactly
+the selected world's existing version 2 snapshot mechanism, not a new
+operational store. The scoped version 1 organization envelope contains
+canonical business fields, the selected world's display name, and the
+SHA-256 of the existing bounded world manifest. This is a **selected
+world**, not a complete organization, all-world, or cross-edition backup.
+Use the normal Maintenance world backup for older snapshots.
+
+Both transfers use native folder selection and a Cancel-default, main-owned
+confirmation. No renderer-supplied path or boolean can authorize them;
+the current world is rechecked after each await. Backup paths inside any
+installation profile (including the legacy profile) are refused. The
+new path uses the original snapshot file inventory and size limits, strict
+UTF-8 and exact envelope/entry keys, fixed local paths, symlink/hardlink
+refusal, pinned manifest and each listed byte. It additionally compares
+non-harness side-store SQLite schemas to this version's freshly constructed
+built-in schemas, refusing modified triggers or schema. Existing old world
+backup acceptance rules are not narrowed. Historical migrated side stores
+whose SQL differs from this version's canonical shape may need the existing
+world-only recovery process.
+
+Recovery rechecks the reviewed envelope digest and nested snapshot hashes
+after confirmation and before publication, and uses the existing verified
+restore and disarm process. It restores the selected world as the first
+world in a **new** UUID organization with the supplied new unique name;
+the original world label is review metadata. The new profile is paused:
+queued jobs and tasks are cancelled, pending grants voided, remote
+authorization disabled, schedules turned off, checks/plugins removed,
+workers revoked. Existing project/agent identities and history remain in
+the isolated new profile. Workspace files, credential files, arbitrary
+files, other worlds, and world sharing records are not included. It does
+not select the new organization, change next-launch selection, start any
+agent, or affect current work. A failed restore must not publish a new
+identity; an interruption may leave an unreferenced recovery folder for
+local diagnosis. There is no automatic deletion of an existing profile.
+The ordinary world snapshot remains usable if its final organization
+envelope cannot be written.
+
+The snapshot is **unencrypted** private local data. Do not share it; free
+text may include credentials a redaction rule cannot recognize. Checksums
+verify bytes and format, not authorship; restore only trusted backups.
+Filesystem checks are not a sandbox or guarantee against a hostile
+same-user process replacing storage. No live inference, native dialog
+click, cross-edition writable recovery, or physical device test is claimed.
+
+Source verification: 39/39 focused tests passed, including actual
+selected-world export and isolated recovery through the main-owned
+dialog adapter and HQ DOM, reopened project/employee/memory records,
+queued-work cancellation, disabled workflows, revoked workers, old
+backup compatibility, manipulated schema with recomputed hashes,
+nested snapshot replacement during confirmation, rejected aliases,
+and catalogue-publication interruption. Full Node suite: 540 tests,
+520 passed, one designed skip, 19 failures in unchanged Discord
+presence tests due to sandbox-denied Unix socket operations (EPERM).
+Offline rehearsal passed. The Electron acceptance script now also
+stages export/recovery cancellation/approval and recovered-profile
+process restart; this source parses but native execution is pending.
+The strict enterprise tally is now 0/16 fully verified, 15 partial,
+one planned; the full enterprise launch demonstration remains planned.
