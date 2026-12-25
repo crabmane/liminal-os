@@ -15,3 +15,10 @@ Exact schema: format `liminal-civilization/1`, edition `electron`, active and fo
 ## Source verification
 
 `LIMINAL_CIVILIZATION_GODOT=godot node --test test/civilization-report.test.js` (set to the absolute Godot executable path where needed) creates a real SQLite Harness world, department and archived office occupant. It calls the real Electron-independent CLI and uses the resulting file in the real Godot scene. The read-only stage checks prior profile state unchanged, chooser confirmation, label values and thirteen hostile/missing/oversized variants. The Node test checks database bytes unchanged with a running task present, exclusive output, corrupt/missing profile refusal. Native dialogue interaction, headless shared core and packaged cross-platform tests remain open. The 3D source rehearsal uses the same actual CLI fixture, navigates from the Central map to the physical Crew kiosk, opens the census, tests chooser then explicit confirmation and refusal of malformed/linked/duplicate/oversized input, and verifies neither the report nor the existing database/profile is changed. Both Godot editions use byte-identical pure validators. This is a data-only source slice, not synchronization or writable shared authority.
+
+The integrated 3D Linux-preview resource pack from candidate
+`77a1c346` repeated byte-for-byte (464892 bytes, SHA-256
+`cdc2830ee961679db341ced13d0c307a862358d0120fb93a5e519c3e0a65018e`).
+The actual CLI-generated aggregate was then reviewed through the mounted
+pack with the disposable source database and report unchanged. This
+validates packed resources/headless interaction, not native installation.

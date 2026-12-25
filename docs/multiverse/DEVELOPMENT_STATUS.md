@@ -3207,3 +3207,30 @@ pass. Two clean integrated Linux resource packs repeat SHA-256
 mounted navigation passes from an unrelated directory. Native graphical,
 executable package and performance evidence remain open. No simulated
 productivity, new services, user-imported assets or model requests.
+
+### Cross-edition Crew census and spatial Enterprise desks
+
+The Electron Engineering District leads to the real Evidence board and
+Website Studio, retaining conventional desktop and Atrium access. Actual
+map-to-desk tests read stored check evidence, export an explicitly
+approved HTML file, preserve the draft across passive redraws and close
+it on world switch. The 3D Crew Gallery offers an explicitly selected,
+separately confirmed Electron civilization/1 aggregate report, labeled
+unsigned historical counts. Both Godot editions share a strict data-only
+validator. Independent tests rejected malformed JSON, altered encoding,
+linked and invalid paths; maximum populated roster fits 960x600 with
+keyboard focus intact. Existing Crew and City routes and persistence pass.
+Source integrated suite: four actual cross-edition/map/registry tests
+and offline rehearsal passed. Previous Enterprise source full suite
+630 total, 610 passed, intended skip 1, unchanged Discord AF_UNIX EPERM
+19 in this sandbox.
+
+Exact candidate `77a1c346de1918b4ad4c374ff2d23dc5a58dfedc` produced
+two independent 464892-byte Linux-preview resource packs, both SHA-256
+`cdc2830ee961679db341ced13d0c307a862358d0120fb93a5e519c3e0a65018e`.
+From an unrelated temporary directory, mounting the actual pack and
+reviewing an actual Electron CLI-exported disposable census passed the
+City census rehearsal. The raw report and source Harness database stayed
+byte-identical. This is mounted resource-pack and headless source
+evidence, not executable archive installation, graphical acceptance,
+live identity synchronization or release readiness.
