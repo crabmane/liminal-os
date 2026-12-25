@@ -1157,3 +1157,13 @@ Root integrated combined `e5070286ebdbd89f83ce2eb0b7f4bec74ef66000`
 Discord AF_UNIX EPERM, six skips (five opt-in local fixtures separately
 tested and one Windows-only). Offline CORE rehearsal exit0. No
 all-green full suite/native release claim.
+
+Latest independently repeated [portable Electron regression evidence](../STAGED_RELEASE_CHECK.md)
+from exact staged `083f4cae74e62d588d1f7c8b1da983a21964cb08` /
+tree `2c3c81d998e9d95d83e162d55b0768ffb634b9bc` passed all
+240/240 distinct real bundled-runtime selected tests per archive,
+15 actual localhost synthetic cases, 291 file hashes, two identical
+126364782-byte archives, no fail/skip. This Electron archive includes
+actual City v10 registry only, not Godot engine or Blender GLB;
+separate mounted Godot/Blender verification remains its own evidence.
+Native graphical, actual live providers and public OBS remain untested.

@@ -287,3 +287,35 @@ disposable verification copies removed after comparison.
 No actual new credential/account, live provider, native GUI,
 real clipboard, OBS process, Windows/macOS/ARM native run, release
 publication or external deployment occurred.
+
+### Current Broadcaster/Community native source portable evidence
+
+Exact staged `083f4cae74e62d588d1f7c8b1da983a21964cb08`,
+local `61d71b1c1d612d2b6407fd7f8028008fc33afd60`,
+tree `2c3c81d998e9d95d83e162d55b0768ffb634b9bc`. Independent
+two clean Linux x64 archived builds using verified official
+Electron45.6.1 and cached locked ws8.23.4 were byte-identical:
+126,364,782 bytes, SHA-256
+`8dc471f363553e061e2e31e02fd158bcacd6b0cd1a232bb3aa9279969030d574`.
+Both moved pristine independent extracts passed all 291 manifest
+file hashes before/after, manifest SHA-256
+`988df2f1c9efca4015c5ba3f7a51eae8fb3dd6d52bd6516162f2d863b40203b1`;
+actual pinned WS Receiver valid and announced oversize refusal passed.
+
+Each actual shipped Electron45.6.1 Node24.23.0 runtime passed
+88/88 Kick/native/gate, 28/28 Broadcaster/Community including
+actual Station native synthetic consent/selection and dual-clock
+privacy/handoff, 105/105 prior dual/single Twitch/YouTube/Curtain,
+3/3 actual localhost YouTube, 16/16 OBS source/manager/Station.
+The selected groups are disjoint: **240/240 distinct passed tests per
+archive, 15 actual localhost-only cases among them, zero fail/skip**.
+Copies only test fixtures and dependencies for rehearsal; not shipped.
+Actual packaged City inventory specifically includes the canonical
+`resources/app/src/core/city-layout.json` 2899-byte v10 registry,
+SHA-256 `03a1321ffc397fbdc268d8ecfa24139116756efae6355f61041135eb004d6957`;
+this Electron archive does not include a Godot engine/GLB asset.
+Separate Blender and mounted Godot evidence is recorded in City docs.
+Both compressed archives/manifests/logs retained, only newly created
+disposable verification copies removed. No live provider, actual OBS,
+real native clipboard/dialog, graphical install, other native platform,
+download, public release or external deployment.
