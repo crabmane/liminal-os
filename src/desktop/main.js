@@ -104,6 +104,15 @@ const hub=new HarnessHub({
       buttons:['Cancel','Create new caption file'],defaultId:0,cancelId:0,noLink:true});
     return result.response===1;
   },
+  confirmStoryboardExport:async preview=>{
+    const owner=win;
+    if(!owner||owner.isDestroyed())return false;
+    const result=await dialog.showMessageBox(owner,{type:'question',title:'Export new local storyboard',
+      message:'Create '+preview.file+' in the selected project workspace?',
+      detail:'Project: '+preview.projectName+'\n'+preview.scenes+' owner-authored scenes · '+preview.durationMs+' ms · '+preview.bytes+' bytes\nSHA-256: '+preview.sha256+'\nNo existing file will be overwritten. Planning JSON only; no canon change, rendering, inference, task approval or publication.',
+      buttons:['Cancel','Create new storyboard'],defaultId:0,cancelId:0,noLink:true});
+    return result.response===1&&win===owner&&!owner.isDestroyed();
+  },
   confirmLaunchPlan:async preview=>{
     const response=await dialog.showMessageBox(win,{type:'question',title:'Save local launch plan',
       message:'Save '+preview.definition.name+' as a disabled workflow?',

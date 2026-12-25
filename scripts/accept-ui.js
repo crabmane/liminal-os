@@ -1944,6 +1944,35 @@ let app;
   await captionRegion.getByText('Cannot create captions.srt. Existing names and unsafe or unavailable workspaces are refused.',{exact:true}).waitFor();
   check('Native repeat export refuses an existing file and preserves the original bytes',
     fs.readFileSync(captionFile,'utf8')===expectedSrt);
+  await click(p,'Open Storyboard Studio');
+  const storyboardRegion=p.getByRole('region',{name:'Media storyboard studio',exact:true});
+  await storyboardRegion.getByLabel('Storyboard project',{exact:true}).selectOption(coached.project.id);
+  await storyboardRegion.getByLabel('Episode title',{exact:true}).fill('Local episode fixture');
+  await storyboardRegion.getByLabel('Scene 1 duration ms',{exact:true}).fill('1500');
+  await storyboardRegion.getByLabel('Scene 1 shot',{exact:true}).fill('Wide');
+  await storyboardRegion.getByLabel('Scene 1 action',{exact:true}).fill('Empty station');
+  await storyboardRegion.getByLabel('Scene 1 sound note',{exact:true}).fill('Rain');
+  const expectedStoryboard=JSON.stringify({schema:'liminal-storyboard/1',kind:'owner-authored-planning-draft',title:'Local episode fixture',durationMs:1500,scenes:[{number:1,startMs:0,endMs:1500,durationMs:1500,shot:'Wide',action:'Empty station',sound:'Rain'}]},null,2)+'\n';
+  const storyboardSha=require('node:crypto').createHash('sha256').update(expectedStoryboard).digest('hex');
+  const storyboardFile=path.join(draftWorkspace,'storyboard.json');
+  await click(p,'Preview exact storyboard');
+  const storyboardPreview=storyboardRegion.getByLabel('Exact storyboard preview',{exact:true});
+  await storyboardPreview.waitFor();
+  check('Native storyboard preview displays exact timed planning bytes and hash',
+    await storyboardPreview.textContent()===expectedStoryboard&&(await storyboardRegion.textContent()).includes(storyboardSha));
+  await standInOrganizationDialog(0);
+  await click(p,'Create new storyboard file…');
+  await storyboardRegion.getByText('Storyboard export cancelled. No file created.',{exact:true}).waitFor();
+  const storyboardConfirm=await app.evaluate(()=>globalThis.__enterpriseConfirm);
+  check('Native storyboard confirmation defaults to cancel and binds exact preview',
+    storyboardConfirm?.title==='Export new local storyboard'&&storyboardConfirm?.defaultId===0&&storyboardConfirm?.cancelId===0&&
+    storyboardConfirm?.detail?.includes(storyboardSha)&&!fs.existsSync(storyboardFile));
+  await click(p,'Preview exact storyboard');
+  await storyboardPreview.waitFor();
+  await standInOrganizationDialog(1);
+  await click(p,'Create new storyboard file…');
+  await storyboardRegion.getByText(new RegExp('Saved verified storyboard.json.*'+storyboardSha)).waitFor();
+  check('Native storyboard approved export writes exact local scratch project file',fs.readFileSync(storyboardFile,'utf8')===expectedStoryboard);
   await click(p, 'Human Resources');
   await click(p, 'Open Training Academy');
   await p.getByLabel('Training employee',{exact:true}).selectOption(coached.employee.id);
