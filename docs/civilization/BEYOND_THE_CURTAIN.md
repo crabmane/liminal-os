@@ -642,3 +642,44 @@ After integrating the reviewed key boundary, the exact combined checkout
 listen EPERM failures, four skips (three explicit loopback fixtures
 passed independently and one Windows-only check). `npm run rehearse`
 exited 0. The complete source suite remains ungreen on this host.
+
+### Staged privileged Kick reader lifecycle
+
+The [coordinator foundation](../multiverse/KICK_READER_COORDINATOR.md)
+composes the independently reviewed authentication/key retrieval, inert
+IPv4 relay and exact app subscription controls. Its first stage prepares
+an authorized scope and binds only an inert ephemeral loopback endpoint;
+all intake remains refused. A second separately approved operator
+attestation of existing authorized webhook forwarding and exact cleanup
+consent permits an exact scoped subscription create. Only a verified
+receipt activates the route. The state is **awaiting delivery** until
+a verified signed event is actually drained. The attestation is not
+proof an external relay is reachable. Stop shuts local intake first;
+same-token exact verified-ID deletion is attempted at most once with
+the required remaining lifetime. Ambiguous creation, expiry or
+unverified cleanup is explicitly sticky rather than retried/guessed.
+
+Original author commit `908ec3f765a3d6ddcad715b89f5f2e36ea60872c`
+passed independent 56/56, including real localhost synthetic signed
+HTTP, activation while a socket was held and overlapping Stop with
+one exact held DELETE. Independent resource testing exposed a
+547.39 ms synchronous bounded 128-message drain on that host.
+The corrected author commit `c5363ed8ead681235cc0364d4efdb24f6b6c84ea`
+(tree `4740cb99b1501521f2fbc6a64f6d49df66c43e93`) uses the
+audited rolling prefilter with keyed exact HMAC, max 64 candidate
+confirmations across the entire batch, no raw retained secret and
+fail-closed collision exhaustion. Independent exact **58/58** passed
+including actual opt-in local signed traffic. Original independent
+128×496-char ordinary workload now took 4.75 ms vs 547.39 ms
+on that host; separate fixture ordinary 2.87 ms, collision-heavy
+0.76 ms. These are local synthetic Node measurements, not UI FPS
+or device-wide performance. Raw/mixed/selective/double-encoded
+reflection, real credential refusal, ordinary noncandidate allowance,
+preactivation sockets and once-only concurrent DELETE remained proven.
+
+Integrated combined source `1480323c0187a10c3c45b9e77259e27c3f0714ef`
+has the exact same runtime tree; initial ordinary root focused 54 passed,
+four explicit local opt-in skipped, zero failed. This does not yet
+provide a native configuration chooser, desktop IPC or viewer.
+No actual Kick app, provider key/login, public forwarding endpoint,
+live subscription, account credentials or public deployment was used.

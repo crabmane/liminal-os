@@ -5,17 +5,34 @@ const http=require('node:http');
 const {PassThrough}=require('node:stream');
 const {createKickRelay,LIMITS:RELAY}=require('./kick-relay');
 const {LIMITS:VERIFY}=require('./kick-webhook');
+const {validatedKickPublicKey}=require('./kick-rsa-public-key');
 const HOST='127.0.0.1';
 const LIMITS=Object.freeze({sockets:8,headerBytes:RELAY.headerBytes,headerPairs:VERIFY.headerPairs,connectionMs:5000,bindMs:5000,bodyMs:RELAY.timeoutMs,requestsPerSocket:1});
 const generic=()=>Error('Local Kick relay transport failed or was refused.');
 const fixedSocketReply='HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\nCache-Control: no-store\r\n\r\n';
 const approved=o=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&Reflect.ownKeys(o).length===1&&Object.getOwnPropertyDescriptor(o,'approved')?.value===true;
-function createKickRelayHttp(config={},deps={}){
-  // Core validates every route, key, owner and signed broadcaster relation.
-  const relay=createKickRelay(config,{now:deps.now??Date.now,timeoutMs:deps.bodyTimeoutMs??RELAY.timeoutMs});
-  const enabled=relay.status().enabled,serverFactory=deps.serverFactory??http.createServer,bindMs=deps.bindTimeoutMs??LIMITS.bindMs;
+const exact=(o,keys)=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&Reflect.ownKeys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(o,k),'value'));
+function prepareScope(config){
+  if(!exact(config,['enabled','route','publicKey'])||config.enabled!==true)throw generic();
+  const r=config.route,key=validatedKickPublicKey(config.publicKey);
+  const local=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(v);
+  if(!key||!exact(r,['routeId','ownerId','broadcasterId','channelSlug','sessionId'])||!local(r.ownerId)||!local(r.sessionId)||
+    typeof r.routeId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(r.routeId)||!Number.isSafeInteger(r.broadcasterId)||r.broadcasterId<1||
+    typeof r.channelSlug!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(r.channelSlug))throw generic();
+  return {route:{...r},publicKey:key.publicKey};
+}
+function createKickRelayHttp(config={},deps={}){return createHttp(config,deps,false);}
+// A prepared port refuses every event until the trusted coordinator supplies
+// the exact subscription ID received and verified for its immutable route.
+function createStagedKickRelayHttp(config,deps={}){return createHttp(config,deps,true);}
+function createHttp(config,deps,staged){
+  const relayDeps={now:deps.now??Date.now,timeoutMs:deps.bodyTimeoutMs??RELAY.timeoutMs};
+  let pendingScope=staged?prepareScope(config):null;
+  // Core validates every active route, key, owner and broadcaster relation.
+  let relay=staged?null:createKickRelay(config,relayDeps);
+  const enabled=staged||relay.status().enabled,serverFactory=deps.serverFactory??http.createServer,bindMs=deps.bindTimeoutMs??LIMITS.bindMs;
   if(typeof serverFactory!=='function'||!Number.isInteger(bindMs)||bindMs<1||bindMs>LIMITS.bindMs)throw generic();
-  const routes=new Set(enabled?config.routes.map(r=>r.routeId):[]);
+  const routes=new Set(!staged&&enabled?config.routes.map(r=>r.routeId):[]);
   let state=enabled?'idle':'disabled',server=null,port=null,startReject=null;
   let bindingPending=false,bindTimer,closeConfirmed=true,closeGeneration=0,cleanupFailed=false;
   const sockets=new Map();
@@ -32,7 +49,7 @@ function createKickRelayHttp(config={},deps={}){
       catch{cleanupFailed=true;}
     }
     const cleanupPending=terminal()&&(bindingPending||!closeConfirmed||listening!==false||sockets.size!==0);
-    return {state,port:actualPort,sockets:sockets.size,listenerOpen:listening,bindingPending,cleanupPending,cleanupFailed};
+    return {state,port:actualPort,sockets:sockets.size,listenerOpen:listening,bindingPending,cleanupPending,cleanupFailed,...(staged?{routeActive:state==='listening'&&relay!==null}: {})};
   }
   function closeSocket(socket){
     try{socket.destroy();}
@@ -61,7 +78,7 @@ function createKickRelayHttp(config={},deps={}){
   }
   function stop(to='stopped'){
     if(state==='disabled'||terminal())return status();
-    state=to;relay.stop();routes.clear();
+    state=to;relay?.stop();pendingScope=null;routes.clear();
     const reject=startReject;startReject=null;if(reject)reject(generic());
     // Retain every observed socket until its actual close event. A failed
     // destroy cannot make an active connection disappear from status.
@@ -81,7 +98,7 @@ function createKickRelayHttp(config={},deps={}){
   function connection(socket){
     const accepted=state==='listening'&&socket.remoteAddress===HOST&&socket.localAddress===HOST&&
       socket.localPort===port&&sockets.size<LIMITS.sockets;
-    const rec={used:false,accepted,timer:setTimeout(()=>closeSocket(socket),LIMITS.connectionMs)};
+    const rec={used:false,accepted,routeReady:relay!==null,timer:setTimeout(()=>closeSocket(socket),LIMITS.connectionMs)};
     rec.timer.unref?.();sockets.set(socket,rec);
     socket.on('error',()=>closeSocket(socket));
     socket.once('close',()=>{clearTimeout(rec.timer);sockets.delete(socket);});
@@ -123,7 +140,7 @@ function createKickRelayHttp(config={},deps={}){
     // destroy the underlying HTTP socket before its generic rejection reply.
     const route=routeFor(req);
     req.on('error',()=>{});res.on('error',()=>closeSocket(socket));
-    if(!route){req.pause();response(res,false);return;}
+    if(!route||!rec.routeReady){req.pause();response(res,false);return;}
     const body=new PassThrough({highWaterMark:16*1024});
     const abort=()=>{if(!body.destroyed)body.destroy();};
     req.once('aborted',abort);req.once('error',abort);req.once('close',()=>{if(!req.complete)abort();});
@@ -186,7 +203,16 @@ function createKickRelayHttp(config={},deps={}){
       }
     });
   }
-  function drain(ownerId){return state==='listening'?relay.drain(ownerId):[];}
-  return Object.freeze({start,stop:()=>stop(),status,drain});
+  function activate(subscriptionId){
+    if(!staged||state!=='listening'||cleanupFailed||!pendingScope||relay!==null||typeof subscriptionId!=='string'||!/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(subscriptionId))throw generic();
+    const next=createKickRelay({enabled:true,routes:[{...pendingScope.route,subscriptionId}],publicKey:pendingScope.publicKey},relayDeps);
+    // Connections opened before activation are never allowed to become
+    // authorized by a later subscription receipt.
+    for(const socket of sockets.keys())closeSocket(socket);
+    if(state!=='listening'||cleanupFailed){next.stop();throw generic();}
+    routes.add(pendingScope.route.routeId);pendingScope=null;relay=next;return status();
+  }
+  function drain(ownerId){return state==='listening'&&relay?relay.drain(ownerId):[];}
+  return Object.freeze({start,stop:()=>stop(),status,drain,...(staged?{activate}: {})});
 }
-module.exports={createKickRelayHttp,HOST,LIMITS};
+module.exports={createKickRelayHttp,createStagedKickRelayHttp,HOST,LIMITS};
