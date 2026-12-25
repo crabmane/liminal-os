@@ -458,3 +458,51 @@ second and third scope reads for 40 ms against a 20 ms deadline, and
 cancel the owner inside the pre-action/pre-egress scope callback. The
 former reproduced a late action on the previous implementation; both
 now refuse dispatch.
+
+## Explicit Archivist local semantic review (Electron source integration)
+
+The existing Curtain Archive literal retrieval remains offline and returns
+only authorized current record metadata. The owner can explicitly select
+1–8 returned records, enter a separate semantic query and the exact
+already-installed local embedding tag, digest and dimensions. Preparation
+does not access metadata or send anything. The reviewed native Cancel-default
+dialog shows the actual query/snippets, scope, model, digest, dimensions and
+fixed daemon recipient. Only a separate still-mounted dispatch click within
+the five-second approval receipt consumes the review. Current literal
+candidate membership, versions, fingerprints, scope, owner and permission
+are rechecked before and after request boundaries. Stop All, route leave,
+world change, close and cancellation invalidate the review; if cleanup IPC
+cannot be verified no detached panel dispatches, and the UI warns to Stop All.
+
+Dispatch uses the same existing process-wide Council review lease. The
+actual bounded Node HTTP transport registers request/response/socket
+closure observation before dispatch. Calling destroy or rejecting an
+adapter promise does not establish closure. The lease waits for actual
+request and response close events and every assigned socket close; missing
+closure evidence conservatively leaves the lease occupied. This relies on
+the native Node HTTP contract; no public or alternate endpoint is available.
+Only the fixed loopback Ollama metadata and embedding routes run, with
+pre/post exact installed digest checks, no automatic model pull, no raw
+vectors displayed or saved, no credential access, no task/memory writes.
+A verified local response gives bounded cosine estimates, not verified
+relevance or source truth; localhost does not prove where the daemon
+processes data.
+
+Tests exercise actual Station DOM→Hub→native consent→synthetic transport,
+no early request, explicit final dispatch click, scoped record references,
+literal ranking, no DB writes, late scope/denial, both detached cancellation
+IPC failures, and reciprocal shared lease retention after ignored destroy
+until request, response **and socket** close. A real Node IPv4 loopback
+synthetic HTTP daemon (test-only injected ephemeral port) also verifies the
+actual close events and metadata/embed/metadata flow. This is not a live
+embedding-model test or native graphical dialog verification. No external
+traffic, actual model, account credential, release or public action.
+
+Literal searches, including malformed, foreign/stale or otherwise valid
+same-world searches, carry no semantic-ticket cancellation authority.
+The owning renderer explicitly retires only its own exact semantic
+ticket when changing its selection or query. Stale asynchronous
+consent/dispatch errors are gated to the exact held ticket and operation;
+they cannot clear or overwrite a newer prepared review in the same panel.
+Actual SQLite/Hub and Station regressions reproduced both defects before
+correction, and verify that newer review consent/dispatch remains usable.

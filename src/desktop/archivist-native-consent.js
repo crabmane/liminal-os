@@ -1,6 +1,6 @@
 'use strict';
-// Inert until the native shared model execution lease and renderer lifecycle
-// are wired. This helper uses the existing Cancel-default native dialog lane.
+// Native shared model execution lease and renderer lifecycle
+// are separate from this existing Cancel-default native dialog lane.
 function createArchivistNativeConsent({guard,dialog}={}){
   if(typeof guard?.dialog!=='function'||typeof dialog?.showMessageBox!=='function')throw Error('Semantic memory consent unavailable.');
   return async review=>{

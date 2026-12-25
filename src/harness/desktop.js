@@ -73,9 +73,9 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, advisoryReadEnv } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, confirmSemanticReview, semanticRequestImpl, advisoryReadEnv } = {}) {
     this.send = send;
-    this.advisoryScope=advisoryScope;this.confirmAdvisory=confirmAdvisory;this.confirmExternalAdvisory=confirmExternalAdvisory;this.confirmSynthesisAdvisory=confirmSynthesisAdvisory;this.advisoryReadEnv=advisoryReadEnv;this.advisoryController=null;
+    this.advisoryScope=advisoryScope;this.confirmAdvisory=confirmAdvisory;this.confirmExternalAdvisory=confirmExternalAdvisory;this.confirmSynthesisAdvisory=confirmSynthesisAdvisory;this.advisoryReadEnv=advisoryReadEnv;this.advisoryController=null;this.semanticController=null;this.confirmSemanticReview=confirmSemanticReview;this.semanticRequestImpl=semanticRequestImpl;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
     this.confirmKnowledgeReview=confirmKnowledgeReview;
@@ -119,7 +119,7 @@ class HarnessHub {
     const W = harness.workers;
     return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
-  clearAdvisory(){this.advisoryController?.clear();}
+  clearAdvisory(){this.advisoryController?.clear();this.semanticController?.clear();}
   close(worldId) {
     this.clearAdvisory();
     const w = this.worlds.get(worldId);
@@ -160,6 +160,17 @@ class HarnessHub {
       if(!h||h.folder!==path.resolve(selected.root,'harness'))return null;
       if(!crmScopes.has(h))crmScopes.set(h,randomUUID());
       return {h,worldId:selected.id,scope:crmScopes.get(h)};
+    };
+    const semantic=this.semanticController=require('./archivist-semantic-preparation').createArchivistSemanticPreparation({
+      scope:()=>{
+        const c=crmOpen(),selected=world(),w=this.worlds.get(selected.id),owner=this.advisoryScope?.();
+        if(this.semanticController!==semantic||!c||!w||!owner||owner.worldId!==selected.id||owner.allowRun!==true||selected.paused||w.runner.paused||!w.runner.active||!c.h.db.isOpen)return null;
+        return {organizationId:owner.organizationId,worldId:c.worldId,instance:owner.instance,owner:owner.owner,harness:c.h,generation:c.scope,allowRun:true};
+      },confirm:this.confirmSemanticReview??(async()=>false),requestImpl:this.semanticRequestImpl});
+    const semanticAction=(args,n,fn)=>{
+      if(args.length!==n)throw Error('Semantic review unavailable.');
+      const c=crmOpen();if(!c||args[0]!==c.worldId||args[1]!==c.scope)throw Error('Semantic review scope changed.');
+      return fn(args[2]);
     };
     // The held crew file, if this ticket names it and it was chosen for the world now open.
     const heldFor = (ticket) => {
@@ -565,11 +576,17 @@ class HarnessHub {
         const c=crmOpen();
         return c&&c.h.db.isOpen?{worldId:c.worldId,scope:c.scope,...require('./curtain-retrieval').roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
       },
+      // Literal reads carry no cancellation authority. The owning panel
+      // explicitly cancels its exact semantic ticket on selection change.
       harnessArchivistMemorySearch: (worldId,scope,input) => {
         const c=crmOpen();
         if(!c||!c.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
         return {worldId:c.worldId,scope:c.scope,...require('./curtain-retrieval').search(c.h,input)};
       },
+      harnessArchivistSemanticPrepare:(...args)=>semanticAction(args,3,x=>semantic.prepare(x)),
+      harnessArchivistSemanticConsent:(...args)=>semanticAction(args,3,x=>semantic.consent(x)),
+      harnessArchivistSemanticDispatch:(...args)=>semanticAction(args,3,x=>semantic.dispatch(x)),
+      harnessArchivistSemanticCancel:(...args)=>semanticAction(args,3,x=>({ticket:x,cancelled:semantic.cancel(x)})),
       // Owner-authored council draft, scoped to an already-open Harness. No run here.
       harnessCouncilList: () => {
         councilHeld=null;

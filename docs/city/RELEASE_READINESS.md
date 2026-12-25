@@ -545,3 +545,24 @@ actual mounted dream/nav and earlier physical journal save/reopen/stale
 external edit refusal passed. Broader legacy city-memory driver separate,
 not claimed until complete. No native graphics, FPS, physical device,
 installer or infinite-generation claim.
+
+### Electron read-only portable Retail layout parity
+
+Exact independent `8edaf8a6eede05262f0c8b79b9e80d68e50a1e31` (tree
+`5c47b670ab8ebd9e676be30787c0ac129fbefeaa`) adds actual Station launcher and
+Infinite Mall/Storefront/colony map conventional routes to the same bounded
+read-only pasted 3D/2D layout record. Strict canonical ASCII v1/v2/v3
+128-byte maximum; actual WebCrypto SHA-256 six seed-colored bay footprints
+and exact furniture geometry; accessible text/SVG schematic, not actual
+live world or collision/persistence. No file, network, clipboard, backend
+IPC, save, tool or shared authority. Edit/clear/oversize/route/world/
+pagehide scrubs source and old result/undo; late digest generation cannot
+repaint a detached prior pane.
+
+Independent **20/20** actual Station/renderer Node WebCrypto/Linkedom;
+actual same 79 fixtures across Electron source and Godot2D+actual Godot3D
+mesh geometry: 68 valid identical, 11 refused. Root actual integrated
+17/17 each branch with semantic/synthesis/Docker UI and actual three-way
+oracle `ELECTRON_GODOT_2D_3D_PORTABLE_LAYOUT_PARITY_OK 79 68 valid, 11 refused`.
+No native Electron graphical/assistive technology or shared writable
+cross-edition state validation.

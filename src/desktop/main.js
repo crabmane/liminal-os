@@ -44,6 +44,7 @@ const {createKickNativeConsent}=require('./kick-native-consent');
 const {createBroadcastShutdown,observeBroadcastCleanup}=require('./broadcast-shutdown');
 const {createBroadcastConsentGuard}=require('./broadcast-consent-guard');
 const {createCouncilNativeConsent,createCouncilExternalConsent,createCouncilSynthesisConsent}=require('./council-native-consent');
+const {createArchivistNativeConsent}=require('./archivist-native-consent');
 const {createDockerInventorySession,createDockerNativeConsent}=require('./docker-inventory-session');
 function incomingTransfer(id){
   const now=Date.now();
@@ -155,6 +156,7 @@ const hub=new HarnessHub({
   confirmAdvisory:createCouncilNativeConsent({guard:broadcastGuard,dialog}),
   confirmExternalAdvisory:createCouncilExternalConsent({guard:broadcastGuard,dialog}),
   confirmSynthesisAdvisory:createCouncilSynthesisConsent({guard:broadcastGuard,dialog}),
+  confirmSemanticReview:createArchivistNativeConsent({guard:broadcastGuard,dialog}),
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
   confirmWebsiteExport:async preview=>{

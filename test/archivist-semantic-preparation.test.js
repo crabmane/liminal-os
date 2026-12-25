@@ -24,7 +24,7 @@ function fixture(t){
   const input={projectId:p.id,literalQuery:'literal',query:'meaning query',selected:refs(p.id).filter(r=>[first.id,second.id].includes(r.id)),model:'embeddinggemma:latest',digest:'a'.repeat(64),dimensions:2};
   return {hub,api,h,p,other,make,first,second,unrelated,sibling,colony,s,scope:()=>s,refs,input};
 }
-test('real SQLite current eligible snippets, exact native Cancel-default preview, no dispatch exposed or writes',async t=>{
+test('real SQLite current eligible snippets, exact native Cancel-default preview, no dispatch before explicit receipt or writes',async t=>{
   const f=fixture(t);let native;
   const guard=createBroadcastConsentGuard({scope:f.scope,blocked:()=>false});
   const confirm=createArchivistNativeConsent({guard,dialog:{showMessageBox:async(owner,options)=>{assert.equal(owner,f.s.owner);native=options;return{response:1};}}});
@@ -32,7 +32,7 @@ test('real SQLite current eligible snippets, exact native Cancel-default preview
   t.after(c.clear);
   const changes=f.h.get('SELECT total_changes() n').n;
   const receipt=c.prepare(f.input);
-  assert.equal(receipt.status,'prepared-no-dispatch');assert.equal(receipt.count,2);assert.equal(c.dispatch,undefined);
+  assert.equal(receipt.status,'prepared-no-dispatch');assert.equal(receipt.count,2);await assert.rejects(c.dispatch(receipt.ticket));
   assert.doesNotMatch(JSON.stringify(receipt),/literal first|meaning query|界/);
   // Mutation of renderer input after prepare cannot alter the exact fixed consent input.
   f.input.query='changed after preparation';

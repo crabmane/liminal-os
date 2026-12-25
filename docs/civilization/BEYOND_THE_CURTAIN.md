@@ -1801,3 +1801,30 @@ transport; not counted as successful. Dev-only test fixtures after
 integrity verification; no runtime source changed, actual process
 exit not masked. No real Docker daemon, provider accounts, live keys,
 model inference, native graphical/installer/physical or other OS claim.
+
+### Actual native source Archivist semantic review
+
+Corrected independently approved `7ee1e4f6f13cbd7f153fc3cf11a78c046ed9ee36`
+(tree `d3a489b1e34cd3310203fc15392466cd74645fb0`) connects the prior
+inert review to actual Station selected literal candidate IDs/version/hash,
+explicit local installed model/tag/digest/dimensions/query, exact current
+trusted snippet reread. Native Cancel-default dialog shows exact owner
+organization and selected excerpt/query/model/destination/relay warning;
+separate explicit still-mounted dispatch within five seconds and current
+scope (zero metadata calls before). Fixed local metadata/embed/metadata,
+shared existing process lease, real request/response/socket close tracked
+before request (destroy/early reject alone cannot release). No fallback,
+cloud/pull, persisted vectors, raw result body, tools, writes or automatic
+execution. Actual cosine estimates labeled not verified relevance.
+
+Independent initial foreign/stale literal query was rejected but revoked
+newer valid semantic ticket before scope validation, and old rejected UI
+consent could overwrite a newly prepared review. Corrected literal read
+nonmutating (including valid older same-world read), exact owned ticket
+retirement only; held identity/generation gates all late IPC/error/finally.
+Final UI clears prior estimates immediately on query/model/selection edit
+or new Prepare. Independent **44/44** actual Station/SQLite/synthetic and
+disposable IPv4 fixtures including prior rejected search preserve receipt,
+ignored socket close retains lease, late errors and stale estimates cleared.
+Root integrated both source trees **49/49** selected. No installed provider,
+actual embeddings/model/network to external, native GUI or paid validation.

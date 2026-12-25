@@ -1,11 +1,12 @@
 'use strict';
-// TRUSTED MAIN ONLY. No IPC registration, transport call, or dispatch method.
-// Shared execution lease integration is required before this can be enabled.
+// TRUSTED MAIN ONLY. The Hub exposes only scoped receipt operations.
+// Dispatch uses the existing shared Council lease.
 const {randomUUID}=require('node:crypto');
 const {prepareLocalEmbedding,LIMIT}=require('./local-embedding-review');
 const {localTag}=require('../core/ollama');
 const {selectedSnippets}=require('./curtain-retrieval');
 const {performance}=require('node:perf_hooks');
+const {runSharedLocalReview}=require('./curtain-advisory');
 const FAIL=()=>Error('Semantic memory review changed or unavailable.');
 const id=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
 const exact=(x,keys)=>!!x&&typeof x==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(x))&&Reflect.ownKeys(x).length===keys.length&&keys.every(k=>Object.hasOwn(Object.getOwnPropertyDescriptor(x,k)??{},'value'));
@@ -14,7 +15,7 @@ const same=(a,b)=>a&&b&&['worldId','instance','owner','harness','generation','or
 const DISPATCH_MS=5000,PREVIEW_MS=120000;
 const hash=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const bounded=(x,n)=>typeof x==='string'&&x.length<=n&&x.trim()!==''&&Buffer.byteLength(x)<=n;
-function createArchivistSemanticPreparation({scope,confirm}={}){
+function createArchivistSemanticPreparation({scope,confirm,requestImpl}={}){
   if(typeof scope!=='function'||typeof confirm!=='function')throw FAIL();
   let slot=null;
   function actual(){
@@ -24,7 +25,7 @@ function createArchivistSemanticPreparation({scope,confirm}={}){
   // review, so old cleanup must never clear the new slot.
   function clearHeld(h){
     if(slot!==h||!h)return false;
-    slot=null;const timer=h.timer;h.timer=null;h.timerToken=null;h.prepared=null;h.read=null;h.snapshot=null;
+    slot=null;h.abort?.abort();const timer=h.timer;h.timer=null;h.timerToken=null;h.prepared=null;h.read=null;h.snapshot=null;
     if(timer)try{clearTimeout(timer);}catch{}
     return true;
   }
@@ -67,6 +68,7 @@ function createArchivistSemanticPreparation({scope,confirm}={}){
   }
   function prepare(input){
     const prior=slot;
+    if(prior?.phase==='dispatching')throw FAIL();
     if(prior?.phase==='confirming'){
       try{live(prior,'confirming');}catch{clearHeld(prior);}
       if(slot)throw FAIL();
@@ -126,8 +128,8 @@ function createArchivistSemanticPreparation({scope,confirm}={}){
       const remaining=PREVIEW_MS-age(h,'confirming');
       h.phase='approved-awaiting-lease';h.approved=h.last;
       arm(h,Math.min(remaining,DISPATCH_MS),'approved-awaiting-lease');live(h,'approved-awaiting-lease');
-      // Deliberately no dispatch operation; one-use receipt will be consumed
-      // only after the shared native model lease has been wired and tested.
+      // Native consent sends nothing. Only a separate still-mounted dispatch
+      // consumes this receipt through the shared model lease.
       return {ticket,status:h.phase};
     }catch{clearHeld(h);return {ticket,status:'stopped'};}
   }
@@ -144,6 +146,20 @@ function createArchivistSemanticPreparation({scope,confirm}={}){
       assertHeld(h,'approved-awaiting-lease');return true;
     }catch{clearHeld(h);return false;}
   }
-  return Object.freeze({prepare,consent,cancel,clear,current});
+  async function dispatch(ticket){
+    const h=slot;if(!h||h.ticket!==ticket||h.phase!=='approved-awaiting-lease')throw FAIL();
+    try{
+      revalidate(h,'approved-awaiting-lease');assertHeld(h,'approved-awaiting-lease');
+      const old=h.timer;h.timer=null;h.timerToken=null;if(old)clearTimeout(old);
+      assertHeld(h,'approved-awaiting-lease');h.phase='dispatching';h.abort=new AbortController();
+      const {generation,...scope}=h.scope;
+      const prepared=h.prepared;
+      const result=await runSharedLocalReview({scope,currentScope:()=>{live(h,'dispatching');const {generation,...current}=h.scope;return current;},signal:h.abort.signal,timeoutMs:30000,approved:true,mounted:true},
+        ({signal,check,trackSettlement})=>prepared.run({approved:true,fingerprint:prepared.fingerprint},{signal,requestImpl,leaseCheck:check,trackSettlement}));
+      revalidate(h,'dispatching');return {ticket,status:'complete',result};
+    }catch{return {ticket,status:'stopped'};}
+    finally{clearHeld(h);}
+  }
+  return Object.freeze({prepare,consent,cancel,clear,current,dispatch});
 }
 module.exports={createArchivistSemanticPreparation,DISPATCH_MS,PREVIEW_MS};

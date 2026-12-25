@@ -87,18 +87,30 @@ function parseStrict(text){
 }
 // Fixed host, no proxy/redirect, no authorization header, no model management.
 // Synthetic tests inject only the trusted Node request function.
-function boundedJson(route,payload,{requestImpl,signal,check}){
+function boundedJson(route,payload,{requestImpl,signal,check,trackSettlement,beforeEgress}){
   const method=route==='/api/tags'?'GET':'POST';
   if(route!=='/api/tags'&&route!=='/api/embed')fail();
   return new Promise((resolve,reject)=>{
     let req,res,done=false,count=0,size=0,parts=[],declared=null;
+    // Actual request, response and socket closure, not destroy() or the
+    // bounded result promise, attests that the underlying operation ended.
+    let settle,requestClosed=false,responseClosed=true,attached=false;const sockets=new Set();
+    if(trackSettlement)trackSettlement(new Promise(r=>settle=r));
+    const closed=()=>{if(attached&&requestClosed&&responseClosed&&!sockets.size)settle?.();};
+    const socket=s=>{
+      if(!settle||!s||sockets.has(s))return;
+      sockets.add(s);s.once('close',()=>{sockets.delete(s);closed();});
+    };
     const stop=()=>{if(done)return;done=true;signal.removeEventListener('abort',stop);try{req?.destroy();}catch{}try{res?.destroy();}catch{}reject(Error('Local embedding transport failed.'));};
     const checked=()=>{try{check();return true;}catch{stop();return false;}};
     signal.addEventListener('abort',stop,{once:true});
-    if(signal.aborted||!checked()){stop();return;}
+    if(signal.aborted||!checked()){stop();attached=requestClosed=true;closed();return;}
+    try{beforeEgress?.();}catch{stop();attached=requestClosed=true;closed();return;}
     try{
       req=requestImpl({hostname:HOST,port:PORT,path:route,method,agent:false,signal,headers:{accept:'application/json','accept-encoding':'identity',...(payload===null?{}:{'content-type':'application/json','content-length':Buffer.byteLength(payload)})}},r=>{
-        try{if(done){r?.on('error',()=>{});r?.destroy();return;}res=r;
+        try{
+        if(settle){responseClosed=false;r.once('close',()=>{responseClosed=true;closed();});socket(r.socket);}
+        if(done){r?.on('error',()=>{});r?.destroy();return;}res=r;
         r.on('error',stop);
         if(!checked())return;
         const h=r.headers??{},length=h['content-length'];
@@ -126,7 +138,9 @@ function boundedJson(route,payload,{requestImpl,signal,check}){
         }catch{stop();}
       });
       req.on('error',stop);
+      if(settle){req.on('socket',socket);socket(req.socket);req.once('close',()=>{requestClosed=true;closed();});attached=true;closed();}
       if(done){req.destroy();return;}if(!checked())return;
+      beforeEgress?.();if(!checked())return;
       req.end(payload??undefined);
     }catch{stop();}
   });
@@ -144,15 +158,17 @@ function prepareLocalEmbedding(readCurrent,{timeoutMs=30000}={}){
   return Object.freeze({review,fingerprint,async run(approval,deps={}){
     if(consumed)fail();
     consumed=true;
-    let signal,requestImpl;
+    let signal,requestImpl,trackSettlement,leaseCheck;
     try{
       if(!exact(approval,['approved','fingerprint'])||approval.approved!==true||approval.fingerprint!==fingerprint)fail();
-      ({signal,requestImpl=request}=deps);
+      ({signal,requestImpl=request,trackSettlement,leaseCheck}=deps);
+      if(trackSettlement!==undefined&&typeof trackSettlement!=='function'||leaseCheck!==undefined&&typeof leaseCheck!=='function')fail();
     }catch{fail();}
     const start=performance.now(),startHr=hrtime.bigint(),controller=new AbortController();
     if(!Number.isFinite(start)||start<0||typeof startHr!=='bigint'||startHr<0n)fail();
     let last=start,lastHr=startHr;
     function check(){
+      leaseCheck?.();
       if(signal?.aborted||controller.signal.aborted)fail();
       const now=performance.now(),nowHr=hrtime.bigint();
       if(!Number.isFinite(now)||now<last||typeof nowHr!=='bigint'||nowHr<lastHr||now-start>=timeoutMs||nowHr-startHr>=BigInt(timeoutMs)*1000000n){controller.abort();fail();}
@@ -162,12 +178,12 @@ function prepareLocalEmbedding(readCurrent,{timeoutMs=30000}={}){
     const cancel=()=>controller.abort(),timer=setTimeout(cancel,timeoutMs);signal?.addEventListener('abort',cancel,{once:true});
     try{
       revalidate();
-      const tags=await boundedJson('/api/tags',null,{requestImpl,signal:controller.signal,check});revalidate();
+      const tags=await boundedJson('/api/tags',null,{requestImpl,signal:controller.signal,check,trackSettlement,beforeEgress:revalidate});revalidate();
       if(!exactInstalled(tags,s))fail();
-      const reply=await boundedJson('/api/embed',payload,{requestImpl,signal:controller.signal,check});revalidate();
+      const reply=await boundedJson('/api/embed',payload,{requestImpl,signal:controller.signal,check,trackSettlement,beforeEgress:revalidate});revalidate();
       const result=rank(reply,s);revalidate();
       // Recheck installed digest after inference before showing any estimate.
-      const after=await boundedJson('/api/tags',null,{requestImpl,signal:controller.signal,check});revalidate();
+      const after=await boundedJson('/api/tags',null,{requestImpl,signal:controller.signal,check,trackSettlement,beforeEgress:revalidate});revalidate();
       if(!exactInstalled(after,s))fail();
       revalidate();return result;
     }catch{fail();}finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);controller.abort();}
