@@ -35,12 +35,13 @@ descriptions are inspiration, not evidence that our equivalent features work.
 | Physical interface | `src/ui/app.mjs`, `desktop-panel.mjs`, `layout.js`, Godot 2D/3D | Add Executive HQ beside existing physical locations and accessible launcher. World animations may reflect real events; never infer execution from scenery. |
 | Backup | `src/core/backup.js`, `src/harness/db.js` | Current backups cover individual worlds. Design organization manifest and atomic multi-world recovery after isolation is proven; do not silently copy live SQLite or credentials. |
 
-Pending integration: the existing Update Center, 3D distribution, Living
-Hypernet agenda/recovery and read-only cross-edition report branches are
-separate workstreams. The Living Hypernet branch already implements
-owner-reviewed, checked-task evidence, calendar, agenda, selected usage
-estimates, and scoped notes. Reuse those after their verified merge.
-Do not reimplement those functions in a parallel enterprise database.
+The staged enterprise source now integrates the Update Center, license-bearing
+2D/3D distribution, Living Hypernet agenda/recovery, verified HR progression,
+read-only cross-edition report, staged release verifier, Godot world SDK safe
+removal and the 3D Crew Quarters/observer workstreams. They remain subject to
+review, exact-head CI and authorized merge into main; integration is not
+release validation. Keep one runtime and reuse the existing authoritative
+data contracts rather than reimplementing these functions.
 
 ## Phase 1: organization boundary
 
@@ -433,3 +434,22 @@ one designed skip and 19 unchanged Discord AF_UNIX EPERM failures. Offline
 rehearsal passed. Native-window execution and live-provider validation are
 not claimed. Strict enterprise acceptance remains 0/16 complete, 15 partial,
 1 planned.
+
+## Integrated candidate checkpoint (2026-12-25 UTC)
+
+The source tree combining the existing enterprise launch planner with
+the staged release tools, safe world-package removal and 3D Crew Quarters
+was tested as one candidate. The focused enterprise, organization, observer,
+CLI and Update Center suite passed all 53 tests. The full Node suite ran
+598 tests (578 passed, one designed skip, 19 unchanged Discord AF_UNIX
+bind EPERM failures); the offline rehearsal passed. The actual Godot 2D
+SDK and updater source rehearsals passed (84 updater checks), as did the
+3D updater (30 checks), actual imported roster from both editions and
+scoped observer of a real local scripted task. All 15 staged integrity
+and release-check fixture tests passed using a clean committed tree.
+These are Linux source and fixture checks only, not native install or
+live inference validation. The seven previous candidate archive hashes
+are from an earlier runtime tree; regenerate all required artifacts and
+verify exact native checks before a stable release. The enterprise
+acceptance manifest remains conservative; integration does not count as
+a new completed acceptance criterion.

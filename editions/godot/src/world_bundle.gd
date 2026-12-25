@@ -90,7 +90,7 @@ func preview(raw: String) -> Dictionary:
 		return {"error":"The layout must match the manifest ID and version and have a reachable exit." + Layout.hint(input.layout)}
 	var current: Variant = _profile.state.world_layouts.get(manifest.id)
 	return {"manifest":manifest,"rows":room.rows,"doors":room.doors,"notices":room.notices,"layout":layout_raw,"action":manifest_preview.action,
-		"replaces_layout":current != null,
+		"replaces_layout":manifest_preview.replaces_layout,
 		"proof":JSON.stringify(["world-bundle-v1",raw,manifest_preview.fingerprint,current]).sha256_text()}
 
 ## Export a single selected, currently valid room. Other packages and

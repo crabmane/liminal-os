@@ -3431,7 +3431,7 @@ func _smoke() -> void:
 				break
 		ok = ok and moved and Array(features.get_children()).any(func(control: Node) -> bool:
 			return control is Label and "Exit reached" in control.text)
-	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
+	ok = ok and world_packages_panel.store.remove("community-fixture",str(world_packages_panel.store.preview_removal("community-fixture").get("proof",""))).get("ok",false)
 	ok = ok and world_packages_panel.layouts.load_room("community-fixture").is_empty()
 
 	world_packages_panel.open(self)
@@ -3456,7 +3456,7 @@ func _smoke() -> void:
 			var room_export: Variant = JSON.parse_string(control.text)
 			ok = ok and not control.editable and room_export is Dictionary and room_export.get("schema") == 1 and room_export.manifest.id == "community-fixture"
 
-	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
+	ok = ok and world_packages_panel.store.remove("community-fixture",str(world_packages_panel.store.preview_removal("community-fixture").get("proof",""))).get("ok",false)
 
 	ok = ok and restored.board("you","eternal-transit",284.0).get("ok",false)
 	ok = ok and restored.reconcile(296.0).get("arrived",[]) == ["you"]

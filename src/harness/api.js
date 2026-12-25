@@ -51,6 +51,25 @@ function observerRoutes(h, runner) {
   return [{ method: 'GET', path: at('core-summary'), run: () => coreSummary(h, runner) }];
 }
 
+// Independent capability: one explicitly selected active identity, no arbitrary ID queries.
+// Only aggregate task counts and the bound identity are returned, no titles or credentials.
+function crewObserverScope(h, agentId) {
+  if (!new RegExp('^' + ID + '$').test(agentId)) throw Error('Choose one exact agent UUID.');
+  const agent = h.get('SELECT employment_version FROM agents WHERE id=? AND fired_at IS NULL', agentId);
+  if (!agent || !Number.isSafeInteger(agent.employment_version) || agent.employment_version < 0)
+    throw Error('Choose an active agent.');
+  const version = agent.employment_version;
+  return { tokenName: 'crew-observer-token-' + agentId + '-v' + version, routes: [{ method: 'GET', path: at('crew-summary'), run: () => {
+    const report = { version: 1, operation: 'crew_summary', edition: 'electron',
+      agent_id: agentId, available: false, tasks: null };
+    if (!h.get('SELECT id FROM agents WHERE id=? AND fired_at IS NULL AND employment_version=?', agentId, version)) return report;
+    const tasks = { queued: 0, running: 0, waiting: 0, done: 0, failed: 0, cancelled: 0, other: 0 };
+    for (const { status, count } of h.all('SELECT status, COUNT(*) AS count FROM tasks WHERE agent_id=? GROUP BY status', agentId))
+      tasks[localState(status)] += count;
+    return { ...report, available: true, tasks };
+  } }] };
+}
+
 function routes(h, runner) {
   return [
     ...observerRoutes(h, runner),
@@ -131,4 +150,4 @@ function routes(h, runner) {
   ];
 }
 
-module.exports = { routes, observerRoutes };
+module.exports = { routes, observerRoutes, crewObserverScope };

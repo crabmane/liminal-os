@@ -10,4 +10,5 @@ smoke.png
 # Local harness credentials (never commit).
 harness-token
 observer-token
+crew-observer-token-*
 worker-secret

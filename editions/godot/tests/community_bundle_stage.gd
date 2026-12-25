@@ -93,8 +93,10 @@ func _enter(station: Node, step: Dictionary) -> bool:
 	return _shows(station,str(step.tile))
 
 func _remove(station: Node, step: Dictionary) -> bool:
-	if not _press(station,"Review removal: " + str(step.remove)) or not _press(station,"Remove this catalog entry"): return false
+	if not _press(station,"Review removal: " + str(step.remove)): return false
 	var removed: bool = step.status == "Local catalog entry removed."
+	if removed and not _press(station,"Remove this catalog entry"): return false
+	if not removed and _button(station,"Remove this catalog entry"): return false
 	return station.status.text == step.status and station.title.text == (CATALOG if removed else "HYPERNET · Remove manifest")
 
 # The catalog's entry headings, and which packages have a room to enter and export.

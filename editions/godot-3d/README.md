@@ -67,6 +67,82 @@ and the actual keyboard-driven Godot scene. A refused redirect and cancelled
 request are exercised. No native graphical or live AI-provider evidence.
 
 
+**Crew Quarters identity gallery.** Walk through the rear doorway of Central
+Atrium or use Mall directory → Visit Crew Quarters. Press F at the crew desk
+or choose Inspect Crew roster directly from the directory. Select a real
+Electron or Godot 2D `liminal-identity/1` crew export. Up to 16 distinct,
+validated identities appear as original low-poly portraits in the gallery.
+The list shows names, stable source IDs and professions if supplied. Next
+identity and Clear imported portraits are accessible by keyboard. The portraits
+are a gallery, not simulated agent movement, real-time availability, or task
+progress. A malformed file does not replace the previous gallery. The selected
+crew file path and roster are never written or retained after quitting; importing
+does not sign in, create or change an agent, grant permissions, invoke models or
+access an existing runtime profile. The separately signed-in traveler retains
+its existing ID across rooms. Other editions remain unchanged.
+
+`python3 editions/godot-3d/smoke-crew-quarters.py /absolute/path/to/godot`
+generates actual cards from separate disposable Electron and Godot 2D worlds,
+uses the scene's physical doorway and keyboard directory/station, cycles all
+16 identity IDs and checks the panel fits the configured 960×600 viewport, selects
+identity details, rejects a malformed file, replaces and clears portraits,
+checks the persisted notebook and traveler as well as both source editions
+byte for byte across two starts. This is a headless scene rehearsal (file-dialog
+answer provided by the test), not native rendered evidence or live agent
+control. The source test is excluded from exported previews.
+
+
+### Optional selected-agent observer (Electron only)
+The existing aggregate CORE observer is unchanged. To view actual stored task
+counts for exactly one identity in Crew Quarters, start the headless runtime
+with a **separate** opt-in local listener. The ordinary serve command runs
+queued work and can use configured providers; only start it after reviewing
+your queue, worker settings and model budget. For a no-provider rehearsal use
+a disposable scripted world.
+
+```sh
+node src/harness/cli.js serve --dir /path/to/authorized/world --port 0 --crew-observer-port 0 --crew-observer-agent UUID
+```
+
+Replace UUID with the exact exported identity ID. Both crew observer options
+are required. A distinct port is allocated and the path of a separate
+`crew-observer-token-UUID-vN` file is printed, not the token. This token is bound
+to that identity and its current employment version. A dismissal or rehire
+invalidates the earlier running capability; a new opt-in session after rehire
+requires the newly versioned token. Never copy tokens between scope files.
+In Crew Quarters, import the crew file, select the matching identity, choose
+Read selected agent task counts, then enter only the announced crew observer
+port and its token. Press Read counts. The token is masked and cleared each
+time; leaving the panel clears the result, settings, and pending request.
+No background polling or real provider invocation comes from this UI.
+
+The endpoint is only GET /v1/crew-summary on 127.0.0.1. It checks that the exact
+identity is still active at the original employment version. It returns seven
+bounded counts and the matching ID, or an explicit unavailable report, not
+names, titles, goals, messages, memory, model configuration, or control access.
+The response is validated against the selected identity; an aggregate observer
+or a different identity's server cannot supply counts. The controls for
+approval, assignment, cancellation and providers are not implemented here.
+
+`node --test test/harness-crew-observer.test.js test/harness-observer.test.js test/harness-cli.test.js`
+checks actual local CLI listeners, separate tokens, origin/control route refusal,
+per-agent task counts and employment-version invalidation. The 3D scene test
+`python3 editions/godot-3d/smoke-crew-live.py /absolute/path/to/godot` uses a real
+disposable scripted runtime with two distinct identities and three tasks,
+successful selected-agent counts, wrong credentials/identity, refusal of a
+redirect, cancellation on panel close, no token in output or extra profile
+writes. Source/headless evidence only; native rendering, real providers, Godot
+2D live bridge and scoped mutation controls remain unverified or open.
+
+Local verification: 11 focused Node CLI/observer tests passed; both Crew
+Quarters rehearsals, earlier CORE reports/live observer, traveler refusals and
+atrium restart all passed. The offline rehearsal passed. The full Node suite
+ran with pinned cached dependencies: 457 passed, one skipped and 19 Discord
+socket tests failed at Unix-domain bind with `EPERM` in the restricted local
+environment. The unchanged baseline's Discord suite reproduced the same 19
+bind failures. This is not a full green run; the native hosted checks remain
+required. No test thresholds were changed or skipped to hide those failures.
+
 ## System Update Center (metadata only)
 
 Open **Mall directory → System Update Center** by Tab/Enter or pointer. Opening this panel makes no network request. **Check official release** contacts only the fixed public GitHub latest release endpoint for this repository, with an eight-second timeout, bounded response, no redirects and no credentials. GitHub receives ordinary network metadata and a generic app user-agent; the notebook, traveler card, CORE observer secrets and reports are not sent. Leave the panel or choose **Cancel check** to cancel the request. The explicit browser button opens only the fixed repository releases page (or a validated `vMAJOR.MINOR.PATCH` tag page), not a direct archive link. Publisher notes are bounded, plain quoted text; do not follow instructions within them.
@@ -76,3 +152,21 @@ The 3D source build version is the unprefixed `application/config/version` in th
 Before any future manual update, explicitly save the notebook draft you want to retain, close the 3D preview, and keep the old application and an untouched private copy of the `liminal-os-3d-preview` user directory (`archive-preview-v1.txt`, `traveler-v1.json` when signed in). Do not overwrite that only copy. Use independently validated official packages in a new empty folder, follow operating-system protections, and test with disposable data before opening the saved profile. Roll back with the retained build and compatible pre-update copy; do not assume a newer profile can downgrade.
 
 The [2D Update Center guide](../godot/UPDATE_CENTER.md) documents the shared checker and the exact 2D archive rule. The separate exported projects include byte-identical copies of that source. `smoke-linux.sh` compares them and runs the 3D headless keyboard smoke; it checks the real Mall Directory entry, explicitly injected metadata, cancellation, safe no-asset behavior, preserved saved notebook and unsaved draft, and unchanged traveler data and user-directory file list. The test does not contact GitHub, open a browser, download/install, or validate native interactive graphics. Future 3D compatible-asset offers require a separately reviewed exact name/platform contract plus native package evidence.
+
+### Integrated 3D source verification (2026-12-25)
+
+Crew Quarters, the per-identity observer and the metadata-only Update Center
+now coexist in the same scene. Both panels suspend movement; opening one closes
+the other, cancelling any outstanding request. The two new runtime scripts'
+UIDs are pinned, and all crew and updater smoke scripts are excluded from
+normal exports. The earlier archive hashes apply to the earlier source tree;
+this changed runtime requires fresh exports and native verification.
+
+Linux source rehearsals on Godot 4.8-stable passed: real 16-identity roster and
+read-only scoped observer (scripted task, not AI), original CORE report and
+observer, traveler with 47 refused files, notebook and atrium reopen, and all
+30 Update Center assertions including cross-panel cancellation and note/draft
+preservation. The 11 focused Node CLI/observer tests and seven 3D packaging
+fixture tests passed. Full Node suite: 505 pass, one designed skip, 19 known
+Discord Unix socket bind EPERM failures; offline rehearsal exited successfully.
+No native graphical or final packaged app, signing, or live AI test is claimed.
