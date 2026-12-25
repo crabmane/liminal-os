@@ -3,7 +3,7 @@
 // attempt. No browser, Electron IPC, data files, or account selection here.
 const http=require('node:http');
 const {createYouTubeDesktopOAuth,AUTH,SCOPE,LIMITS}=require('./youtube-desktop-oauth');
-const BIND_MS=5000,SOCKET_LIMIT=8,HEADER_FIELDS=64,FLUSH_MS=1000;
+const BIND_MS=5000,SOCKET_LIMIT=8,HEADER_FIELDS=64,FLUSH_MS=1000,CLEANUP_MS=5000;
 const generic=()=>Error('YouTube local authorization could not be completed.');
 const SUCCESS='Authorization received. Return to LIMINAL OS.';
 const FAILURE='Authorization could not be completed. Return to LIMINAL OS.';
@@ -43,13 +43,21 @@ function createYouTubeLoopbackCoordinator(config={enabled:false},deps={}){
   const clientId=config.clientId;
   const makeServer=deps.createServer??http.createServer,schedule=deps.setTimer??setTimeout,clear=deps.clearTimer??clearTimeout,onToken=deps.onToken,canAccept=deps.canAccept??(()=>true);
   if(typeof makeServer!=='function'||typeof schedule!=='function'||typeof clear!=='function'||typeof canAccept!=='function'||(config.enabled===true&&typeof onToken!=='function'))throw generic();
-  let state=config.enabled?'ready':'disabled',server=null,port=null,timer=null,flushTimer=null,resolveStart=null,response=null,callbackSocket=null,cleanupFailed=false,bindingPending=false,closeIssued=false;
+  let state=config.enabled?'ready':'disabled',server=null,port=null,timer=null,flushTimer=null,resolveStart=null,response=null,callbackSocket=null,cleanupFailed=false,bindingPending=false,closeIssued=false,closeConfirmed=true,cleanupTimer=null;
   const sockets=new Set();
   const helper=createYouTubeDesktopOAuth(config,{...deps,onToken:receipt=>{
     if(state!=='exchanging')throw generic();
     onToken(receipt); // privileged caller only; coordinator never stores it
   }});
-  function status(){return {state,cleanupFailed,listenerOpen:server?.listening===true,bindingPending,trackedSockets:sockets.size};}
+  function listenerOpen(){return server?.listening===true;}
+  function settled(){return closeConfirmed&&!bindingPending&&!listenerOpen()&&sockets.size===0;}
+  function terminal(){return !activeStates.has(state)&&state!=='ready';}
+  function status(){return {state,cleanupFailed,listenerOpen:listenerOpen(),bindingPending,trackedSockets:sockets.size,closeConfirmed,cleanupPending:(terminal()||closeIssued)&&!settled()};}
+  function cleanupDeadline(){
+    if(settled()){if(cleanupTimer!==null){clear(cleanupTimer);cleanupTimer=null;}return;}
+    if(!terminal()||cleanupFailed||cleanupTimer!==null)return;
+    try{cleanupTimer=schedule(()=>{cleanupTimer=null;if(!settled())cleanupFailed=true;},CLEANUP_MS);cleanupTimer?.unref?.();}catch{cleanupFailed=true;}
+  }
   function clearDeadline(){if(timer!==null){clear(timer);timer=null;}}
   function deadline(fn,ms){clearDeadline();timer=schedule(fn,ms);timer?.unref?.();}
   function destroy(socket){
@@ -57,13 +65,16 @@ function createYouTubeLoopbackCoordinator(config={enabled:false},deps={}){
     try{socket.destroy();}catch{cleanupFailed=true;}
   }
   function closeServer(){
-    if(!server||closeIssued)return;
+    // A pending bind is not proof of closure. Wait for its actual listening
+    // or failure event, then close. Never manufacture an early confirmation
+    // from server.listening becoming false before the close callback.
+    if(!server||bindingPending||closeIssued||closeConfirmed)return;
     closeIssued=true;
     try{server.close(err=>{
-      if(!err)bindingPending=false;
-      if(err&&err.code!=='ERR_SERVER_NOT_RUNNING')cleanupFailed=true;
-      if(err?.code==='ERR_SERVER_NOT_RUNNING'&&bindingPending)closeIssued=false;
-    });}catch{cleanupFailed=true;if(bindingPending)closeIssued=false;}
+      if(err||listenerOpen())cleanupFailed=true;
+      else closeConfirmed=true;
+      cleanupDeadline();
+    });}catch{cleanupFailed=true;}
   }
   function closeOthers(keep=null){for(const s of sockets)if(s!==keep)destroy(s);}
   function reply(ok){
@@ -87,12 +98,12 @@ function createYouTubeLoopbackCoordinator(config={enabled:false},deps={}){
     if(respond){closeOthers(callbackSocket);reply(to==='authorized');}
     else{response=null;callbackSocket=null;closeOthers();}
     if(pending)pending({status:state});
-    return status();
+    cleanupDeadline();return status();
   }
   function fail(){return finish('failed',!!response);}
   function onConnection(socket){
     if(!activeStates.has(state)||socket?.remoteAddress!=='127.0.0.1'||sockets.size>=SOCKET_LIMIT){destroy(socket);return;}
-    sockets.add(socket);socket.once('close',()=>sockets.delete(socket));
+    sockets.add(socket);socket.once('close',()=>{sockets.delete(socket);cleanupDeadline();});
     socket.on('error',()=>{}); // never propagate private request details
   }
   function onRequest(req,res){
@@ -132,7 +143,7 @@ function createYouTubeLoopbackCoordinator(config={enabled:false},deps={}){
   }
   function onListening(){
     bindingPending=false;
-    if(state!=='binding'){closeIssued=false;closeServer();closeOthers();return;}
+    if(state!=='binding'){closeServer();closeOthers();cleanupDeadline();return;}
     try{
       const a=server.address();
       if(!a||a.address!=='127.0.0.1'||!['IPv4',4].includes(a.family)||!integer(a.port,1024,65535))throw generic();
@@ -145,7 +156,7 @@ function createYouTubeLoopbackCoordinator(config={enabled:false},deps={}){
   async function start(approval){
     if(state!=='ready')return {status:state};
     if(!approved(approval)){finish('stopped');return {status:state};}
-    state='binding';bindingPending=true;
+    state='binding';bindingPending=true;closeConfirmed=false;
     return new Promise(resolve=>{
       resolveStart=resolve;
       try{
@@ -158,17 +169,22 @@ function createYouTubeLoopbackCoordinator(config={enabled:false},deps={}){
         server.on('checkContinue',onRequest);server.on('checkExpectation',onRequest);
         for(const event of ['upgrade','connect'])server.on(event,(_req,socket)=>{destroy(socket);if(activeStates.has(state))fail();});
         server.on('clientError',(_err,socket)=>{destroy(socket);if(activeStates.has(state))fail();});
-        server.on('error',()=>{bindingPending=false;if(activeStates.has(state))fail();});
+        server.on('error',()=>{
+          const wasBinding=bindingPending;bindingPending=false;
+          if(wasBinding&&!listenerOpen()&&sockets.size===0)closeConfirmed=true;
+          else cleanupFailed=true;
+          if(activeStates.has(state))fail();else{closeServer();cleanupDeadline();}
+        });
         server.once('listening',onListening);
         deadline(()=>finish('failed'),BIND_MS);
         server.listen({host:'127.0.0.1',port:0,exclusive:true});
-      }catch{bindingPending=false;fail();}
+      }catch{bindingPending=false;if(!listenerOpen()&&sockets.size===0)closeConfirmed=true;else cleanupFailed=true;fail();}
     });
   }
   function stop(){
     if(activeStates.has(state)||state==='ready')return finish('stopped');
     if(flushTimer!==null){clear(flushTimer);flushTimer=null;}
-    closeServer();closeOthers();return status();
+    closeServer();closeOthers();cleanupDeadline();return status();
   }
   return Object.freeze({start,stop,status});
 }

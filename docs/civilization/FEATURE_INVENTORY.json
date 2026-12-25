@@ -2389,7 +2389,7 @@
     {
       "id": "live_chat",
       "name": "Official multistream chat adapters",
-      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests. Separate bounded YouTube Live list polling and Kick signed webhook parser provide scoped read-only foundations without actual account connections. Exact bounded WebSocket library ws8.23.4 packaged with verified file integrity and license; transport remains disabled by default. Actual optional privileged Twitch WSS coordinator implemented with pinned loader, fixed scoped HTTPS validation and bounded lifecycle. Optional isolated public-client Twitch Device Code request helper implements official read-only device grant without embedded secret. Actual Twitch optional one-session desktop authorization/read/stop path now wired to the privileged manager. Optional privileged YouTube installed-app OAuth PKCE helper implements official Google read-only authorization exchange; then wired through the explicit native desktop/browser path and bounded listener coordinator. Inert configured Kick relay intake routes and verifies signed raw payloads with shared replay, bounded streams and owner-only local projection. Optional actual IPv4 loopback coordinator for Desktop OAuth, single-use PKCE callback and listener closure. Inert fixed HTTPS Kick app-token subscription control with exact verified subscription ID and explicit same-token deletion. Actual optional YouTube desktop authorization and manually polled selected-chat read-only path wired alongside Twitch, one active provider at a time. Optional actual local-only IPv4 Kick HTTP webhook adapter consumes synthetic signed fixtures through the scoped relay core. Inert official fixed HTTPS Kick app-token grant/introspection and separate credential-free RSA key retrieval share a strict key validator with the signed webhook verifier. Privileged disabled-by-default Kick reader coordinator prepares an inert local exact route and separately authorized remote subscription; signed intake activates only after verified receipt.",
+      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests. Separate bounded YouTube Live list polling and Kick signed webhook parser provide scoped read-only foundations without actual account connections. Exact bounded WebSocket library ws8.23.4 packaged with verified file integrity and license; transport remains disabled by default. Actual optional privileged Twitch WSS coordinator implemented with pinned loader, fixed scoped HTTPS validation and bounded lifecycle. Optional isolated public-client Twitch Device Code request helper implements official read-only device grant without embedded secret. Actual Twitch optional one-session desktop authorization/read/stop path now wired to the privileged manager. Optional privileged YouTube installed-app OAuth PKCE helper implements official Google read-only authorization exchange; then wired through the explicit native desktop/browser path and bounded listener coordinator. Inert configured Kick relay intake routes and verifies signed raw payloads with shared replay, bounded streams and owner-only local projection. Optional actual IPv4 loopback coordinator for Desktop OAuth, single-use PKCE callback and listener closure. Inert fixed HTTPS Kick app-token subscription control with exact verified subscription ID and explicit same-token deletion. Actual optional YouTube desktop authorization and manually polled selected-chat read-only path wired alongside Twitch, default one provider, explicit dual mode separately authorizes Twitch and YouTube. Optional actual local-only IPv4 Kick HTTP webhook adapter consumes synthetic signed fixtures through the scoped relay core. Inert official fixed HTTPS Kick app-token grant/introspection and separate credential-free RSA key retrieval share a strict key validator with the signed webhook verifier. Privileged disabled-by-default Kick reader coordinator prepares an inert local exact route and separately authorized remote subscription; signed intake activates only after verified receipt.",
       "milestone": 4,
       "dependencies": [
         "mcp",
@@ -2463,9 +2463,11 @@
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/multiverse/KICK_READER_COORDINATOR.md",
         "src/core/kick-reader-coordinator.js",
-        "test/kick-reader-coordinator.test.js"
+        "test/kick-reader-coordinator.test.js",
+        "src/desktop/broadcast-consent-guard.js",
+        "test/youtube-close-evidence.test.mjs"
       ],
-      "knownLimitations": "Twitch and YouTube optional Electron desktop connection paths exist and are independently source-tested with synthetic providers; no live registered account, native browser or real provider. Kick scoped verification/relay/subscription and local-only HTTP adapter exist; approved external TLS proxy/public relay/account setup, authenticated route mapping and durable replay, desktop integration and native cross-platform live checks remain. No actual app credentials or provider key retrieved; strict e=65537 local policy may require review against genuine future provider rotation. No registered public relay deployment, token storage/refresh or live messages proved. Staged coordinator is privileged source only, not yet wired to a desktop manager/chooser or viewer. Operator forwarding attestation is not actual public reachability.",
+      "knownLimitations": "Twitch and YouTube optional Electron desktop connection paths exist and are independently source-tested with synthetic providers; no live registered account, native browser or real provider. Kick scoped verification/relay/subscription and local-only HTTP adapter exist; approved external TLS proxy/public relay/account setup, authenticated route mapping and durable replay, desktop integration and native cross-platform live checks remain. No actual app credentials or provider key retrieved; strict e=65537 local policy may require review against genuine future provider rotation. No registered public relay deployment, token storage/refresh or live messages proved. Staged coordinator is privileged source only, not yet wired to a desktop manager/chooser or viewer. Operator forwarding attestation is not actual public reachability. Explicit separate provider read-only dual mode is source-tested; no live account or native GUI.",
       "remainingWork": "Wire independently approved native desktop/session controls to the scoped coordinator; validate actual authorized forwarding and each platform against real authorized accounts; secure credential storage/refresh and broader reconnect/quotas. No automatically deployed relay.",
       "acceptanceCriteria": [
         {
@@ -2493,7 +2495,7 @@
     {
       "id": "broadcast_district",
       "name": "Broadcast District and controlled displays",
-      "description": "Physical broadcasting rooms, unified chat viewer, dashboard, configurable safe local OBS projection. Actual Electron conventional Nexus/Station Twitch read-only authorization/status/drain/stop panel; optional explicit managed session. Separate default-off YouTube tab beside Twitch, with native config selection, explicit browser open and manually polled scoped literal text only.",
+      "description": "Physical broadcasting rooms, unified chat viewer, dashboard, configurable safe local OBS projection. Actual Electron conventional Nexus/Station Twitch read-only authorization/status/drain/stop panel; optional explicit managed session. Separate default-off YouTube tab beside Twitch, with native config selection, explicit browser open and manually polled scoped literal text only. Explicit opt-in dual mode permits independently authorized Twitch and YouTube side-by-side, separately attributed provider-local chronological literal views, filters and exact session cleanup. No aggregate view or metrics.",
       "milestone": 7,
       "dependencies": [
         "live_chat",
@@ -2509,7 +2511,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent renderer29/29 and main backend55/55, root integrated focused34/34; all use controlled DOM/native-confirm/provider fixtures, no actual live network or native GUI. Independent actual Station DOM→production Broadcast manager→production protocol helpers integrated bridge31/31 focused, injected wire and synthetic native confirm; root30/30 targeted. Independently reviewed YouTube UI22/24 and corrected backend39, root combined41 tests. DOM and provider/native action fixtures; real network only standalone local TCP coordinator tests with synthetic HTTPS. Actual independent46/46 YouTube production Station DOM→manager→OAuth/loopback/reader bridge test, controlled native/browser/provider fixture; root30/30 combined bridge/map.",
+      "testStatus": "Independent renderer29/29 and main backend55/55, root integrated focused34/34; all use controlled DOM/native-confirm/provider fixtures, no actual live network or native GUI. Independent actual Station DOM→production Broadcast manager→production protocol helpers integrated bridge31/31 focused, injected wire and synthetic native confirm; root30/30 targeted. Independently reviewed YouTube UI22/24 and corrected backend39, root combined41 tests. DOM and provider/native action fixtures; real network only standalone local TCP coordinator tests with synthetic HTTPS. Actual independent46/46 YouTube production Station DOM→manager→OAuth/loopback/reader bridge test, controlled native/browser/provider fixture; root30/30 combined bridge/map. Final independently approved dual lifecycle100/100 focused and14/14 actual localhost synthetic plus5 independent edge probes; root96/96 combined focused; full858/834 pass19 baseline Discord EPERM5skip, offline rehearsal0.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/civilization/BROADCAST_DISTRICT.md",
@@ -2521,10 +2523,15 @@
         "docs/civilization/YOUTUBE_BROADCAST_UI.md",
         "src/ui/youtube-broadcast-panel.mjs",
         "test/youtube-broadcast-ui.test.mjs",
-        "test/youtube-bridge-e2e.test.mjs"
+        "test/youtube-bridge-e2e.test.mjs",
+        "src/desktop/broadcast-consent-guard.js",
+        "src/ui/broadcast-provider-feed.mjs",
+        "test/broadcast-consent-guard.test.mjs",
+        "test/dual-broadcast-ui.test.mjs",
+        "test/youtube-close-evidence.test.mjs"
       ],
-      "knownLimitations": "One active read-only Twitch or YouTube selected session, separate bounded transient literal text and local timestamps. No live account, native GUI, multi-channel simultaneous feeds, Kick UI, 3D physical broadcast room, OBS, avatars, analytics or persistent chat.",
-      "remainingWork": "Build actual normalized view and physical projection only from approved connections; literal untrusted text; no false metrics.",
+      "knownLimitations": "Two independently authorized read-only sessions can coexist in explicitly selected dual workspace, separate platform-local bounded transient literal text and local timestamps; no cross-provider aggregation/derived metrics/export. No live account, native GUI, multiple channels per provider, Kick UI, 3D physical broadcast room, public OBS, avatars, analytics or persistent chat.",
+      "remainingWork": "Wire validated native Kick manager/viewer, actual authorized accounts, safe physical displays, scoped OBS projection and community features only after review.",
       "acceptanceCriteria": [
         {
           "id": "broadcast_district-1",
@@ -2658,29 +2665,29 @@
     "criterionCompletionPercent": 3.19
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T11:19:00Z",
+    "observedAtUTC": "2026-12-25T11:34:00Z",
     "sourceStaging": {
-      "ref": "60950fea483f81183dbe43ddddf529247154bb51",
-      "tree": "14b1e6ad48b73f42bee005ce0e3966169be21788",
-      "status": "Focused source branch, not merged or stable."
+      "ref": "feb53721af027e0d4999c5d4fb8a08b9e31549ce",
+      "tree": "adeb2fcf1e926244db17585c1122c71ee51ffdc3",
+      "status": "Focused source branch with reviewed Retail and Kick coordinator, not merged or stable."
     },
     "combinedSource": {
-      "ref": "cfaf16b9e6dba0b13e55be0417dc2ae3fab0a393",
-      "tree": "69d065a6ef02c61ede9e05511aacc1376167a12d",
-      "total": 837,
-      "pass": 814,
+      "ref": "e4f2e2a51d1d1e3235676faee12034f7d12118f8",
+      "tree": "eb14649f9196218c3ca4e258c64d724427cce49d",
+      "total": 858,
+      "pass": 834,
       "fail": 19,
-      "skip": 4,
-      "limitations": "19 restricted-host Discord AF_UNIX EPERM; three opt-in loopback tests separately passed, one Windows-only skip. Offline CORE rehearsal exit 0. Not fully green."
+      "skip": 5,
+      "limitations": "19 restricted-host Discord AF_UNIX EPERM; four opt-in local fixtures separately passed, one Windows-only skip. Offline CORE rehearsal exit 0. Not fully green."
     },
     "stablePullRequest": {
       "number": 227,
       "head": "f73c25fcb2bbbd192a597cd48eae4d9c4091a22c",
       "total": 22,
-      "success": 16,
-      "active": 4,
+      "success": 18,
+      "active": 2,
       "cancelled": 2,
-      "limitations": "Apple Silicon Electron and Godot cancelled before steps; exact native journeys are still running. No merge, no release."
+      "limitations": "Linux x64 and ARM64 packaged journeys passed; Windows and Intel Mac pending, two Apple Silicon pre-step cancellations. No merge, no release."
     }
   }
 }

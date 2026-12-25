@@ -168,7 +168,7 @@ test('main-only native picker and exact browser input, world-scoped IPC and all 
  const src=fs.readFileSync(path.resolve(__dirname,'../src/desktop/main.js'),'utf8');
  assert.match(src,/\.\.\.youtube\.actions/);assert.match(src,/buttons:\['Cancel','Choose local Desktop OAuth configuration'\],defaultId:0,cancelId:0/);
  assert.match(src,/showOpenDialog\(owner,\{title:'Choose your registered Google Desktop OAuth JSON'/);
- assert.match(src,/openBrowser:url=>shell\.openExternal\(url\)/);
+ assert.match(src,/openBrowser:url=>broadcastGuard\.open\('youtube',\(\)=>shell\.openExternal\(url\)\)/);
  assert.match(src,/worldsSwitch:\(id\)=>\{[^\n]*broadcast\.clear\(\);youtube\.clear\(\)/);
  assert.match(src,/worldsArchive:\(id\)=>\{\s*[^\n]*broadcast\.clear\(\);youtube\.clear\(\)/);
  assert.match(src,/if\(value\)\{[^\n]*broadcast\.clear\(\);youtube\.clear\(\)[^\n]*hub\.stopAll\(\)/);

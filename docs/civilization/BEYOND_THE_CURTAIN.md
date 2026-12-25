@@ -692,3 +692,48 @@ same restricted-host Discord AF_UNIX listen EPERM, five skips
 (four local opt-in cases verified by the independent 58/58 run and
 one Windows-only cancellation fixture). `npm run rehearse` exited 0.
 This is not a full green suite and does not replace the native gates.
+
+### Explicit side-by-side dual Broadcast workspace
+
+The [Broadcast viewer](BROADCAST_DISTRICT.md) now has opt-in dual
+Twitch + YouTube mode. Both independently authorized provider sessions
+can coexist; each retains its own chronological latest-50 literal
+receipt list, explicit controls and visibility filter. Default remains
+one inert Twitch panel. No cross-provider aggregation, sorting of
+combined data, derived metrics, export or storage. YouTube policy
+E.2/E.4/F.2 is documented as a conservative separate attribution
+decision, not formal platform approval. Neither panel automatically
+authenticates, opens, polls, drains or adopts a reported ticket.
+
+Independent review first reproduced two real manager/DOM lifecycle
+races: a competing provider cleanup failure during a native approval
+and an unverified pending Stop rejected after detach. Repaired via
+pure exact-scope/same-owner checks before and after native consent,
+picker/browser, and callback exchange, independent manager guards,
+and at most one exact detached cleanup retry only for unverified Stop.
+A further independent delayed YouTube server.close failure exposed
+premature manager disposal. Final fix retains closure pending until
+the actual server callback/close-before-bind settles; bounded deadline
+is sticky failure, and prior failure is not cleared by late success.
+A failed or pending foreign provider does not grant new authorization
+and no observation cancels a foreign session.
+
+Final author `9db4cdf5b3e67d412cf303ce63b684b52d754c4c`
+(tree `d8917b343ea0380029c5115a5279a1a4fd9a8e9c`):
+independent exact frozen-source 100/100 focused, 14/14 actual local
+TCP synthetic, and five independent edge probes. Confirmed actual
+dual manager synthetic simultaneous sessions, explicit consent,
+late prompt/picker/open/callback failure, exact provider cleanup
+retry, delayed close success/error/deadline, and real stop before bind.
+No live authorization, account credentials, native graphical prompts,
+external OAuth, actual live chat or public deployment occurred.
+
+Root exact integrated combined `e4f2e2a51d1d1e3235676faee12034f7d12118f8`
+(tree `eb14649f9196218c3ca4e258c64d724427cce49d`) focused 96/96;
+official full `npm test` 858 total, 834 pass, 19 unchanged
+restricted-host Discord AF_UNIX EPERM failures and five skips
+(four opt-in local fixtures separately verified and one Windows-only).
+Offline CORE `npm run rehearse` exited 0. Full suite is not green.
+The focused branch preserves its existing stylesheet and appends the
+exact reviewed independent-column CSS, rather than adding unrelated
+Arrival cinematic source. A native UI or release gate remains separate.

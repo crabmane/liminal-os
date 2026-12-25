@@ -1,3 +1,4 @@
+import { createProviderFeed } from './broadcast-provider-feed.mjs';
 import { youtubeBroadcastPanel } from './youtube-broadcast-panel.mjs';
 // Optional Twitch receiver. The renderer never accepts credential material,
 // starts a session implicitly, or interprets chat as commands.
@@ -17,7 +18,7 @@ const publicClient=x=>typeof x==='string'&&/^[A-Za-z0-9]{16,80}$/.test(x);
 const numeric=x=>typeof x==='string'&&/^[1-9]\d{0,24}$/.test(x);
 const textOk=x=>typeof x==='string'&&x.length>0&&x.length<=500&&!/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(x);
 const timeOk=x=>Number.isSafeInteger(x)&&x>=0&&x<=8640000000000000;
-const VIEW_LIMIT=50,DRAIN_LIMIT=100;
+const DRAIN_LIMIT=100;
 const reasons={'owner-cancelled':'Owner cancelled authorization.','authorization-expired':'Authorization expired.','device-request-failed':'Device request failed.','device-poll-failed':'Authorization check failed.','authorization-start-failed':'Authorized connection could not be started.','event-projection-refused':'A received event was refused.','connection-ended':'Connection ended.','session-failed':'Session failed.','coordinator-refused':'Connection was refused.'};
 function safeView(v){
   if(!v||typeof v!=='object'||typeof v.state!=='string'||!Object.hasOwn(states,v.state)||
@@ -46,8 +47,19 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
   const history=node('ol',null,{'aria-label':'Twitch received text'});
   let view=null,ticket=null,observedTicket=null,busy=false,disposed=false,unknown=false,sequence=0;
   const active=()=>!disposed&&section.isConnected;
-  const clearHistory=()=>history.replaceChildren();
-  const stopTicket=(value)=>{if(ticketOk(value))try{void Promise.resolve(call('broadcastTwitchStop',value)).catch(()=>{});}catch{}};
+  const feed=createProviderFeed('Twitch',history,node);
+  const clearHistory=()=>feed.clear();
+  const pendingStops=new Set(),detachRetries=new Set();
+  let confirmedStop=null;
+  const cleanTerminal=next=>terminal.has(next.state)&&next.state!=='cleanup-blocked'&&!next.cleanupFailed;
+  function retryDetached(value){if(disposed&&ticketOk(value)&&confirmedStop!==value&&!detachRetries.has(value)){detachRetries.add(value);stopTicket(value);}}
+  function stopTicket(value){
+    if(!ticketOk(value)||pendingStops.has(value)||confirmedStop===value)return;
+    pendingStops.add(value);
+    try{void Promise.resolve(call('broadcastTwitchStop',value)).then(result=>{
+      const next=safeView(result);if(expectedTicket(next,value)&&cleanTerminal(next))confirmedStop=value;
+    }).catch(()=>{}) .finally(()=>{pendingStops.delete(value);if(active())controls();else retryDetached(value);});}catch{pendingStops.delete(value);retryDetached(value);}
+  }
   function wipe(){
     client.value=broadcaster.value=reader.value='';consent.checked=false;
     authorization.replaceChildren();clearHistory();status.textContent='Disconnected.';
@@ -55,7 +67,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
   function cleanup(){
     if(disposed)return;
     disposed=true;sequence++;
-    const prior=ticket;ticket=null;observedTicket=null;view=null;wipe();stopTicket(prior);
+    const prior=ticket,needsStop=!(view&&cleanTerminal(view)&&!unknown);ticket=null;observedTicket=null;view=null;wipe();if(needsStop)stopTicket(prior);
   }
   registerCleanup?.(cleanup);
   const begin=button('Request Twitch device authorization',()=>request('begin'),true);
@@ -74,7 +86,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
     refresh.disabled=busy;
     claim.disabled=busy||!observedTicket;
     drain.disabled=unknown||busy||view?.busy===true||!['receiving','handoff'].includes(view?.state)||!ticket;
-    stop.disabled=!ticket;
+    stop.disabled=!ticket||pendingStops.has(ticket);
   }
   function paint(next){
     if(ticket!==next.ticket)clearHistory();
@@ -122,10 +134,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
       if(kind==='status'&&!prior&&next.ticket!==null)paintObserved(next);
       else paint(next);
       if(kind==='drain'&&['receiving','handoff'].includes(next.state)){
-        for(const e of result.events){
-          history.append(node('li','Twitch · '+new Date(e.receivedAtMs).toISOString()+' — '+e.text));
-          while(history.children.length>VIEW_LIMIT)history.firstElementChild.remove();
-        }
+        feed.append(result.events);
       }
     }catch{
       if(kind==='begin'&&ticketOk(result?.ticket))stopTicket(result.ticket);
@@ -137,14 +146,15 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
     }finally{if(active()&&sequence===serial){busy=false;controls();}}
   }
   async function requestStop(){
-    if(!active()||!ticket)return;
-    const prior=ticket,serial=++sequence;busy=true;controls();authorization.replaceChildren();clearHistory();
+    if(!active()||!ticket||pendingStops.has(ticket))return;
+    const prior=ticket,serial=++sequence;pendingStops.add(prior);busy=true;controls();authorization.replaceChildren();clearHistory();
     try{
       const next=safeView(await call('broadcastTwitchStop',prior));
       if(!expectedTicket(next,prior))throw Error('Connection scope changed.');
+      if(cleanTerminal(next))confirmedStop=prior;
       if(active()&&sequence===serial)paint(next);
     }catch{if(active()&&sequence===serial){unknown=true;status.textContent='Stop could not be verified. Try Stop again or refresh connection status.';}}
-    finally{if(active()&&sequence===serial){busy=false;controls();}}
+    finally{pendingStops.delete(prior);if(active()&&sequence===serial){busy=false;controls();}else retryDetached(prior);}
   }
   for(const f of [client,broadcaster,reader]){const edited=()=>{consent.checked=false;controls();};f.addEventListener('input',edited);f.addEventListener('change',edited);}
   consent.addEventListener('change',controls);consent.addEventListener('input',controls);
@@ -158,22 +168,41 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
   controls();return section;
 }
 
-// Only one provider panel is mounted at a time. Switching providers is a
-// deliberate detach: stop the old panel's owned ticket and discard its text.
+// The default is still single-provider. Dual is a separate opt-in workspace,
+// with independent panels and no shared message records or provider sorting.
 export function broadcastPanel(ctx){
   const {node,button,row,text,registerCleanup}=ctx;
   const section=node('section',null,{'aria-label':'Broadcast District'}),host=node('div');
-  let selected=null,cleanup=null,disposed=false;
+  let selected=null,cleanups=[],disposed=false;
   const twitch=button('Twitch',()=>select('twitch'));
   const youtube=button('YouTube',()=>select('youtube'));
+  const dual=button('Twitch + YouTube',()=>select('dual'));
+  function clearMode(){for(const cleanup of cleanups)cleanup();cleanups=[];host.replaceChildren();}
+  function mount(provider,target){
+    const child=provider==='twitch'?twitchBroadcastPanel:youtubeBroadcastPanel;
+    target.append(child({...ctx,registerCleanup:fn=>{if(disposed)fn();else cleanups.push(fn);}}));
+  }
   function select(provider){
     if(disposed||provider===selected)return;
-    cleanup?.();cleanup=null;host.replaceChildren();selected=provider;
-    twitch.setAttribute('aria-pressed',String(provider==='twitch'));youtube.setAttribute('aria-pressed',String(provider==='youtube'));
-    const child=provider==='twitch'?twitchBroadcastPanel:youtubeBroadcastPanel;
-    host.append(child({...ctx,registerCleanup:fn=>{if(disposed)fn();else cleanup=fn;}}));
+    clearMode();selected=provider;
+    twitch.setAttribute('aria-pressed',String(provider==='twitch'));youtube.setAttribute('aria-pressed',String(provider==='youtube'));dual.setAttribute('aria-pressed',String(provider==='dual'));
+    if(provider!=='dual'){host.className='';mount(provider,host);return;}
+    host.className='broadcast-dual-workspace';
+    const filters=node('div',null,{'aria-label':'Dual chat feed visibility'});
+    const columns=node('div',null,{class:'broadcast-dual-streams'});
+    for(const name of ['Twitch','YouTube']){
+      const providerHost=node('div',null,{class:'broadcast-provider-stream'});
+      columns.append(providerHost);mount(name.toLowerCase(),providerHost);
+      const show=node('input',null,{type:'checkbox','aria-label':'Show '+name+' messages in dual view'});show.checked=true;
+      show.addEventListener('change',()=>{
+        const list=providerHost.querySelector('[aria-label="'+name+' received text"]');
+        if(list){if(show.checked)list.removeAttribute('hidden');else list.setAttribute('hidden','');}
+      });
+      filters.append(row(show,text('Show '+name+' messages')));
+    }
+    host.append(text('Dual view: independent chronological Twitch and YouTube streams, each with its own authorization, controls and temporary messages. Feed filters only hide that provider’s list; both sets of connection controls remain available. No cross-provider aggregation, metrics or storage.',true),filters,columns);
   }
-  registerCleanup?.(()=>{if(disposed)return;disposed=true;cleanup?.();cleanup=null;host.replaceChildren();});
-  section.append(row(twitch,youtube),text('Switching provider closes this panel’s owned session and clears its displayed text. Each provider has separate authorization and messages.',true),host);
+  registerCleanup?.(()=>{if(disposed)return;disposed=true;clearMode();});
+  section.append(row(twitch,youtube,dual),text('Changing view stops this workspace’s owned sessions and clears their displayed text. Dual mode does not automatically authorize, open or poll either provider.',true),host);
   select('twitch');return section;
 }

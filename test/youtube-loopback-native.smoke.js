@@ -46,3 +46,14 @@ test('real local parser refuses duplicate Host and Expect without token exchange
     assert.doesNotMatch(raw,/HTTP\/1\.1 (200|100)/);assert.equal(f.requests(),0);assert.deepEqual(f.accepted,[]);assert.equal(f.c.status().listenerOpen,false);
   }
 });
+
+async function awaitClosure(c){
+  for(let i=0;i<200;i++){const s=c.status();if(s.closeConfirmed&&!s.cleanupPending){assert.equal(s.bindingPending,false);assert.equal(s.listenerOpen,false);assert.equal(s.trackedSockets,0);assert.equal(s.cleanupFailed,false);return;}await new Promise(resolve=>setTimeout(resolve,5));}
+  assert.fail('Native listener close callback did not settle');
+}
+test('real local TCP stop before listening retains bind and close evidence until native completion',async t=>{
+  const f=setup(t),starting=f.c.start({approved:true}),stopped=f.c.stop();
+  assert.equal(stopped.state,'stopped');assert.equal(stopped.bindingPending,true);assert.equal(stopped.closeConfirmed,false);
+  assert.equal(stopped.cleanupPending,true);assert.deepEqual(await starting,{status:'stopped'});
+  await awaitClosure(f.c);assert.equal(f.requests(),0);
+});

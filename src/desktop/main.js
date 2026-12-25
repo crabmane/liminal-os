@@ -36,6 +36,7 @@ const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
 const {createBroadcastSession}=require('./broadcast-session');
 const {createYouTubeSession}=require('./youtube-session');
+const {createBroadcastConsentGuard}=require('./broadcast-consent-guard');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -48,42 +49,33 @@ let worker, activeLoopback, dispatchEpoch=0, chatAbort=null;
 let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
-let broadcastDialogOpen=false;
 const broadcastScope=()=>worlds&&win&&!win.isDestroyed()?{organizationId:ACTIVE_ORGANIZATION,worldId:worlds.activeId,instance:mall(),owner:win}:null;
-const broadcastActive=v=>!['idle','stopped','cancelled','expired','failed','denied','revoked','disconnected'].includes(v.state)||v.reason==='cleanup-failed';
-async function broadcastDialog(fn){
-  if(broadcastDialogOpen)throw Error('A Broadcast authorization dialog is already open.');
-  broadcastDialogOpen=true;try{return await fn();}finally{broadcastDialogOpen=false;}
-}
+// Other-provider observations never invoke renderer Status/reconcile/cleanup.
+const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:provider=>provider==='twitch'?youtube.coexistenceBlocked():broadcast.coexistenceBlocked()});
 const broadcast=createBroadcastSession({
-  scope:broadcastScope,
+  scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('twitch'),
   confirm:async selected=>{
-    if(broadcastActive(youtube.actions.broadcastYouTubeStatus()))return false;
-    const owner=win;if(!owner||owner.isDestroyed())return false;
-    const choice=await broadcastDialog(()=>dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only Twitch chat',
+    const choice=await broadcastGuard.dialog('twitch',owner=>dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only Twitch chat',
       message:'Request a Twitch device authorization and connect to the selected chat only after you authorize?',
       detail:'Public client ID: '+selected.clientId+'\nBroadcaster ID: '+selected.broadcasterId+'\nRead-as user ID: '+selected.readAsUserId+'\nTwitch receives the public client ID at device authorization; you must manually open its official activation page and enter the public code. After you authorize, the app validates the selected user/client and read-only chat scope before connection. Chat exists only in this local workspace while connected. No writing, moderation, publishing, models, tools, automatic browser opening or credential storage. Stop or leaving this world disconnects the session.',
       buttons:['Cancel','Request read-only authorization'],defaultId:0,cancelId:0,noLink:true}));
-    return choice.response===1&&win===owner&&!owner.isDestroyed();
+    return choice?.response===1;
   }
 });
 const youtube=createYouTubeSession({
-  scope:broadcastScope,
+  scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('youtube'),
   confirm:async selected=>{
-    if(broadcastActive(broadcast.actions.broadcastTwitchStatus()))return false;
-    const owner=win;if(!owner||owner.isDestroyed())return false;
-    const choice=await broadcastDialog(()=>dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only YouTube chat',
+    const choice=await broadcastGuard.dialog('youtube',owner=>dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only YouTube chat',
       message:'Choose a registered Google Desktop OAuth configuration and prepare a local authorization listener?',
       detail:'Selected live chat ID: '+selected.liveChatId+'\nGoogle authorization requests the YouTube read-only account scope. Only this selected chat is queried by LIMINAL OS. You choose a local Desktop OAuth JSON, then separately choose to open the official Google page in your system browser. Chat is temporary in this workspace, manually read only. No posting, moderation, publishing, models, tools, background polling or saved credentials. Stop or leaving this world disconnects.',
       buttons:['Cancel','Choose local Desktop OAuth configuration'],defaultId:0,cancelId:0,noLink:true}));
-    return choice.response===1&&win===owner&&!owner.isDestroyed();
+    return choice?.response===1;
   },
   selectConfig:async()=>{
-    const owner=win;if(!owner||owner.isDestroyed())return null;
-    const selected=await broadcastDialog(()=>dialog.showOpenDialog(owner,{title:'Choose your registered Google Desktop OAuth JSON',properties:['openFile'],filters:[{name:'Desktop OAuth configuration',extensions:['json']}]}));
-    return selected.canceled||win!==owner||owner.isDestroyed()||selected.filePaths.length!==1?null:selected.filePaths[0];
+    const selected=await broadcastGuard.dialog('youtube',owner=>dialog.showOpenDialog(owner,{title:'Choose your registered Google Desktop OAuth JSON',properties:['openFile'],filters:[{name:'Desktop OAuth configuration',extensions:['json']}]}));
+    return !selected||selected.canceled||selected.filePaths.length!==1?null:selected.filePaths[0];
   },
-  openBrowser:url=>shell.openExternal(url)
+  openBrowser:url=>broadcastGuard.open('youtube',()=>shell.openExternal(url))
 });
 const sealedReceipts=sealedReceiptApi({
   scope:mall,

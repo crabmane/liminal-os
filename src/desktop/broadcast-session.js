@@ -18,11 +18,21 @@ const REASONS=new Set(['owner-stop','authorization-required','credential-reflect
 const reference=x=>!!x&&(typeof x==='object'||typeof x==='function');
 const validScope=x=>exact(x,['organizationId','worldId','instance','owner'])&&id(x.organizationId)&&id(x.worldId)&&reference(x.instance)&&reference(x.owner);
 const sameScope=(a,b)=>validScope(a)&&validScope(b)&&a.organizationId===b.organizationId&&a.worldId===b.worldId&&a.instance===b.instance&&a.owner===b.owner;
-function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceOAuth,liveFactory=createTwitchLiveReader,now=Date.now}={}){
-  if([scope,confirm,deviceFactory,liveFactory,now].some(f=>typeof f!=='function'))throw Error('Privileged local Broadcast owner required.');
+function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceOAuth,liveFactory=createTwitchLiveReader,now=Date.now,canProceed=()=>true}={}){
+  if([scope,confirm,deviceFactory,liveFactory,now,canProceed].some(f=>typeof f!=='function'))throw Error('Privileged local Broadcast owner required.');
   let current=null,cleanupBlocked=false;
+  const permitted=()=>{try{return canProceed()===true;}catch{return false;}};
   function actual(){
     try{const s=scope();return validScope(s)?s:null;}catch{return null;}
+  }
+  function coexistenceBlocked(){
+    if(cleanupBlocked)return true;
+    try{
+      if(current?.live&&!sameScope(current.scope,actual()))return true;
+      const v=current?.coordinator?.status();
+      if(current?.coordinator&&(!v||typeof v.cleanupFailed!=='boolean'))return true;
+      return v?.cleanupFailed===true||v?.reason==='cleanup-failed'||v?.state==='cleanup-blocked'||!!(v&&TERMINAL.has(v.state)&&v.trackedSockets>0);
+    }catch{return true;}
   }
   function idleView(){return {state:cleanupBlocked?'failed':'idle',ticket:null,busy:false,device:null,queuedEvents:0,gap:cleanupBlocked,reason:cleanupBlocked?'cleanup-failed':null};}
   function finish(slot,state,reason,gap=false){
@@ -79,6 +89,7 @@ function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceO
     // OAuth calls synchronously only after its own exact scope/token checks.
     // Do not retain a token or create an unguarded async callback.
     if(!active(slot)||slot.state!=='awaiting-authorization'||slot.coordinator)throw error();
+    if(!permitted()){finish(slot,'failed','authorization-start-failed',true);throw error();}
     const stamp=now();
     if(!Number.isSafeInteger(stamp)||stamp<0||!exact(grant,['accessToken','scope','expiresAtMs'])||!token(grant.accessToken)||grant.scope!==SCOPE||!Number.isSafeInteger(grant.expiresAtMs)||grant.expiresAtMs<=stamp)throw error();
     slot.device=null;slot.state='validating';slot.starting=true;
@@ -104,7 +115,7 @@ function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceO
     try{
       const approved=await confirm({...selected});
       if(!active(slot))return current===slot?view(slot):idleView();
-      if(approved!==true){finish(slot,'cancelled','owner-cancelled');return view(slot);}
+      if(approved!==true||!permitted()){finish(slot,'cancelled','owner-cancelled');return view(slot);}
       slot.state='requesting-device';
       slot.oauth=deviceFactory({enabled:true,clientId:selected.clientId},{onToken:grant=>authorized(slot,grant)});
       const result=await slot.oauth.begin();
@@ -119,6 +130,7 @@ function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceO
   }
   async function poll(ticket){
     const slot=slotFor(ticket);if(!slot.live||slot.busy||slot.state!=='awaiting-authorization')return view(slot);
+    if(!permitted()){finish(slot,'failed','authorization-start-failed');return view(slot);}
     slot.busy=true;
     try{
       const result=await slot.oauth.poll();
@@ -158,6 +170,6 @@ function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceO
     broadcastTwitchDrain:(...a)=>{args(a,1);return drain(a[0]);},
     broadcastTwitchStop:(...a)=>{args(a,1);return stop(a[0]);}
   });
-  return Object.freeze({actions,clear});
+  return Object.freeze({actions,clear,coexistenceBlocked});
 }
 module.exports={createBroadcastSession};

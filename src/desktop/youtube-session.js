@@ -17,6 +17,8 @@ const textOk=x=>typeof x==='string'&&x.length>0&&x.length<=500&&!/[\p{Cc}\p{Cf}\
 const timeOk=x=>Number.isSafeInteger(x)&&x>=0&&x<=8640000000000000;
 const fail=()=>Error('The local YouTube session is unavailable or changed. Reopen Broadcast.');
 const CAP=100;
+const closureSettled=s=>s?.cleanupFailed===false&&s.closeConfirmed===true&&s.cleanupPending===false&&
+  s.listenerOpen===false&&s.bindingPending===false&&s.trackedSockets===0;
 function verifiedUrl(raw,clientId,secret){
   if(typeof raw!=='string'||raw.length>4096||reflectsCredential(raw,secret))throw fail();
   const u=new URL(raw),p=u.searchParams,port=/^http:\/\/127\.0\.0\.1:([1-9]\d{3,4})$/.exec(p.get('redirect_uri')??'');
@@ -26,13 +28,26 @@ function verifiedUrl(raw,clientId,secret){
     !/^[A-Za-z0-9_-]{43}$/.test(p.get('state')??'')||!/^[A-Za-z0-9_-]{43}$/.test(p.get('code_challenge')??''))throw fail();
   return u.href;
 }
-function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinatorFactory=createYouTubeLoopbackCoordinator,readerFactory=createYouTubeReader,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout}={}){
-  if([scope,confirm,selectConfig,openBrowser,coordinatorFactory,readerFactory,now,setTimer,clearTimer].some(f=>typeof f!=='function'))throw fail();
+function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinatorFactory=createYouTubeLoopbackCoordinator,readerFactory=createYouTubeReader,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,canProceed=()=>true}={}){
+  if([scope,confirm,selectConfig,openBrowser,coordinatorFactory,readerFactory,now,setTimer,clearTimer,canProceed].some(f=>typeof f!=='function'))throw fail();
   let current=null,retiring=null,cleanupBlocked=false;
+  const permitted=()=>{try{return canProceed()===true;}catch{return false;}};
   function actual(){try{const s=scope();return validScope(s)?s:null;}catch{return null;}}
+  function coexistenceBlocked(){
+    if(cleanupBlocked)return true;
+    try{
+      if(current?.live&&!sameScope(current.scope,actual()))return true;
+      const pending=retiring?.status();
+      if(retiring&&!closureSettled(pending))return true;
+      const v=current?.coordinator?.status();
+      if(current?.coordinator&&(!v||typeof v.cleanupFailed!=='boolean'))return true;
+      return v?.cleanupFailed===true||v?.reason==='cleanup-failed'||v?.state==='cleanup-blocked'||v?.cleanupPending===true||
+        !!(v&&['denied','expired','failed','stopped'].includes(v.state)&&!closureSettled(v));
+    }catch{return true;}
+  }
   function cleanupStatus(){
     if(retiring)try{const s=retiring.status();if(s.cleanupFailed===true)cleanupBlocked=true;
-      if(s.listenerOpen===false&&s.bindingPending===false&&s.trackedSockets===0)retiring=null;
+      if(closureSettled(s))retiring=null;
     }catch{cleanupBlocked=true;}
   }
   const idle=()=>{cleanupStatus();return {state:cleanupBlocked||retiring?'cleanup-blocked':'idle',ticket:null,busy:false,queuedEvents:0,gap:cleanupBlocked,reason:cleanupBlocked?'cleanup-failed':null};};
@@ -49,6 +64,7 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
   function clear(){const old=current;current=null;if(old)finish(old,'stopped',null);cleanupStatus();}
   function matches(s){if(current!==s)return false;if(!sameScope(s.scope,actual())){clear();return false;}return true;}
   const active=s=>s.live&&matches(s);
+  function allowAuthorization(s){if(!active(s))return false;if(!permitted()){finish(s,'failed','authorization-failed');return false;}return true;}
   function reconcile(s){
     if(!active(s))return;
     try{
@@ -72,7 +88,7 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
     reconcile(s);if(!matches(s))throw fail();return s;
   }
   function authorized(s,grant){
-    if(!active(s)||!s.opened||s.state!=='awaiting-authorization'||s.reader||typeof s.guard!=='function'||!exact(grant,['accessToken','scopes','expiresAtMs'])||
+    if(!s.opened||s.state!=='awaiting-authorization'||!allowAuthorization(s)||s.reader||typeof s.guard!=='function'||!exact(grant,['accessToken','scopes','expiresAtMs'])||
       !Array.isArray(grant.scopes)||grant.scopes.length!==1||grant.scopes[0]!==SCOPE||!timeOk(grant.expiresAtMs))throw fail();
     const at=now();if(!timeOk(at)||grant.expiresAtMs<=at||s.guard(s.selected)||s.guard(grant.accessToken))throw fail();
     try{
@@ -90,15 +106,15 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
     current=s;
     try{
       const approved=await confirm({liveChatId:s.selected});if(!active(s))return idle();
-      if(approved!==true){finish(s,'cancelled','owner-cancelled');return view(s);}
+      if(approved!==true||!permitted()){finish(s,'cancelled','owner-cancelled');return view(s);}
       s.state='selecting-config';
       const file=await selectConfig();if(!active(s))return idle();
-      if(file===null){finish(s,'cancelled','owner-cancelled');return view(s);}
+      if(file===null||!permitted()){finish(s,'cancelled','owner-cancelled');return view(s);}
       let config;
       try{config=readConfig(file);s.secret=config.clientSecret??null;if(reflectsCredential(s.selected,s.secret))throw fail();}
       catch{finish(s,'failed','config-refused');return view(s);}
       s.state='binding';
-      s.coordinator=coordinatorFactory({enabled:true,...config},{onToken:grant=>authorized(s,grant),onGuard:guard=>{if(!active(s)||!s.opened||s.state!=='awaiting-authorization'||typeof guard!=='function'||s.guard)throw fail();s.guard=guard;s.secret=null;},canAccept:()=>active(s)&&s.opened&&s.state==='awaiting-authorization'});
+      s.coordinator=coordinatorFactory({enabled:true,...config},{onToken:grant=>authorized(s,grant),onGuard:guard=>{if(!s.opened||s.state!=='awaiting-authorization'||!allowAuthorization(s)||typeof guard!=='function'||s.guard)throw fail();s.guard=guard;s.secret=null;},canAccept:()=>s.opened&&s.state==='awaiting-authorization'&&allowAuthorization(s)});
       const result=await s.coordinator.start({approved:true});if(!active(s))return idle();
       if(!exact(result,['status','authorizationUrl'])||result.status!=='awaiting-authorization')throw fail();
       s.url=verifiedUrl(result.authorizationUrl,config.clientId,s.secret);s.state='awaiting-browser';
@@ -108,9 +124,10 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
   }
   async function open(ticket){
     const s=slot(ticket);if(!s.live||s.busy||s.state!=='awaiting-browser'||!s.url||s.opened)return view(s);
+    if(!permitted()){finish(s,'failed','browser-open-failed');return view(s);}
     s.busy=true;s.opened=true;s.state='awaiting-authorization';
     const url=s.url;s.url=null;
-    try{await openBrowser(url);}
+    try{await openBrowser(url);if(active(s)&&!permitted())finish(s,'failed','browser-open-failed');}
     catch{if(active(s))finish(s,'failed','browser-open-failed');}
     finally{s.busy=false;}
     return current===s?view(s):idle();
@@ -140,7 +157,7 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
   }
   function stop(ticket){const s=slot(ticket);finish(s,'stopped',null);return view(s);}
   const arity=(a,n)=>{if(a.length!==n)throw fail();};
-  return Object.freeze({clear,actions:Object.freeze({
+  return Object.freeze({clear,coexistenceBlocked,actions:Object.freeze({
     broadcastYouTubeStatus:(...a)=>{arity(a,0);return status();},
     broadcastYouTubeBegin:(...a)=>{arity(a,1);return begin(a[0]);},
     broadcastYouTubeOpen:(...a)=>{arity(a,1);return open(a[0]);},

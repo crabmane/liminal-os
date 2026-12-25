@@ -437,3 +437,7 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 :is(.enterprise-headquarters,section[aria-label="Engineering Evidence"],section[aria-label="Website Studio"]) :is(input,textarea,summary):focus-visible{
   outline:3px solid var(--accent);outline-offset:2px
 }
+
+/* Dual Broadcast keeps independent, clearly attributed provider controls. */
+.broadcast-dual-streams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem;align-items:start}
+.broadcast-provider-stream{min-width:0;overflow-wrap:anywhere}

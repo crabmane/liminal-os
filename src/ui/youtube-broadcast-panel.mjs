@@ -1,3 +1,4 @@
+import { createProviderFeed } from './broadcast-provider-feed.mjs';
 // A separate, optional YouTube viewer. The privileged desktop manager selects
 // native configuration, handles Google OAuth and owns all credential material.
 const states={
@@ -16,7 +17,7 @@ const ticketOk=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 const textOk=x=>typeof x==='string'&&x.length>0&&x.length<=500&&!/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\uFFFD]/u.test(x);
 const timeOk=x=>Number.isSafeInteger(x)&&x>=0&&x<=8640000000000000;
 const exact=(o,keys)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Reflect.ownKeys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(o,k),'value'));
-const DRAIN_LIMIT=100,VIEW_LIMIT=50;
+const DRAIN_LIMIT=100;
 function safeView(v){
   if(!exact(v,['state','ticket','busy','queuedEvents','gap','reason'])||typeof v.state!=='string'||!Object.hasOwn(states,v.state)||
     (v.ticket!==null&&!ticketOk(v.ticket))||typeof v.busy!=='boolean'||typeof v.gap!=='boolean'||
@@ -34,13 +35,24 @@ export function youtubeBroadcastPanel({call,node,button,row,text,registerCleanup
   const history=node('ol',null,{'aria-label':'YouTube received text'});
   let view=null,ticket=null,observedTicket=null,busy=false,unknown=false,disposed=false,sequence=0;
   const active=()=>!disposed&&section.isConnected;
-  const clearHistory=()=>history.replaceChildren();
-  const stopTicket=value=>{if(ticketOk(value))try{void Promise.resolve(call('broadcastYouTubeStop',value)).catch(()=>{});}catch{}};
+  const feed=createProviderFeed('YouTube',history,node);
+  const clearHistory=()=>feed.clear();
+  const pendingStops=new Set(),detachRetries=new Set();
+  let confirmedStop=null;
+  const cleanTerminal=next=>terminal.has(next.state)&&next.state!=='cleanup-blocked'&&!next.cleanupFailed;
+  function retryDetached(value){if(disposed&&ticketOk(value)&&confirmedStop!==value&&!detachRetries.has(value)){detachRetries.add(value);stopTicket(value);}}
+  function stopTicket(value){
+    if(!ticketOk(value)||pendingStops.has(value)||confirmedStop===value)return;
+    pendingStops.add(value);
+    try{void Promise.resolve(call('broadcastYouTubeStop',value)).then(result=>{
+      const next=safeView(result);if(expectedTicket(next,value)&&cleanTerminal(next))confirmedStop=value;
+    }).catch(()=>{}) .finally(()=>{pendingStops.delete(value);if(active())controls();else retryDetached(value);});}catch{pendingStops.delete(value);retryDetached(value);}
+  }
   function cleanup(){
     if(disposed)return;
     disposed=true;sequence++;
-    const prior=ticket;ticket=observedTicket=view=null;
-    liveChat.value='';consent.checked=false;status.textContent='Disconnected.';clearHistory();stopTicket(prior);
+    const prior=ticket,needsStop=!(view&&cleanTerminal(view)&&!unknown);ticket=observedTicket=view=null;
+    liveChat.value='';consent.checked=false;status.textContent='Disconnected.';clearHistory();if(needsStop)stopTicket(prior);
   }
   registerCleanup?.(cleanup);
   const begin=button('Choose Desktop configuration and request authorization',()=>request('begin'),true);
@@ -58,7 +70,7 @@ export function youtubeBroadcastPanel({call,node,button,row,text,registerCleanup
     browser.disabled=unknown||busy||view?.busy===true||view?.state!=='awaiting-browser'||!ticket;
     refresh.disabled=busy;claim.disabled=busy||!observedTicket;
     poll.disabled=drain.disabled=unknown||busy||view?.busy===true||view?.state!=='reading'||!ticket;
-    stop.disabled=!ticket;
+    stop.disabled=!ticket||pendingStops.has(ticket);
   }
   function message(next){
     return states[next.state]+'.'+(next.gap?' Message continuity is not guaranteed; a gap was reported.':'')+
@@ -97,10 +109,7 @@ export function youtubeBroadcastPanel({call,node,button,row,text,registerCleanup
         result.events.some(e=>!exact(e,['text','receivedAtMs'])||!textOk(e.text)||!timeOk(e.receivedAtMs))))throw Error('Invalid message projection.');
       if(kind==='status'&&!prior&&next.ticket!==null)paintObserved(next);else paint(next);
       if(kind==='drain'&&next.state==='reading'){
-        for(const e of result.events){
-          history.append(node('li','YouTube · '+new Date(e.receivedAtMs).toISOString()+' — '+e.text));
-          while(history.children.length>VIEW_LIMIT)history.firstElementChild.remove();
-        }
+        feed.append(result.events);
       }
     }catch{
       if(kind==='begin'&&ticketOk(result?.ticket))stopTicket(result.ticket);
@@ -109,14 +118,15 @@ export function youtubeBroadcastPanel({call,node,button,row,text,registerCleanup
     }finally{if(active()&&sequence===serial){busy=false;controls();}}
   }
   async function requestStop(){
-    if(!active()||!ticket)return;
-    const prior=ticket,serial=++sequence;busy=true;clearHistory();controls();
+    if(!active()||!ticket||pendingStops.has(ticket))return;
+    const prior=ticket,serial=++sequence;pendingStops.add(prior);busy=true;clearHistory();controls();
     try{
       const next=safeView(await call('broadcastYouTubeStop',prior));
       if(!expectedTicket(next,prior))throw Error('Connection scope changed.');
+      if(cleanTerminal(next))confirmedStop=prior;
       if(active()&&sequence===serial)paint(next);
     }catch{if(active()&&sequence===serial){unknown=true;status.textContent='YouTube stop could not be verified. Try Stop again or refresh status.';}}
-    finally{if(active()&&sequence===serial){busy=false;controls();}}
+    finally{pendingStops.delete(prior);if(active()&&sequence===serial){busy=false;controls();}else retryDetached(prior);}
   }
   for(const event of ['input','change'])liveChat.addEventListener(event,()=>{consent.checked=false;controls();});
   consent.addEventListener('input',controls);consent.addEventListener('change',controls);
