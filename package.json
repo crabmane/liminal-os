@@ -23,7 +23,8 @@
     "accept:native": "node scripts/accept-native.js",
     "drill": "node scripts/recovery-drill.js",
     "bench": "node scripts/bench.js",
-    "release:check": "node scripts/release-check.js"
+    "release:check": "node scripts/release-check.js",
+    "release:audit": "node scripts/release-audit.js"
   },
   "devDependencies": {
     "electron": "45.6.1",
