@@ -1946,3 +1946,18 @@ actual owner mutation before egress and blocked first permission callback
 zero spawn, prior ignored child waits actual close; root **29/29** resource
 client and scoped stdio. No live user profile/external service; native
 Server Room connection consent/dispatch UI still separate.
+
+The narrow `viewer_events-2` source criterion is now verified for the
+actual approved fixed local Electron map cosmetic consumer: independent
+40/40 actual synthetic Station/SQLite and unchanged real operational
+records, root24/24 each branch. No capability or private-data authority
+is introduced. This is not live provider/native graphics, other worlds,
+viewer avatars or polls verification. Strict criterion count is now
+nine of 188 (4.79%), zero of 47 broad feature groups. Not code maturity.
+
+Root exact combined source `03053b49768c119c3b226b241fc6e9ca77ad4f87`
+(tree `0e94c3c2f7e828407ef3f95ab8b8068a65a5d717`) official full suite
+**1,102 total, 1,074 passed, 19 unchanged restricted-host Discord
+AF_UNIX EPERM failures and nine skips**. Offline CORE rehearsal exit0.
+This includes viewer cosmetics, local resource MCP client and other
+combined source, not full native release or live provider validation.

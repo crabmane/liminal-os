@@ -2761,7 +2761,21 @@
         {
           "id": "viewer_events-2",
           "requirement": "Actual approved cosmetic proposal consumer cannot gain functions or read private data.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "cd09030b16309e0c0efc152fb78a3f98e4675482 / 4d5e4e053c20a7c5161d15410f5b47b2d9de3000",
+            "observedAtUTC": "2026-12-25T14:56:00Z",
+            "scope": "Narrow Electron source consumer: exact existing owner-approved fixed Twitch synthetic cosmetic proposal plus separate map action, static fixed class only, no arbitrary text/tool/permission/world/OBS/public authority. Independent 40/40 actual Station synthetic and real SQLite project/agent/task/memory/events unchanged; root24/24 both integration branches. TTL/lost observation/route/hide/Stop All/old release guard. No live account/native graphical, other avatar/poll/world/platform gates remain false.",
+            "paths": [
+              "src/ui/viewer-map-preview.mjs",
+              "src/ui/community-review-panel.mjs",
+              "test/community-broadcast-e2e.test.mjs",
+              "docs/civilization/VIEWER_MAP_COSMETICS.md"
+            ],
+            "urls": [
+              "https://github.com/crabmane/liminal-os/commit/cd09030b16309e0c0efc152fb78a3f98e4675482"
+            ]
+          }
         },
         {
           "id": "viewer_events-3",
@@ -2814,24 +2828,24 @@
   "progress": {
     "verifiedFeatures": 0,
     "totalFeatures": 47,
-    "verifiedAcceptanceCriteria": 8,
+    "verifiedAcceptanceCriteria": 9,
     "totalAcceptanceCriteria": 188,
     "completionPercent": 0.0,
-    "interpretation": "Eight narrow scoped criteria independently verified (8/188, 4.26%); 0/47 full grouped gates. MCP remote-access default closure verified only scoped local stdio; not all configured application startup. Curtain task evidence and scoped citations source only, viewer event policy source/portable only. Strict acceptance, not feature/code maturity.",
-    "criterionCompletionPercent": 4.26
+    "interpretation": "Nine narrow scoped criteria independently verified (9/188, 4.79%); 0/47 full grouped gates. Viewer approved fixed local map cosmetic source consumer verified, live/native/polls/avatars not. MCP remote closure verified scoped stdio only, Curtain task evidence/citations source only. Strict acceptance, not code or visual maturity.",
+    "criterionCompletionPercent": 4.79
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T14:42:00Z",
+    "observedAtUTC": "2026-12-25T14:57:00Z",
     "sourceStaging": {
-      "ref": "b6cdf62723e000617af49a85cf14c0482b4508d3",
-      "tree": "c2295b1eb17a4ee0edf0dbf371ad2bd0733b0997",
-      "status": "Staged actual native semantic source, deterministic Dream corridor and three-edition read-only Retail layout parity; no stable publication."
+      "ref": "cd09030b16309e0c0efc152fb78a3f98e4675482",
+      "tree": "e63cf79a26cd87cf7476e67e82cd7a28640e5c80",
+      "status": "Staged optional map viewer cosmetics, non-musical ambience, bundled resource MCP client and setup guide; no stable publication."
     },
     "combinedSource": {
-      "ref": "a8b1a24058f8b317ea1250d08ca66264442eb59b",
-      "tree": "db81671aebfc905f5d47633bca960ae4c7ee6e14",
-      "total": 1081,
-      "pass": 1053,
+      "ref": "03053b49768c119c3b226b241fc6e9ca77ad4f87",
+      "tree": "0e94c3c2f7e828407ef3f95ab8b8068a65a5d717",
+      "total": 1102,
+      "pass": 1074,
       "fail": 19,
       "skip": 9,
       "limitations": "19 unchanged restricted-host Discord AF_UNIX EPERM; existing optional local cases and Windows-only skipped. Offline CORE rehearsal0."
