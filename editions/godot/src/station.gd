@@ -440,7 +440,7 @@ func _city_directory() -> void:
 		features.add_child(_label("City registry unavailable or changed. No city shortcuts offered."))
 		_btn("Back to World Directory",_world_panel).grab_focus()
 		return
-	features.add_child(_label("Central District, Memory notebook, Technology CORE, Agent crew, Research evidence, Enterprise operations, Retail catalogue, Curtain reflection and Transit station annexes · 3D source spaces; coordinates are 3D meters, not your 2D position. Courtyard, physical transfer stops, overhead camera and decoration saves are 3D only."))
+	features.add_child(_label("Central District, Memory notebook, Technology CORE, Agent crew, Research evidence, Enterprise operations, Retail catalogue, Curtain reflection, Transit station and Broadcast studio annexes · 3D source spaces; coordinates are 3D meters, not your 2D position. Courtyard, physical transfer stops, overhead camera and decoration saves are 3D only."))
 	for building: Dictionary in city.buildings:
 		features.add_child(_label("%s · X %d / Z %d" % [building.name,int(building.x),int(building.z)],18))
 		match building.service:
@@ -450,6 +450,7 @@ func _city_directory() -> void:
 			"update": _btn("Open 2D System Update Center",_open_update_center.bind(true))
 			"asset-catalogue": features.add_child(_label("3D-only Retail annex: verify reviewed bundled city assets and preview/save shared cosmetic seed. Not user filesystem or actual inventory."))
 			"reflection-journal": features.add_child(_label("Forgotten District · 3D-only Curtain Archive: personal local reflection journal. No shared AI memory or task evidence."))
+			"broadcast-status": features.add_child(_label("3D-only Broadcast studio: explicit local connection snapshot, not stream metrics, no 2D reader."))
 			"visitor-transfer": features.add_child(_label("Transit District · 3D-only visitor transfer station: fictional local ride, not the 2D train journeys or shared agent travel."))
 			"operations-report": features.add_child(_label("3D-only Enterprise annex: manually pasted historical operations counts, not live or verified. No shared profile, approvals, dispatch or network."))
 			"evidence-review": features.add_child(_label("3D-only Research annex: session-only pasted source literal search and hash. No source fetch, AI, fact verification, or data sharing."))

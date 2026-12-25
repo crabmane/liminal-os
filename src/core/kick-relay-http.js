@@ -37,20 +37,23 @@ function createHttp(config,deps,staged){
   let bindingPending=false,bindTimer,closeConfirmed=true,closeGeneration=0,cleanupFailed=false;
   const sockets=new Map();
   const terminal=()=>['stopped','failed'].includes(state);
-  function listenerOpen(){
+  function readListener(){
     if(!server)return false;
     try{if(typeof server.listening==='boolean')return server.listening;}catch{}
-    cleanupFailed=true;return null;
+    return null;
   }
-  function status(){
-    const listening=listenerOpen();let actualPort=null;
+  function listenerOpen(){const v=readListener();if(v===null)cleanupFailed=true;return v;}
+  function snapshot(record=true){
+    const listening=readListener();let actualPort=null,failed=cleanupFailed||listening===null;
     if(listening===true){
-      try{const a=server.address();if(a?.address===HOST&&a.family==='IPv4'&&Number.isInteger(a.port)&&a.port>0&&a.port<=65535)actualPort=a.port;else cleanupFailed=true;}
-      catch{cleanupFailed=true;}
+      try{const a=server.address();if(a?.address===HOST&&a.family==='IPv4'&&Number.isInteger(a.port)&&a.port>0&&a.port<=65535)actualPort=a.port;else failed=true;}
+      catch{failed=true;}
     }
+    if(record&&failed)cleanupFailed=true;
     const cleanupPending=terminal()&&(bindingPending||!closeConfirmed||listening!==false||sockets.size!==0);
-    return {state,port:actualPort,sockets:sockets.size,listenerOpen:listening,bindingPending,cleanupPending,cleanupFailed,...(staged?{routeActive:state==='listening'&&relay!==null}: {})};
+    return {state,port:actualPort,sockets:sockets.size,listenerOpen:listening,bindingPending,cleanupPending,cleanupFailed:failed,...(staged?{routeActive:state==='listening'&&relay!==null}: {})};
   }
+  const status=()=>snapshot(true),observe=()=>snapshot(false);
   function closeSocket(socket){
     try{socket.destroy();}
     catch{cleanupFailed=true;if(!terminal())stop('failed');}
@@ -213,6 +216,6 @@ function createHttp(config,deps,staged){
     routes.add(pendingScope.route.routeId);pendingScope=null;relay=next;return status();
   }
   function drain(ownerId){return state==='listening'&&relay?relay.drain(ownerId):[];}
-  return Object.freeze({start,stop:()=>stop(),status,drain,...(staged?{activate}: {})});
+  return Object.freeze({start,stop:()=>stop(),status,observe,drain,...(staged?{activate}: {})});
 }
 module.exports={createKickRelayHttp,createStagedKickRelayHttp,HOST,LIMITS};

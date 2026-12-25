@@ -615,3 +615,31 @@ native graphical screenshots, transit telemetry or device performance.
 The same physical/conventional catalogue now explicitly previews two original, fixed side-bay furniture layouts: **Display counters** or **Quiet seating**, with **Original aisle** restoring the previous room. Each selected preset has actual visible meshes and solid collision, never changes the six original shelf IDs/footprints, and leaves the main aisle, entrance and desk approach clear. Candidate geometry that could intersect the actual visitor capsule refuses before any mutation. No user-supplied transforms, imports, placement commands or filesystem access. Selection alone does nothing; the Preview control changes the actual scene, Cancel or Close restores the previous unsaved room preset, and Save persists the current seed/decor and selected preview through the existing guarded local layout file. Original v1/v2 profiles load original furniture; default saves keep canonical v2. A nondefault room saves canonical v3 with only the additional preset field. Saving Original explicitly returns to v2 without dropping seed/decor. Invalid or externally changed records refuse Save. This is bounded room furnishing, not survival gameplay, real inventory, marketplace, streamed infinity or a new operational database.
 
 Furniture rollback captures the actual visitor and previously active mode at modal opening/save, plus a real collision-clear physics query. Cancel or Escape may reinstate that exact prior mode at the same frozen origin even when the larger new-placement safety margin would reject a new counter. New previews always keep the conservative margin and require a proven recoverable baseline at the frozen origin: either an actual collision-clear query or the unchanged conservative baseline-furniture clearance test (Original simply removes added props). Touching an unrelated fixed catalogue desk does not block an independently safe rollback. If contact with active furniture prevents both proofs while opening the desk, no different room layout can preview; the visible instruction says to move clear of furniture first, close, and reopen. The existing room remains unchanged and can always close or cancel. If the visitor is unexpectedly moved and the prior geometry is no longer safe, Close refuses visibly and retains the modal without saving. A real walked counter-edge regression verifies both the ordinary safe rollback and the abnormal movement refusal.
+
+
+### Late Night Broadcast studio (registry v10)
+
+A subdued original television studio branches south from the Transit station
+at X24/Z90.5, through the bounded four-meter corridor to the hall X20–36,
+Z62–78. The inactive CRT cabinets and lights are original primitive geometry,
+not status displays. The appended fixed kiosk `entertainment.broadcast`
+(28,70; approach 28,71) opens the same modal as the conventional directory
+shortcut, with a separate collision-checked City map travel action. The
+twelve previous building IDs, coordinates and keyboard focus indices are
+preserved, as are all existing profile layouts. No tool requires a timed ride.
+
+An explicitly user-supplied exact IPv4 loopback OBS source capability can be
+read once, on demand. The reader implements a bounded direct TCP HTTP/1.1
+GET to the exact local path plus /state, never opens a public socket, uses
+a proxy, follows a redirect, discovers services, reads accounts or polls.
+It recognizes only the producer's compact canonical `liminal-obs-overlay/1`
+projection for one to three fixed provider names and three fixed states.
+Connected is a reported local reader state, not a channel broadcast or
+verified streaming activity. A local process owning the port can spoof the
+reply; no operational decisions or privileges derive from the result.
+The secret is hidden and its field replaced when read or closed, transient
+request/response buffers discarded, observation expires after 15 seconds,
+and Escape/Cancel clear and disconnect. There is no durable report or URL.
+The OS/clipboard is outside this local UI's memory boundary. Real OBS capture,
+provider integrations and native graphical validation remain separate gates.
+The 2D edition shows only the accurate 3D reference.

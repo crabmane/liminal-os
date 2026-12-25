@@ -1,5 +1,6 @@
 import { createProviderFeed } from './broadcast-provider-feed.mjs';
 import { youtubeBroadcastPanel } from './youtube-broadcast-panel.mjs';
+import { kickBroadcastPanel } from './kick-broadcast-panel.mjs';
 // Optional Twitch receiver. The renderer never accepts credential material,
 // starts a session implicitly, or interprets chat as commands.
 const ACTIVATE='https://www.twitch.tv/activate';
@@ -159,7 +160,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
   for(const f of [client,broadcaster,reader]){const edited=()=>{consent.checked=false;controls();};f.addEventListener('input',edited);f.addEventListener('change',edited);}
   consent.addEventListener('change',controls);consent.addEventListener('input',controls);
   section.append(node('h3','Broadcast District · Twitch read-only'),
-    text('Optional one-session connection to an explicitly selected Twitch chat. No posting, commands, AI, tools, summaries or stored history. YouTube is a separate selectable panel. Kick live connections are not available here.',true),
+    text('Optional one-session connection to an explicitly selected Twitch chat. No posting, commands, AI, tools, summaries or stored history. YouTube and Kick are separate selectable panels. Kick requires both other providers to stop.',true),
     text('Use the public client ID of your authorized Twitch application (not a client secret) and the exact numeric broadcaster and read-as user IDs.',true),
     node('label','Public Twitch client ID'),client,node('label','Broadcaster numeric ID'),broadcaster,node('label','Read-as numeric user ID'),reader,
     row(consent,text('I want to request read-only Twitch authorization for these IDs.')),row(begin,refresh,claim),status,authorization,row(poll,drain,stop),
@@ -177,15 +178,16 @@ export function broadcastPanel(ctx){
   const twitch=button('Twitch',()=>select('twitch'));
   const youtube=button('YouTube',()=>select('youtube'));
   const dual=button('Twitch + YouTube',()=>select('dual'));
+  const kick=button('Kick',()=>select('kick'));
   function clearMode(){for(const cleanup of cleanups)cleanup();cleanups=[];host.replaceChildren();}
   function mount(provider,target){
-    const child=provider==='twitch'?twitchBroadcastPanel:youtubeBroadcastPanel;
+    const child=provider==='twitch'?twitchBroadcastPanel:provider==='youtube'?youtubeBroadcastPanel:kickBroadcastPanel;
     target.append(child({...ctx,registerCleanup:fn=>{if(disposed)fn();else cleanups.push(fn);}}));
   }
   function select(provider){
     if(disposed||provider===selected)return;
     clearMode();selected=provider;
-    twitch.setAttribute('aria-pressed',String(provider==='twitch'));youtube.setAttribute('aria-pressed',String(provider==='youtube'));dual.setAttribute('aria-pressed',String(provider==='dual'));
+    twitch.setAttribute('aria-pressed',String(provider==='twitch'));youtube.setAttribute('aria-pressed',String(provider==='youtube'));dual.setAttribute('aria-pressed',String(provider==='dual'));kick.setAttribute('aria-pressed',String(provider==='kick'));
     if(provider!=='dual'){host.className='';mount(provider,host);return;}
     host.className='broadcast-dual-workspace';
     const filters=node('div',null,{'aria-label':'Dual chat feed visibility'});
@@ -203,6 +205,6 @@ export function broadcastPanel(ctx){
     host.append(text('Dual view: independent chronological Twitch and YouTube streams, each with its own authorization, controls and temporary messages. Feed filters only hide that provider’s list; both sets of connection controls remain available. No cross-provider aggregation, metrics or storage.',true),filters,columns);
   }
   registerCleanup?.(()=>{if(disposed)return;disposed=true;clearMode();});
-  section.append(row(twitch,youtube,dual),text('Changing view stops this workspace’s owned sessions and clears their displayed text. Dual mode does not automatically authorize, open or poll either provider.',true),host);
+  section.append(row(twitch,youtube,dual,kick),text('Changing view stops this workspace’s owned sessions and clears their displayed text. Dual mode does not automatically authorize, open or poll either provider. Kick is separate and requires both other providers to stop.',true),host);
   select('twitch');return section;
 }

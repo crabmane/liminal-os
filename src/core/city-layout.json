@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "id": "liminal-infinite-city",
   "coordinateSystem": "godot-meters-xz",
   "defaultSeed": 42,
@@ -13,7 +13,7 @@
     {"id": "creative", "name": "Creative District", "status": "planned"},
     {"id": "commercial", "name": "Commercial District", "status": "playable-source"},
     {"id": "residential", "name": "Residential District", "status": "planned"},
-    {"id": "entertainment", "name": "Entertainment District", "status": "planned"},
+    {"id": "entertainment", "name": "Entertainment District", "status": "playable-source"},
     {"id": "transit", "name": "Transit District", "status": "playable-source"},
     {"id": "forgotten", "name": "Forgotten District", "status": "playable-source"}
   ],
@@ -29,6 +29,7 @@
     {"id": "enterprise.operations", "district": "enterprise", "name": "Enterprise operations report", "service": "operations-report", "x": 40, "z": 150},
     {"id": "commercial.assets", "district": "commercial", "name": "Retail bundled asset catalogue", "service": "asset-catalogue", "x": 36, "z": 22},
     {"id": "forgotten.reflection", "district": "forgotten", "name": "Curtain reflection desk", "service": "reflection-journal", "x": -36, "z": 22},
-    {"id": "transit.station", "district": "transit", "name": "Transit transfer desk", "service": "visitor-transfer", "x": 24, "z": 97}
+    {"id": "transit.station", "district": "transit", "name": "Transit transfer desk", "service": "visitor-transfer", "x": 24, "z": 97},
+    {"id": "entertainment.broadcast", "district": "entertainment", "name": "Broadcast local status desk", "service": "broadcast-status", "x": 28, "z": 70}
   ]
 }

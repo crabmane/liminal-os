@@ -102,6 +102,13 @@ function createKickReaderCoordinator(config={enabled:false},deps={}){
     const local=localEvidence();
     return {state,...local,localCleanupFailed,remoteCleanupPending,remoteCleanupFailed};
   }
+  // Other-provider consent and quit observations must never trigger expiry,
+  // remote cleanup, latch mutation or intake. No call to status/checkActive.
+  function observeCleanup(){
+    if(!relay)return {state,localListenerOpen:false,localCleanupPending:false,localCleanupFailed,remoteCleanupPending,remoteCleanupFailed};
+    try{const s=relay.observe();return {state,localListenerOpen:s.listenerOpen,localCleanupPending:s.cleanupPending||s.bindingPending,localCleanupFailed:localCleanupFailed||s.cleanupFailed,remoteCleanupPending,remoteCleanupFailed};}
+    catch{return {state,localListenerOpen:null,localCleanupPending:true,localCleanupFailed:true,remoteCleanupPending,remoteCleanupFailed};}
+  }
   function checkActive(){
     if(!['preparing','prepared','subscribing','awaiting-delivery','receiving'].includes(state))return;
     try{
@@ -214,6 +221,6 @@ function createKickReaderCoordinator(config={enabled:false},deps={}){
     const safe=rows.slice(0,LIMITS.events).filter(r=>exact(r,['platform','receivedAtMs','text'])&&r.platform==='kick'&&Number.isSafeInteger(r.receivedAtMs)&&typeof r.text==='string'&&r.text.length<=500&&!credentialsIn(JSON.stringify(r),budget)&&!!outputGuard&&!outputGuard.has(r.text,budget));
     if(safe.length)state='receiving';return safe;
   }
-  return Object.freeze({prepare,subscribe,drain,stop:()=>finish(),status});
+  return Object.freeze({prepare,subscribe,drain,stop:()=>finish(),status,observeCleanup});
 }
 module.exports={createKickReaderCoordinator,LIMITS};

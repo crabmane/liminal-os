@@ -44,7 +44,7 @@ function fixture(t,options={}){
  let current={organizationId:'owner-org',worldId:'world-one',instance:{},owner:{}},server,wireNow=AT,wireMono=1000,privateTicket;
  const auth=wire(options.auth??[response(token),response(attest)]),key=wire(options.key??[response({data:{public_key:pem},message:'OK'})]),subscriptions=wire(options.subs??[...createPlans(),...cleanupPlans()]);
  const confirms=[],chooses=[],forwards=[],configs=[];
- const manager=createKickSession({scope:()=>current,confirmPrepare:async selected=>{confirms.push(selected);return options.confirm?options.confirm():true;},
+ const manager=createKickSession({scope:()=>current,canProceed:options.canProceed??(()=>true),confirmPrepare:async selected=>{confirms.push(selected);return options.confirm?options.confirm():true;},
    selectConfig:async()=>{chooses.push(true);return options.choose?options.choose(file):file;},
    confirmForwarding:async selected=>{forwards.push(selected);return options.forward?options.forward(selected):{forwardingConfirmed:true,cleanupApproved:true};},
    coordinatorFactory:cfg=>{configs.push({...cfg,clientSecret:'[fixture only]'});const c=createKickReaderCoordinator(cfg,{now:()=>wireNow,monotonic:()=>wireMono,authDeps:{request:auth.request},keyDeps:{request:key.request},subscriptionDeps:{request:subscriptions.request},relayDeps:options.real?{}:{serverFactory:(o,r)=>{server=new FakeServer(o,r);if(options.holdBind)server.listen=()=>{};return server;}}});return {...c,prepare:async a=>{const r=await c.prepare(a);privateTicket=r.ticket;return r;}};}});
@@ -166,6 +166,54 @@ test('full 128 signed ordinary rows retain literal content through both privileg
  for(let i=0;i<128;i++)assert.equal(await fakeRequest(f.server,event(49152,2400+i,text)),204);
  const start=performance.now(),d=f.a.broadcastKickDrain(p.ticket),elapsed=performance.now()-start;
  assert.equal(d.events.length,128);assert.ok(d.events.every(r=>r.text===text));t.diagnostic('manager + coordinator 128 x 496-char signed rows drain: '+elapsed.toFixed(2)+' ms');
+});
+test('Kick cross-provider observation is pure, pending cleanup blocks, and late guard changes refuse requests',async t=>{
+ let blocked=false,release;
+ const f=fixture(t,{canProceed:()=>!blocked,confirm:()=>new Promise(r=>release=r)}),begin=f.a.broadcastKickBegin(input);
+ await until(()=>release);blocked=true;release(true);assert.equal((await begin).state,'cancelled');assert.equal(f.auth.calls.length,0);
+ blocked=false;release=null;const g=fixture(t,{canProceed:()=>!blocked,choose:()=>new Promise(r=>release=r)}),choosing=g.a.broadcastKickBegin(input);await until(()=>release);blocked=true;release(g.file);assert.equal((await choosing).state,'cancelled');assert.equal(g.auth.calls.length,0);
+ blocked=false;const h=fixture(t,{canProceed:()=>!blocked,forward:()=>new Promise(r=>release=r)}),p=await h.a.broadcastKickBegin(input);
+ release=null;const pending=h.a.broadcastKickSubscribe(p.ticket);await until(()=>release);blocked=true;release({forwardingConfirmed:true,cleanupApproved:true});
+ await pending;await until(()=>!h.a.broadcastKickStatus().cleanupPending);assert.equal(h.a.broadcastKickStatus().state,'failed');assert.equal(h.subscriptions.calls.length,0);
+ const k=fixture(t),q=await k.a.broadcastKickBegin(input);await k.a.broadcastKickSubscribe(q.ticket);
+ k.tick(900001);assert.equal(k.manager.coexistenceBlocked(),true);assert.equal(k.subscriptions.calls.length,4);assert.equal(k.server.listening,true,'pure observation did not expire or close reader');
+ assert.equal(k.a.broadcastKickStatus().state,'cleanup-pending');await until(()=>!k.a.broadcastKickStatus().cleanupPending);assert.equal(k.manager.coexistenceBlocked(),false);assert.equal(k.subscriptions.calls.length,7);
+});
+test('actual Station DOM to Kick manager and production coordinator, explicit native-only route, signed literal text and no automatic requests',async t=>{
+ const {parseHTML}=await import('linkedom'),{keepGlobals}=await import('./dom.mjs');keepGlobals(t,'window','document');
+ const {window}=parseHTML(fs.readFileSync(path.join(__dirname,'../src/ui/index.html'),'utf8'));Object.assign(globalThis,{window,document:window.document});window.Element.prototype.focus=function(){};
+ let activeWorld='world-one',update,approve=false,release;
+ const f=fixture(t,{real:process.env.LIMINAL_TEST_LOOPBACK==='1',forward:()=>new Promise(r=>release=r)}),calls=[],results=[];
+ const call=async(name,...args)=>{
+   calls.push({name,args,world:activeWorld});
+   if(name==='summary')return {worldId:activeWorld,worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused:true};
+   if(name==='displayGet')return {prefs:{desktopPins:[]},gpu:{drawing:true}};
+   if(name==='harnessState')return {agents:[],tasks:[],projects:[],approvals:[],plugins:{}};
+   if(Object.hasOwn(f.a,name)){const r=await f.a[name](...args);safe(r,f.file);results.push(r);return r;}
+   throw Error('Unknown fixture action');
+ };
+ window.mall={call,scopedCall:async(worldId,...args)=>{assert.equal(worldId,activeWorld);return call(...args);},onUpdate(fn){update=fn;},onHarness(){}};
+ await import('../src/ui/app.mjs?kick-native-manager-bridge');
+ const panel=document.getElementById('panel'),btn=label=>[...panel.querySelectorAll('button')].find(b=>b.textContent===label),field=label=>panel.querySelector('[aria-label="'+label+'"]');
+ await until(()=>btn('Broadcast District'));btn('Broadcast District').click();await until(()=>btn('Kick'));btn('Kick').click();
+ await until(()=>field('Kick read-only panel'));assert.equal(calls.filter(c=>c.name.startsWith('broadcastKick')).length,0);assert.equal(btn('Prepare Kick relay').disabled,true);
+ const fill=()=>{
+   for(const [label,value] of [['Kick broadcaster numeric ID',input.broadcasterId],['Kick channel slug',input.channelSlug],['Kick local route ID',input.routeId]]){
+     const el=field(label);el.value=value;el.dispatchEvent(new window.Event('input'));
+   }
+   const checkbox=field('Request read-only Kick preparation');checkbox.checked=true;checkbox.dispatchEvent(new window.Event('change'));
+ };
+ fill();assert.equal(f.auth.calls.length,0);btn('Prepare Kick relay').click();await until(()=>panel.textContent.includes('Local relay prepared'));
+ assert.equal(f.subscriptions.calls.length,0);assert.equal(panel.textContent.includes('127.0.0.1'),false);assert.equal(panel.outerHTML.includes(f.file),false);
+ btn('Confirm forwarding and subscribe').click();await until(()=>release);assert.equal(f.subscriptions.calls.length,0);
+ const port=Number(new URL(f.forwards[0].localUrl).port),d=event(port,100,'literal <img src=x onerror=alert(1)> !lights');
+ const send=()=>f.server?fakeRequest(f.server,d):new Promise((resolve,reject)=>{const req=http.request({host:'127.0.0.1',port,path:'/kick/relay-1',method:'POST',headers:d.headers,agent:false},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});req.on('error',reject);req.end(d.raw);});
+ assert.equal(await send(),400);release({forwardingConfirmed:true,cleanupApproved:true});await until(()=>panel.textContent.includes('waiting for a verified signed delivery'));
+ assert.equal(await send(),204);assert.equal(panel.textContent.includes('<img src=x'),false);btn('Read buffered Kick messages').click();await until(()=>panel.textContent.includes('<img src=x onerror=alert(1)> !lights'));
+ assert.equal(field('Kick received text').querySelector('img'),null);assert.equal(panel.textContent.includes('127.0.0.1'),false);safe(calls,f.file);safe(results,f.file);
+ btn('Stop Kick session').click();await until(()=>!f.a.broadcastKickStatus().cleanupPending);btn('Refresh Kick status').click();await until(()=>panel.textContent.includes('Stopped'));
+ assert.equal(f.subscriptions.calls.filter(x=>x.options.method==='DELETE').length,1);assert.equal(panel.textContent.includes('<img src=x'),false);
+ activeWorld='world-two';f.change({worldId:activeWorld});f.manager.clear();await update();assert.equal(field('Kick read-only panel'),null);
 });
 test('optional actual local TCP uses same manager path, inert before explicit subscription, owner-only drain and native closure',{skip:process.env.LIMINAL_TEST_LOOPBACK!=='1'},async t=>{
  let approve;const f=fixture(t,{real:true,forward:()=>new Promise(r=>approve=r)}),p=await f.a.broadcastKickBegin(input);const pending=f.a.broadcastKickSubscribe(p.ticket);

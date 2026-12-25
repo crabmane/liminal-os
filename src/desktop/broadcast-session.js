@@ -34,6 +34,9 @@ function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceO
       return v?.cleanupFailed===true||v?.reason==='cleanup-failed'||v?.state==='cleanup-blocked'||!!(v&&TERMINAL.has(v.state)&&v.trackedSockets>0);
     }catch{return true;}
   }
+  // The Twitch transport stop invalidates its local generation and socket tracking;
+  // this reports logical stop/failure, not observed physical WebSocket closure.
+  function observeCleanup(){return {active:!!current?.live,pending:false,failed:coexistenceBlocked()};}
   function idleView(){return {state:cleanupBlocked?'failed':'idle',ticket:null,busy:false,device:null,queuedEvents:0,gap:cleanupBlocked,reason:cleanupBlocked?'cleanup-failed':null};}
   function finish(slot,state,reason,gap=false){
     if(!slot.live)return;
@@ -108,6 +111,7 @@ function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceO
   async function begin(input){
     if(!exact(input,['clientId','broadcasterId','readAsUserId'])||!client(input.clientId)||!decimal(input.broadcasterId)||!decimal(input.readAsUserId))throw Error('Enter the public Twitch client ID and numeric broadcaster/read-as user IDs.');
     status();if(cleanupBlocked||current?.live)throw error();
+    if(!permitted())return {...idleView(),state:'cancelled',reason:'owner-cancelled'};
     const selected={clientId:input.clientId,broadcasterId:input.broadcasterId,readAsUserId:input.readAsUserId},s=actual();
     if(!s)throw error();
     const slot={scope:{...s},selected,ticket:randomUUID(),live:true,state:'confirming',reason:null,busy:true,starting:false,device:null,queued:0,gap:false,oauth:null,coordinator:null,sessionId:null};
@@ -170,6 +174,6 @@ function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceO
     broadcastTwitchDrain:(...a)=>{args(a,1);return drain(a[0]);},
     broadcastTwitchStop:(...a)=>{args(a,1);return stop(a[0]);}
   });
-  return Object.freeze({actions,clear,coexistenceBlocked});
+  return Object.freeze({actions,clear,observeCleanup,coexistenceBlocked,exclusiveBlocked:()=>!!current?.live||coexistenceBlocked()});
 }
 module.exports={createBroadcastSession};

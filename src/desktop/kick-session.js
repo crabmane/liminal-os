@@ -23,7 +23,7 @@ const COORD_STATES=['idle','preparing','prepared','subscribing','awaiting-delive
 // A registered secret/identifier may not coincide with our own fixed text.
 const PUBLIC_FIELDS=[...COORD_STATES,'confirming-prepare','selecting-config','confirming-forwarding','cancelled','cleanup-pending','cleanup-blocked',
   'owner-stop','owner-cancelled','cleanup-failed','session-expired','reader-ended','config-refused','prepare-failed','forwarding-not-confirmed','subscribe-failed','event-projection-refused',
-  'state','ticket','busy','queuedEvents','gap','reason','localListenerOpen','localCleanupPending','remoteCleanupPending','cleanupPending','cleanupFailed','view','events','text','receivedAtMs','forwardingConfirmed','cleanupApproved','broadcasterId','channelSlug','routeId','localUrl',
+  'provider-busy','state','ticket','busy','queuedEvents','gap','reason','localListenerOpen','localCleanupPending','remoteCleanupPending','cleanupPending','cleanupFailed','view','events','text','receivedAtMs','forwardingConfirmed','cleanupApproved','broadcasterId','channelSlug','routeId','localUrl',
   'broadcastKickStatus','broadcastKickBegin','broadcastKickSubscribe','broadcastKickDrain','broadcastKickStop'];
 const terminal=x=>['stopped','failed','expired'].includes(x);
 function verifiedLocalUrl(raw,routeId,guard){
@@ -38,9 +38,22 @@ function validateCoordView(s){
   return s;
 }
 function coordView(c){return validateCoordView(c.status());}
-function createKickSession({scope,confirmPrepare,selectConfig,confirmForwarding,coordinatorFactory=createKickReaderCoordinator}={}){
-  if([scope,confirmPrepare,selectConfig,confirmForwarding,coordinatorFactory].some(f=>typeof f!=='function'))throw fail();
+function createKickSession({scope,confirmPrepare,selectConfig,confirmForwarding,coordinatorFactory=createKickReaderCoordinator,canProceed=()=>true}={}){
+  if([scope,confirmPrepare,selectConfig,confirmForwarding,coordinatorFactory,canProceed].some(f=>typeof f!=='function'))throw fail();
   let current=null,retiring=null,cleanupBlocked=false;
+  const permitted=()=>{try{return canProceed()===true;}catch{return false;}};
+  // Pure conservative cross-provider/quit snapshot: no reconcile or Status,
+  // no cleanup calls, no slot retirement or sticky latch mutation.
+  function observeCleanup(){
+    let pending=false,failed=cleanupBlocked;
+    try{
+      if(retiring){const s=validateCoordView(retiring.coordinator.observeCleanup());
+        pending=retiring.pending||!terminal(s.state)||s.localListenerOpen!==false||s.localCleanupPending||s.remoteCleanupPending;failed=failed||s.localCleanupFailed||s.remoteCleanupFailed;}
+      else if(current?.coordinator){const s=validateCoordView(current.coordinator.observeCleanup());failed=failed||s.localCleanupFailed||s.remoteCleanupFailed;pending=s.localCleanupPending||s.remoteCleanupPending;}
+    }catch{failed=true;pending=true;}
+    return {active:!!current?.live,pending,failed};
+  }
+  const coexistenceBlocked=()=>{const s=observeCleanup();return s.active||s.pending||s.failed;};
   function actual(){try{const s=scope();return validScope(s)?s:null;}catch{return null;}}
   function cleanupStatus(){
     if(!retiring)return {localListenerOpen:false,localCleanupPending:false,remoteCleanupPending:false,cleanupPending:false};
@@ -109,14 +122,18 @@ function createKickSession({scope,confirmPrepare,selectConfig,confirmForwarding,
   async function begin(input){
     if(!exact(input,['broadcasterId','channelSlug','routeId'])||!decimal(input.broadcasterId)||!slug(input.channelSlug)||!route(input.routeId))throw fail();
     status();cleanupStatus();if(cleanupBlocked||retiring||current?.live)throw fail();
+    if(!permitted())return {...idle(),state:'cancelled',reason:'provider-busy'};
     const a=actual();if(!a)throw fail();
     const selected=Object.freeze({...input}),s={scope:{...a},selected,ticket:randomUUID(),live:true,state:'confirming-prepare',reason:null,busy:true,gap:false,guard:null,privateTicket:null,localUrl:null,coordinator:null};
     current=s;
     try{
+      if(!permitted()){finish(s,'cancelled','provider-busy');return view(s);}
       const approved=await confirmPrepare({...selected});if(!active(s))return idle();
+      if(!permitted()){finish(s,'cancelled','provider-busy');return view(s);}
       if(approved!==true){finish(s,'cancelled','owner-cancelled');return view(s);}
       s.state='selecting-config';
       let file=await selectConfig();if(!active(s))return idle();
+      if(!permitted()){finish(s,'cancelled','provider-busy');return view(s);}
       if(file===null){finish(s,'cancelled','owner-cancelled');return view(s);}
       let cfg;
       try{
@@ -125,9 +142,11 @@ function createKickSession({scope,confirmPrepare,selectConfig,confirmForwarding,
         if(s.guard.has(s.ticket)){s.ticket=null;throw fail();}
         if([JSON.stringify(selected),a.organizationId,a.worldId,...PUBLIC_FIELDS].some(v=>s.guard.has(v)))throw fail();
       }catch{finish(s,'failed','config-refused');return view(s);}
+      if(!permitted()){finish(s,'cancelled','provider-busy');return view(s);}
       s.state='preparing';
       try{s.coordinator=coordinatorFactory({enabled:true,...cfg,ownerId:a.organizationId,routeId:selected.routeId,broadcasterId:Number(selected.broadcasterId),channelSlug:selected.channelSlug,sessionId:s.ticket});}
       finally{cfg=null;}
+      if(!permitted())throw fail();
       const result=await s.coordinator.prepare({approved:true});if(!active(s))return idle();
       if(!exact(result,['status','ticket','localUrl'])||result.status!=='prepared'||!/^[A-Za-z0-9_-]{43}$/.test(result.ticket)||s.guard.has(result.ticket))throw fail();
       s.localUrl=verifiedLocalUrl(result.localUrl,selected.routeId,s.guard);s.privateTicket=result.ticket;
@@ -140,6 +159,7 @@ function createKickSession({scope,confirmPrepare,selectConfig,confirmForwarding,
   }
   async function subscribe(ticket){
     const s=slot(ticket);if(!s.live||s.busy||s.state!=='prepared'||!s.localUrl||!s.privateTicket)return view(s);
+    if(!permitted()){finish(s,'failed','provider-busy');return view(s);}
     s.busy=true;s.state='confirming-forwarding';s.reason=null;
     try{
       // This is a privileged native dialog input. No renderer route URL or
@@ -147,10 +167,12 @@ function createKickSession({scope,confirmPrepare,selectConfig,confirmForwarding,
       // must attest both already-authorized forwarding and exact cleanup.
       const confirmed=await confirmForwarding({...s.selected,localUrl:s.localUrl});
       if(!active(s))return idle();
+      if(!permitted()){finish(s,'failed','provider-busy');return view(s);}
       if(!exact(confirmed,['forwardingConfirmed','cleanupApproved'])||confirmed.forwardingConfirmed!==true||confirmed.cleanupApproved!==true){s.state='prepared';s.reason='forwarding-not-confirmed';s.busy=false;return view(s);}
       s.state='subscribing';
       const attestation={approved:true,ticket:s.privateTicket,localUrl:s.localUrl,forwardingConfirmed:true,cleanupApproved:true};
       s.privateTicket=s.localUrl=null;
+      if(!permitted())throw fail();
       const result=await s.coordinator.subscribe(attestation);if(!active(s))return idle();
       if(!exact(result,['status'])||result.status!=='awaiting-delivery')throw fail();
       s.state='awaiting-delivery';reconcile(s);
@@ -174,7 +196,7 @@ function createKickSession({scope,confirmPrepare,selectConfig,confirmForwarding,
   }
   function stop(ticket){const s=slot(ticket);finish(s,'stopped','owner-stop');return view(s);}
   const arity=(a,n)=>{if(a.length!==n)throw fail();};
-  return Object.freeze({clear,actions:Object.freeze({
+  return Object.freeze({clear,observeCleanup,coexistenceBlocked,actions:Object.freeze({
     broadcastKickStatus:(...a)=>{arity(a,0);return status();},
     broadcastKickBegin:(...a)=>{arity(a,1);return begin(a[0]);},
     broadcastKickSubscribe:(...a)=>{arity(a,1);return subscribe(a[0]);},

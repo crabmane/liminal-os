@@ -2,7 +2,7 @@ extends Node3D
 ## Fixed, offline spatial registry. Operational authority remains in existing
 ## Archive/CORE/Crew/Update tools. Decorative towers never imply activity.
 const REGISTRY := "res://city-layout.json"
-const REGISTRY_SHA256 := "aedfda16a36d83d641fb06d338392dd7d2733d7c95f526b89aaaa0d34d91a828"
+const REGISTRY_SHA256 := "03a1321ffc397fbdc268d8ecfa24139116756efae6355f61041135eb004d6957"
 const REGISTRY_LIMIT := 8192
 const SAVE := "city-layout-v1.json"
 const START := Vector3(0,0.9,80)
@@ -26,6 +26,8 @@ const CURTAIN_START := Vector3(-36,0.9,23)
 const CURTAIN_SERVICE := "reflection-journal"
 const TRANSIT_START := Vector3(24,0.9,98)
 const TRANSIT_SERVICE := "visitor-transfer"
+const BROADCAST_START := Vector3(28,0.9,71)
+const BROADCAST_SERVICE := "broadcast-status"
 const GENERATION_VERSION := 1
 const CENTRAL_TRANSFER := Vector3(1,0.9,83)
 const COURTYARD_TRANSFER := Vector3(1,0.9,112)
@@ -76,17 +78,17 @@ static func decode_registry(text: String) -> Dictionary:
 	if pin.start(HashingContext.HASH_SHA256) != OK or pin.update(bytes) != OK or pin.finish().hex_encode() != REGISTRY_SHA256: return {}
 	var value: Variant = JSON.parse_string(text)
 	if not _keys(value,["version","id","coordinateSystem","defaultSeed","districts","buildings"]): return {}
-	if not _integer(value.version,9,9) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
-	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 12: return {}
+	if not _integer(value.version,10,10) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
+	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 13: return {}
 	var district_ids := {}
 	for d in value.districts:
 		if not _keys(d,["id","name","status"]) or not d.id is String or not d.id in ["central","enterprise","agent","research","memory","technology","creative","commercial","residential","entertainment","transit","forgotten"] or district_ids.has(d.id) or not _label_ok(d.name): return {}
-		if d.status != ("playable-source" if d.id in ["central","memory","technology","agent","research","enterprise","commercial","forgotten","transit"] else "planned"): return {}
+		if d.status != ("playable-source" if d.id in ["central","memory","technology","agent","research","enterprise","commercial","forgotten","transit","entertainment"] else "planned"): return {}
 		district_ids[d.id] = true
 	var services := {}
 	var positions := {}
 	for b in value.buildings:
-		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE,CURTAIN_SERVICE,TRANSIT_SERVICE] or services.has(b.service): return {}
+		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE,CURTAIN_SERVICE,TRANSIT_SERVICE,BROADCAST_SERVICE] or services.has(b.service): return {}
 		if not _label_ok(b.name): return {}
 		if b.service == MEMORY_SERVICE:
 			if b.id != "memory.notebook" or b.district != "memory" or b.x != MEMORY_START.x or b.z != MEMORY_START.z-1: return {}
@@ -104,6 +106,8 @@ static func decode_registry(text: String) -> Dictionary:
 			if b.id != "forgotten.reflection" or b.district != "forgotten" or b.x != CURTAIN_START.x or b.z != CURTAIN_START.z-1: return {}
 		elif b.service == TRANSIT_SERVICE:
 			if b.id != "transit.station" or b.district != "transit" or b.x != TRANSIT_START.x or b.z != TRANSIT_START.z-1: return {}
+		elif b.service == BROADCAST_SERVICE:
+			if b.id != "entertainment.broadcast" or b.district != "entertainment" or b.x != BROADCAST_START.x or b.z != BROADCAST_START.z-1: return {}
 		else:
 			if b.id != "central." + b.service or b.district != "central": return {}
 			if not _integer(b.x,-6,6) or not _integer(b.z,60,72) or not int(b.x) in [-6,6] or not int(b.z) in [60,72]: return {}
@@ -261,7 +265,7 @@ func save_layout() -> bool:
 	return true
 
 func interact_at(position: Vector3) -> String:
-	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE,CURTAIN_SERVICE,TRANSIT_SERVICE]:
+	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE,CURTAIN_SERVICE,TRANSIT_SERVICE,BROADCAST_SERVICE]:
 		if kiosks.has(service) and position.distance_to(kiosks[service]) < 2.1: return service
 	return ""
 
@@ -322,6 +326,7 @@ func _build() -> void:
 		_build_retail_annex()
 		_build_curtain_annex()
 		_build_transit_annex()
+		_build_broadcast_annex()
 	_build_transfer_stops()
 	for i in range(8):
 		_box(Vector3(0,0.028,49.5+i*5),Vector3(0.12,0.056,1.2),Color("#949b91"))
@@ -340,7 +345,7 @@ func _build() -> void:
 		_box(Vector3(0,0.65,0),Vector3(1.4,1.3,0.52),Color("#394b49"),true,false,kiosk)
 		_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
 		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
-		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE,CURTAIN_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else ("PASTED COUNTS" if service == ENTERPRISE_SERVICE else ("BUNDLED KIT" if service == RETAIL_SERVICE else ("LOCAL TRANSFER" if service == TRANSIT_SERVICE else "READ ONLY")))))),at+Vector3(0,1.63,0.31),0.004)
+		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE,CURTAIN_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else ("PASTED COUNTS" if service == ENTERPRISE_SERVICE else ("BUNDLED KIT" if service == RETAIL_SERVICE else ("LOCAL TRANSFER" if service == TRANSIT_SERVICE else ("MANUAL STATUS" if service == BROADCAST_SERVICE else "READ ONLY"))))))),at+Vector3(0,1.63,0.31),0.004)
 		if service in ["crew",AGENT_SERVICE]:
 			var observation := Label3D.new()
 			observation.name = "CrewObservation"
@@ -833,7 +838,12 @@ func _build_transit_annex() -> void:
 	_box(Vector3(22,4.1,97.5),Vector3(18,0.4,14),Color("#495551"),true,false,hall)
 	for side in [-1,1]:
 		_box(Vector3(8,2.1,97.5+side*2),Vector3(10,4.2,0.4),Color("#818e83"),true,false,hall)
-		_box(Vector3(22,2.1,97.5+side*7),Vector3(18,4.2,0.4),Color("#818e83"),true,false,hall)
+		if side == -1:
+			# Split only the south station wall for the bounded studio door.
+			_box(Vector3(17.5,2.1,90.5),Vector3(9,4.2,0.4),Color("#818e83"),true,false,hall)
+			_box(Vector3(28.5,2.1,90.5),Vector3(5,4.2,0.4),Color("#818e83"),true,false,hall)
+		else:
+			_box(Vector3(22,2.1,97.5+side*7),Vector3(18,4.2,0.4),Color("#818e83"),true,false,hall)
 		_box(Vector3(13,2.1,97.5+side*4.5),Vector3(0.4,4.2,5),Color("#818e83"),true,false,hall)
 		_box(Vector3(22,0.016,97.5+side*4.2),Vector3(16.8,0.025,0.20),Color("#c7b47d"),false,false,hall)
 		_box(Vector3(20,0.45,97.5+side*5.4),Vector3(4.8,0.9,0.8),Color("#536b63"),true,false,hall)
@@ -849,3 +859,40 @@ func _build_transit_annex() -> void:
 	_sign("ETERNAL TRANSIT / LOCAL STATION",Vector3(3.36,3.25,97.5),0.005,-PI/2)
 	_sign("CENTRAL PASSAGE RETURN",Vector3(13.24,3.3,97.5),0.005,PI/2)
 	_sign("FICTIONAL TRANSFER · VISITOR ONLY",Vector3(30.65,3.22,97.5),0.005,-PI/2)
+
+## Bounded original late-night television studio. All screens are decoration;
+## the signed kiosk alone opens the explicit status reader.
+static func in_broadcast_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.z > 78.0 and position.z < 90.5 and absf(position.x-24.0) < 2.0) or (position.z >= 62.0 and position.z <= 78.0 and position.x > 20.0 and position.x < 36.0))
+
+func _build_broadcast_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "BroadcastAnnex"
+	add_child(hall)
+	_box(Vector3(24,-0.15,84.25),Vector3(4,0.3,12.5),Color("#636a68"),true,false,hall)
+	_box(Vector3(24,4.1,84.25),Vector3(4,0.4,12.5),Color("#45494a"),true,false,hall)
+	_box(Vector3(28,-0.15,70),Vector3(16,0.3,16),Color("#505554"),true,false,hall)
+	_box(Vector3(28,4.1,70),Vector3(16,0.4,16),Color("#3e4344"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(24+side*2,2.1,84.25),Vector3(0.4,4.2,12.5),Color("#85847a"),true,false,hall)
+		_box(Vector3(28+side*8,2.1,70),Vector3(0.4,4.2,16),Color("#756e68"),true,false,hall)
+	_box(Vector3(21,2.1,78),Vector3(2,4.2,0.4),Color("#756e68"),true,false,hall)
+	_box(Vector3(31,2.1,78),Vector3(10,4.2,0.4),Color("#756e68"),true,false,hall)
+	_box(Vector3(28,2.1,62),Vector3(16,4.2,0.4),Color("#756e68"),true,false,hall)
+	# Offline CRT cabinets and inactive monitors occupy side bays, not routes.
+	for z in [65.5,69.0,74.0]:
+		_box(Vector3(34.4,0.55,z),Vector3(1.6,1.1,2.4),Color("#444744"),true,false,hall)
+		_box(Vector3(34.4,1.65,z),Vector3(1.3,1.1,1.4),Color("#3d413f"),true,false,hall)
+		_box(Vector3(33.71,1.68,z),Vector3(0.08,0.67,0.9),Color("#57645e"),false,false,hall)
+	for z in [82.0,87.0,66.0,73.5]:
+		var x := 24.0 if z > 78.0 else 28.0
+		_box(Vector3(x,3.83,z),Vector3(1.5,0.14,0.42),Color("#d4cbb5"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#d4cbb5")
+		lamp.light_energy = 0.7
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,z)
+		hall.add_child(lamp)
+	_sign("LATE NIGHT / BROADCAST STUDIO",Vector3(24,3.25,90.3),0.005)
+	_sign("STATION RETURN",Vector3(24,3.25,77.8),0.005,PI)
+	_sign("LOCAL CONNECTION STATUS · MANUAL READ",Vector3(28,3.2,62.25),0.005)

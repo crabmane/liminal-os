@@ -90,6 +90,7 @@ func _test() -> void:
 			"core", "core-observer": need(scene.snapshot_panel.visible and scene.observer_request == null,"CORE F route performed unrequested work.")
 			"asset-catalogue": need(scene.retail_panel.is_open() and not scene.main_hud.visible, "Retail F route failed.")
 			"reflection-journal": need(scene.curtain_panel.is_open() and not scene.main_hud.visible, "Curtain F route failed.")
+			"broadcast-status": need(scene.broadcast_panel.is_open() and scene.broadcast_panel._peer == null and not scene.main_hud.visible,"Broadcast F route failed or initiated a read.")
 			"visitor-transfer": need(scene.transit_panel.is_open() and not scene.main_hud.visible, "Transit F route failed.")
 			"operations-report": need(scene.operations_panel.is_open() and not scene.main_hud.visible, "Enterprise F route failed.")
 			"evidence-review": need(scene.research_panel.is_open() and not scene.main_hud.visible, "Research F route failed.")

@@ -197,3 +197,53 @@ rollback exact baseline bytes, and three hostile layout records
 untouched. This is real headless mounted script/PCK evidence,
 not a native graphical installation, FPS claim, full chunk streaming,
 survival, or verified shared file storage.
+
+### Original Broadcast studio, v10 bounded registry and local status reader
+
+Exact independently approved author commit
+`d14e520f733dfaa900708b0fe6fd123b63adf8a4` (tree
+`0205d989028accca2b723f83e08faf1d90169cd3`) appends the
+original Entertainment Broadcast studio and connected solid roofed
+passage from Transit; all twelve previous building rows remain
+unchanged, only Entertainment changes from planned to playable-source.
+All three canonical v10 registry copies SHA-256
+`03a1321ffc397fbdc268d8ecfa24139116756efae6355f61041135eb004d6957`.
+Exact actual tampered coordinate in otherwise valid-shape registry
+refuses annex and prior route/map entry. Godot2D reference/tamper
+keyboard and Node canonical validation passed. Actual transformed
+imported GLB visible mesh paths/previous navigation and physical F
+approach, direct collision-checked visit and no-travel conventional
+terminal tested. Compact both 600×960 and 960×600 all 27 directory
+and 16 map actions bounds passed with preserved focus order.
+
+The terminal takes an explicitly operator-provided exact numeric
+IPv4 loopback OBS source capability, sends one fixed bodyless
+HTTP GET to its state path via direct StreamPeerTCP (no hostname
+lookup, proxy, redirect, retry, external address or automatic
+discovery). Capability/transport buffers clear after explicit read
+or Escape/close; never persist. Strict response framing and no
+proxy-marking headers, bounded 8192-byte header/256-byte body
+and 3-second monotonic deadline (independent stalled actual local
+request 3010ms), exact fixed three-provider status enum schema,
+expiry, malformed/duplicate/redirect/proxy/oversize refusal.
+No operational action or real stream data/metrics inferred. Local
+capability status display is not authenticated proof of a real
+provider or stream; another hostile local process can spoof it.
+Independent actual reviewed standalone overlay source
+`2470bb86d50af5df6d9aac0c26e60b5a949c1855` served an
+authorized synthetic selected-scope snapshot, actual Godot direct
+reader correctly showed the three local statuses and listener then
+confirmed closed. No real account or OBS application accessed.
+
+Root independently exported two clean headless Godot4.8 Linux x64
+data packs of exact final source: byte-identical 550012 bytes,
+SHA-256 `c54b2b1080106930ac1c069311a40afdd5556ca4f726a5cd4942f6c74bfe2402`.
+Mounted from unrelated cwd, actual exact v10 registry/runtime-only
+assets; Operations/Research, prior Transit actual imported geometry,
+all Retail four persistence stages, rollback and hostile records,
+then real mounted Broadcast physical/conventional local TCP parser,
+cancellation/timeout/profile-no-write all passed. No exported test
+smoke source included. Independent source/agent mounted tests passed
+separately. This is not actual graphical rendering, native OS install,
+live OBS/CEF browser, public ingress, a live chat wall or streamed
+infinite city. Those release and feature gates remain open.

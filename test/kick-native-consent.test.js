@@ -1,0 +1,63 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {createBroadcastConsentGuard}=require('../src/desktop/broadcast-consent-guard');
+const {createKickNativeConsent}=require('../src/desktop/kick-native-consent');
+const {createBroadcastShutdown,LIMITS}=require('../src/desktop/broadcast-shutdown');
+const selected={broadcasterId:'42',channelSlug:'fixture-channel',routeId:'relay-1'},localUrl='http://127.0.0.1:49152/kick/relay-1';
+const scope=()=>({organizationId:'o',worldId:'w',owner:{},instance:{}});
+const tick=()=>new Promise(r=>setImmediate(r));
+test('actual native consent seam uses current owner, cancel defaults, JSON chooser, private exact loopback forwarding and cleanup attestation',async()=>{
+ let s=scope(),blocked=false,release;const calls=[];
+ const guard=createBroadcastConsentGuard({scope:()=>s,blocked:()=>blocked});
+ const dialog={showMessageBox(owner,options){calls.push({owner,options});return new Promise(r=>release=r);},showOpenDialog(owner,options){calls.push({owner,options});return new Promise(r=>release=r);}};
+ const consent=createKickNativeConsent({guard,dialog});
+ const prep=consent.confirmPrepare(selected);assert.equal(calls[0].owner,s.owner);assert.equal(calls[0].options.defaultId,0);assert.equal(calls[0].options.cancelId,0);release({response:0});assert.equal(await prep,false);
+ const choose=consent.selectConfig();assert.equal(calls[1].owner,s.owner);assert.deepEqual(calls[1].options.properties,['openFile']);assert.deepEqual(calls[1].options.filters[0].extensions,['json']);release({canceled:false,filePaths:['/fixture/private.json']});assert.equal(await choose,'/fixture/private.json');
+ const invalid=await consent.confirmForwarding({...selected,localUrl:'https://outside.invalid/'});assert.deepEqual(invalid,{forwardingConfirmed:false,cleanupApproved:false});assert.equal(calls.length,2);
+ const forward=consent.confirmForwarding({...selected,localUrl});assert.equal(calls[2].owner,s.owner);assert.equal(calls[2].options.defaultId,0);assert.equal(calls[2].options.cancelId,0);
+ assert.ok(calls[2].options.detail.includes(localUrl));assert.match(calls[2].options.detail,/does not create a public endpoint/);assert.match(calls[2].options.detail,/exact same-token owned subscription cleanup/);
+ await assert.rejects(guard.dialog('twitch',()=>assert.fail('parallel dialog')));release({response:1});assert.deepEqual(await forward,{forwardingConfirmed:true,cleanupApproved:true});
+ const late=consent.confirmForwarding({...selected,localUrl});blocked=true;release({response:1});assert.deepEqual(await late,{forwardingConfirmed:false,cleanupApproved:false});
+ blocked=false;const moved=consent.selectConfig();s={...s,owner:{}};release({canceled:false,filePaths:['/fixture/stale.json']});assert.equal(await moved,null);
+});
+test('normal quit clears then observes bounded async cleanup, no warning after verified closure, cancel-default warning on failure',async()=>{
+ let s={active:false,pending:true,failed:false},time=0,clears=0,warnings=0,quits=0,prevented=0;
+ const q=createBroadcastShutdown({clear:()=>clears++,observe:()=>s,warn:async()=>{warnings++;return true;},quit:()=>quits++,now:()=>time,sleep:async ms=>{time+=ms;if(time>=100)s={active:false,pending:false,failed:false};}});
+ q.beforeQuit({preventDefault:()=>prevented++});await tick();assert.equal(prevented,1);assert.equal(clears,1);assert.equal(warnings,0);assert.equal(quits,1);
+ q.beforeQuit({preventDefault:()=>assert.fail('approved quit reblocked')});
+ let accept=false;s={active:false,pending:true,failed:true};time=0;warnings=quits=0;
+ const blocked=createBroadcastShutdown({clear(){},observe:()=>s,warn:async()=>{warnings++;return accept;},quit:()=>quits++,now:()=>time,sleep:async ms=>{time+=ms;}});
+ blocked.beforeQuit({preventDefault(){}});await tick();assert.equal(time,LIMITS.waitMs);assert.equal(warnings,1);assert.equal(quits,0);
+ accept=true;blocked.beforeQuit({preventDefault(){}});await tick();assert.equal(warnings,2);assert.equal(quits,1);
+});
+test('normal owner window close is held for cleanup, duplicate quit does not rerun cleanup wait, confirmed quit permits close',async()=>{
+ let s={active:true,pending:false,failed:false},release,waitingQuit=0,prevented=0,warnings=0;
+ const q=createBroadcastShutdown({clear(){s={active:false,pending:true,failed:false};},observe:()=>s,warn:async()=>{warnings++;return false;},quit(){waitingQuit++;},sleep:()=>new Promise(r=>release=r)});
+ q.windowClose({preventDefault(){prevented++;}});assert.equal(waitingQuit,1);assert.equal(prevented,1);
+ q.beforeQuit({preventDefault(){prevented++;}});q.beforeQuit({preventDefault(){prevented++;}});
+ assert.ok(release);s={active:false,pending:false,failed:false};release();await tick();
+ assert.equal(warnings,0);assert.equal(waitingQuit,2);q.windowClose({preventDefault(){assert.fail('confirmed close held');}});
+});
+test('main bridge uses all three clears and one consent lane, world-scoped actions, exclusive Kick and actual quit barrier',()=>{
+ const main=fs.readFileSync(path.join(__dirname,'../src/desktop/main.js'),'utf8'),preload=fs.readFileSync(path.join(__dirname,'../src/desktop/preload.js'),'utf8');
+ assert.match(main,/\.\.\.kick\.actions/);assert.match(main,/provider==='kick'\?broadcast\.exclusiveBlocked\(\)\|\|youtube\.exclusiveBlocked\(\)/);
+ assert.match(main,/kick\.coexistenceBlocked\(\)\|\|/);assert.match(main,/createKickNativeConsent\(\{guard:broadcastGuard,dialog\}\)/);
+ assert.match(main,/for\(const provider of \[broadcast,youtube,kick\]\)try\{provider\.clear\(\);\}/);
+ for(const event of ['closed','render-process-gone','did-start-navigation'])assert.ok(main.includes("'"+event+"',()=>{clearBroadcast();}"));
+ assert.match(main,/win\.on\('close',event=>broadcastShutdown\.windowClose\(event\)\)/);assert.match(main,/app\.on\('before-quit',event=>broadcastShutdown\.beforeQuit\(event\)\)/);assert.match(main,/observe:\(\)=>observeBroadcastCleanup\(broadcast,youtube,kick\)/);
+ assert.match(main,/blocked:provider=>!broadcastShutdown\.canBegin\(\)/);assert.match(main,/if\(!broadcastShutdown\.beforeQuit\(event\)\)return;/);
+ assert.match(main,/buttons:owner\?\['Keep app open','Quit with cleanup unverified'\]/);
+ assert.equal(main.match(/const rootActions=\[([^\]]*)\]/)[1].includes('broadcastKick'),false);assert.match(preload,/scopedCall:\(scope,name,\.\.\.args\)=>invoke\(scope,name,args\)/);
+});
+test('clean or earlier uncertain approval cannot bypass newly observed unresolved cleanup',async()=>{
+ let state={active:false,pending:false,failed:false},resolveWarn,warningCount=0,quits=0,prevented=0;
+ const q=createBroadcastShutdown({clear(){},observe:()=>state,warn:()=>{warningCount++;return new Promise(r=>resolveWarn=r);},
+   quit(){quits++;},now:()=>0,sleep:async()=>{}});
+ const event={preventDefault(){prevented++;}};
+ assert.equal(q.beforeQuit(event),true);assert.equal(q.canBegin(),false);
+ state={active:false,pending:false,failed:true};
+ assert.equal(q.beforeQuit(event),false);await tick();assert.equal(warningCount,1);assert.equal(q.canBegin(),false);
+ resolveWarn(true);await tick();assert.equal(quits,1);assert.equal(q.beforeQuit(event),true);
+ state={active:false,pending:true,failed:true};assert.equal(q.beforeQuit(event),false);await tick();assert.equal(warningCount,2);
+ resolveWarn(false);await tick();assert.equal(q.canBegin(),true);assert.equal(quits,1);assert.equal(prevented,2);
+});

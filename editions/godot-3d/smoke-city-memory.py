@@ -89,6 +89,9 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
     operations = subprocess.run([sys.argv[1], "--headless", "--path", str(PROJECT), "--script", "res://smoke_operations_panel.gd"], env=env, text=True, capture_output=True, timeout=100)
     print(operations.stdout, operations.stderr)
     assert operations.returncode == 0 and "City operations panel checks passed" in operations.stdout and "SCRIPT ERROR" not in operations.stderr
+    broadcast = subprocess.run([sys.argv[1], "--headless", "--path", str(PROJECT), "--script", "res://smoke_broadcast_panel.gd"], env=env, text=True, capture_output=True, timeout=100)
+    print(broadcast.stdout, broadcast.stderr)
+    assert broadcast.returncode == 0 and "GODOT_3D_BROADCAST_OK" in broadcast.stdout and "SCRIPT ERROR" not in broadcast.stderr
     first, second = operations_fixture(base / "fixture-profile", env)
     for args in ([], ["research"], ["enterprise", first, second], ["reopen"]):
         result = subprocess.run(command + ["--", *args], env=env, text=True, capture_output=True, timeout=100)
@@ -109,7 +112,8 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
                          (b'"x": 40, "z": 150', b'"x": 41, "z": 150'),
                          (b'"x": 36, "z": 22', b'"x": 37, "z": 22'),
                          (b'"x": -36, "z": 22', b'"x": -37, "z": 22'),
-                         (b'"x": 24, "z": 97', b'"x": 25, "z": 97')):
+                         (b'"x": 24, "z": 97', b'"x": 25, "z": 97'),
+                         (b'"x": 28, "z": 70', b'"x": 29, "z": 70')):
         assert old in canonical
         registry.write_bytes(canonical.replace(old, changed))
         result = subprocess.run([sys.argv[1], "--headless", "--path", str(invalid), "--script",

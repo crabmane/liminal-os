@@ -62,7 +62,7 @@ func _test() -> void:
 	await physics_frame
 	var city = scene.city
 	if "invalid" in OS.get_cmdline_user_args():
-		need(city.registry.is_empty() and city.kiosks.is_empty() and city.get_node_or_null("MemoryAnnex") == null and city.get_node_or_null("TechnologyAnnex") == null and city.get_node_or_null("AgentAnnex") == null and city.get_node_or_null("ResearchAnnex") == null and city.get_node_or_null("EnterpriseAnnex") == null and city.get_node_or_null("RetailAnnex") == null and city.get_node_or_null("CurtainAnnex") == null and city.get_node_or_null("TransitAnnex") == null,"Tampered registry exposed annex or kiosk.")
+		need(city.registry.is_empty() and city.kiosks.is_empty() and city.get_node_or_null("MemoryAnnex") == null and city.get_node_or_null("TechnologyAnnex") == null and city.get_node_or_null("AgentAnnex") == null and city.get_node_or_null("ResearchAnnex") == null and city.get_node_or_null("EnterpriseAnnex") == null and city.get_node_or_null("RetailAnnex") == null and city.get_node_or_null("CurtainAnnex") == null and city.get_node_or_null("TransitAnnex") == null and city.get_node_or_null("BroadcastAnnex") == null,"Tampered registry exposed annex or kiosk.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(10,0.9,118)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened east courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-10,0.9,118)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened west courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-4,0.9,128)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened northern courtyard wall.")
@@ -99,6 +99,9 @@ func _test() -> void:
 		scene._open_curtain()
 		scene._visit_transit()
 		scene._open_transit()
+		scene._visit_broadcast()
+		scene._open_broadcast()
+		need(scene.broadcast_entry.disabled and scene.broadcast_visit_entry.disabled and not scene.broadcast_panel.is_open(),"Tampered registry enabled Broadcast route.")
 		need(scene.transit_entry.disabled and scene.city_entry.get_parent().get_child(1).disabled,"Tampered registry enabled Transit route.")
 		need(scene.walker.position == original and not scene.panel.visible,"Direct call bypassed missing registry.")
 		scene._open_city_layout()
@@ -112,11 +115,12 @@ func _test() -> void:
 		scene._travel_city_kiosk("commercial.assets")
 		scene._travel_city_kiosk("forgotten.reflection")
 		scene._travel_city_kiosk("transit.station")
-		need(not scene.city_map_buttons.has("transit.station") and not scene.transit_panel.is_open() and not scene.city_map_buttons.has("forgotten.reflection") and not scene.curtain_panel.is_open() and not scene.city_map_buttons.has("memory.notebook") and not scene.city_map_buttons.has("technology.core") and not scene.city_map_buttons.has("agent.crew") and not scene.city_map_buttons.has("research.evidence") and not scene.city_map_buttons.has("enterprise.operations") and not scene.city_map_buttons.has("commercial.assets") and not scene.retail_panel.is_open() and not scene.research_panel.is_open() and not scene.operations_panel.is_open() and scene.walker.position == original and scene.city_map_text.text.contains("annex closed") and not scene.city_map_text.text.contains("Agent/Research north"),"Map allowed or advertised invalid annex shortcut.")
+		scene._travel_city_kiosk("entertainment.broadcast")
+		need(not scene.city_map_buttons.has("entertainment.broadcast") and not scene.city_map_buttons.has("transit.station") and not scene.transit_panel.is_open() and not scene.city_map_buttons.has("forgotten.reflection") and not scene.curtain_panel.is_open() and not scene.city_map_buttons.has("memory.notebook") and not scene.city_map_buttons.has("technology.core") and not scene.city_map_buttons.has("agent.crew") and not scene.city_map_buttons.has("research.evidence") and not scene.city_map_buttons.has("enterprise.operations") and not scene.city_map_buttons.has("commercial.assets") and not scene.retail_panel.is_open() and not scene.research_panel.is_open() and not scene.operations_panel.is_open() and scene.walker.position == original and scene.city_map_text.text.contains("annex closed") and not scene.city_map_text.text.contains("Agent/Research north"),"Map allowed or advertised invalid annex shortcut.")
 		_finish()
 		return
 	if city.registry.is_empty():
-		need(false,"Canonical v9 registry unavailable.")
+		need(false,"Canonical v10 registry unavailable.")
 		_finish()
 		return
 	if "transit" in OS.get_cmdline_user_args():
@@ -248,6 +252,10 @@ func _test() -> void:
 		need(root.gui_get_focus_owner().text == "Visit Transit station" and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Transit direct route clipped.")
 		key(KEY_TAB)
 		need(scene.transit_entry.has_focus() and root.get_visible_rect().encloses(scene.transit_entry.get_global_rect()),"Transit desk entry clipped.")
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner().text == "Visit Broadcast studio" and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Broadcast route clipped.")
+		key(KEY_TAB)
+		need(scene.broadcast_entry.has_focus() and root.get_visible_rect().encloses(scene.broadcast_entry.get_global_rect()),"Broadcast desk clipped.")
 		key(KEY_ESCAPE)
 		scene._open_city_map()
 		await process_frame
@@ -269,6 +277,8 @@ func _test() -> void:
 		need(root.gui_get_focus_owner() == scene.city_map_buttons["forgotten.reflection"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Curtain map route clipped.")
 		key(KEY_TAB)
 		need(root.gui_get_focus_owner() == scene.city_map_buttons["transit.station"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Transit map route clipped.")
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner() == scene.city_map_buttons["entertainment.broadcast"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Broadcast map route clipped.")
 		key(KEY_ESCAPE)
 		need(scene.city_map_entry.has_focus(),"Map Escape did not restore old directory shortcut.")
 		key(KEY_ESCAPE)

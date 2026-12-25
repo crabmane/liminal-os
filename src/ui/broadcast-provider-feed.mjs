@@ -1,7 +1,7 @@
 // One provider-local transient list. No shared records, cross-provider sort,
 // export, derived data or analytics. Callers pass already validated text only.
 export function createProviderFeed(platform,history,node,limit=50){
-  if(!['Twitch','YouTube'].includes(platform))throw Error('Unknown provider.');
+  if(!['Twitch','YouTube','Kick'].includes(platform))throw Error('Unknown provider.');
   let rows=[];
   function clear(){rows=[];history.replaceChildren();}
   function append(events){

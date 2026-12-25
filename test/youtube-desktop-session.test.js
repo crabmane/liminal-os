@@ -169,9 +169,10 @@ test('main-only native picker and exact browser input, world-scoped IPC and all 
  assert.match(src,/\.\.\.youtube\.actions/);assert.match(src,/buttons:\['Cancel','Choose local Desktop OAuth configuration'\],defaultId:0,cancelId:0/);
  assert.match(src,/showOpenDialog\(owner,\{title:'Choose your registered Google Desktop OAuth JSON'/);
  assert.match(src,/openBrowser:url=>broadcastGuard\.open\('youtube',\(\)=>shell\.openExternal\(url\)\)/);
- assert.match(src,/worldsSwitch:\(id\)=>\{[^\n]*broadcast\.clear\(\);youtube\.clear\(\)/);
- assert.match(src,/worldsArchive:\(id\)=>\{\s*[^\n]*broadcast\.clear\(\);youtube\.clear\(\)/);
- assert.match(src,/if\(value\)\{[^\n]*broadcast\.clear\(\);youtube\.clear\(\)[^\n]*hub\.stopAll\(\)/);
- for(const event of ['closed','render-process-gone','did-start-navigation','before-quit'])assert.ok(src.includes("'"+event+"',()=>{broadcast.clear();youtube.clear();}"));
+ assert.match(src,/worldsSwitch:\(id\)=>\{[^\n]*clearBroadcast\(\)/);
+ assert.match(src,/worldsArchive:\(id\)=>\{\s*[^\n]*clearBroadcast\(\)/);
+ assert.match(src,/if\(value\)\{[^\n]*clearBroadcast\(\)[^\n]*hub\.stopAll\(\)/);
+ for(const event of ['closed','render-process-gone','did-start-navigation'])assert.ok(src.includes("'"+event+"',()=>{clearBroadcast();}"));
+ assert.match(src,/for\(const provider of \[broadcast,youtube,kick\]\)try\{provider\.clear\(\);\}/);assert.match(src,/app\.on\('before-quit',event=>broadcastShutdown\.beforeQuit\(event\)\)/);
  assert.equal(src.match(/const rootActions=\[([^\]]*)\]/)[1].includes('broadcastYouTube'),false);
 });

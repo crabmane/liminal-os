@@ -45,6 +45,14 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
         !!(v&&['denied','expired','failed','stopped'].includes(v.state)&&!closureSettled(v));
     }catch{return true;}
   }
+  function observeCleanup(){
+    let pending=false,failed=cleanupBlocked;
+    try{
+      if(retiring){const s=retiring.status();pending=!closureSettled(s);failed=failed||s?.cleanupFailed!==false;}
+      else if(current?.coordinator){const s=current.coordinator.status();pending=s?.cleanupPending===true;failed=failed||s?.cleanupFailed!==false;}
+    }catch{failed=true;pending=true;}
+    return {active:!!current?.live,pending,failed};
+  }
   function cleanupStatus(){
     if(retiring)try{const s=retiring.status();if(s.cleanupFailed===true)cleanupBlocked=true;
       if(closureSettled(s))retiring=null;
@@ -101,6 +109,7 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
   async function begin(input){
     if(!exact(input,['liveChatId'])||!chatId(input.liveChatId))throw fail();
     status();cleanupStatus();if(cleanupBlocked||retiring||current?.live)throw fail();
+    if(!permitted())return {...idle(),state:'cancelled',reason:'owner-cancelled'};
     const a=actual();if(!a)throw fail();
     const s={scope:{...a},ticket:randomUUID(),selected:input.liveChatId,live:true,state:'confirming',reason:null,busy:true,events:[],gap:false,url:null,secret:null,guard:null,opened:false,coordinator:null,reader:null,timer:null};
     current=s;
@@ -134,6 +143,7 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
   }
   async function poll(ticket){
     const s=slot(ticket);if(!s.live||s.busy||s.state!=='reading')return view(s);
+    if(!permitted()){finish(s,'failed','authorization-failed');return view(s);}
     s.busy=true;
     try{
       const result=await s.reader.poll();if(!active(s))return idle();
@@ -157,7 +167,7 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
   }
   function stop(ticket){const s=slot(ticket);finish(s,'stopped',null);return view(s);}
   const arity=(a,n)=>{if(a.length!==n)throw fail();};
-  return Object.freeze({clear,coexistenceBlocked,actions:Object.freeze({
+  return Object.freeze({clear,observeCleanup,coexistenceBlocked,exclusiveBlocked:()=>!!current?.live||coexistenceBlocked(),actions:Object.freeze({
     broadcastYouTubeStatus:(...a)=>{arity(a,0);return status();},
     broadcastYouTubeBegin:(...a)=>{arity(a,1);return begin(a[0]);},
     broadcastYouTubeOpen:(...a)=>{arity(a,1);return open(a[0]);},

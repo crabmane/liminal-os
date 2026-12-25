@@ -65,11 +65,11 @@ func _test() -> void:
 	var args := OS.get_cmdline_user_args()
 	var save: String = "user://" + city.SAVE
 	_need(scene.active_room == "archive" and scene.archive_button.has_focus(),"Archive startup/focus changed.")
-	_need(city.registry.get("districts",[]).size() == 12 and city.kiosks.size() == 12,"Expected twelve registered districts and twelve real kiosks.")
+	_need(city.registry.get("districts",[]).size() == 12 and city.kiosks.size() == 13,"Expected twelve registered districts and thirteen real kiosks.")
 	if city.registry.is_empty():
 		_finish()
 		return
-	_need(city.registry.districts.filter(func(d): return d.status == "playable-source").map(func(d): return d.id) == ["central","enterprise","agent","research","memory","technology","commercial","transit","forgotten"],"An unbuilt district was presented as available.")
+	_need(city.registry.districts.filter(func(d): return d.status == "playable-source").map(func(d): return d.id) == ["central","enterprise","agent","research","memory","technology","commercial","entertainment","transit","forgotten"],"An unbuilt district was presented as available.")
 	if args.has("migrate"):
 		var previous := FileAccess.get_file_as_string(save)
 		_need(city.seed == 231 and city.decor == "original" and _props(city) == [true,true,true,true],"Old seed did not migrate in memory with original modules.")

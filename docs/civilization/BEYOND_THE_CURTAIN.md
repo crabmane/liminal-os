@@ -879,3 +879,52 @@ selected OBS source+manager 8/8. Official full `npm test` 890,
 six skips (five explicit local opt-ins independently passed and one
 Windows-only). Offline CORE rehearsal exited 0. This is not an
 all-green full/native release validation.
+
+### Native Kick viewer and bounded exit source
+
+The reviewed [Kick desktop session](../multiverse/KICK_DESKTOP_SESSION.md)
+now has an actual Electron main/Station route with fixed action surface,
+cancel-default native registered JSON chooser after consent, and second
+native-only exact forwarding/cleanup attestation. The renderer has
+separate explicit Prepare, Subscribe, Status, Drain and Stop controls,
+unknown queue count when not actually measured, bounded latest-50
+literal messages, no automatic approval or adoption. Kick is exclusive
+against an active/retiring/failed Twitch or YouTube session in this
+first integration; existing independent dual Twitch/YouTube remains.
+It does not connect all three simultaneously yet. Existing scope/owner,
+private reference reflection and no privileged viewer commands remain.
+
+The first native author candidate `6e6a44bfa7b523894fa11beb94ac162061a2035b`
+passed independent185/185 but an actual helper lifecycle probe showed
+a new Begin could be accepted during delayed application exit after
+the quit latch was approved, then skip its own cleanup wait.
+The corrected exact author `186c933aaa2c833fe5f465c962cc339291e64eb4`
+(tree `cde61d661cafeb97ed0ea169925ec32044a350d3`) locks every new
+provider authorization before any slot/native prompt throughout
+normal closing/allowed continuation; only explicit owner cancel of
+uncertain quit unlocks. Before/will-quit checks pure aggregate
+cleanup evidence, newly worsened evidence cannot inherit prior
+approval, and pending late consent is invalidated. Existing Twitch
+logical generation/authority invalidation is not observed physical
+WS close. YouTube callback and Kick local/remote cleanup use truthful
+pending/sticky flags; bounded 10-second normal wait and cancel-default
+uncertain exit warning, forced exit remains unverified.
+
+Independent immutable **187/187** focused tests passed, including
+opt-in actual localhost Station DOM→real Kick manager/coordinator→TCP,
+preactivation 400, synthetic verified subscription then signed 204,
+exact synthetic DELETE, literal guard, actual scope teardown,
+all provider guard/cleanup and replay. Independent original quit
+race now re-enters cleanup wait instead of inheriting prior approval.
+Native dialog/chooser/window and provider responses were injected
+fixtures, not actual GUI/live accounts. No public webhook or actual
+credential/recorded streaming account accessed. New real-world
+authorization and verified public forwarding remain prerequisites.
+
+Root current broader combined `d8498b1f69d119706fd852b5ecc1d2d67e3c0769`
+(tree `73bdf06e0c845e5732859a57f36ace09b455de71`) with City v10 and
+native Kick ran official `npm test`: 900 total, 875 passed, 19
+unchanged restricted-host Discord AF_UNIX EPERM failures and six skips
+(five explicit real local opt-ins separately verified and one
+Windows-only). Offline CORE rehearsal exit0. Full suite not entirely
+green; native/public release evidence still required.

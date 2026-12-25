@@ -119,8 +119,8 @@ test('cleanup failure is explicit and blocks any future session; projection refu
 test('main bridge includes narrow world-scoped operations and explicit cancel-default native prompt and lifecycle cleanup',()=>{
  const main=fs.readFileSync(path.resolve(__dirname,'../src/desktop/main.js'),'utf8');
  assert.match(main,/\.\.\.broadcast\.actions/);assert.match(main,/buttons:\['Cancel','Request read-only authorization'\],defaultId:0,cancelId:0/);
- assert.match(main,/worldsSwitch:\(id\)=>\{[^\n]*broadcast\.clear\(\)/);assert.match(main,/worldsArchive:\(id\)=>\{\s*[^\n]*broadcast\.clear\(\)/);
- assert.match(main,/if\(value\)\{[^\n]*broadcast\.clear\(\)[^\n]*hub\.stopAll\(\)/);
- assert.match(main,/win\.on\('closed',\(\)=>\{broadcast\.clear\(\);youtube\.clear\(\);\}\)/);assert.match(main,/render-process-gone/);assert.match(main,/app\.on\('before-quit',\(\)=>\{broadcast\.clear\(\);youtube\.clear\(\);\}\)/);
+ assert.match(main,/worldsSwitch:\(id\)=>\{[^\n]*clearBroadcast\(\)/);assert.match(main,/worldsArchive:\(id\)=>\{\s*[^\n]*clearBroadcast\(\)/);
+ assert.match(main,/if\(value\)\{[^\n]*clearBroadcast\(\)[^\n]*hub\.stopAll\(\)/);
+ assert.match(main,/for\(const provider of \[broadcast,youtube,kick\]\)try\{provider\.clear\(\);\}/);assert.match(main,/win\.on\('closed',\(\)=>\{clearBroadcast\(\);\}\)/);assert.match(main,/render-process-gone/);assert.match(main,/app\.on\('before-quit',event=>broadcastShutdown\.beforeQuit\(event\)\)/);
  const rootActions=main.match(/const rootActions=\[([^\]]*)\]/)[1];assert.equal(rootActions.includes('broadcastTwitch'),false);
 });

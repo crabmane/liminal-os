@@ -18,6 +18,7 @@ const OperationsPanel = preload("res://operations_panel.gd")
 const RetailPanel = preload("res://retail_panel.gd")
 const CurtainPanel = preload("res://curtain_panel.gd")
 const TransitPanel = preload("res://transit_panel.gd")
+const BroadcastPanel = preload("res://broadcast_panel.gd")
 const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
 var city_overview: Node3D
@@ -59,6 +60,9 @@ var curtain_panel: Control
 var curtain_entry: Button
 var transit_panel: Control
 var transit_entry: Button
+var broadcast_panel: Control
+var broadcast_entry: Button
+var broadcast_visit_entry: Button
 var session_panel: Control
 var session_return_entry: Button
 var roster_panel: VBoxContainer
@@ -196,7 +200,7 @@ func _ready() -> void:
 	signed_in = Traveler.kept()
 	_show_visitor()
 	# Test-only packaged startup proves the bundled registry and actual kiosk mesh routes loaded.
-	_rehearsal_state("city_registry", city.registry.get("districts",[]).size() == 12, city.kiosks.size() == 10)
+	_rehearsal_state("city_registry", city.registry.get("districts",[]).size() == 12, city.kiosks.size() == 13)
 
 func _solid(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -> void:
 	var block := StaticBody3D.new()
@@ -326,6 +330,9 @@ func _build_ui() -> void:
 	transit_panel.bind(_transit_check,_transit_arrive)
 	overlay.add_child(transit_panel)
 	transit_panel.close_requested.connect(_close_transit)
+	broadcast_panel = BroadcastPanel.new()
+	overlay.add_child(broadcast_panel)
+	broadcast_panel.close_requested.connect(_close_broadcast)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -632,7 +639,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_open_roster()
 		elif active_room in ["city","courtyard"] and city.near_transfer_stop(walker.position):
 			_open_city_map()
-		elif active_room in ["city","memory","technology","agent","research","enterprise","retail","curtain","transit"]:
+		elif active_room in ["city","memory","technology","agent","research","enterprise","retail","curtain","transit","broadcast"]:
 			match city.interact_at(walker.position):
 				"archive", "notebook": _open()
 				"core", "core-observer": _open_snapshot()
@@ -643,11 +650,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				"asset-catalogue": _open_retail()
 				"reflection-journal": _open_curtain()
 				"visitor-transfer": _open_transit()
+				"broadcast-status": _open_broadcast()
 
 
 ## The physical doorway and accessible shortcuts use one visitor and one set of tools.
 func _update_room() -> void:
-	var next := "transit" if not city.registry.is_empty() and City.in_transit_annex(walker.position) else ("curtain" if not city.registry.is_empty() and City.in_curtain_annex(walker.position) else ("retail" if not city.registry.is_empty() and City.in_retail_annex(walker.position) else ("enterprise" if not city.registry.is_empty() and City.in_enterprise_annex(walker.position) else ("research" if not city.registry.is_empty() and City.in_research_annex(walker.position) else ("agent" if not city.registry.is_empty() and City.in_agent_annex(walker.position) else ("technology" if not city.registry.is_empty() and City.in_technology(walker.position) else ("memory" if not city.registry.is_empty() and City.in_memory(walker.position) else ("courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive")))))))))))
+	var next := "broadcast" if not city.registry.is_empty() and City.in_broadcast_annex(walker.position) else ("transit" if not city.registry.is_empty() and City.in_transit_annex(walker.position) else ("curtain" if not city.registry.is_empty() and City.in_curtain_annex(walker.position) else ("retail" if not city.registry.is_empty() and City.in_retail_annex(walker.position) else ("enterprise" if not city.registry.is_empty() and City.in_enterprise_annex(walker.position) else ("research" if not city.registry.is_empty() and City.in_research_annex(walker.position) else ("agent" if not city.registry.is_empty() and City.in_agent_annex(walker.position) else ("technology" if not city.registry.is_empty() and City.in_technology(walker.position) else ("memory" if not city.registry.is_empty() and City.in_memory(walker.position) else ("courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive"))))))))))))
 	if next == active_room: return
 	active_room = next
 	city_atmosphere.refresh_local_time()
@@ -707,11 +715,13 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Open reflection journal", _open_curtain],
 		["Visit Transit station", _visit_transit],
 		["Transit desk here", _open_transit],
+		["Visit Broadcast studio", _visit_broadcast],
+		["Local OBS status here", _open_broadcast],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
 		action.pressed.connect(entry[1])
-		if action.text in ["Visit Central Atrium","Return to Archive 01"]:
+		if action.text in ["Visit Central Atrium","Return to Archive 01","Local OBS status here"]:
 			if mall_route_row.get_parent() == null: directory_panel.add_child(mall_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			mall_route_row.add_child(action)
@@ -755,7 +765,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 			if curtain_route_row.get_parent() == null: directory_panel.add_child(curtain_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			curtain_route_row.add_child(action)
-		elif action.text in ["Close directory","Visit City Central"]:
+		elif action.text in ["Close directory","Visit City Central","Visit Broadcast studio"]:
 			if close_city_row.get_parent() == null: directory_panel.add_child(close_city_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			close_city_row.add_child(action)
@@ -769,7 +779,9 @@ func _build_directory(hud: VBoxContainer) -> void:
 		if action.text == "Open bundled asset catalogue": retail_entry = action
 		if action.text == "Open reflection journal": curtain_entry = action
 		if action.text == "Transit desk here": transit_entry = action
-		if action.text in ["Visit Memory notebook annex","Visit Technology CORE annex","Visit Agent crew annex","Visit Research annex","Review pasted source here","Visit Enterprise annex","Review operations counts here","Visit retail sample aisle","Open bundled asset catalogue","Visit Curtain Archive","Open reflection journal","Visit Transit station","Transit desk here"]: action.disabled = city.registry.is_empty()
+		if action.text == "Local OBS status here": broadcast_entry = action
+		if action.text == "Visit Broadcast studio": broadcast_visit_entry = action
+		if action.text in ["Visit Memory notebook annex","Visit Technology CORE annex","Visit Agent crew annex","Visit Research annex","Review pasted source here","Visit Enterprise annex","Review operations counts here","Visit retail sample aisle","Open bundled asset catalogue","Visit Curtain Archive","Open reflection journal","Visit Transit station","Transit desk here","Visit Broadcast studio","Local OBS status here"]: action.disabled = city.registry.is_empty()
 		stops.append(action)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -882,6 +894,14 @@ func _visit_transit() -> void:
 
 ## Session panels use one modal lifecycle and focus return.
 ## Evidence/operations/retail do not retrieve external data; reflection opens only its fixed local journal.
+func _visit_broadcast() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.BROADCAST_SERVICE): return
+	if not _city_approach_clear(City.BROADCAST_START):
+		directory_room.text = "Broadcast studio approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.BROADCAST_START)
+	_close_directory()
+
 func _session_review_open() -> bool:
 	return session_panel != null and session_panel.is_open()
 
@@ -904,6 +924,13 @@ func _open_curtain() -> void:
 func _open_transit() -> void:
 	if not city.kiosks.has(City.TRANSIT_SERVICE): return
 	_open_session_review(transit_panel,transit_entry)
+
+func _open_broadcast() -> void:
+	if not city.kiosks.has(City.BROADCAST_SERVICE): return
+	_open_session_review(broadcast_panel,broadcast_entry)
+
+func _close_broadcast() -> void:
+	_close_session_review(broadcast_panel)
 
 func _transit_destination(id: String) -> Vector3:
 	if not city.kiosks.has(City.TRANSIT_SERVICE) or not id in TransitPanel.ROUTES: return Vector3.INF
@@ -1106,7 +1133,7 @@ func _cancel_observer() -> void:
 
 
 func _room_name() -> String:
-	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only","memory":"Memory District · notebook annex","technology":"Technology District · CORE annex","agent":"Agent District · crew annex","research":"Research District · evidence annex","enterprise":"Enterprise District · operations annex","retail":"Retail · sample aisle","curtain":"Curtain Archive · reflection","transit":"ETERNAL TRANSIT · local station"}[active_room]
+	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only","memory":"Memory District · notebook annex","technology":"Technology District · CORE annex","agent":"Agent District · crew annex","research":"Research District · evidence annex","enterprise":"Enterprise District · operations annex","retail":"Retail · sample aisle","curtain":"Curtain Archive · reflection","transit":"ETERNAL TRANSIT · local station","broadcast":"LATE NIGHT · Broadcast studio"}[active_room]
 
 func _build_roster(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
@@ -1730,6 +1757,17 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		final_routes.add_child(transit)
 		city_map_buttons["transit.station"] = transit
 		stops.append(transit)
+	if city.kiosks.has(City.BROADCAST_SERVICE):
+		if final_routes.get_parent() == null: city_map_panel.add_child(final_routes)
+		var broadcast := Button.new()
+		broadcast.text = "Broadcast (28,71)"
+		broadcast.accessibility_name = "Travel to Broadcast studio (28, 71)"
+		broadcast.tooltip_text = "Visit the manual local OBS status reader. No stream metrics."
+		broadcast.pressed.connect(_travel_city_kiosk.bind("entertainment.broadcast"))
+		broadcast.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		final_routes.add_child(broadcast)
+		city_map_buttons["entertainment.broadcast"] = broadcast
+		stops.append(broadcast)
 	if final_routes.get_parent() == null: final_routes.free()
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]

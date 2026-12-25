@@ -113,3 +113,22 @@ Registry v9 adds the single Transit station. Exact pin gates the new east passag
 Retail furniture expansion keeps the exact v9 registry and existing guarded local layout filename. Canonical v3 adds one allowlisted string (room preset), no arbitrary paths, coordinates, assets or code. Only presets whose fixed side-bay footprints do not intersect the current visitor can preview. Existing invalid/symbolically linked or changed-on-disk layouts refuse save. Original v2 remains byte-compatible; explicit Original save leaves seed/decor unchanged. Same-user race/hardlink alias limitations of the existing fixed-file writer still apply; files are local unencrypted cosmetic data, not sensitive storage.
 
 Rollback only restores the captured previously active furniture at the same actual visitor origin observed collision-clear, or passes the ordinary new-placement guard. Unexpected movement into a blocked prior footprint leaves the modal open with an explicit refusal; it never silently hides a partial preview. The conservative new-preset margin remains unchanged. If neither initial actual collision-clear nor the unchanged conservative baseline-furniture clearance test can prove safe restoration (including ordinary contact with active solid furniture), a different preset is disabled before any preview mutation; the room stays unchanged and close/cancel remains usable.
+
+
+Registry v10 appends the Broadcast studio; the exact pin gates its bounded
+physical and conventional routes. Explicit Read accepts only
+`http://127.0.0.1:<1..65535>/overlay/<43 base64url characters>`, appends
+`/state`, and sends one fixed bodyless HTTP/1.1 GET using direct numeric
+IPv4 TCP. No proxies, redirects, DNS names, cookies, authorization headers,
+automatic discovery, background polling or persistence. The parser caps
+headers at 8192 bytes, body at 256 bytes, rejects duplicate headers,
+noncompact/noncanonical JSON, unknown/duplicate providers, compression, known proxy-marked response headers,
+non-200 responses and alternate framing; timeout is 3 monotonic seconds.
+Only fixed labels from the restricted status projection are shown, not
+arbitrary reply text. Input is hidden and replaced to discard undo, transport
+buffers are cleared on finish or cancellation, and status display expires.
+A same-user process at the selected localhost port can fabricate valid
+counts/status; this is not authentication of a provider or organizational
+authority. No stream metrics, chat, account tokens, real OBS publishing, or
+model actions are handled. The clipboard and process memory are not a secure
+credential vault.

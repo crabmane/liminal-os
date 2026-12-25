@@ -36,6 +36,9 @@ const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
 const {createBroadcastSession}=require('./broadcast-session');
 const {createYouTubeSession}=require('./youtube-session');
+const {createKickSession}=require('./kick-session');
+const {createKickNativeConsent}=require('./kick-native-consent');
+const {createBroadcastShutdown,observeBroadcastCleanup}=require('./broadcast-shutdown');
 const {createBroadcastConsentGuard}=require('./broadcast-consent-guard');
 function incomingTransfer(id){
   const now=Date.now();
@@ -51,7 +54,8 @@ const modules=new Map();
 const mall=()=>worlds.active;
 const broadcastScope=()=>worlds&&win&&!win.isDestroyed()?{organizationId:ACTIVE_ORGANIZATION,worldId:worlds.activeId,instance:mall(),owner:win}:null;
 // Other-provider observations never invoke renderer Status/reconcile/cleanup.
-const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:provider=>provider==='twitch'?youtube.coexistenceBlocked():broadcast.coexistenceBlocked()});
+const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:provider=>!broadcastShutdown.canBegin()||(provider==='kick'?broadcast.exclusiveBlocked()||youtube.exclusiveBlocked():
+  kick.coexistenceBlocked()||(provider==='twitch'?youtube.coexistenceBlocked():broadcast.coexistenceBlocked()))});
 const broadcast=createBroadcastSession({
   scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('twitch'),
   confirm:async selected=>{
@@ -76,6 +80,18 @@ const youtube=createYouTubeSession({
     return !selected||selected.canceled||selected.filePaths.length!==1?null:selected.filePaths[0];
   },
   openBrowser:url=>broadcastGuard.open('youtube',()=>shell.openExternal(url))
+});
+const kick=createKickSession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('kick'),...createKickNativeConsent({guard:broadcastGuard,dialog})});
+const clearBroadcast=()=>{let failed=false;for(const provider of [broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick),quit:()=>app.quit(),
+  warn:async()=>{
+    const owner=win&&!win.isDestroyed()?win:null;
+    const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local listener or remote Kick subscription may still need review.',
+      detail:'Local intake stop was requested. Cleanup did not finish within the normal shutdown window or reported a failure. No cleanup success is confirmed. Review any remaining connection or registered webhook/subscription manually in an authorized session. Forced exit can interrupt cleanup.',
+      buttons:owner?['Keep app open','Quit with cleanup unverified']:['Quit with cleanup unverified'],defaultId:0,cancelId:0,noLink:true};
+    try{const choice=owner?await dialog.showMessageBox(owner,options):await dialog.showMessageBox(options);return choice.response===(owner?1:0);}
+    catch{if(owner)return false;try{dialog.showErrorBox(options.title,options.detail);}catch{console.warn('Broadcast cleanup could not be verified; manual review required.');}return true;}
+  }
 });
 const sealedReceipts=sealedReceiptApi({
   scope:mall,
@@ -211,6 +227,7 @@ const api = {
   ...sealedReceipts.actions,
   ...broadcast.actions,
   ...youtube.actions,
+  ...kick.actions,
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
@@ -227,7 +244,7 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();broadcast.clear();youtube.clear();hub.stopAll();return worlds.stopAll();}
+    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();clearBroadcast();hub.stopAll();return worlds.stopAll();}
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
@@ -257,9 +274,9 @@ const api = {
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();broadcast.clear();youtube.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();clearBroadcast();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();broadcast.clear();youtube.clear();hub.close(id);
+    chatAbort?.abort();sealedReceipts.clear();clearBroadcast();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -635,9 +652,10 @@ else app.whenReady().then(() => {
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_detail, cb) => cb({ cancel: true }));
   win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS', icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#12191b', webPreferences: { zoomFactor: shown.scale / 100, preload: path.join(__dirname, 'preload.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
-  win.on('closed',()=>{broadcast.clear();youtube.clear();});
-  win.webContents.on('render-process-gone',()=>{broadcast.clear();youtube.clear();});
-  win.webContents.on('did-start-navigation',()=>{broadcast.clear();youtube.clear();});
+  win.on('close',event=>broadcastShutdown.windowClose(event));
+  win.on('closed',()=>{clearBroadcast();});
+  win.webContents.on('render-process-gone',()=>{clearBroadcast();});
+  win.webContents.on('did-start-navigation',()=>{clearBroadcast();});
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
@@ -666,10 +684,10 @@ else app.whenReady().then(() => {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
   win.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
 });
-app.on('window-all-closed', () => {broadcast.clear();youtube.clear();app.quit();});
-app.on('before-quit',()=>{broadcast.clear();youtube.clear();});
+app.on('window-all-closed', () => {clearBroadcast();app.quit();});
+app.on('before-quit',event=>broadcastShutdown.beforeQuit(event));
 app.on('will-quit', (event) => {
-  broadcast.clear();youtube.clear();
+  if(!broadcastShutdown.beforeQuit(event))return;
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();

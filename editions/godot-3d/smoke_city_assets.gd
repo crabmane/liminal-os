@@ -67,7 +67,8 @@ func _check_all_city_paths() -> void:
 		[Vector2(-4,128),Vector2(-4,153)],[Vector2(6,128),Vector2(6,150)],
 		[Vector2(6,150),Vector2(10,153)],[Vector2(16,150),Vector2(40,151)],
 		[Vector2(0,22),Vector2(36,23)],[Vector2(0,22),Vector2(-36,23)],
-		[Vector2(0,97.5),Vector2(24,97.5)],[Vector2(24,97.5),Vector2(24,98)]
+		[Vector2(0,97.5),Vector2(24,97.5)],[Vector2(24,97.5),Vector2(24,98)],
+		[Vector2(24,97.5),Vector2(24,72)],[Vector2(24,72),Vector2(28,71)]
 	]
 	# The relocated hotel is outside the entire known walkable footprints,
 	# including the station corridor and hall, not merely the eye path.
@@ -75,6 +76,7 @@ func _check_all_city_paths() -> void:
 		AABB(Vector3(-18,0,47),Vector3(36,3,40)),
 		AABB(Vector3(-3,0,87),Vector3(6,3,21)),AABB(Vector3(-10,0,108),Vector3(20,3,20)),
 		AABB(Vector3(3,0,95.5),Vector3(10,3,4)),AABB(Vector3(13,0,90.5),Vector3(18,3,14)),
+		AABB(Vector3(22,0,78),Vector3(4,3,12.5)),AABB(Vector3(20,0,62),Vector3(16,3,16)),
 		AABB(Vector3(10,0,116),Vector3(14,3,4)),AABB(Vector3(24,0,110),Vector3(16,3,16)),
 		AABB(Vector3(-40,0,110),Vector3(30,3,16)),AABB(Vector3(-10,0,128),Vector3(64,3,32)),
 		AABB(Vector3(-43,0,14),Vector3(86,3,16)),AABB(Vector3(-9,0,-5),Vector3(18,3,52))
