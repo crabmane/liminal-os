@@ -1372,3 +1372,26 @@ synthetic protocol/native localhost fixture tests, zero fail/skip.
 Root integrated 32 pass, one opt-in skipped, zero fail in selected suite.
 No live accounts, native keyboard/screen-reader validation, combined
 chronological aggregation or real platform permissions are claimed.
+
+### Standalone OpenAI advisory adapter
+
+The [direct OpenAI source adapter](OPENAI_ADVISORY_ADAPTER.md) follows the
+current documented fixed HTTPS Chat Completions API, exact selected
+workspace owner/organization/current world scope and named API environment
+key only after consuming exact separate external-data approval. No consumer
+subscription assumption, automatic credential lookup, arbitrary endpoint,
+redirect, fallback, retry, execution tools or task/memory write. Requests
+are one reviewed two-message text-only completion with bounded requested
+output tokens and `store:false` (not a zero-retention promise). Only one
+visible response and separately provider-reported or unknown usage are
+projected; no claim of cost or actual inference.
+
+Corrected independently approved author `0ba9848f3c6d36151e6b36a7a7675c3b54ba5730`
+(tree `7997c05f57e85b19e8732f7f0ee861ec1a7e20f0`) closes observed
+spoofed typed-array byteLength size bypass, explicit private-trace reflection
+and root/choice tool metadata; native clock, genuine buffer views,
+strict terminal fragment and encoded split credential protections tested.
+Independent **13/13** plus original malicious repros; root five advisory
+families **60/60** selected synthetic/local fixtures. No live API/key,
+account, billing or native provider selection tested, and shared routing
+wiring is a separate source milestone.
