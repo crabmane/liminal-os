@@ -252,3 +252,26 @@ were present; tests excluded, old two panels and actual journal walk/save/
 reopen passed, external changed text preserved and separate Archive note
 remained absent. The subsequent doc/test-only final correction 69c33f9
 does not change runtime. Data-pack/headless evidence only.
+
+### Bounded WebSocket dependency: separate packaging source
+The reviewed [packaging implementation](../curtain/WSS_PACKAGING_IMPLEMENTATION.md)
+pins official MIT ws 8.23.4 and every one of its 19 exact regular file
+bytes, checks the approved lock row, stages only those files plus notices
+within the existing app, and verifies the extracted module resolution.
+No optional native peer or dev package ships. The official npm tarball
+SHA-512 matched independently; dependency audit then reported zero
+vulnerabilities, not a permanent guarantee. Actual Windows/Linux archive
+fixtures and Mac-shaped staging, native future probes, and tamper checks
+passed **34/34** independently. The reproduced macOS temporary-parent
+alias issue was corrected only for the trusted freshly-created verification
+root; arbitrary internal alias paths still refuse.
+
+An actual Linux x64 portable Electron 45.6.1 archive was built using the
+exact earlier runtime 86a4770 (before the macOS-only fix): 126275113 bytes,
+SHA-256 `31156ebde57b1106e4281909b3f8306d2eceacb12d8c9c927724f2e693db4495`,
+253 verified files. The moved extracted bundled Electron Run-As-Node
+probe loaded ws8.23.4, parsed a synthetic valid frame and refused an
+over-limit declared frame without receiving the oversized payload. No
+socket, real provider, native GUI or Mac/Windows package runtime tested.
+Local root integrated package/release subset 20/20 passed. No release or
+account connection; the actual optional WSS coordinator remains separate.

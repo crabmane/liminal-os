@@ -2377,7 +2377,7 @@
     {
       "id": "live_chat",
       "name": "Official multistream chat adapters",
-      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests. Separate bounded YouTube Live list polling and Kick signed webhook parser provide scoped read-only foundations without actual account connections.",
+      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests. Separate bounded YouTube Live list polling and Kick signed webhook parser provide scoped read-only foundations without actual account connections. Exact bounded WebSocket library ws8.23.4 packaged with verified file integrity and license; live transport remains disabled/unwired.",
       "milestone": 4,
       "dependencies": [
         "mcp",
@@ -2391,7 +2391,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only. Independent YouTube 24/24 with reproduced credential reflection refused, Kick 13/13 and signed timestamp/duplicate key probes; official-shaped injected HTTPS and generated RSA fixtures, no actual provider connection.",
+      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only. Independent YouTube 24/24 with reproduced credential reflection refused, Kick 13/13 and signed timestamp/duplicate key probes; official-shaped injected HTTPS and generated RSA fixtures, no actual provider connection. Independent 34/34 package/dependency tests; actual portable Linux extracted bundled Electron probe validates a normal Receiver frame and refuses announced over-limit frame; no socket/live auth.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/curtain/TWITCH_EVENTSUB_READER.md",
@@ -2406,9 +2406,12 @@
         "test/youtube-live-reader.test.js",
         "docs/multiverse/KICK_WEBHOOK_FOUNDATION.md",
         "src/core/kick-webhook.js",
-        "test/kick-webhook.test.js"
+        "test/kick-webhook.test.js",
+        "docs/curtain/WSS_PACKAGING_IMPLEMENTATION.md",
+        "scripts/runtime-dependencies.js",
+        "test/wss-runtime-packaging.test.js"
       ],
-      "knownLimitations": "Actual bounded Twitch HTTPS helper and injected EventSub controller, bounded YouTube HTTPS polling, Kick raw body signature verifier exist but no actual account credentials, live requests or tested live connections. Twitch bounded WSS dependency/coordinator separate; Kick unsigned subscription header needs trusted relay/routing and shared replay; secure credential vault, UI and platform-native proof absent.",
+      "knownLimitations": "Read-only protocol/HTTPS and Kick verifier source slices plus verified bounded WebSocket dependency staged. Actual provider account/key validation, WebSocket coordinator and live connections absent; native Mac/Windows packaging gates and trusted Kick relay not verified, secure vault/UI pending.",
       "remainingWork": "Implement each disabled-by-default provider with actual official payload validation, scoped secure credentials and consent; stop/reconnect and quotas.",
       "acceptanceCriteria": [
         {

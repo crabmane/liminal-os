@@ -7,8 +7,8 @@
 //   node scripts/release-check.js versions         package.json, package-lock.json and the top of
 //                                                  docs/BUILD_STATUS.md name the same version
 //   node scripts/release-check.js licenses [--write]
-//                                                  every lockfile package is a development tool with
-//                                                  an allowed licence (no npm package ships), and
+//                                                  every lockfile package has an allowed licence; only
+//                                                  the exact approved runtime dependency may ship, and
 //                                                  docs/THIRD_PARTY_LICENSES.md matches the lockfile
 //                                                  (--write makes it again)
 //   node scripts/release-check.js repro            makes this system's portable folder twice from
@@ -33,6 +33,7 @@ const { spawn, execFileSync } = require('node:child_process');
 const { pipeline } = require('node:stream/promises');
 const { writeZip } = require('./zip');
 const win = require('./package-win');
+const runtime=require('./runtime-dependencies');
 
 const ROOT = path.resolve(__dirname, '..');
 const MANIFEST = 'SHA256SUMS.json';
@@ -57,15 +58,18 @@ function auditLock(lock) {
     if (!key) continue;
     const row = { name: key.replace(/^node_modules\//, '').replace(/\/node_modules\//g, ' > '), version: p.version, license: p.license || null, dev: p.dev === true };
     rows.push(row);
-    if (!row.dev) problems.push(`${row.name} ${row.version} would ship with the app; release packages carry no npm packages, so review it first.`);
+    if (!row.dev && !(key==='node_modules/ws'&&runtime.approvedLockRow(p)&&lock.packages?.['']?.dependencies?.ws===runtime.pin.version&&Object.keys(lock.packages[''].dependencies).length===1)) problems.push(`${row.name} ${row.version} would ship with the app; only the exact approved pinned runtime package may ship, so review it first.`);
     if (!row.license) problems.push(`${row.name} ${row.version} names no licence.`);
     else if (!ALLOWED.has(row.license)) problems.push(`${row.name} ${row.version} is under ${row.license}, which is not on the allowed list (${[...ALLOWED].join(', ')}).`);
   }
+  const declared=lock.packages?.['']?.dependencies;
+  if(declared&&Object.hasOwn(declared,'ws')&&!rows.some(r=>!r.dev&&r.name==='ws'))problems.push('Declared ws runtime package is missing from the lockfile.');
   rows.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   return { rows, problems };
 }
 
 function notice(rows, electron) {
+  const ws=rows.find(r=>!r.dev&&r.name==='ws'&&r.version===runtime.pin.version);
   const lines = [
     '# Third-party licences',
     '',
@@ -78,14 +82,15 @@ function notice(rows, electron) {
     '| LIMINAL OS (this repository, including its pixel art, icon, sounds made at run time and catalog plugins) | MIT | `resources/app/LICENSE` |',
     `| Electron ${electron} | MIT | \`LICENSE\` |`,
     '| Chromium, Node.js and the third-party code built into them, as distributed with Electron | Various (BSD-3-Clause, MIT, Apache-2.0 and others) | `LICENSES.chromium.html` |',
+    ...(ws?[`| ws ${ws.version} | MIT | \`resources/app/node_modules/ws/LICENSE\` (macOS: Contents/Resources/app/node_modules/ws/LICENSE) |`]:[]),
     '',
-    'No npm package is copied into a release package: every package in the lockfile is a development tool. The app uses system fonts and draws its own art, so no font, image or sound from anyone else ships.',
+    (ws?'The exact reviewed ws package is the only npm runtime package shipped; optional native peers are not shipped.':'No npm package is copied into a release package: every package in the lockfile is a development tool.')+' The app uses system fonts and draws its own art, so no font, image or sound from anyone else ships.',
     '',
     '## Development tools (not shipped)',
     '',
     '| Package | Version | Licence |',
     '|---|---|---|',
-    ...rows.map(r => `| ${r.name} | ${r.version} | ${r.license} |`),
+    ...rows.filter(r=>r.dev).map(r => `| ${r.name} | ${r.version} | ${r.license} |`),
     '',
   ];
   return lines.join('\n');
@@ -103,7 +108,9 @@ function licenses(root = ROOT, { write = false } = {}) {
 }
 
 function packageNotices(folder) {
-  return NOTICES.filter(f => !fs.existsSync(path.join(folder, f))).map(f => `The package has no ${f}.`);
+  const pkg=json(path.join(folder,'resources','app','package.json'));
+  const notices=runtime.declared(pkg)?[...NOTICES,'resources/app/node_modules/ws/LICENSE','resources/app/THIRD_PARTY_LICENSES.md']:NOTICES;
+  return notices.filter(f => !fs.existsSync(path.join(folder, f))).map(f => `The package has no ${f}.`);
 }
 
 // What the packagers copy out of the repository. A checkout that rewrote the line ends of these files
@@ -113,7 +120,7 @@ const OWN = /^(resources\/app\/|PORTABLE-READ-ME\.md$|smoke-windows\.ps1$)/;
 function lineEnds(folder) {
   const manifest = path.join(folder, MANIFEST);
   if (!fs.existsSync(manifest)) return [];
-  const changed = json(manifest).files.map(r => r.file).filter(f => OWN.test(f)).filter((f) => {
+  const changed = json(manifest).files.map(r => r.file).filter(f => OWN.test(f)&&!f.startsWith('resources/app/node_modules/ws/')).filter((f) => {
     const bytes = fs.readFileSync(path.join(folder, ...f.split('/')));
     return !bytes.includes(0) && bytes.includes('\r\n');
   });

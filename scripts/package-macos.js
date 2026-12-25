@@ -5,6 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
 const { APP_DIRS, EXT, SKIP_RUNTIME, files, copy, write, shaFile } = require('./package-win').shared;
+const { stageRuntime, verifyRuntime, canonicalTemp } = require('./runtime-dependencies');
 const root = path.resolve(__dirname, '..');
 const run = (file, args) => execFileSync(file, args, { encoding: 'utf8' });
 const verifySignature = (app) => run('/usr/bin/codesign', ['--verify', '--deep', '--strict', app]);
@@ -30,7 +31,7 @@ function main() {
   const output = path.join(release, base);
   if (fs.existsSync(output)) throw Error('The versioned release directory already exists. Nothing was overwritten.');
   const staged = fs.mkdtempSync(path.join(release, '.macos-'));
-  const verify = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-macos-verify-'));
+  const verify = canonicalTemp(path.join(os.tmpdir(), 'liminal-macos-verify-'));
   try {
     const app = path.join(staged, bundle);
     run('/usr/bin/ditto', [source, app]);
@@ -44,7 +45,9 @@ function main() {
         if (!SKIP_RUNTIME.has(logical)) copy(path.join(folder, relative), appRoot, logical);
       }
     }
-    write(appRoot, 'package.json', JSON.stringify({ name: pkg.name, version: pkg.version, main: pkg.main, private: true }, null, 2) + '\n');
+    const runtime=stageRuntime(root,appRoot,pkg,lock);
+    write(appRoot, 'package.json', JSON.stringify({ name: pkg.name, version: pkg.version, main: pkg.main, private: true,...runtime }, null, 2) + '\n');
+    verifyRuntime(appRoot);
     copy(path.join(root, 'LICENSE'), appRoot, 'LICENSE');
     // Electron's pinned macOS distribution carries its upstream notices beside
     // Electron.app, not inside it. Include the actual files before signing.
@@ -72,7 +75,9 @@ function main() {
     const extracted = path.join(verify, bundle);
     verifySignature(extracted);
     const extractedRoot = path.join(extracted, 'Contents', 'Resources', 'app');
-    for (const name of ['LICENSE', 'ELECTRON-LICENSE.txt', 'ELECTRON-LICENSES.chromium.html']) {
+    const extractedRuntime=verifyRuntime(extractedRoot);
+    if(extractedRuntime.packages)console.log(execFileSync(path.join(extracted,'Contents','MacOS','Electron'),[path.join(root,'scripts','probe-wss-runtime.js'),extractedRoot],{encoding:'utf8',timeout:15000,env:{...process.env,ELECTRON_RUN_AS_NODE:'1',NODE_OPTIONS:'',NODE_PATH:'',WS_NO_BUFFER_UTIL:'1',WS_NO_UTF_8_VALIDATE:'1'}}).trim());
+    for (const name of ['LICENSE', 'ELECTRON-LICENSE.txt', 'ELECTRON-LICENSES.chromium.html','THIRD_PARTY_LICENSES.md']) {
       const original = shaFile(path.join(appRoot, name)), after = shaFile(path.join(extractedRoot, name));
       if (original.sha256 !== after.sha256 || original.bytes !== after.bytes) throw Error('Packaged license notice differs: ' + name);
     }

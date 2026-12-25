@@ -3,6 +3,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
+const {stageRuntime,verifyRuntime}=require('./runtime-dependencies');
 
 const MANIFEST='SHA256SUMS.json';
 const APP_DIRS=['core','desktop','harness','plugins','ui'];
@@ -100,6 +101,8 @@ function verifyPortable(input){
     const witnessed=shaFile(join(root,relative)), calculated=expected.get(relative);
     if(witnessed.bytes!==calculated.bytes||witnessed.sha256!==calculated.sha256) throw Error('Portable file checksum did not match: '+relative);
   }
+  const runtime=verifyRuntime(path.join(root,'resources','app'));
+  if(runtime.packages&&!expected.has('resources/app/THIRD_PARTY_LICENSES.md'))throw Error('Portable release has missing runtime dependency notice.');
   checkPE(path.join(root,'electron.exe'),manifest.arch);
   return {platform:'win32',arch:manifest.arch,files:actual.length,electronVersion:manifest.electronVersion,appVersion:manifest.appVersion};
 }
@@ -127,8 +130,9 @@ function assemblePortable({projectRoot,electronDist,output,arch}){
         if(!SKIP_RUNTIME.has(logical)) copy(join(source,rel),staged,'resources/app/'+logical);
       }
     }
+    const runtime=stageRuntime(root,path.join(staged,'resources','app'),pkg,lock);
     write(staged,'resources/app/package.json',JSON.stringify({
-      name:pkg.name,version:pkg.version,private:true,description:pkg.description,main:pkg.main
+      name:pkg.name,version:pkg.version,private:true,description:pkg.description,main:pkg.main,...runtime
     },null,2)+'\n');
     write(staged,LAUNCH,'@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\nstart "" "%~dp0electron.exe"\r\n');
     write(staged,WORKER,WORKER_CMD);
@@ -136,6 +140,7 @@ function assemblePortable({projectRoot,electronDist,output,arch}){
     if(fs.existsSync(path.join(root,'scripts','mcp-receipts.js')))copy(path.join(root,'scripts','mcp-receipts.js'),staged,'resources/app/scripts/mcp-receipts.js');
     copy(path.join(root,'docs','M6-packaging.md'),staged,'PORTABLE-READ-ME.md');
     if(fs.existsSync(path.join(root,'LICENSE')))copy(path.join(root,'LICENSE'),staged,'resources/app/LICENSE');
+    if(runtime.dependencies)copy(path.join(root,'docs','THIRD_PARTY_LICENSES.md'),staged,'resources/app/THIRD_PARTY_LICENSES.md');
     const manifest={format:1,platform:'win32',arch,appVersion:pkg.version,electronVersion,
       files:files(staged).map(file=>({file,...shaFile(join(staged,file))}))};
     write(staged,MANIFEST,JSON.stringify(manifest,null,2)+'\n');
