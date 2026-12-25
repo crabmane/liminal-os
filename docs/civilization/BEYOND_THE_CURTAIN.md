@@ -401,3 +401,62 @@ data or DOM. Independent31/31 focused pass, root bridge/UI/backend/map
 30/30 pass. This is an actual production-code integration with synthetic
 provider and native-confirm boundary, not actual Electron IPC/native
 dialog clicking, a real account, or live Twitch traffic.
+
+### Google Desktop read-only YouTube OAuth foundation
+The [privileged helper](../multiverse/YOUTUBE_DESKTOP_OAUTH.md) implements
+documented installed-app authorization with cryptographic random single-use
+state and S256 PKCE, fixed official authorization/exchange addresses,
+strict IPv4 loopback peer/Host/path/port/callback data, exact youtube.readonly
+scope, bounded streamed token response, conservative timeouts and cancel.
+The optional registered Desktop secret is private and only permitted in
+its intended HTTPS token form field. Independent review reproduced a
+malformed client ID containing that secret leaking it into the browser
+authorization URL; corrected bounded raw/selective/double-decoded
+credential correlation refuses before constructing public URL/fields or
+sending non-secret form fields. Normal positive PKCE fixture still works;
+independent23/23 focused tests pass. Access is delivered only to a trusted
+private callback, refresh discarded. No actual browser or localhost
+listener invoked, real account/app configuration, native callback
+coordinator, selected-chat authorization, UI and live testing remain
+separate. Do not claim connected YouTube or derived chat analytics.
+
+### Actual exact Broadcast desktop portable-runtime evidence
+The exact focused staged source
+[fa612b9](https://github.com/crabmane/liminal-os/commit/fa612b94f86eac497377e0155a28bdfb8b56daff),
+tree `e7d2f1a7e57852381ec52c9db8bb92f5175c9661`, was built twice
+in isolated clean checkouts using the SHA-verified official Linux x64
+Electron 45.6.1 distribution and official pinned ws bytes. Every one
+of the 72 runtime files was compared to the verified upstream ZIP.
+Both portable archives matched exactly at 126292677 bytes, SHA-256
+`4a05b82ef20c4b3f930dee5cb8563356c235e85917e7e4be8fc0abaf71def076`.
+Both moved, unrelated extracts verified all 263 manifest-listed files
+(264 including manifest), total 289542670 bytes. Each actual bundled
+Electron 45.6.1 / Node 24.23.0 passed **79/79** original tests including
+Station-to-real-manager Broadcast bridge, desktop session/UI, Archivist,
+Council/Archive, OAuth and Twitch/YouTube/Kick transport/gates. Fixture
+tests and dev DOM dependency were made available only after verification
+of the moved extract, not shipped in the archive, and removed afterward.
+Actual local SQLite/extracted runtime exercised; native consent, DOM,
+protocol transport used synthetic fixtures. No real account, live provider,
+native installer/graphical or other OS validation happened. No archive
+published; stable exact-head native gates remain separate.
+
+### Inert Kick relay intake and shared signature replay boundary
+The [Kick relay foundation](../curtain/KICK_RELAY_FOUNDATION.md) accepts
+a privileged caller's explicitly configured local route-to-owner/channel
+mapping and trusted key, bounds raw header/framing/body/chunk/time and
+concurrency before/while receiving a stream, and checks the actual original
+signed bytes with the existing verifier. All aliases for one signed
+broadcaster must share the same owner and local session. Unsigned
+subscription/type/version headers are only additional refusal checks,
+not authentication. A shared bounded ledger denies duplicate concurrent
+alias delivery and per-channel message IDs; stopped or stale intake fails
+closed. Local bounded drain returns verified-scope untrusted text and
+receipt time/platform only to the selected owner; detectable credential
+patterns are redacted, not universal DLP. Independent20/20 focused
+verified synthetic generated-RSA fixtures and additional concurrent alias
+replay probe (one accept, one duplicate, different owner alias refused).
+Root20/20 combined verifier/relay/gate passes. No actual HTTP listener,
+key retrieval, OAuth, account, public relay deployment or tool command.
+Future authenticated transport routing, upstream preallocation/rate caps,
+durable replay and authorized key rotation are separately required.

@@ -74,28 +74,56 @@ function parseBody(raw) {
   }catch{return null;}
 }
 
-function createKickWebhookVerifier(config={}, now=Date.now) {
-  if(!record(config)||typeof now!=='function'||(config.enabled!==undefined&&typeof config.enabled!=='boolean'))throw Error('Invalid local Kick verifier configuration.');
-  if(config.enabled!==true)return Object.freeze({accept:()=>ignored('disabled'),stop(){}});
+// A group shares both deduplication and monotonic receipt time across all
+// configured receivers. Only successfully verified, scoped events claim IDs.
+function replayLedger(now) {
+  const deliveries=new Map(),messages=new Map();let lastNow=-1;
+  function clock(){
+    let at;try{at=now();}catch{return null;}
+    if(!time(at)||at<lastNow)return null;lastNow=at;return at;
+  }
+  function claim(channel,message,eventId,at,sentAt,created){
+    for(const map of [deliveries,messages])for(const [id,until] of map)if(at>=until)map.delete(id);
+    const eventKey=channel+':'+eventId;
+    if(deliveries.has(message)||messages.has(eventKey))return 'duplicate';
+    if(deliveries.size>=LIMITS.replayEntries||messages.size>=LIMITS.replayEntries)return 'replay-capacity';
+    deliveries.set(message,sentAt+LIMITS.freshnessMs);
+    messages.set(eventKey,Math.max(sentAt,created)+LIMITS.freshnessMs);
+    return null;
+  }
+  function clear(){deliveries.clear();messages.clear();}
+  return {clock,claim,clear};
+}
+
+function makeVerifier(config,ledger,ownsLedger) {
+  if(!record(config)||(config.enabled!==undefined&&typeof config.enabled!=='boolean'))throw Error('Invalid local Kick verifier configuration.');
+  if(config.enabled!==true)return Object.freeze({accept:()=>ignored('disabled'),preflight:()=>ignored('disabled'),stop(){}});
   const { broadcasterId,channelSlug,subscriptionId,sessionId,publicKey }=config;
   const key=keyFor(publicKey);
   if(!key||!numericId(broadcasterId)||typeof channelSlug!=='string'||!SLUG.test(channelSlug)||
       typeof subscriptionId!=='string'||!ULID.test(subscriptionId)||typeof sessionId!=='string'||!LOCAL_ID.test(sessionId))throw Error('Explicit Kick scope and trusted RSA public key required.');
-  const seenDelivery=new Map(),seenMessage=new Map();
-  let stopped=false,lastNow=-1;
-  function accept(rawHeaders,rawBody) {
+  let stopped=false;
+  function inspect(rawHeaders) {
     if(stopped)return ignored('stopped');
-    if(!Buffer.isBuffer(rawBody)||!rawBody.length||rawBody.length>LIMITS.rawBytes)return ignored('invalid-body');
     const h=headers(rawHeaders);if(!h)return ignored('invalid-headers');
     const message=h.get('kick-event-message-id'),subscription=h.get('kick-event-subscription-id'),sent=h.get('kick-event-message-timestamp');
     if(!ULID.test(message)||!ULID.test(subscription))return ignored('invalid-headers');
     if(h.get('kick-event-type')!=='chat.message.sent'||h.get('kick-event-version')!=='1')return ignored('unsupported-event');
     if(subscription!==subscriptionId)return ignored('foreign-scope');
-    let at;
-    try{at=now();}catch{return ignored('clock-unavailable');}
-    if(!time(at)||at<lastNow)return ignored('clock-unavailable');lastNow=at;
+    const at=ledger.clock();if(at===null)return ignored('clock-unavailable');
     const sentAt=timestamp(sent);if(sentAt===null||Math.abs(at-sentAt)>=LIMITS.freshnessMs)return ignored('stale-or-future');
     const sig=signature(h.get('kick-event-signature'),key);if(!sig)return ignored('invalid-signature');
+    return {status:'ready',message,sent,at,sentAt,sig};
+  }
+  function preflight(rawHeaders) {
+    const result=inspect(rawHeaders);
+    return result.status==='ready'?{status:'ready'}:result;
+  }
+  function accept(rawHeaders,rawBody) {
+    if(stopped)return ignored('stopped');
+    if(!Buffer.isBuffer(rawBody)||!rawBody.length||rawBody.length>LIMITS.rawBytes)return ignored('invalid-body');
+    const prepared=inspect(rawHeaders);if(prepared.status!=='ready')return prepared;
+    const {message,sent,at,sentAt,sig}=prepared;
     // Subscription, event type and version are not in Kick's signed string.
     // Bind the signed body to the explicitly selected broadcaster and slug too.
     try{
@@ -108,14 +136,25 @@ function createKickWebhookVerifier(config={}, now=Date.now) {
     const event=validateEvent({schema:'liminal-chat-event/1',platform:'kick',channelId:String(broadcasterId),sessionId,
       messageId:body.message_id,authorId:String(body.sender.user_id),receivedAtMs:at,text:body.content});
     if(!event)return ignored('invalid-event');
-    for(const map of [seenDelivery,seenMessage])for(const [id,until] of map)if(at>=until)map.delete(id);
-    if(seenDelivery.has(message)||seenMessage.has(event.messageId))return ignored('duplicate');
-    if(seenDelivery.size>=LIMITS.replayEntries||seenMessage.size>=LIMITS.replayEntries)return ignored('replay-capacity');
-    seenDelivery.set(message,sentAt+LIMITS.freshnessMs);
-    seenMessage.set(event.messageId,Math.max(sentAt,created)+LIMITS.freshnessMs);
+    const reason=ledger.claim(String(broadcasterId),message,event.messageId,at,sentAt,created);
+    if(reason)return ignored(reason);
     return {status:'verified',event};
   }
-  function stop(){stopped=true;seenDelivery.clear();seenMessage.clear();}
-  return Object.freeze({accept,stop});
+  function stop(){stopped=true;if(ownsLedger)ledger.clear();}
+  return Object.freeze({accept,preflight,stop});
 }
-module.exports={createKickWebhookVerifier,LIMITS};
+
+function createKickWebhookVerifier(config={}, now=Date.now) {
+  if(typeof now!=='function')throw Error('Invalid local Kick verifier configuration.');
+  return makeVerifier(config,replayLedger(now),true);
+}
+
+// Internal privileged relay composition; group lifetime owns replay entries,
+// not individual routes. No HTTP transport or key fetching is provided.
+function createKickWebhookVerifierGroup(configs,now=Date.now) {
+  if(!Array.isArray(configs)||!configs.length||configs.length>32||typeof now!=='function')throw Error('Invalid Kick receiver group.');
+  const ledger=replayLedger(now),receivers=configs.map(config=>makeVerifier(config,ledger,false));
+  return Object.freeze({receivers:Object.freeze(receivers),stop(){for(const r of receivers)r.stop();ledger.clear();}});
+}
+
+module.exports={createKickWebhookVerifier,createKickWebhookVerifierGroup,LIMITS};

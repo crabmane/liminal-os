@@ -355,3 +355,23 @@ Rerun after the direct Nexus route fix, combined runtime commit
 subsequent docs commit): 758 tests, **738 pass**, one intended skip and
 19 existing restricted-host Discord AF_UNIX listen EPERM only. The real
 additional route regression is corrected; no gate excluded.
+
+### Latest combined Broadcast/Archivist source and portable verification
+At 10:32–10:34 UTC, combined source
+`ac677ad18150ddbe6ed0feb4d78cd7eeba867806`
+(tree `2026f1c0396d733646fd735285b2d1a72f455bac`, focused staged
+source [fa612b9](https://github.com/crabmane/liminal-os/commit/fa612b94f86eac497377e0155a28bdfb8b56daff))
+ran the full actual Node suite: 776 tests, **756 pass**, one intentional
+skip, 19 unchanged restricted-host Discord socket EPERM failures.
+Offline core rehearsal exited 0. Full local `npm run release:check`
+with the previously SHA-verified official Electron runtime passed:
+version 0.48.1, 30 license-audited lock packages, 265 manifest files,
+two archives matched SHA-256
+`62fc34a646fd09cc4771ef7fc4438e7270d7db53cfd8eab0f2590f9e16ece423`,
+problems []. No live accounts, native graphical tests or public
+artifact were exercised by this source/portable check; hosted stable
+candidate is still separate. On previous #227 head fb301ea 21/22
+checks completed successfully with Apple Silicon cancelled; fresh
+current-base f73c25f registered checks are still in progress, with
+a new Apple Silicon Electron acceptance cancellation lacking steps.
+No merge or release gate waived.
