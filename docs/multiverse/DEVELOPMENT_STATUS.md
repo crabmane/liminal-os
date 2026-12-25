@@ -3314,3 +3314,18 @@ host AF_UNIX EPERM. Two clean integrated resource packs repeat SHA-256
 `93f50f7c4c4c10792a8d51b19223edeaefd09974988c411ae458023d5dca4afb`
 and mounted actual atmosphere/navigation pass. Native visuals and further
 transport/atmosphere features remain open.
+
+### City M10 cross-edition 2D directory
+
+Godot 2D World Directory now opens a real keyboard-accessible City directory
+using a byte-pinned copy of the same canonical fixed spatial registry.
+Existing local Archive/Crew/Update tools open explicitly; 3D-only physical
+features/CORE and planned districts are clearly distinguished. There is no
+new network, authority or shared writable profile. Actual 960x600 controls,
+existing F6 routes, canonical packaging and tampered registry refusal pass
+independently, old Mall hub and Update Center regressions pass. Actual
+Linux-preview 2D resource pack SHA-256
+`d30758d38a5c7c71713ee716d41d07a58452049a4507ce1e8b39cfdc5445c901`
+mounted from unrelated directory passed actual City UI rehearsal. This
+source/pack-resource compatibility evidence does not prove native GUI,
+shared persistence or complete cross-platform parity.

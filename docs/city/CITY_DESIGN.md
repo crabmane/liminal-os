@@ -187,3 +187,11 @@ requests, shared writable profiles or automatic tool action. The actual
 headless keyboard test also loads a disposable project with a tampered
 registry and verifies refusal. Native graphical/accessibility, other
 platforms and full cross-edition persistence remain separate gates.
+
+Independent exact source `2d80518235b588773a618c459b103c012cbebbb1`
+produced a Linux x64 2D resource pack (2943392 bytes, SHA-256
+`d30758d38a5c7c71713ee716d41d07a58452049a4507ce1e8b39cfdc5445c901`).
+Export included the canonical city registry and excluded test resources.
+Mounted from an unrelated temporary directory with disposable profile,
+the actual City directory rehearsal passed. This is one resource pack
+export, not repeat or native executable validation.
