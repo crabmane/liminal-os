@@ -564,7 +564,7 @@ func _search_asked(station: Node, folder: String) -> bool:
 	if not _press(station,SEEK) or station.title.text != SEEK_ASK: return false
 	_line(station).text = "x".repeat(41)
 	if _line(station).text != "x".repeat(40): return false
-	if not _press(station,ASK_BACK) or not _press(station,SEEK) or _line(station).text != "" or _labels(station) != [folder]: return false
+	if not _press(station,ASK_BACK) or not _press(station,SEEK) or _line(station).text != "" or _labels(station) != [folder,SEEK_RULES]: return false
 	return _press(station,ASK_BACK) and _press(station,"Back without listing") and station.title.text == REVIEW and not _mentions(station,"List ")
 
 # One typed word and one press: every file the whole listing names is opened and looked through, and
@@ -1078,7 +1078,7 @@ func _either_site(station: Node, work: String) -> bool:
 	if not _seek(station,folder,"qzq",false,false,"cat") or not _found(station,folder,"\"qzq\" or \"cat\" is on 4 lines, in 2 of " + read + SEEK_KEPT + SEEK_OPEN,notes,alone,skipped,own,TAIL,false,false,true): return false
 	# Another word starts from two empty boxes. Two words that are nowhere say so, each way.
 	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or station.info.text != SEEK_HELP or _lines(station).size() != 2 or _lines(station)[0].text != "" or _lines(station)[1].text != "": return false
-	if _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+	if _labels(station) != [folder,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 	_lines(station)[0].text = "qzq"
 	_lines(station)[1].text = "zqz"
 	if not _press(station,SEEK_GO) or not _found(station,folder,"No line holds \"qzq\" or \"zqz\" in " + read + SEEK_KEPT,notes,[],skipped,[],TAIL,false,false,true): return false
