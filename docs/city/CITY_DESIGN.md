@@ -790,3 +790,36 @@ external-edit conflict rejection. Exported-package/headless evidence remains
 distinct from native clipboard, graphics and installer acceptance.
 
 The Enterprise historical counts parser and formatter now also have an identical Godot 2D reader under AFTERHOURS, Crew Quarters and the City reference. The actual 3D location remains 3D-only; no shared profile, live synchronization or tool authority.
+
+
+### Searchable fixed destinations
+
+The existing City map, reachable from the ordinary Directory and signed
+physical transfer stops, now also offers **Search destinations**. All old
+map shortcuts and their forward keyboard indices remain. The search
+subpage lists only the thirteen currently built pinned-registry kiosks
+and the existing Central arrival and courtyard exploration approaches
+(fifteen choices total). Up to eighty literal characters/eight words match
+case-insensitively against the registered district, building, service,
+ID, and displayed approach coordinates. The query is a filter, never an
+arbitrary coordinate or command.
+
+Tab or Enter from the query reaches the results, arrow keys change the
+selection, and Tab reaches the separate **Travel to selected approach**
+button. Activating a list result alone does not travel. The full selected
+destination/coordinates and match count remain in an accessible text
+label even when a list item is visually abbreviated. Travel is routed
+through the existing registry/actual physics collision gate. An edited
+but not yet rendered query requires a fresh review instead of moving to
+its old selection. Blocked approaches show a visible refusal; unknown
+or planned destinations are never offered. Invalid pinned registry
+disables the search shortcut. Escape/Back clears the query and its
+undo, restoring Search focus on the original map; another Escape
+returns to the existing Directory. This does not change layouts,
+notebooks, identities, camera modes, or any operational tool data.
+
+Source rehearsal uses actual keyboard navigation and all fifteen existing
+approaches, including obstruction and malformed-route refusal, compact
+960×600 and 600×960, prior saved layout and note bytes, process restart,
+tampered registry, and the original physical transfer/tool routes.
+Native graphical/accessibility/controller certification is still separate.

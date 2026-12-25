@@ -7,6 +7,7 @@ const Atrium = preload("res://atrium.gd")
 const Quarters = preload("res://quarters.gd")
 const City = preload("res://city.gd")
 const CityMap = preload("res://city_map.gd")
+const CitySearch = preload("res://city_destination_search.gd")
 const CityOverview = preload("res://city_overview.gd")
 const CityAtmosphere = preload("res://city_atmosphere.gd")
 const RoomAmbience=preload("res://room_ambience.gd")
@@ -58,6 +59,8 @@ var city_map: Control
 var city_map_text: Label
 var city_map_buttons: Dictionary = {}
 var city_map_return: Button
+var city_search: Control
+var city_search_entry: Button
 var main_hud: VBoxContainer
 var research_panel: Control
 var research_entry: Button
@@ -690,7 +693,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if city_map_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
-		_close_city_map()
+		if city_search.visible: _close_city_search()
+		else: _close_city_map()
 		return
 	if city_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
@@ -1843,9 +1847,18 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	city_map_panel = VBoxContainer.new()
 	city_map_panel.add_theme_constant_override("separation",1)
 	background.add_child(city_map_panel)
+	var heading_row := HBoxContainer.new()
+	city_map_panel.add_child(heading_row)
 	var heading := Label.new()
-	heading.text = "CITY CENTRAL · CHOOSE A DESTINATION"
-	city_map_panel.add_child(heading)
+	heading.text = "CITY CENTRAL · DESTINATIONS"
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading_row.add_child(heading)
+	city_search_entry=Button.new()
+	city_search_entry.text="Search destinations"
+	city_search_entry.accessibility_name="Search built City destinations"
+	city_search_entry.disabled=city.registry.is_empty()
+	city_search_entry.pressed.connect(_open_city_search)
+	heading_row.add_child(city_search_entry)
 	city_map = CityMap.new()
 	city_map_panel.add_child(city_map)
 	city_map_text = Label.new()
@@ -1990,12 +2003,55 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		city_map_buttons["entertainment.broadcast"] = broadcast
 		stops.append(broadcast)
 	if final_routes.get_parent() == null: final_routes.free()
+	# Existing map stops retain every original forward focus index.
+	if not city_search_entry.disabled: stops.append(city_search_entry)
+	city_search=CitySearch.new()
+	city_map_panel.add_child(city_search)
+	city_search.travel_requested.connect(_travel_city_search)
+	city_search.back_requested.connect(_close_city_search)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
 		stops[i].focus_next = stops[i].get_path_to(following)
 		following.focus_previous = following.get_path_to(stops[i])
 	background.hide()
 	city_map_panel.hide()
+
+## Search only actual pinned registry kiosks and existing fixed arrival points.
+func _city_search_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary]=[]
+	if city.registry.is_empty(): return rows
+	for building: Dictionary in city.registry.buildings:
+		if not city.kiosks.has(building.service): continue
+		var district_name:=str(building.district)
+		for d: Dictionary in city.registry.districts:
+			if d.id==building.district: district_name=d.name
+		var approach: Vector3=city.kiosks[building.service]+Vector3(0,0.9,1)
+		var label: String="%s · %s (%d, %d)"%[district_name,building.name,int(approach.x),int(approach.z)]
+		rows.append({"id":building.id,"label":label,"keywords":(label+" "+building.id+" "+building.service).to_lower()})
+	for item in [{"id":"arrival","name":"City Central arrival","at":City.START},{"id":"courtyard","name":"Courtyard exploration only","at":City.COURTYARD_START}]:
+		var label: String="%s (%d, %d)"%[item.name,int(item.at.x),int(item.at.z)]
+		rows.append({"id":item.id,"label":label,"keywords":(label+" "+item.id).to_lower()})
+	return rows
+
+func _open_city_search() -> void:
+	if not city_map_panel.visible or city.registry.is_empty() or city_search.visible: return
+	for child: Control in city_map_panel.get_children():
+		if child!=city_search: child.hide()
+	city_search.open(_city_search_rows())
+
+func _close_city_search() -> void:
+	city_search.close()
+	for child: Control in city_map_panel.get_children():
+		if child!=city_search: child.show()
+	city_search_entry.grab_focus()
+
+func _travel_city_search(id: String) -> void:
+	if not city_map_panel.visible or not city_search.visible: return
+	for row: Dictionary in _city_search_rows():
+		if row.id==id:
+			_travel_city_kiosk(id)
+			return
+	city_search.refuse("Travel refused: selected registered destination is unavailable.")
 
 func _open_city_map() -> void:
 	_suspend_city_overview()
@@ -2023,6 +2079,7 @@ func _open_city_map() -> void:
 	else: city_map_return.grab_focus()
 
 func _close_city_map(to_directory: bool = true) -> void:
+	if city_search.visible: _close_city_search()
 	city_map_panel.hide()
 	city_map_panel.get_parent().hide()
 	if to_directory:
@@ -2045,6 +2102,7 @@ func _travel_city_kiosk(id: String) -> void:
 	# before moving; an obstructed approach never clips through geometry.
 	if not _city_approach_clear(destination):
 		city_map_text.text = "Travel refused: the selected approach is obstructed. Use the normal directory or walk."
+		if city_search.visible: city_search.refuse(city_map_text.text)
 		return
 	_visit_city_approach(destination)
 	_close_city_map(false)

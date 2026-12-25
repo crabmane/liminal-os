@@ -1269,7 +1269,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Actual source walk/reopen and five-coordinate tamper refusal, manual observer rehearsals, literal entered-source review and historical operations reports from two disposable organization scopes. Native graphical validation remains separate. Actual Retail route, keyboard-entered seed preview/save/restart, real bundled assets and sixth coordinate tamper tested at source level. Actual original Curtain journal walk, direct route, explicit save/reopen, stale conflict and seventh coordinate pin refusal; hostile storage fixtures independently tested. Actual timed fictional Transit routes/cancel/obstruction, independent imported-mesh all decor probes, eighth coordinate pin refusal and exact mounted v9 pack.",
+      "testStatus": "Actual source walk/reopen and five-coordinate tamper refusal, manual observer rehearsals, literal entered-source review and historical operations reports from two disposable organization scopes. Native graphical validation remains separate. Actual Retail route, keyboard-entered seed preview/save/restart, real bundled assets and sixth coordinate tamper tested at source level. Actual original Curtain journal walk, direct route, explicit save/reopen, stale conflict and seventh coordinate pin refusal; hostile storage fixtures independently tested. Actual timed fictional Transit routes/cancel/obstruction, independent imported-mesh all decor probes, eighth coordinate pin refusal and exact mounted v9 pack. Godot3D City Search exact4104f4b independently actual four-stage navigation/search/restart/tampered registry pass, overview and six Retail share regressions, package12/12. Root actual four-stage plus package12/12. All 15 existing routes at compact viewports, stale old search and blocked approach refuse, no arbitrary coordinates or profile writes.",
       "evidence": [
         "docs/city/CITY_STATUS.json",
         "docs/city/BUILDING_API.md",
@@ -1285,9 +1285,11 @@
         "editions/godot-3d/retail_panel.gd",
         "editions/godot-3d/city_assets.gd",
         "editions/godot-3d/curtain_panel.gd",
-        "editions/godot-3d/transit_panel.gd"
+        "editions/godot-3d/transit_panel.gd",
+        "editions/godot-3d/city_destination_search.gd",
+        "editions/godot-3d/smoke_city_navigation.gd"
       ],
-      "knownLimitations": "Nine bounded playable areas; three other district IDs planned. No full open-world city or live occupancy. Local review and personal journal are not live business, full storage or model memory.",
+      "knownLimitations": "Nine bounded playable areas; three other district IDs planned. No full open-world city or live occupancy. Local review and personal journal are not live business, full storage or model memory. Search covers only 15 existing registered routes, no new districts/expanded world or graphical native certification.",
       "remainingWork": "Small physical tool-linked additions; seeded blocks/chunk streaming, collision, LOD, map/camera/world editor and persistent layout.",
       "acceptanceCriteria": [
         {

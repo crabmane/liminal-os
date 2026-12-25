@@ -31,6 +31,15 @@ func _test() -> void:
 	root.add_child(scene)
 	await physics_frame
 	var city = scene.city
+	var args:=OS.get_cmdline_user_args()
+	if "search-invalid" in args:
+		await _search_invalid(scene)
+		_finish()
+		return
+	if "search" in args or "search-reopen" in args:
+		await _search_tests(scene,"search-reopen" in args)
+		_finish()
+		return
 	if city.registry.is_empty():
 		need(false,"Missing registry.")
 		_finish()
@@ -175,6 +184,157 @@ func _test() -> void:
 	need(scene.walker.position == city.START and scene.active_room == "city" and scene.directory_button.has_focus(),"Physical transfer return failed.")
 	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD),"Navigation wrote profile.")
 	_finish()
+
+func type_query(value: String) -> void:
+	for i in value.length():
+		for pressed in [true,false]:
+			var event:=InputEventKey.new()
+			event.unicode=value.unicode_at(i)
+			event.pressed=pressed
+			root.push_input(event,true)
+
+func search_for(scene: Node,value: String) -> void:
+	var field: LineEdit=scene.city_search.query
+	field.grab_focus()
+	field.clear()
+	type_query(value)
+	need(field.text==value.substr(0,81),"Actual keyboard query changed.")
+	await process_frame
+	await process_frame
+
+func _show_search(scene: Node) -> void:
+	await _show_map(scene)
+	# All original forward focus indices precede the appended search button.
+	for i in 16: key(KEY_TAB)
+	need(root.gui_get_focus_owner()==scene.city_search_entry,"Search button not in appended map ring.")
+	key(KEY_ENTER)
+	await process_frame
+	need(scene.city_search.visible and scene.city_search.query.has_focus() and scene.city_map_panel.visible,"Search subpage did not open/focus.")
+	need(not scene.city_map.visible and scene.city_search.matches_list.item_count==15,"Search offered wrong initial destinations.")
+
+func _search_invalid(scene: Node) -> void:
+	need(scene.city.registry.is_empty(),"Malformed pinned registry accepted.")
+	scene._open_city_map()
+	var at: Vector3=scene.walker.position
+	need(scene.city_search_entry.disabled and scene._city_search_rows().is_empty(),"Invalid registry offered searchable destinations.")
+	scene._open_city_search()
+	scene._travel_city_search("central.archive")
+	scene._travel_city_search("arrival")
+	need(not scene.city_search.visible and scene.walker.position==at and scene.city_map_panel.visible,"Tampered registry search routed a visitor.")
+	key(KEY_ESCAPE)
+	need(scene.directory_panel.visible and scene.city_map_entry.has_focus(),"Old map return lost on malformed registry.")
+
+func _search_tests(scene: Node,reopen: bool) -> void:
+	var city=scene.city
+	need(city.saved_seed==731,"Existing saved cosmetic fixture missing.")
+	var before: Dictionary={}
+	for path: String in ["user://"+city.SAVE,scene.NOTE]:
+		before[path]=FileAccess.get_file_as_bytes(path)
+		need(not before[path].is_empty(),"Actual saved fixture missing.")
+	await _show_search(scene)
+	var search: Control=scene.city_search
+	if reopen:
+		need(search.query.text.is_empty() and search.matches_list.item_count==15,"Search query retained across process restart.")
+		key(KEY_ESCAPE)
+		need(scene.city_search_entry.has_focus() and not search.visible and scene.city_map.visible,"Search Escape failed on restart.")
+	else:
+		for size in [Vector2i(960,600),Vector2i(600,960)]:
+			root.size=size
+			await process_frame
+			await process_frame
+			for control: Control in [search.query,search.matches_list,search.detail,search.travel,search.back]:
+				need(root.get_visible_rect().encloses(control.get_global_rect()),"Compact search control clipped: "+str(size)+" "+str(control.get_global_rect()))
+		root.size=Vector2i(960,600)
+		var not_moved: Vector3=scene.walker.position
+		search.matches_list.grab_focus()
+		key(KEY_DOWN)
+		await process_frame
+		await process_frame
+		need(search.matches_list.get_selected_items()==PackedInt32Array([1]) and search.detail.text.contains("CORE observation") and scene.walker.position==not_moved,"Arrow-key result choice moved visitor or failed: "+str(search.matches_list.get_selected_items())+" "+search.detail.text)
+		for i in 13: key(KEY_DOWN)
+		await process_frame
+		need(search.matches_list.get_selected_items()==PackedInt32Array([14]) and search.matches_list.get_v_scroll_bar().value>0 and search.detail.text.contains("Courtyard exploration only") and scene.walker.position==not_moved,"Keyboard selection did not scroll final result into view.")
+		key(KEY_UP)
+		need(search.matches_list.get_selected_items()==PackedInt32Array([13]) and search.detail.text.contains("City Central arrival"),"Up arrow did not restore previous selection.")
+		# Literal words match district/name/service/ID and shown coordinate;
+		# no planned districts, path strings, arbitrary coordinates, or regex.
+		for value: String in ["creative","residential","central.shell","../secret","*","99999","x".repeat(81),"a b c d e f g h i"]:
+			await search_for(scene,value)
+			need(search.matches_list.item_count==0 and search.travel.disabled,"Invalid or unmatched query offered travel.")
+			var start: Vector3=scene.walker.position
+			search.travel.pressed.emit()
+			need(scene.walker.position==start,"Disabled search moved visitor.")
+		await search_for(scene,"CORE -34")
+		need(search.matches_list.item_count==1 and search.detail.text.contains("Technology CORE observer"),"Literal case-insensitive multiword/coordinate search failed.")
+		var original: Vector3=scene.walker.position
+		key(KEY_ENTER)
+		need(search.matches_list.has_focus() and scene.walker.position==original,"Query Enter traveled automatically.")
+		key(KEY_ENTER)
+		need(scene.walker.position==original,"Activating a result traveled without explicit button.")
+		search.travel.grab_focus()
+		# Programmatic text replacement may not emit LineEdit change. No stale
+		# selection may travel, even before another UI frame.
+		search.query.text="memory.notebook"
+		key(KEY_ENTER)
+		need(scene.walker.position==original and search.detail.text.contains("Search changed"),"A stale rendered query traveled.")
+		await search_for(scene,"technology.core")
+		key(KEY_TAB)
+		need(search.matches_list.has_focus(),"Results not keyboard reachable.")
+		key(KEY_TAB)
+		need(search.travel.has_focus(),"Explicit Travel not keyboard reachable.")
+		var destination: Vector3=city.kiosks[city.TECHNOLOGY_SERVICE]+Vector3(0,.9,1)
+		scene._solid(destination,Vector3(.8,1.6,.8),Color.WHITE)
+		var obstacle: Node=scene.get_child(scene.get_child_count()-1)
+		await physics_frame
+		key(KEY_ENTER)
+		need(scene.walker.position==original and search.visible and search.detail.text.contains("obstructed"),"Search bypassed existing approach collision gate.")
+		obstacle.queue_free()
+		await process_frame
+		await physics_frame
+		await physics_frame
+		key(KEY_ENTER)
+		need(scene.walker.position.is_equal_approx(destination) and not scene.city_map_panel.visible and scene.directory_button.has_focus(),"Clear searched Technology approach failed.")
+		# Verify every real registered destination, including prior Central
+		# routes and all annexes, through the same explicit search selector.
+		for row: Dictionary in scene._city_search_rows():
+			await _show_search(scene)
+			await search_for(scene,row.id)
+			need(search.matches_list.item_count==1 and search.detail.text.contains(row.label),"Exact ID did not select "+row.id)
+			for size in [Vector2i(960,600),Vector2i(600,960)]:
+				root.size=size
+				await process_frame
+				await process_frame
+				for control: Control in [search.query,search.matches_list,search.detail,search.travel,search.back]:
+					need(root.get_visible_rect().encloses(control.get_global_rect()),"Selected destination clipped: "+row.id+" "+str(size))
+			root.size=Vector2i(960,600)
+			var expected: Vector3=city.START if row.id=="arrival" else city.COURTYARD_START
+			if row.id not in ["arrival","courtyard"]:
+				for b: Dictionary in city.registry.buildings:
+					if b.id==row.id: expected=city.kiosks[b.service]+Vector3(0,.9,1)
+			search.travel.grab_focus()
+			key(KEY_ENTER)
+			need(scene.walker.position.is_equal_approx(expected) and not search.visible and not scene.city_map_panel.visible,"Search destination failed: "+row.id)
+		await _show_search(scene)
+		await search_for(scene,"central")
+		need(search.matches_list.item_count>=4 and search._visible_rows[0].id=="central.archive","Central group not ordered by registry.")
+		var old: LineEdit=search.query
+		key(KEY_ESCAPE)
+		need(old.text.is_empty() and old.get_parent()==null and search.query.text.is_empty() and not search.visible and scene.city_map.visible and scene.city_search_entry.has_focus(),"Escape did not scrub query and restore original map focus.")
+		key(KEY_ESCAPE)
+		need(scene.directory_panel.visible and scene.city_map_entry.has_focus(),"Second Escape did not restore original directory.")
+		# Explicit Back also clears query; no typed input or travel is persisted.
+		key(KEY_ENTER)
+		await process_frame
+		scene.city_search_entry.grab_focus()
+		key(KEY_ENTER)
+		await search_for(scene,"research")
+		search.back.grab_focus()
+		key(KEY_ENTER)
+		need(not search.visible and search.query.text.is_empty() and scene.city_search_entry.has_focus(),"Back did not clear search and restore focus.")
+	for path: String in before:
+		need(FileAccess.get_file_as_bytes(path)==before[path],"Search altered prior saved profile.")
+	need(city.saved_seed==731 and not FileAccess.file_exists(scene.Traveler.CARD),"Search changed saved layout/identity.")
+	need(scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting,"Search triggered unrelated request.")
 
 func _finish() -> void:
 	for error in errors: printerr(error)
