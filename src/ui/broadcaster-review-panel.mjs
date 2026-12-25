@@ -8,32 +8,45 @@ function projection(v){
     (v.enabled?!UUID(v.revision):v.revision!==null||v.rows.length!==0)||v.rows.some(x=>!exact(x,['text','receivedAtMs'])||!literal(x.text)||!time(x.receivedAtMs)))throw Error('Invalid sample.');
  return v;
 }
-export function broadcasterReviewPanel({call,node,button,row,text,session}){
+export function broadcasterReviewPanel({call,node,button,row,text,chatMap,session}){
  const root=node('section',null,{'aria-label':'Local Twitch sample review'});
  const status=node('p','Off. Requires separate native owner consent.',{role:'status','aria-live':'polite'});
  const sample=node('div',null,{'aria-label':'Selected local Twitch sample rows'});
  const report=node('div',null,{'aria-label':'Local extractive Twitch report'});
- let owned=null,revision=null,enabled=false,pending=false,disposed=false,seq=0,checks=[],watch=null,lease=null,observing=false,receipt=null;
+ let owned=null,revision=null,enabled=false,pending=false,disposed=false,seq=0,checks=[],watch=null,lease=null,observing=false,receipt=null,mapReceipt=null,mapLease=null;
  const active=()=>!disposed&&root.isConnected;
  const start=button('Enable local sample review',()=>request('begin'));
  const refresh=button('Refresh local sample',()=>request('view'));
  const prepare=button('Prepare selected local review',()=>request('prepare'));
  const handoff=button('Review private local delivery',()=>request('handoff'));
  const dispatch=button('Deliver approved private snapshot',()=>request('dispatch'));
+ const mapReview=button('Review private CRT snapshot',()=>request('mapReview'));
+ const mapShow=button('Display approved private CRT',()=>request('mapShow'));
+ const mapClear=button('Clear private CRT display',()=>{dropMap();status.textContent='Private CRT cleared.';sync();});
+ function clearRemoteMap(ticket,token){if(UUID(ticket)&&UUID(token))try{void Promise.resolve(call('broadcastBroadcasterDisplayClear',ticket,token)).catch(()=>{});}catch{}}
+ function dropMap(){
+   const r=mapReceipt,l=mapLease;mapReceipt=mapLease=null;
+   if(r){clearTimeout(r.timer);clearRemoteMap(r.ticket,r.token);}
+   if(l){l.clear?.();clearRemoteMap(l.ticket,l.token);}
+ }
  const clear=button('Clear local sample',()=>request('clear'));
  const stop=button('Stop local sample review',()=>end());
- function hide(){receipt=null;observing=false;sample.replaceChildren();report.replaceChildren();checks=[];revision=null;if(watch!==null)clearInterval(watch);if(lease!==null)clearTimeout(lease);watch=lease=null;}
+ function hide(){dropMap();receipt=null;observing=false;sample.replaceChildren();report.replaceChildren();checks=[];revision=null;if(watch!==null)clearInterval(watch);if(lease!==null)clearTimeout(lease);watch=lease=null;}
  function closeLocal(message){seq++;owned=null;enabled=false;pending=false;observing=false;hide();status.textContent=message;}
  function stopRemote(ticket){if(UUID(ticket))try{void Promise.resolve(call('broadcastBroadcasterStop',ticket)).catch(()=>{});}catch{}}
  function sync(){
    if(owned&&session()!==owned){const prior=owned;closeLocal('Local review cleared because the Twitch session changed.');stopRemote(prior);}
+   if(mapReceipt&&chatMap?.capture()!==mapReceipt.epoch)dropMap();
    const available=!!session();
-   start.disabled=!available||!!owned||pending;refresh.disabled=!available||!enabled||pending||!!receipt;
-   prepare.disabled=!available||!enabled||pending||!!receipt||!revision||!checks.some(x=>x.input.checked);
+   start.disabled=!available||!!owned||pending;refresh.disabled=!available||!enabled||pending||!!receipt||!!mapReceipt;
+   prepare.disabled=!available||!enabled||pending||!!receipt||!!mapReceipt||!revision||!checks.some(x=>x.input.checked);
    const selected=checks.filter(x=>x.input.checked);
    dispatch.disabled=!available||!enabled||pending||!revision||!receipt;
-   handoff.disabled=!!receipt||!available||!enabled||pending||!revision||!selected.length||selected.length>8||selected.reduce((n,x)=>n+new TextEncoder().encode(x.row.text).length,0)>2048;
-   for(const x of checks)x.input.disabled=pending||!!receipt;
+   handoff.disabled=!!receipt||!!mapReceipt||!available||!enabled||pending||!revision||!selected.length||selected.length>8||selected.reduce((n,x)=>n+new TextEncoder().encode(x.row.text).length,0)>2048;
+   mapReview.disabled=!chatMap?.allowed()||!available||!enabled||pending||!!receipt||!!mapReceipt||!revision||!selected.length||selected.length>8||selected.reduce((n,x)=>n+new TextEncoder().encode(x.row.text).length,0)>2048;
+   mapShow.disabled=!available||!enabled||pending||!mapReceipt||!chatMap?.allowed();
+   mapClear.disabled=!mapReceipt&&!mapLease;
+   for(const x of checks)x.input.disabled=pending||!!receipt||!!mapReceipt;
    clear.disabled=!available||!enabled||pending;stop.disabled=!owned;
  }
  function invalidate(message){seq++;pending=false;observing=false;hide();status.textContent=message;sync();}
@@ -48,6 +61,12 @@ export function broadcasterReviewPanel({call,node,button,row,text,session}){
        const v=await call('broadcastBroadcasterObserve',ticket,rev);
        if(!active()||owned!==ticket||revision!==rev||seq!==serial)return;
        if(!exact(v,['enabled','current'])||v.enabled!==true||v.current!==true){invalidate('Sample changed or ended. Refresh manually.');return;}
+       const shown=mapLease;
+       if(shown){
+         const m=await call('broadcastBroadcasterDisplayObserve',ticket,shown.token);
+         if(!active()||owned!==ticket||revision!==rev||seq!==serial)return;
+         if(mapLease===shown&&(!exact(m,['current'])||m.current!==true)){dropMap();status.textContent='Private CRT expired or changed.';sync();}
+       }
        clearTimeout(lease);lease=null;
      }catch{if(active()&&owned===ticket&&seq===serial)invalidate('Local sample status unavailable. Refresh manually.');}
      finally{if(seq===serial)observing=false;}
@@ -84,14 +103,41 @@ export function broadcasterReviewPanel({call,node,button,row,text,session}){
  }
  async function request(kind){
    if(!active()||pending)return;
-   if(kind==='begin'&&start.disabled||kind==='view'&&refresh.disabled||kind==='prepare'&&prepare.disabled||kind==='handoff'&&handoff.disabled||kind==='dispatch'&&dispatch.disabled||kind==='clear'&&clear.disabled)return;
-   const ticket=kind==='begin'?session():owned,serial=++seq,rev=revision,approved=receipt,selected=checks.filter(x=>x.input.checked);
+   if(kind==='begin'&&start.disabled||kind==='view'&&refresh.disabled||kind==='prepare'&&prepare.disabled||kind==='handoff'&&handoff.disabled||kind==='dispatch'&&dispatch.disabled||kind==='mapReview'&&mapReview.disabled||kind==='mapShow'&&mapShow.disabled||kind==='clear'&&clear.disabled)return;
+   const ticket=kind==='begin'?session():owned,serial=++seq,rev=revision,approved=receipt,selected=checks.filter(x=>x.input.checked),mapApproved=mapReceipt,mapEpoch=kind==='mapReview'?chatMap?.capture():null;
+   if(kind==='mapReview'){if(!mapEpoch)return;dropMap();}
+   if(kind==='mapShow'){if(!mapApproved||chatMap?.capture()!==mapApproved.epoch||selected.length!==mapApproved.indices.length||selected.some((x,i)=>x.index!==mapApproved.indices[i])){dropMap();sync();return;}clearTimeout(mapApproved.timer);mapReceipt=null;}
    if(kind==='begin')owned=ticket;if(kind==='dispatch')receipt=null;pending=true;observing=false;if(lease!==null)clearTimeout(lease);lease=null;report.replaceChildren();sync();
    try{
-     const v=kind==='dispatch'?await call('broadcastBroadcasterHandoffDispatch',ticket,approved):['prepare','handoff'].includes(kind)?await call(kind==='prepare'?'broadcastBroadcasterPrepare':'broadcastBroadcasterHandoff',ticket,{revision:rev,indices:selected.map(x=>x.index)}):
+     const sentElapsed=performance.now(),sentWall=Date.now();
+     const v=kind==='mapReview'?await call('broadcastBroadcasterDisplayReview',ticket,{revision:rev,indices:selected.map(x=>x.index)}):kind==='mapShow'?await call('broadcastBroadcasterDisplayShow',ticket,mapApproved.token):kind==='dispatch'?await call('broadcastBroadcasterHandoffDispatch',ticket,approved):['prepare','handoff'].includes(kind)?await call(kind==='prepare'?'broadcastBroadcasterPrepare':'broadcastBroadcasterHandoff',ticket,{revision:rev,indices:selected.map(x=>x.index)}):
        await call({begin:'broadcastBroadcasterBegin',view:'broadcastBroadcasterView',clear:'broadcastBroadcasterClear'}[kind],ticket);
-     if(!active()||owned!==ticket||session()!==ticket||seq!==serial){if(kind==='begin'&&v?.enabled===true&&UUID(v.revision))try{void Promise.resolve(call('broadcastBroadcasterStopIfRevision',ticket,v.revision)).catch(()=>{});}catch{}return;}
-     if(kind==='prepare'){if(revision!==rev)throw Error('Stale sample.');renderReport(v,selected.map(x=>x.row));}
+     if(!active()||owned!==ticket||session()!==ticket||seq!==serial){if(kind==='mapReview'&&v?.status==='approved-awaiting-display')clearRemoteMap(ticket,v.receipt);if(kind==='mapShow'&&v?.status==='displayed')clearRemoteMap(ticket,v.lease);if(kind==='begin'&&v?.enabled===true&&UUID(v.revision))try{void Promise.resolve(call('broadcastBroadcasterStopIfRevision',ticket,v.revision)).catch(()=>{});}catch{}return;}
+     if(kind==='mapReview'){
+       if(revision!==rev)throw Error('Stale sample.');
+       if(v?.status==='approved-awaiting-display'&&exact(v,['status','receipt','ttlMs'])&&UUID(v.receipt)&&Number.isSafeInteger(v.ttlMs)&&v.ttlMs>0&&v.ttlMs<=30000){
+         if(chatMap?.capture()!==mapEpoch){clearRemoteMap(ticket,v.receipt);return;}
+         const elapsed=performance.now()-sentElapsed,wall=Date.now()-sentWall,remaining=v.ttlMs-Math.ceil(Math.max(elapsed,wall));
+         if(!Number.isFinite(elapsed)||!Number.isFinite(wall)||elapsed<0||wall<0||remaining<1){clearRemoteMap(ticket,v.receipt);status.textContent='Private CRT approval expired.';return;}
+         const r={ticket,token:v.receipt,epoch:mapEpoch,indices:selected.map(x=>x.index),timer:null};mapReceipt=r;
+         r.timer=setTimeout(()=>{if(mapReceipt===r){dropMap();status.textContent='Private CRT approval expired.';sync();}},remaining);r.timer?.unref?.();
+         status.textContent='CRT approved. Choose Display approved private CRT while this route is still open.';
+       }else if(exact(v,['status'])&&['cancelled','unavailable'].includes(v.status)){status.textContent='Private CRT '+v.status+'.';}
+       else throw Error('Invalid display approval.');
+     }else if(kind==='mapShow'){
+       if(revision!==rev||chatMap?.capture()!==mapApproved.epoch||!exact(v,['status','lease','ttlMs','rows'])||v.status!=='displayed'||!UUID(v.lease)||!Number.isSafeInteger(v.ttlMs)||v.ttlMs<1||v.ttlMs>30000||!Array.isArray(v.rows)||v.rows.length!==selected.length||
+          v.rows.some((r,i)=>!exact(r,['text','receivedAtMs'])||!literal(r.text)||r.text!==selected[i].row.text||r.receivedAtMs!==selected[i].row.receivedAtMs)){
+          if(UUID(v?.lease))clearRemoteMap(ticket,v.lease);throw Error('Invalid or stale private snapshot.');
+       }
+       const elapsed=performance.now()-sentElapsed,wall=Date.now()-sentWall;
+       const remaining=v.ttlMs-Math.ceil(Math.max(elapsed,wall));
+       if(!Number.isFinite(elapsed)||!Number.isFinite(wall)||elapsed<0||wall<0||remaining<1){clearRemoteMap(ticket,v.lease);throw Error('Private snapshot response expired.');}
+       const local={ticket,token:v.lease,clear:null};mapLease=local;
+       const cleanup=chatMap.show(v.rows,remaining,mapApproved.epoch,()=>active()&&owned===ticket&&session()===ticket&&revision===rev&&mapLease===local,()=>{
+         if(mapLease===local){mapLease=null;clearRemoteMap(ticket,local.token);status.textContent='Private CRT cleared.';sync();}
+       });
+       if(!cleanup){if(mapLease===local)dropMap();status.textContent='Physical display unavailable.';}else{local.clear=cleanup;status.textContent='Private CRT snapshot shown locally. Not live chat or OBS.';}
+     }else if(kind==='prepare'){if(revision!==rev)throw Error('Stale sample.');renderReport(v,selected.map(x=>x.row));}
      else if(kind==='handoff'&&v?.status==='approved-awaiting-dispatch'){
        if(revision!==rev||!exact(v,['status','receipt','cleanupFailed'])||v.cleanupFailed!==false||!UUID(v.receipt))throw Error('Private delivery unavailable.');
        receipt=v.receipt;status.textContent='Approved. Choose Deliver approved private snapshot while this pane is open. No listener started.';
@@ -104,8 +150,8 @@ export function broadcasterReviewPanel({call,node,button,row,text,session}){
  }
  function end(){const prior=owned;closeLocal('Local sample review stopped.');stopRemote(prior);sync();}
  function onDrain(){if(owned&&enabled)invalidate('New manual drain changed the sample. Refresh to select rows.');}
- function cleanup(){if(disposed)return;disposed=true;end();}
+ function cleanup(){if(disposed)return;disposed=true;window.removeEventListener('focus',sync);end();}
  root.append(node('h3','The Broadcaster · local Twitch review'),text('Explicitly enable future manually drained local rows, then refresh and select exact rows. Questions/repeated suggestions use literal wording only, not audience metrics. No AI, tools, storage, clipboard or publication.',true),
-   row(start,refresh,clear,stop),status,sample,row(prepare,handoff,dispatch),text('Private delivery: select up to 8 recent rows (2 KiB, within 30 seconds of actual receipt). Separate native exact approval, then explicit delivery click; one bundled local receiver, no public OBS, no raw capability or extra provider read.',true),report);
- sync();return {element:root,sync,cleanup,onDrain};
+   row(start,refresh,clear,stop),status,sample,row(prepare,handoff,dispatch),row(mapReview,mapShow,mapClear),text('Optional private CRT: exact selected recent rows; separate native review then explicit display. Clears on blur, route, new manual drain, Stop or expiry. Not live chat or public OBS.',true),text('Private delivery: select up to 8 recent rows (2 KiB, within 30 seconds of actual receipt). Separate native exact approval, then explicit delivery click; one bundled local receiver, no public OBS, no raw capability or extra provider read.',true),report);
+ if(chatMap)window.addEventListener('focus',sync);sync();return {element:root,sync,cleanup,onDrain};
 }

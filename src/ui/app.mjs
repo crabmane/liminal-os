@@ -24,6 +24,7 @@ import { retailLayoutPanel } from './retail-layout-panel.mjs';
 import { curtainCouncilPanel } from './curtain-council-panel.mjs';
 import { curtainAdvisoryPanel } from './curtain-advisory-panel.mjs';
 import { broadcastPanel } from './broadcast-panel.mjs';
+import { createTwitchMapSnapshot } from './twitch-map-snapshot.mjs';
 import { createViewerMapPreview } from './viewer-map-preview.mjs';
 import { websiteStudioPanel } from './website-studio-panel.mjs';
 import { calendarPanel } from './calendar-panel.mjs';
@@ -60,6 +61,7 @@ async function call(name,...args){
 }
 const notes = $('notice');
 const controls = $('directory'), panel = $('panel'), picture = $('mall-map'), stop = $('stop');
+const twitchMap=createTwitchMapSnapshot({picture,route:()=>overlay==='broadcast'&&!data.paused&&data.worldId?JSON.stringify([data.worldId,notesWorldEpoch,mode,room,pos,chosen]):null});
 const viewerMap=createViewerMapPreview({picture,route:()=>overlay==='broadcast'&&!data.paused&&data.worldId?JSON.stringify([data.worldId,mode,room,pos]):null});
 const asText = (status) => ({ choice:'Needs your choice', blocked:'Blocked', review:'Patch ready for review' })[status] ?? status;
 const jobText={queued:'Queued',finished:'Receipt ready',missed:'Window closed',cancelled:'Cancelled',blocked:'Blocked'};
@@ -243,7 +245,7 @@ async function refresh(){
       if(['hr','office'].includes(overlay))overlay=null;
       say('Workforce selection changed. Reopen the HR Department or Employee Office.');
     }
-    viewerMap.reconcile();
+    viewerMap.reconcile();twitchMap.reconcile();
     if(prior && prior!==data.worldId){
       notesWorldEpoch++;
       harnessView=null;station=null;applyTheme(null);
@@ -743,7 +745,7 @@ function districtConsole(){
     text('Arrow keys move between districts, E goes in, T goes to the ride picker, and C switches between this colony map and the local view. Crew are drawn by recorded state: at home when nothing is open, otherwise in the district for their work. The drawing changes nothing.',true)];
 }
 function renderMap(){
-  viewerMap.reconcile();
+  viewerMap.reconcile();twitchMap.reconcile();
   const open=world(), at=locate(...pos);
   drawMap(picture,pos,room,{ shop:!!selected, arcade:!!data.receipts.length, outbox:!!data.receipts.length },(target,id)=>select(target,id),data.layout,data.crew,{world:open,nooks,view,selected:picked,stock:data.colony?.resources??null,
     buildings:new Map([...buildings].map(([k,b])=>[k,{...b,...buildingStatus(b),
@@ -924,7 +926,7 @@ function mountSection(holder,id){
     }):result;
   }:call;
   const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
-  const ctx={call:panelCall,isCurrent:notesCurrent,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,open:name=>{if(mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={call:panelCall,isCurrent:notesCurrent,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,chatMap:id==='broadcast'?twitchMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,open:name=>{if(mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -1130,7 +1132,7 @@ stop.addEventListener('click',async()=>{
   operationEpoch++;const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
   try{
     const pausing=!data.paused;
-    if(pausing)viewerMap.clear();
+    if(pausing){viewerMap.clear();twitchMap.clear();}
     if(pausing&&['server','curtainAdvisory','curtainArchive','broadcast'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
     await call('pause',pausing); if(!current()||!refreshCurrent(await refresh()))return;render();if(!current())return;focusTitle();
     say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');

@@ -26,7 +26,7 @@ const sameScope=(a,b)=>validScope(a)&&validScope(b)&&a.organizationId===b.organi
 const allowedCommands=a=>Array.isArray(a)&&Object.getPrototypeOf(a)===Array.prototype&&a.length>0&&a.length<=3&&Reflect.ownKeys(a).length===a.length+1&&Array.from({length:a.length},(_,i)=>Object.getOwnPropertyDescriptor(a,String(i))).every(d=>d&&Object.hasOwn(d,'value')&&typeof d.value==='string'&&Object.hasOwn(COMMANDS,d.value))&&new Set(a).size===a.length;
 function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,confirmBroadcaster=async()=>false,privateGuard,privateDialog,communityElapsedNow,sampleElapsedNow=()=>Math.floor(performance.now()),sampleSetTimer=setTimeout,sampleClearTimer=clearTimeout,deviceFactory=createTwitchDeviceOAuth,liveFactory=createTwitchLiveReader,now=Date.now,canProceed=()=>true}={}){
   if([scope,confirm,confirmCommunity,confirmBroadcaster,sampleElapsedNow,sampleSetTimer,sampleClearTimer,deviceFactory,liveFactory,now,canProceed].some(f=>typeof f!=='function'))throw Error('Privileged local Broadcast owner required.');
-  let current=null,cleanupBlocked=false,reviewPending=null,reviewEnabled=false,samplePending=null,sample=null,privateHandoff=null,privateCleanupFailed=false;
+  let current=null,cleanupBlocked=false,reviewPending=null,reviewEnabled=false,samplePending=null,sample=null,privateHandoff=null,privateCleanupFailed=false,display=null;
   const permitted=()=>{try{return canProceed()===true;}catch{return false;}};
   function actual(){
     try{const s=scope();return validScope(s)?s:null;}catch{return null;}
@@ -79,7 +79,7 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
   function cancelSampleTimer(s){if(s?.timer!==null&&s?.timer!==undefined){try{sampleClearTimer(s.timer);}catch{}s.timer=null;}if(s)s.timerToken=null;}
   function retirePrivate(){const h=privateHandoff;if(h){const v=h.observe();if(v.cleanupFailed)privateCleanupFailed=true;if(!v.busy&&privateHandoff===h)privateHandoff=null;}}
   function stopPrivate(){privateHandoff?.stop();retirePrivate();}
-  function clearSample(){samplePending=null;stopPrivate();cancelSampleTimer(sample);sample=null;}
+  function clearSample(){samplePending=null;clearDisplay();stopPrivate();cancelSampleTimer(sample);sample=null;}
   const emptySample=()=>({enabled:false,revision:null,rows:[]});
   function sampleBinding(){const binding=reviewBinding();return binding?.scope??null;}
   function sampleActive(slot){if(!sample)return false;if(sample.slot!==slot||!sameReview(sample.scope,sampleBinding())){clearSample();return false;}return true;}
@@ -122,7 +122,7 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     if(!sampleRows(current))return {enabled:false,current:false};
     return {enabled:true,current:sample.revision===revision};
   }
-  function sampleClear(ticket){const slot=slotFor(ticket);if(!sampleActive(slot))return emptySample();stopPrivate();cancelSampleTimer(sample);sample.rows=[];sample.revision=randomUUID();return sampleView(ticket);}
+  function sampleClear(ticket){const slot=slotFor(ticket);if(!sampleActive(slot))return emptySample();clearDisplay();stopPrivate();cancelSampleTimer(sample);sample.rows=[];sample.revision=randomUUID();return sampleView(ticket);}
   function sampleStop(ticket){slotFor(ticket);clearSample();return {status:'stopped'};}
   function samplePrepare(ticket,request){
     const slot=slotFor(ticket);
@@ -163,8 +163,71 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     if(!h||!sampleRows(slot)||privateHandoff!==h||typeof receipt!=='string')throw error();
     try{return await h.dispatch(receipt);}finally{retirePrivate();}
   }
+  const DISPLAY_TTL=30000;
+  function clearDisplay(record=display){
+    if(!record||display!==record)return;
+    display=null;clearTimeout(record.timer);record.owned=null;record.indices=[];record.receipt=null;record.lease=null;
+  }
+  function displayCurrent(record){
+    if(display!==record||!record.owned||current!==record.slot)return null;
+    try{
+      if(!privateGuard?.canProceed('twitch')||display!==record||!sampleRows(record.slot)||display!==record||sample!==record.owned||sample.revision!==record.revision)return null;
+      const rows=record.indices.map(i=>sample.rows[i-1]),clock=sample.lastClock,hr=process.hrtime.bigint();
+      if(display!==record||!rows.every(r=>r&&freshReceipt(r,clock))||hr<record.lastHr||hr>=record.deadline)return null;
+      const remaining=Math.min(Number((record.deadline-hr)/1000000n),...rows.map(r=>DISPLAY_TTL-Math.max(clock.wall-r.receivedAtMs,clock.elapsed-r.receivedElapsedMs)));
+      if(!Number.isSafeInteger(remaining)||remaining<1)return null;
+      record.lastHr=hr;return {rows,remaining};
+    }catch{return null;}
+  }
+  async function sampleDisplayReview(ticket,request){
+    // Revoke the prior local display selection before starting a new native
+    // review, but never accept renderer-supplied text or receipt timestamps.
+    if(!privateGuard||!privateDialog||!request||isProxy(request)||!exact(request,['revision','indices']))throw error();
+    const revision=Object.getOwnPropertyDescriptor(request,'revision').value,raw=Object.getOwnPropertyDescriptor(request,'indices').value;
+    if(typeof revision!=='string'||!raw||isProxy(raw)||!Array.isArray(raw)||Object.getPrototypeOf(raw)!==Array.prototype||raw.length<1||raw.length>8||Reflect.ownKeys(raw).length!==raw.length+1)throw error();
+    const indices=[];for(let i=0;i<raw.length;i++){const d=Object.getOwnPropertyDescriptor(raw,String(i)),n=d?.value;if(!d||!Object.hasOwn(d,'value')||!Number.isInteger(n)||n<1||indices.includes(n))throw error();indices.push(n);}
+    const slot=slotFor(ticket);
+    if(!sampleRows(slot)||sample.revision!==revision||indices.some(n=>n>sample.rows.length)||!privateGuard.canProceed('twitch')||!sampleRows(slot)||sample.revision!==revision)throw error();
+    if(display?.phase==='confirming')throw error();
+    clearDisplay();
+    const hr=process.hrtime.bigint(),record={slot,owned:sample,revision,indices:indices.sort((a,b)=>a-b),lastHr:hr,deadline:hr+BigInt(DISPLAY_TTL)*1000000n,phase:'confirming',timer:null,receipt:null,lease:null};
+    display=record;
+    try{
+      let selected=displayCurrent(record);
+      if(!selected||selected.rows.reduce((n,r)=>n+Buffer.byteLength(r.text,'utf8'),0)>2048)throw error();
+      record.deadline=hr+BigInt(selected.remaining)*1000000n;
+      record.timer=setTimeout(()=>clearDisplay(record),selected.remaining);record.timer.unref?.();
+      const detail='Exact selected literal Twitch messages and UTC receipt times. Local physical CRT display only, never OBS or public output. No extra provider request. Visible for at most 30 seconds from original receipt; leaving or hiding clears it. Text may include self-disclosed information.\n\n'+selected.rows.map((r,i)=>String(i+1)+'. '+new Date(r.receivedAtMs).toISOString()+' — '+JSON.stringify(r.text)).join('\n');
+      selected=null;
+      const choice=await privateGuard.dialog('twitch',owner=>displayCurrent(record)&&owner===slot.scope.owner?privateDialog.showMessageBox(owner,{type:'question',title:'Review private physical Twitch display',message:'Approve only these exact selected messages for a private local CRT snapshot?',detail,buttons:['Cancel','Approve local display'],defaultId:0,cancelId:0,noLink:true}):null);
+      const accepted=choice&&!isProxy(choice)&&Object.getOwnPropertyDescriptor(choice,'response')?.value===1?displayCurrent(record):null;
+      if(!accepted){clearDisplay(record);return {status:'cancelled'};}
+      record.phase='approved';record.receipt=randomUUID();
+      return {status:'approved-awaiting-display',receipt:record.receipt,ttlMs:accepted.remaining};
+    }catch{clearDisplay(record);return {status:'unavailable'};}
+  }
+  function sampleDisplayShow(ticket,receipt){
+    const slot=slotFor(ticket),record=display;
+    if(!record||record.slot!==slot||record.phase!=='approved'||typeof receipt!=='string'||receipt!==record.receipt)throw error();
+    record.receipt=null;record.phase='active';
+    const selected=displayCurrent(record);
+    if(!selected){clearDisplay(record);throw error();}
+    record.lease=randomUUID();
+    return {status:'displayed',lease:record.lease,ttlMs:selected.remaining,rows:selected.rows.map(r=>({text:r.text,receivedAtMs:r.receivedAtMs}))};
+  }
+  function sampleDisplayObserve(ticket,lease){
+    const record=display;
+    if(!record||record.slot?.ticket!==ticket||record.phase!=='active'||typeof lease!=='string'||lease!==record.lease)return {current:false};
+    if(!displayCurrent(record)){clearDisplay(record);return {current:false};}
+    return {current:true};
+  }
+  function sampleDisplayClear(ticket,token){
+    const record=display;
+    if(record&&record.slot?.ticket===ticket&&typeof token==='string'&&(token===record.receipt||token===record.lease))clearDisplay(record);
+    return {status:'cleared'};
+  }
   function collectSample(slot,events){
-    if(!sampleRows(slot))return;stopPrivate();const clock=sample.lastClock;
+    if(!sampleRows(slot))return;clearDisplay();stopPrivate();const clock=sample.lastClock;
     // Only the existing manual drain's already validated literal projection.
     sample.rows.push(...events.filter(r=>freshReceipt(r,clock)&&typeof r.text==='string'&&r.text.trim().length>0&&!/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\uFFFD]/u.test(r.text)).map(r=>({...r})));
     sample.rows=sample.rows.slice(-REVIEW_LIMITS.messages);
@@ -349,6 +412,10 @@ function createBroadcastSession({scope,confirm,confirmCommunity=async()=>false,c
     broadcastBroadcasterBegin:(...a)=>{args(a,1);return sampleBegin(a[0]);},
     broadcastBroadcasterView:(...a)=>{args(a,1);return sampleView(a[0]);},
     broadcastBroadcasterObserve:(...a)=>{args(a,2);return sampleObserve(a[0],a[1]);},
+    broadcastBroadcasterDisplayReview:(...a)=>{args(a,2);return sampleDisplayReview(a[0],a[1]);},
+    broadcastBroadcasterDisplayShow:(...a)=>{args(a,2);return sampleDisplayShow(a[0],a[1]);},
+    broadcastBroadcasterDisplayObserve:(...a)=>{args(a,2);return sampleDisplayObserve(a[0],a[1]);},
+    broadcastBroadcasterDisplayClear:(...a)=>{args(a,2);return sampleDisplayClear(a[0],a[1]);},
     broadcastBroadcasterHandoffDispatch:(...a)=>{args(a,2);return sampleHandoffDispatch(a[0],a[1]);},
     broadcastBroadcasterHandoff:(...a)=>{args(a,2);return sampleHandoff(a[0],a[1]);},
     broadcastBroadcasterPrepare:(...a)=>{args(a,2);return samplePrepare(a[0],a[1]);},
