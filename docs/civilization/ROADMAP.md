@@ -402,3 +402,27 @@ and full rerun on combined `8e08e99e12fcd0f5bb27c96b556b7d43b2ce548a`
 (tree `02bd72a45e214c0531b43c9de1f0e1235ed0256d`) passed 797 of 817,
 one intended skip and the same 19 environment failures. No other
 failure or disabled gate; offline rehearsal exited 0.
+
+### Reviewed Broadcast foundations and current candidate (25 December)
+
+The focused source staging ref
+[60950fea](https://github.com/crabmane/liminal-os/commit/60950fea483f81183dbe43ddddf529247154bb51)
+(tree `14b1e6ad48b73f42bee005ce0e3966169be21788`) incorporates
+independently repeated Linux portable runtime evidence, scoped
+local-only Kick HTTP transport, app-token introspection and strict
+RSA retrieval/verifier trust. The independent corrected key-boundary
+review passed 49/49 focused tests, including real localhost-only signed
+synthetic HTTP. The integrated official full suite was 837 total,
+814 pass, 19 unchanged restricted-host Discord AF_UNIX EPERM and four
+skips; actual local CORE rehearsal exit 0. See
+[Beyond the Curtain evidence](BEYOND_THE_CURTAIN.md). No live provider,
+public webhook, actual account, GUI or stable release is verified.
+
+As observed during this checkpoint, PR #227 exact
+`f73c25fcb2bbbd192a597cd48eae4d9c4091a22c` was 16 of 22 checks
+successful, four real packaged native journeys running and two
+Apple Silicon allocation/pre-step cancellations. No gate skipped;
+do not claim stable or merge before the applicable exact-head checks
+are successful. The feature inventory remains **6/188 (3.19%) of
+narrow acceptance criteria and 0/47 full grouped features**. That
+strict gate count is not a representation of how much code works.
