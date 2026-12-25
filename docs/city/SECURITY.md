@@ -247,3 +247,24 @@ and material colors with the 2D schema for all presets/decoration modes at
 four seeds (including both boundaries), plus invalid-record refusal. Native
 graphical/accessibility and clipboard behavior are not inferred from the
 headless test.
+
+
+Curtain dream corridor is optional, session-only fictional exploration,
+off on boot. The existing personal reflection panel exposes a separate
+explicit 0–9999 numeric seed and Enter dream button (no journal save).
+Three deterministic arrangements of two waiting rooms occupy a finite
+isolated corridor, never an infinite world or agent simulation. The prior
+pinned curtain and banquette meshes are purely decorative and retain solid
+wall/bench envelopes or primitive fallback. F opens the ordinary directory;
+the reflection journal and all essential tools remain available without
+travel. Escape while walking and the explicit Return from dream action try
+the fixed collision-checked Curtain approach, then Central and Archive
+fallbacks; if all are obstructed the session stays loaded and the ordinary
+directory remains available. Checked travel elsewhere clears the dream.
+Pending preparation cancels if the panel closes or visitor moves. No
+fictional activity alters files, tasks, memories, settings or agent state;
+no seed, layout, journal or reward is saved through this feature. No audio,
+AI execution or actual operational telemetry is implied. Source tests walk
+both branches of all three arrangements, check rendered triangle clearance
+and actual physics, verify repeated seed geometry, bounded teardown and
+existing return/approval boundaries. Native rendering remains unverified.

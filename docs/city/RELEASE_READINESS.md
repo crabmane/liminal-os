@@ -519,3 +519,29 @@ allowlisted mounted runtime-only PCKs 703,432 bytes SHA-256
 actual fascia/F/navigation/layout share/save passed; correction touched
 only external test/doc, not export inputs. No native graphics, installer,
 GPU or performance claim.
+
+### Optional bounded deterministic Curtain dream corridor
+
+Independently approved exact `9ba1327cbb00faed25e2fa4737f08bc47ce949e9`
+(tree `7d28ad73a858c390e53c2c57c3326bfd92b41514`) adds a separate opt-in
+session-only seeded corridor reached from actual Curtain journal and
+conventional menu. Two side waiting rooms in each of three deterministic
+arrangements, physical branch traversal and clear finite end, prior
+original curtain/bench models, collision/portal checks and fixed checked
+return. Escape/return clears, pending cancellation or blocked arrival
+refuses; if primary return obstructed checked fallback to known safe
+lobby, if all blocked leave current floor and ordinary directory usable.
+No saved seed/profile changes, agent/task/permission effects or actual
+horror incidents; default off and essential functions remain available.
+
+Independent actual Godot4.8 three layouts/branches/obstructions/lifecycle
+passed and independent all 10,000 seeds map to three deterministic
+variants (3299,3431,3270); same-turn old cancel/new seed, unsaved journal
+and reciprocal dream↔Retail lifecycle tested, registry1/1. Root integrated
+actual source `GODOT_3D_CURTAIN_DREAM_OK`, nodes1918→1918/resources24→24,
+registry1/1. Author two clean runtime-only PCKs byte-identical 711,700B
+SHA-256 `fa76b5b6c1685dfbee403d57f9e013b59b20ce1f1ee7a15290875e0a16a81fa0`,
+actual mounted dream/nav and earlier physical journal save/reopen/stale
+external edit refusal passed. Broader legacy city-memory driver separate,
+not claimed until complete. No native graphics, FPS, physical device,
+installer or infinite-generation claim.

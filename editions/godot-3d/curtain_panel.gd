@@ -1,11 +1,17 @@
 extends PanelContainer
 ## User-authored local reflection, never agent memory or an operational receipt.
 signal close_requested
+signal dream_requested(seed: int)
+signal dream_return_requested
 const JOURNAL := "curtain-journal-v1.txt"
 const MAX_BYTES := 8192
 var editor: TextEdit
 var save_button: Button
 var close_button: Button
+var dream_seed: LineEdit
+var dream_button: Button
+var dream_status: Label
+var dream_active := false
 var status: Label
 var baseline := PackedByteArray()
 var existed := false
@@ -48,7 +54,23 @@ func _ready() -> void:
 		close()
 		close_requested.emit())
 	board.add_child(close_button)
-	var ring: Array[Control] = [editor,save_button,close_button]
+	var dream_row:=HBoxContainer.new()
+	board.add_child(dream_row)
+	dream_seed=LineEdit.new()
+	dream_seed.max_length=5
+	dream_seed.keep_editing_on_text_submit=true
+	dream_seed.placeholder_text="Dream seed 0–9999"
+	dream_seed.accessibility_name="Optional fictional dream corridor seed, zero through 9999"
+	dream_seed.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	dream_row.add_child(dream_seed)
+	dream_button=Button.new()
+	dream_button.text="Enter dream"
+	dream_button.pressed.connect(_dream_action)
+	dream_row.add_child(dream_button)
+	dream_status=Label.new()
+	dream_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	board.add_child(dream_status)
+	var ring: Array[Control] = [editor,save_button,close_button,dream_seed,dream_button]
 	for i in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i-1+ring.size())%ring.size()])
@@ -108,6 +130,7 @@ func open() -> void:
 	editor.grab_focus()
 
 func close() -> void:
+	dream_seed.clear()
 	editor.deselect()
 	hide()
 
@@ -162,3 +185,25 @@ func _save() -> void:
 	existed = true
 	editor.clear_undo_history()
 	status.text = "Saved local reflection. No agent or project data changed."
+
+func configure_dream(active: bool) -> void:
+	dream_active=active
+	dream_seed.editable=not active
+	dream_seed.clear()
+	dream_button.text="Return from dream" if active else "Enter dream"
+	dream_status.text="Fictional session only. Two bounded waiting rooms; Esc returns and clears when walking." if active else "Optional dream corridor: enter a seed and choose Enter dream. No journal save, agents or real work."
+
+func _dream_action() -> void:
+	if not is_open(): return
+	if dream_active:
+		dream_return_requested.emit()
+		return
+	var raw:=dream_seed.text
+	if raw.is_empty() or raw.length()>4:
+		dream_status.text="Enter a seed from 0 to 9999 using digits only."
+		return
+	for i in raw.length():
+		if raw.unicode_at(i)<48 or raw.unicode_at(i)>57:
+			dream_status.text="Enter a seed from 0 to 9999 using digits only."
+			return
+	dream_requested.emit(raw.to_int())

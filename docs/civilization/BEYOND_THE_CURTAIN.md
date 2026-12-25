@@ -1778,3 +1778,26 @@ own exact held slot. Independent **29/29** actual SQLite/Station/synthetic
 and original cancel+replace preserves newer slot, cap eviction and original
 deadline; root **29/29** combined. Deliberately inert no dispatch/IPC/model
 network or writes; actual trusted native shared-lease binding still open.
+
+### Exact repeated Linux portable runtime after synthesis and Docker source
+
+Staged source `03c6a2571cc91291493442714492ca0fffa78705` and local
+`92304c21f716fb19c69374ce125dda9603ff3d39` share exact tree
+`78b2f8804866b4a4c730e3dd646f74de04268e35`. Two independent clean builds
+using existing package builder, pinned Electron45.6.1 distribution
+SHA-256 `c0970f342bf3d1483195437015f1bb0d319478f6c3d210d538ed21e4222f6a3c`
+all 72 runtime files independently rehashed, deterministic tar/gzip.
+Both archives byte-identical 124,509,904 bytes SHA-256
+`e76e00f7b732b30f05fa7dd511cc45664529cd099b329445a877126c589ccbe7`.
+Each actual moved package all 309 manifest members independently
+verified, 290,028,051 extracted bytes including manifest SHA-256
+`027356173d2fcfacdd5f1ac33e877764fecc3887e46ec11063b1b1b12c758492`.
+
+Actual bundled Electron45.6.1/Node24.23.0/SQLite3.54.1 Run-As-Node:
+**337 tests total, 336 passed, one optional Unix socket fixture skipped**,
+zero failed/canceled on each archive, including two actual disposable
+IPv4 Docker fixture tests. Unix fixture has prior host EPERM before
+transport; not counted as successful. Dev-only test fixtures after
+integrity verification; no runtime source changed, actual process
+exit not masked. No real Docker daemon, provider accounts, live keys,
+model inference, native graphical/installer/physical or other OS claim.
