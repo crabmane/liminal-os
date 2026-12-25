@@ -106,6 +106,19 @@ class Displays(unittest.TestCase):
         self.assertIn(contrast.SMALLEST, contrast.FLOORS)
         self.assertIn([1027, 680], contrast.FLOORS)
 
+    def test_what_stands_above_the_scrolled_part_of_the_panel_leaves_room_for_it(self) -> None:
+        # At the largest reading size about thirty letters fit on a row there, and eleven rows are half the window.
+        longest = {}
+        for path in sorted((HERE.parent / "src").glob("*.gd")):
+            source = path.read_text(encoding="utf-8")
+            words = r'"((?:[^"\\]|\\.)*)"'
+            named = dict(re.findall(r"const (\w+) := " + words, source))
+            for value in re.findall(r"\binfo\.text = (.*)", source):
+                size = len("".join(re.findall(words, value))) + sum(len(text) for name, text in named.items() if re.search(rf"\b{name}\b", value))
+                longest[path.name] = max(size, longest.get(path.name, 0))
+        self.assertGreater(longest["dead_signal_panel.gd"], 250)
+        self.assertEqual({name: size for name, size in longest.items() if size > 340}, {})
+
     def test_the_stage_looks_for_each_text_in_the_frame_and_not_in_the_window(self):
         stage = (HERE / "contrast_x11_stage.gd").read_text(encoding="utf-8")
         self.assertIn("frame_size = image.get_size()\n\tbars = root.get_final_transform().origin\n", stage)

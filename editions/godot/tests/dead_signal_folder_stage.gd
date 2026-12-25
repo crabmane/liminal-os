@@ -45,7 +45,8 @@ const EVERY_ONLY := " The lines are on this screen only, until it closes: none i
 const EVERY_HOW := "Shown: one row for each line, behind its number, however long the line is: the longest here has %d characters, and the box scrolls sideways. Each is without the spaces and control characters at its ends, a tab is one space, and a character that could start or reorder a row is a middle dot."
 const EVERY_LARGE := "\nOver 8 KiB: this file is too large to open for a review."
 const SEEK_BOX := "Word to look for"
-const SEEK_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. One press then finds the source files in the selected folder and in every folder below it, at most 512 folders, 2,048 file names and 8 folders down, opens each one of at most 64 KiB, 4 MiB in all, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. The list under the boxes says where in a line to look: anywhere, or only at its start or only at its end, once the spaces and control characters there are left out. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them. No line of a file is kept or saved."
+const SEEK_HELP := "Nothing has been read. Type one word or short phrase, 2 to 40 characters, and a second one in the second box if a line that holds either of the two should count. Only file names, counts and line numbers are shown, and the lines themselves only if you then ask for them."
+const SEEK_RULES := "One press then finds the source files in the selected folder and in every folder below it, at most 512 folders, 2,048 file names and 8 folders down, opens each one of at most 64 KiB, 4 MiB in all, and looks for the typed characters anywhere in a line, or only where they are not part of a longer word, or as a pattern in which a ? stands for exactly one character and a * for any run of characters, as you choose, with upper and lower case taken as the same. The list under the boxes says where in a line to look: anywhere, or only at its start or only at its end, once the spaces and control characters there are left out. In a pattern, a \\ typed just before a ?, a * or another \\ looks for that character itself. No line of a file is kept or saved."
 const SEEK_KINDS := "Read: the gd, js, ts, py, md and txt files in the selected folder and the folders below it, nearest first, each at most 64 KiB and at most 4 MiB in all. Upper and lower case count as the same, and the typed characters may be anywhere in a line."
 const SEEK_HITS := "Lines that hold it, by file, with line numbers in brackets:\n"
 const MARK := ", over 8 KiB"
@@ -585,7 +586,7 @@ func _search_site(station: Node, folder: String) -> bool:
 	# A phrase no line holds: the same files are read or named as not read, and no folder has a button.
 	if not _seek(station,folder,"zebra crossing") or not _found(station,folder,"No line holds \"zebra crossing\" in " + read + SEEK_KEPT,notes,[],unread,[]): return false
 	# Another word is asked for from the result, in an empty box.
-	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 	_line(station).text = "marker_15 leaf"
 	if not _press(station,SEEK_GO) or not _found(station,folder,"\"marker_15 leaf\" is on 1 line, in 1 of " + read + SEEK_KEPT + SEEK_OPEN,notes,["sub/deeper/leaf.md: 1 line (1)"],unread,["sub/deeper"]): return false
 	if not _press(station,"List sub/deeper on its own") or not _listing(station,folder.path_join("sub/deeper"),["leaf.md"],DEEPER,[],TAIL,"sub"): return false
@@ -649,7 +650,7 @@ func _search_refused(station: Node, work: String) -> bool:
 	for word: String in [""," ","a"," b "]:
 		_line(station).text = word
 		station.status.text = ""
-		if not _press(station,SEEK_GO) or station.status.text != SEEK_WORD or station.title.text != SEEK_ASK or _labels(station) != [site] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+		if not _press(station,SEEK_GO) or station.status.text != SEEK_WORD or station.title.text != SEEK_ASK or _labels(station) != [site,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 	if not _press(station,ASK_BACK) or not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
 	var hidden := "Choose one non-hidden folder."
 	var refusals := {"field site":hidden,"res://src":hidden,"user://":hidden,work.path_join(".cache"):hidden,
@@ -681,7 +682,7 @@ func _lines_site(station: Node, folder: String) -> bool:
 		if not _found(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,hits,unread,own) or not _press(station,SEEK_SHOW): return false
 		if not _shown(station,folder,said + " All 5 are shown below." + LINES_ONLY + SEEK_OPEN,notes,files,[],unread,own): return false
 		if round == 0 and not _press(station,SEEK_NUMBERS): return false
-	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 	# Typed in upper case: the one line is shown as the file holds it, and said in the singular.
 	_line(station).text = "marker_15 LEAF"
 	said = "\"marker_15 LEAF\" is on 1 line, in 1 of " + read
@@ -805,7 +806,7 @@ func _word_site(station: Node, work: String) -> bool:
 	if not _found(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,whole,skipped,own,TAIL,true): return false
 	# Another word starts from an empty box with both ways offered. A word that stands alone on no
 	# line says so, and is one press from the lines that hold its letters.
-	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or _line(station).text != "" or _labels(station) != [folder,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 	_line(station).text = " NE "
 	var none := "No line holds \"NE\" as a whole word in " + read + SEEK_KEPT
 	for round in 2:
@@ -820,7 +821,7 @@ func _word_site(station: Node, work: String) -> bool:
 	for word: String in [""," ","a"," b "]:
 		_line(station).text = word
 		station.status.text = ""
-		if not _press(station,SEEK_GO_WORD) or station.status.text != SEEK_WORD or station.title.text != SEEK_ASK or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+		if not _press(station,SEEK_GO_WORD) or station.status.text != SEEK_WORD or station.title.text != SEEK_ASK or _labels(station) != [folder,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 	var words := {"":SEEK_WORD,"a":SEEK_WORD,"x".repeat(41):SEEK_WORD,"two\nlines":SEEK_LINE}
 	for word: String in words:
 		if not _refusal(ScopedText.search_selected_tree(folder,word,false,true),words[word]) or not _refusal(ScopedText.search_selected_tree(folder,word,true,true),words[word]): return false
@@ -916,7 +917,7 @@ func _pattern_site(station: Node, work: String) -> bool:
 	if not _seek(station,folder,"open*door",false,true) or not _matched(station,folder,said + SEEK_KEPT + SEEK_OPEN,notes,["code.gd: 2 lines (1, 3)"],skipped,[""]) or not _press(station,SEEK_SHOW): return false
 	if not _matched_lines(station,folder,said + " Both are shown below." + LINES_ONLY + SEEK_OPEN,notes,["code.gd: 2 lines\nline 1: func open_door(key):\nline 3: # opened the door"],skipped,[""]): return false
 	# Another word starts from an empty box with all three ways offered. A pattern no line matches says so.
-	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or station.info.text != SEEK_HELP or _line(station).text != "" or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+	if not _press(station,SEEK_AGAIN) or station.title.text != SEEK_ASK or station.info.text != SEEK_HELP or _line(station).text != "" or _labels(station) != [folder,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 	_line(station).text = " q?z*q "
 	if not _press(station,SEEK_GO_PATTERN) or not _matched(station,folder,"No line matches \"q?z*q\" as a pattern in " + read + SEEK_KEPT,notes,[],skipped,[]): return false
 	# The other two buttons look for a ? or a * as typed: one line holds "c?t" itself.
@@ -929,7 +930,7 @@ func _pattern_site(station: Node, work: String) -> bool:
 	for word: String in refused:
 		_line(station).text = word
 		station.status.text = ""
-		if not _press(station,SEEK_GO_PATTERN) or station.status.text != refused[word] or station.title.text != SEEK_ASK or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+		if not _press(station,SEEK_GO_PATTERN) or station.status.text != refused[word] or station.title.text != SEEK_ASK or _labels(station) != [folder,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 	var faults := {"":SEEK_WORD,"a":SEEK_WORD,"x?".repeat(20) + "x":SEEK_WORD,"two\nli?es":SEEK_LINE,"needle":PATTERN_NONE,"?*":PATTERN_FEW,"a*":PATTERN_FEW,"**a??":PATTERN_FEW}
 	for word: String in faults:
 		for show: bool in [false,true]:
@@ -963,7 +964,7 @@ func _pattern_refused(station: Node, work: String) -> bool:
 	for word: String in pressed:
 		_line(station).text = word
 		station.status.text = ""
-		if not _press(station,SEEK_GO_PATTERN) or station.status.text != pressed[word] or station.title.text != SEEK_ASK or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+		if not _press(station,SEEK_GO_PATTERN) or station.status.text != pressed[word] or station.title.text != SEEK_ASK or _labels(station) != [folder,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 	if not _press(station,ASK_BACK) or not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
 	var refusals := {work.path_join(".cache"):"Choose one non-hidden folder.",work.path_join("missing"):CLOSED}
 	for path: String in refusals:
@@ -1192,7 +1193,7 @@ func _either_refused(station: Node, work: String) -> bool:
 		boxes[0].text = row[0]
 		boxes[1].text = row[1]
 		station.status.text = ""
-		if not _press(station,row[2]) or station.status.text != row[3] or station.title.text != SEEK_ASK or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+		if not _press(station,row[2]) or station.status.text != row[3] or station.title.text != SEEK_ASK or _labels(station) != [folder,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 		# What was typed stays in both boxes for the next try.
 		if _lines(station).size() != 2 or _lines(station)[0].text != row[0] or _lines(station)[1].text != row[1]: return false
 	if not _press(station,ASK_BACK) or not _press(station,"Back without listing") or station.title.text != REVIEW or _mentions(station,"List "): return false
@@ -1340,7 +1341,7 @@ func _literal_refused(station: Node, work: String) -> bool:
 		boxes[0].text = row[0]
 		boxes[1].text = row[1]
 		station.status.text = ""
-		if not _press(station,row[2]) or station.status.text != row[3] or station.title.text != SEEK_ASK or _labels(station) != [folder] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
+		if not _press(station,row[2]) or station.status.text != row[3] or station.title.text != SEEK_ASK or _labels(station) != [folder,SEEK_RULES] or _buttons(station) != [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]: return false
 		boxes = _lines(station)
 		if boxes.size() != 2 or boxes[0].text != row[0] or boxes[1].text != row[1]: return false
 	return _press(station,ASK_BACK) and _press(station,"Back without listing") and station.title.text == REVIEW and not _mentions(station,"List ")
@@ -1577,7 +1578,7 @@ func _seek_ask(station: Node, folder: String) -> bool:
 	if lists.size() != 1 or lists[0].accessibility_name != SEEK_WHERE or lists[0].selected != 0 or lists[0].item_count != SEEK_PLACES.size(): return false
 	for at in SEEK_PLACES.size():
 		if lists[0].get_item_text(at) != SEEK_PLACES[at]: return false
-	return station.title.text == SEEK_ASK and station.info.text == SEEK_HELP and _labels(station) == [folder] and _buttons(station) == [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]
+	return station.title.text == SEEK_ASK and station.info.text == SEEK_HELP and _labels(station) == [folder,SEEK_RULES] and _buttons(station) == [SEEK_GO,SEEK_GO_WORD,SEEK_GO_PATTERN,ASK_BACK]
 
 # The same, then the typed word and the one press: anywhere in a line, as a whole word, or as a pattern.
 func _seek(station: Node, folder: String, word: String, as_word: bool = false, as_pattern: bool = false, other: String = "", place: String = "") -> bool:
