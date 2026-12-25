@@ -17,7 +17,7 @@ Tick each line for the exact commit being released. A line run on an earlier com
 - [ ] GitHub Actions acceptance passed on Windows x64, Linux x64 and ARM64, macOS Intel and Apple Silicon, on the exact commit being shipped. A cancelled or timed-out job does not count.
 - [ ] `npm test` passes (only the skip by design), `npm run rehearse` says ok.
 - [ ] `npm run accept:ui` passes from source and against the packaged folder (`-- --package <folder>`).
-- [ ] `npm audit` reports 0 vulnerabilities.
+- [ ] `npm run release:audit` passes: explicit online full npm audit, including development dependencies, reports 0 vulnerabilities. The Linux x64 exact-head acceptance runs this gate; network errors, timeouts, malformed reports and any findings fail closed. Portable `release:check` stays offline.
 - [ ] `npm run release:check` passes: versions agree, the licence audit is clean, [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) is current, and the package built twice gives the same archive byte for byte. The hosted Linux and Windows jobs each run it for their own package.
 - [ ] `npm run drill` passes (recovery after kills) and `npm run bench` was run on this commit; [BENCHMARKS.md](BENCHMARKS.md) updated if the numbers moved.
 

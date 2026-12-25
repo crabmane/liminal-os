@@ -33,13 +33,8 @@ No npm package is copied into a release package: every package in the lockfile i
 | env-paths | 3.0.0 | MIT |
 | graceful-fs | 4.2.12 | BlueOak-1.0.0 |
 | html-escaper | 3.0.3 | MIT |
-| htmlparser2 | 10.1.0 | MIT |
-| htmlparser2 > dom-serializer | 2.0.0 | MIT |
-| htmlparser2 > dom-serializer > entities | 4.5.0 | BSD-2-Clause |
-| htmlparser2 > domelementtype | 2.3.0 | BSD-2-Clause |
-| htmlparser2 > domhandler | 5.0.3 | BSD-2-Clause |
-| htmlparser2 > domutils | 3.2.2 | BSD-2-Clause |
-| htmlparser2 > entities | 7.0.1 | BSD-2-Clause |
+| htmlparser2 | 12.0.0 | MIT |
+| htmlparser2 > entities | 8.1.0 | BSD-2-Clause |
 | linkedom | 0.18.15 | ISC |
 | ms | 2.1.3 | MIT |
 | nth-check | 3.0.1 | BSD-2-Clause |

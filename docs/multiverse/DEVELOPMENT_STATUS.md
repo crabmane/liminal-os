@@ -3163,3 +3163,47 @@ The office's earlier backup restoration gap is fixed in source: restore still er
 Actual export/restore/reopen tests verified a fully armed source disarms, a real completed approved scripted task and its report persist for active and former employees, firing/rehire gates continue working, twelve invalid/checksummed backup cases safely become vacant, and source records and archive bytes remain unchanged. Office + map + harness backup/upgrade + profile upgrade + world/workflow backup + M9 regression: 78/78 pass; independent rehearsal pass. [Living Hypernet catalog](LIVING_HYPERNET_CATALOG.md) added to preserve full scope. A reviewed native Electron acceptance path tests physical office assignment, exact persisted task/memory/ledger and real app relaunch; Node syntax and source tests passed, but no local display (Xvfb absent), so hosted native acceptance remains pending.
 
 Full suite after integration: 476 total, 456 pass, 1 designed skip, 19 unchanged Discord UNIX-socket EPERM failures (parent: 473 total, 453 pass, 1 skip, same 19 failures). Independent rehearsal passed; no threshold/test gate weakened. The expansion remains 1 complete / 17 partial; native and physical-device evidence is still pending.
+
+### macOS packaged chooser harness guard recovery
+
+PR #227 head `197ad3e` Intel macOS packaged smoke job 159895569243
+reported `LIMINAL_NOT_FRONT 1 (-2700)` during the chosen journey's
+second run, before the path command could be sent. This is a recorded
+foreground guard refusal, not evidence that the underlying app rejected
+the file. Apple Silicon packaged upgrade was cancelled without logs.
+
+The chooser harness now reacquires foreground and verifies that a chooser
+is still open before dispatch. Only an exact, bounded AppleScript guard
+marker identifies commands not sent: the known unsent suffix is sent after
+the existing bounded foreground recovery, never the already-sent prefix.
+An ambiguous error, held modifier, closed chooser or exhausted interruption
+limit still fails. Profile/actual journey assertions and existing timeouts
+are unchanged. Source regression reproduces the logged partial dispatch and
+tests refusal of unknown/closed-dialog failures; 53 focused Python tests pass.
+Actual native macOS CI still required; no rerun or merge claimed.
+
+### System Update Center native gate repair and current-main integration
+
+PR #227 exact head `197ad3e` passed 20 of 22 checks. Intel Mac
+packaged-smoke failed in the chosen-file journey: foreground guard
+`LIMINAL_NOT_FRONT 1 (-2700)` reported one sent key before the chooser
+lost foreground. The harness now resumes only the verified unsent
+suffix after bounded foreground recovery with the chooser still open;
+unknown/ambiguous errors or a closed chooser remain failures. Existing
+journey assertions and timing limits are preserved. Godot Apple Silicon
+upgrade was cancelled before any steps/logs; it does not count as passed.
+
+Main `f9b2c635` introduced the arrival/orientation experience, whose
+native tests failed because the modal intercepted pointer inputs while
+underlying keyboard handling remained active. Integrating main preserves
+the cinematic and Update Center. The corrected modal makes the workspace
+inert, guards map keys, restores focus, persists reviewed dismissal, and
+opens real orientation tools after modal closure. Native acceptance now
+exercises the actual keyboard arrival/partial tutorial/skip and persisted
+relaunch before the original unchanged map journeys. Native graphics
+verification remains pending.
+
+The scoped development parser dependency fix and fail-closed full dependency
+audit check are included; ordinary audit reports zero and the original
+offline release:check remains separate. No omitted development checks,
+advisory exclusions, or automatic publication.

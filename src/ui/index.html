@@ -9,6 +9,16 @@
 <script type="module" src="app.mjs"></script>
 </head>
 <body>
+<section id="cinematic-overlay" class="cinematic-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="cinematic-title">
+  <div class="cinematic-frame">
+    <p class="cinematic-kicker">LIMINAL SYSTEMS CORPORATION · ORIENTATION CHANNEL</p>
+    <h1 id="cinematic-title" data-cinematic-title>LIMINAL OS</h1>
+    <p class="cinematic-copy" data-cinematic-copy></p>
+    <p class="cinematic-status" data-cinematic-status></p>
+    <div class="cinematic-actions" data-cinematic-actions></div>
+    <p class="cinematic-help">Esc skips or closes · fictional atmosphere is labelled · essential workspace access is never locked</p>
+  </div>
+</section>
 <header class="mast">
   <div class="brand"><span class="mark" aria-hidden="true">◈</span><span>LIMINAL OS<small>THE DREAM COLONY · LOCAL CREW HARNESS</small></span></div>
   <div class="stamp"><span></span> WORLD / <strong id="world-context">Closing Shift</strong> <span id="floor-context" class="floor-context">PIXEL EDITION / ATRIUM</span></div>

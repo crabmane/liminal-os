@@ -26,7 +26,7 @@ const GROUPS = [
 ];
 const CUE_LABELS = [['approval', 'When an agent waits for your approval'], ['done', 'When a task finishes'], ['failed', 'When a task fails']];
 
-export async function settingsPanel({ call, say, node, button, row, text }) {
+export async function settingsPanel({ call, say, node, button, row, text, resumeOrientation }) {
   const out = node('div', null, { class: 'settings' });
   let [view, presence] = await Promise.all([call('displayGet'), call('presenceGet')]);
   applyDisplay(view.prefs);
@@ -76,6 +76,27 @@ export async function settingsPanel({ call, say, node, button, row, text }) {
   const gpuNote = text(gpuText(), true);
   gpu.append(gpuNote);
   out.append(gpu);
+
+  const cinematic = node('fieldset', null, { 'data-setting': 'cinematics' });
+  cinematic.append(node('legend', 'Arrival and orientation'));
+  let journey = { opening: true, closing: true, tutorial: true, shortened: false };
+  const journeyCheck = (id, label, field) => {
+    const input = node('input', null, { type: 'checkbox', id, checked: journey[field] });
+    input.addEventListener('change', async () => { journey[field] = input.checked; await call('cinematicSet', { [field]: input.checked }); });
+    const l = node('label', null, { for: id }); l.append(input, document.createTextNode(label)); return l;
+  };
+  cinematic.append(journeyCheck('cinematic-opening', 'Play the full arrival on first launch', 'opening'),
+    journeyCheck('cinematic-closing', 'Play the departure when supported', 'closing'),
+    journeyCheck('cinematic-tutorial', 'Offer Employee Orientation', 'tutorial'),
+    journeyCheck('cinematic-reduced', 'Use the shortened, low-motion arrival', 'shortened'));
+  const replay = button('Replay arrival', async () => {
+    await call('cinematicSet', { openingSeen: false });
+    say('Arrival reset. Restart LIMINAL OS to play it again.');
+  });
+  cinematic.append(row(replay));
+  if (resumeOrientation) cinematic.append(row(button('Resume Employee Orientation', resumeOrientation)));
+  cinematic.append(text('Cinematic presentation is fictional atmosphere. Operational status lines are read from the local application and remain clearly labelled.', true));
+  out.append(cinematic);
 
   out.append(discord());
 

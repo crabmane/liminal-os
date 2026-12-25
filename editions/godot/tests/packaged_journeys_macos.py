@@ -187,8 +187,9 @@ class Mac:
         code, out, error = base.osascript(*script(window, commands, gap))
         if code == 0:
             return (int(out) if out.isdigit() else None), len(commands), out
-        stopped = re.search(base.NOT_FRONT + r" (\d+)", error)
-        return None, int(stopped[1]) if stopped else None, error
+        stopped = re.search(r"(?:^|: )execution error: " + base.NOT_FRONT + r" (\d+) \(-2700\)\s*$", error)
+        count = int(stopped[1]) if stopped else None
+        return None, count if count is not None and 0 <= count < len(commands) else None, error
 
     def windows(self, window):
         """The app's windows now, by name, and every sheet they have open; None where they cannot be asked, with the reason in `why`."""
@@ -287,12 +288,28 @@ class Chooser:
 
     def hand(self, commands):
         """Send these to the chooser. It belongs to the app, so the app stays the frontmost process."""
-        held = self.desktop.held()
-        self.need(not held, journeys.NOT_SENT + f"held on this desktop before the press: {held}.")
-        front, pressed, said = self.desktop.press(self.window, commands, 1)
-        self.need(pressed == len(commands), journeys.NOT_SENT + f"the chooser did not get its keys: {front}, {pressed}, {said}")
-        self.keys += pressed
-        self.back_in_front(front, "in the chooser")
+        remaining = list(commands)
+        while remaining:
+            self.alive()
+            self.forward()
+            self.need(self.dialog(), journeys.NOT_SENT + "the app no longer has an open chooser.")
+            held = self.desktop.held()
+            self.need(not held, journeys.NOT_SENT + f"held on this desktop before the press: {held}.")
+            front, pressed, said = self.desktop.press(self.window, remaining, 1)
+            self.need(type(pressed) is int and 0 <= pressed <= len(remaining),
+                      journeys.NOT_SENT + f"the chooser did not get its keys: {front}, {pressed}, {said}")
+            self.keys += pressed
+            if pressed == len(remaining):
+                self.back_in_front(front, "in the chooser")
+                return
+            # A guarded script can report exactly which command was NOT sent.
+            # Recover keyboard focus and continue only with that unsent suffix,
+            # never replay an already-sent command or an ambiguous error.
+            self.need(front is None and re.search(r"(?:^|: )execution error: " + base.NOT_FRONT
+                      + rf" {pressed} \(-2700\)\s*$", said),
+                      journeys.NOT_SENT + f"the chooser did not get its keys: {front}, {pressed}, {said}")
+            remaining = remaining[pressed:]
+            self.back_in_front(front, "in the chooser before unsent keys")
 
     def answer(self, path, name):
         if path is None:

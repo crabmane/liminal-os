@@ -404,6 +404,44 @@ class Choosing(unittest.TestCase):
             self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": "harbor.py"})
         self.assertEqual((desk.chosen, said.getvalue().count("INTERRUPTED chosen, in the chooser")), (1, 1))
 
+    def test_chooser_guard_after_go_to_resumes_only_unsent_path_and_return(self):
+        desk = self.desk("chosen")
+        press = desk.desktop.press
+        sent, away = [], []
+        def interrupted(window, commands, gap):
+            self.assertFalse(away)
+            sent.append(list(commands))
+            if commands[0] == mac.GO_TO:
+                desk.pressed += commands[:1]
+                away.append(1)
+                return None, 1, "261:282: execution error: LIMINAL_NOT_FRONT 1 (-2700)"
+            return press(window, commands, gap)
+        desk.desktop.press = interrupted
+        desk.desktop.with_app = lambda _: not away
+        desk.desktop.bring = lambda *_: away.clear()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"}, {"key": "choose", "file": "gone.txt"})
+        path = 'keystroke "/tmp/files/gone.txt"'
+        self.assertEqual(sent[2], [path, "key code 36"])
+        self.assertEqual(desk.pressed.count(mac.GO_TO), 1)
+        self.assertEqual(desk.pressed.count(path), 1)
+        self.assertEqual((desk.chosen, desk.interrupted), (1, 1))
+
+    def test_chooser_unknown_failure_or_closed_dialog_never_replays_keys(self):
+        for exact in (False, True):
+            desk = self.desk("chosen")
+            self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"})
+            invoked = []
+            def fault(_window, commands, _gap):
+                invoked.append(commands)
+                if exact:
+                    desk.now = desk.alone
+                return None, 1, "execution error: LIMINAL_NOT_FRONT 1 (-2700)" if exact else "unknown failure"
+            desk.desktop.press = fault
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(AssertionError, "chooser did not get|no longer has an open chooser"):
+                self.send(desk, {"key": "choose", "file": "gone.txt"})
+            self.assertEqual(len(invoked), 1)
+
     def test_a_path_that_would_end_the_script_is_refused(self):
         desk = self.desk("chosen")
         with self.assertRaisesRegex(AssertionError, "cannot be typed"):
