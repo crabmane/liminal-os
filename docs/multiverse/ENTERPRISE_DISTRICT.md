@@ -393,3 +393,43 @@ An additional real Runner rehearsal interrupted an in-flight private request
 with Stop All and Resume, then verified one unreturned reservation and no
 second request. This is local injected-adapter evidence, not a live provider
 or native desktop test.
+
+### Phase 4: owner-reviewed product launch starter (source slice)
+
+Executive HQ now opens the Operations Center Product Launch Planner. The owner
+chooses an existing project, objective, workflow name and active employee for
+each of research, campaign, website and review. The deterministic starter is
+not AI decomposition. Its normalized existing Automation graph previews
+intake approval → research brief (`research.md`) → campaign draft
+(`campaign.md`) → local website preview (`index.html`) → deliverable review
+(`review.md`) → final owner review. These filenames are requested deliverables,
+not proof that an agent performed them. The manual run must use actual task
+history, inspect files and retain normal write approvals. No publishing,
+spending or contact step is present; instructions are not an OS sandbox.
+
+Preview has no persistence or dispatch. A native Cancel-default confirmation
+must approve the recomputed fingerprint; changed objective, current world,
+project, employee identity/department/employment/provider settings or
+malformed fields fail closed. Only exact normalized graph data is created in
+the existing workflows table, disabled, with neither schedule nor event
+trigger. Saving does not start any task. Later manual runs are a separate
+operator decision and use the normal workflow engine and intake gate. Agent
+settings can change after save; inspect actual staff/provider/permissions before
+running; this slice adds no new capability or resource authority. Owner-entered
+objective is stored in the workflow, so do not include private secrets.
+Recognized secret patterns and template placeholders are refused.
+
+Source tests drove the real HQ DOM through preview, edits, cancellation and
+confirmed disabled save. A separate actual offline scripted test ran the saved
+workflow, observed the initial and final human gates, approved each exact
+file-write tool request and verified the four file bytes and task links. These
+are labelled scripted fixtures, not AI output or a live product launch. Native
+GUI/provider operation, model-based decomposition, independent artifact QA,
+marketing, CRM, website deployment and end-to-end public release remain open.
+
+Validation: 14/14 focused tests passed (including existing Automation and
+Knowledge Desk regression). Full source Node suite: 595 tests, 575 passed,
+one designed skip and 19 unchanged Discord AF_UNIX EPERM failures. Offline
+rehearsal passed. Native-window execution and live-provider validation are
+not claimed. Strict enterprise acceptance remains 0/16 complete, 15 partial,
+1 planned.

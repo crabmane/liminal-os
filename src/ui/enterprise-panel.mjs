@@ -1,5 +1,6 @@
 // Executive HQ is an installation-level organization selector, not another
 // agent runtime. Organization profile metadata is owner-entered plain text.
+import {launchPlanPanel} from './launch-plan-panel.mjs';
 import {businessKnowledgePanel} from './business-knowledge-panel.mjs';
 const fields = [
   ['name','Organization name'],
@@ -71,5 +72,6 @@ export async function enterprisePanel({call,act,say,open,node,button,row,text,bo
       say(result?'Recovered '+result.name+'. Choose it explicitly for a future launch.':'Organization recovery cancelled.');
     }),true)));
   out.append(businessKnowledgePanel({call,say,open,node,button,row,text,box}));
+  out.append(launchPlanPanel({call,say,open,node,button,row,text,box}));
   return out;
 }

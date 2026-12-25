@@ -89,6 +89,13 @@ async function pickStaffTranscript(provider){
 const hub=new HarnessHub({
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
+  confirmLaunchPlan:async preview=>{
+    const response=await dialog.showMessageBox(win,{type:'question',title:'Save local launch plan',
+      message:'Save '+preview.definition.name+' as a disabled workflow?',
+      detail:'Project: '+preview.projectName+'\nObjective: '+preview.objective+'\n'+preview.assigned.map(a=>a.title+': '+a.name+' ('+a.provider+')').join('\n')+'\nIntake approval → research → campaign → local website → review → owner acceptance. Saving starts no work. Manual Run will require intake approval; existing permissions still apply.',
+      buttons:['Cancel','Save disabled workflow'],defaultId:0,cancelId:0,noLink:true});
+    return response.response===1;
+  },
   confirmKnowledgeReview:async review=>{
     const choice=await dialog.showMessageBox(win,{type:'question',title:'Private business knowledge review',
       message:'Queue a read-only reference review for '+review.agentName+' in '+review.projectName+'?',

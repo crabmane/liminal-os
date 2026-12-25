@@ -20,6 +20,7 @@ const { readCalendar, changeCalendar } = require('./calendar');
 const { assignClass, classView } = require('./classes');
 const { createFeedback, listFeedback } = require('./feedback');
 const { performanceView, acceptPerformance } = require('./performance');
+const {previewLaunch,saveLaunch}=require('./launch-plan');
 const { progressionFromView } = require('./progression');
 
 const { createKnowledge, createKnowledgeReview, reviewInput, KINDS: KNOWLEDGE_KINDS } = require('./knowledge');
@@ -64,12 +65,13 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan } = {}) {
     this.send = send;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
     this.confirmKnowledgeReview=confirmKnowledgeReview;
     this.reviewOpen=false;
+    this.confirmLaunchPlan=confirmLaunchPlan;this.launchOpen=false;
     // The one crew file a person chose and has not put away: who is in it, and for which world.
     this.held = null;
     this.options = { claudeExecutable, chat, launch, env };
@@ -182,6 +184,24 @@ class HarnessHub {
 
       // The process owns the organization; the current world is resolved by
       // the main-side closure, not by a renderer-supplied root or profile.
+      harnessLaunchPreview: (worldId,input) => {
+        if(worldId!==world().id)throw Error('The active world changed. Reopen Executive HQ.');
+        return previewLaunch(use().harness,input);
+      },
+      harnessLaunchSave: async (worldId,input,fingerprint) => {
+        if(typeof this.confirmLaunchPlan!=='function'||this.launchOpen)throw Error('Native launch confirmation unavailable or open.');
+        const current=world();
+        if(worldId!==current.id)throw Error('The active world changed. Reopen Executive HQ.');
+        const {harness}=use(),preview=previewLaunch(harness,input);
+        if(preview.fingerprint!==fingerprint)throw Error('Launch plan or staff changed. Preview again.');
+        this.launchOpen=true;
+        try{
+          if(await this.confirmLaunchPlan(preview)!==true)return null;
+          const selected=world();
+          if(selected.id!==current.id||selected.root!==current.root||this.worlds.get(current.id)?.harness!==harness)throw Error('The active world changed. Reopen Executive HQ.');
+          return saveLaunch(harness,input,fingerprint);
+        }finally{this.launchOpen=false;}
+      },
       harnessKnowledgeState: () => {
         const selected=world(), {harness}=use();
         return {worldId:selected.id, kinds:KNOWLEDGE_KINDS, projects:harness.projects().map(({id,name})=>({id,name})),
