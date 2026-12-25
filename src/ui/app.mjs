@@ -911,6 +911,8 @@ function mountSection(holder,id){
   const notesCurrent=panelCurrent;
   const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
+    const calendarScoped=id==='calendar'&&['harnessCalendarEmployeeRoster','harnessCalendarEmployeeChange'].includes(name);
+    if(calendarScoped&&!panelCurrent())throw Error('The calendar selection changed. Reopen it.');
     const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView'].includes(name)||id==='office'&&['harnessOfficeAssignmentHistory','harnessOfficeAssignmentCurrent'].includes(name);
     const workforcePrivate=['hr','office'].includes(id)&&['workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus'].includes(name);
     if(workforcePrivate&&(!panelCurrent()||data.paused))throw Error('The workforce selection changed.');
@@ -919,7 +921,7 @@ function mountSection(holder,id){
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
-    if(workforceRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
+    if(calendarScoped||workforceRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
       if(!notesCurrent())throw Error('The panel selection changed. Reopen it.');
       return value;
     });

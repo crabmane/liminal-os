@@ -604,7 +604,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA. Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway. Exact06cc4806 independently actual21 identical cross-edition parsed/formatted cases from four real Electron scoped outputs +17 hostile, actual physical/conventional review, no profile writes, compact/reopen/tamper, old 2D/3D operations and package10/10; four fresh 2D resource PCKs identical SHA4e9134409c091b09fc1ba0d4d2c595f1e3694b8896e3962acfbd03c352e146b1, mounted parser present, new smoke excluded. Root actual21 and review/reopen/invalid all pass. Corrected exact9e11edd independently12/12 plus held final metadata scope/selection/detach probes; author19/19, root integrated56/56 shared office/CPU/launcher scope regression. Actual persisted scoped desk change receipts; no schedules or inferred availability.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA. Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway. Exact06cc4806 independently actual21 identical cross-edition parsed/formatted cases from four real Electron scoped outputs +17 hostile, actual physical/conventional review, no profile writes, compact/reopen/tamper, old 2D/3D operations and package10/10; four fresh 2D resource PCKs identical SHA4e9134409c091b09fc1ba0d4d2c595f1e3694b8896e3962acfbd03c352e146b1, mounted parser present, new smoke excluded. Root actual21 and review/reopen/invalid all pass. Corrected exact9e11edd independently12/12 plus held final metadata scope/selection/detach probes; author19/19, root integrated56/56 shared office/CPU/launcher scope regression. Actual persisted scoped desk change receipts; no schedules or inferred availability. Calendar association backend7dd8d5f independent15/15 and actual two-connection stale migration probe; UIaaf29da independent15/15 plus held roster/save world ABA; integrated20/20 UI and 40/40 backend/backup/workforce. Explicit active links, ordinary edit retains, former historical, explicit unlink; inert appointments only.",
       "evidence": [
         "src/harness/hr.js",
         "src/harness/classes.js",
@@ -623,9 +623,12 @@
         "editions/godot/tests/portable_counts_smoke.py",
         "test/portable-counts-fixtures.py",
         "docs/civilization/OFFICE_ASSIGNMENT_EVIDENCE.md",
-        "test/office-assignment-history.test.mjs"
+        "test/office-assignment-history.test.mjs",
+        "docs/civilization/EMPLOYEE_CALENDAR.md",
+        "test/employee-calendar.test.js",
+        "test/employee-calendar-station.test.mjs"
       ],
-      "knownLimitations": "16-class HR data and local feedback do not establish model fine-tuning; complete scheduling/interview/capacity and cross-edition identity absent. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials. Same historical portable parser and display across editions, not native/device validation, live or authenticated state sharing, or writable operations. Employee-linked scheduling is unavailable; existing calendar schema has no employee association. Assignment history remains bounded and historical.",
+      "knownLimitations": "16-class HR data and local feedback do not establish model fine-tuning; complete scheduling/interview/capacity and cross-edition identity absent. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials. Same historical portable parser and display across editions, not native/device validation, live or authenticated state sharing, or writable operations. Employee-linked local appointments are now explicit; no recurring employee schedule, attendance, availability, staffing capacity or task execution is implied. Assignment history remains bounded and historical. Calendar related native GUI and broader scheduling remain unverified.",
       "remainingWork": "Complete assessments, teams/supervision, scheduling, capacity, promotion recommendations and explicit scope review.",
       "acceptanceCriteria": [
         {
@@ -721,7 +724,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA. Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway. Corrected exact9e11edd independently12/12 plus held final metadata scope/selection/detach probes; author19/19, root integrated56/56 shared office/CPU/launcher scope regression. Actual persisted scoped desk change receipts; no schedules or inferred availability.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA. Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway. Corrected exact9e11edd independently12/12 plus held final metadata scope/selection/detach probes; author19/19, root integrated56/56 shared office/CPU/launcher scope regression. Actual persisted scoped desk change receipts; no schedules or inferred availability. Calendar association backend7dd8d5f independent15/15 and actual two-connection stale migration probe; UIaaf29da independent15/15 plus held roster/save world ABA; integrated20/20 UI and 40/40 backend/backup/workforce. Explicit active links, ordinary edit retains, former historical, explicit unlink; inert appointments only.",
       "evidence": [
         "src/harness/office.js",
         "src/ui/office-panel.mjs",
@@ -734,9 +737,12 @@
         "editions/godot-3d/operations_panel.gd",
         "editions/godot-3d/smoke-city-memory.py",
         "docs/civilization/OFFICE_ASSIGNMENT_EVIDENCE.md",
-        "test/office-assignment-history.test.mjs"
+        "test/office-assignment-history.test.mjs",
+        "docs/civilization/EMPLOYEE_CALENDAR.md",
+        "test/employee-calendar.test.js",
+        "test/employee-calendar-station.test.mjs"
       ],
-      "knownLimitations": "No complete physical 2D/3D office per employee or live cross-edition task state. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials. Employee-linked scheduling is unavailable; existing calendar schema has no employee association. Assignment history remains bounded and historical.",
+      "knownLimitations": "No complete physical 2D/3D office per employee or live cross-edition task state. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials. Employee-linked local appointments are now explicit; no recurring employee schedule, attendance, availability, staffing capacity or task execution is implied. Assignment history remains bounded and historical. Calendar related native GUI and broader scheduling remain unverified.",
       "remainingWork": "Add terminal/calendar/notes/communication links and status projection designed for unavailable/idle/wait/blocked.",
       "acceptanceCriteria": [
         {
@@ -994,16 +1000,19 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Actual local Calculator source final 5df024df independent7/7 and integrated10/10; initial stale-world case independently failed then corrected before any held harness refresh. No model, storage or IPC for calculations; old pin/navigation preserved.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Actual local Calculator source final 5df024df independent7/7 and integrated10/10; initial stale-world case independently failed then corrected before any held harness refresh. No model, storage or IPC for calculations; old pin/navigation preserved. Calendar association backend7dd8d5f independent15/15 and actual two-connection stale migration probe; UIaaf29da independent15/15 plus held roster/save world ABA; integrated20/20 UI and 40/40 backend/backup/workforce. Explicit active links, ordinary edit retains, former historical, explicit unlink; inert appointments only.",
       "evidence": [
         "src/harness/desktop.js",
         "src/ui/desktop-panel.mjs",
         "test/desktop-launcher.test.mjs",
         "docs/multiverse/LIVING_HYPERNET_CATALOG.md",
         "docs/civilization/LOCAL_CALCULATOR.md",
-        "test/calculator.test.mjs"
+        "test/calculator.test.mjs",
+        "docs/civilization/EMPLOYEE_CALENDAR.md",
+        "test/employee-calendar.test.js",
+        "test/employee-calendar-station.test.mjs"
       ],
-      "knownLimitations": "Launcher shortcuts are not a window manager or twenty-four complete applications. Calculator is bounded binary floating point, no currency decimal, native GUI or Godot port. Other personal apps and desktop criteria still open.",
+      "knownLimitations": "Launcher shortcuts are not a window manager or twenty-four complete applications. Calculator is bounded binary floating point, no currency decimal, native GUI or Godot port. Other personal apps and desktop criteria still open. Calendar related native GUI and broader scheduling remain unverified.",
       "remainingWork": "Implement/respect file associations, keyboard/taskbar/windows/theme/desktop/session restore incrementally; integrate reliable existing applications.",
       "acceptanceCriteria": [
         {
@@ -1096,7 +1105,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Actual local Calculator source final 5df024df independent7/7 and integrated10/10; initial stale-world case independently failed then corrected before any held harness refresh. No model, storage or IPC for calculations; old pin/navigation preserved.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Actual local Calculator source final 5df024df independent7/7 and integrated10/10; initial stale-world case independently failed then corrected before any held harness refresh. No model, storage or IPC for calculations; old pin/navigation preserved. Calendar association backend7dd8d5f independent15/15 and actual two-connection stale migration probe; UIaaf29da independent15/15 plus held roster/save world ABA; integrated20/20 UI and 40/40 backend/backup/workforce. Explicit active links, ordinary edit retains, former historical, explicit unlink; inert appointments only.",
       "evidence": [
         "src/harness/calendar.js",
         "src/ui/command-panel.mjs",
@@ -1104,9 +1113,12 @@
         "docs/multiverse/LOCAL_CALENDAR.md",
         "docs/civilization/LOCAL_CALCULATOR.md",
         "test/calculator.test.mjs",
-        "test/desktop-launcher.test.mjs"
+        "test/desktop-launcher.test.mjs",
+        "docs/civilization/EMPLOYEE_CALENDAR.md",
+        "test/employee-calendar.test.js",
+        "test/employee-calendar-station.test.mjs"
       ],
-      "knownLimitations": "Calculator, time tracker, email, team messenger, music player, universal search and full personal productivity integration incomplete. Calculator is bounded binary floating point, no currency decimal, native GUI or Godot port. Other personal apps and desktop criteria still open.",
+      "knownLimitations": "Calculator, time tracker, email, team messenger, music player, universal search and full personal productivity integration incomplete. Calculator is bounded binary floating point, no currency decimal, native GUI or Godot port. Other personal apps and desktop criteria still open. Calendar related native GUI and broader scheduling remain unverified.",
       "remainingWork": "Implement genuine local actions first; external account actions separately gated.",
       "acceptanceCriteria": [
         {
