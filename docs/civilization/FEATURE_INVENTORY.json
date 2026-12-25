@@ -2895,20 +2895,20 @@
     "criterionCompletionPercent": 5.32
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T15:36:00Z",
+    "observedAtUTC": "2026-12-25T16:12:00Z",
     "sourceStaging": {
-      "ref": "17b0884953df0c4265cc8c623f21225a58faeb7a",
-      "tree": "f608bc383c894d6fc9c5ad9905ffd78eed3c3278",
-      "status": "Staged real scoped private Twitch Station two-step delivery, scoped Godot3D notebook recovery and Home Assistant reachability source only; 10 narrow criteria, no release."
+      "ref": "cb32a6be43923f6f48cd48a6aeb4478632981d39",
+      "tree": "ef8f68902c6193de589392bdd6ef556e4f07189f",
+      "status": "Recovered exact source; operational ABA and portable counts-only workforce reviewer staged. Ten narrow criteria verified, no stable release."
     },
     "combinedSource": {
-      "ref": "eaebf23be3677eb38928320311a944a44ee39c2d",
-      "tree": "9318ccdd175bd5090262f24fb3b68130c4d98c9f",
-      "total": 1128,
-      "pass": 1106,
-      "fail": 20,
+      "ref": "25f579c0bd9e7a252367023e5a7457a65b6198a7",
+      "tree": "ef8f68902c6193de589392bdd6ef556e4f07189f",
+      "total": 1136,
+      "pass": 1115,
+      "fail": 19,
       "skip": 2,
-      "limitations": "19 prior restricted-host Discord Unix failures and one existing advisory test deadline under full concurrent load, signal undefined before fetch; investigation pending. Opt-in disposable local TCP/loopback/Home Assistant; CORE0. No all-green claim. Subsequent test-only b8eb1934 corrected fixture startup scheduling without altering runtime: root full concurrent 1129 total1108 pass19 baseline host EPERM2 skip; prior exact eaebf23 unchanged for package proof."
+      "limitations": "Fresh recovered direct source tree, not earlier lost combined integration. Local disposable loopback/TCP/Home Assistant opt-ins; all 19 failures existing host Discord AF_UNIX EPERM, CORE0."
     },
     "pooledRetail": {
       "ref": "693e0324c07928fd03fcdd76ac8f5ace3507d3a4",
@@ -2924,11 +2924,11 @@
       "head": "98bdef1734a62f48caa874eb62321d68c97ba78d",
       "total": 22,
       "registeredAtCheck": 22,
-      "successAtCheck": 17,
-      "activeAtCheck": 4,
+      "successAtCheck": 20,
+      "activeAtCheck": 1,
       "cancelledAtCheck": 0,
       "failureAtCheck": 1,
-      "limitations": "Intel Mac other-system job160152738245 reproduced all four archive bytes and passed unit checks, then failed actual first Comfort screen byte stability. Native cause not established. Independent diagnostic and narrow source-only exclusion ready; no bypass, merge or release."
+      "limitations": "Intel other-system native contrast failure; all four rebuilt archive digests matched, one Intel packaged key journey active. Exact diagnostic remote object d122d232 prepared but not moved while current native job active. No stable release."
     },
     "linuxPortableSource": {
       "ref": "17b0884953df0c4265cc8c623f21225a58faeb7a",
@@ -2943,7 +2943,14 @@
       "passEach": 407,
       "skipEach": 1,
       "failEach": 0,
-      "limitations": "Actual bundled Linux Electron targeted local/synthetic runtime checks, optional Unix fixture skipped, actual private Twitch Station lost-cancellation and HA remapped disposable TCP. No real service, native GUI, other OS or stable."
+      "limitations": "Actual bundled Linux Electron targeted local/synthetic runtime checks, optional Unix fixture skipped, actual private Twitch Station lost-cancellation and HA remapped disposable TCP. No real service, native GUI, other OS or stable. Earlier local archives lost in cloud workspace reset; historical observed evidence remains, fresh exact rebuild underway, not currently downloadable."
+    },
+    "godotPortableWorkforce": {
+      "ref": "aff89252e8c4e2c8a048537167f3c3ae2fb7d938",
+      "stagedRef": "cb32a6be43923f6f48cd48a6aeb4478632981d39",
+      "rootCitySourceExit": 0,
+      "rootCityMarkers": 34,
+      "limitations": "Actual root full Godot4.8 headless City source driver including SQLite→portable workforce/operations, old routes, reopen, registry and tampered asset; no native graphics/device or authenticated live transport."
     }
   }
 }
