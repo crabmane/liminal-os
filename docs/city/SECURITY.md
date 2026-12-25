@@ -169,3 +169,13 @@ inputs before export. The model adds no script, collider, external texture,
 animation, application authority or status; its actual transformed
 triangles are inside the existing cabinet/monitor collision union. Invalid
 runtime bytes retain original visual and physical boxes.
+
+
+The decorative Curtain drape uses a separate fixed path with size and
+SHA-256 pin checked before a cached mesh can be reused. The source package
+allowlist separately validates both its original Blender output and
+manifest and refuses unexpected, altered or symbolic-linked inputs. The
+mesh-only decoder adds no external resource, behavior, collision or tool
+authority. Actual transformed triangles stay inside existing decorative
+fold envelopes. Disposable same-process cached-byte tamper and missing
+file fixtures verify the original fold fallback and working journal path.

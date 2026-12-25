@@ -799,13 +799,28 @@ func _build_curtain_annex() -> void:
 		var size := Vector3(14,0.3,4) if area.x == -16 else Vector3(20,0.3,16)
 		_box(area,size,Color("#344c4f"),true,false,hall)
 		_box(Vector3(area.x,4.1,22),Vector3(size.x,0.4,size.z),Color("#46353e"),true,false,hall)
+	var drape_scene := preload("res://city_assets.gd").load_curtain_drape()
 	for side in [-1,1]:
 		_box(Vector3(-16,2.1,22+side*2),Vector3(14,4.2,0.4),Color("#62555b"),true,false,hall)
 		_box(Vector3(-33,2.1,22+side*8),Vector3(20,4.2,0.4),Color("#5b3e54"),true,false,hall)
 		_box(Vector3(-23,2.1,22+side*5),Vector3(0.4,4.2,6),Color("#62555b"),true,false,hall)
-		# Vertical textured-looking folds, render-only and inside solid walls.
+		# Mesh-only folded fabric from the separate fixed kit. Each mesh
+		# remains inside the previous decorative box, facing the room.
+		var wall_side := "North" if side<0 else "South"
 		for i in range(20):
-			_box(Vector3(-23.5-i,2.05,22+side*7.65),Vector3(0.52,4.0,0.16),Color("#6b445e") if i%2==0 else Color("#4d3149"),false,false,hall)
+			if drape_scene!=null:
+				var drape := drape_scene.instantiate() as Node3D
+				if drape!=null:
+					drape.name="CurtainDrape_%s_%02d" % [wall_side,i]
+					drape.position=Vector3(-23.5-i,0.05,22+side*7.65)
+					drape.rotation.y=0.0 if side<0 else PI
+					drape.set_meta("curtain_kit_asset","CURTAIN_DRAPE")
+					drape.set_meta("decorative_only",true)
+					hall.add_child(drape)
+					continue
+			# Exact previous render-only fold if the reviewed asset is unavailable.
+			var fold := _box(Vector3(-23.5-i,2.05,22+side*7.65),Vector3(0.52,4.0,0.16),Color("#6b445e") if i%2==0 else Color("#4d3149"),false,false,hall)
+			fold.name="CurtainFoldFallback_%s_%02d" % [wall_side,i]
 		# Brass and teal geometric parallel floor bands, not a copied set.
 		for j in range(8):
 			var tile := _box(Vector3(-25-j*2.2,0.012,22+side*3.3),Vector3(1.4,0.018,0.58),Color("#bca77a"),false,false,hall)

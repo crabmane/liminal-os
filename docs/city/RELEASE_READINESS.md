@@ -365,3 +365,34 @@ and full physical Broadcast TCP source rehearsal passed. Runtime-only
 package includes pinned asset/manifest, no source smoke scripts.
 No rendered native Godot screenshot, device FPS, actual OBS
 capture or streaming account telemetry claim.
+
+### Original Blender Curtain theatre drape modules
+
+Exact independently approved author
+`643f9aa43581143e19e907bc92e36485fc1e47ee` (tree
+`4405eee1aea6e0ce1e4d76f5231a24a73baf0f9c`) adds an original
+[low-poly Curtain asset](../../assets/curtain/README.md). Two independent
+clean Blender4.3.2 exports/reimports reproduce a 24,188-byte GLB,
+268 triangles, SHA-256
+`80c332eb43016960f93ab4436ca40c33b640fb5f23b359b2433ec7319e887d37`.
+Binary validator 526 normalized UV pairs, real Blender reimport
+268 triangles/804 corner UVs; original maroon pleats with muted
+teal trim/brass mounting, no copied set, logo, external texture,
+script, collision, emission or licensed show material. Actual CPU
+preview visually inspected, not native Godot screenshot.
+
+All 40 original render-only fold positions now share one validated
+mesh resource. Independent actual transformed geometry (10,720 tris)
+inside former decorative envelope, original wall/bench/kiosk
+collision and route, actual F journal/same-profile save/reopen and
+prior CRT/old four assets/v10 registry remain unchanged.
+Same-process valid cached decode then same-size tamper and missing
+file fail closed to all 40 original folds; exact pin revalidation.
+Strict package8/8, existing route and Godot2D reference/canonical
+registry unaffected. Author independently exported two clean
+allowlisted runtime-only PCKs byte-identical SHA-256
+`582b4bee9884068c80b51a4ea8bf8bd009b3b3ac4a1653fef847ed90dcf60214`.
+Mounted actual 40 shared mesh/UV/terminal and original physical
+Curtain journal save, reopen and stale edit refusal all passed;
+no smoke source embedded. No new permissions or live/model/graphical
+performance claim, no protected art/music redistribution.

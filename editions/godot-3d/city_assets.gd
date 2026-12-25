@@ -9,6 +9,8 @@ const ASSETS := {
 }
 # Separate original Broadcast prop; never part of the four-item Retail catalogue.
 const BROADCAST_ASSETS := {"BROADCAST_CRT":{"bytes":40088,"sha":"0ded405a51a3d7f847d29583511fe6fd722a9d4601dc8be7e3fd4d9af8aa239c"}}
+# Separate original Curtain drape, not a Retail or Broadcast catalogue entry.
+const CURTAIN_ASSETS := {"CURTAIN_DRAPE":{"bytes":24188,"sha":"80c332eb43016960f93ab4436ca40c33b640fb5f23b359b2433ec7319e887d37"}}
 static var scenes: Dictionary = {}
 
 static func _mesh_only(node: Node) -> bool:
@@ -59,6 +61,13 @@ static func load_broadcast_console() -> PackedScene:
 	if bytes.is_empty(): return null
 	if scenes.has("BROADCAST_CRT"): return scenes["BROADCAST_CRT"]
 	return _decode_pinned("BROADCAST_CRT",bytes)
+
+static func load_curtain_drape() -> PackedScene:
+	# Recheck exact bundled bytes before any previously decoded cache entry.
+	var bytes := _read_pinned("res://curtain_assets/CURTAIN_DRAPE.glb.raw",CURTAIN_ASSETS.CURTAIN_DRAPE)
+	if bytes.is_empty(): return null
+	if scenes.has("CURTAIN_DRAPE"): return scenes["CURTAIN_DRAPE"]
+	return _decode_pinned("CURTAIN_DRAPE",bytes)
 
 static func _decode_pinned(asset_id: String,bytes: PackedByteArray) -> PackedScene:
 	if bytes.is_empty(): return null

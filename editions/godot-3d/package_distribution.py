@@ -171,11 +171,20 @@ BROADCAST_ASSET_PINS = {
 }
 BROADCAST_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "broadcast" / "generated"
 
+CURTAIN_ASSET_PINS = {
+    "CURTAIN_DRAPE.glb.raw": "80c332eb43016960f93ab4436ca40c33b640fb5f23b359b2433ec7319e887d37",
+    "manifest.json": "5f96d1dc5e9e34af985494ddd466a9e9aedf3ab8dc8bf4c16275d81dfb7d15ed",
+}
+CURTAIN_ASSET_ORIGINALS = PROJECT.parents[1] / "assets" / "curtain" / "generated"
+
 def copy_city_assets(source, originals, destination):
     copy_fixed_assets(source, originals, destination, CITY_ASSET_PINS, "City")
 
 def copy_broadcast_assets(source, originals, destination):
     copy_fixed_assets(source, originals, destination, BROADCAST_ASSET_PINS, "Broadcast")
+
+def copy_curtain_assets(source, originals, destination):
+    copy_fixed_assets(source, originals, destination, CURTAIN_ASSET_PINS, "Curtain")
 
 def copy_fixed_assets(source, originals, destination, pins, label):
     for directory in (source, originals):
@@ -213,6 +222,7 @@ def copy_project(destination):
         shutil.copyfile(item, destination / item.name)
     copy_city_assets(PROJECT / "city_assets", CITY_ASSET_ORIGINALS, destination / "city_assets")
     copy_broadcast_assets(PROJECT / "broadcast_assets", BROADCAST_ASSET_ORIGINALS, destination / "broadcast_assets")
+    copy_curtain_assets(PROJECT / "curtain_assets", CURTAIN_ASSET_ORIGINALS, destination / "curtain_assets")
 
 def build(editor, template, target, output):
     if sys.platform != "linux":
@@ -252,6 +262,8 @@ def build(editor, template, target, output):
                      str(PROJECT/"smoke_city_assets.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--script",
                      str(PROJECT/"smoke_broadcast_assets.gd")], env)
+                run([str(editor), "--headless", "--path", str(project), "--script",
+                     str(PROJECT/"smoke_curtain_assets.gd")], env)
                 run([str(editor), "--headless", "--path", str(project), "--export-release", PLATFORMS[target][0],
                      str(exported/PLATFORMS[target][1])], env)
                 archive = root/f"repeat{ix}.zip"

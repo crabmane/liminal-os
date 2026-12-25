@@ -8,7 +8,7 @@ import json
 import shutil
 import unittest
 from zipfile import ZipFile, ZipInfo
-from package_distribution import name, normalize, notices, version, verify_preview, copy_city_assets, CITY_ASSET_PINS, CITY_ASSET_ORIGINALS, copy_broadcast_assets, BROADCAST_ASSET_PINS, BROADCAST_ASSET_ORIGINALS, PROJECT
+from package_distribution import name, normalize, notices, version, verify_preview, copy_city_assets, CITY_ASSET_PINS, CITY_ASSET_ORIGINALS, copy_broadcast_assets, BROADCAST_ASSET_PINS, BROADCAST_ASSET_ORIGINALS, copy_curtain_assets, CURTAIN_ASSET_PINS, CURTAIN_ASSET_ORIGINALS, PROJECT
 
 class DistributionTests(unittest.TestCase):
     def test_city_asset_metadata_and_preset_allowlist(self):
@@ -30,8 +30,11 @@ class DistributionTests(unittest.TestCase):
     def test_separate_broadcast_asset_metadata_and_integrity(self):
         # The old four catalogue entries and their manifest remain separate.
         sys.path.insert(0,str(BROADCAST_ASSET_ORIGINALS.parent))
-        from validate_asset import validate
-        manifest=validate(BROADCAST_ASSET_ORIGINALS)
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("validate_original_broadcast",BROADCAST_ASSET_ORIGINALS.parent/"validate_asset.py")
+        validator=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(validator)
+        manifest=validator.validate(BROADCAST_ASSET_ORIGINALS)
         self.assertEqual(BROADCAST_ASSET_PINS[manifest["asset"]["file"]+".raw"],manifest["asset"]["sha256"])
         self.assertEqual(json.loads(PROJECT.joinpath("broadcast_assets/manifest.json").read_text()),manifest)
         self.assertEqual(len(CITY_ASSET_PINS),5)
@@ -64,6 +67,50 @@ class DistributionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"bounded regular"):
                 copy_broadcast_assets(source,originals,root/"linked")
             self.assertFalse(any((root/name).exists() for name in ("tampered","unknown","mismatched","linked")))
+
+    def test_separate_curtain_asset_metadata_and_integrity(self):
+        sys.path.insert(0,str(CURTAIN_ASSET_ORIGINALS.parent))
+        # Different module name already imported for Broadcast. Resolve the
+        # explicit local Curtain validator, not whichever appears first in sys.path.
+        import importlib.util
+        module_path=CURTAIN_ASSET_ORIGINALS.parent/"validate_asset.py"
+        spec=importlib.util.spec_from_file_location("validate_original_curtain",module_path)
+        validator=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(validator)
+        manifest=validator.validate(CURTAIN_ASSET_ORIGINALS)
+        self.assertEqual(CURTAIN_ASSET_PINS[manifest["asset"]["file"]+".raw"],manifest["asset"]["sha256"])
+        self.assertEqual(json.loads(PROJECT.joinpath("curtain_assets/manifest.json").read_text()),manifest)
+        self.assertEqual(set(CURTAIN_ASSET_PINS),{"manifest.json","CURTAIN_DRAPE.glb.raw"})
+        self.assertEqual(len(CITY_ASSET_PINS),5)
+        self.assertEqual(set(BROADCAST_ASSET_PINS),{"manifest.json","BROADCAST_CRT.glb.raw"})
+        filters=[line.split('"')[1].split(",") for line in PROJECT.joinpath("export_presets.cfg").read_text().splitlines() if line.startswith("include_filter=")]
+        for entry in filters:
+            self.assertEqual({part for part in entry if part.startswith("curtain_assets/")},{"curtain_assets/"+name for name in CURTAIN_ASSET_PINS})
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/"source";originals=root/"originals"
+            shutil.copytree(PROJECT/"curtain_assets",source)
+            shutil.copytree(CURTAIN_ASSET_ORIGINALS,originals)
+            copy_curtain_assets(source,originals,root/"copied")
+            self.assertEqual({p.name for p in (root/"copied").iterdir()},set(CURTAIN_ASSET_PINS))
+            for filename,pin in CURTAIN_ASSET_PINS.items():
+                self.assertEqual(hashlib.sha256((root/"copied"/filename).read_bytes()).hexdigest(),pin)
+            target=source/"CURTAIN_DRAPE.glb.raw";old=target.read_bytes()
+            target.write_bytes(old[:-1]+bytes([old[-1]^1]))
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                copy_curtain_assets(source,originals,root/"tampered")
+            target.write_bytes(old)
+            extra=source/"unapproved.glb.raw";extra.write_bytes(b"unapproved")
+            with self.assertRaisesRegex(ValueError,"Unexpected, missing or unreviewed"):
+                copy_curtain_assets(source,originals,root/"extra")
+            extra.unlink()
+            original=originals/"CURTAIN_DRAPE.glb";original.write_bytes(old[:-1]+bytes([old[-1]^1]))
+            with self.assertRaisesRegex(ValueError,"differs from original"):
+                copy_curtain_assets(source,originals,root/"mismatched")
+            original.write_bytes(old)
+            target.unlink();target.symlink_to(PROJECT/"curtain_assets"/target.name)
+            with self.assertRaisesRegex(ValueError,"bounded regular"):
+                copy_curtain_assets(source,originals,root/"linked")
+            self.assertFalse(any((root/name).exists() for name in ("tampered","extra","mismatched","linked")))
 
     def test_names(self):
         v=version()

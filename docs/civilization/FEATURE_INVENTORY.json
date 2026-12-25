@@ -201,7 +201,7 @@
     {
       "id": "providers",
       "name": "Model routing and provider lifecycle",
-      "description": "Existing fixed scope adapters and model lab; local-first optional inference.",
+      "description": "Existing fixed scope adapters and model lab; local-first optional inference. Standalone approved-scope fixed official HTTPS Gemini text-only advisory provider source, no tools/registry/live invocation.",
       "milestone": 1,
       "dependencies": [
         "core",
@@ -217,14 +217,17 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected Gemini exact independent7/7 plus original-equivalent empty/fragment flood, elapsed rollback and dotted header-only credential reflection probes; no actual key/network/model. Final Gemini exact8/8 independent native hrtime defense against within-cap valid late fragment under frozen injected performance clock, no live/network.",
       "evidence": [
         "src/harness/providers.js",
         "src/harness/model-lab.js",
         "editions/godot/src/providers.gd",
-        "docs/MAGNITUDE.md"
+        "docs/MAGNITUDE.md",
+        "docs/civilization/GEMINI_ADVISORY_ADAPTER.md",
+        "src/harness/gemini-advisory.js",
+        "test/gemini-advisory.test.js"
       ],
-      "knownLimitations": "Provider adapters and synthetic transports are not live validation; consumer subscriptions are not API keys.",
+      "knownLimitations": "Provider adapters and synthetic transports are not live validation; consumer subscriptions are not API keys. Gemini adapter source exists, not yet provider registry or native UI integration, no actual provider eligibility/live/price verification.",
       "remainingWork": "Capability/health/rate and cost routing; explicit provider inventory including OpenAI, Anthropic, Claude Code, Codex, Gemini, Ollama, LM Studio, OpenRouter, DeepSeek, Mistral, Groq and custom endpoints.",
       "acceptanceCriteria": [
         {

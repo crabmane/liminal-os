@@ -727,3 +727,15 @@ route geometry remain identical; invalid/missing pinned bytes retain the
 original visual boxes. The imported mesh has no light, animation, script,
 texture or live state. The manual local status reader still opens through
 the existing separate kiosk. See the actual [asset preview and source](../../assets/broadcast/README.md).
+
+
+### Curtain original folded textile
+
+The original narrow repeating wall accents now use a fixed separate
+Blender-authored decorative pleated drape with wine/maroon shading, muted
+teal hem and small aged-brass mounting rail. Each of forty actual meshes
+stays inside the exact former fold box envelope at its existing position;
+both wall rows face the room. Original collision geometry, floor bands,
+seating and personal reflection journal remain unchanged. A missing or
+invalid pinned mesh (even if a valid cache exists) restores the original
+visual boxes. [Original asset preview and source](../../assets/curtain/README.md).

@@ -1167,3 +1167,43 @@ tree `2c3c81d998e9d95d83e162d55b0768ffb634b9bc` passed all
 actual City v10 registry only, not Godot engine or Blender GLB;
 separate mounted Godot/Blender verification remains its own evidence.
 Native graphical, actual live providers and public OBS remain untested.
+
+### Standalone bounded Gemini advisory adapter
+
+The [Gemini advisory adapter](GEMINI_ADVISORY_ADAPTER.md) is a
+standalone provider-source foundation, not a current native model
+choice or successful live request. It uses the documented fixed
+Google v1beta generateContent HTTPS endpoint, exact model label
+and named environment credential only after explicit exact scope
+approval, one POST with credential header (never URL/query).
+Bounded textual role map, no tools/retries/redirects/fallback,
+requested output max, strict bounded response and completion/usage
+validation. Thought parts/signatures and private credential
+reflections are not projected. Actual usage is reported separately
+or unknown, no price/bill inference.
+
+Independent review initially reproduced microtask-starvation via
+999999 empty chunks bypassing configured 1ms timeout. Final
+author `b873f5c7846b08e13401b8a28478c32aeb6f5c86` (tree
+`d5efc6096d1919c79b05d782473468a5ff014a5a`) refuses empty/
+malformed chunks, caps 1024 nonempty chunks and verifies native
+monotonic deadline before/after scope/key/fetch/read/projection,
+remaining-time timer/rollback/nonfinite/late cancellation fail closed.
+Independent exact **7/7** plus original-equivalent zero flood
+(first read refused/canceled), frozen nonempty flood (1025th read
+refused/canceled), forward/rollback clock, allowed dotted/tilde
+credential header and exact encoded reflection refusal passed.
+No actual API key, model, network, cost or provider registry/UI
+integration. Future caller must bind unique active scope, per-request
+informed transfer and spending consent, and validate live eligibility.
+
+Gemini deadline defense-in-depth final author
+`259fe51ac92b474c08028619c587b6fa86f583fd` (tree
+`a623484775a01ba2dffa237e86e29962bdc40bfa`): independent native
+Node hrtime in addition to injected/performance monotonic deadline,
+both must remain valid and nonrollback. Exact8/8 independently
+approved, actual synthetic frozen injected clock and within-cap
+valid chunk delayed across microtask chain exceeded the approved
+native elapsed deadline: refused and reader canceled once.
+Root selected8/8. No real provider inference, credential or
+billing validation.

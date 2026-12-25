@@ -40,3 +40,19 @@ actual imported triangle fits inside their union. Invalid or missing
 asset bytes leave the original visual boxes and functional terminal intact.
 The existing four Retail catalogue assets and manifest remain unchanged;
 Broadcast has its own exact path and package digest allowlist.
+
+
+## Curtain Archive decorative drape
+
+The separate original [Curtain drape module](../../assets/curtain/README.md)
+contains 268 triangles and normalized authored UVs without an image,
+texture, animation, script or emission. Its exact 24,188-byte GLB
+replaces each former render-only fold box at the same forty positions.
+Opposite wall placement faces inward and stays inside each previous
+decorative envelope; all forty instances share one decoded mesh.
+Existing room wall/bench collision, route, journal and other asset
+catalogues remain unchanged. Invalid/missing raw bytes (including after
+a valid cached decode) restore original render-only boxes.
+The separately allowlisted source/package folder has independent pins.
+The CPU Blender preview renders the actual exported modules; not a native
+Godot screenshot or performance benchmark.
