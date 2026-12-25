@@ -55,6 +55,8 @@ func _test() -> void:
 	_need(root.gui_get_focus_owner().text == "Inspect Crew roster","Cannot reach roster without walking.")
 	_key(KEY_ENTER)
 	_need(scene.roster_panel.visible and scene.roster_choose.has_focus(),"Roster did not focus chooser.")
+	if scene.archive_rehearsal:
+		_need(FileAccess.get_file_as_string("user://archive-rehearsal.state") == "roster_empty true true\n","Native rehearsal marker must reflect the empty open roster and focus.")
 	_need(scene.roster_status.text.contains("No imported portraits."),"Empty roster not labelled.")
 	scene._read_roster(cards.electron)
 	_need(_avatars(scene) == cards.e_ids and scene.roster_list.item_count == cards.e_ids.size(),"Actual Electron identity portraits missing.")
@@ -76,6 +78,8 @@ func _test() -> void:
 		_need(scene.roster_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,"Roster panel falls outside the viewport: %s vs %s" % [scene.roster_panel.get_global_rect(),root.get_visible_rect()])
 	_key(KEY_ESCAPE)
 	_need(not scene.roster_panel.visible and scene.directory_button.has_focus(),"Roster did not close.")
+	if scene.archive_rehearsal:
+		_need(FileAccess.get_file_as_string("user://archive-rehearsal.state") == "roster_closed true true\n","Native rehearsal marker must reflect closed roster and focus.")
 	_need(_avatars(scene) == cards.e_ids,"Portraits disappeared on closing tool.")
 	# Travel and re-enter the same room. Imported portraits survive only this session.
 	_key(KEY_ENTER)

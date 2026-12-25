@@ -199,6 +199,53 @@ xdotool key --clearmodifiers --delay 150 Tab Return
 await_state "archive true true"
 verify_save "$note"
 printf 'Packaged X11 atrium: %s changed room pixels, return succeeded, note unchanged.\n' "$delta"
+
+# The separately accessible Crew Quarters directory route must open a real
+# rendered room. No imported identity or task presence is asserted here.
+stage="visit crew quarters"
+cp -- "$tmp/archive-after-save.png" "$tmp/archive-before-quarters.png"
+xdotool key --clearmodifiers Return
+await_state "directory true true"
+xdotool key --clearmodifiers --delay 150 Tab Tab Tab Tab Tab Return
+await_state "quarters true true"
+for ((attempt=0; attempt<20; attempt++)); do
+  capture "$tmp/quarters.png"
+  delta="$(convert "$tmp/archive-before-quarters.png" "$tmp/quarters.png" -alpha off -compose difference -composite -crop 880x270+40+300 +repage -colorspace gray -threshold 7% -format '%[fx:round(mean*w*h)]' info:)"
+  if (( delta >= 5000 && $(room_regions "$tmp/quarters.png") >= 2 )); then break; fi
+  sleep 0.2
+done
+(( delta >= 5000 && $(room_regions "$tmp/quarters.png") >= 2 ))
+verify_save "$note"
+stage="inspect empty crew roster"
+xdotool key --clearmodifiers Return
+await_state "directory true true"
+xdotool key --clearmodifiers --delay 150 Tab Tab Tab Tab Tab Tab Return
+await_state "roster_empty true true"
+for ((attempt=0; attempt<20; attempt++)); do
+  capture "$tmp/roster.png"
+  delta="$(pixel_delta "$tmp/quarters.png" "$tmp/roster.png")"
+  if (( delta >= 1000 )); then break; fi
+  sleep 0.2
+done
+(( delta >= 1000 ))
+stage="close crew roster"
+xdotool key --clearmodifiers Escape
+await_state "roster_closed true true"
+for ((attempt=0; attempt<20; attempt++)); do
+  capture "$tmp/roster-closed.png"
+  delta="$(pixel_delta "$tmp/roster.png" "$tmp/roster-closed.png")"
+  if (( delta >= 1000 && $(pixel_delta "$tmp/quarters.png" "$tmp/roster-closed.png") < 1000 )); then break; fi
+  sleep 0.2
+done
+(( delta >= 1000 && $(pixel_delta "$tmp/quarters.png" "$tmp/roster-closed.png") < 1000 ))
+stage="return from crew quarters"
+xdotool key --clearmodifiers Return
+await_state "directory true true"
+xdotool key --clearmodifiers --delay 150 Tab Return
+await_state "archive true true"
+verify_save "$note"
+if grep -Eq '(SCRIPT )?ERROR:' "$tmp/app.log"; then exit 1; fi
+printf 'Packaged X11 Crew Quarters and empty roster opened and closed on screen; note unchanged.\n'
 kill "$pid"
 wait "$pid" || true
 pid=""

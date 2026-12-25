@@ -761,6 +761,7 @@ func _open_roster() -> void:
 	roster_panel.show()
 	_show_roster()
 	roster_choose.grab_focus()
+	_rehearsal_state("roster_empty" if roster.is_empty() else "roster_open", roster_panel.is_visible_in_tree(), roster_choose.has_focus())
 
 func _close_roster() -> void:
 	_reset_crew_live()
@@ -771,6 +772,7 @@ func _close_roster() -> void:
 	roster_panel.hide()
 	roster_panel.get_parent().hide()
 	directory_button.grab_focus()
+	_rehearsal_state("roster_closed", not roster_panel.is_visible_in_tree(), directory_button.has_focus())
 
 func _show_roster(message: String = "") -> void:
 	roster_list.clear()

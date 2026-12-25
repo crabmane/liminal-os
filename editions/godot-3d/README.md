@@ -170,3 +170,18 @@ preservation. The 11 focused Node CLI/observer tests and seven 3D packaging
 fixture tests passed. Full Node suite: 505 pass, one designed skip, 19 known
 Discord Unix socket bind EPERM failures; offline rehearsal exited successfully.
 No native graphical or final packaged app, signing, or live AI test is claimed.
+
+### Packaged Crew Quarters rehearsal staged (2026-12-25 UTC)
+
+The existing disposable Linux X11 graphical rehearsal now also visits Crew
+Quarters by the Mall Directory, checks rendered room pixels, opens the
+empty roster, checks its rendered change and focus, closes it, returns to
+the Archive and verifies the same saved notebook bytes. Only the existing
+explicit test flag writes the roster-open/closed focus marker. The real
+identity source rehearsal now runs twice without that flag and once with
+it; the third run verifies the actual roster marker and asserts that no
+saved profile or source-card data changed except that marker. That source
+rehearsal passed locally. The new graphical journey itself has not run on
+this host; native X11 screenshots remain a hosted gate, and Windows/macOS
+Crew Quarters graphical journeys are still open. This does not claim
+native identity import, model usage or a final release.

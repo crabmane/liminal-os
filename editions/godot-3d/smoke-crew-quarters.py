@@ -59,4 +59,14 @@ with tempfile.TemporaryDirectory(prefix="liminal-3d-crew-") as temp:
         assert "GODOT_3D_CREW_QUARTERS_OK" in output, output
         after = snapshot()
         assert before == after, ("Read-only roster changed a source edition or persisted a roster.", [p for p in before.keys() | after.keys() if before.get(p) != after.get(p)])
+    # Explicit test-only flag: a third run writes the native UI marker, never
+    # roster or task data. The original profile and source cards remain unchanged.
+    marker = store / "archive-rehearsal.state"
+    assert not marker.exists()
+    output = run([GODOT,"--headless","--path",str(PROJECT),"--script","res://smoke_crew_quarters.gd","--",str(jobs),"--archive-rehearsal"], home)
+    assert "GODOT_3D_CREW_QUARTERS_OK" in output, output
+    assert marker.read_text() == "roster_closed true true\n"
+    after = snapshot()
+    del after[str(marker)]
+    assert after == before, "Rehearsal flag changed saved data other than its state marker."
 print("GODOT_3D_REAL_CREW_PORTRAITS_OK")

@@ -96,3 +96,17 @@ archives documented in GODOT-PORT were built from the earlier consolidated
 commit e881298 whose Godot and packager inputs match this source; exact-head
 final provenance is still pending. Ten actual local archive candidates
 do not satisfy the twelve-asset stable release gate.
+
+### Additional staged native journeys
+
+The native Electron acceptance script now drives the actual HQ model
+comparison (manual rates and a local provider label, no dispatched model
+work), creates/archives/reopens an owner CRM record, verifies a second
+organization cannot read the original record or model, and checks CRM
+persistence and stale-scope rejection after real process recovery. An
+independent reviewer verified the source selectors/IPC and all 36
+Enterprise source tests; the native journey is staged, not yet executed.
+The Linux X11 packaged 3D rehearsal also drives the Crew Quarters route
+and empty roster on screen. Its actual source rehearsal passed including
+the explicit test-only marker, with no saved data mutation. The graphical
+run is still pending. These changes require new exact candidate artifacts.

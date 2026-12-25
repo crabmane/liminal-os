@@ -1754,6 +1754,67 @@ let app;
     !JSON.stringify(afterEnterprise).includes('Isolated objective'));
   await shot(p, 'accept-enterprise-hq');
 
+  // Model Lab and Sales pipeline use the existing selected-world native bridge.
+  // Configure a local endpoint label only; no inference, model probe or task.
+  const labFixture=await p.evaluate(async()=>{
+    const {worldId}=await window.mall.call('summary');
+    const call=(name,...args)=>window.mall.scopedCall(worldId,name,...args);
+    const before=await call('harnessState');
+    const agent=await call('harnessAgentCreate',{name:'Model Lab fixture',profession:'Researcher',provider:{kind:'ollama',model:'qwen3:8b'}});
+    return {id:agent.id,worldId,tasks:before.tasks.length,approvals:before.approvals.length};
+  });
+  const enterpriseLabRegion=p.getByRole('region',{name:'Model Research Laboratory',exact:true});
+  await click(p,'Open Model Research Laboratory');
+  await enterpriseLabRegion.getByLabel('Compare Model Lab fixture',{exact:true}).check();
+  await enterpriseLabRegion.getByLabel('Requested input tokens',{exact:true}).fill('1000');
+  await enterpriseLabRegion.getByLabel('Requested output tokens',{exact:true}).fill('500');
+  await enterpriseLabRegion.getByLabel('Input USD per million for Model Lab fixture',{exact:true}).fill('2');
+  await enterpriseLabRegion.getByLabel('Output USD per million for Model Lab fixture',{exact:true}).fill('4');
+  await click(p,'Compare selected models');
+  await enterpriseLabRegion.getByText('What-if request cost: $0.004 at your entered rates.',{exact:true}).waitFor();
+  const labState=await p.evaluate(async()=>{
+    const {worldId}=await window.mall.call('summary');
+    const call=(name,...args)=>window.mall.scopedCall(worldId,name,...args);
+    return {roster:await call('harnessModelLab'),state:await call('harnessState')};
+  });
+  const labCandidate=labState.roster.candidates.find(x=>x.id===labFixture.id);
+  check('Model Lab native UI compares entered rates without dispatch or exposing endpoint settings',
+    labCandidate?.route==='loopback'&&labCandidate?.availability==='unknown'&&labCandidate?.capability==='unknown'&&
+    !Object.hasOwn(labCandidate,'endpoint')&&!Object.hasOwn(labCandidate,'keyEnv')&&
+    labState.state.tasks.length===labFixture.tasks&&labState.state.approvals.length===labFixture.approvals);
+
+  const crmView=()=>p.evaluate(async()=>{
+    const {worldId}=await window.mall.call('summary');
+    return window.mall.scopedCall(worldId,'harnessCRM');
+  });
+  const openCRM=async()=>{
+    await click(p,'Open sales pipeline');
+    const area=p.getByRole('region',{name:'Sales pipeline',exact:true});
+    await area.getByText(/Stored records:/).waitFor();
+    return area;
+  };
+  const enterpriseCRMRegion=await openCRM();
+  await enterpriseCRMRegion.getByLabel('Company label',{exact:true}).fill('Local fixture company');
+  await enterpriseCRMRegion.getByLabel('Pipeline stage',{exact:true}).selectOption('proposal');
+  await enterpriseCRMRegion.getByLabel('Private contact note',{exact:true}).fill('Fictional contact');
+  await enterpriseCRMRegion.getByLabel('Follow-up date (optional)',{exact:true}).fill('2027-01-05');
+  await enterpriseCRMRegion.getByLabel('Owner notes',{exact:true}).fill('Private CRM fixture only');
+  await click(p,'Create local lead');
+  await enterpriseCRMRegion.getByRole('button',{name:'Archive lead',exact:true}).waitFor();
+  const originalCRM=await crmView();
+  const enterpriseLead=originalCRM.leads.find(x=>x.company==='Local fixture company');
+  check('Sales pipeline native UI stores one real typed private lead and follow-up date',
+    !!enterpriseLead&&enterpriseLead.stage==='proposal'&&enterpriseLead.followup==='2027-01-05'&&enterpriseLead.notes==='Private CRM fixture only'&&originalCRM.counts.proposal===1);
+  await click(p,'Archive lead');
+  await enterpriseCRMRegion.getByRole('button',{name:'Reopen archived lead',exact:true}).waitFor();
+  check('Archiving is reversible and excludes the lead from active counts',
+    (await crmView()).counts.archived===1&&(await crmView()).counts.proposal===0);
+  await click(p,'Reopen archived lead');
+  await enterpriseCRMRegion.getByRole('button',{name:'Archive lead',exact:true}).waitFor();
+  check('Reopening restores the same saved lead and active stage count',
+    (await crmView()).leads[0]?.id===enterpriseLead?.id&&(await crmView()).counts.proposal===1);
+  await shot(p,'accept-enterprise-sales-and-models');
+
   const cancelledChoice = await chooseEnterprise(secondOrg.id, 0);
   check('Main-process organization choice is cancel-default and cancellation preserves selection',
     cancelledChoice?.defaultId === 0 && cancelledChoice?.cancelId === 0 &&
@@ -1785,6 +1846,14 @@ let app;
     const other=await call('harnessProjectCreate',{name:'Other project'});
     return {employee,project,other};
   });
+  await openCRM();
+  const isolatedCRM=await crmView();
+  check('Second organization starts without the original CRM records',
+    isolatedCRM.leads.length===0&&isolatedCRM.scope!==originalCRM.scope);
+  await click(p,'Open Model Research Laboratory');
+  await p.getByRole('region',{name:'Model Research Laboratory',exact:true}).getByLabel('Compare Coaching employee',{exact:true}).waitFor();
+  check('Second organization does not expose the original employee model configuration',
+    await p.getByLabel('Compare Model Lab fixture',{exact:true}).count()===0);
   await click(p, 'Human Resources');
   await click(p, 'Open Training Academy');
   await p.getByLabel('Training employee',{exact:true}).selectOption(coached.employee.id);
@@ -1825,6 +1894,12 @@ let app;
     (await enterpriseSummary()).projects.some(project => project.id === oldProject.id) &&
     restoredEnterprise.organizations.find(org => org.id === 'legacy')?.mission === 'Original private mission' &&
     !JSON.stringify(restoredEnterprise).includes('Isolated objective'));
+  // Explicit fixture harness view; the read-only panels do not initialize a runtime.
+  await p.evaluate(async()=>{const {worldId}=await window.mall.call('summary');await window.mall.scopedCall(worldId,'harnessState');});
+  await openCRM();
+  const legacyCRM=await crmView();
+  check('Normal process restart retains the legacy lead with a new view ticket',
+    legacyCRM.leads[0]?.id===enterpriseLead?.id&&legacyCRM.counts.proposal===1&&legacyCRM.scope!==originalCRM.scope);
   // Actual main-owned recovery API + Electron UI; stand in only for native
   // dialogs to exercise both decisions without writing outside scratch.
   const recoveryParent=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'liminal-enterprise-archive-')));
@@ -1871,6 +1946,17 @@ let app;
     recoveredOnce.activeId===recoveredOrganization.id && recoveredSummary.paused===true &&
     recoveredSummary.projects.length===1&&recoveredSummary.projects[0].id===oldProject.id&&
     recoveredOnce.organizations.find(org=>org.id===recoveredOrganization.id)?.mission==='Original private mission');
+  await p.evaluate(async()=>{const {worldId}=await window.mall.call('summary');await window.mall.scopedCall(worldId,'harnessState');});
+  await openCRM();
+  const restoredCRM=await crmView();
+  const refusedStaleCRM=await p.evaluate(async ({old,lead})=>{
+    const {worldId}=await window.mall.call('summary');
+    try{await window.mall.scopedCall(worldId,'harnessCRMChange',old.worldId,old.scope,{op:'archive',id:lead,expectedRevision:old.revision});return false;}
+    catch{return true;}
+  },{old:legacyCRM,lead:enterpriseLead?.id});
+  check('Native CRM recovery retains typed saved records but rejects pre-restore view tickets',
+    restoredCRM.leads[0]?.id===enterpriseLead?.id&&restoredCRM.counts.proposal===1&&
+    restoredCRM.revision!==legacyCRM.revision&&restoredCRM.scope!==legacyCRM.scope&&refusedStaleCRM);
   await closeForRelaunch(app);
 
   check('No renderer errors', errors.length === 0, errors);
