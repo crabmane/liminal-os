@@ -70,7 +70,9 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a, s
 // Map keys mean nothing to a button, so a click on one never leaves the camera or cursor stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
-let notesWorldEpoch=0;
+let notesWorldEpoch=0,operationEpoch=0,routeEpoch=0,pauseSequence=0;
+let refreshStarted=0,refreshFinished=0,crewStarted=0;
+const refreshCurrent=generation=>Number.isSafeInteger(generation)&&generation===refreshStarted&&generation===refreshFinished;
 let models=[], modelName='', cloudDisabled=false, whenValue='', nightCount=5, delayMessage='';
 function localDate(mins=2){
   const d=new Date(Date.now()+mins*60000);
@@ -214,45 +216,62 @@ window.addEventListener('focus',tick);
 clockDocument.addEventListener('visibilitychange',()=>{if(!clockDocument.hidden)tick();});
 function say(msg=''){ notes.textContent=msg; }
 async function refresh(){
-  const prior=data.worldId,priorPaused=data.paused;
-  data=await call('summary');
-  // Only panels already designated to close on a world change. Discard
-  // their old holder before any later awaited crew/case/research calls.
-  // Preserve ordinary passive redraws and existing pause semantics.
-  const worldChanged=!!prior&&prior!==data.worldId;
-  const closesOnWorldChange=['expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calendar','notes'];
-  if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
-       priorPaused!==data.paused&&['server','curtainArchive'].includes(shown.overlay))){
-    const stale=shown;shown=null;
-    stale.holder.replaceChildren();stale.holder.remove();stale.cleanup?.();
-  }
-  // As soon as the accepted summary changes world or pause state, revoke the
-  // old workforce controls and remove their measured/pending report. Waiting
-  // for the following harness/crew refresh would expose the prior selection.
-  if(['hr','office'].includes(shown?.overlay)&&((prior&&prior!==data.worldId)||priorPaused!==data.paused)){
-    const stale=shown;
-    stale.cleanup?.();stale.holder.replaceChildren();stale.holder.remove();shown=null;
-    if(['hr','office'].includes(overlay))overlay=null;
-    say('Workforce selection changed. Reopen the HR Department or Employee Office.');
-  }
-  viewerMap.reconcile();
-  if(prior && prior!==data.worldId){
-    notesWorldEpoch++;
-    expansion=null; if(overlay==='expansion')overlay=null;
-    if(overlay==='conference')overlay=null;
-    if(overlay==='server'){overlay=null;say('World changed. Reopen the Server Room to measure the new profile.');}
-    if(overlay==='broadcast'){overlay=null;say('World changed. The Broadcast District was closed; its prior connection is no longer shown.');}
-    if(['curtainArchive','curtainCouncil','curtainAdvisory'].includes(overlay)){overlay=null;say('World changed. The unsaved retrospective was discarded.');}
-    if(['enterprise','engineeringEvidence','websiteStudio'].includes(overlay)){overlay=null;say('World changed. The enterprise desk was closed; unsaved drafts were not saved.');}
-    if(overlay==='retailLayout'){overlay=null;say('World changed. Portable Retail layout review was discarded.');}
-    if(overlay==='calendar'){overlay=null;say('World changed. The calendar was closed.');}
-    if(overlay==='notes'){overlay=null;say('World changed. The notebook was closed; unsaved edits were not saved.');}
-    receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
-  }
-  if(!data.projects.some((p)=>p.id===selected)) selected=data.projects[0]?.id??null;
-  data.crew=await crewFor(selected);
-  data.casebook=await caseFor();
-  try{data.research=await call('researchList');}catch{data.research=[];}
+  const generation=++refreshStarted;
+  try{
+    const next=await call('summary');
+    if(generation!==refreshStarted)return false;
+    // Compare against the accepted state, not the request initiation.
+    const prior=data.worldId,priorPaused=data.paused;
+    data=next;
+    if(priorPaused!==data.paused)operationEpoch++;
+    // Only panels already designated to close on a world change. Discard
+    // their old holder before any later awaited crew/case/research calls.
+    // Preserve ordinary passive redraws and existing pause semantics.
+    const worldChanged=!!prior&&prior!==data.worldId;
+    const closesOnWorldChange=['expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calendar','notes'];
+    if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
+         priorPaused!==data.paused&&['server','curtainArchive'].includes(shown.overlay))){
+      const stale=shown;shown=null;
+      stale.holder.replaceChildren();stale.holder.remove();stale.cleanup?.();
+    }
+    // As soon as the accepted summary changes world or pause state, revoke the
+    // old workforce controls and remove their measured/pending report. Waiting
+    // for the following harness/crew refresh would expose the prior selection.
+    if(['hr','office'].includes(shown?.overlay)&&((prior&&prior!==data.worldId)||priorPaused!==data.paused)){
+      const stale=shown;
+      stale.cleanup?.();stale.holder.replaceChildren();stale.holder.remove();shown=null;
+      if(['hr','office'].includes(overlay))overlay=null;
+      say('Workforce selection changed. Reopen the HR Department or Employee Office.');
+    }
+    viewerMap.reconcile();
+    if(prior && prior!==data.worldId){
+      notesWorldEpoch++;
+      harnessView=null;station=null;applyTheme(null);
+      expansion=null; if(overlay==='expansion')overlay=null;
+      if(overlay==='conference')overlay=null;
+      if(overlay==='server'){overlay=null;say('World changed. Reopen the Server Room to measure the new profile.');}
+      if(overlay==='broadcast'){overlay=null;say('World changed. The Broadcast District was closed; its prior connection is no longer shown.');}
+      if(['curtainArchive','curtainCouncil','curtainAdvisory'].includes(overlay)){overlay=null;say('World changed. The unsaved retrospective was discarded.');}
+      if(['enterprise','engineeringEvidence','websiteStudio'].includes(overlay)){overlay=null;say('World changed. The enterprise desk was closed; unsaved drafts were not saved.');}
+      if(overlay==='retailLayout'){overlay=null;say('World changed. Portable Retail layout review was discarded.');}
+      if(overlay==='calendar'){overlay=null;say('World changed. The calendar was closed.');}
+      if(overlay==='notes'){overlay=null;say('World changed. The notebook was closed; unsaved edits were not saved.');}
+      receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];
+    }
+    if(!data.projects.some((p)=>p.id===selected)) selected=data.projects[0]?.id??null;
+    const d=data,project=selected;
+    const current=()=>generation===refreshStarted&&data===d&&selected===project;
+    const crew=await crewFor(project,current);
+    if(!current()||!crew)return false;
+    const casebook=await caseFor();
+    if(!current())return false;
+    let research;
+    try{research=await call('researchList');}catch{research=[];}
+    if(!current())return false;
+    commitCrew(d,crew);d.casebook=casebook;d.research=research;
+    return generation;
+  }catch(error){if(generation!==refreshStarted)return false;throw error;}
+  finally{if(generation===refreshStarted)refreshFinished=generation;}
 }
 // The optional case is fiction kept in the colony save; if it cannot load, nothing else changes.
 async function caseFor(){
@@ -268,13 +287,12 @@ async function colonyFor(project){
 // state: working states light the lamp, approval shows the review badge, failures the blocked one.
 const AGENT_STATUS={planning:'active',working:'active',tool:'active',collaborating:'active',testing:'active',approval:'review',dependencies:'queued',blocked:'blocked',failed:'blocked'};
 const PROFESSION_ROLE={Architect:'Coordinator',Engineer:'Builder',Oracle:'Researcher',Sentinel:'Reviewer',Archivist:'Researcher',Caretaker:'Coordinator'};
-async function agentsFor(){
+async function agentsFor(current){
   try{
     const h=await call('harnessState');
-    harnessView=h;
-    applyTheme(h.plugins?.theme??null);
+    if(!current())return null;
     const hour=new Date().getHours();
-    return h.agents.map((a)=>{
+    const agents=h.agents.map((a)=>{
       const status=AGENT_STATUS[a.state]??'idle', mine=h.tasks.filter((t)=>t.agentId===a.id), job=mine.find((t)=>!['done','failed','cancelled'].includes(t.status));
       return {id:'h:'+a.id,agentId:a.id,agent:true,label:a.name,role:PROFESSION_ROLE[a.profession]??'Builder',profession:a.profession,
         status,state:a.state,scripted:a.scripted,avatar:a.avatar,color:a.avatar.outfit,
@@ -282,37 +300,70 @@ async function agentsFor(){
         // Off duty is a simulation over the device clock. It is drawn only while nothing is open and is never read when work starts.
         ...(status==='idle'&&!job?{offDuty:routineFor({name:a.name,profession:a.profession},hour)}:{})};
     });
-  }catch{return [];}
+    return {agents,harness:h};
+  }catch{return current()?{agents:[],harness:null}:null;}
 }
-async function crewFor(project){
-  data.colony=await colonyFor(project);
-  const agents=await agentsFor();
-  if(!project)return agents;
-  const factions=Object.fromEntries((data.colony?.factions??[]).map((f)=>[f.id,f]));
-  const sim=Object.fromEntries((data.colony?.crew??[]).map((c)=>[c.id,{mood:c.mood,energy:c.energy,duty:c.working?undefined:c.duty,job:c.job,
+async function crewFor(project,current){
+  const colony=await colonyFor(project);
+  if(!current())return null;
+  const state=await agentsFor(current);
+  if(!current()||!state)return null;
+  const {agents,harness}=state;
+  if(!project)return {colony,crew:agents,harness};
+  const factions=Object.fromEntries((colony?.factions??[]).map((f)=>[f.id,f]));
+  const sim=Object.fromEntries((colony?.crew??[]).map((c)=>[c.id,{mood:c.mood,energy:c.energy,duty:c.working?undefined:c.duty,job:c.job,
     color:factions[c.faction]?.color,factionName:factions[c.faction]?.name??null}]));
   try{
     const {profiles=[],sessions=[]}=await call('staffSummary',project);
-    return [...profiles.map((p)=>({id:p.id,label:p.label,role:p.role,
+    if(!current())return null;
+    const crew=[...profiles.map((p)=>({id:p.id,label:p.label,role:p.role,
       status:sessions.find((s)=>s.staff===p.id&&s.status!=='done')?.status??'idle',
       done:sessions.filter((s)=>s.staff===p.id&&s.status==='done').length,...(sim[p.id]??{})})),...agents];
-  }catch{return agents;}
+    return {colony,crew,harness};
+  }catch{return current()?{colony,crew:agents,harness}:null;}
+}
+function commitCrew(d,view){
+  d.colony=view.colony;d.crew=view.crew;
+  if(view.harness){harnessView=view.harness;applyTheme(harnessView.plugins?.theme??null);}
+}
+// Background readers cannot interleave with the latest unfinished refresh.
+function backgroundCrew(){
+  if(refreshStarted!==refreshFinished)return null;
+  const d=data,project=selected,generation=refreshStarted,sequence=++crewStarted;
+  const current=()=>data===d&&selected===project&&generation===refreshStarted&&sequence===crewStarted&&!busy;
+  return {d,project,current};
 }
 // Colony ticks are owed by elapsed time; refresh the dock and floor (never an open panel) twice a tick.
 const colonyTimer=setInterval(()=>{
   if(!selected||busy||overlay)return;
-  const d=data, project=selected;
-  crewFor(project).then((crew)=>{if(data!==d||selected!==project||busy||overlay)return;data.crew=crew;renderShell();renderMap();}).catch(()=>{});
+  const read=backgroundCrew();if(!read)return;
+  crewFor(read.project,()=>read.current()&&!overlay).then((crew)=>{if(!crew||!read.current()||overlay)return;commitCrew(read.d,crew);renderShell();renderMap();}).catch(()=>{});
 },15000);colonyTimer?.unref?.();
 function focusTitle(){ panel.querySelector('h2')?.focus(); }
-async function act(fn){
-  if(busy) return;
-  busy=true;
-  try { say(''); await fn(); await refresh(); render(); focusTitle(); }
-  catch(err){ say(err.message); }
-  finally { busy=false; }
+function worldCurrent(){
+  const worldId=data.worldId,epoch=notesWorldEpoch;
+  return ()=>data.worldId===worldId&&notesWorldEpoch===epoch;
 }
-function go(id,arrival=ROOMS[id].at){
+function operationCurrent(){
+  const scope=worldCurrent(),operation=operationEpoch,route=routeEpoch,project=selected;
+  return ()=>scope()&&operationEpoch===operation&&routeEpoch===route&&selected===project;
+}
+async function act(fn,{worldChange=false}={}){
+  if(busy) return;
+  // Scope/pause/navigation invalidates stale global continuations. Keep the
+  // project check for receipt navigation; a claim can intentionally select one.
+  const scope=worldCurrent(),operation=operationEpoch,route=routeEpoch;
+  const current=()=>scope()&&operationEpoch===operation&&routeEpoch===route;
+  busy=true;
+  try{
+    say('');await fn(current);
+    if(!current())return;
+    if(refreshCurrent(await refresh())){render();if(current()||worldChange)focusTitle();}
+  }catch(err){if(current())say(err.message);}
+  finally{busy=false;}
+}
+function go(id,arrival=ROOMS[id].at,invalidate=true){
+  if(invalidate)routeEpoch++;
   overlay=null;mode='local';
   moving++; room=id; pos=[...arrival]; picked=null; say('');
   showDesk();
@@ -329,18 +380,19 @@ function world(){
   const built=new Map();
   const open=station=stationWorld(seed,id,(cx,cy)=>built.has(cx+':'+cy));
   nooks=new Map();buildings=built;
+  const stationCurrent=()=>station===open&&(data.worldId||'local')===id&&(data.layout?.seed||'after-hours')===seed;
   construction=constructionBox({node,button,row,text,box,world:open,call,buildings:built,onOpen:openBuilding,
-    onChange:(cx,cy,b)=>{if(station!==open)return;if(b)built.set(cx+':'+cy,b);else built.delete(cx+':'+cy);renderMap();}});
-  call('buildings',seed).then((list)=>{if(station!==open)return;for(const b of list)built.set(b.cx+':'+b.cy,b);renderMap();}).catch(()=>{});
+    onChange:(cx,cy,b)=>{if(!stationCurrent())return;if(b)built.set(cx+':'+cy,b);else built.delete(cx+':'+cy);renderMap();}});
+  call('buildings',seed).then((list)=>{if(!stationCurrent())return;for(const b of list)built.set(b.cx+':'+b.cy,b);renderMap();}).catch(()=>{});
   wings=wingConsole({node,button,row,text,box,world:open,step,home:()=>go('atrium',ROOMS.passage.at),
     loadFurnishing:(wingSeed,coords)=>call('wingFurnishing',wingSeed,coords),
     saveFurnishing:(wingSeed,coords,item)=>call('furnishWing',wingSeed,coords,item),
-    onNook:(cx,cy,item)=>{if(station===open){nooks.set(cx+':'+cy,item);renderMap();}},
+    onNook:(cx,cy,item)=>{if(stationCurrent()){nooks.set(cx+':'+cy,item);renderMap();}},
     loadOverview:(wingSeed)=>call('wingsOverview',wingSeed),
     furnishMany:(wingSeed,list,item)=>call('furnishWings',wingSeed,list,item),
     clearSeed:(wingSeed)=>call('clearWings',wingSeed),
     undoBulk:(wingSeed)=>call('undoWings',wingSeed),
-    onNooks:(changed)=>{if(station===open){for(const [cx,cy,item] of changed)nooks.set(cx+':'+cy,item);renderMap();}}});
+    onNooks:(changed)=>{if(stationCurrent()){for(const [cx,cy,item] of changed)nooks.set(cx+':'+cy,item);renderMap();}}});
   return open;
 }
 // Selecting a tile out past the atrium opens the Passage Gate console; the selection is never moved for it.
@@ -597,6 +649,7 @@ function transitSection(d){
 }
 function chooseDistrict(id,show=false){
   if(!findDistrict(id))return;
+  if(id!==chosen||show)routeEpoch++;
   if(overlay==='retailLayout'&&id!==chosen)overlay=null;
   const dropped=ride&&id!==chosen?ride.plan.to:null;
   if(dropped)endRide();
@@ -607,6 +660,7 @@ function chooseDistrict(id,show=false){
 // Stand the cursor on a tile of the local floor that is not a room, such as the Crew Neighborhood.
 function visit(to){
   if(!world().walkable(...to))return;
+  routeEpoch++;
   mode='local';overlay=null;moving++;pos=[...to];picked=null;say('');
   room=locate(...pos)?'passage':'atrium';
   view={focus:[to[0]+.5,to[1]+.5],zoom:view.zoom};
@@ -621,6 +675,7 @@ function enterDistrict(id=chosen){
 }
 function setMode(next){
   if(mode===next)return;
+  routeEpoch++;
   if(overlay==='retailLayout')overlay=null;
   mode=next;
   if(next!=='colony')endRide();
@@ -636,8 +691,8 @@ function caseSection(d){
   if(!c||c.shelved)return [];
   const move=c.now.find((m)=>m.at===d.id);
   if(!move)return [];
-  const step=(pick)=>()=>act(async()=>{
-    const v=await call('caseStep',pick?{do:'act',at:d.id,pick}:{do:'act',at:d.id});
+  const step=(pick)=>()=>act(async current=>{
+    const v=await call('caseStep',pick?{do:'act',at:d.id,pick}:{do:'act',at:d.id});if(!current())return;
     if(d.id==='botanical'&&v.final==='seen'){
       startScene({calm:still()});
       rideTo='hypernet';boardRide();
@@ -771,9 +826,12 @@ function renderInspect(){
   if(b)actions.push(button('Open',()=>openBuilding(b),true));
   if(actions.length)card.append(row(...actions));
 }
-async function showReceipt(id){
-  if(id!==null) receipt=await call('receipt',id); else receipt=null;
-  go('outbox');
+async function showReceipt(id,current=operationCurrent()){
+  if(!current())return;
+  const d=data,generation=refreshStarted;
+  const record=id!==null?await call('receipt',id):null;
+  if(!current()||data!==d||generation!==refreshStarted)return;
+  receipt=record;go('outbox',ROOMS.outbox.at,false);
 }
 function evidence(label,records) {
   const el=node('div',null,{class:'readout'});
@@ -795,13 +853,13 @@ function checklist(items){
 function projectOptions(){
   const list=node('select',null,{id:'project-select','aria-label':'Current rehearsal project'});
   for(const p of data.projects) list.append(node('option',p.label+' · '+p.id.slice(0,6),{value:p.id,selected:p.id===selected}));
-  list.addEventListener('change',()=>{selected=list.value; render(); $('project-select')?.focus();});
+  list.addEventListener('change',()=>{if(selected!==list.value)routeEpoch++;selected=list.value; render(); $('project-select')?.focus();});
   return list;
 }
 function receiptOptions(){
   const current=receipt?.id, list=node('select',null,{id:'receipt-select','aria-label':'Saved receipts'});
   for(const r of data.receipts) list.append(node('option',`#${r.id} · ${asText(r.status)}`,{value:r.id,selected:r.id===current}));
-  list.addEventListener('change',()=>act(async()=>{await showReceipt(Number(list.value)); $('receipt-select')?.focus();}));
+  list.addEventListener('change',()=>act(async current=>{await showReceipt(Number(list.value),current);if(current())$('receipt-select')?.focus();}));
   return list;
 }
 // What a building shows on its sign, read from the last recorded harness state (never invented).
@@ -828,6 +886,7 @@ function openBuilding(b){
 function showDesk(){$('desk')?.classList.remove('collapsed');$('desk-toggle')?.setAttribute('aria-expanded','true');}
 // Leaving a panel leads back to where the camera's cursor stands (the button and Escape).
 function closeOverlay(){
+  routeEpoch++;
   if(mode==='colony'){overlay=null;say('');render();focusTitle();return;}
   if(locate(...pos)){overlay=null;room='passage';say('');render();focusTitle();}
   else go('atrium');
@@ -837,6 +896,7 @@ let keysWanted=false;
 let shown=null;
 const stablePanels=new Set(['retailLayout','desktop','notes','conference','calendar','updates','engineeringEvidence','websiteStudio','curtainArchive','curtainCouncil','curtainAdvisory','broadcast']);
 function openPanel(name){
+  routeEpoch++;
   overlay=name; say(''); showDesk(); render();focusTitle();
 }
 function mountSection(holder,id){
@@ -850,7 +910,7 @@ function mountSection(holder,id){
     const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView'].includes(name);
     if((workforceRead||['notes','curtainArchive'].includes(id)||id==='server'&&['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch','homeAssistantReview','homeAssistantDispatch'].includes(name))&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
-    if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the panel in that world.');
+    if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
     if(workforceRead||['notes','curtainArchive'].includes(id))return result.then(value=>{
       if(!notesCurrent())throw Error('The panel selection changed. Reopen it.');
@@ -859,11 +919,12 @@ function mountSection(holder,id){
     // A read can finish while refresh has selected a different world but not
     // yet detached its old panel. Never display that reply in the old desk.
     return ['server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(id)?result.then(value=>{
-      if(data.worldId!==mountedWorld)throw Error(id==='server'?'The active world changed. Reopen the Server Room.':id==='broadcast'?'The active world changed. Reopen the Broadcast District.':'The active world changed. Reopen the Curtain Archive.');
+      if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error(id==='server'?'The active world changed. Reopen the Server Room.':id==='broadcast'?'The active world changed. Reopen the Broadcast District.':'The active world changed. Reopen the Curtain Archive.');
       return value;
     }):result;
   }:call;
-  const ctx={call:panelCall,isCurrent:notesCurrent,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const mountedCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch;
+  const ctx={call:panelCall,isCurrent:notesCurrent,mapDisplay:id==='broadcast'?viewerMap.mount(panelCurrent):null,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act:fn=>mountedCurrent()?act(fn):undefined,say:m=>{if(mountedCurrent())say(m);},expansion,open:name=>{if(mountedCurrent())openPanel(name);},go:id=>{if(mountedCurrent())goDistrict(id);},node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={retailLayout:retailLayoutPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');
@@ -872,14 +933,14 @@ function mountSection(holder,id){
       list:()=>call('worldsList'),create:(label)=>call('worldsCreate',label),
       switchWorld:(target)=>call('worldsSwitch',target),stopAll:()=>call('pause',true),
       archive:(target)=>call('worldsArchive',target),restore:(target)=>call('worldsRestore',target),
-      onChange:()=>act(async()=>{say('World selection updated.');})
+      onChange:()=>act(async()=>{say('World selection updated.');},{worldChange:true})
     });
     void mount.refresh();
     holder.append(node('h3','Private Worker · this device only'),text('Approve sending the selected disposable README and guide filenames to a temporary authenticated loopback receiver. No other device, shell or files are involved. The listener closes immediately after the check.',true));
     if(!selected) holder.append(text('Claim a storefront before trying the private worker or importing evidence.'));
     else {
-      holder.append(button('Approve one local worker check',()=>act(async()=>{
-        workerResult=await call('workerCheck',selected,true);
+      holder.append(button('Approve one local worker check',()=>act(async current=>{
+        const result=await call('workerCheck',selected,true);if(!current())return;workerResult=result;
         say(workerResult.status==='complete'?'Authenticated worker response verified.':'No verified worker result; nothing was retried.');
       }),false,data.paused));
       if(workerResult)holder.append(box(text(workerResult.status==='complete'?
@@ -892,8 +953,8 @@ function mountSection(holder,id){
   }
   if(id==='maintenance'){
     holder.append(button('System Update Center',()=>openPanel('updates')),text('Back up this world’s workflows, receipts, sample files, Staff, housing, installs and Studio records. Other worlds and imported cross-world summaries are not included. Keep the backup private.',true),
-      button('Export verified world backup…',()=>act(async()=>{
-        const r=await call('backupWorld');say(r?'Verified backup saved ('+r.files+' files).':'Backup cancelled.');
+      button('Export verified world backup…',()=>act(async current=>{
+        const r=await call('backupWorld');if(!current())return;say(r?'Verified backup saved ('+r.files+' files).':'Backup cancelled.');
       }),true));
     return;
   }
@@ -904,21 +965,23 @@ function mountSection(holder,id){
   });
 }
 async function shareInbox(host,projectId){
+  const current=operationCurrent();
   host.append(node('h3','Cross-world evidence'),text('Only counts, status, and source receipt provenance can be imported into this project. No patch or raw files.',true));
   const overview=await call('shareList',projectId);
-  if(!host.isConnected)return;
+  if(!current()||!host.isConnected)return;
   for(const item of overview.incoming){
     const card=box(text(item.sourceLabel+' offers receipt #'+item.receiptId));
     card.append(button('Preview this evidence summary',async()=>{
       try{
+        if(!current()||!card.isConnected)return;
         const plan=await call('sharePreview',item.token,projectId);
-        const s=plan.summary;
+        if(!current()||!card.isConnected)return;const s=plan.summary;
         card.replaceChildren(text('Receipt #'+s.sourceReceiptId+' · '+s.status),
           text((s.before?.broken??0)+' missing before · '+(s.after?.checked??0)+' checked after.',true),
           button('Approve import into this project',()=>act(async()=>{
-            await call('shareImport',item.token,{projectId,fingerprint:plan.fingerprint,approved:true});say('Summary imported into this project.');
+            if(!current())return;await call('shareImport',item.token,{projectId,fingerprint:plan.fingerprint,approved:true});if(!current())return;say('Summary imported into this project.');
           }),true));
-      }catch(e){say(e.message);}
+      }catch(e){if(current())say(e.message);}
     }));
     host.append(card);
   }
@@ -927,16 +990,16 @@ async function shareInbox(host,projectId){
     text('Evidence fingerprint '+saved.fingerprint,true)));
 }
 async function sourceShare(host,r){
-  const listing=await call('worldsList');
-  if(!host.isConnected)return;
+  const current=operationCurrent();const listing=await call('worldsList');
+  if(!current()||!host.isConnected)return;
   const destinations=listing.worlds.filter(x=>!x.archived&&x.id!==listing.activeId);
   if(!destinations.length){host.replaceChildren(text('Create another world before sharing a summary.'));return;}
   const list=node('select',null,{'aria-label':'Destination world'});
   for(const w of destinations)list.append(node('option',w.label,{value:w.id}));
   host.replaceChildren(text('Share only this receipt’s counts and status. The destination project must approve the import within ten minutes.',true),
     row(list,button('Approve offering summary',()=>act(async()=>{
-      await call('shareStage',{receiptId:r.id,destinationId:list.value,approved:true});
-      say('Summary offered. Open World Directory in the destination and approve it there.');
+      if(!current())return;await call('shareStage',{receiptId:r.id,destinationId:list.value,approved:true});
+      if(!current())return;say('Summary offered. Open World Directory in the destination and approve it there.');
     }),true)));
 }
 function render(live=false){
@@ -989,9 +1052,9 @@ function render(live=false){
       button('World Directory',()=>openPanel('worlds')),button('Maintenance',()=>openPanel('maintenance'))));
   }else if(room==='shop'){
     content.push(title('Storefront'),text('Open a disposable shop. The sample is stored locally, separate from your repositories.'),
-      row(button('Review portable Retail layout',()=>openPanel('retailLayout')),button('Claim sample',()=>act(async()=>{selected=(await call('claim','single')).id; say('Storefront claimed.');}),true),
-        button('Claim two-guide sample',()=>act(async()=>{selected=(await call('claim','two')).id; say('Two-guide storefront claimed.');})),
-        button('Claim varied sample',()=>act(async()=>{selected=(await call('claim','varied')).id; say('Directory Workshop claimed.');}))));
+      row(button('Review portable Retail layout',()=>openPanel('retailLayout')),button('Claim sample',()=>act(async current=>{const result=await call('claim','single');if(!current())return;selected=result.id;say('Storefront claimed.');}),true),
+        button('Claim two-guide sample',()=>act(async current=>{const result=await call('claim','two');if(!current())return;selected=result.id;say('Two-guide storefront claimed.');})),
+        button('Claim varied sample',()=>act(async current=>{const result=await call('claim','varied');if(!current())return;selected=result.id;say('Directory Workshop claimed.');}))));
     if(data.projects.length){
       content.push(node('h3','Current project'),projectOptions(),row(button('Go to Arcade QA',()=>go('arcade'),true),
         button('Open Staff Tower',()=>openPanel('staff')),button('Open Workflows',()=>openPanel('workflows'))));
@@ -1002,7 +1065,7 @@ function render(live=false){
     if(!selected){content.push(text('Claim a sample storefront first.'),button('Go to Storefront',()=>go('shop')));}
     else{
       content.push(box(node('h3',projectLabel(selected)),text('Read only README.md and docs/*.md in the sample. Check the original, test an in-memory draft and record the evidence. No shell, network, model, writes to the sample or merges.'),text('Cloud limit: $0. No schedule.',true)),
-        row(button('Approve and run local check',()=>act(async()=>{const result=await call('run',selected,true); await refresh(); await showReceipt(result.id);}),true,data.paused)));
+        row(button('Approve and run local check',()=>act(async()=>{const current=operationCurrent();const result=await call('run',selected,true);if(current()&&refreshCurrent(await refresh())&&current())await showReceipt(result.id,current);}),true,data.paused)));
       if(data.paused) content.push(text('Dispatch is stopped. Use Resume dispatch to allow a check.',true));
       content.push(modelControls(),nightControls());
     }
@@ -1028,21 +1091,21 @@ function render(live=false){
         const follow=data.receipts.find((item)=>item.parent===r.id);
         content.push(text(follow?'A guide choice is already on file.':'More than one guide fits. No patch was prepared. Choose the intended target.'));
         if(follow) content.push(button('Open follow-up receipt #'+follow.id,()=>act(()=>showReceipt(follow.id)),true));
-        else for(const guide of r.candidates) content.push(row(button('Use '+guide,()=>act(async()=>{const next=await call('choose',r.id,guide); await refresh(); await showReceipt(next.id);}),false,data.paused)));
+        else for(const guide of r.candidates) content.push(row(button('Use '+guide,()=>act(async()=>{const current=operationCurrent();const next=await call('choose',r.id,guide);if(current()&&refreshCurrent(await refresh())&&current())await showReceipt(next.id,current);}),false,data.paused)));
       }
       if(r.status==='blocked') content.push(text('Expected one missing link and a matching start guide. No patch was prepared.'));
       if(r.patch){
         const share=node('div');
         if(data.worldId)content.push(row(button('Prepare cross-world summary',()=>sourceShare(share,r).catch(e=>say(e.message)))),share,
           sealedReceiptSource({call,node,button,box,text,say},r));
-        content.push(button('Check evidence through local MCP',()=>act(async()=>{
+        content.push(button('Check evidence through local MCP',()=>act(async current=>{
           const proof=await call('mcpEvidence',r.id,true);
-          say('MCP confirmed: '+proof.brokenBefore+' missing before · '+proof.checkedAfter+' verified after.');
+          if(!current())return;say('MCP confirmed: '+proof.brokenBefore+' missing before · '+proof.checkedAfter+' verified after.');
         }),false,data.paused));
         content.push(text('The proposed copy passed. The original files were not changed.'),node('pre',r.patch,{id:'patch'}),
-          button('Export patch…',()=>act(async()=>{if(await call('export',r.id)) say('Patch exported.'); else say('Export cancelled.');}),true),
+          button('Export patch…',()=>act(async current=>{const ok=await call('export',r.id);if(current())say(ok?'Patch exported.':'Export cancelled.');}),true),
           text('Optional: use local Git to apply the snapshot patch in a disposable worktree. The original is untouched and the scratch folder is removed.',true),
-          button('Approve Git worktree check',()=>act(async()=>{receipt=await call('worktree',r.id,true);say('Verified in a disposable worktree.');}),false,data.paused));
+          button('Approve Git worktree check',()=>act(async current=>{const result=await call('worktree',r.id,true);if(!current())return;receipt=result;say('Verified in a disposable worktree.');}),false,data.paused));
         if(r.worktree) content.push(box(text('Git worktree verified · only '+r.worktree.changedPaths.join(', ')+' changed'),text('Temporary checkout cleaned up.',true)));
       }
     }
@@ -1064,18 +1127,19 @@ $('map-toggle')?.addEventListener('click',()=>setMode(mode==='colony'?'local':'c
 $('command-open')?.addEventListener('click',()=>openPanel('command'));
 $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
+  operationEpoch++;const scope=worldCurrent(),sequence=++pauseSequence,current=()=>scope()&&sequence===pauseSequence;
   try{
     const pausing=!data.paused;
     if(pausing)viewerMap.clear();
     if(pausing&&['server','curtainAdvisory','curtainArchive','broadcast'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
-    await call('pause',pausing); await refresh(); render(); focusTitle();
+    await call('pause',pausing); if(!current()||!refreshCurrent(await refresh()))return;render();if(!current())return;focusTitle();
     say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');
-  }catch(error){say(error.message);}
+  }catch(error){if(current())say(error.message);}
 });
 function modelControls(){
   const items=[node('h3','Local model · optional'),text('Only the missing filename, nearby sample guide filenames, and their first lines go to Ollama at 127.0.0.1. No project shell, cloud-model fallback, or file writes.',true)];
-  items.push(button('Find installed models',()=>act(async()=>{
-    models=await call('models',true);
+  items.push(button('Find installed models',()=>act(async current=>{
+    const result=await call('models',true);if(!current())return;models=result;
     modelName=models.some((x)=>x.name===modelName)?modelName:(models[0]?.name??'');
     say(models.length?'Local model list loaded.':'No eligible local model is installed.');
   }),false,data.paused));
@@ -1087,8 +1151,8 @@ function modelControls(){
     const guardLabel=node('label',' I disabled Ollama cloud features.',{for:'cloud-off'}); guardLabel.prepend(guard);
     const run=button('Approve and run local model',()=>act(async()=>{
       say('Waiting for the local model. Use Stop All to cancel.');
-      const r=await call('runModel',selected,{model:modelName,approved:true,cloudDisabled});
-      await refresh(); await showReceipt(r.id);
+      const current=operationCurrent();const r=await call('runModel',selected,{model:modelName,approved:true,cloudDisabled});
+      if(current()&&refreshCurrent(await refresh())&&current())await showReceipt(r.id,current);
     }),true,data.paused||!cloudDisabled);
     guard.addEventListener('change',()=>{cloudDisabled=guard.checked;run.disabled=data.paused||!cloudDisabled;});
     items.push(row(selection),guardLabel,row(run));
@@ -1099,10 +1163,10 @@ function nightControls(){
   const field=node('input',null,{type:'datetime-local',id:'night-when','aria-label':'Night Shift start on this computer'});
   field.value=whenValue||localDate();
   field.addEventListener('input',()=>{whenValue=field.value;});
-  const schedule=button('Approve one-time Night Shift',()=>act(async()=>{
+  const schedule=button('Approve one-time Night Shift',()=>act(async current=>{
     const due=new Date(field.value).getTime();
     await call('schedule',selected,{due,approved:true});
-    say('One-time offline check queued. Keep this application open.');
+    if(current())say('One-time offline check queued. Keep this application open.');
   }),true,data.paused);
   const repeat=node('select',null,{id:'night-repeat','aria-label':'Number of nights in a row'});
   for(let n=2;n<=7;n++)repeat.append(node('option',n+' nights',{value:n}));
@@ -1110,10 +1174,10 @@ function nightControls(){
   for(const option of repeat.children)if(option.value===String(nightCount))option.selected=true;
   const nights=()=>{const n=Number(repeat.value);return Number.isSafeInteger(n)?n:nightCount;};
   repeat.addEventListener('change',()=>{nightCount=nights();});
-  const series=button('Approve nightly Night Shift series',()=>act(async()=>{
+  const series=button('Approve nightly Night Shift series',()=>act(async current=>{
     const due=new Date(field.value).getTime(), count=nights();
     await call('schedule',selected,{due,approved:true,nights:count});
-    say('Nightly series queued: '+count+' nights at this local time. Keep this application open.');
+    if(current())say('Nightly series queued: '+count+' nights at this local time. Keep this application open.');
   }),false,data.paused);
   const items=[node('h3','Night Shift · offline only'),text('Runs one check on the unchanged sample at the chosen local time. Keep the app open. If it reopens after the 15-minute dispatch window, the job is marked missed. No model, shell or network.',true),row(field,schedule),
     text('Nightly series: one approval queues that same check at this local time for 2 to 7 nights in a row. Each night stands alone and runs only if the sample is still unchanged; a night that is missed, blocked or cancelled never touches the others. Nothing here wakes or starts the app.',true),row(repeat,series)];
@@ -1124,11 +1188,11 @@ function nightControls(){
   for(const job of [...waiting,...mine.filter((j)=>j.status!=='queued').slice(0,6)]){
     const place=job.series!=null?` · nightly series #${job.series}, night ${job.night} of ${job.nights}`:'';
     items.push(text(`#${job.id} · ${date(job.due)} · ${jobText[job.status]}${place}${job.reason?' · '+job.reason:''}`));
-    if(job.status==='queued')items.push(button('Cancel shift #'+job.id,()=>act(async()=>{await call('cancelJob',job.id);say('Scheduled shift cancelled.');})));
+    if(job.status==='queued')items.push(button('Cancel shift #'+job.id,()=>act(async current=>{await call('cancelJob',job.id);if(current())say('Scheduled shift cancelled.');})));
     if(job.receipt)items.push(button('Open scheduled receipt #'+job.receipt,()=>act(()=>showReceipt(job.receipt))));
-    if(job.status==='queued'&&lastQueued.get(job.series)===job.id)items.push(button('Cancel nightly series #'+job.series,()=>act(async()=>{
+    if(job.status==='queued'&&lastQueued.get(job.series)===job.id)items.push(button('Cancel nightly series #'+job.series,()=>act(async current=>{
       const count=await call('cancelSeries',job.series);
-      say(count+' queued night'+(count===1?'':'s')+' of the series cancelled.');
+      if(current())say(count+' queued night'+(count===1?'':'s')+' of the series cancelled.');
     })));
   }
   return box(...items);
@@ -1140,14 +1204,15 @@ const editingIn=typingIn;
 window.mall?.onHarness?.((message)=>{
   if(message&&message.worldId===data.worldId){const cue=cueFor(message.event);if(cue)playCue(cue);}
   if(!message||message.worldId!==data.worldId||harnessPending)return;
+  const eventWorld=message.worldId,eventEpoch=notesWorldEpoch;
   harnessPending=setTimeout(async()=>{
     harnessPending=null;
-    if(busy)return;
-    const d=data, project=selected;
+    if(busy||data.worldId!==eventWorld||notesWorldEpoch!==eventEpoch)return;
+    const read=backgroundCrew();if(!read)return;
     try{
-      const crew=await crewFor(project);
-      if(data!==d||selected!==project||busy)return;
-      data.crew=crew;renderShell();renderMap();
+      const crew=await crewFor(read.project,read.current);
+      if(!crew||!read.current())return;
+      commitCrew(read.d,crew);renderShell();renderMap();
       if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew'||overlay==='office')&&!editingIn(panel))render(true);
     }catch{}
   },250);
@@ -1156,7 +1221,7 @@ window.mall?.onHarness?.((message)=>{
 window.mall?.onUpdate?.(async(note)=>{
   if(note){delayMessage=note;say(note);}
   if(busy)return;
-  try{await refresh();render();if(delayMessage)say(delayMessage);}catch(e){say(e.message);}
+  try{if(refreshCurrent(await refresh())){render();if(delayMessage)say(delayMessage);}}catch(e){say(e.message);}
 });
 // WASD pans the camera (a screen step; Shift for three); the arrow keys move the cursor a tile.
 const PAN={w:[0,42],a:[56,0],s:[0,-42],d:[-56,0]};
@@ -1258,5 +1323,5 @@ if(globalThis.ResizeObserver){const watch=new ResizeObserver(fit);watch.observe(
 const fold=(button,el)=>button?.addEventListener('click',()=>{const shut=!el.classList.contains('collapsed');el.classList[shut?'add':'remove']('collapsed');button.setAttribute('aria-expanded',String(!shut));if(mode==='colony'){showColony();renderInspect();}});
 fold($('overview-toggle'),$('overview'));fold($('desk-toggle'),$('desk'));
 try { applyDisplay((await call('displayGet')).prefs); } catch {}
-try { await refresh(); render(); fit(); }
+try { if(refreshCurrent(await refresh())){render();fit();} }
 catch(err){ say(window.mall?err.message:'Start the desktop app with npm start or the Windows launcher.'); }

@@ -2075,16 +2075,17 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Exact5a83a18 independently34/34 actual Calendar/DreamNotes held-world private text/draft gone, passive draft preserved, old result refused, prior Server/Curtain pause and native cleanup preserved; root21/21 both with HR/Office and HA guards. Separate overlapping summary ABA reproduced, correction pending.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Exact5a83a18 independently34/34 actual Calendar/DreamNotes held-world private text/draft gone, passive draft preserved, old result refused, prior Server/Curtain pause and native cleanup preserved; root21/21 both with HR/Office and HA guards. Separate overlapping summary ABA reproduced, correction pending. Recovered exact14c14a6 independent37/37 actual reordered summary/dependent reads/background/true ABA + held operational route after same-world Stop, project/route and true ABA, ordinary no-new-interaction completion correct; root24/24 and full exact source1136/1115 pass19 baseline2skip CORE0. No old repaint/focus/receipt action.",
       "evidence": [
         "docs/enterprise-security-gate.md",
         "docs/multiverse/THREAT_MODEL.md",
         "docs/city/SECURITY.md",
         "docs/RELEASE_CHECKLIST.md",
         "docs/civilization/WORLD_OVERLAY_INVALIDATION.md",
-        "test/world-overlay-invalidation.test.mjs"
+        "test/world-overlay-invalidation.test.mjs",
+        "test/refresh-generation.test.mjs"
       ],
-      "knownLimitations": "No full expanded candidate independent review, encryption/key lifecycle or multiplayer isolation proof. Immediate overlay invalidation is not proof of ordered overlapping summary; separate older-response ABA correction pending.",
+      "knownLimitations": "No full expanded candidate independent review, encryption/key lifecycle or multiplayer isolation proof. Immediate overlay invalidation is not proof of ordered overlapping summary; separate older-response ABA and operational interaction corrections now source-verified; no native OS proof.",
       "remainingWork": "Threat-model new interfaces, audit data and packages, verify backup/restore/update, consent and revocation; no critical unresolved findings.",
       "acceptanceCriteria": [
         {
