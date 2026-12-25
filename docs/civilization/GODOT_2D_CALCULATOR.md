@@ -60,3 +60,11 @@ headlessly in an isolated profile and exited cleanly after three frames. This
 does not establish a native installer or graphical packaged Calculator path.
 
 Independent additional 1,180-case seeded numeric/error corpus found all accepted numeric results within four ULPs and one conservative refusal immediately above the absolute limit (Electron rounded it down to 1e100). Error category matched the original 83-case oracle, not every numeric boundary: native rounding may change acceptance immediately adjacent to the cap. Four independently exported same-import resource-only PCKs were byte-identical 2,975,616 bytes SHA256 50aa62679e06ec3cc86fb42fb4d028e25d9ac8a6b3b270ac0029797ec60aaa0d, all mounted and external 83-case stage passed, new test paths absent. Different from the author's separate-import hash above; cross-import archive reproducibility is not claimed. Hosted Godot export workflow now explicitly invokes the source oracle.
+
+Follow-up same-frame input/Enter regression: Godot may deliver a deferred
+LineEdit.text_changed after Enter has already committed the calculated answer.
+The stronger actual source test reproduced the just-computed result being
+erased on the next frame. An ephemeral exact evaluated-expression snapshot now
+prevents that late notification from erasing a result for the current unchanged
+input, while edits still clear obsolete output. It is scrubbed on Clear and
+panel departure. The strengthened shared 83-case/source keyboard test passes.

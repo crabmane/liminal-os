@@ -109,6 +109,7 @@ var portable_counts_review_button: Button
 var portable_counts_rejected := false
 var calculator_source: LineEdit
 var calculator_result: Label
+var calculator_last_evaluated := ""
 var retail_layout_source: TextEdit
 var retail_layout_summary: Label
 var retail_layout_diagram: Control
@@ -2966,14 +2967,18 @@ func _calculator_panel(from_directory: bool) -> void:
 	var current := func() -> bool: return is_instance_valid(field) and is_instance_valid(result) and calculator_source == field and calculator_result == result and field.get_parent() == features
 	var run := func() -> void:
 		if not current.call(): return
-		var answer := Calculator.calculate(field.text)
+		calculator_last_evaluated = field.text
+		var answer := Calculator.calculate(calculator_last_evaluated)
 		result.text = "Result: " + JSON.stringify(answer.value,"",true,true) if answer.ok else "Error: " + answer.error
 	field.text_changed.connect(func(_changed: String) -> void:
-		if current.call(): result.text = "No calculation yet.")
+		if current.call() and field.text != calculator_last_evaluated:
+			calculator_last_evaluated = ""
+			result.text = "No calculation yet.")
 	field.text_submitted.connect(func(_submitted: String) -> void: run.call())
 	_btn("Calculate",run)
 	_btn("Clear",func() -> void:
 		if not current.call(): return
+		calculator_last_evaluated = ""
 		field.clear()
 		result.text = "No calculation yet."
 		field.grab_focus())
@@ -2986,6 +2991,7 @@ func _calculator_panel(from_directory: bool) -> void:
 	field.grab_focus()
 
 func _clear_details(keep_update: bool = false) -> void:
+	calculator_last_evaluated = ""
 	if is_instance_valid(calculator_source):
 		calculator_source.clear()
 		calculator_source.editable = false

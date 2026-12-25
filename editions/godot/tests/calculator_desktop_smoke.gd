@@ -87,6 +87,10 @@ func _desktop(station: Node) -> bool:
 	if not result.text.begins_with("Result: ") or float(result.text.substr(8)) != 5:
 		printerr("keyboard submit answer")
 		return false
+	await process_frame
+	if not result.text.begins_with("Result: ") or float(result.text.substr(8)) != 5:
+		printerr("Deferred text notification erased the fresh Enter result.")
+		return false
 	_key(station,KEY_4,52)
 	await process_frame
 	if result.text != "No calculation yet.":

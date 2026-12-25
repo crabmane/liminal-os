@@ -1,0 +1,143 @@
+extends SceneTree
+## Cross-edition parser and actual Archive/Atrium directory and input route.
+const Calculator = preload("res://calculator.gd")
+var errors := PackedStringArray()
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func need(ok: bool, message: String) -> void:
+	if not ok: errors.append(message)
+
+func key(code: Key, character: int = 0, shift := false) -> void:
+	for down: bool in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.unicode = character
+		event.shift_pressed = shift
+		event.pressed = down
+		root.push_input(event,true)
+
+func _reach(target: Control) -> bool:
+	for i: int in 80:
+		if root.gui_get_focus_owner() == target: return true
+		key(KEY_TAB)
+	return false
+
+func _compact(control: Control) -> bool:
+	var rect := control.get_global_rect()
+	var viewport := root.get_visible_rect()
+	return rect.position.x >= 0 and rect.position.y >= 0 and rect.end.x <= viewport.end.x and rect.end.y <= viewport.end.y
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() != 2 or args[0] != "--calculator-fixtures":
+		quit(2)
+		return
+	var fixtures: Variant = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
+	if not fixtures is Array or fixtures.is_empty():
+		quit(2)
+		return
+	var results := []
+	for expected: Dictionary in fixtures:
+		var actual := Calculator.calculate(expected.input)
+		if actual.ok != expected.ok or (not actual.ok and actual.error != expected.error):
+			printerr("Calculator oracle mismatch case ",results.size(),": ",actual," expected ",expected)
+			quit(1)
+			return
+		results.append(actual)
+	print("CALCULATOR_ORACLE:",JSON.stringify(results,"",true,true))
+	root.size = Vector2i(960,600)
+	var scene := (load("res://archive.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	await physics_frame
+	var initial: Vector3 = scene.walker.position
+	var panel: Control = scene.calculator_panel
+	need(scene.archive_button.has_focus() and not panel.is_open(),"Old Archive startup/focus changed.")
+	# Conventional directory from the initial Archive, no trip.
+	need(_reach(scene.directory_button),"Mall directory not keyboard reachable.")
+	key(KEY_ENTER)
+	await process_frame
+	need(scene.directory_panel.visible and _compact(scene.directory_panel),"Directory not visible/bounded.")
+	need(_reach(scene.calculator_entry),"Calculator directory entry unreachable.")
+	key(KEY_ENTER)
+	await process_frame
+	need(panel.is_open() and panel.source.has_focus() and panel.source.accessibility_name=="Arithmetic expression","Calculator not open/focused.")
+	need(scene.walker.position==initial and scene.active_room=="archive" and not scene.main_hud.visible,"Opening Calculator moved visitor or left controls visible.")
+	need(_compact(panel) and _compact(panel.source) and _compact(panel.close_button),"Landscape Calculator overflows.")
+	var field: LineEdit = panel.source
+	var output: Label = panel.result
+	var old_run: Button = panel.calculate_button
+	var old_back: Button = panel.close_button
+	for code: Key in [KEY_2,KEY_PLUS,KEY_3]: key(code,43 if code==KEY_PLUS else int(code))
+	need(field.text=="2+3","Actual text keys did not type expression.")
+	key(KEY_ENTER)
+	need(output.text.begins_with("Result: ") and float(output.text.substr(8))==5,"Enter did not calculate.")
+	await process_frame
+	need(output.text.begins_with("Result: ") and float(output.text.substr(8))==5,"Deferred text signal erased fresh committed answer.")
+	key(KEY_4,52)
+	await process_frame
+	need(output.text=="No calculation yet.","Edit did not invalidate answer.")
+	field.text="1/0"
+	key(KEY_ENTER)
+	need(output.text=="Error: Cannot divide by zero.","Division by zero misreported.")
+	need(_reach(panel.clear_button),"Clear not reachable by keyboard.")
+	key(KEY_ENTER)
+	need(field.text=="" and output.text=="No calculation yet." and field.has_focus(),"Clear failed or focus not returned.")
+	field.text="(2+3)*4"
+	need(_reach(panel.calculate_button),"Calculate not reachable.")
+	key(KEY_ENTER)
+	need(float(output.text.substr(8))==20,"Calculate action failed.")
+	field.text="1"+" ".repeat(300)
+	key(KEY_ENTER)
+	need(output.text=="Error: Use at most 256 characters.","Overlong expression truncated into an answer.")
+	field.text="91+1"
+	key(KEY_ENTER)
+	need(float(output.text.substr(8))==92,"Second Calculate failed.")
+	key(KEY_ESCAPE)
+	need(scene.directory_panel.visible and scene.calculator_entry.has_focus() and not panel.is_open(),"Escape did not restore directory exact focus.")
+	need(field.text=="" and output.text=="No calculation yet.","Closed field or output not scrubbed.")
+	key(KEY_ENTER)
+	need(panel.is_open() and panel.source.text=="" and panel.result.text=="No calculation yet.","Reopen retained history or expression.")
+	old_run.pressed.emit()
+	old_back.pressed.emit()
+	field.text_submitted.emit("91+1")
+	need(panel.is_open() and panel.source.text=="" and panel.result.text=="No calculation yet.","Detached callbacks affected reopened calculator.")
+	root.size=Vector2i(600,960)
+	await process_frame
+	need(_compact(panel) and _compact(panel.source) and _compact(panel.close_button),"Portrait Calculator overflows.")
+	need(_reach(panel.close_button),"Back not keyboard reachable.")
+	key(KEY_ENTER)
+	await process_frame
+	need(scene.directory_panel.visible and scene.calculator_entry.has_focus() and _compact(scene.directory_panel),"Back did not return compact directory and exact focus.")
+	# Existing physical Central Atrium kiosk, actual safe directory travel,
+	# then physics movement around the existing basin to the kiosk approach.
+	root.size=Vector2i(960,600)
+	need(_reach(scene.directory_panel.get_child(2).get_child(0)),"Atrium route unreachable.")
+	key(KEY_ENTER)
+	need(scene.active_room=="atrium" and not scene.directory_panel.visible,"Atrium travel failed.")
+	# Walk the actual collision-safe right-hand aisle around the basin.
+	for i: int in 74:
+		await physics_frame
+		scene._move(Vector3.RIGHT)
+	for i: int in 270:
+		await physics_frame
+		scene._move(Vector3.FORWARD)
+	need(scene.walker.position.distance_to(scene.Atrium.DIRECTORY)<2.1,"Walking could not reach the physical directory kiosk.")
+	var kiosk_at: Vector3=scene.walker.position
+	key(KEY_F)
+	need(scene.directory_panel.visible,"Physical Atrium kiosk could not open directory.")
+	need(_reach(scene.calculator_entry),"Physical directory lost Calculator.")
+	key(KEY_ENTER)
+	need(panel.is_open() and panel.source.has_focus() and scene.walker.position==kiosk_at,"Physical route failed or moved visitor.")
+	key(KEY_ESCAPE)
+	need(scene.directory_panel.visible and scene.calculator_entry.has_focus(),"Physical route Back focus lost.")
+	key(KEY_ESCAPE)
+	need(scene.directory_button.has_focus() and scene.walker.position==kiosk_at,"Directory Escape moved visitor or lost focus.")
+	# Hidden directory button cannot open a new panel from a stale signal.
+	scene.calculator_entry.pressed.emit()
+	need(not panel.is_open() and scene.main_hud.visible,"Hidden directory entry reopened calculator.")
+	for error: String in errors: printerr(error)
+	if errors.is_empty(): print("GODOT_3D_CALCULATOR_OK:",results.size())
+	quit(0 if errors.is_empty() else 1)

@@ -15,6 +15,7 @@ const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
+const CalculatorPanel = preload("res://calculator_panel.gd")
 const ResearchPanel = preload("res://research_panel.gd")
 const OperationsPanel = preload("res://operations_panel.gd")
 const RetailPanel = preload("res://retail_panel.gd")
@@ -62,6 +63,8 @@ var city_map_return: Button
 var city_search: Control
 var city_search_entry: Button
 var main_hud: VBoxContainer
+var calculator_panel: Control
+var calculator_entry: Button
 var research_panel: Control
 var research_entry: Button
 var operations_panel: Control
@@ -408,6 +411,9 @@ func _build_ui() -> void:
 	_build_update(hud)
 	_build_city_layout(hud)
 	_build_city_map(hud)
+	calculator_panel = CalculatorPanel.new()
+	overlay.add_child(calculator_panel)
+	calculator_panel.close_requested.connect(func(): _close_session_review(calculator_panel))
 	research_panel = ResearchPanel.new()
 	overlay.add_child(research_panel)
 	research_panel.close_requested.connect(_close_research)
@@ -851,6 +857,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Visit Broadcast studio", _visit_broadcast],
 		["Local OBS status here", _open_broadcast],
 		["Explore retail aisles", _expedition_action],
+		["Calculator here", _open_calculator],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
@@ -875,7 +882,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 			if research_route_row.get_parent() == null: directory_panel.add_child(research_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			research_route_row.add_child(action)
-		elif action.text in ["Inspect CORE report","Visit Crew Quarters"]:
+		elif action.text in ["Inspect CORE report","Visit Crew Quarters","Calculator here"]:
 			if core_crew_row.get_parent() == null: directory_panel.add_child(core_crew_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			core_crew_row.add_child(action)
@@ -905,6 +912,9 @@ func _build_directory(hud: VBoxContainer) -> void:
 			close_city_row.add_child(action)
 		else:
 			directory_panel.add_child(action)
+		if action.text == "Calculator here":
+			calculator_entry = action
+			action.accessibility_name = "Calculator · local arithmetic here"
 		if action.text == "System Update Center": update_entry = action
 		if action.text == "City district directory and layout": city_entry = action
 		if action.text == "City navigation map": city_map_entry = action
@@ -1083,6 +1093,10 @@ func _visit_broadcast() -> void:
 
 func _session_review_open() -> bool:
 	return session_panel != null and session_panel.is_open()
+
+func _open_calculator() -> void:
+	if not directory_panel.visible or not calculator_entry.is_visible_in_tree(): return
+	_open_session_review(calculator_panel,calculator_entry)
 
 func _open_research() -> void:
 	if not city.kiosks.has(City.RESEARCH_SERVICE): return
