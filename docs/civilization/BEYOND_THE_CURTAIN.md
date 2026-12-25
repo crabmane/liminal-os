@@ -839,3 +839,43 @@ listen EPERM and six skips; offline CORE rehearsal exit 0.
 The intentionally broader combined checkout includes separate
 Arrival/core work; do not conflate its 886-test count with this
 focused staging tree or claim a green full suite.
+
+### Privileged OBS desktop session seam
+
+[The local owner/session manager](OBS_DESKTOP_SESSION.md) binds exact
+organization/world instance/window owner, separately approves start
+and native capability reveal, and returns only an opaque local manager
+ticket and bounded status to a renderer. Native reveal callback gets
+a one-use, scope-checked capability accessor; it can be consumed only
+synchronously before that invocation returns, never by a later
+microtask/async continuation. The trusted native callback must use it
+immediately for an explicit native display/copy. Once consumed, the
+privileged raw URL cannot be revoked from that trusted caller.
+No URL is in general renderer status, logs, or persistent state.
+A selected pure local provider observation refreshes only approved
+fixed status fields every five seconds, invalid/unavailable becomes
+unknown; no provider reads/requests are initiated. Exact Stop/clear,
+foreign world/owner and stale callback prevent further publication;
+pending/failure status stays truthful.
+
+The first independent exact source review reproduced deferred
+same-scope capability access after native callback return.
+Corrected author `168fc6b0ad69165abc166a4aefc5f4f4412dbf65`
+(tree `0f86c5f1d23bb0ac9db225d69d0147bd69f930e4`) revokes
+inside synchronous try/finally before awaiting return. Independent
+14/14 checked-in source/manager/native local tests and 2/2 extra
+actual-localhost probes passed, including microtask/async/thenable
+deferred refusal, synchronous one-use, owner swap/Stop during callback,
+exact old endpoint closure, distinct new owner capability, scope
+replacement halfway through observation suppressing later provider,
+unknown fallback and no renderer/private URL. No actual clipboard,
+OBS, native graphical UI, provider account or publication.
+Main/preload/UI integration remains a distinct dependency.
+
+Exact combined integrated `c50ff959fd439be8f43541dd3032fe20a8909891`
+(tree `0f86c5f1d23bb0ac9db225d69d0147bd69f930e4`) root
+selected OBS source+manager 8/8. Official full `npm test` 890,
+865 passed, 19 unchanged restricted-host Discord AF_UNIX EPERM,
+six skips (five explicit local opt-ins independently passed and one
+Windows-only). Offline CORE rehearsal exited 0. This is not an
+all-green full/native release validation.

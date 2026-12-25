@@ -2500,7 +2500,7 @@
     {
       "id": "broadcast_district",
       "name": "Broadcast District and controlled displays",
-      "description": "Physical broadcasting rooms, unified chat viewer, dashboard, configurable safe local OBS projection. Actual Electron conventional Nexus/Station Twitch read-only authorization/status/drain/stop panel; optional explicit managed session. Separate default-off YouTube tab beside Twitch, with native config selection, explicit browser open and manually polled scoped literal text only. Explicit opt-in dual mode permits independently authorized Twitch and YouTube side-by-side, separately attributed provider-local chronological literal views, filters and exact session cleanup. No aggregate view or metrics. Standalone opt-in local OBS Browser Source capability serves only selected independent local reader connection status enums and fixed title; no chat or private fields.",
+      "description": "Physical broadcasting rooms, unified chat viewer, dashboard, configurable safe local OBS projection. Actual Electron conventional Nexus/Station Twitch read-only authorization/status/drain/stop panel; optional explicit managed session. Separate default-off YouTube tab beside Twitch, with native config selection, explicit browser open and manually polled scoped literal text only. Explicit opt-in dual mode permits independently authorized Twitch and YouTube side-by-side, separately attributed provider-local chronological literal views, filters and exact session cleanup. No aggregate view or metrics. Standalone opt-in local OBS Browser Source capability serves only selected independent local reader connection status enums and fixed title; no chat or private fields. Privileged OBS desktop session seam enforces separate owner start and native capability reveal, exact owner scope and pure selected local observation; renderer status contains no capability.",
       "milestone": 7,
       "dependencies": [
         "live_chat",
@@ -2516,7 +2516,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent renderer29/29 and main backend55/55, root integrated focused34/34; all use controlled DOM/native-confirm/provider fixtures, no actual live network or native GUI. Independent actual Station DOM→production Broadcast manager→production protocol helpers integrated bridge31/31 focused, injected wire and synthetic native confirm; root30/30 targeted. Independently reviewed YouTube UI22/24 and corrected backend39, root combined41 tests. DOM and provider/native action fixtures; real network only standalone local TCP coordinator tests with synthetic HTTPS. Actual independent46/46 YouTube production Station DOM→manager→OAuth/loopback/reader bridge test, controlled native/browser/provider fixture; root30/30 combined bridge/map. Final independently approved dual lifecycle100/100 focused and14/14 actual localhost synthetic plus5 independent edge probes; root96/96 combined focused; full858/834 pass19 baseline Discord EPERM5skip, offline rehearsal0. OBS corrected exact source independently11/11 plus4/4 adversarial real local HTTP/served JavaScript; bounded input, pagehide abort, no late repaint, actual local cleanup. No actual OBS/CEF/native graphical integration.",
+      "testStatus": "Independent renderer29/29 and main backend55/55, root integrated focused34/34; all use controlled DOM/native-confirm/provider fixtures, no actual live network or native GUI. Independent actual Station DOM→production Broadcast manager→production protocol helpers integrated bridge31/31 focused, injected wire and synthetic native confirm; root30/30 targeted. Independently reviewed YouTube UI22/24 and corrected backend39, root combined41 tests. DOM and provider/native action fixtures; real network only standalone local TCP coordinator tests with synthetic HTTPS. Actual independent46/46 YouTube production Station DOM→manager→OAuth/loopback/reader bridge test, controlled native/browser/provider fixture; root30/30 combined bridge/map. Final independently approved dual lifecycle100/100 focused and14/14 actual localhost synthetic plus5 independent edge probes; root96/96 combined focused; full858/834 pass19 baseline Discord EPERM5skip, offline rehearsal0. OBS corrected exact source independently11/11 plus4/4 adversarial real local HTTP/served JavaScript; bounded input, pagehide abort, no late repaint, actual local cleanup. No actual OBS/CEF/native graphical integration. Final corrected OBS desktop manager14/14 and2 independent actual local probes, synchronous one-use reveal (queued/async/thenable refusal), scope/snapshot teardown, actual listener closure.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/civilization/BROADCAST_DISTRICT.md",
@@ -2537,9 +2537,13 @@
         "docs/civilization/OBS_OVERLAY_SOURCE.md",
         "src/core/obs-overlay.js",
         "test/obs-overlay.test.js",
-        "test/obs-overlay-native.smoke.js"
+        "test/obs-overlay-native.smoke.js",
+        "docs/civilization/OBS_DESKTOP_SESSION.md",
+        "src/desktop/obs-session.js",
+        "test/obs-session.test.js",
+        "test/obs-session-native.smoke.js"
       ],
-      "knownLimitations": "Two independently authorized read-only sessions can coexist in explicitly selected dual workspace, separate platform-local bounded transient literal text and local timestamps; no cross-provider aggregation/derived metrics/export. No live account, native GUI, multiple channels per provider, Kick UI, 3D physical broadcast room, standalone, not-yet-wired local OBS source or public OBS, avatars, analytics or persistent chat.",
+      "knownLimitations": "Two independently authorized read-only sessions can coexist in explicitly selected dual workspace, separate platform-local bounded transient literal text and local timestamps; no cross-provider aggregation/derived metrics/export. No live account, native GUI, multiple channels per provider, Kick UI, 3D physical broadcast room, standalone, not-yet-wired local OBS source or public OBS, avatars, analytics or persistent chat. Desktop manager exists but not native main/preload/renderer wiring or actual OBS; no externally authorized provider or public output.",
       "remainingWork": "Wire validated native Kick manager/viewer, actual authorized accounts, safe physical displays, reviewed local OBS owner start/reveal UI and community features. No automatic publication.",
       "acceptanceCriteria": [
         {
