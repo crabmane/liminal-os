@@ -788,3 +788,5 @@ paste/unsafe actual furniture approach refusal, exact preview/rollback,
 explicit existing Save, legacy normalization, restart, stale Refresh and
 external-edit conflict rejection. Exported-package/headless evidence remains
 distinct from native clipboard, graphics and installer acceptance.
+
+The Enterprise historical counts parser and formatter now also have an identical Godot 2D reader under AFTERHOURS, Crew Quarters and the City reference. The actual 3D location remains 3D-only; no shared profile, live synchronization or tool authority.

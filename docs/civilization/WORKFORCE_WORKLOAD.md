@@ -83,3 +83,30 @@ Electron Harness assignments and exports two scopes using the actual
 portable exporter, exercising physical/conventional review, hostile
 inputs, focus, close/restart and unchanged unrelated local files.
 No native clipboard, packaged OS, graphical or live inference claim.
+
+
+### Godot 2D reader
+
+The same read-only portable counts report is available in the 2D preview
+through World Directory → AFTERHOURS Operations Floor, at Crew Quarters
+(walk to Residences and open it on the mall floor), or via Infinite City's
+cross-edition directory. Use **Review portable operations / workforce**.
+The City directory entry requires the existing validated bundled registry;
+the ordinary AFTERHOURS/Crew tools do not depend on the 3D city. Returning
+or opening F6 clears source text, selectable output and undo state.
+The existing local AFTERHOURS measured report remains a separate tool.
+
+Both Godot project roots carry byte-identical dependency-free
+`portable_counts_review.gd` copies. This is the previously reviewed
+3D operations parser and formatter extracted without changing its data
+contract; the 3D panel now delegates to it. A hosted source test asserts
+copy equality and compares exact parsed payload and formatted text across
+both editions for four genuine disposable Electron SQLite reports (two
+operations, two workforce) and seventeen hostile variants. The 2D actual
+Station checks keyboard navigation, physical Mall Residences walk and
+Crew Quarters review, scope variants, compact 960×600 and 600×960,
+same-frame stale invalidation, repeated start/exit and a fresh process,
+tampered City registry refusal, and exact saved synthetic note/profile
+bytes. Both readers are manual and unverified, with no shared live state
+or native provider access. No native Raspberry Pi, GUI or screen reader
+certification is implied by source tests.

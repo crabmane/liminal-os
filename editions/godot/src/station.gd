@@ -19,6 +19,7 @@ const ElectronMemory = preload("res://src/electron_memory.gd")
 const CivilizationReport = preload("res://src/civilization_report.gd")
 const CityDirectory = preload("res://src/city_directory.gd")
 const RetailLayoutReview = preload("res://src/retail_layout_review.gd")
+const PortableCounts = preload("res://src/portable_counts_review.gd")
 const CrewCard = preload("res://src/crew_card.gd")
 const ScopedText = preload("res://src/scoped_text.gd")
 const Usage = preload("res://src/usage_ledger.gd")
@@ -99,6 +100,10 @@ var title: Label
 var info: Label
 var status: Label
 var features: VBoxContainer
+var portable_counts_source: TextEdit
+var portable_counts_result: TextEdit
+var portable_counts_review_button: Button
+var portable_counts_rejected := false
 var retail_layout_source: TextEdit
 var retail_layout_summary: Label
 var retail_layout_diagram: Control
@@ -458,7 +463,9 @@ func _city_directory() -> void:
 			"reflection-journal": features.add_child(_label("Forgotten District · 3D-only Curtain Archive: personal local reflection journal. No shared AI memory or task evidence."))
 			"broadcast-status": features.add_child(_label("3D-only Broadcast studio: explicit local connection snapshot, not stream metrics, no 2D reader."))
 			"visitor-transfer": features.add_child(_label("Transit District · 3D-only visitor transfer station: fictional local ride, not the 2D train journeys or shared agent travel."))
-			"operations-report": features.add_child(_label("3D-only Enterprise annex: manually pasted historical operations counts, not live or verified. No shared profile, approvals, dispatch or network."))
+			"operations-report":
+				features.add_child(_label("3D-only Enterprise annex space; historical operations and workforce counts can also be reviewed in 2D. Not live or verified. No shared profile, approvals, dispatch or network."))
+				_btn("Review portable operations / workforce",_portable_counts_panel.bind("city"))
 			"evidence-review": features.add_child(_label("3D-only Research annex: session-only pasted source literal search and hash. No source fetch, AI, fact verification, or data sharing."))
 			"crew-workplace": features.add_child(_label("3D-only Agent annex: existing read-only imported crew roster; no office assignment, employment controls or live presence. The 2D Crew Quarters above has its own profile."))
 			"core-observer": features.add_child(_label("3D-only Technology annex: existing manual read-only CORE report. No device inventory or telemetry."))
@@ -971,11 +978,78 @@ func _afterhours_floor() -> void:
 		button.tooltip_text = button.text
 	_btn("View recorded provider usage", _afterhours_usage)
 	_btn("Measured operations report", _afterhours_report)
+	_btn("Review portable operations / workforce",_portable_counts_panel.bind("operations"))
 	if not afterhours.review_clearing().get("handoffs",[]).is_empty(): _btn("Clear acknowledged handoffs", _clear_handoffs)
 	_btn("HR Department", _hr_department)
 	_btn("Typed expenses", _typed_expenses)
 	_btn("Assign crew to departments",_assign_departments)
 	_btn("Back to World Directory",_world_panel)
+
+## Same closed historical format used in 3D; no local profile or CORE access.
+func _portable_counts_panel(origin: String) -> void:
+	_clear_details()
+	title.text = "Portable operations / workforce"
+	info.text = "Unverified historical counts, not live or authenticated."
+	if origin == "city" and CityDirectory.read_bundled().is_empty():
+		features.add_child(_label("City registry unavailable. No City shortcut offered."))
+		_btn("Back to City directory",_city_directory).grab_focus()
+		return
+	features.add_child(_label("Paste Electron operation counts (8 KiB) or workforce counts (1 KiB). Counts can disclose activity. No save, network or shared state."))
+	portable_counts_source=TextEdit.new()
+	portable_counts_source.accessibility_name="Pasted operations or workforce JSON"
+	portable_counts_source.tab_input_mode=false
+	portable_counts_source.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	portable_counts_source.custom_minimum_size.y=90
+	var source := portable_counts_source
+	source.focus_entered.connect(func():
+		if portable_counts_source == source: _portable_counts_invalidate())
+	source.text_changed.connect(func():
+		if portable_counts_source != source: return
+		_portable_counts_invalidate()
+		if source.text.to_utf8_buffer().size() > PortableCounts.BYTE_LIMIT:
+			source.clear()
+			source.clear_undo_history()
+			portable_counts_rejected=true
+			portable_counts_result.text="Report exceeds 8 KiB. Enter a smaller report."
+		elif not source.text.is_empty(): portable_counts_rejected=false)
+	features.add_child(source)
+	portable_counts_review_button=_btn("Review snapshot",func():
+		if portable_counts_source != source: return
+		portable_counts_review_button.grab_focus()
+		_portable_counts_invalidate()
+		var result := PortableCounts.review(source.text)
+		portable_counts_result.text=PortableCounts.format_review(result) if result.ok and not portable_counts_rejected else "Not reviewed: malformed, incompatible, inconsistent or oversized counts-only report."
+		portable_counts_result.clear_undo_history())
+	portable_counts_result=TextEdit.new()
+	portable_counts_result.accessibility_name="Historical operations or workforce report"
+	portable_counts_result.editable=false
+	portable_counts_result.tab_input_mode=false
+	portable_counts_result.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	portable_counts_result.custom_minimum_size.y=120
+	features.add_child(portable_counts_result)
+	var clear := _btn("Clear pasted counts",func():
+		if portable_counts_source != source: return
+		source.clear()
+		source.clear_undo_history()
+		portable_counts_rejected=false
+		_portable_counts_invalidate()
+		source.grab_focus())
+	var back := _btn("Back to City directory" if origin == "city" else ("Back to Crew Quarters" if origin == "crew" else "Back to Operations Floor"),func():
+		if portable_counts_source != source: return
+		if origin == "city": _city_directory()
+		elif origin == "crew": _crew_roster()
+		else: _afterhours_floor())
+	var ring: Array[Control]=[source,portable_counts_review_button,portable_counts_result,clear,back]
+	for i in ring.size():
+		ring[i].focus_next=ring[i].get_path_to(ring[(i+1)%ring.size()])
+		ring[i].focus_previous=ring[i].get_path_to(ring[(i+ring.size()-1)%ring.size()])
+	source.grab_focus()
+
+func _portable_counts_invalidate() -> void:
+	if not is_instance_valid(portable_counts_result): return
+	portable_counts_result.deselect()
+	portable_counts_result.clear()
+	portable_counts_result.clear_undo_history()
 
 func _afterhours_usage() -> void:
 	_clear_details()
@@ -2193,6 +2267,7 @@ func _crew_roster() -> void:
 		var state := " · replying" if crew_chat.running == id else " · local chat"
 		_btn(_memory_name(id) + state, _show_chat.bind(id,""))
 	_btn("Back to district", _select.bind(selected))
+	_btn("Review portable operations / workforce",_portable_counts_panel.bind("crew"))
 
 func _memory_name(agent: String) -> String:
 	if agent in CrewMemory.MEMBERS: return agent
@@ -2838,6 +2913,14 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
 func _clear_details(keep_update: bool = false) -> void:
+	if is_instance_valid(portable_counts_source):
+		portable_counts_source.clear()
+		portable_counts_source.clear_undo_history()
+		_portable_counts_invalidate()
+		portable_counts_source=null
+		portable_counts_result=null
+		portable_counts_review_button=null
+		portable_counts_rejected=false
 	if is_instance_valid(retail_layout_source):
 		retail_layout_source.clear()
 		retail_layout_source.clear_undo_history()
