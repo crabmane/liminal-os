@@ -261,3 +261,103 @@ endpoint/key/permission values, unknown and duplicate fields cannot be
 silently normalized into an eligible cloud participant. A real disposable
 SQLite regression edits the stored record after preview and checks both
 roster omission and refusal to dispatch/re-preview (no key/transport read).
+
+## Mixed official external advisory participants (source integration)
+
+The same Electron Station now supports canonical existing OpenAI-compatible
+stored profiles for these three specific official bases. The independent
+`mapPersistedAdvisoryProfile` validator checks exact stored model spelling,
+provider-specific named environment variable, fixed slashless base,
+explicit remote=true, and exact shape. The actual persisted compact JSON
+also has to match its parsed serialization and the ordinary validator's
+values (no normalization, duplicates, unknown fields or coercion).
+
+| Existing stored base | Advisory-only actual recipient |
+|---|---|
+| `https://api.openai.com/v1` | OpenAI `https://api.openai.com/v1/chat/completions` |
+| `https://generativelanguage.googleapis.com/v1beta/openai` | Google Gemini `https://generativelanguage.googleapis.com/v1beta/models/{selected model}:generateContent` |
+| `https://api.anthropic.com/v1` | Anthropic Claude `https://api.anthropic.com/v1/messages` |
+
+These are deliberate fixed direct-adapter routes for advisory-only work,
+not claims of ordinary compatible task-endpoint support. No automatic
+provider discovery, arbitrary endpoint, provider fallback, or cross-cloud
+retry. Consumer subscriptions are not API access. Existing local-only
+Ollama and scripted fixtures remain separate, unchanged routes.
+
+The exact Station preview labels each selected external provider/model.
+After the ordinary native confirmation, a single separate cancel-default
+native warning enumerates **every exact selected external API recipient,
+model and corresponding participant profession** plus the exact agenda and
+unknown possible API charges. The owner must authorize all listed requests
+or cancel the entire review. Selection, scope, current revisions, and the
+still-mounted five-second one-use dispatch receipt are rechecked before
+any call. No API key lookup occurs during roster, preview or native
+approval. Each selected route receives only the fixed public advisory
+instruction, its own profession and the owner agenda, with the provider's
+required request parameters/credential. No project memory, files, name,
+other answers, tools or work records are sent. Known selected key-variable
+reflection (raw or selective/double percent encoding) in the chosen
+agenda or selected labels/answers is rejected; this is not arbitrary
+obfuscation or a guarantee that arbitrary user text has no secrets.
+
+The existing max four independent sequential calls, 256 requested output
+tokens, 1 KiB accepted answer, 30 seconds each / 120 seconds total and
+bound process lease apply. Existing actual transport-body tracking is
+shared by all three external routes; ignored-abort Fetch or reader calls
+retain the lease until actual completion. All text is withheld on any
+failure or stale scope/revision. No fallback, retry, tool/action, model
+synthesis, persistence or cost claim. Stop All/cancel cannot prove a prior
+server request stopped or was not charged.
+
+Verified `test/curtain-multicloud-council.test.mjs` actual disposable
+Harness/Station DOM/native-dialog seams plus synthetic fixed-provider
+wire fixtures for all three external routes and scripted participant:
+mixed recipient consent, deny-all, no early key lookup, independent
+exact request data, literal safe output and private thought suppression,
+actual recorded token labels, tampered SQLite values, stale/revoked
+approval, ignored-fetch/body closure lease for each provider, no fallback,
+and selected key-name reflected agenda/response refusal. Full focused
+advisory profile/router/all adapters/core/Station and detach regression:
+86 passed, zero skipped. No real account credential, model inference,
+network request, native graphical dialog, provider charge or installation
+was used or verified.
+
+### Selected actual key preflight before any mixed dispatch
+
+A reproduced mixed-provider regression sent the Gemini fixture key embedded
+in an owner agenda to the earlier OpenAI route before Gemini's own adapter
+could refuse it. The correction occurs **after** the separate exact native
+approval and still-mounted receipt, but **before any local or external
+participant request**. Only the selected external routes' exact approved
+named key variables are looked up (one per selected provider/name), with
+current scope, records, permission and wall/monotonic/native elapsed
+deadlines checked around each lookup. If any key is missing, malformed,
+cross-provider correlated, or the scope/permission/deadline changed, no
+participant dispatches. The lookup values are kept only in an ephemeral
+private map; the selected direct adapter receives its own exact selected
+named value through a guarded in-memory lookup. No other environment
+variables are inspected. The map is cleared at terminal completion or
+cancellation; an already in-flight adapter may necessarily retain its
+credential/request until its underlying operation settles.
+
+All selected actual keys are checked against the actual selected agenda,
+names, professions, model IDs, fixed recipients, fixed public instructions
+and serialized per-participant prompts before the first call, including
+adjacent text combinations. The actual external request URL/body is
+checked again on egress. Final public responses are checked against every
+selected key, including adjacent response text before projection. This
+includes exact raw text and bounded common reversible encodings (percent
+including double/selective, standard/base64url, hexadecimal, escaped
+Unicode/ASCII, numeric HTML). This is not arbitrary obfuscation detection
+or a scan for unselected credentials. Owner-entered text remains local
+before this authorized preflight; do not enter secrets in the agenda.
+No raw key is added to a result, status, persisted record or log.
+
+Disposable SQLite and synthetic wire regressions cover the original
+foreign key leak, local-first and cross-provider raw/encoded/split
+prompts, foreign first/split answer projection, missing/invalid second
+key, credential correlation and exact recipient reflection, cancel,
+revoked permission/scope and an elapsed deadline during lookup. The first
+raw-leak regression failed against the prior core (two attempted calls
+rather than zero) and passes with the correction. No actual credential or
+external traffic was used.

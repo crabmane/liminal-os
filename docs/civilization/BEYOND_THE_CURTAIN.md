@@ -1498,18 +1498,52 @@ Independent **40/40** mapping and direct adapter tests, root **48/48**
 mapping, shared route and direct adapters. Native Gemini/Anthropic Council
 consent wiring still needs implementation and separate verification.
 
-### Active development blocker: mixed-provider secret isolation
+### Historical development blocker: mixed-provider secret isolation (corrected below)
 
 Do not connect real credentials to this development branch's advisory
 cloud feature yet. Independent review of the next mixed-provider source
 (not staged or released) reproduced a synthetic cross-provider credential
 reflection: an agenda/answer containing another selected provider's fake
 key can evade the currently provider-local reflection check. No actual
-credentials, network request or user data were involved. Corrective work
-must validate every selected bounded credential after final approved
+credentials, network request or user data were involved. Corrective work was required to validate every selected bounded credential after final approved
 still-mounted dispatch but before any provider request, then fail closed
 on raw/common reversible selected-secret reflections across all outbound
 prompts and visible results. No arbitrary key enumeration or persistence.
 This risk may apply to multiple profiles within the existing cloud source
 as well. Native external provider validation and public release remain
-blocked until independent adversarial correction is verified.
+blocked until independent adversarial correction and native validation are verified. The source correction is recorded below.
+
+### Corrected mixed OpenAI, Gemini and Anthropic native advisory Council
+
+The independently approved corrected source
+`bbaa3930f198bd9df4681a0d6e335d5b1404af86` (tree
+`4e0c32ba29186189fe6734c8adf82e1d51f76b40`) supports existing exactly
+canonical stored profiles through fixed direct adapters. One separate
+native Cancel-default external approval lists every selected provider
+recipient/model/profession and precise agenda, the potential unknown
+charges and what leaves the computer; deny cancels the whole review.
+Only the final still-mounted approved dispatch can read the exact bounded
+selected credential names. Before any local or cloud request all selected
+key values are privately preflighted, exact owner scope/revision and time
+rechecked around each, and all prompts/labels/recipients/outgoing bodies
+screened for each selected key and bounded common reversible encodings.
+Only that participant's exact selected credential is supplied to its own
+fixed adapter, never another model or normal output. Every visible answer
+and cumulative answer projection is screened for cross-selected secret
+reflection; fail closed, no fallback/retry. Ephemeral map cleared at
+terminal; an already dispatched adapter may retain its own credential
+until actual transport settles, so process lease still holds. No arbitrary
+unselected secret enumeration or claim to detect arbitrary obfuscation.
+
+Independent **90/90** exact; prior two real synthetic repros and raw,
+base64, hex, single-literal-backslash Unicode/hex, percent and entity
+encodings refused in first agenda or answer, split across answer fields,
+invalid final key (even local-first) zero dispatch. Two same-provider
+same-key participants read once and used correct own header/model;
+distinct provider kinds with same key stop before transport. Root
+**90/90** each on both integration trees. Original failure was synthetic;
+no actual credential or network was involved. Source blocker corrected;
+actual installed application, real provider/key access, policy/cost and
+native graphical usage remain unverified. Development builds are not
+stable and should not be trusted with live credentials until final
+security and native validation.
