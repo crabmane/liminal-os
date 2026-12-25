@@ -1,3 +1,4 @@
+import {archivistStateReceiptsPanel} from './archivist-state-receipts-panel.mjs';
 import {curtainRetrievalPanel} from './curtain-retrieval-panel.mjs';
 // The Curtain Archive retrospective is read-only; its Dream Journal opens the existing notebook.
 // Only selected task event IDs and fixed event outcomes are rendered.
@@ -41,6 +42,7 @@ export function curtainArchivePanel({call,node,button,row,text,box,open,isCurren
   section.append(node('h3','Archivist · Unfinished work'),
     text('Review bounded stored records in this open world only. Older update times are not evidence that a project was forgotten. Nothing starts, changes or enters memory.',true),
     row(scan),archivist);
+  section.append(archivistStateReceiptsPanel({call,node,button,row,text,isCurrent}));
   section.append(curtainRetrievalPanel({call,node,button,row,text,isCurrent,registerCleanup,say}));
   function showArchivist(report){
     const search=node('input',null,{'aria-label':'Filter recorded work',maxlength:120,placeholder:'Filter displayed titles'});

@@ -572,6 +572,13 @@ class HarnessHub {
         if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
         return {worldId:c.worldId,scope:c.scope,...require('./curtain-archivist').report(c.h)};
       },
+      harnessArchivistStateReceipts: (worldId,scope,projectId) => {
+        const c=crmOpen();
+        if(!c||!c.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
+        const result=require('./archivist-state-receipts').report(c.h,projectId),after=crmOpen();
+        if(!after||after.h!==c.h||after.worldId!==c.worldId||after.scope!==c.scope)throw Error('The active world changed or closed. Reopen the Curtain Archive.');
+        return {worldId:c.worldId,scope:c.scope,...result};
+      },
       harnessArchivistMemoryScopes: () => {
         const c=crmOpen();
         return c&&c.h.db.isOpen?{worldId:c.worldId,scope:c.scope,...require('./curtain-retrieval').roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};

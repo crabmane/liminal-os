@@ -223,6 +223,13 @@ async function refresh(){
     const stale=shown;
     stale.cleanup?.();stale.holder.replaceChildren();shown=null;
   }
+  // Curtain Archive has stored titles/receipts and possibly an outstanding
+  // semantic review. A new authoritative scope must discard the old DOM
+  // before any subsequent async crew/case/research refresh.
+  if(shown?.overlay==='curtainArchive'&&((prior&&prior!==data.worldId)||priorPaused!==data.paused)){
+    const stale=shown;shown=null;
+    stale.holder.replaceChildren();stale.holder.remove();stale.cleanup?.();
+  }
   viewerMap.reconcile();
   if(prior && prior!==data.worldId){
     notesWorldEpoch++;
