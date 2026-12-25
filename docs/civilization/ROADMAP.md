@@ -286,3 +286,14 @@ passed 17/17 including actual local OS counters, malformed fixtures,
 storage and manifest tests. See
 [Server Room telemetry](../multiverse/SERVER_ROOM_TELEMETRY.md).
 Native Electron sampling and external home-device management remain open.
+
+Integrated check at 09:39 UTC, after Curtain Archive: the separately
+combined stable-repair/new-source working tree
+`127fc6ab53746eb1cbc90ce160bbe34b69d9d706`
+(tree `34b6a9f6144c615d35e49ec1e2e9679d7e078578`) ran the actual
+full Node suite on Linux/Node 24.24.0: 699 tests, 679 passed, one
+intended skip and 19 known restricted-host Discord AF_UNIX listen EPERM
+failures. Offline core rehearsal exited 0. No failures were skipped or
+changed. This is a local combined source check, not an all-green native
+release candidate. The corresponding staged focused source is
+[11266ce](https://github.com/crabmane/liminal-os/commit/11266ce151935e8061a1678941c75a09e4b80895).

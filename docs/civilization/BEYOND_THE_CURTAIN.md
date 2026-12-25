@@ -130,3 +130,17 @@ local, unsaved and clears on selection or close. Independent exact tests
 targeted tests passed 15/15 including telemetry and chat proposal regression.
 No persistent dream journal, actual council execution, real memory search
 or physical reflection room is claimed yet. Native package UI remains open.
+
+### Implemented Twitch protocol controller (injected transport)
+The [EventSub reader](../curtain/TWITCH_EVENTSUB_READER.md) implements
+fixed official read-only endpoints, selected-channel/read-as/session
+binding, welcome followed by matched subscription acknowledgement,
+bounded normalized notifications and delivery/chat ID deduplication,
+reconnect generation handling, keepalive/timeouts, revocation and
+cancellation. Independent 17/17 source tests passed, including stale
+authorization revalidation/expiry and independent frozen-monotonic
+wall expiry. The actual transport is injected in tests with synthetic wire
+envelopes; no real account or network request occurred. A secure, bounded
+native WebSocket implementation must be chosen before live connection;
+the installed dependency set has no vetted pre-allocation payload cap.
+Actual TLS, OAuth token binding and provider validation are still open.

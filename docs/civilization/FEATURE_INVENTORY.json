@@ -2363,7 +2363,7 @@
     {
       "id": "live_chat",
       "name": "Official multistream chat adapters",
-      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters.",
+      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection.",
       "milestone": 4,
       "dependencies": [
         "mcp",
@@ -2376,12 +2376,15 @@
         "Godot2D",
         "Godot3D"
       ],
-      "implementationStatus": "Not started",
-      "testStatus": "Audited existing repository and primary provider documentation; no new acceptance criterion verified.",
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing.",
       "evidence": [
-        "docs/civilization/BEYOND_THE_CURTAIN.md"
+        "docs/civilization/BEYOND_THE_CURTAIN.md",
+        "docs/curtain/TWITCH_EVENTSUB_READER.md",
+        "src/core/twitch-eventsub-reader.js",
+        "test/twitch-eventsub-reader.test.js"
       ],
-      "knownLimitations": "Official documentation research only; no existing adapter, live auth, OAuth vault or authorized Kick relay.",
+      "knownLimitations": "Synthetic official-shaped wire and injected transport only. No actual Twitch WSS bounded transport/authentication, YouTube/Kick adapters, live accounts, secure credential vault or approved Kick relay.",
       "remainingWork": "Implement each disabled-by-default provider with actual official payload validation, scoped secure credentials and consent; stop/reconnect and quotas.",
       "acceptanceCriteria": [
         {
