@@ -21,6 +21,7 @@ const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
 const { machineTelemetry, readAppMetrics } = require('../core/telemetry');
+const {createHostCpuAction}=require('../core/cpu-utilization');
 const { profileStorageAction } = require('../core/profile-storage');
 const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
@@ -120,7 +121,11 @@ const workforcePrivate=createWorkforcePrivateNative({
   reveal:async(owner,options)=>(await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{...options,type:'question',title:'Private workforce one-time URL'}):null))?.response===1,
   copy:url=>clipboard.writeText(url)
 });
-const clearBroadcast=()=>{let failed=false;try{resourceMcp.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const hostCpu=createHostCpuAction({os,current:()=>{
+  const s=broadcastScope();
+  return s&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastShutdown.canBegin()&&!mall().isPaused()?s:null;
+}});
+const clearBroadcast=()=>{let failed=false;try{hostCpu.clear();}catch{failed=true;}try{resourceMcp.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
 const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
@@ -320,7 +325,7 @@ const api = {
         detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
         buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
       });
-      if(choice.response===1){resourceMcp.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
+      if(choice.response===1){hostCpu.clear();resourceMcp.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
       return organizationView();
     }finally{organizationPickerOpen=false;}
   },
@@ -578,6 +583,7 @@ const api = {
     return {commits:data.commits,uncommitted:data.uncommitted};
   },
   serverRoomStorage:profileStorageAction(()=>mall().root),
+  serverRoomCpu:hostCpu.read,
   serverRoom:()=>machineTelemetry({os,metrics:readAppMetrics(app),
     harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),

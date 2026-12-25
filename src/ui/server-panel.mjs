@@ -31,6 +31,32 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
     text((name(s.platform)??'Platform unavailable')+' · '+(name(s.arch)??'Architecture unavailable')+' · '+(whole(s.cpus)&&s.cpus>0&&s.cpus<=10000?s.cpus+' CPU threads':'CPU thread count unavailable')+' · up '+shown(s.uptimeHours,' h')),
     text(machineMemory?'Memory in use: '+(s.totalMB-s.freeMB)+' of '+s.totalMB+' MB ('+pct(s.totalMB-s.freeMB,s.totalMB)+')':'Memory in use: unavailable'),
     text(load?'Load average (1, 5, 15 min): '+s.load.join(', '):s.platform==='win32'?'Load average: not reported on Windows.':'Load average: unavailable')));
+  // Optional host CPU sample: only the explicit button makes two counter
+  // reads. Do not repaint a detached, paused or replaced world/panel.
+  const cleanup=[];
+  const register=fn=>cleanup.push(fn);
+  const cpu=node('div',null,{'aria-live':'polite'});
+  let generation=0;
+  const cpuCurrent=()=>cpu.isConnected&&(typeof isCurrent!=='function'||isCurrent());
+  cpu.append(text(paused?'Dispatch stopped. CPU sampling is paused.':'Not measured. Choose Measure to take two local CPU counter readings.',true));
+  const cpuRead=button('Measure local CPU utilization',async()=>{
+    if(paused||cpuRead.disabled||!cpuCurrent())return;
+    const ticket=++generation;
+    cpuRead.disabled=true;cpu.replaceChildren(text('Measuring local CPU counters once…'));
+    try{
+      const r=await call('serverRoomCpu');
+      if(!cpuCurrent()||ticket!==generation)return;
+      if(!r||Object.keys(r).length!==4||r.status!=='measured'||!whole(r.busyTenths)||r.busyTenths>1000||
+        !whole(r.intervalMs)||r.intervalMs<200||r.intervalMs>2000||typeof r.measuredAt!=='string'||
+        new Date(r.measuredAt).toISOString()!==r.measuredAt)throw Error('Unavailable');
+      cpu.replaceChildren(text('CPU utilization: '+(r.busyTenths/10).toFixed(1)+'% busy'),
+        text('Measured on this device over '+r.intervalMs+' ms at '+new Date(r.measuredAt).toLocaleTimeString()+'. Not continuous telemetry.',true));
+    }catch{if(cpuCurrent()&&ticket===generation)cpu.replaceChildren(text('CPU utilization unavailable. No reading was inferred.',true));}
+    finally{if(ticket===generation)cpuRead.disabled=false;}
+  },false,paused);
+  register(()=>{generation++;cpu.replaceChildren();cpuRead.disabled=true;});
+  out.append(box(node('h3','Local CPU utilization'),
+    text('Aggregate busy share of OS-reported logical CPU time, not processor frequency, load average, per-process utilization or physical hardware inventory.',true),row(cpuRead),cpu));
   const storage=node('div',null,{'aria-live':'polite'});
   storage.append(text('Not measured. This checks only the filesystem containing this world’s local profile.',true));
   const measure=button('Measure profile storage',async()=>{
@@ -64,8 +90,6 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
   out.append(box(node('h3','AI agents'),h?text(h.tasks+' tasks recorded · '+h.tokensIn+' tokens in · '+h.tokensOut+' tokens out'+
     (h.estimated?' (some estimated: a provider did not report usage)':'')+' · '+h.modelSeconds+' s waiting on models'):text('No agent data yet.')));
   // All optional native reviews must be revoked on the same panel detach.
-  const cleanup=[];
-  const register=fn=>cleanup.push(fn);
   out.append(dockerInventoryPanel({call,node,button,row,text,box,registerCleanup:register,isCurrent,platform:s.platform,paused,say}),
     resourceMcpPanel({call,node,button,row,text,registerCleanup:register,isCurrent,paused}),
     homeAssistantPanel({call,node,button,row,text,registerCleanup:register,isCurrent,paused}));

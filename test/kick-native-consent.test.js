@@ -38,29 +38,46 @@ test('normal owner window close is held for cleanup, duplicate quit does not rer
  assert.ok(release);s={active:false,pending:false,failed:false};release();await tick();
  assert.equal(warnings,0);assert.equal(waitingQuit,2);q.windowClose({preventDefault(){assert.fail('confirmed close held');}});
 });
-test('main bridge keeps all four provider clears plus local Docker, resource MCP and Home Assistant in the guarded world-scoped quit barrier',()=>{
+test('main bridge keeps host CPU sampling and all existing local/provider clears in the guarded world-scoped quit barrier',()=>{
  const main=fs.readFileSync(path.join(__dirname,'../src/desktop/main.js'),'utf8'),preload=fs.readFileSync(path.join(__dirname,'../src/desktop/preload.js'),'utf8');
  assert.match(main,/\.\.\.kick\.actions/);assert.match(main,/provider==='kick'\?broadcast\.exclusiveBlocked\(\)\|\|youtube\.exclusiveBlocked\(\)/);
  assert.match(main,/kick\.coexistenceBlocked\(\)\|\|/);assert.match(main,/createKickNativeConsent\(\{guard:broadcastGuard,dialog\}\)/);
  assert.match(main,/for\(const provider of \[obs,broadcast,youtube,kick\]\)try\{provider\.clear\(\);\}/);
  for(const event of ['closed','render-process-gone','did-start-navigation'])assert.ok(main.includes("'"+event+"',()=>{clearBroadcast();}"));
  assert.match(main,/win\.on\('close',event=>broadcastShutdown\.windowClose\(event\)\)/);assert.match(main,/app\.on\('before-quit',event=>broadcastShutdown\.beforeQuit\(event\)\)/);assert.match(main,/observe:\(\)=>observeBroadcastCleanup\(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate\)/);
- assert.match(main,/const clearBroadcast=\(\)=>\{let failed=false;try\{resourceMcp\.clear\(\);\}catch\{failed=true;\}/);
+ assert.match(main,/const clearBroadcast=\(\)=>\{let failed=false;try\{hostCpu\.clear\(\);\}catch\{failed=true;\}try\{resourceMcp\.clear\(\);\}catch\{failed=true;\}/);
  assert.match(main,/confirm:createResourceMcpNativeConsent\(\{guard:broadcastGuard,dialog\}\)/);
  assert.match(main,/try\{dockerInventory\.clear\(\);\}catch\{failed=true;\}/);
  assert.match(main,/try\{workforcePrivate\.clear\(\);\}catch\{failed=true;\}/);
  assert.match(main,/try\{homeAssistant\.clear\(\);\}catch\{failed=true;\}/);
  assert.match(main,/confirm:createHomeAssistantNativeConsent\(\{guard:broadcastGuard,dialog\}\)/);
  assert.match(main,/const homeAssistant=createHomeAssistantSession\(\{\s*scope:\(\)=>organizations\.selectedId===ACTIVE_ORGANIZATION\?broadcastScope\(\):null,\s*canProceed:\(\)=>organizations\.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard\.canProceed\('advisory'\)&&!mall\(\)\.isPaused\(\)/);
- assert.match(main,/if\(choice\.response===1\)\{resourceMcp\.clear\(\);homeAssistant\.clear\(\);workforcePrivate\.clear\(\);organizations\.select\(id\);\}/);
+ assert.match(main,/if\(choice\.response===1\)\{hostCpu\.clear\(\);resourceMcp\.clear\(\);homeAssistant\.clear\(\);workforcePrivate\.clear\(\);organizations\.select\(id\);\}/);
  assert.match(main,/\.\.\.resourceMcp\.actions/);assert.match(main,/\.\.\.dockerInventory\.actions/);assert.match(main,/\.\.\.homeAssistant\.actions/);
  assert.match(main,/blocked:provider=>!broadcastShutdown\.canBegin\(\)/);assert.match(main,/if\(!broadcastShutdown\.beforeQuit\(event\)\)return;/);
  assert.match(main,/buttons:owner\?\['Keep app open','Quit with cleanup unverified'\]/);
  const rootActions=main.match(/const rootActions=\[([^\]]*)\]/)[1];
- for(const action of ['broadcastKick','resourceMcpReview','resourceMcpDispatch','resourceMcpCancel','dockerInventoryReview','dockerInventoryDispatch','dockerInventoryCancel','homeAssistantReview','homeAssistantDispatch','homeAssistantCancel','workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus','workforcePrivateStop'])assert.equal(rootActions.includes(action),false);assert.match(preload,/scopedCall:\(scope,name,\.\.\.args\)=>invoke\(scope,name,args\)/);
+ for(const action of ['serverRoomCpu','broadcastKick','resourceMcpReview','resourceMcpDispatch','resourceMcpCancel','dockerInventoryReview','dockerInventoryDispatch','dockerInventoryCancel','homeAssistantReview','homeAssistantDispatch','homeAssistantCancel','workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus','workforcePrivateStop'])assert.equal(rootActions.includes(action),false);assert.match(preload,/scopedCall:\(scope,name,\.\.\.args\)=>invoke\(scope,name,args\)/);
  const station=fs.readFileSync(path.join(__dirname,'../src/ui/app.mjs'),'utf8');
  assert.match(station,/id==='server'&&\['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch','homeAssistantReview','homeAssistantDispatch'\]\.includes\(name\)\)\&\&!panelCurrent\(\)/);
  assert.match(station,/id==='server'&&\['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'\]\.includes\(name\)&&window\.mall\.scopedCall\)return window\.mall\.scopedCall\(mountedWorld,name,\.\.\.args\)/);
+});
+test('exact main cleanup function always attempts all services even if CPU timer cleanup throws',()=>{
+ const main=fs.readFileSync(path.join(__dirname,'../src/desktop/main.js'),'utf8');
+ const source=main.match(/^const clearBroadcast=(.*);$/m)?.[1];
+ assert.ok(source);
+ const names=['hostCpu','resourceMcp','dockerInventory','homeAssistant','workforcePrivate','hub','obs','broadcast','youtube','kick'];
+ // Evaluate only the trusted, exact inline cleanup function with stubbed
+ // bindings (no Electron/window/providers/network). Its static guard and
+ // runtime ordering must survive a failure in any individual clear.
+ for(const fail of [null,...names]){
+   const calls=[];
+   const bindings=names.map(name=>({[name==='hub'?'clearAdvisory':'clear'](){calls.push(name);if(name===fail)throw Error('synthetic cleanup failure');}}));
+   const clear=Function(...names,'return ('+source+');')(...bindings);
+   if(fail===null)assert.doesNotThrow(clear);
+   else assert.throws(clear,/Broadcast cleanup could not be verified/);
+   assert.deepEqual(calls,names);
+ }
 });
 test('clean or earlier uncertain approval cannot bypass newly observed unresolved cleanup',async()=>{
  let state={active:false,pending:false,failed:false},resolveWarn,warningCount=0,quits=0,prevented=0;

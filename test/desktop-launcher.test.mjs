@@ -108,6 +108,9 @@ test('actual app launcher opens existing office, Archive and Command Mode; only 
   }
   const first = await start('initial');
   // The physical Nexus route opens the very same launcher as the always-visible dock.
+  first.btn('Calculator').click();
+  await until(()=>first.panel.querySelector('.station-calculator'),'calculator opens directly at the physical Nexus');
+  first.btn('Back to colony map').click();
   first.btn('Station desktop').click();
   await until(()=>first.panel.querySelector('.station-desktop'),'desktop opened at the physical Nexus');
   first.btn('Back to colony map').click();

@@ -911,7 +911,7 @@ function mountSection(holder,id){
   const notesCurrent=panelCurrent;
   const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
-    const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView'].includes(name);
+    const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView'].includes(name)||id==='office'&&['harnessOfficeAssignmentHistory','harnessOfficeAssignmentCurrent'].includes(name);
     const workforcePrivate=['hr','office'].includes(id)&&['workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus'].includes(name);
     if(workforcePrivate&&(!panelCurrent()||data.paused))throw Error('The workforce selection changed.');
     if(['hr','office'].includes(id)&&name==='workforcePrivateStop'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);

@@ -1,7 +1,7 @@
 # Phase 4 — local Calculator (Electron source)
 
 Open **Station desktop → Personal → Calculator** from the dock or the existing
-physical Nexus application launcher. Use the labeled text box, Enter (ordinary
+physical Nexus application launcher, or open Calculator directly at the Nexus. Use the labeled text box, Enter (ordinary
 form submission) or Calculate, and Clear. A calculator pin is an optional
 data-only device display preference, not a saved expression. Existing valid
 pins and older profiles without pins continue to load.

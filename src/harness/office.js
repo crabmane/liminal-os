@@ -111,4 +111,61 @@ function officeView(h) {
     return result;
   } catch (e) { h.db.exec('ROLLBACK'); throw e; }
 }
-module.exports = { assignOffice, officeView, officeBackupRecord, readAssignment };
+// Recent actual receipt evidence only. Calendar appointments are owner-only
+// and have no employee association. Desk changes do not establish attendance,
+// hours, work schedule or availability. Never expose another occupant's ID.
+const HISTORY_LIMIT=100,HISTORY_WINDOW=5000;
+const historyFail=()=>Error('Office assignment evidence unavailable. Reopen the selected office.');
+function historyBinding(input){
+ const fail=historyFail;
+ const {types:{isProxy}}=require('node:util');
+ if(!input||typeof input!=='object'||isProxy(input)||![Object.prototype,null].includes(Object.getPrototypeOf(input))||Reflect.ownKeys(input).length!==2)throw fail();
+ const read=k=>{const d=Object.getOwnPropertyDescriptor(input,k);if(!d||!Object.hasOwn(d,'value'))throw fail();return d.value;};
+ const employeeId=read('employeeId'),revision=read('revision');
+ if(typeof employeeId!=='string'||!ID.test(employeeId)||typeof revision!=='string'||!ID.test(revision))throw fail();
+ return {employeeId,revision};
+}
+const decodeHistoryBytes=bytes=>{
+ if(!(bytes instanceof Uint8Array)||!bytes.length||bytes[0]===0xef&&bytes[1]===0xbb&&bytes[2]===0xbf)throw historyFail();
+ return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+};
+function requireCurrentAssignment(h,{employeeId,revision}){
+ const saved=h.get(`SELECT CASE WHEN typeof(value)='text' AND length(CAST(value AS BLOB))<=? THEN CAST(value AS BLOB) ELSE NULL END bytes FROM settings WHERE key=?`,MAX_RECORD_BYTES,KEY);
+ const raw=decodeHistoryBytes(saved?.bytes),assignment=decodeAssignment(raw);
+ if(!assignment||JSON.stringify(assignment)!==raw||assignment.agentId!==employeeId||assignment.revision!==revision||!h.get('SELECT 1 FROM agents WHERE id=?',employeeId))throw historyFail();
+}
+function assignmentCurrent(h,input){
+ const binding=historyBinding(input);
+ h.db.exec('BEGIN');
+ try{requireCurrentAssignment(h,binding);h.db.exec('COMMIT');return {version:1,...binding,current:true};}
+ catch{h.db.exec('ROLLBACK');throw historyFail();}
+}
+function assignmentHistory(h,input){
+ const binding=historyBinding(input),{employeeId,revision}=binding,fail=historyFail;
+ h.db.exec('BEGIN');
+ try{
+  requireCurrentAssignment(h,binding);
+  const high=h.get('SELECT COALESCE(MAX(id),0) id FROM events').id;
+  if(!Number.isSafeInteger(high)||high<0)throw fail();
+  const lower=Math.max(0,high-HISTORY_WINDOW);
+  const rows=h.all(`SELECT id,at,typeof(agent_id) agentKind,
+    CASE WHEN typeof(agent_id)='text' AND length(CAST(agent_id AS BLOB))=36 THEN agent_id ELSE NULL END occupant,
+    typeof(task_id) taskKind,
+    CASE WHEN typeof(data)='text' AND length(CAST(data AS BLOB))<=160 THEN CAST(data AS BLOB) ELSE NULL END bytes
+    FROM events WHERE id>? AND id<=? AND type='office.assigned' ORDER BY id DESC LIMIT ?`,lower,high,HISTORY_LIMIT+1);
+  const records=[];
+  for(const row of rows.slice(0,HISTORY_LIMIT)){
+   const raw=decodeHistoryBytes(row.bytes),data=JSON.parse(raw);
+   if(!keys(data,['previousId','occupantId'])||![data.previousId,data.occupantId].every(idOrNull)||
+     data.previousId===data.occupantId||JSON.stringify({previousId:data.previousId,occupantId:data.occupantId})!==raw||
+     !Number.isSafeInteger(row.id)||row.id<=0||!Number.isSafeInteger(row.at)||row.at<0||row.at>8640000000000000||
+     row.taskKind!=='null'||(data.occupantId===null?row.agentKind!=='null':row.agentKind!=='text'||row.occupant!==data.occupantId))throw fail();
+   if(data.occupantId===employeeId)records.push({receiptId:row.id,at:row.at,change:'assigned'});
+   else if(data.previousId===employeeId)records.push({receiptId:row.id,at:row.at,change:data.occupantId===null?'vacated':'replaced'});
+  }
+  h.db.exec('COMMIT');
+  return {version:1,employeeId,revision,records,truncated:lower>0||rows.length>HISTORY_LIMIT,schedule:null,availability:null};
+ }catch{h.db.exec('ROLLBACK');throw fail();}
+}
+
+module.exports = { assignOffice, officeView, officeBackupRecord, readAssignment, assignmentHistory, assignmentCurrent };

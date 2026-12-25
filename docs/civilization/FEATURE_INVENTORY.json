@@ -604,7 +604,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA. Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway. Exact06cc4806 independently actual21 identical cross-edition parsed/formatted cases from four real Electron scoped outputs +17 hostile, actual physical/conventional review, no profile writes, compact/reopen/tamper, old 2D/3D operations and package10/10; four fresh 2D resource PCKs identical SHA4e9134409c091b09fc1ba0d4d2c595f1e3694b8896e3962acfbd03c352e146b1, mounted parser present, new smoke excluded. Root actual21 and review/reopen/invalid all pass.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA. Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway. Exact06cc4806 independently actual21 identical cross-edition parsed/formatted cases from four real Electron scoped outputs +17 hostile, actual physical/conventional review, no profile writes, compact/reopen/tamper, old 2D/3D operations and package10/10; four fresh 2D resource PCKs identical SHA4e9134409c091b09fc1ba0d4d2c595f1e3694b8896e3962acfbd03c352e146b1, mounted parser present, new smoke excluded. Root actual21 and review/reopen/invalid all pass. Corrected exact9e11edd independently12/12 plus held final metadata scope/selection/detach probes; author19/19, root integrated56/56 shared office/CPU/launcher scope regression. Actual persisted scoped desk change receipts; no schedules or inferred availability.",
       "evidence": [
         "src/harness/hr.js",
         "src/harness/classes.js",
@@ -621,9 +621,11 @@
         "editions/godot/src/portable_counts_review.gd",
         "editions/godot-3d/portable_counts_review.gd",
         "editions/godot/tests/portable_counts_smoke.py",
-        "test/portable-counts-fixtures.py"
+        "test/portable-counts-fixtures.py",
+        "docs/civilization/OFFICE_ASSIGNMENT_EVIDENCE.md",
+        "test/office-assignment-history.test.mjs"
       ],
-      "knownLimitations": "16-class HR data and local feedback do not establish model fine-tuning; complete scheduling/interview/capacity and cross-edition identity absent. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials. Same historical portable parser and display across editions, not native/device validation, live or authenticated state sharing, or writable operations.",
+      "knownLimitations": "16-class HR data and local feedback do not establish model fine-tuning; complete scheduling/interview/capacity and cross-edition identity absent. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials. Same historical portable parser and display across editions, not native/device validation, live or authenticated state sharing, or writable operations. Employee-linked scheduling is unavailable; existing calendar schema has no employee association. Assignment history remains bounded and historical.",
       "remainingWork": "Complete assessments, teams/supervision, scheduling, capacity, promotion recommendations and explicit scope review.",
       "acceptanceCriteria": [
         {
@@ -719,7 +721,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA. Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected428b2dc independently13/13 actual SQL/Station and isolated active child probe, malformed NULL/ID/status/refs refuse and exact matched COUNT(*) partition, immediate held world/pause prior holder removal. Root14/14 both including existing HR/Office/Archivist/HA. Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway. Corrected exact9e11edd independently12/12 plus held final metadata scope/selection/detach probes; author19/19, root integrated56/56 shared office/CPU/launcher scope regression. Actual persisted scoped desk change receipts; no schedules or inferred availability.",
       "evidence": [
         "src/harness/office.js",
         "src/ui/office-panel.mjs",
@@ -730,9 +732,11 @@
         "test/workforce-ui.test.mjs",
         "docs/civilization/WORKFORCE_WORKLOAD.md",
         "editions/godot-3d/operations_panel.gd",
-        "editions/godot-3d/smoke-city-memory.py"
+        "editions/godot-3d/smoke-city-memory.py",
+        "docs/civilization/OFFICE_ASSIGNMENT_EVIDENCE.md",
+        "test/office-assignment-history.test.mjs"
       ],
-      "knownLimitations": "No complete physical 2D/3D office per employee or live cross-edition task state. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials.",
+      "knownLimitations": "No complete physical 2D/3D office per employee or live cross-edition task state. Recorded scoped task counts, not actual hours, utilization, capacity projection, live presence or model execution; no assignment/permission changes. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials. Employee-linked scheduling is unavailable; existing calendar schema has no employee association. Assignment history remains bounded and historical.",
       "remainingWork": "Add terminal/calendar/notes/communication links and status projection designed for unavailable/idle/wait/blocked.",
       "acceptanceCriteria": [
         {
@@ -825,14 +829,17 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Exact corrected CPU ba84d42 independent32/32, author36/36, actual observed host sampling interval 253ms; integrated56/56 including old shutdown barriers. Explicit current scoped host aggregate measurement only.",
       "evidence": [
         "src/harness/economy.js",
         "src/core/model-cost.mjs",
         "src/core/telemetry.js",
-        "docs/multiverse/TREASURY_ESTIMATE.md"
+        "docs/multiverse/TREASURY_ESTIMATE.md",
+        "docs/civilization/LOCAL_CPU_UTILIZATION.md",
+        "test/cpu-utilization.test.js",
+        "test/cpu-utilization-ui.test.mjs"
       ],
-      "knownLimitations": "No full confirmed monetary ledger, provider charges, daily/monthly multi-scope hard cap or energy/GPU accounting.",
+      "knownLimitations": "No full confirmed monetary ledger, provider charges, daily/monthly multi-scope hard cap or energy/GPU accounting. Host CPU utilization explicit bounded sample, not GPU/process identity/continuous monitoring. No other hardware/native device proof.",
       "remainingWork": "Build scoped reported/unknown cost and resource ledger with explicit price provenance and reservation policy.",
       "acceptanceCriteria": [
         {
@@ -1511,7 +1518,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent local filesystem and actual renderer paths: 20 focused source tests passed; no native cross-platform or remote device evidence. Independent exact source review 18/18 plus 4/4 follow-up; integrated focused 17/17 including real local OS, profile storage/manifest and missing/malformed counters. Independent Docker corrected e2950a0 11/12 pass one Unix fixture opt-out; two actual IPv4 disposable tests; actual Unix fixture EPERM before transport; root11/1. No real Docker. Corrected native Docker UI656c3d7 independent47/47 executed3optional skip, root29/1 both trees, actual disposable IPv4 fixture, no daemon.",
+      "testStatus": "Independent local filesystem and actual renderer paths: 20 focused source tests passed; no native cross-platform or remote device evidence. Independent exact source review 18/18 plus 4/4 follow-up; integrated focused 17/17 including real local OS, profile storage/manifest and missing/malformed counters. Independent Docker corrected e2950a0 11/12 pass one Unix fixture opt-out; two actual IPv4 disposable tests; actual Unix fixture EPERM before transport; root11/1. No real Docker. Corrected native Docker UI656c3d7 independent47/47 executed3optional skip, root29/1 both trees, actual disposable IPv4 fixture, no daemon. Exact corrected CPU ba84d42 independent32/32, author36/36, actual observed host sampling interval 253ms; integrated56/56 including old shutdown barriers. Explicit current scoped host aggregate measurement only.",
       "evidence": [
         "src/core/telemetry.js",
         "src/ui/server-panel.mjs",
@@ -1527,9 +1534,12 @@
         "test/docker-inventory.test.js",
         "src/desktop/docker-inventory-session.js",
         "src/ui/docker-inventory-panel.mjs",
-        "test/docker-server-room.test.mjs"
+        "test/docker-server-room.test.mjs",
+        "docs/civilization/LOCAL_CPU_UTILIZATION.md",
+        "test/cpu-utilization.test.js",
+        "test/cpu-utilization-ui.test.mjs"
       ],
-      "knownLimitations": "No authorized external device inventory, network maps, NAS/Pi temperature/energy or independent server monitoring. Docker native source UI Linux fixed socket preflight and explicit read; actual native GUI/daemon not verified, Node framed-body (not whole-wire) validation, no remote commands. Actual mounted UI lifecycle is not native DOM attestation; genuine approved receipt permits one exact scoped read only, no arbitrary command/replay.",
+      "knownLimitations": "No authorized external device inventory, network maps, NAS/Pi temperature/energy or independent server monitoring. Docker native source UI Linux fixed socket preflight and explicit read; actual native GUI/daemon not verified, Node framed-body (not whole-wire) validation, no remote commands. Actual mounted UI lifecycle is not native DOM attestation; genuine approved receipt permits one exact scoped read only, no arbitrary command/replay. Host CPU utilization explicit bounded sample, not GPU/process identity/continuous monitoring. No other hardware/native device proof.",
       "remainingWork": "Keep explicit local metrics; implement individually authorized configured device endpoints and physical data-center projections with unavailable values. No automatic scans.",
       "acceptanceCriteria": [
         {

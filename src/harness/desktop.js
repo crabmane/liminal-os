@@ -15,7 +15,7 @@ const { INGEST_MAX } = require('./memory');
 const plugins = require('./plugins');
 const workerLink = require('./workers');
 const { conferenceView, changeConference } = require('./conference');
-const { assignOffice, officeView } = require('./office');
+const { assignOffice, officeView, assignmentHistory, assignmentCurrent } = require('./office');
 const {workforceRoster,workforceView}=require('./workforce');
 const { readCalendar, changeCalendar } = require('./calendar');
 const { assignClass, classView } = require('./classes');
@@ -499,7 +499,26 @@ class HarnessHub {
         if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active workforce scope changed. Reopen the review.');
         return {worldId:c.worldId,scope:c.scope,...workforceView(c.h,query)};
       },
-      harnessOffice: () => officeView(use().harness),
+      harnessOffice: () => {
+        const selected=world(),h=this.open(selected.id,selected.root,{paused:selected.paused}).harness;
+        // The original office read may open its runtime; the new evidence
+        // action can only use the exact already-opened selected instance.
+        if(h.folder!==path.resolve(selected.root,'harness'))throw Error('The active office changed.');
+        if(!crmScopes.has(h))crmScopes.set(h,randomUUID());
+        return {...officeView(h),worldId:selected.id,scope:crmScopes.get(h)};
+      },
+      harnessOfficeAssignmentHistory: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit office assignment scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active office scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...assignmentHistory(c.h,input)};
+      },
+      harnessOfficeAssignmentCurrent: (...args) => {
+        if(args.length!==3)throw Error('Choose an explicit office assignment scope.');
+        const c=crmOpen(),[worldId,scope,input]=args;
+        if(!c?.h.db.isOpen||worldId!==c.worldId||scope!==c.scope)throw Error('The active office scope changed.');
+        return {worldId:c.worldId,scope:c.scope,...assignmentCurrent(c.h,input)};
+      },
       harnessOfficeAssign: (input) => assignOffice(use().harness, input),
       // Colony memory archive. Ingest reads only a file inside a project's workspace, never a free path.
       harnessMemories: (query = {}) => {
