@@ -129,3 +129,36 @@ dispatch and exclusive/no-overwrite behavior. These were real packaged
 code tests, not GUI tests or live model calls. Native Electron Windows,
 Linux ARM64 and macOS, interactive acceptance and final same-commit
 archive verification remain outstanding.
+
+### Current Storyboard/operations Linux resource evidence (2026-12-25 UTC)
+
+Two independent fresh clones of exact remote staged source
+`23987ba55594b6da77123f58d1a08a4eae83f76d` (tree
+`408a09838239d349fb1c9f82c560ef38e1c77ef3`, source epoch 1798188220)
+were packaged using the existing Linux portable builder and release
+archiver. The official pinned Electron v45.6.1 Linux x64 runtime was
+verified against its upstream [SHA-256 list](https://github.com/electron/electron/releases/download/v45.6.1/SHASUMS256.txt):
+`c0970f342bf3d1483195437015f1bb0d319478f6c3d210d538ed21e4222f6a3c`.
+Both actual archives matched byte-for-byte, gzip checks passed, and both
+independent extractions in unrelated temporary directories passed the
+existing portable checksum verifier (223 files plus manifest).
+
+- `LIMINAL-OS-Closing-Shift-0.48.1-linux-x64.tar.gz`: 126,212,546 bytes
+  (120.37 MiB), SHA-256
+  `8c598f4f651b0db3d66a77b06fa4edb91f293ea2c985dea0c18190f2d0d9a1e5`.
+- Sum of extracted regular file bytes including the manifest:
+  289,219,951 (275.82 MiB). Manifest: 43,145 bytes, SHA-256
+  `79f842e65df1323c93b9aebe9e6f003bac42739393895d2f4f157f72d3a47e70`.
+  Disk allocation, user data, model downloads and additional assets differ.
+- Both actual extracted Electron 45.6.1 / Node 24.23.0 binaries ran the
+  unmodified storyboard-export and organization-operations MCP tests on
+  shipped source with `ELECTRON_RUN_AS_NODE=1` (11/11 each, 22/22 total).
+  The test files and required fixture helper were copied separately after
+  portable verification, not distributed. HOME/TMPDIR and environment were
+  isolated, and the MCP child fixture was scripted, not live inference.
+
+This is an actual reproducible earlier staged Linux x64 portable archive
+and headless runtime test. It does not establish current final-candidate
+bytes, a native graphical window, installer, other platforms, platform
+trust, live model validation or a public stable release. No archive was
+published.

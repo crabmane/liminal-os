@@ -240,3 +240,14 @@ local Crew sign and clear on close, refusal or expiry. Both direct and
 map shortcuts remain keyboard-accessible; the existing schematic is
 Central-only. Run the same source walkthrough and crew observer fixture
 for evidence, not native graphical or live AI acceptance.
+
+The roofed **Research evidence annex** opens through a separate north-east
+courtyard bay at X=+6/Z128. Its actual desk (10,152), checked approach
+(10,153), opens a session-only pasted-text review via F; **Review pasted
+source here** in the directory opens the same tool without travel. Paste up
+to 32 KiB, optionally search a literal phrase, and explicitly review for
+an exact SHA-256 digest and matching lines. Text is inspected, not verified
+as fact. No file, network, AI calls or persisted review data are involved.
+Escape/Close clear text, results and undo, and return focus. Source-only
+rehearsal runs through the existing annex driver, not a claim of native UI
+or live research acceptance.

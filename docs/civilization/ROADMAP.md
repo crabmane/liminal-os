@@ -91,7 +91,7 @@ roadmap; update those documents with actual evidence, not an invented total.
 | 2 | Two isolated organizations, persistent employee office and real approved task linked to actual records, existing conference board, training and costs; then sixteen scoped corporate departments. | [Enterprise roadmap](../multiverse/ENTERPRISE_DISTRICT.md), [Conference board](../multiverse/CONFERENCE_BOARD.md), [Treasury](../multiverse/TREASURY_ESTIMATE.md), [Living Hypernet](../multiverse/LIVING_HYPERNET.md). Keep one authoritative HR record and revoke on dismissal. |
 | 3 | Import a selected bounded actual document, cite exact revision, search and edit only approved memory scope; verify reopen, restore, delete and denied foreign request. | Existing FTS/knowledge graph and citations in [Living Hypernet status](../multiverse/LIVING_HYPERNET_STATUS.json). Build Grand Library with real scoped storage, then opt-in local semantic retrieval. |
 | 4 | One genuine new local productivity application or existing scoped integration with actual operation, conventional route and persistence. Expand retro desktop, Hypernet, CRM, correspondence and external integrations individually. | [Calendar](../multiverse/LOCAL_CALENDAR.md), [Enterprise launch rehearsal](../enterprise-launch-rehearsal.md), [World SDK](../multiverse/WORLD_SDK.md). Never mistake launcher, draft, bookmark or fixture for full functional app. |
-| 5 | Expand adjacent City district one actual functional tool at a time; preserve collision, stable IDs, keyboard/pointer/menu route and local save. Add continuous projections only through an authorized runtime contract. | [City roadmap M0–M12](../city/IMPLEMENTATION_ROADMAP.md), [Building API](../city/BUILDING_API.md), [3D roadmap](../multiverse/GODOT_3D_ROADMAP.md). Existing Central + bounded Memory, Technology and Agent annexes; other districts, fully persistent construction, transportation and society are still open. Existing optional narrative/arrival stays separate. |
+| 5 | Expand adjacent City district one actual functional tool at a time; preserve collision, stable IDs, keyboard/pointer/menu route and local save. Add continuous projections only through an authorized runtime contract. | [City roadmap M0–M12](../city/IMPLEMENTATION_ROADMAP.md), [Building API](../city/BUILDING_API.md), [3D roadmap](../multiverse/GODOT_3D_ROADMAP.md). Existing Central + bounded Memory, Technology, Agent and Research annexes; other districts, fully persistent construction, transportation and society are still open. Existing optional narrative/arrival stays separate. |
 | 6 | Technology/data-center first: one true local-host telemetry panel with source time/unknown values and no external connections. Later one explicitly configured authorized read-only server endpoint; separate approvals for Docker/Home Assistant/NAS/server controls and remote workers. | [Workers](../WORKERS.md), [Raspberry Pi](../RASPBERRY-PI.md). Measure real device; no auto-discovery, public port or physical support invented from ARM64 CI. |
 | 7 | One scoped local creative project with original versioned assets, real reviewable storyboard/episode artifact and deterministic local render/export. Add authorized editor integration and production queues only after real checks. | [City asset pipeline](../city/ASSET_PIPELINE.md), [Enterprise artifact workflow](../enterprise-launch-rehearsal.md), [Multiverse roadmap](../multiverse/ROADMAP.md). Preserve CROSSROADS and its canon stores; no automatic external publishing. |
 | 8 | Validate a data-only third-party extension from isolated profile, compatibility and dependency refusal, explicit safe removal/rollback. Then opt-in LAN/shared data with authentication and isolation before multi-user writes. | [World SDK](../multiverse/WORLD_SDK.md), [Plugin SDK](../PLUGIN_SDK.md), [Threat model](../multiverse/THREAT_MODEL.md). Existing private worker is not multiplayer. |
@@ -207,3 +207,30 @@ remote-device support; the audit's criterion numerator remains unchanged.
 
 These remain partial broader gates rather than an increase in the strict
 criterion numerator.
+
+### Creative Production: manual Storyboard Studio
+
+The existing Electron Media Production Studio now creates a genuine
+owner-authored timed planning artifact (`storyboard.json`) in the explicitly
+selected existing project. Positive millisecond scene durations determine
+ordered start/end times, with shot/action/dialogue and sound notes. Exact
+text/hash preview, native cancel-default consent, scoped single-use ticket
+with post-consent workspace validation and exclusive no-overwrite writer
+are used. Reopen, stale/cross-world ticket, unsafe file, actual output and
+all three export modal guards passed focused source tests. This is not a
+rendered video, generated content or approved CROSSROADS canon. See
+[Storyboard Studio](STORYBOARD_STUDIO.md). Native actual UI acceptance,
+media rendering, licensing and broader criteria remain unverified.
+
+### Research District: session-local evidence tool
+
+A collision-aware fourth annex connects the existing courtyard with a
+functional 3D pasted-text reader (also available conventionally without
+travel). It hashes the exact entered session text and performs bounded
+case-insensitive literal matching with verified line numbering; no file
+read, URL fetch, saved research, provider inference or claim verification.
+Actual source keyboard, focus, undo reset, compact panels, physical return,
+registry v5 pin refusal and old note persistence were exercised. Prior
+seven kiosk coordinates/order and saved layout v1/v2 are preserved. See
+[City design](../city/CITY_DESIGN.md). Evidence retrieval remains distinct
+from externally researched facts or a shared persistent library.

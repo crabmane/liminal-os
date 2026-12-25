@@ -1,4 +1,4 @@
-"""Actual Memory, Technology and Agent annex walks, local notebook continuity and restarted process."""
+"""Actual Memory, Technology, Agent and Research annex walks, local notebook continuity and restarted process."""
 import os
 from pathlib import Path
 import shutil
@@ -14,7 +14,10 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
         directory.mkdir()
     env = dict(os.environ, XDG_DATA_HOME=str(data), XDG_CONFIG_HOME=str(config), XDG_CACHE_HOME=str(cache))
     command = [sys.argv[1], "--headless", "--path", str(PROJECT), "--script", "res://smoke_city_memory.gd"]
-    for args in ([], ["reopen"]):
+    panel = subprocess.run([sys.argv[1], "--headless", "--path", str(PROJECT), "--script", "res://smoke_research_panel.gd"], env=env, text=True, capture_output=True, timeout=100)
+    print(panel.stdout,panel.stderr)
+    assert panel.returncode==0 and "City research panel checks passed" in panel.stdout and "SCRIPT ERROR" not in panel.stderr
+    for args in ([], ["research"], ["reopen"]):
         result = subprocess.run(command + ["--", *args], env=env, text=True, capture_output=True, timeout=100)
         print(result.stdout, result.stderr)
         assert result.returncode == 0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
@@ -28,7 +31,8 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
     canonical = registry.read_bytes()
     for old, changed in ((b'"x": 34, "z": 118', b'"x": 35, "z": 118'),
                          (b'"x": -34, "z": 118', b'"x": -35, "z": 118'),
-                         (b'"x": -4, "z": 152', b'"x": -5, "z": 152')):
+                         (b'"x": -4, "z": 152', b'"x": -5, "z": 152'),
+                         (b'"x": 10, "z": 152', b'"x": 11, "z": 152')):
         assert old in canonical
         registry.write_bytes(canonical.replace(old, changed))
         result = subprocess.run([sys.argv[1], "--headless", "--path", str(invalid), "--script",

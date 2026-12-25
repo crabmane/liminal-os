@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "id": "liminal-infinite-city",
   "coordinateSystem": "godot-meters-xz",
   "defaultSeed": 42,
@@ -7,7 +7,7 @@
     {"id": "central", "name": "Central District", "status": "playable-source"},
     {"id": "enterprise", "name": "Enterprise District", "status": "planned"},
     {"id": "agent", "name": "Agent District", "status": "playable-source"},
-    {"id": "research", "name": "Research District", "status": "planned"},
+    {"id": "research", "name": "Research District", "status": "playable-source"},
     {"id": "memory", "name": "Memory District", "status": "playable-source"},
     {"id": "technology", "name": "Technology District", "status": "playable-source"},
     {"id": "creative", "name": "Creative District", "status": "planned"},
@@ -24,6 +24,7 @@
     {"id": "central.update", "district": "central", "name": "System Update Center", "service": "update", "x": 6, "z": 72},
     {"id": "memory.notebook", "district": "memory", "name": "Memory annex notebook", "service": "notebook", "x": 34, "z": 118},
     {"id": "technology.core", "district": "technology", "name": "Technology CORE observer", "service": "core-observer", "x": -34, "z": 118},
-    {"id": "agent.crew", "district": "agent", "name": "Agent crew workplace", "service": "crew-workplace", "x": -4, "z": 152}
+    {"id": "agent.crew", "district": "agent", "name": "Agent crew workplace", "service": "crew-workplace", "x": -4, "z": 152},
+    {"id": "research.evidence", "district": "research", "name": "Research evidence desk", "service": "evidence-review", "x": 10, "z": 152}
   ]
 }

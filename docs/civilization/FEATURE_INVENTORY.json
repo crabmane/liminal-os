@@ -788,7 +788,7 @@
     {
       "id": "library",
       "name": "Grand Library ingestion and evidence",
-      "description": "Current scoped FTS/source attribution, version-specific SHA citation and graph.",
+      "description": "Current scoped FTS/source attribution, version-specific SHA citation and graph, plus manual session-only 3D entered-text literal evidence review.",
       "milestone": 3,
       "dependencies": [
         "core",
@@ -804,14 +804,17 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "3D actual source review hashes the entered text, returns bounded literal matches with line numbers, rejects malformed controls and oversized text; UI clears source on close. Existing library evidence remains scoped.",
       "evidence": [
         "src/harness/memory.js",
         "src/harness/knowledge.js",
         "test/knowledge-graph.test.mjs",
-        "test/library-citations.test.mjs"
+        "test/library-citations.test.mjs",
+        "editions/godot-3d/research_panel.gd",
+        "editions/godot-3d/smoke_research_panel.gd",
+        "docs/city/CITY_DESIGN.md"
       ],
-      "knownLimitations": "PDF/spreadsheet ingestion, hybrid/vector search, external verification and full shared library incomplete.",
+      "knownLimitations": "Session-only 3D panel does not ingest a document or persist citations or prove claims. PDF/spreadsheet ingestion, hybrid/vector search, external verification and full shared library incomplete.",
       "remainingWork": "Bounded explicit file ingestion, schema and provenance, local embeddings optional; exact source/revision citation; no auto ingestion.",
       "acceptanceCriteria": [
         {
@@ -1142,7 +1145,7 @@
     {
       "id": "world",
       "name": "Persistent 3D city and stable district API",
-      "description": "Central plaza plus bounded Memory, Technology and Agent annexes with collision-aware paths and pinned stable twelve-district registry.",
+      "description": "Central plaza plus bounded Memory, Technology, Agent and Research annexes with collision-aware paths and pinned stable twelve-district registry.",
       "milestone": 5,
       "dependencies": [
         "core",
@@ -1157,7 +1160,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Actual source walk/reopen/tamper across three annexes and two read-only synthetic observer rehearsals; local resource-pack and native graphical validation tracked separately.",
+      "testStatus": "Actual source walk/reopen and four-coordinate tamper refusal, two manual synthetic observer rehearsals, and literal entered-source review through physical and conventional routes. Native graphical validation remains separate.",
       "evidence": [
         "docs/city/CITY_STATUS.json",
         "docs/city/BUILDING_API.md",
@@ -1165,9 +1168,11 @@
         "editions/godot-3d/smoke-city-memory.py",
         "editions/godot-3d/smoke-core-live.py",
         "docs/city/CITY_DESIGN.md",
-        "editions/godot-3d/smoke-crew-live.py"
+        "editions/godot-3d/smoke-crew-live.py",
+        "editions/godot-3d/research_panel.gd",
+        "editions/godot-3d/smoke_research_panel.gd"
       ],
-      "knownLimitations": "Four bounded playable areas (Central, Memory notebook annex, Technology CORE annex, Agent crew workplace), not a full open-world city. Other district IDs planned. Agent desks unassigned and no fake occupancy; manual selected identity observation only.",
+      "knownLimitations": "Five bounded playable areas, not a full open-world city. Seven other district IDs planned; no fake occupancy. Research review is a local session-only tool, not actual external research.",
       "remainingWork": "Small physical tool-linked additions; seeded blocks/chunk streaming, collision, LOD, map/camera/world editor and persistent layout.",
       "acceptanceCriteria": [
         {
@@ -1598,7 +1603,7 @@
     {
       "id": "creative",
       "name": "Creative studio and actual artifacts",
-      "description": "Actual caption and deterministic website output, owner-reviewed campaign drafts.",
+      "description": "Actual owner-authored timed storyboard and caption exports, deterministic website output and reviewed campaign drafts.",
       "milestone": 7,
       "dependencies": [
         "org",
@@ -1614,15 +1619,19 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Real storyboard JSON export and source HQ DOM/native callback fixture passed; 20 independent focused tests, 6 final export/security tests. Native packaged UI rehearsal staged but unrun; no rendering.",
       "evidence": [
         "src/harness/caption-export.js",
         "src/harness/website-draft.js",
         "test/enterprise-caption.test.js",
-        "docs/multiverse/ENTERPRISE_STATUS.json"
+        "docs/multiverse/ENTERPRISE_STATUS.json",
+        "docs/civilization/STORYBOARD_STUDIO.md",
+        "src/harness/storyboard-export.js",
+        "test/storyboard-export.test.js",
+        "test/storyboard-ui.test.mjs"
       ],
-      "knownLimitations": "No integrated image/video/audio/voice synthesis, editor timeline, render queue or publication pipeline.",
-      "remainingWork": "Start with approved local asset ingest, storyboard/shot records and revisioned artifacts; real local rendering before any provider or public export.",
+      "knownLimitations": "Storyboard is owner-authored ordered shot/action/sound planning only, no generated canon, licensing verification, audio/video/render queue, external model or publication.",
+      "remainingWork": "Review and test native packaged UI; reuse approved project files for a real owned-asset rendering/validation workflow, preserve consent and no implicit publishing.",
       "acceptanceCriteria": [
         {
           "id": "creative-1",

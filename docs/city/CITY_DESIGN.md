@@ -330,3 +330,90 @@ Godot-only maximum-name correction: 671 total, 651 passed, one intended
 skip and 19 unchanged local Discord AF_UNIX EPERM failures. Offline rehearsal
 passed. Neither these source checks nor the resource-pack checks close a
 native platform or stable-release gate.
+
+## Research District: local evidence review annex (registry v5)
+
+A separate north-east service bay at X=+6/Z128 leads to a roofed laboratory
+reading room with solid empty analysis benches. It preserves the old central
+X=0 wall, Agent bay X=-4 and both side corridors. Independent source review found
+two exactly coincident hall walls (X=4, Z=150); the mandatory Agent east wall
+now doubles as the Research west partition with one solid body. Both paths
+test actual collision against it, and source tests count exactly one shaped
+body. This removes overlapping source geometry without claiming rendered
+quality. Fixed desk
+`research.evidence` (10,152) and checked approach (10,153) open a real
+session-only local review tool. F at the desk, checked map/directory travel,
+or **Review pasted source here** in the conventional directory all use the
+same component; no travel is required for review itself.
+
+Paste deliberately selected plain text (1 byte to 32 KiB), optionally
+enter a single literal search query (up to 240 UTF-8 bytes), and explicitly
+Review/Find. The panel computes SHA-256 from the exact supplied text, byte
+and line counts and bounded matching line excerpts, case-insensitively.
+It rejects prohibited controls, ambiguous line/bidi separators and
+oversized input. Independent direction-control review reproduced acceptance
+of Arabic Letter Mark (U+061C) and deprecated U+206A–U+206F directional
+formatting marks; the focused validator now rejects these in both source
+and query, alongside the previously refused marks. This is display/evidence
+correctness hardening, not a claim of verified facts or execution security. It never interprets source as commands, reads a file,
+fetches a URL, contacts an AI, stores source, or claims a match verifies
+a fact. No findings are inferred from no matches. The full-screen view
+suspends movement and underlying menu focus while open. Tab reaches
+the actual controls; Escape/Close wipe text, query, results and local undo
+histories, then restore the prior directory entry or normal movement focus.
+
+All eight kiosk IDs and old seven coordinates/order, keyboard focus indices
+and v1/v2 save formats are preserved. Research's new routes append to
+the original rings; visual labels are shortened where needed while full
+accessible destination names remain. The Central-only schematic does not
+plot annexes. Invalid pinned registry v5 bytes seal all four annex passages,
+remove their kiosks, disable direct Research and no-travel review routes.
+Godot 2D lists this as a 3D-only session tool, separate from its own profile.
+
+Actual source tests exercise the standalone component and physical
+walk/F/return, literal line and hash, explicit focus and movement lock,
+all compact 960×600/600×960 controls, input undo existed then cleared on
+Escape/Close, no-travel access, obstruction refusal, old note bytes and
+no observer/update requests. The real existing hosted Godot export source
+driver invokes the new component smoke, a separate physical Research
+process, earlier annex routes, saved note reopen and four valid-shape
+coordinate-tampered project copies. Smoke scripts and UIDs are explicitly
+excluded from all three 3D export presets; runtime component and its UID
+are included. This is not native graphics, AI inference, real source
+verification, external research, document ingestion or device evidence.
+
+### Reviewed integrated Research resource-pack evidence
+
+The final independently reviewed source `4280e3c` was integrated with
+Storyboard Studio and scoped operations MCP in local source `4e69072`
+(tree `0b5e372cebe47666e935c9f9e2158275748424cf`). Two clean Godot 4.8
+Linux preview packs from the existing package builder's strict runtime
+copy/import/export process each measured 494704 bytes and matched SHA-256
+`12760b12ec265ff994a909aee050e5cf6a4807583514595482c9339ae2da3ca1`.
+The mounted pack contained the exact pinned registry and actual Research
+panel resource; source-only smoke scripts/UID are excluded. From an
+unrelated directory, the externally supplied reviewed standalone panel
+smoke and actual physical Research walkthrough both passed, using a
+copied synthetic earlier Archive note as a disposable continuity fixture.
+These are data-pack/headless tests, not native app/GUI/trust evidence.
+
+For transparency, earlier exact runtime `99843ae` was independently
+exported from a full tracked checkout rather than the strict runtime copy.
+Both methods produced 494704-byte packs but different whole-file hashes
+(`346997d2bc488c0af04127a5b5e776c9032f43dc42e089964b5729f656fc81b1`
+and `b2c93918750a35fc3a7c07dfba4f71d949dd5d1cc9da5399abd9a1c2e4907a52`).
+The independent reviewer parsed 41 entries, verified identical member
+names, sizes, flags and payload SHA-256 for every entry and stored MD5s,
+with five payload placements differing. Thus this is same-method byte
+reproducibility, not a cross-method or independent-machine raw archive
+claim. The later text and shared-wall corrections changed these bytes.
+
+Source integration with the latest #227 repairs also passed 27 focused
+Node tests (storyboard/caption/website, operations and inventory/city),
+actual standalone Research, eight-process source annex rehearsal, 2D
+reference/refusal and Godot Update/Comfort 224 assertions. The final
+shared-wall and directional-control changes were independently re-tested
+on their exact runtime. Earlier full combined Node suite 678 total /
+658 pass / one intended skip / 19 unchanged host Discord AF_UNIX EPERM;
+offline rehearsal exit 0. No successful native CI, release, network
+research, AI inference or persistent research library is inferred.
