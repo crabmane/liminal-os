@@ -566,3 +566,46 @@ Mounted in unrelated directory: exact v8 pin, runtime panel presence
 and test exclusion; two earlier panels, actual Retail repeated-key
 preview/save/reopen/stale refusal and separate Curtain journal
 walk/save/reopen all passed. Native graphics/installer remain unverified.
+
+## ETERNAL TRANSIT · bounded local station (registry v9)
+
+An original subdued station opens east from the Central–Courtyard passage at X3/Z97.5. Its roofed hall (X13–31, Z90.5–104.5) uses solid walls and benches, muted brass floor guidance and fluorescent station light. The fixed desk (24,97), checked approach (24,98), exposes a real session-local route selector. Select Central arrival, Courtyard, Transit station, Retail or Curtain, then explicitly board a fictional three-second transfer. It waits on monotonic ticks and moves the human visitor only to the exact checked destination when clear. Blocked approaches refuse both boarding and arrival, and Cancel/Escape before arrival returns unchanged. The conventional desk opens without travel; old instant route controls remain available. No agent movement, real timetable/trains, operational telemetry, network, or persisted journey. The 2D ETERNAL TRANSIT train system remains separate and untouched.
+
+Transit geometry review: the former render-only HotelBackdrop at (12,0,97) had actual imported triangles crossing the new station passage, despite no physics collision. Its decorative placement is now (38,0,97), beyond station wall and all reviewed walkable footprints. Existing model bytes, texture/material, decoration switches and registry remain unchanged. The source smoke checks actual transformed GLB triangles along every fixed visitor route centerline at three heights/side offsets in every decoration variant, with the old location as a failing negative control. This is geometry evidence, not a screenshot or native renderer validation.
+
+### Independently reviewed timed local Transit station
+Canonical v9 appends transit.station only after the existing eleven
+kiosks; the actual 3D station, direct checked map approach and physical
+walk are optional. Choose a bounded fictional 3-second visitor transfer
+to five existing checked arrival locations, or cancel before completion.
+No real timetable/vehicle/agent travel or persistence, no profile write
+and no productivity gate. Existing instant routes remain available.
+Actual source tests exercised all five destinations, blocked boarding
+and arrival, cancellation without late jump, keyboard dropdown and
+conventional focus. Independent actual monotonic check under Engine time
+scale20 measured 3010 ms, no prematurely accelerated journey. Old v1/v2
+migration, navigation, 2D reference and unchanged registry pin passed.
+The earlier exact candidate passed 27 actual combined Godot processes
+before the narrow visual mesh correction.
+
+Independent review identified real hotel render-only backdrop facade
+triangles intersecting the new passage despite collision-free walk.
+Final exact author source
+`f790b99b26032d106cb886510a54563245749e00` (tree
+`a4cd108cfff5db3587dc34d895472a2c312c63ee`) repositioned that decorative
+asset from x12 to x38, preserving yaw, asset bytes and physics. Actual
+imported world triangles tested 19 reviewed path segments × 3 heights ×
+3 side offsets across all four decoration modes; the former placement
+negative control actually hits, corrected placement no hits. Independent
+original eye-segment repro and full asset/path test passed, actual
+physical five timed arrivals passed again, existing canonical hashes and
+prior saved layouts unaffected.
+
+Two clean runtime-only Godot 4.8 export packs from final exact author
+source matched byte-for-byte: 532912 bytes, SHA256
+`074dc43fe02e62c26c3b470d8413d83463681a09b0d60f5b555e93a9f6558d22`.
+Mounted in unrelated directory, exact v9 registry/runtime panel and
+test exclusion verified; operation and research panels passed, actual
+all five timed transit routes/no-write checks and imported asset mesh
+regressions passed. This is source and mounted headless evidence, not
+native graphical screenshots, transit telemetry or device performance.

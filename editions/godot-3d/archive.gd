@@ -17,6 +17,7 @@ const ResearchPanel = preload("res://research_panel.gd")
 const OperationsPanel = preload("res://operations_panel.gd")
 const RetailPanel = preload("res://retail_panel.gd")
 const CurtainPanel = preload("res://curtain_panel.gd")
+const TransitPanel = preload("res://transit_panel.gd")
 const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
 var city_overview: Node3D
@@ -56,6 +57,8 @@ var retail_panel: Control
 var retail_entry: Button
 var curtain_panel: Control
 var curtain_entry: Button
+var transit_panel: Control
+var transit_entry: Button
 var session_panel: Control
 var session_return_entry: Button
 var roster_panel: VBoxContainer
@@ -319,6 +322,10 @@ func _build_ui() -> void:
 	curtain_panel = CurtainPanel.new()
 	overlay.add_child(curtain_panel)
 	curtain_panel.close_requested.connect(_close_curtain)
+	transit_panel = TransitPanel.new()
+	transit_panel.bind(_transit_check,_transit_arrive)
+	overlay.add_child(transit_panel)
+	transit_panel.close_requested.connect(_close_transit)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -625,7 +632,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_open_roster()
 		elif active_room in ["city","courtyard"] and city.near_transfer_stop(walker.position):
 			_open_city_map()
-		elif active_room in ["city","memory","technology","agent","research","enterprise","retail","curtain"]:
+		elif active_room in ["city","memory","technology","agent","research","enterprise","retail","curtain","transit"]:
 			match city.interact_at(walker.position):
 				"archive", "notebook": _open()
 				"core", "core-observer": _open_snapshot()
@@ -635,11 +642,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				"operations-report": _open_operations()
 				"asset-catalogue": _open_retail()
 				"reflection-journal": _open_curtain()
+				"visitor-transfer": _open_transit()
 
 
 ## The physical doorway and accessible shortcuts use one visitor and one set of tools.
 func _update_room() -> void:
-	var next := "curtain" if not city.registry.is_empty() and City.in_curtain_annex(walker.position) else ("retail" if not city.registry.is_empty() and City.in_retail_annex(walker.position) else ("enterprise" if not city.registry.is_empty() and City.in_enterprise_annex(walker.position) else ("research" if not city.registry.is_empty() and City.in_research_annex(walker.position) else ("agent" if not city.registry.is_empty() and City.in_agent_annex(walker.position) else ("technology" if not city.registry.is_empty() and City.in_technology(walker.position) else ("memory" if not city.registry.is_empty() and City.in_memory(walker.position) else ("courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive"))))))))))
+	var next := "transit" if not city.registry.is_empty() and City.in_transit_annex(walker.position) else ("curtain" if not city.registry.is_empty() and City.in_curtain_annex(walker.position) else ("retail" if not city.registry.is_empty() and City.in_retail_annex(walker.position) else ("enterprise" if not city.registry.is_empty() and City.in_enterprise_annex(walker.position) else ("research" if not city.registry.is_empty() and City.in_research_annex(walker.position) else ("agent" if not city.registry.is_empty() and City.in_agent_annex(walker.position) else ("technology" if not city.registry.is_empty() and City.in_technology(walker.position) else ("memory" if not city.registry.is_empty() and City.in_memory(walker.position) else ("courtyard" if walker.position.z > City.COURTYARD_THRESHOLD else ("city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive")))))))))))
 	if next == active_room: return
 	active_room = next
 	city_atmosphere.refresh_local_time()
@@ -672,6 +680,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 	var close_city_row := HBoxContainer.new()
 	var curtain_route_row := HBoxContainer.new()
 	var mall_route_row := HBoxContainer.new()
+	var layout_station_row := HBoxContainer.new()
 	for entry: Array in [
 		["Visit Central Atrium", _visit.bind("atrium")],
 		["Return to Archive 01", _visit.bind("archive")],
@@ -696,6 +705,8 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Open bundled asset catalogue", _open_retail],
 		["Visit Curtain Archive", _visit_curtain],
 		["Open reflection journal", _open_curtain],
+		["Visit Transit station", _visit_transit],
+		["Transit desk here", _open_transit],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
@@ -736,7 +747,11 @@ func _build_directory(hud: VBoxContainer) -> void:
 			if retail_route_row.get_parent() == null: directory_panel.add_child(retail_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			retail_route_row.add_child(action)
-		elif action.text in ["Visit Curtain Archive","Open reflection journal"]:
+		elif action.text in ["City district directory and layout","Visit Transit station"]:
+			if layout_station_row.get_parent() == null: directory_panel.add_child(layout_station_row)
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			layout_station_row.add_child(action)
+		elif action.text in ["Visit Curtain Archive","Open reflection journal","Transit desk here"]:
 			if curtain_route_row.get_parent() == null: directory_panel.add_child(curtain_route_row)
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			curtain_route_row.add_child(action)
@@ -753,7 +768,8 @@ func _build_directory(hud: VBoxContainer) -> void:
 		if action.text == "Review operations counts here": operations_entry = action
 		if action.text == "Open bundled asset catalogue": retail_entry = action
 		if action.text == "Open reflection journal": curtain_entry = action
-		if action.text in ["Visit Memory notebook annex","Visit Technology CORE annex","Visit Agent crew annex","Visit Research annex","Review pasted source here","Visit Enterprise annex","Review operations counts here","Visit retail sample aisle","Open bundled asset catalogue","Visit Curtain Archive","Open reflection journal"]: action.disabled = city.registry.is_empty()
+		if action.text == "Transit desk here": transit_entry = action
+		if action.text in ["Visit Memory notebook annex","Visit Technology CORE annex","Visit Agent crew annex","Visit Research annex","Review pasted source here","Visit Enterprise annex","Review operations counts here","Visit retail sample aisle","Open bundled asset catalogue","Visit Curtain Archive","Open reflection journal","Visit Transit station","Transit desk here"]: action.disabled = city.registry.is_empty()
 		stops.append(action)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -856,6 +872,14 @@ func _visit_curtain() -> void:
 	_visit_city_approach(City.CURTAIN_START)
 	_close_directory()
 
+func _visit_transit() -> void:
+	if not directory_panel.visible or not city.kiosks.has(City.TRANSIT_SERVICE): return
+	if not _city_approach_clear(City.TRANSIT_START):
+		directory_room.text = "Transit station approach obstructed; walk or choose another route."
+		return
+	_visit_city_approach(City.TRANSIT_START)
+	_close_directory()
+
 ## Session panels use one modal lifecycle and focus return.
 ## Evidence/operations/retail do not retrieve external data; reflection opens only its fixed local journal.
 func _session_review_open() -> bool:
@@ -876,6 +900,30 @@ func _open_retail() -> void:
 func _open_curtain() -> void:
 	if not city.kiosks.has(City.CURTAIN_SERVICE): return
 	_open_session_review(curtain_panel,curtain_entry)
+
+func _open_transit() -> void:
+	if not city.kiosks.has(City.TRANSIT_SERVICE): return
+	_open_session_review(transit_panel,transit_entry)
+
+func _transit_destination(id: String) -> Vector3:
+	if not city.kiosks.has(City.TRANSIT_SERVICE) or not id in TransitPanel.ROUTES: return Vector3.INF
+	if id == "arrival": return City.START
+	if id == "courtyard": return City.COURTYARD_START
+	for building in city.registry.get("buildings",[]):
+		if building.id == id and city.kiosks.has(building.service):
+			return city.kiosks[building.service]+Vector3(0,0.9,1)
+	return Vector3.INF
+
+func _transit_check(id: String) -> bool:
+	var destination := _transit_destination(id)
+	return session_panel == transit_panel and transit_panel.is_open() and destination.is_finite() and _city_approach_clear(destination)
+
+func _transit_arrive(id: String) -> bool:
+	if not _transit_check(id): return false
+	_visit_city_approach(_transit_destination(id))
+	session_return_entry = null
+	_close_session_review(transit_panel)
+	return true
 
 func _open_session_review(tool: Control, entry: Button) -> void:
 	if session_panel != null: return
@@ -904,6 +952,9 @@ func _close_retail() -> void:
 
 func _close_curtain() -> void:
 	_close_session_review(curtain_panel)
+
+func _close_transit() -> void:
+	_close_session_review(transit_panel)
 
 func _close_session_review(tool: Control) -> void:
 	if tool == null or session_panel != tool: return
@@ -1053,7 +1104,7 @@ func _cancel_observer() -> void:
 
 
 func _room_name() -> String:
-	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only","memory":"Memory District · notebook annex","technology":"Technology District · CORE annex","agent":"Agent District · crew annex","research":"Research District · evidence annex","enterprise":"Enterprise District · operations annex","retail":"Retail · sample aisle","curtain":"Curtain Archive · reflection"}[active_room]
+	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District","courtyard":"City courtyard · exploration only","memory":"Memory District · notebook annex","technology":"Technology District · CORE annex","agent":"Agent District · crew annex","research":"Research District · evidence annex","enterprise":"Enterprise District · operations annex","retail":"Retail · sample aisle","curtain":"Curtain Archive · reflection","transit":"ETERNAL TRANSIT · local station"}[active_room]
 
 func _build_roster(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
@@ -1443,7 +1494,7 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	var guidance := Label.new()
 	guidance.custom_minimum_size.x = 400
 	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	guidance.text = "Registry unavailable; each annex closed. No kiosk routes." if city.registry.is_empty() else "Central and seven annexes built. No shared profiles, live presence or device telemetry."
+	guidance.text = "Registry unavailable; each annex closed. No kiosk routes." if city.registry.is_empty() else "Central and eight annexes built. No shared profiles, live presence or device telemetry."
 	city_panel.add_child(guidance)
 	city_seed = LineEdit.new()
 	city_seed.keep_editing_on_text_submit = true
@@ -1656,14 +1707,28 @@ func _build_city_map(hud: VBoxContainer) -> void:
 		destinations.add_child(retail)
 		city_map_buttons["commercial.assets"] = retail
 		stops.append(retail)
+	var final_routes := HBoxContainer.new()
 	if city.kiosks.has(City.CURTAIN_SERVICE):
+		city_map_panel.add_child(final_routes)
 		var curtain := Button.new()
-		curtain.text = "Travel to Curtain Archive (-36,23)"
+		curtain.text = "Curtain Archive (-36,23)"
+		curtain.accessibility_name = "Travel to Curtain Archive (-36,23)"
 		curtain.tooltip_text = "Visit the local personal reflection journal. No agent memory or task evidence."
 		curtain.pressed.connect(_travel_city_kiosk.bind("forgotten.reflection"))
-		city_map_panel.add_child(curtain)
+		final_routes.add_child(curtain)
 		city_map_buttons["forgotten.reflection"] = curtain
 		stops.append(curtain)
+	if city.kiosks.has(City.TRANSIT_SERVICE):
+		if final_routes.get_parent() == null: city_map_panel.add_child(final_routes)
+		var transit := Button.new()
+		transit.text = "Transit station (24,98)"
+		transit.accessibility_name = "Travel to Transit transfer station (24, 98)"
+		transit.pressed.connect(_travel_city_kiosk.bind("transit.station"))
+		transit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		final_routes.add_child(transit)
+		city_map_buttons["transit.station"] = transit
+		stops.append(transit)
+	if final_routes.get_parent() == null: final_routes.free()
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
 		stops[i].focus_next = stops[i].get_path_to(following)

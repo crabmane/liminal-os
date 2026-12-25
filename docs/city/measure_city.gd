@@ -45,7 +45,7 @@ func _test() -> void:
 			scene.free()
 			await settle()
 			break
-		need(city.registry.get("buildings",[]).size() == 11 and city.generated_blocks.size() == 4,"Bounded registered geometry missing.")
+		need(city.registry.get("buildings",[]).size() == 12 and city.generated_blocks.size() == 4,"Bounded registered geometry missing.")
 		if reopen or cycle > 0:
 			need(city.seed == 9999 and city.decor == "minimal","Explicit v2 layout did not reopen.")
 		var nodes := count_tree(scene)
@@ -57,7 +57,7 @@ func _test() -> void:
 		# Each fixed transfer passes the existing panel and collision gate; same routes every cycle.
 		var route_start := Time.get_ticks_usec()
 		for repeat in 3:
-			for target in ["arrival","courtyard","arrival","central.archive","central.core","central.crew","central.update","memory.notebook","technology.core","agent.crew","research.evidence","enterprise.operations","commercial.assets","forgotten.reflection"]:
+			for target in ["arrival","courtyard","arrival","central.archive","central.core","central.crew","central.update","memory.notebook","technology.core","agent.crew","research.evidence","enterprise.operations","commercial.assets","forgotten.reflection","transit.station"]:
 				scene._open_city_map()
 				await settle()
 				need(scene.city_map_panel.visible and scene.city_map_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,"Map inaccessible at compact viewport.")

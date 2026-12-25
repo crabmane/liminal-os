@@ -18,7 +18,7 @@ exploration slice, not a newly registered operational district.
 | commercial | Mall, plugin storefront and distribution | Bounded Retail sample aisle connected east of Atrium; real bundled asset verification and local cosmetic seed, no marketplace or user storage |
 | residential | Customizable owner spaces | Planned city district |
 | entertainment | Optional recreational spaces | Planned city district |
-| transit | Routes to worlds, stations, roads | Planned as an operational district; Central/courtyard fixed transfers exist but no train ride |
+| transit | Routes to worlds, stations, roads | Bounded physical station joined to Central–Courtyard passage; explicit fictional timed visitor transfer to checked built areas, no real timetable, agent travel or persistence |
 | forgotten | Optional fictional exploration | Bounded original Curtain Archive west of Atrium, personal local reflection journal only; no hallucinated task or memory evidence |
 
 No district is marked functional on the basis of a name or decorative

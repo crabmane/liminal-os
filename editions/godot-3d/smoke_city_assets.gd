@@ -36,6 +36,72 @@ func _facts(node: Node3D) -> Dictionary:
 				result.material_count += 1
 	return result
 
+## Actual rendered GLB triangles, not physics bodies or proxy bounds.
+func _visible_path_clear(kit: Node3D, from: Vector3, to: Vector3) -> bool:
+	for node in kit.find_children("*","MeshInstance3D",true,false):
+		var mesh_instance := node as MeshInstance3D
+		if not mesh_instance.is_visible_in_tree(): continue
+		var faces := mesh_instance.mesh.get_faces()
+		for i in range(0,faces.size(),3):
+			var a := mesh_instance.global_transform * faces[i]
+			var b := mesh_instance.global_transform * faces[i+1]
+			var c := mesh_instance.global_transform * faces[i+2]
+			if Geometry3D.segment_intersects_triangle(from,to,a,b,c) != null:
+				return false
+	return true
+
+func _check_all_city_paths() -> void:
+	var city := preload("res://city.gd").new()
+	root.add_child(city)
+	var kit := city.get_node("CityKit") as Node3D
+	_need(not city.registry.is_empty() and kit.get_child_count()==4,"Actual city and four reviewed props required.")
+	# Fixed visitor centerlines from all existing built spaces. Test three
+	# heights and side offsets along each straight segment for actual triangles.
+	var paths: Array = [
+		[Vector2(0,-4),Vector2(0,128)], # connected original hubs and passage
+		[Vector2(0,61),Vector2(-6,61)],[Vector2(0,61),Vector2(6,61)],
+		[Vector2(0,73),Vector2(-6,73)],[Vector2(0,73),Vector2(6,73)],
+		[Vector2(0,83),Vector2(1,83)],[Vector2(0,112),Vector2(1,112)], # fixed signs
+		[Vector2(0,118),Vector2(34,118)],[Vector2(34,118),Vector2(34,119)],
+		[Vector2(0,118),Vector2(-34,118)],[Vector2(-34,118),Vector2(-34,119)],
+		[Vector2(-4,128),Vector2(-4,153)],[Vector2(6,128),Vector2(6,150)],
+		[Vector2(6,150),Vector2(10,153)],[Vector2(16,150),Vector2(40,151)],
+		[Vector2(0,22),Vector2(36,23)],[Vector2(0,22),Vector2(-36,23)],
+		[Vector2(0,97.5),Vector2(24,97.5)],[Vector2(24,97.5),Vector2(24,98)]
+	]
+	# The relocated hotel is outside the entire known walkable footprints,
+	# including the station corridor and hall, not merely the eye path.
+	var footprints: Array[AABB] = [
+		AABB(Vector3(-18,0,47),Vector3(36,3,40)),
+		AABB(Vector3(-3,0,87),Vector3(6,3,21)),AABB(Vector3(-10,0,108),Vector3(20,3,20)),
+		AABB(Vector3(3,0,95.5),Vector3(10,3,4)),AABB(Vector3(13,0,90.5),Vector3(18,3,14)),
+		AABB(Vector3(10,0,116),Vector3(14,3,4)),AABB(Vector3(24,0,110),Vector3(16,3,16)),
+		AABB(Vector3(-40,0,110),Vector3(30,3,16)),AABB(Vector3(-10,0,128),Vector3(64,3,32)),
+		AABB(Vector3(-43,0,14),Vector3(86,3,16)),AABB(Vector3(-9,0,-5),Vector3(18,3,52))
+	]
+	var hotel: Node3D = kit.get_node("HotelBackdrop")
+	# Negative control proves the triangle rehearsal catches the old visible
+	# crossing even though the imported backdrop has no collision bodies.
+	var relocated := hotel.position
+	city.preview_decor("original")
+	hotel.position = Vector3(12,0,97)
+	_need(not _visible_path_clear(kit,Vector3(2.7,1.6,97.5),Vector3(24,1.6,97.5)),"Former HotelBackdrop crossing was not detected by actual mesh test.")
+	hotel.position = relocated
+	for mesh_node in hotel.find_children("*","MeshInstance3D",true,false):
+		var actual_bounds: AABB = mesh_node.global_transform * mesh_node.mesh.get_aabb()
+		for footprint in footprints:
+			_need(not actual_bounds.intersects(footprint),"Hotel render geometry overlaps a walkable footprint: "+str(actual_bounds))
+	for mode in city.DECOR_OPTIONS:
+		_need(city.preview_decor(mode),"Known decorative selection failed.")
+		for segment in paths:
+			var perpendicular: Vector2 = (segment[1]-segment[0]).normalized().orthogonal()
+			for lateral in [-0.25,0.0,0.25]:
+				for height in [0.6,1.6,2.1]:
+					var a2: Vector2 = segment[0]+perpendicular*lateral
+					var b2: Vector2 = segment[1]+perpendicular*lateral
+					_need(_visible_path_clear(kit,Vector3(a2.x,height,a2.y),Vector3(b2.x,height,b2.y)),"Rendered triangle blocks fixed route in "+mode+": "+str(segment))
+	city.free()
+
 func _test() -> void:
 	if OS.get_cmdline_user_args().has("reject-street"):
 		_need(Assets.load_model("CITY_StreetModule") == null,"Tampered or missing original asset was accepted.")
@@ -72,6 +138,7 @@ func _test() -> void:
 	_need(not Assets._mesh_only(hostile),"Collision body accepted as decorative import.")
 	hostile.free()
 	city.free()
+	_check_all_city_paths()
 	_finish()
 
 func _finish() -> void:

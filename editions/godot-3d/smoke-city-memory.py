@@ -108,7 +108,8 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
                          (b'"x": 10, "z": 152', b'"x": 11, "z": 152'),
                          (b'"x": 40, "z": 150', b'"x": 41, "z": 150'),
                          (b'"x": 36, "z": 22', b'"x": 37, "z": 22'),
-                         (b'"x": -36, "z": 22', b'"x": -37, "z": 22')):
+                         (b'"x": -36, "z": 22', b'"x": -37, "z": 22'),
+                         (b'"x": 24, "z": 97', b'"x": 25, "z": 97')):
         assert old in canonical
         registry.write_bytes(canonical.replace(old, changed))
         result = subprocess.run([sys.argv[1], "--headless", "--path", str(invalid), "--script",
@@ -187,3 +188,10 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
         elif kind=="journal-hardlink":
             assert name.read_text()=="Replacement reflection." and not os.path.samefile(outside,name)
         else: assert not name.exists()
+
+    # The 3D visitor transfer is fictional and session-local: no profile writes.
+    transit_env, folder=curtain_profile("transit")
+    result=subprocess.run(command+["--","transit"],env=transit_env,text=True,capture_output=True,timeout=100)
+    print(result.stdout,result.stderr)
+    assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+    assert not list(folder.glob("*.txt")) and not (folder/"city-layout-v1.json").exists()

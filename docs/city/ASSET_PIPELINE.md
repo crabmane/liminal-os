@@ -24,3 +24,5 @@ source geometry and four kiosk routes passed. Two clean Linux-preview PCKs
 Mounting the pack from an unrelated directory passed the actual navigation
 rehearsal including four decorative asset instances. This is a resource pack,
 not a verified executable installer or graphical measurement.
+
+With v9 Transit station, the pinned HotelBackdrop placement moves from (12,0,97) to (38,0,97) to avoid visible crossing of the new walkway. Asset digests and all four decorative variants are unchanged. Actual imported triangle segment checks cover fixed visitor centerlines with three heights/offsets and verify the old crossing as a negative control; hotel world AABBs are outside all reviewed walkable footprints. No visual-frame or performance claim follows.

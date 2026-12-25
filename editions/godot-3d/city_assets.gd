@@ -86,9 +86,9 @@ static func decorate(parent: Node3D) -> Node3D:
 	kit.name = "CityKit"
 	parent.add_child(kit)
 	# Keep street modules clear of the four kiosks and center road.
-	# Skyline shells are beyond the existing closed north collision boundary.
+	# Skyline shells are outside the walkable passage and annex footprints.
 	_place(kit,"CITY_StreetModule","StreetEast",Vector3(5.5,0.08,81))
 	_place(kit,"CITY_StreetModule","StreetWest",Vector3(-5.5,0.08,81),PI)
 	_place(kit,"CITY_OfficeTower","OfficeBackdrop",Vector3(-12,0,97),PI)
-	_place(kit,"CITY_HotelFacade","HotelBackdrop",Vector3(12,0,97),PI)
+	_place(kit,"CITY_HotelFacade","HotelBackdrop",Vector3(38,0,97),PI)
 	return kit

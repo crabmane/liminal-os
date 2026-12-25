@@ -385,3 +385,20 @@ ran full Node source suite after Google OAuth and Kick relay foundations:
 Discord AF_UNIX EPERM failures. Offline rehearsal exited 0. No other
 source failure reported. Actual native gates and live account tests
 remain independent; no exclusions or disabled assertions.
+
+### Combined YouTube desktop source regression
+At 11:00 UTC the exact combined runtime
+`6288feba28b62bf17ebd75ac3fb4751b64eba6f3`
+(tree `c15a2ffaa6feb13a2efc7bae96a27cb19922ca0f`, focused
+[beea971](https://github.com/crabmane/liminal-os/commit/beea9715cd2eee16131dff5563138ea005004248))
+ran full suite 817 tests, 796 pass, one intended skip, 20 fail
+(19 known restricted Discord sockets and one genuine integration fixture
+mismatch). The combined branch preserves the existing Arrival tutorial,
+whose passive `cinematicGet` read was absent from the new fixture's
+explicit allowlist. Updated only the fixture to handle that known
+read (asserting zero arguments, returns disabled/seen opening) and retain
+the prohibition of any other unexpected action. Both actual viewer tests
+and full rerun on combined `8e08e99e12fcd0f5bb27c96b556b7d43b2ce548a`
+(tree `02bd72a45e214c0531b43c9de1f0e1235ed0256d`) passed 797 of 817,
+one intended skip and the same 19 environment failures. No other
+failure or disabled gate; offline rehearsal exited 0.

@@ -88,6 +88,7 @@ test('Station YouTube route uses actual scoped manager with explicit Open, bound
     calls.push({name,args,world});
     if(name==='summary')return {worldId:world,worldLabel:'Mall',projects:[],receipts:[],jobs:[],events:[],paused:true};
     if(name==='displayGet')return {prefs:{desktopPins:[]},gpu:{drawing:true}};
+    if(name==='cinematicGet'){assert.equal(args.length,0);return {opening:false,openingSeen:true,tutorial:false,tutorialChapter:0,tutorialCompleted:false,shortened:true};}
     if(name==='harnessState')return {agents:[],tasks:[],projects:[],approvals:[],plugins:{}};
     if(name==='caseBook')return null;
     if(['researchList','buildings'].includes(name))return [];
@@ -184,5 +185,5 @@ test('Station YouTube route uses actual scoped manager with explicit Open, bound
     assert.ok(secret);assert.equal(rendererEvidence.includes(secret),false);
   }
   assert.deepEqual(fs.readdirSync(f.folder),['client.json']);assert.equal(fs.readFileSync(f.file,'utf8'),JSON.stringify(config));
-  assert.deepEqual([...new Set(calls.map(c=>c.name))].filter(name=>!['summary','displayGet','harnessState','caseBook','researchList','buildings','broadcastYouTubeBegin','broadcastYouTubeOpen','broadcastYouTubeStatus','broadcastYouTubePoll','broadcastYouTubeDrain','broadcastYouTubeStop'].includes(name)),[]);
+  assert.deepEqual([...new Set(calls.map(c=>c.name))].filter(name=>!['summary','displayGet','cinematicGet','harnessState','caseBook','researchList','buildings','broadcastYouTubeBegin','broadcastYouTubeOpen','broadcastYouTubeStatus','broadcastYouTubePoll','broadcastYouTubeDrain','broadcastYouTubeStop'].includes(name)),[]);
 });

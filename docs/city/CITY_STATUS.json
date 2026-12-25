@@ -5,12 +5,12 @@
     {
       "id": "persistent-explorable-city",
       "status": "partial",
-      "evidence": "Central plaza, bounded seeded courtyard and roofed Memory/Technology/Agent/Research/Enterprise annexes plus Atrium-connected Retail sample and Curtain original theatre linked by actual solid pedestrian passages; seed-controlled courtyard geometry retains original stable IDs."
+      "evidence": "Central plaza, bounded seeded courtyard and roofed Memory/Technology/Agent/Research/Enterprise annexes plus Atrium-connected Retail sample and Curtain original theatre and Transit station linked by actual solid pedestrian passages; seed-controlled courtyard geometry retains original stable IDs."
     },
     {
       "id": "physical-app-integration",
       "status": "partial",
-      "evidence": "Four original Central tools plus Memory notebook, Technology manual CORE, Agent manual crew, Research local pasted evidence and Enterprise manually pasted historical operations counts plus explicit four bundled asset length/hash checks and distinct local personal reflection journal. No shared memory/device telemetry/employee assignments or authenticated live business operations."
+      "evidence": "Four original Central tools plus Memory notebook, Technology manual CORE, Agent manual crew, Research local pasted evidence and Enterprise manually pasted historical operations counts plus explicit four bundled asset length/hash checks and distinct local personal reflection journal and checked session-local timed visitor transfers. No shared memory/device telemetry/employee assignments or authenticated live business operations."
     },
     {
       "id": "persistent-employees",
@@ -35,7 +35,7 @@
     {
       "id": "conventional-spatial",
       "status": "partial",
-      "evidence": "2D reference distinguishes 3D-only annexes; eleven fixed kiosk routes retain original order; checked physical F/map/directory and conventional no-travel Research/Enterprise reviews and Retail catalogue and Curtain journal with shared modal focus and movement, local note save/restart."
+      "evidence": "2D reference distinguishes 3D-only annexes; twelve fixed kiosk routes retain original order; checked physical F/map/directory and conventional no-travel Research/Enterprise reviews and Retail catalogue and Curtain journal with shared modal focus and movement, local note save/restart."
     },
     {
       "id": "regression-tests",
@@ -45,7 +45,7 @@
     {
       "id": "permissions",
       "status": "partial",
-      "evidence": "No new operational authority. Both edition readers pin exact v8; modified coordinates seal all annex routes, disable direct Review; Research is explicit pasted text, Enterprise strict historical pasted aggregate, no authentication, approvals, dispatch, source execution/fetch/files/network/AI/persistence. Close clears text and local undo. Final package/plugin/multiplayer review open."
+      "evidence": "No new operational authority. Both edition readers pin exact v9; modified coordinates seal all annex routes, disable direct Review; Research is explicit pasted text, Enterprise strict historical pasted aggregate, no authentication, approvals, dispatch, source execution/fetch/files/network/AI/persistence. Close clears text and local undo. Final package/plugin/multiplayer review open."
     },
     {
       "id": "platform-validation",

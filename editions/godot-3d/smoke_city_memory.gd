@@ -62,13 +62,14 @@ func _test() -> void:
 	await physics_frame
 	var city = scene.city
 	if "invalid" in OS.get_cmdline_user_args():
-		need(city.registry.is_empty() and city.kiosks.is_empty() and city.get_node_or_null("MemoryAnnex") == null and city.get_node_or_null("TechnologyAnnex") == null and city.get_node_or_null("AgentAnnex") == null and city.get_node_or_null("ResearchAnnex") == null and city.get_node_or_null("EnterpriseAnnex") == null and city.get_node_or_null("RetailAnnex") == null and city.get_node_or_null("CurtainAnnex") == null,"Tampered registry exposed annex or kiosk.")
+		need(city.registry.is_empty() and city.kiosks.is_empty() and city.get_node_or_null("MemoryAnnex") == null and city.get_node_or_null("TechnologyAnnex") == null and city.get_node_or_null("AgentAnnex") == null and city.get_node_or_null("ResearchAnnex") == null and city.get_node_or_null("EnterpriseAnnex") == null and city.get_node_or_null("RetailAnnex") == null and city.get_node_or_null("CurtainAnnex") == null and city.get_node_or_null("TransitAnnex") == null,"Tampered registry exposed annex or kiosk.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(10,0.9,118)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened east courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-10,0.9,118)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened west courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-4,0.9,128)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened northern courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(6,0.9,128)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened research courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(9,0.9,22)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened Atrium retail bay.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-9,0.9,22)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened Curtain bay.")
+		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(3,0.9,97.5)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened Transit bay.")
 		scene._open_directory()
 		var route: Button = scene.city_map_entry.get_parent().get_child(1)
 		need(route.disabled and route.text == "Visit Memory notebook annex","Invalid registry enabled direct annex route.")
@@ -96,6 +97,9 @@ func _test() -> void:
 		scene._open_retail()
 		scene._visit_curtain()
 		scene._open_curtain()
+		scene._visit_transit()
+		scene._open_transit()
+		need(scene.transit_entry.disabled and scene.city_entry.get_parent().get_child(1).disabled,"Tampered registry enabled Transit route.")
 		need(scene.walker.position == original and not scene.panel.visible,"Direct call bypassed missing registry.")
 		scene._open_city_layout()
 		need(scene.city_panel.get_child(2).text.contains("annex closed") and not scene.city_panel.get_child(2).text.contains("built"),"Invalid layout advertised an unavailable annex.")
@@ -107,11 +111,16 @@ func _test() -> void:
 		scene._travel_city_kiosk("enterprise.operations")
 		scene._travel_city_kiosk("commercial.assets")
 		scene._travel_city_kiosk("forgotten.reflection")
-		need(not scene.city_map_buttons.has("forgotten.reflection") and not scene.curtain_panel.is_open() and not scene.city_map_buttons.has("memory.notebook") and not scene.city_map_buttons.has("technology.core") and not scene.city_map_buttons.has("agent.crew") and not scene.city_map_buttons.has("research.evidence") and not scene.city_map_buttons.has("enterprise.operations") and not scene.city_map_buttons.has("commercial.assets") and not scene.retail_panel.is_open() and not scene.research_panel.is_open() and not scene.operations_panel.is_open() and scene.walker.position == original and scene.city_map_text.text.contains("annex closed") and not scene.city_map_text.text.contains("Agent/Research north"),"Map allowed or advertised invalid annex shortcut.")
+		scene._travel_city_kiosk("transit.station")
+		need(not scene.city_map_buttons.has("transit.station") and not scene.transit_panel.is_open() and not scene.city_map_buttons.has("forgotten.reflection") and not scene.curtain_panel.is_open() and not scene.city_map_buttons.has("memory.notebook") and not scene.city_map_buttons.has("technology.core") and not scene.city_map_buttons.has("agent.crew") and not scene.city_map_buttons.has("research.evidence") and not scene.city_map_buttons.has("enterprise.operations") and not scene.city_map_buttons.has("commercial.assets") and not scene.retail_panel.is_open() and not scene.research_panel.is_open() and not scene.operations_panel.is_open() and scene.walker.position == original and scene.city_map_text.text.contains("annex closed") and not scene.city_map_text.text.contains("Agent/Research north"),"Map allowed or advertised invalid annex shortcut.")
 		_finish()
 		return
 	if city.registry.is_empty():
-		need(false,"Canonical v8 registry unavailable.")
+		need(false,"Canonical v9 registry unavailable.")
+		_finish()
+		return
+	if "transit" in OS.get_cmdline_user_args():
+		await _transit(scene)
 		_finish()
 		return
 	if "curtain" in OS.get_cmdline_user_args():
@@ -211,6 +220,10 @@ func _test() -> void:
 		need(root.gui_get_focus_owner().text == "Visit Curtain Archive" and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Curtain route clipped at "+str(size))
 		key(KEY_TAB)
 		need(scene.curtain_entry.has_focus() and root.get_visible_rect().encloses(scene.curtain_entry.get_global_rect()),"Curtain direct entry clipped.")
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner().text == "Visit Transit station" and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Transit direct route clipped.")
+		key(KEY_TAB)
+		need(scene.transit_entry.has_focus() and root.get_visible_rect().encloses(scene.transit_entry.get_global_rect()),"Transit desk entry clipped.")
 		key(KEY_ESCAPE)
 		scene._open_city_map()
 		await process_frame
@@ -230,6 +243,8 @@ func _test() -> void:
 		need(root.gui_get_focus_owner() == scene.city_map_buttons["commercial.assets"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Retail map shortcut missing or clipped at "+str(size))
 		key(KEY_TAB)
 		need(root.gui_get_focus_owner() == scene.city_map_buttons["forgotten.reflection"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Curtain map route clipped.")
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner() == scene.city_map_buttons["transit.station"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Transit map route clipped.")
 		key(KEY_ESCAPE)
 		need(scene.city_map_entry.has_focus(),"Map Escape did not restore old directory shortcut.")
 		key(KEY_ESCAPE)
@@ -831,6 +846,127 @@ func _curtain_invalid(scene: Node, kind: String) -> void:
 		need(not journal.editor.editable and journal.save_button.disabled and journal.status.text.contains("Save refused"),"Invalid journal path/content enabled Save.")
 		journal._save()
 	key(KEY_ESCAPE)
+
+func _wait_transfer(panel: Control) -> void:
+	var limit := Time.get_ticks_msec()+5000
+	while panel._due != 0 and Time.get_ticks_msec()<limit:
+		await process_frame
+	need(panel._due == 0,"Timed fictional transfer did not settle.")
+
+func _transit(scene: Node) -> void:
+	var city = scene.city
+	var desk = scene.transit_panel
+	need(city.get_node_or_null("TransitAnnex") != null,"Transit station geometry absent.")
+	scene._open_directory()
+	scene._visit("city")
+	await walk(scene,Vector3.BACK,350)
+	await walk(scene,Vector3.RIGHT,480)
+	need(scene.active_room == "transit" and scene.walker.position.x > 22 and absf(scene.walker.position.y-0.9)<0.01,"Actual station walk failed: "+str(scene.walker.position))
+	need(not scene.city_atmosphere.outside() and not scene.city_overview.available(),"Indoor station showed outdoor mode.")
+	for point in [Vector3(3,0.9,92),Vector3(8,0.9,95.5),Vector3(31,0.9,97.5),Vector3(24,0.9,97),Vector3(20,0.9,102.9)]:
+		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,point),Vector3.ZERO,null,0.001,true),"Station or original passage collision absent: "+str(point))
+	need(not scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(3,0.9,97.5)),Vector3.ZERO,null,0.001,true),"Station doorway obstructed.")
+	var original: Vector3 = scene.walker.position
+	key(KEY_F)
+	need(desk.is_open() and desk.route.has_focus() and desk._due==0 and not scene.main_hud.visible,"Physical station F failed or boarded implicitly.")
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		for control in [desk.route,desk.board_button,desk.close_button,desk.status]:
+			need(root.get_visible_rect().encloses(control.get_global_rect()),"Transit control clipped at "+str(size))
+	root.size=Vector2i(960,600)
+	need(not scene._transit_check("untrusted"),"Unlisted transit accepted.")
+	scene._solid(city.START,Vector3(0.8,1.6,0.8),Color.WHITE)
+	var block: Node = scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	key(KEY_TAB)
+	need(desk.board_button.has_focus(),"Board button missing from keyboard ring.")
+	key(KEY_ENTER)
+	need(desk._due==0 and desk.status.text.contains("Boarding refused") and scene.walker.position==original,"Occupied approach boarded.")
+	block.queue_free()
+	await process_frame
+	await physics_frame
+	key(KEY_ENTER)
+	need(desk._due>Time.get_ticks_msec() and scene.walker.position==original and desk.close_button.has_focus(),"No actual monotonic waiting state.")
+	scene._move(Vector3.LEFT)
+	need(scene.walker.position==original,"Movement unlocked during transfer.")
+	key(KEY_ESCAPE)
+	need(not desk.is_open() and desk._due==0 and scene.walker.position==original and scene.directory_button.has_focus(),"Escape did not cancel actual transfer.")
+	await create_timer(3.2).timeout
+	need(scene.walker.position==original,"Cancelled transfer arrived later.")
+	key(KEY_F)
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	need(desk._due>0,"Second transfer did not board.")
+	scene._solid(city.START,Vector3(0.8,1.6,0.8),Color.WHITE)
+	block=scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	await _wait_transfer(desk)
+	need(desk.is_open() and desk.status.text.contains("Arrival refused") and scene.walker.position==original,"Arrival obstruction bypassed.")
+	block.queue_free()
+	await process_frame
+	await physics_frame
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	need(desk._due>0,"Third transfer did not board.")
+	await _wait_transfer(desk)
+	need(not desk.is_open() and scene.walker.position==city.START and scene.active_room=="city" and scene.directory_button.has_focus(),"Completed timed transfer did not arrive.")
+	# Conventional entry can board a return to station without walking.
+	scene._open_directory()
+	for i in 24: key(KEY_TAB)
+	need(scene.transit_entry.has_focus(),"Conventional Transit desk not accessible.")
+	key(KEY_ENTER)
+	need(desk.is_open() and scene.walker.position==city.START and desk._due==0,"Conventional entry moved visitor or boarded implicitly.")
+	key(KEY_ENTER)
+	key(KEY_DOWN)
+	key(KEY_DOWN)
+	key(KEY_ENTER)
+	need(desk.route.selected==2 and desk.route.has_focus(),"Actual keyboard route selection failed.")
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	await _wait_transfer(desk)
+	need(scene.active_room=="transit" and scene.walker.position==city.TRANSIT_START and not desk.is_open(),"Timed station return failed.")
+	scene._open_directory()
+	scene._visit("archive")
+	var archive_position: Vector3=scene.walker.position
+	scene._open_directory()
+	for i in 23: key(KEY_TAB)
+	need(root.gui_get_focus_owner().text=="Visit Transit station","Instant route missing.")
+	scene._solid(city.TRANSIT_START,Vector3(0.8,1.6,0.8),Color.WHITE)
+	block=scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.directory_panel.visible and scene.walker.position==archive_position and scene.directory_room.text.contains("obstructed"),"Instant transit route bypassed collision.")
+	block.queue_free()
+	await process_frame
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.walker.position==city.TRANSIT_START and not scene.directory_panel.visible,"Instant station route failed.")
+	scene._open_city_map()
+	for i in 14: key(KEY_TAB)
+	need(root.gui_get_focus_owner()==scene.city_map_buttons["transit.station"],"Transit map focus missing.")
+	key(KEY_ENTER)
+	need(scene.walker.position==city.TRANSIT_START and not scene.city_map_panel.visible,"Transit map route failed.")
+	# Every remaining fixed destination actually settles on its checked approach.
+	var destinations: Array[Vector3] = [city.COURTYARD_START,city.RETAIL_START,city.CURTAIN_START]
+	for i in destinations.size():
+		scene._open_directory()
+		scene._open_transit()
+		desk.route.select([1,3,4][i])
+		key(KEY_TAB)
+		key(KEY_ENTER)
+		need(desk._due>0,"Additional fixed route did not board.")
+		await _wait_transfer(desk)
+		need(scene.walker.position==destinations[i] and not desk.is_open(),"Fixed route did not arrive: "+str(i))
+	scene._open_directory()
+	scene._open_transit()
+	key(KEY_TAB)
+	key(KEY_ENTER)
+	key(KEY_ENTER)
+	need(desk._due==0 and not desk.is_open() and scene.transit_entry.has_focus() and scene.walker.position==city.CURTAIN_START,"Conventional cancel button changed visitor or focus.")
+	key(KEY_ESCAPE)
+	need(scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD) and not FileAccess.file_exists("user://"+city.SAVE),"Transit wrote profile, network or operational state.")
 
 func _finish() -> void:
 	for failure in failures: printerr(failure)

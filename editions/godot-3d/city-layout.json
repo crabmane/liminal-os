@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "id": "liminal-infinite-city",
   "coordinateSystem": "godot-meters-xz",
   "defaultSeed": 42,
@@ -14,7 +14,7 @@
     {"id": "commercial", "name": "Commercial District", "status": "playable-source"},
     {"id": "residential", "name": "Residential District", "status": "planned"},
     {"id": "entertainment", "name": "Entertainment District", "status": "planned"},
-    {"id": "transit", "name": "Transit District", "status": "planned"},
+    {"id": "transit", "name": "Transit District", "status": "playable-source"},
     {"id": "forgotten", "name": "Forgotten District", "status": "playable-source"}
   ],
   "buildings": [
@@ -28,6 +28,7 @@
     {"id": "research.evidence", "district": "research", "name": "Research evidence desk", "service": "evidence-review", "x": 10, "z": 152},
     {"id": "enterprise.operations", "district": "enterprise", "name": "Enterprise operations report", "service": "operations-report", "x": 40, "z": 150},
     {"id": "commercial.assets", "district": "commercial", "name": "Retail bundled asset catalogue", "service": "asset-catalogue", "x": 36, "z": 22},
-    {"id": "forgotten.reflection", "district": "forgotten", "name": "Curtain reflection desk", "service": "reflection-journal", "x": -36, "z": 22}
+    {"id": "forgotten.reflection", "district": "forgotten", "name": "Curtain reflection desk", "service": "reflection-journal", "x": -36, "z": 22},
+    {"id": "transit.station", "district": "transit", "name": "Transit transfer desk", "service": "visitor-transfer", "x": 24, "z": 97}
   ]
 }

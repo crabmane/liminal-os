@@ -554,3 +554,23 @@ calls/results. Independent **46/46** relevant tests passed and root
 30/30 bridge/map combination. This is not native Electron IPC/browser
 operation, actual account consent or live Google traffic. The previously
 verified real local loopback TCP tests used synthetic exchange separately.
+
+### Actual opt-in local-only HTTP relay transport
+The [Kick local HTTP adapter](../multiverse/KICK_LOCAL_HTTP_RELAY.md)
+uses the existing signed scoped relay, explicitly approved IPv4
+127.0.0.1 ephemeral bind, exact configured route and local peer/Host,
+strict POST framing and bounded parser/headers/body/sockets/time. Generic
+bodyless responses expose no text, IDs or secret; privileged selected
+owner drain remains in-process. Actual independent40/40 source/loopback
+tests include real localhost synthetic-RSA signed requests, duplicate
+and malformed framing rejection, actual clean stop. Initial tests
+reproduced misleading shutdown if close threw; corrected status retains
+actual listener, binding and tracked sockets until observed close and
+reports sticky cleanup failure. Real Node same-turn start→stop now
+defers close until late binding resolves, never admits requests after
+stop, and does not falsely fail clean resolution. A genuinely unresolved
+binding triggers bounded deadline and sticky failure. Root40/40 passed
+with opt-in local TCP synthetic fixtures. No public listener, external
+relay proxy, real key/account or live Kick traffic was attempted.
+Production public TLS/route mapping and provider signup require separately
+approved deployment and correct scope.
