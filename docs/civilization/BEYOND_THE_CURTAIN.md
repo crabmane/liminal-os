@@ -1570,3 +1570,36 @@ no records/omission/cap indistinguishable from absent query, ordinary valid
 retrieval preserved. Root combined **25/25** on both trees including
 current mixed Council/Journal. Current world/holder/late result guards;
 no native packaged proof or semantic retrieval claim.
+
+The narrow `curtain_archive-1` source criterion (existing actual task
+evidence and scoped memory citations, no private model reasoning) is now
+verified from the independently tested Archivist retrieval and existing
+receipt route, not native/live/semantic approval. The manifest therefore
+counts seven of 188 narrow criteria (3.72%), rather than the previous
+six. Zero of 47 broader complete feature groups are marked verified;
+criterion percentage is not an estimate of code or visual completion.
+
+### Exact repeated Linux portable runtime after multi-cloud correction and Archivist
+
+GitHub staged source `cc60210d3aea4ff7137c857e6901875c54cd6ebc` and local
+`457ba4c30b33f294c96379887b2351519df94747` share exact tree
+`749a00482a5121515e3d2f94214b9b30aa2310a0`. Independent two fresh
+source extracts, actual existing Linux package builder and pinned official
+Electron45.6.1 ZIP SHA `c0970f342bf3d1483195437015f1bb0d319478f6c3d210d538ed21e4222f6a3c`
+(72 runtime files rehashed, ws8.23.4 pinned), deterministic tar/gzip,
+produced two matching archives of **124,488,504 bytes**. SHA-256
+`71193da6c00bc7fb07673507a68c0a26c2fccf3d1c5e9c20a2c9d5894cd397cd`.
+Each unrelated moved extraction verified 302 manifest members, 303 regular
+files including manifest, 289,949,688 bytes total; checksum manifest
+59,518 bytes SHA `2db5507b65e146b4ed53921dcb37ab4ec8166123655b6ffd2aa7574b12acb579`.
+Both actual bundled Electron45.6.1/Node24.23.0 Run-As-Node **285/285**
+selected tests, 570 total executions, no skips/fails and exit0 (no masking).
+Explicit test-only source fixtures and dev Linkedom linked after archive
+verification, no runtime source modification; actual opted-in local TCP/HTTP
+fixtures, plus corrected multicloud preflight and Archivist. No model/key,
+actual account, native GUI, installer, other OS or public release.
+
+Root exact combined `b79ad32a8d14c2e344be2335749e14b5ae1f730f`
+(tree `5f4626f2fc2a87cae5cf10dc649d763dfab475a8`) official full source
+1023 total, 998 passed, 19 unchanged restricted-host Discord socket EPERM,
+six skips, offline CORE rehearsal exit0. No full-green source/native claim.

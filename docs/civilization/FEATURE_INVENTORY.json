@@ -2348,7 +2348,22 @@
         {
           "id": "curtain_archive-1",
           "requirement": "Actual existing project/task evidence and scoped memory citations; no private model reasoning.",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "ref": "cc60210d3aea4ff7137c857e6901875c54cd6ebc / 7d3562785f6fc593e58bd1536cce37e805d1cd23",
+            "observedAtUTC": "2026-12-25T13:55:00Z",
+            "scope": "Narrow source criterion only: real disposable SQLite task receipts and selected scope literal memory citation metadata; corrected reserved whitespace exclusion, actual Station route/late scope guards, 22/22 independent plus 25/25 root integrated on both trees. No private model reasoning or raw source/body; no verified semantic retrieval, native package GUI or model inference. Other Curtain acceptance gates remain open.",
+            "paths": [
+              "src/harness/retrospective.js",
+              "src/harness/curtain-retrieval.js",
+              "test/curtain-archive-ui.test.mjs",
+              "test/curtain-archivist-ui.test.mjs",
+              "docs/civilization/CURTAIN_ARCHIVIST_RETRIEVAL.md"
+            ],
+            "urls": [
+              "https://github.com/crabmane/liminal-os/commit/cc60210d3aea4ff7137c857e6901875c54cd6ebc"
+            ]
+          }
         },
         {
           "id": "curtain_archive-2",
@@ -2746,51 +2761,51 @@
   "progress": {
     "verifiedFeatures": 0,
     "totalFeatures": 47,
-    "verifiedAcceptanceCriteria": 6,
+    "verifiedAcceptanceCriteria": 7,
     "totalAcceptanceCriteria": 188,
     "completionPercent": 0.0,
-    "interpretation": "Six narrow scoped acceptance criteria independently verified (6/188, 3.19%); 0/47 full grouped gates. Viewer event policy is verified standalone and in portable runtime only, not live chat or world effects. Earlier 5/168 and 5/188 snapshots remain historical. This is not percentage of code or feature maturity.",
-    "criterionCompletionPercent": 3.19
+    "interpretation": "Seven narrow scoped criteria independently verified (7/188, 3.72%); 0/47 full grouped gates. Curtain task evidence + scoped memory citations is now verified at source level, not native GUI or live inference. Viewer event policy remains standalone source/portable evidence, not live chat/world effects. This is strict acceptance, not percentage of code or feature maturity.",
+    "criterionCompletionPercent": 3.72
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T13:30:00Z",
+    "observedAtUTC": "2026-12-25T13:58:00Z",
     "sourceStaging": {
-      "ref": "10180d54c7db84463e00f81a3f6edb4e69fc86a8",
-      "tree": "0d267c848130452584ea07b3394785210fd67944",
-      "status": "Staged source OpenAI standalone, Council UI and Journal/search, not merged or published."
+      "ref": "cc60210d3aea4ff7137c857e6901875c54cd6ebc",
+      "tree": "749a00482a5121515e3d2f94214b9b30aa2310a0",
+      "status": "Staged corrected multicloud Council, Archivist and read-only Godot2D parity; no stable publication."
     },
     "combinedSource": {
-      "ref": "16cf14371c35dfeb40485d1cf3e9854f2e2fb3b1",
-      "tree": "7578a0e360bcd35d2cc7f48533742bf55ac371f2",
-      "total": 997,
-      "pass": 972,
+      "ref": "b79ad32a8d14c2e344be2335749e14b5ae1f730f",
+      "tree": "5f4626f2fc2a87cae5cf10dc649d763dfab475a8",
+      "total": 1023,
+      "pass": 998,
       "fail": 19,
       "skip": 6,
-      "limitations": "19 restricted-host Discord AF_UNIX EPERM; optional local cases and Windows-only skipped. Offline CORE rehearsal0. Not fully green."
+      "limitations": "19 restricted-host Discord AF_UNIX EPERM; existing optional local cases and Windows-only skipped. Offline CORE rehearsal0. Not full green."
     },
     "stablePullRequest": {
       "number": 227,
       "head": "80e468121d92d59c02b735e5decbb234b211ad28",
       "total": 22,
       "registeredAtCheck": 22,
-      "successAtCheck": 17,
-      "activeAtCheck": 4,
+      "successAtCheck": 20,
+      "activeAtCheck": 1,
       "cancelledAtCheck": 1,
       "failureAtCheck": 0,
-      "limitations": "Fresh exact head Electron Apple Silicon cancelled before steps; four native Godot smoke jobs still active. No merge or public release."
+      "limitations": "Fresh exact head Electron Apple Silicon cancelled before steps; Intel Godot native smoke still active. No merge/release."
     },
     "linuxPortableSource": {
-      "ref": "5efd6c869729f5e9765e32c63820ee156e524161",
-      "tree": "80fb6c9fea64dc95cbcada99ff2f99dcc9682644",
+      "ref": "cc60210d3aea4ff7137c857e6901875c54cd6ebc",
+      "tree": "749a00482a5121515e3d2f94214b9b30aa2310a0",
       "archives": 2,
-      "bytesEach": 124475840,
-      "sha256": "564d12ca469d5cfb3c0a6027b5557a4ff851cebf4923c7ae6f00b208c9174219",
-      "manifestMembersEach": 298,
-      "runtimeTestsEach": 242,
-      "passEach": 242,
+      "bytesEach": 124488504,
+      "sha256": "71193da6c00bc7fb07673507a68c0a26c2fccf3d1c5e9c20a2c9d5894cd397cd",
+      "manifestMembersEach": 302,
+      "runtimeTestsEach": 285,
+      "passEach": 285,
       "skipEach": 0,
       "failEach": 0,
-      "limitations": "Actual Electron Run-As-Node synthetic/local, not native GUI, actual provider or later OpenAI source."
+      "limitations": "Actual Electron Run-As-Node synthetic/local, not native GUI or actual provider."
     }
   }
 }
