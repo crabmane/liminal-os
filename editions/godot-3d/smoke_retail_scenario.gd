@@ -190,12 +190,19 @@ func _test() -> void:
 	await create_timer(0.6).timeout
 	need(exp.story.energy>energy,"Actual rest zone did not restore fictional energy.")
 	# Stream index zero out then physically walk back; collected state persists.
+	var old_root_id: int=exp.chunks[0].get_instance_id()
+	var old_overlay_id: int=exp.chunks[0].get_node("FictionalStory").get_instance_id()
 	await walk_to(scene,Expedition.ORIGIN_X+2*Expedition.CHUNK_LENGTH+0.6,0)
 	need(exp.current==2 and not exp.chunks.has(0) and exp.story.collected.has(0),"Streaming lost fictional progress or old chunk remained.")
 	inspect(scene,true,false)
+	var recycled_room: Node3D=exp.chunks[3]
+	var new_overlay: Node3D=recycled_room.get_node("FictionalStory")
+	var new_marker: Node3D=new_overlay.get_node_or_null("SupplyMarker")
+	need(recycled_room.get_instance_id()==old_root_id and new_overlay.get_instance_id()!=old_overlay_id and not is_instance_id_valid(old_overlay_id),"Recycled root retained old fictional overlay instance.")
+	need(new_marker!=null and new_marker.global_position.is_equal_approx(exp.story_marker(3)) and not exp.story.collected.has(3),"Reassigned room inherited stale collection or marker coordinates.")
 	await walk_to(scene,Expedition.ORIGIN_X+Expedition.CHUNK_LENGTH-0.6,0)
 	var reloaded: Node = exp.chunks[0].get_node_or_null("FictionalStory") if exp.chunks.has(0) else null
-	need(exp.current==0 and exp.chunks.has(0) and reloaded!=null and reloaded.get_node_or_null("SupplyMarker")==null,"Collected marker respawned or overlay absent after actual reverse streaming, enabled="+str(exp.story.enabled))
+	need(exp.current==0 and exp.chunks.has(0) and reloaded!=null and reloaded.get_node_or_null("SupplyMarker")==null and exp.chunks[0].get_instance_id()==old_root_id,"Collected marker respawned or overlay absent after actual reverse streaming, enabled="+str(exp.story.enabled))
 	# Disable at boundary via Escape immediately removes all props and restores lights.
 	var location: Vector3=scene.walker.position
 	key(KEY_ESCAPE)

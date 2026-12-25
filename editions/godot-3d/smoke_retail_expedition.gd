@@ -6,6 +6,9 @@ var nodes_peak := 0
 var mesh_peak := 0
 var collision_peak := 0
 var start_ticks := 0
+var original_pool: Dictionary={}
+var prior_pool: Dictionary={}
+var prior_indices: Array=[]
 
 func _initialize() -> void:
 	call_deferred("_test")
@@ -42,8 +45,84 @@ func visible_clear(node: Node3D, a: Vector3, b: Vector3) -> bool:
 			if Geometry3D.segment_intersects_triangle(a,b,visual.global_transform*faces[i],visual.global_transform*faces[i+1],visual.global_transform*faces[i+2])!=null: return false
 	return true
 
+func _pool_room(room:Node3D) -> Dictionary:
+	var solid: Dictionary={}
+	var visual: Dictionary={}
+	var light_ids: Array[int]=[]
+	var sign_ids: Array[int]=[]
+	for child in room.get_children():
+		if child is StaticBody3D:
+			var mesh: MeshInstance3D=child.get_child(0)
+			var collider: CollisionShape3D=child.get_child(1)
+			solid[child.get_instance_id()]=[mesh.get_instance_id(),mesh.mesh.get_instance_id(),mesh.material_override.get_instance_id(),collider.get_instance_id(),collider.shape.get_instance_id()]
+		elif child.get_class()=="Node3D" and child.name!="FictionalStory":
+			var mesh: MeshInstance3D=child.get_child(0)
+			visual[child.get_instance_id()]=[mesh.get_instance_id(),mesh.mesh.get_instance_id(),mesh.material_override.get_instance_id()]
+		elif child is OmniLight3D: light_ids.append(child.get_instance_id())
+		elif child is Label3D: sign_ids.append(child.get_instance_id())
+	return {"solid":solid,"visual":visual,"lights":light_ids,"signs":sign_ids,"id":room.get_meta("chunk_id")}
+
+func inspect_pool(scene:Node) -> void:
+	var exp=scene.expedition
+	var now: Dictionary={}
+	var indexes: Array=exp.chunks.keys()
+	for index in indexes:
+		var room: Node3D=exp.chunks[index]
+		var record:=_pool_room(room)
+		now[room.get_instance_id()]=record
+		need(record.solid.size()==10 and record.visual.size()>=10 and record.visual.size()<=22 and record.lights.size()==2 and record.signs.size()==1,"Pool base-slot bounds changed.")
+		if exp.allocation_stats.rooms_reused>0:
+			need(original_pool.has(room.get_instance_id()),"A new room root allocated after initial resident window.")
+			var original: Dictionary=original_pool.get(room.get_instance_id(),{})
+			need(original.get("solid")==record.solid and original.get("lights")==record.lights and original.get("signs")==record.signs,"Solid body/mesh/material/shape or lamp/sign resources were not reused.")
+			var previous: Dictionary=prior_pool.get(room.get_instance_id(),{})
+			if not previous.is_empty() and previous.id!=record.id:
+				var common:=0
+				for id in record.visual:
+					if previous.visual.has(id):
+						need(previous.visual[id]==record.visual[id],"Reused visual box changed its owned mesh/material resource.")
+						common+=1
+				need(common>=10,"Variable visual slots were rebuilt instead of reused.")
+		# Verify actual label state and standard light reset when fiction is off.
+		for child in room.get_children():
+			if child is Label3D: need(child.text=="SAMPLE AISLE %02d / %02d\nF · DIRECTORY / RETURN"%[index+1,exp.sector_count],"Reused sign retained stale aisle identity.")
+			if child is OmniLight3D and not exp.story.enabled: need(is_equal_approx(child.light_energy,.8),"Reused lamp retained fictional darkness.")
+	if exp.allocation_stats.rooms_reused==0:
+		original_pool=now
+		prior_indices=[]
+	for old in prior_indices:
+		if old in indexes: continue
+		# Actual physics from a departed aisle must be absent after recycling.
+		for point in [Vector3(Expedition.ORIGIN_X+old*Expedition.CHUNK_LENGTH+3,.9,-2.85),Vector3(Expedition.ORIGIN_X+old*Expedition.CHUNK_LENGTH+8,-.1,0)]:
+			need(not scene.walker.test_move(Transform3D(Basis.IDENTITY,point),Vector3.ZERO,null,.001,true),"Evicted aisle left stale physics body in world.")
+	prior_pool=now
+	prior_indices=indexes
+
+func verify_pool_released() -> void:
+	for root_id in original_pool:
+		need(not is_instance_id_valid(root_id),"A pooled room survived session teardown.")
+		var record: Dictionary=original_pool[root_id]
+		for id in record.solid:
+			need(not is_instance_id_valid(id),"A recycled solid body survived session teardown.")
+			for resource in record.solid[id]:
+				need(not is_instance_id_valid(resource),"A recycled mesh/material/shape/node survived session teardown.")
+		for id in record.lights+record.signs:
+			need(not is_instance_id_valid(id),"A recycled lamp/sign survived session teardown.")
+	for record in prior_pool.values():
+		for id in record.visual:
+			need(not is_instance_id_valid(id),"A recent visual box survived teardown.")
+			for resource in record.visual[id]:
+				need(not is_instance_id_valid(resource),"A recent visual mesh/material/node survived teardown.")
+
+func verify_pool_totals(exp:Node,total:int) -> void:
+	var a: Dictionary=exp.allocation_stats
+	var reused:=2*(total-3)
+	need(a.rooms_created==3 and a.rooms_reused==reused and a.solid_created==30 and a.solid_reused==10*reused and a.lights_created==6 and a.lights_reused==2*reused and a.signs_created==3 and a.signs_reused==reused and a.visual_reused>=10*reused,"Actual allocation/reuse counters disagree with full bidirectional traversal.")
+	print("RETAIL_POOL ",total," ",JSON.stringify(a))
+
 func inspect_window(scene: Node) -> void:
 	var expedition = scene.expedition
+	inspect_pool(scene)
 	need(expedition.chunks.size()==3 and expedition.get_child_count()==5 and expedition.chunks.has(expedition.current),"Resident chunk window wrong.")
 	var mesh_count: int = expedition.find_children("*","MeshInstance3D",true,false).size()
 	var collisions: int = expedition.find_children("*","CollisionShape3D",true,false).size()
@@ -106,9 +185,11 @@ func lifecycle(scene: Node) -> void:
 			await settle()
 			inspect_window(scene)
 		need(expedition.caps[0].position.x==Expedition.ORIGIN_X and not expedition.track(Vector3(Expedition.ORIGIN_X-1,0.9,0)) and Expedition.index_at(Vector3.INF)==-1,"Out-of-range chunk request did not refuse.")
+		verify_pool_totals(expedition,Expedition.COUNT)
 		expedition.clear()
 		await settle()
-		need(expedition.get_child_count()==0 and expedition.chunks.is_empty(),"Teardown left resident nodes.")
+		need(expedition.get_child_count()==0 and expedition.chunks.is_empty() and expedition.allocation_stats.is_empty(),"Teardown left resident nodes or diagnostic state.")
+		verify_pool_released()
 	var nodes_after := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	var resources_after := int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
 	print("Lifecycle cycles=3 chunk windows=72, peak descendant nodes=%d meshes=%d collision shapes=%d; engine node count before=%d after=%d resources before=%d after=%d elapsed_ms=%d" % [nodes_peak,mesh_peak,collision_peak,node_before,nodes_after,resources_before,resources_after,Time.get_ticks_msec()-began])
@@ -323,6 +404,7 @@ func long_test(scene: Node) -> void:
 		need(exp.current==0 and exp.chunks.has(0) and exp.caps[0].position.x==Expedition.ORIGIN_X,"Return physical traversal failed.")
 		for i in range(12):
 			need(Expedition.signature(seed,i,total)==Expedition.signature(seed,i),"Old v1 design signature changed with length.")
+		verify_pool_totals(exp,total)
 		if total==24: shared=seen.duplicate()
 		else:
 			for i in range(24):need(shared[i]==seen[i],"Overlapping actual chunk geometry changed with selected length.")
@@ -337,7 +419,8 @@ func long_test(scene: Node) -> void:
 		need(exp.running and exp.chunks.size()==3 and scene.walker.position==location and scene.directory_room.text.contains("obstructed"),"Extended return bypassed collision or unloaded under visitor.")
 		blocked.queue_free();await settle()
 		key(KEY_ENTER);await settle()
-		need(not exp.running and exp.sector_count==12 and exp.get_child_count()==0 and exp.chunks.is_empty(),"Extended return did not reset/unload.")
+		need(not exp.running and exp.sector_count==12 and exp.get_child_count()==0 and exp.chunks.is_empty() and exp.allocation_stats.is_empty(),"Extended return did not reset/unload.")
+		verify_pool_released()
 	# Pending cancellation and occupied start from actual longer selection.
 	scene._open_directory();scene._visit_retail();key(KEY_F)
 	choose_length(scene,48);key(KEY_ESCAPE);await settle()

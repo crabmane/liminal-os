@@ -151,3 +151,43 @@ tree node. Cumulative reaped-child maximum RSS was 117980 KiB (~115 MiB).
 First/reopen wall durations were 5.380/5.586 seconds including deliberate
 frame waits. This is neither rendered FPS, sustained-load, GPU, native
 device nor actual server-work performance evidence.
+
+
+### Retail base-node reuse (bounded session)
+
+Streaming still retains exactly three adjacent aisle roots and two solid
+caps. Previously the evicted root and every base box, mesh, material,
+collision shape, lamp and sign were destroyed and rebuilt on every new
+aisle. The current transfer detaches only nonresident roots, rebuilds their
+logical ID and complete ordered geometry using owned reusable resources,
+and reattaches after resetting transforms, dimensions, materials, collision
+and labels. The temporary per-old-root slot collections are limited to ten
+solid boxes, twenty-two visual boxes, two lamps and one sign. Variable
+surplus trim slots are queued for destruction immediately (Godot frees them
+at its normal end-of-frame cleanup); no detached cache survives the
+transfer or session. The fictional overlay is always discarded and
+regenerated from current per-index state (not pooled); ordinary per-index
+collection remains only within the active session. Every base mesh and
+collision shape has its own node/resource instance, not a shared mutable
+cross-room asset.
+
+Measured by actual fixed-frame headless traversal, seed 42:
+
+| Full forward/reverse | Room roots created / reused | Solid boxes created / reused | Visual boxes created / reused | Lamps created / reused | Signs created / reused |
+|---|---:|---:|---:|---:|---:|
+| 12 sectors | 3 / 18 | 30 / 180 | 65 / 270 | 6 / 36 | 3 / 18 |
+| 24 sectors | 3 / 42 | 30 / 420 | 97 / 620 | 6 / 84 | 3 / 42 |
+| 48 sectors | 3 / 90 | 30 / 900 | 151 / 1358 | 6 / 180 | 3 / 90 |
+
+These are actual base-node allocation/reuse counters, excluding the fixed
+frontier caps and optional ephemeral fictional props. At the 48-sector
+traversal the 90 reused room roots and 900 reused solid bodies also retain
+their actual original mesh/material/shape instance IDs; tests inspect them
+and verify retired aisle physics disappears. Actual prior deterministic
+geometry hashes and full 12/24/48 routes are checked, including the
+story-active root transfer and distinct new overlay. Three-room resident
+peak was 220 descendants / 88 meshes / 32 collision shapes. On complete
+extended traversal and return the Godot monitor counts were 1939→1939
+nodes and 25→25 resources. No elapsed-time speedup, native FPS, device
+or long-running physical-hardware benchmark is claimed; the extra
+instance-ID/physics assertions alter the headless test cost.

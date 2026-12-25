@@ -8,6 +8,10 @@ const CHUNK_LENGTH := 16.0
 const COUNT := 12
 const SECTOR_COUNTS := [12,24,48]
 const WINDOW := 3
+const MAX_SOLID_BOXES := 10
+const MAX_VISUAL_BOXES := 22
+const MAX_LIGHTS := 2
+const MAX_SIGNS := 1
 const START := Vector3(1026,0.9,0)
 const END_X := ORIGIN_X+COUNT*CHUNK_LENGTH
 const PALETTE := ["#969787","#7c8b83","#9b9384","#7f928e","#a69d8b"]
@@ -19,6 +23,11 @@ var current := -1
 var chunks: Dictionary = {}
 var caps: Array[StaticBody3D] = []
 var story := Scenario.new()
+# Session-only diagnostic counters, not wall-clock performance claims.
+var allocation_stats := {}
+func _reset_stats() -> void:
+	allocation_stats={"rooms_created":0,"rooms_reused":0,"solid_created":0,"solid_reused":0,"visual_created":0,"visual_reused":0,"lights_created":0,"lights_reused":0,"signs_created":0,"signs_reused":0,"retired_base_nodes":0}
+
 
 static func design(value: int,index: int,total: int=COUNT) -> Dictionary:
 	if not total in SECTOR_COUNTS or value < 0 or value > 9999 or index < 0 or index >= total: return {}
@@ -42,6 +51,7 @@ func prepare(value: int,total: int=COUNT) -> bool:
 	if not total in SECTOR_COUNTS or value < 0 or value > 9999 or running or prepared: return false
 	sector_count=total
 	seed=value
+	_reset_stats()
 	story.disable()
 	prepared=true
 	for side in [-1,1]:
@@ -74,83 +84,155 @@ func clear() -> void:
 		node.queue_free()
 	chunks.clear()
 	caps.clear()
+	allocation_stats.clear()
 
 func _stream(index: int) -> void:
 	var first := clampi(index-1,0,sector_count-WINDOW)
 	var desired := range(first,first+WINDOW)
-	# Tear down old detached chunks before constructing replacements. The
-	# visitor always remains in a retained chunk with a loaded neighbor.
+	# Detach only evicted rooms, never the visitor's retained room. Reuse
+	# the detached roots and their own bounded base-node slots during this
+	# synchronous transfer. Nothing detached is retained after the transfer.
+	var evicted: Array[Node3D]=[]
 	for old in chunks.keys():
 		if old not in desired:
-			var node: Node = chunks[old]
+			var node: Node3D = chunks[old]
 			remove_child(node)
-			node.queue_free()
+			evicted.append(node)
 			chunks.erase(old)
 	for next in desired:
-		if not chunks.has(next): chunks[next]=_build_chunk(next)
+		if not chunks.has(next):
+			var recycled: Node3D=evicted.pop_front() if not evicted.is_empty() else null
+			chunks[next]=_build_chunk(next,recycled)
+	for unused in evicted: unused.queue_free()
 	caps[0].position.x=ORIGIN_X+first*CHUNK_LENGTH
 	caps[1].position.x=ORIGIN_X+(first+WINDOW)*CHUNK_LENGTH
 	current=index
 	if story.enabled: _sync_story()
 
-func _box(parent: Node3D, at: Vector3, dimensions: Vector3, color: Color, solid: bool) -> Node3D:
-	var root: Node3D = StaticBody3D.new() if solid else Node3D.new()
-	root.position=at
-	parent.add_child(root)
-	var visual := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
+func _box(parent: Node3D, at: Vector3, dimensions: Vector3, color: Color, solid: bool, reuse: Node3D=null) -> Node3D:
+	var root: Node3D = reuse if reuse!=null else (StaticBody3D.new() if solid else Node3D.new())
+	root.transform=Transform3D(Basis.IDENTITY,at)
+	root.show()
+	var visual: MeshInstance3D
+	var mesh: BoxMesh
+	var material: StandardMaterial3D
+	if reuse!=null:
+		visual=root.get_child(0)
+		mesh=visual.mesh
+		material=visual.material_override
+	else:
+		visual=MeshInstance3D.new()
+		mesh=BoxMesh.new()
+		material=StandardMaterial3D.new()
+		visual.mesh=mesh
+		visual.material_override=material
+		root.add_child(visual)
+	visual.transform=Transform3D.IDENTITY
+	visual.show()
 	mesh.size=dimensions
-	visual.mesh=mesh
-	var material := StandardMaterial3D.new()
 	material.albedo_color=color
-	visual.material_override=material
-	root.add_child(visual)
 	if solid:
-		var collision := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
+		var body:=root as StaticBody3D
+		body.collision_layer=1
+		body.collision_mask=1
+		body.constant_linear_velocity=Vector3.ZERO
+		body.constant_angular_velocity=Vector3.ZERO
+		var collision: CollisionShape3D
+		var shape: BoxShape3D
+		if reuse!=null:
+			collision=body.get_child(1)
+			shape=collision.shape
+		else:
+			collision=CollisionShape3D.new()
+			shape=BoxShape3D.new()
+			collision.shape=shape
+			body.add_child(collision)
+		collision.transform=Transform3D.IDENTITY
+		collision.disabled=false
 		shape.size=dimensions
-		collision.shape=shape
-		root.add_child(collision)
+	parent.add_child(root)
 	return root
 
-func _build_chunk(index: int) -> Node3D:
+# All slots come only from a detached base chunk constructed by this class.
+# Refuse unexpected shapes/types rather than reusing a partially formed node.
+func _box_slot(node: Node3D,solid: bool) -> bool:
+	if node.get_child_count()!=(2 if solid else 1): return false
+	var visual:=node.get_child(0) as MeshInstance3D
+	if visual==null or not visual.mesh is BoxMesh or not visual.material_override is StandardMaterial3D: return false
+	if solid:
+		var collision:=node.get_child(1) as CollisionShape3D
+		if collision==null or not collision.shape is BoxShape3D: return false
+	return true
+
+func _base_box(room: Node3D,at: Vector3,dimensions: Vector3,color: Color,solid: bool,slots: Array[Node3D]) -> void:
+	var reuse: Node3D=slots.pop_front() if not slots.is_empty() else null
+	var key:=("solid_" if solid else "visual_")+("created" if reuse==null else "reused")
+	allocation_stats[key]+=1
+	_box(room,at,dimensions,color,solid,reuse)
+
+func _build_chunk(index: int,recycled: Node3D=null) -> Node3D:
 	var spec := design(seed,index,sector_count)
-	var room := Node3D.new()
+	var room := recycled if recycled!=null else Node3D.new()
+	allocation_stats["rooms_reused" if recycled!=null else "rooms_created"]+=1
+	var solids: Array[Node3D]=[]
+	var visuals: Array[Node3D]=[]
+	var lights: Array[OmniLight3D]=[]
+	var signs: Array[Label3D]=[]
+	# Never recycle story overlay children or leave stale collision in the
+	# world. The old room is already detached; reconstruct exact child order.
+	for child in room.get_children():
+		room.remove_child(child)
+		if child is StaticBody3D and solids.size()<MAX_SOLID_BOXES and _box_slot(child,true): solids.append(child)
+		elif child.get_class()=="Node3D" and child.name!="FictionalStory" and visuals.size()<MAX_VISUAL_BOXES and _box_slot(child,false): visuals.append(child)
+		elif child is OmniLight3D and lights.size()<MAX_LIGHTS: lights.append(child)
+		elif child is Label3D and signs.size()<MAX_SIGNS: signs.append(child)
+		else: child.queue_free()
 	room.name = "RetailChunk_%02d" % index
 	room.set_meta("chunk_id",spec.id)
 	room.set_meta("design_sha256",signature(seed,index,sector_count))
-	room.position.x=ORIGIN_X+index*CHUNK_LENGTH
-	add_child(room)
+	room.transform=Transform3D(Basis.IDENTITY,Vector3(ORIGIN_X+index*CHUNK_LENGTH,0,0))
+	room.show()
 	var palette := Color(PALETTE[spec.palette])
-	_box(room,Vector3(8,-0.15,0),Vector3(16,0.3,8),Color("#929487"),true)
-	_box(room,Vector3(8,4.1,0),Vector3(16,0.4,8),Color("#555d59"),true)
+	_base_box(room,Vector3(8,-0.15,0),Vector3(16,0.3,8),Color("#929487"),true,solids)
+	_base_box(room,Vector3(8,4.1,0),Vector3(16,0.4,8),Color("#555d59"),true,solids)
 	for side in [-1,1]:
-		_box(room,Vector3(8,2.1,4*side),Vector3(16,4.2,0.4),palette,true)
-		_box(room,Vector3(8,0.016,1.65*side),Vector3(16,0.025,0.07),Color("#b7b6a0"),false)
+		_base_box(room,Vector3(8,2.1,4*side),Vector3(16,4.2,0.4),palette,true,solids)
+		_base_box(room,Vector3(8,0.016,1.65*side),Vector3(16,0.025,0.07),Color("#b7b6a0"),false,visuals)
 		for bay in range(3):
 			var x := 3.0+bay*5.0
 			var variant: int = spec.variants[bay+(0 if side<0 else 3)]
-			# Three genuinely different fixed-width, bounded side displays:
-			# low table, twin-tier cabinet, or tall open shelving silhouette.
 			var height: float = [0.75,1.35,2.05][variant]
-			_box(room,Vector3(x,height/2.0,2.85*side),Vector3(3.1,height,1.45),palette.darkened(0.18),true)
+			_base_box(room,Vector3(x,height/2.0,2.85*side),Vector3(3.1,height,1.45),palette.darkened(0.18),true,solids)
 			for layer in range(variant+1):
 				var y := height-float(layer)*0.55
-				_box(room,Vector3(x,y,2.08*side),Vector3(3.0,0.12,0.12),Color("#c1bea7"),false)
+				_base_box(room,Vector3(x,y,2.08*side),Vector3(3.0,0.12,0.12),Color("#c1bea7"),false,visuals)
 	for x in [4.0,12.0]:
-		_box(room,Vector3(x,3.82,0),Vector3(1.6,0.14,0.38),Color("#e1dec3"),false)
-		var lamp := OmniLight3D.new()
+		_base_box(room,Vector3(x,3.82,0),Vector3(1.6,0.14,0.38),Color("#e1dec3"),false,visuals)
+		var recycled_lamp:=not lights.is_empty()
+		var lamp: OmniLight3D=lights.pop_front() if recycled_lamp else OmniLight3D.new()
+		allocation_stats["lights_reused" if recycled_lamp else "lights_created"]+=1
 		lamp.light_color = Color("#dedbc5")
 		lamp.light_energy=0.8
 		lamp.omni_range=7.0
-		lamp.position=Vector3(x,3.45,0)
+		lamp.transform=Transform3D(Basis.IDENTITY,Vector3(x,3.45,0))
+		lamp.show()
 		room.add_child(lamp)
-	var sign := Label3D.new()
+	var recycled_sign:=not signs.is_empty()
+	var sign: Label3D=signs.pop_front() if recycled_sign else Label3D.new()
+	allocation_stats["signs_reused" if recycled_sign else "signs_created"]+=1
 	sign.text="SAMPLE AISLE %02d / %02d\nF · DIRECTORY / RETURN" % [index+1,sector_count]
 	sign.font_size=36
 	sign.pixel_size=0.005
-	sign.position=Vector3(8,2.9,-3.75)
+	sign.transform=Transform3D(Basis.IDENTITY,Vector3(8,2.9,-3.75))
+	sign.show()
 	room.add_child(sign)
+	# Variable decorative layer counts may shrink. Free spare base slots
+	# instead of retaining a detached cache beyond this synchronous transfer.
+	for unused in [solids,visuals,lights,signs]:
+		for child in unused:
+			allocation_stats.retired_base_nodes+=1
+			child.queue_free()
+	add_child(room)
 	return room
 
 
