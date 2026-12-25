@@ -361,3 +361,54 @@ revoked permission/scope and an elapsed deadline during lookup. The first
 raw-leak regression failed against the prior core (two attempted calls
 rather than zero) and passes with the correction. No actual credential or
 external traffic was used.
+
+## Optional owner-reviewed local synthesis (Electron source integration)
+
+After a **completed, verified advisory-only Council** run, the Station
+offers a separate optional synthesis. The existing controller retains the
+2–4 bounded public answers and exact source selection/scope/revision under
+a random ephemeral source ID for at most two minutes. Renderer inputs may
+select two to four answer IDs and an existing eligible local participant
+ID/config revision; the renderer cannot supply answer text. The selected
+source and current agent/project/scope/permission binding are re-read at
+preview, native approval, dispatch and result. Only fixed local Ollama or
+text-only scripted participants qualify; no cloud synthesis. New review,
+explicit cancellation, route departure, Stop All, world/window lifecycle,
+expiry, or consumed synthesis clears the source. Source data is not saved
+to the database or transferred between sessions. A detached panel's
+late affirmative receipt is never sent back for dispatch, even if its two
+cleanup IPC attempts are lost.
+
+The separate cancel-default native dialog shows every exact selected
+public answer text, the selected local route/model and relay/cost caveat.
+No provider call happens before the owner's explicit approval and the
+still-mounted five-second one-use dispatch receipt. The actual local
+request contains only the selected answer text and a fixed public
+instruction, not names, agenda, prior private reasoning, files, memory,
+other answers, tools or task data. Local port 11434 does not establish
+where inference physically occurs. Scripted output is labeled not AI.
+One 30-second / 256-requested-output-token call with 1 KiB accepted
+answer bound; the displayed result is a **suggestion, not verified
+consensus**, with token provenance and unknown costs. No automatic
+action, task, write or external provider fallback.
+
+Synthesis uses the same module-level Council process lease, not a second
+scheduler. If cancelled while a local transport ignores abort, the lease
+remains held until its actual promise settles. Previously selected cloud
+credential values are never re-read; bounded ephemeral one-way
+fingerprint guards for the prior run's already-vetted keys and key names
+check the new local selection and returned suggestion for raw/common
+encoded reflection. The previous actual keys are not stored as raw values
+for synthesis. This is not arbitrary obfuscation detection or unselected
+secret scanning.
+
+Actual Station DOM/native dialog seams with disposable SQLite and
+synthetic local/official-adapter traffic test exact selected-answer
+payload, separate approval and literal output, native denial,
+cancel/late consent, detached panel with both cancellation IPC attempts
+lost, stale profile/scope/source, no supplied renderer answer text,
+one-use consumption, wall and monotonic source expiry, scripted label,
+shared ordinary Council lease while ignored-abort local transport is
+pending, and prior cloud key reflection with no credential re-read. No
+actual model, real credentials, native graphical dialog, external request
+or release was used.

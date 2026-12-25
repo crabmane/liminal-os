@@ -819,7 +819,8 @@ function mountSection(holder,id){
   const panelCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay===id&&shown?.holder===holder&&holder.isConnected;
   const notesCurrent=panelCurrent;
   const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(id)?(name,...args)=>{
-    if(['notes','curtainArchive'].includes(id)&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
+    if((['notes','curtainArchive'].includes(id)||id==='server'&&['dockerInventoryReview','dockerInventoryDispatch'].includes(name))&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
+    if(id==='server'&&name==='dockerInventoryCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
     if(['notes','curtainArchive'].includes(id))return result.then(value=>{
@@ -910,7 +911,7 @@ async function sourceShare(host,r){
     }),true)));
 }
 function render(live=false){
-  if(['curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
+  if(['server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&(overlay!==shown.overlay||shown.overlay==='server'&&(busy||shown.paused!==data.paused))){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
   const tag=$('world-context');if(tag)tag.textContent=data.worldLabel||'Closing Shift';
@@ -939,7 +940,7 @@ function render(live=false){
     // not reconstruct them or discard an unsaved draft or move keyboard focus.
     if(!((live===true||stable)&&kept&&shown.caption===captions[overlay]&&shown.way===way))
       panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
-    shown={overlay,holder,caption:captions[overlay],way,cleanup:kept?shown.cleanup:null};
+    shown={overlay,holder,caption:captions[overlay],way,paused:data.paused,cleanup:kept?shown.cleanup:null};
     if(!stable||!kept)mountSection(holder,overlay);
     return;
   }
@@ -1036,6 +1037,7 @@ $('desktop-open')?.addEventListener('click',()=>openPanel('desktop'));
 stop.addEventListener('click',async()=>{
   try{
     const pausing=!data.paused;
+    if(pausing&&shown?.overlay==='curtainAdvisory'){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
     await call('pause',pausing); await refresh(); render(); focusTitle();
     say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');
   }catch(error){say(error.message);}

@@ -1656,3 +1656,77 @@ daemon accessed. Node validates framed HTTP body; raw bytes after the
 frame may be discarded, not strict whole-wire validation. One non-pooled
 GET and Connection: close. Native Server Room consent/detach integration
 remains separate; no Windows/mac support or actual container control.
+
+### Native optional local Council synthesis
+
+Independently approved author `8d5e90f28c74836e5e1f99e2868b8ced32ddddd8`
+(tree `3ae888b3274b56986bd72b64d42bd90ef66abf9d`) connects the prior
+source seam to actual Station completed result IDs (bounded two-minute
+opaque source, profile/project/current owner scope), never renderer answer
+text. Owner selects exact visible answers and an eligible configured local
+Ollama or labeled scripted participant. Separate cancel-default native
+approval shows exact selected answer data, local daemon relay and cost
+warning; short one-use still-mounted dispatch and existing module
+`processRun` execution lease prevent concurrent ordinary/synthesis work.
+Cancellation/late stale results suppressed while actual ignored-abort
+operation retains lease; 30s/256 requested tokens/1024 visible byte bound.
+No prior raw credentials retained/re-read; bounded common encoded selected
+credential fingerprints screen the synthesis input/output. No agenda,
+files, memory/task writes, tools or automatic action; result is independent
+suggestion, not verified consensus.
+
+Independent **42/42** actual synthetic Station/SQLite/lease tests plus
+five credential encoding variants withheld without reread. Author99/99
+broader tests and 6/6 additional Stop All final. Root actual **64/64**
+selected synthesis+mixed Council+Journal/Archivist+embedding seam on each
+integration tree. Native graphical and live local model inference remain
+unverified.
+
+### Local embedding ranking source foundation
+
+[Fixed local embedding review](LOCAL_EMBEDDING_REVIEW.md) corrected exact
+`5b022dc07000e22cfb499e207f38b22ee1bda687` (tree
+`c4532b3760332edd95e1ddb04274044e5dfef76f`) follows official Ollama
+`/api/tags` and `/api/embed` through direct fixed loopback approved review.
+Trusted caller must reread exact current allowed snippets/version/scope;
+immutable one-use review shows exact bounded query and up to eight
+snippets, local daemon may relay/log. Metadata-before+after verifies exact
+installed local GGUF model tag and digest; one bounded embedding request,
+no model pull/remote/autostart/fallback, actual finite normalized matching
+dimensions/nonzero vectors and cosine ranking. Estimates only, not fact;
+no raw vectors/bodies in result, storage or task execution.
+
+Independent initial hostile Buffer length shadow caused uncaught error;
+duplicate JSON model metadata/embedding fields could override conflicts,
+and wrong fingerprint was reusable. Corrected strict genuine intrinsic
+byte views + guarded callbacks, duplicate/escape-equivalent/depth checks;
+consume every invocation. Independent **12/12** plus original malformed
+probes now generic refusal (duplicate metadata no embed, duplicate vector
+no score, spoofed chunk no crash, genuine subview score1). Author/root
+combined **20/20** tests with existing real SQLite Archivist, no actual
+HTTP/model or native semantic authority. Source-only until exact trusted
+caller and shared model-review lease wiring validated.
+
+### Actual native Server Room Docker counts source
+
+Exact corrected independent `656c3d79a793ec7bdfa9bc41e48be9d369d6094e`
+(tree `4c4d28dbe94be1de95bc803420b37e54d6e9f32b`) adds a Linux-only
+Server Room explicit one-shot measurement. Native Cancel-default dialog
+shows `/var/run/docker.sock`, `GET /containers/json?all=1`, three-second
+cap, aggregate counts only/no commands. Native yes only prepares a short
+scope-bound receipt; the actual current mounted trusted panel then needs
+a separate explicit Measure click (no auto dispatch) before socket
+preflight. Stop All, world/refresh/remount/window/quit and stale scope
+clear results/reject. Counts validated both sides; unsupported/malformed
+states show unavailable, never inferred. Actual native UI mount is not
+privileged DOM attestation: a compromised same-world renderer holding a
+genuinely user-approved receipt can dispatch only the exact one fixed
+read within 30 seconds, never arbitrary command/endpoint/replay. This
+residual is documented; actual normal detached lost-cleanup/late yes
+produces zero automatic call.
+
+Independent **47/47 executed** focused synthetic Station/consent/storage
+regressions, three optional sockets skipped, zero fail. Root both integrated
+branches 29 pass, one Unix fixture skipped, zero fail, actual disposable
+IPv4 fixtures included; main JS syntax passed. No actual Docker daemon,
+privileged access, native graphical interaction or other-platform support.

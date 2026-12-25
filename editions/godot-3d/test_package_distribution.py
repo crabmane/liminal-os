@@ -8,7 +8,7 @@ import json
 import shutil
 import unittest
 from zipfile import ZipFile, ZipInfo
-from package_distribution import name, normalize, notices, version, verify_preview, copy_city_assets, CITY_ASSET_PINS, CITY_ASSET_ORIGINALS, copy_broadcast_assets, BROADCAST_ASSET_PINS, BROADCAST_ASSET_ORIGINALS, copy_curtain_assets, CURTAIN_ASSET_PINS, CURTAIN_ASSET_ORIGINALS, copy_seating_assets, SEATING_ASSET_PINS, SEATING_ASSET_ORIGINALS, PROJECT
+from package_distribution import name, normalize, notices, version, verify_preview, copy_city_assets, CITY_ASSET_PINS, CITY_ASSET_ORIGINALS, copy_broadcast_assets, BROADCAST_ASSET_PINS, BROADCAST_ASSET_ORIGINALS, copy_curtain_assets, CURTAIN_ASSET_PINS, CURTAIN_ASSET_ORIGINALS, copy_seating_assets, SEATING_ASSET_PINS, SEATING_ASSET_ORIGINALS, copy_fascia_assets, FASCIA_ASSET_PINS, FASCIA_ASSET_ORIGINALS, PROJECT
 
 class DistributionTests(unittest.TestCase):
     def test_city_asset_metadata_and_preset_allowlist(self):
@@ -153,6 +153,49 @@ class DistributionTests(unittest.TestCase):
             target.unlink();target.symlink_to(PROJECT/"seating_assets"/target.name)
             with self.assertRaisesRegex(ValueError,"bounded regular"):
                 copy_seating_assets(source,originals,root/"linked")
+            self.assertFalse(any((root/name).exists() for name in ("tampered","extra","mismatched","linked")))
+
+    def test_separate_fascia_asset_metadata_and_integrity(self):
+        import importlib.util
+        module_path=FASCIA_ASSET_ORIGINALS.parent/"validate_asset.py"
+        spec=importlib.util.spec_from_file_location("validate_original_fascia",module_path)
+        validator=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(validator)
+        manifest=validator.validate(FASCIA_ASSET_ORIGINALS)
+        self.assertEqual(FASCIA_ASSET_PINS[manifest["asset"]["file"]+".raw"],manifest["asset"]["sha256"])
+        self.assertEqual(json.loads(PROJECT.joinpath("retail_fascia_assets/manifest.json").read_text()),manifest)
+        self.assertEqual(set(FASCIA_ASSET_PINS),{"manifest.json","RETAIL_FASCIA.glb.raw"})
+        self.assertEqual(len(CITY_ASSET_PINS),5)
+        self.assertEqual(set(BROADCAST_ASSET_PINS),{"manifest.json","BROADCAST_CRT.glb.raw"})
+        self.assertEqual(set(CURTAIN_ASSET_PINS),{"manifest.json","CURTAIN_DRAPE.glb.raw"})
+        filters=[line.split('"')[1].split(",") for line in PROJECT.joinpath("export_presets.cfg").read_text().splitlines() if line.startswith("include_filter=")]
+        self.assertEqual(len(filters),3)
+        for entry in filters:
+            self.assertEqual({part for part in entry if part.startswith("retail_fascia_assets/")},{"retail_fascia_assets/"+name for name in FASCIA_ASSET_PINS})
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/"source";originals=root/"originals"
+            shutil.copytree(PROJECT/"retail_fascia_assets",source)
+            shutil.copytree(FASCIA_ASSET_ORIGINALS,originals)
+            copy_fascia_assets(source,originals,root/"copied")
+            self.assertEqual({p.name for p in (root/"copied").iterdir()},set(FASCIA_ASSET_PINS))
+            for filename,pin in FASCIA_ASSET_PINS.items():
+                self.assertEqual(hashlib.sha256((root/"copied"/filename).read_bytes()).hexdigest(),pin)
+            target=source/"RETAIL_FASCIA.glb.raw";old=target.read_bytes()
+            target.write_bytes(old[:-1]+bytes([old[-1]^1]))
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                copy_fascia_assets(source,originals,root/"tampered")
+            target.write_bytes(old)
+            extra=source/"unapproved.glb.raw";extra.write_bytes(b"unapproved")
+            with self.assertRaisesRegex(ValueError,"Unexpected, missing or unreviewed"):
+                copy_fascia_assets(source,originals,root/"extra")
+            extra.unlink()
+            original=originals/"RETAIL_FASCIA.glb";original.write_bytes(old[:-1]+bytes([old[-1]^1]))
+            with self.assertRaisesRegex(ValueError,"differs from original"):
+                copy_fascia_assets(source,originals,root/"mismatched")
+            original.write_bytes(old)
+            target.unlink();target.symlink_to(PROJECT/"retail_fascia_assets"/target.name)
+            with self.assertRaisesRegex(ValueError,"bounded regular"):
+                copy_fascia_assets(source,originals,root/"linked")
             self.assertFalse(any((root/name).exists() for name in ("tampered","extra","mismatched","linked")))
 
     def test_names(self):

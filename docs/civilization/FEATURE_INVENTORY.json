@@ -865,7 +865,7 @@
     {
       "id": "memory",
       "name": "Memory Bank retention and recovery",
-      "description": "Persisted private/local references, scoped archive and allowed feedback records.",
+      "description": "Persisted private/local references, scoped archive and allowed feedback records. Standalone local-only Ollama embedding ranking review seam, explicit selected snippets scope and bounded cosine scores.",
       "milestone": 3,
       "dependencies": [
         "core",
@@ -882,13 +882,16 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected5b022dc independent12/12 hostile response probes, root20/20 with SQLite Archivist; no actual model.",
       "evidence": [
         "src/harness/memory.js",
         "editions/godot/src/crew_memory.gd",
-        "docs/multiverse/ARCHITECTURE.md"
+        "docs/multiverse/ARCHITECTURE.md",
+        "docs/civilization/LOCAL_EMBEDDING_REVIEW.md",
+        "src/harness/local-embedding-review.js",
+        "test/local-embedding-review.test.js"
       ],
-      "knownLimitations": "Not a shared encrypted vault or automatic memory synchronization; note references are not full AI memory.",
+      "knownLimitations": "Not a shared encrypted vault or automatic memory synchronization; note references are not full AI memory. Embedding source-only; actual native shared lease, authorized snippet reread, live local model and UI are pending.",
       "remainingWork": "Retention/export/delete, encryption/key management, provenance, approved share; verify linked revisions after restore.",
       "acceptanceCriteria": [
         {
@@ -1434,7 +1437,7 @@
     {
       "id": "home_inventory",
       "name": "Home infrastructure inventory and telemetry",
-      "description": "Electron Server Room measures actual local host telemetry and explicit scoped profile-filesystem capacity/free/available bytes; home data center remains target. Missing/invalid native metrics remain unavailable and genuine zero is distinct from missing. Explicit one-use fixed local Linux Docker aggregate state counts source; no auto discovery, mutation or private metadata.",
+      "description": "Electron Server Room measures actual local host telemetry and explicit scoped profile-filesystem capacity/free/available bytes; home data center remains target. Missing/invalid native metrics remain unavailable and genuine zero is distinct from missing. Explicit one-use fixed local Linux Docker aggregate state counts source; no auto discovery, mutation or private metadata. Actual Linux-only Server Room native explicit review + separate still-mounted one-shot counts read.",
       "milestone": 6,
       "dependencies": [
         "core",
@@ -1450,7 +1453,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent local filesystem and actual renderer paths: 20 focused source tests passed; no native cross-platform or remote device evidence. Independent exact source review 18/18 plus 4/4 follow-up; integrated focused 17/17 including real local OS, profile storage/manifest and missing/malformed counters. Independent Docker corrected e2950a0 11/12 pass one Unix fixture opt-out; two actual IPv4 disposable tests; actual Unix fixture EPERM before transport; root11/1. No real Docker.",
+      "testStatus": "Independent local filesystem and actual renderer paths: 20 focused source tests passed; no native cross-platform or remote device evidence. Independent exact source review 18/18 plus 4/4 follow-up; integrated focused 17/17 including real local OS, profile storage/manifest and missing/malformed counters. Independent Docker corrected e2950a0 11/12 pass one Unix fixture opt-out; two actual IPv4 disposable tests; actual Unix fixture EPERM before transport; root11/1. No real Docker. Corrected native Docker UI656c3d7 independent47/47 executed3optional skip, root29/1 both trees, actual disposable IPv4 fixture, no daemon.",
       "evidence": [
         "src/core/telemetry.js",
         "src/ui/server-panel.mjs",
@@ -1463,9 +1466,12 @@
         "test/machine-telemetry.test.js",
         "docs/civilization/LOCAL_DOCKER_INVENTORY.md",
         "src/core/docker-inventory.js",
-        "test/docker-inventory.test.js"
+        "test/docker-inventory.test.js",
+        "src/desktop/docker-inventory-session.js",
+        "src/ui/docker-inventory-panel.mjs",
+        "test/docker-server-room.test.mjs"
       ],
-      "knownLimitations": "No authorized external device inventory, network maps, NAS/Pi temperature/energy or independent server monitoring. Docker source-only, Linux fixed socket preflight and explicit read; native UI and actual daemon not verified, Node framed-body (not whole-wire) validation, no remote commands.",
+      "knownLimitations": "No authorized external device inventory, network maps, NAS/Pi temperature/energy or independent server monitoring. Docker native source UI Linux fixed socket preflight and explicit read; actual native GUI/daemon not verified, Node framed-body (not whole-wire) validation, no remote commands. Actual mounted UI lifecycle is not native DOM attestation; genuine approved receipt permits one exact scoped read only, no arbitrary command/replay.",
       "remainingWork": "Keep explicit local metrics; implement individually authorized configured device endpoints and physical data-center projections with unavailable values. No automatic scans.",
       "acceptanceCriteria": [
         {
@@ -1750,7 +1756,7 @@
     {
       "id": "asset_factory",
       "name": "Original procedural asset factory",
-      "description": "Original Blender-generated modular city GLBs and pinned asset contract. Original pinned waiting-room banquette replaces two primitive render meshes within unchanged collision envelope.",
+      "description": "Original Blender-generated modular city GLBs and pinned asset contract. Original pinned waiting-room banquette replaces two primitive render meshes within unchanged collision envelope. Original repeated Retail decorative fascia preserves primary seed geometry/material and collision.",
       "milestone": 7,
       "dependencies": [
         "creative",
@@ -1765,13 +1771,15 @@
         "Godot2D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Independent Blender byte-repeat and source Godot fallback/UV/mesh containment, package9/9, registry1/1; actual two mounted byte-identical PCKs and journal reopen, root package9/9.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Independent Blender byte-repeat and source Godot fallback/UV/mesh containment, package9/9, registry1/1; actual two mounted byte-identical PCKs and journal reopen, root package9/9. Corrected fascia a0e8ebc independent Blender repeat/reimport, actual Godot fallback and 79 oracle, package10/10 registry1/1, root same package/registry, actual mounted PCK pair.",
       "evidence": [
         "docs/city/ASSET_PIPELINE.md",
         "editions/godot-3d/CITY_KIT.md",
         "editions/godot-3d/city_assets/manifest.json",
         "assets/seating/README.md",
-        "editions/godot-3d/smoke-seating-assets.py"
+        "editions/godot-3d/smoke-seating-assets.py",
+        "assets/retail_fascia/README.md",
+        "editions/godot-3d/smoke-retail-fascia.py"
       ],
       "knownLimitations": "Four modular assets not a complete factory; original characters, collision and LOD pipelines broader generation pending.",
       "remainingWork": "Automate trusted Blender generation/validation for reusable assets; licensing/provenance, collision, LOD and thumbnail pipeline.",
@@ -2298,7 +2306,7 @@
     {
       "id": "curtain_archive",
       "name": "Curtain Archive and Dream Council",
-      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools. Original Godot 3D optional theatre and distinct bounded local owner journal with explicit guarded save. Existing actual Automation engine now accepts owner-reviewed disabled Dream Council workflow drafts with initial/final human gates. Explicit read-only Archivist report finds actual unfinished/failed task rows and projects without task records in existing opened scope. Separate bounded no-tools local Dream Council advisory core reuses selected actual Harness employee/provider/project revision with one-use approved scope, no task/tool/memory writes. Local exact Ollama and labeled scripted only. Actual separate Station and Curtain native-approved local advisory-only Council source, exact one-use 5-second approval receipt and second still-mounted dispatch, no tools or task/memory writes. Actual Electron Curtain Dream Journal opens the existing owner-authored DreamNotes, scoped explicit saves and revision checks. Optional existing canonical OpenAI profile native review with separate data/cost consent. Native explicit multi-cloud advisory source with cross-selected key protection and exact approved recipients. Actual explicitly scoped literal existing memory metadata and citation retrieval, no body/model. Standalone explicit local-only selected visible answer synthesis preparation, separate consent, no shared runtime yet.",
+      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools. Original Godot 3D optional theatre and distinct bounded local owner journal with explicit guarded save. Existing actual Automation engine now accepts owner-reviewed disabled Dream Council workflow drafts with initial/final human gates. Explicit read-only Archivist report finds actual unfinished/failed task rows and projects without task records in existing opened scope. Separate bounded no-tools local Dream Council advisory core reuses selected actual Harness employee/provider/project revision with one-use approved scope, no task/tool/memory writes. Local exact Ollama and labeled scripted only. Actual separate Station and Curtain native-approved local advisory-only Council source, exact one-use 5-second approval receipt and second still-mounted dispatch, no tools or task/memory writes. Actual Electron Curtain Dream Journal opens the existing owner-authored DreamNotes, scoped explicit saves and revision checks. Optional existing canonical OpenAI profile native review with separate data/cost consent. Native explicit multi-cloud advisory source with cross-selected key protection and exact approved recipients. Actual explicitly scoped literal existing memory metadata and citation retrieval, no body/model. Standalone explicit local-only selected visible answer synthesis preparation, separate consent, no shared runtime yet. Actual optional native separately approved local synthesis from trusted completed answer IDs, same process lease and no automatic action.",
       "milestone": 7,
       "dependencies": [
         "agents",
@@ -2316,7 +2324,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run. Independent 24-process actual 3D source driver; exact final target walk/reopen, boundary/hostile storage, typed text and geometry. Mounted resource pack route/save/reopen; hardlink alias test documents non-sandbox boundary. Native graphical/device unverified. Independent 17/17 Council tests, actual approved two-agent scripted task/receipt fixture, cancellation/denial before dispatch, malformed/stale/foreign refusals and exact bounded approval prompt. No live model work. Independent 7 focused tests and actual malformed million-byte NUL identifier SQL boundary repro/fix, no writes; valid Unicode, stale/foreign scope and existing routes. Independent20/20 actual SQLite/synthetic plus30/30 ordinary regression and deadline probes, author84/84; no actual model/UI. Corrected exact 8ec3f894 author156/156, independent35/35 actual synthetic Station including both cancellation IPCs lost and late affirmative zero dispatch; root 35/35 on both integration trees. Independent corrected Journal110d60a 10/10 actual Station SQLite save/reopen, scoped recall, detached/stale navigation/late response guards; root combined18/18 on both trees. Corrected native cloud source4de8d95 76/76 independent, root55/55 local+cloud+Journal both trees. Author+independent90/90 mixed and root90 each, zero actual credentials/model network. Corrected Archivist7d356278 independent22/22 actual SQLite/Station; all25 whitespace variants reserved exclusion before counts, root25/25 each branch. Combined independent112/112 runtime source, late owner consent while now in Journal zero credential/calls/rows. Synthesis source1c2d1e3 independent46/46 source/scope/profile/lease contract; root31/31. Native actual shared lease not wired yet.",
+      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run. Independent 24-process actual 3D source driver; exact final target walk/reopen, boundary/hostile storage, typed text and geometry. Mounted resource pack route/save/reopen; hardlink alias test documents non-sandbox boundary. Native graphical/device unverified. Independent 17/17 Council tests, actual approved two-agent scripted task/receipt fixture, cancellation/denial before dispatch, malformed/stale/foreign refusals and exact bounded approval prompt. No live model work. Independent 7 focused tests and actual malformed million-byte NUL identifier SQL boundary repro/fix, no writes; valid Unicode, stale/foreign scope and existing routes. Independent20/20 actual SQLite/synthetic plus30/30 ordinary regression and deadline probes, author84/84; no actual model/UI. Corrected exact 8ec3f894 author156/156, independent35/35 actual synthetic Station including both cancellation IPCs lost and late affirmative zero dispatch; root 35/35 on both integration trees. Independent corrected Journal110d60a 10/10 actual Station SQLite save/reopen, scoped recall, detached/stale navigation/late response guards; root combined18/18 on both trees. Corrected native cloud source4de8d95 76/76 independent, root55/55 local+cloud+Journal both trees. Author+independent90/90 mixed and root90 each, zero actual credentials/model network. Corrected Archivist7d356278 independent22/22 actual SQLite/Station; all25 whitespace variants reserved exclusion before counts, root25/25 each branch. Combined independent112/112 runtime source, late owner consent while now in Journal zero credential/calls/rows. Synthesis source1c2d1e3 independent46/46 source/scope/profile/lease contract; root31/31. Native actual shared lease not wired yet. Exact native synthesis8d5e90f2 independent42/42 plus five encoded credential variants withheld, root64/64 on both branches including all current advisory/retrieval source.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/civilization/CURTAIN_ARCHIVE.md",
@@ -2346,9 +2354,10 @@
         "src/ui/curtain-retrieval-panel.mjs",
         "docs/civilization/COUNCIL_SYNTHESIS_SOURCE.md",
         "src/harness/council-synthesis.js",
-        "test/council-synthesis.test.js"
+        "test/council-synthesis.test.js",
+        "test/curtain-synthesis-ui.test.mjs"
       ],
-      "knownLimitations": "Electron opened-scope retrospective/task Archivist and real disabled unscheduled manual council draft. Archivist does not inspect memory bodies, infer forgotten state or generate advice. No live configured-provider council/automated synthesis, semantic memory retrieval, enforced read-only sandbox or cost cap. Godot journal is unencrypted separate note/same-user alias limitation. Native UI/actual local model inference/multi-provider external consent and consolidated synthesis not yet verified. Native source consent/dispatch only local route. Actual native GUI/provider/cost and routed cloud model selection remain unverified. Lost cancellation after dispatch may permit already-sent request; warning and stale output withheld. Journal is existing ordinary Memory Archive notes, not a separate private diary or automatic memory transfer; native packaged UI remains open. OpenAI source native consent supported, no actual key/account/model/cost validation; Gemini/Anthropic native selection, accessible packaged UI still open. Mixed native source UI supports exact stored configured profiles only; actual native graphical, live inference/cost and synthesized recommendation remain unverified. Literal owner-scoped metadata only; no semantic or actual model, native package not tested. Synthesis seam requires trusted native caller and same process lease, no actual model or native selection yet.",
+      "knownLimitations": "Electron opened-scope retrospective/task Archivist and real disabled unscheduled manual council draft. Archivist does not inspect memory bodies, infer forgotten state or generate advice. No live configured-provider council/automated synthesis, semantic memory retrieval, enforced read-only sandbox or cost cap. Godot journal is unencrypted separate note/same-user alias limitation. Native UI/actual local model inference/multi-provider external consent and consolidated synthesis not yet verified. Native source consent/dispatch only local route. Actual native GUI/provider/cost and routed cloud model selection remain unverified. Lost cancellation after dispatch may permit already-sent request; warning and stale output withheld. Journal is existing ordinary Memory Archive notes, not a separate private diary or automatic memory transfer; native packaged UI remains open. OpenAI source native consent supported, no actual key/account/model/cost validation; Gemini/Anthropic native selection, accessible packaged UI still open. Mixed native source UI supports exact stored configured profiles only; actual native graphical, live inference/cost and actual model-generated synthesis remain unverified. Literal owner-scoped metadata only; no semantic or actual model, native package not tested. Native source synthesis now uses trusted completed result IDs and same process lease; no native GUI/live model or verified consensus.",
       "remainingWork": "Implement actual distinct reviewed reflection, bounded multi-agent roundtable, permitted memory evidence and accessible physical/conventional routes.",
       "acceptanceCriteria": [
         {

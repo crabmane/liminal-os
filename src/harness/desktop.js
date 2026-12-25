@@ -73,9 +73,9 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, advisoryScope, confirmAdvisory, confirmExternalAdvisory, advisoryReadEnv } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport, confirmWebsiteExport, confirmStoryboardExport, confirmContactSheetExport, advisoryScope, confirmAdvisory, confirmExternalAdvisory, confirmSynthesisAdvisory, advisoryReadEnv } = {}) {
     this.send = send;
-    this.advisoryScope=advisoryScope;this.confirmAdvisory=confirmAdvisory;this.confirmExternalAdvisory=confirmExternalAdvisory;this.advisoryReadEnv=advisoryReadEnv;this.advisoryController=null;
+    this.advisoryScope=advisoryScope;this.confirmAdvisory=confirmAdvisory;this.confirmExternalAdvisory=confirmExternalAdvisory;this.confirmSynthesisAdvisory=confirmSynthesisAdvisory;this.advisoryReadEnv=advisoryReadEnv;this.advisoryController=null;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
     this.confirmKnowledgeReview=confirmKnowledgeReview;
@@ -149,7 +149,7 @@ class HarnessHub {
       if(this.advisoryController!==advisory||!w||!owner||owner.worldId!==selected.id||owner.allowRun!==true||selected.paused||w.runner.paused||!w.runner.active||
         w.harness.folder!==path.resolve(selected.root,'harness')||!w.harness.db.isOpen)return null;
       return {organizationId:owner.organizationId,worldId:owner.worldId,instance:owner.instance,owner:owner.owner,harness:w.harness,allowRun:true};
-    },confirm:this.confirmAdvisory,confirmExternal:this.confirmExternalAdvisory,readEnv:this.advisoryReadEnv});
+    },confirm:this.confirmAdvisory,confirmExternal:this.confirmExternalAdvisory,confirmSynthesis:this.confirmSynthesisAdvisory,readEnv:this.advisoryReadEnv});
     const use = () => { const a = world(); return this.open(a.id, a.root, { paused: a.paused }); };
     // A view ticket binds even an empty pipeline to this exact open world instance.
     // A renderer can never specify a root or use the CRM to open a runtime.

@@ -34,4 +34,16 @@ function createCouncilExternalConsent({guard,dialog}={}){
     return choice?.response===1;
   };
 }
-module.exports={createCouncilNativeConsent,createCouncilExternalConsent};
+function createCouncilSynthesisConsent({guard,dialog}={}){
+  if(typeof guard?.dialog!=='function'||typeof dialog?.showMessageBox!=='function')throw Error('Synthesis consent unavailable.');
+  return async preview=>{
+    if(!preview.requiresSeparateApproval||!['ollama','scripted'].includes(preview.providerKind)||!Array.isArray(preview.answers)||preview.answers.length<2||preview.answers.length>4)return false;
+    const recipient=preview.scripted?'Scripted fixture (not AI); no model endpoint':'Ollama '+preview.model+' at http://127.0.0.1:11434/api/chat';
+    const choice=await guard.dialog('advisory',owner=>dialog.showMessageBox(owner,{type:'warning',title:'Authorize local Council synthesis?',
+      message:'Create one optional suggestion from these exact selected public answers?',
+      detail:'Organization: '+preview.organizationId+'\nWorld: '+preview.worldId+'\nProject (local label only): '+preview.project.name+'\nRecipient: '+recipient+'\n'+preview.answers.map((a,i)=>'Answer '+(i+1)+' · '+(a.scripted?'scripted (not AI)':a.providerKind+' '+a.model)+'\n'+a.text).join('\n\n')+'\nOnly the exact selected public answer text and fixed synthesis instruction are provided; no agenda, memory, files, private reasoning or tools. A local daemon may relay data externally; actual processing and costs are unknown. No verified consensus or action. One call, 256 requested output tokens, 30 seconds. Approval only creates a five-second still-mounted dispatch receipt.',
+      buttons:['Cancel','Authorize this local suggestion'],defaultId:0,cancelId:0,noLink:true}));
+    return choice?.response===1;
+  };
+}
+module.exports={createCouncilNativeConsent,createCouncilExternalConsent,createCouncilSynthesisConsent};

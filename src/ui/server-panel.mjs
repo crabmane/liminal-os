@@ -1,3 +1,4 @@
+import {dockerInventoryPanel} from './docker-inventory-panel.mjs';
 // The Server Room: numbers measured on this device when the panel opens. Nothing is estimated
 // except token counts a provider did not report, which the harness marks as estimated.
 const valid=(n)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
@@ -16,7 +17,7 @@ const bytes=n=>{
   const unit=1073741824n,tenths=n*10n/unit;
   return `${tenths/10n}.${tenths%10n} GiB (${n.toLocaleString()} bytes)`;
 };
-export async function serverPanel({call,act,node,button,row,text,box}){
+export async function serverPanel({call,act,node,button,row,text,box,registerCleanup,isCurrent,paused,say}){
   const v=await call('serverRoom');
   const s=v?.system??{}, out=node('div',null,{class:'server-room'});
   const stamp=typeof v?.measuredAt==='string'&&Number.isFinite(Date.parse(v.measuredAt));
@@ -60,5 +61,6 @@ export async function serverPanel({call,act,node,button,row,text,box}){
   const h=v?.harness;
   out.append(box(node('h3','AI agents'),h?text(h.tasks+' tasks recorded · '+h.tokensIn+' tokens in · '+h.tokensOut+' tokens out'+
     (h.estimated?' (some estimated: a provider did not report usage)':'')+' · '+h.modelSeconds+' s waiting on models'):text('No agent data yet.')));
+  out.append(dockerInventoryPanel({call,node,button,row,text,box,registerCleanup,isCurrent,platform:s.platform,paused,say}));
   return out;
 }

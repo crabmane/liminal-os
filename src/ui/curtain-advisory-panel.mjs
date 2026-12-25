@@ -28,7 +28,7 @@ function usage(u){
 }
 export function curtainAdvisoryPanel({call,node,button,row,text,box,open,registerCleanup,say}){
   const section=node('section',null,{'aria-label':'Advisory-only Council'}),body=node('div'),status=node('p','No advisory selected.',{role:'status','aria-live':'polite'});
-  let disposed=false,busy=false,seq=0,scope=null,held=null,runTicket=null;
+  let disposed=false,busy=false,seq=0,scope=null,held=null,runTicket=null,sourceRunId=null,synthesisTicket=null,sourceTimer=null;
   const active=()=>!disposed&&section.isConnected;
   const same=(v,s)=>v&&v.worldId===s.worldId&&v.scope===s.scope;
   const cancelling=new Map();
@@ -60,10 +60,14 @@ export function curtainAdvisoryPanel({call,node,button,row,text,box,open,registe
     if(notify&&!entry.notified){entry.notified=true;void entry.task.then(ok=>{if(!ok)reportUnverified();});}
     return entry.task;
   }
-  function cleanup(){if(disposed)return;disposed=true;seq++;void cancelRemote(scope,runTicket??held?.ticket,true);scope=held=runTicket=null;body.replaceChildren();status.textContent='';}
+  function forgetSource(s,notify=false){
+    clearTimeout(sourceTimer);sourceTimer=null;
+    void cancelRemote(s,synthesisTicket??sourceRunId,notify);sourceRunId=synthesisTicket=null;
+  }
+  function cleanup(){if(disposed)return;disposed=true;seq++;void cancelRemote(scope,runTicket??held?.ticket,true);forgetSource(scope,true);scope=held=runTicket=null;body.replaceChildren();status.textContent='';}
   registerCleanup?.(cleanup);
   const load=button('Choose advisory project and crew',async()=>{
-    if(!active()||busy)return;const serial=++seq;cancelRemote(scope,held?.ticket);scope=held=null;
+    if(!active()||busy)return;const serial=++seq;cancelRemote(scope,held?.ticket);forgetSource(scope,true);scope=held=null;
     busy=true;load.disabled=true;body.replaceChildren();status.textContent='Reading the already-open roster…';
     try{
       const v=await call('harnessAdvisoryList');if(!active()||serial!==seq)return;
@@ -81,10 +85,10 @@ export function curtainAdvisoryPanel({call,node,button,row,text,box,open,registe
     const project=select('Advisory project',v.projects.map(p=>[p.id,p.name]));
     const agents=Array.from({length:4},(_,i)=>select('Advisory participant '+(i+1),v.agents.map(a=>[a.agentId,a.name+' · '+label(a)])));
     const agenda=node('input',null,{type:'text',maxlength:1200,'aria-label':'Advisory agenda'});
-    const summary=node('div',null,{'aria-label':'Advisory preview'}),results=node('div',null,{'aria-label':'Individual advisory responses'});
+    const summary=node('div',null,{'aria-label':'Advisory preview'}),results=node('div',null,{'aria-label':'Individual advisory responses'}),synthesis=node('div',null,{'aria-label':'Local synthesis suggestion'});
     const consent=node('input',null,{type:'checkbox','aria-label':'Approve this exact advisory preview'});
     const fields=[project,...agents,agenda],mounted=()=>active()&&scope===s&&body.contains(project);
-    const clearPreview=()=>{cancelRemote(s,held?.ticket);held=null;consent.checked=false;summary.replaceChildren();results.replaceChildren();controls();};
+    const clearPreview=()=>{cancelRemote(s,held?.ticket);forgetSource(s,true);synthesis.replaceChildren();held=null;consent.checked=false;summary.replaceChildren();results.replaceChildren();controls();};
     function controls(){
       load.disabled=busy;for(const f of fields)f.disabled=busy;
       preview.disabled=busy;const names=providerNames(agents.map(a=>v.agents.find(x=>x.agentId===a.value)).filter(Boolean));preview.textContent=names?'Preview advisory ('+names+')':'Preview local advisory';consent.disabled=busy||!held;run.disabled=busy||!held||!consent.checked;run.textContent=held?.requiresExternalApproval?'Run advisory ('+providerNames(held.agents)+' consent)':'Run local advisory';
@@ -124,23 +128,70 @@ export function curtainAdvisoryPanel({call,node,button,row,text,box,open,registe
         if(approved.status!=='approved-awaiting-dispatch'){status.textContent='Advisory '+approved.status+'. No model call started.';return;}
         // Still the exact mounted panel after the native owner approved.
         const r=await call('harnessAdvisoryDispatch',s.worldId,s.scope,ticket);
-        if(!mounted()||seq!==serial)return;
+        if(!mounted()||seq!==serial){if(same(r,s))void cancelRemote(s,r.sourceRunId,true);return;}
         if(!same(r,s)||r.ticket!==ticket||!Array.isArray(r.responses)||!count(r.attempted,p.agents.length)||!['complete','cancelled','stopped'].includes(r.status))throw Error();
         if(r.status!=='complete'){if(r.responses.length)throw Error();status.textContent='Advisory '+r.status+'. No answers released; an already-sent request may have run.';return;}
         if(r.attempted!==p.agents.length||r.responses.length!==p.agents.length||r.responses.some((x,i)=>!responseOk(x,p.agents[i])))throw Error();
         status.textContent='Independent advisory answers received. No tasks or further actions started.';
         results.replaceChildren(...r.responses.map(x=>box(node('strong',x.name+' · '+label(x)),text(x.text),text(usage(x.usage)+(x.external?' Actual '+labels[x.kind]+' charges unknown.':''),true),...(x.finish==='length'?[text('Output length limit reported; answer may be truncated.',true)]:[]))));
+        if(uuid(r.sourceRunId)){sourceRunId=r.sourceRunId;mountSynthesis(r.responses);}
       }catch{void cancelRemote(s,ticket,true);if(mounted()&&seq===serial){results.replaceChildren();status.textContent='Advisory result unavailable; no answers released.';}}
       finally{if(mounted()&&seq===serial){runTicket=null;busy=false;controls();}}
     },true);
     const cancel=button('Cancel advisory',async()=>{
-      if(!mounted()||!runTicket)return;const ticket=runTicket,serial=++seq;runTicket=null;busy=false;summary.replaceChildren();results.replaceChildren();controls();status.textContent='Cancel requested. No late answers will be shown.';
+      if(!mounted()||!runTicket)return;const ticket=runTicket,serial=++seq;runTicket=null;busy=false;summary.replaceChildren();results.replaceChildren();forgetSource(s,true);synthesis.replaceChildren();controls();status.textContent='Cancel requested. No late answers will be shown.';
       const ok=await cancelRemote(s,ticket);
       if(!ok){if(mounted()&&seq===serial)status.textContent=warning;else if(!active())say?.(warning);}
     });
+    function mountSynthesis(answers){
+      const source=sourceRunId,locals=v.agents.filter(a=>!a.external),selected=answers.map((a,i)=>node('input',null,{type:'checkbox','aria-label':'Include advisory answer '+(i+1)}));
+      const crew=select('Local synthesis participant',locals.map(a=>[a.agentId,a.name+' · '+label(a)]));
+      const review=node('div'),message=node('p','Optional separate local synthesis. Select two to four exact public answers.',{role:'status'}),approve=node('input',null,{type:'checkbox','aria-label':'Approve exact synthesis preview'});
+      let proposal=null;
+      const live=()=>mounted()&&sourceRunId===source;
+      const end=()=>{sourceRunId=synthesisTicket=null;};
+      function update(){const locked=busy||!!proposal;crew.disabled=locked;for(const c of selected)c.disabled=locked;prepare.disabled=locked;approve.disabled=busy||!proposal;execute.disabled=busy||!proposal||!approve.checked;}
+      const prepare=button('Preview local synthesis',async()=>{
+        if(!live()||busy||proposal)return;
+        const a=locals.find(a=>a.agentId===crew.value),chosen=answers.filter((_,i)=>selected[i].checked);
+        if(!a||chosen.length<2){message.textContent='Choose an existing local participant and at least two answers.';return;}
+        const serial=++seq;busy=true;controls();update();let p;
+        try{
+          p=await call('harnessAdvisorySynthesisPreview',s.worldId,s.scope,{sourceRunId:source,selectedAnswerIds:chosen.map(b=>b.agentId),synthesisAgentId:a.agentId,synthesisConfigRevision:a.configRevision});
+          if(!live()||seq!==serial){if(same(p,s))void cancelRemote(s,p.ticket,true);return;}
+          if(!same(p,s)||!uuid(p.ticket)||p.sourceRunId!==source||!p.requiresSeparateApproval||!p.requiresSharedCouncilLease||p.synthesisAgentId!==a.agentId||p.synthesisConfigRevision!==a.configRevision||p.providerKind!==a.kind||p.model!==a.model||p.scripted!==a.scripted||!Array.isArray(p.answers)||p.answers.length!==chosen.length||p.answers.some((b,i)=>b.answerId!==chosen[i].agentId||b.text!==chosen[i].text||b.providerKind!==chosen[i].kind||b.model!==chosen[i].model||b.external!==chosen[i].external)||p.maxOutputTokens!==256||p.timeoutMs!==30000||p.maxVisibleBytes!==1024)throw Error();
+          proposal=p;synthesisTicket=p.ticket;review.replaceChildren(text('Exact selected text:'),...p.answers.map((x,i)=>box(text('Answer '+(i+1)),text(x.text))),text('Recipient: '+label(a)+(a.scripted?'':' at 127.0.0.1:11434. A local daemon may relay data externally; costs unknown.'),true));
+          message.textContent='Synthesis preview ready. No additional model call has started.';
+        }catch{if(same(p,s))void cancelRemote(s,p.ticket,true);if(live()&&serial===seq)message.textContent='Synthesis preview unavailable. Start a fresh advisory review.';}
+        finally{if(live()&&seq===serial){busy=false;controls();update();}}
+      });
+      const execute=button('Run local synthesis',async()=>{
+        if(!live()||busy||!proposal||!approve.checked)return;
+        const p=proposal,ticket=p.ticket,serial=++seq;runTicket=ticket;busy=true;controls();update();message.textContent='Awaiting separate native synthesis consent…';
+        try{
+          const a=await call('harnessAdvisoryRun',s.worldId,s.scope,ticket);
+          if(!live()||seq!==serial){if(same(a,s)&&a.ticket===ticket&&a.status==='approved-awaiting-dispatch')void cancelRemote(s,ticket,true);return;}
+          if(!same(a,s)||a.ticket!==ticket||a.attempted!==0||a.responses?.length!==0||!['approved-awaiting-dispatch','cancelled','stopped'].includes(a.status))throw Error();
+          if(a.status!=='approved-awaiting-dispatch'){message.textContent='Synthesis '+a.status+'. No model call started.';return;}
+          const r=await call('harnessAdvisoryDispatch',s.worldId,s.scope,ticket);
+          if(!live()||seq!==serial)return;
+          if(!same(r,s)||r.ticket!==ticket||r.responses?.length!==0||!['complete','cancelled','stopped'].includes(r.status))throw Error();
+          if(r.status!=='complete'){message.textContent='Synthesis '+r.status+'. No suggestion released.';return;}
+          const x=r.suggestion,u=x?.usage;
+          if(r.attempted!==1||x?.kind!=='synthesis-suggestion'||x.verifiedConsensus!==false||x.autoExecute!==false||x.providerKind!==p.providerKind||x.model!==p.model||x.scripted!==p.scripted||x.cost!=='unknown'||typeof x.text!=='string'||!x.text.trim()||size(x.text)>1024||!u||!['reported','estimated-visible','unknown','scripted'].includes(u.source)||!['stop','length','unknown','scripted'].includes(x.finish)||!(u.input===null||count(u.input,4096))||!(u.output===null||count(u.output,256)))throw Error();
+          review.replaceChildren(box(node('strong','Synthesis suggestion — not verified consensus'),text(x.text),text(usage({kind:u.source,input:u.input,output:u.output}),true),text('No action started.',true)));
+          message.textContent='Optional synthesis suggestion received.';
+        }catch{void cancelRemote(s,ticket,true);if(live()&&seq===serial)message.textContent='Synthesis result unavailable; no suggestion released.';}
+        finally{if(live()&&seq===serial){end();runTicket=null;busy=false;controls();crew.disabled=true;for(const c of selected)c.disabled=true;prepare.disabled=execute.disabled=approve.disabled=true;}}
+      },true);
+      approve.addEventListener('change',update);
+      synthesis.replaceChildren(node('h3','Optional local synthesis'),text('Separate owner approval; selected public text only, no automatic consensus or action.',true),...answers.map((a,i)=>row(selected[i],text('Answer '+(i+1)+' · '+a.name))),crew,row(prepare),review,row(approve,text('I approve requesting native synthesis consent.')),row(execute),message);update();
+      sourceTimer=setTimeout(()=>{if(!mounted())return;const pending=live();seq++;if(pending)void cancelRemote(s,runTicket??synthesisTicket??source,true);end();sourceTimer=null;runTicket=null;busy=false;results.replaceChildren();synthesis.replaceChildren();status.textContent='Advisory synthesis source expired. Start a fresh review.';controls();},120000);
+      sourceTimer.unref?.();
+    }
     for(const f of fields){f.addEventListener('change',clearPreview);f.addEventListener('input',clearPreview);}
     consent.addEventListener('change',controls);
-    body.replaceChildren(text(v.omitted?'Roster capped. Select from these eligible participants.':'Select from the eligible opened-world roster.',true),text('Project'),project,...agents.flatMap((a,i)=>[text('Participant '+(i+1)+(i>=2?' (optional)':'')),a]),text('One-line agenda, no secrets or private data'),agenda,row(preview),summary,row(consent,text('I approve requesting native consent for this exact preview.')),row(run,cancel),results);
+    body.replaceChildren(text(v.omitted?'Roster capped. Select from these eligible participants.':'Select from the eligible opened-world roster.',true),text('Project'),project,...agents.flatMap((a,i)=>[text('Participant '+(i+1)+(i>=2?' (optional)':'')),a]),text('One-line agenda, no secrets or private data'),agenda,row(preview),summary,row(consent,text('I approve requesting native consent for this exact preview.')),row(run,cancel),results,synthesis);
     status.textContent='Select the project, participants and agenda.';controls();
   }
   return section;

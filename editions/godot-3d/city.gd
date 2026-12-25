@@ -640,6 +640,7 @@ func _build_retail_annex() -> void:
 	_box(Vector3(16,4.1,22),Vector3(14,0.4,4),Color("#555b55"),true,false,hall)
 	_box(Vector3(33,-0.15,22),Vector3(20,0.3,16),Color("#929486"),true,false,hall)
 	_box(Vector3(33,4.1,22),Vector3(20,0.4,16),Color("#555b55"),true,false,hall)
+	var fascia_model := preload("res://city_assets.gd").load_retail_fascia()
 	for side in [-1,1]:
 		_box(Vector3(16,2.1,22+side*2),Vector3(14,4.2,0.4),Color("#a5a396"),true,false,hall)
 		_box(Vector3(33,2.1,22+side*8),Vector3(20,4.2,0.4),Color("#a5a396"),true,false,hall)
@@ -650,9 +651,19 @@ func _build_retail_annex() -> void:
 			var body := shelf.get_parent() as StaticBody3D
 			body.name = "retail_v1_bay_%d" % retail_shelves.size()
 			retail_shelves.append(shelf)
-			for y in [0.35,0.95,1.55]:
-				_box(Vector3(x,y,22+side*5.04),Vector3(3.5,0.12,0.18),Color("#bec1ac"),false,false,hall)
-			_box(Vector3(x,2.18,22+side*5.0),Vector3(3.5,0.3,0.18),Color("#8c9079"),false,false,hall)
+			var fascia: Node3D = fascia_model.instantiate() if fascia_model != null else null
+			if fascia != null:
+				fascia.name = "RetailFascia_%d" % (retail_shelves.size()-1)
+				fascia.position = Vector3(x,0,22+side*5.04)
+				fascia.rotation.y = 0.0 if side < 0 else PI
+				fascia.set_meta("decorative_only",true)
+				hall.add_child(fascia)
+			else:
+				for y in [0.35,0.95,1.55]:
+					var trim := _box(Vector3(x,y,22+side*5.04),Vector3(3.5,0.12,0.18),Color("#bec1ac"),false,false,hall)
+					trim.name = "RetailFasciaFallback_%d_%s" % [retail_shelves.size()-1,str(y)]
+				var header := _box(Vector3(x,2.18,22+side*5.0),Vector3(3.5,0.3,0.18),Color("#8c9079"),false,false,hall)
+				header.name = "RetailFasciaFallback_%d_Header" % (retail_shelves.size()-1)
 	_box(Vector3(43,2.1,22),Vector3(0.4,4.2,16),Color("#a5a396"),true,false,hall)
 	for x in [13.0,19.0,27.0,33.0,39.0]:
 		_box(Vector3(x,3.83,22),Vector3(2.4,0.14,0.35),Color("#e3dfc5"),false,true,hall)

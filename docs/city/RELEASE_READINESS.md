@@ -496,3 +496,26 @@ resources and the new City directory test excluded in all forms. Existing
 2D preset retains 240 pre-existing packaged rehearsal entries; not claiming
 all test resources absent and no change to that historical gate. No native
 launcher, graphical rendering, platform installer or physical Pi proof.
+
+### Original Retail shelf fascia (decorative only)
+
+Corrected independently approved `a0e8ebc5bd355732446e4bc8889b2e8a21c81e66`
+(tree `cf713122242ff689f9b802a003ed5edd959c215b`) preserves runtime/assets
+from `742b120c6aa4e1a7376fb9f3a5aab5ab59764e9d`. Original Blender4.3.2
+[four-strip decorative module](../../assets/retail_fascia/README.md),
+248 real triangles, 480 accessor UV pairs/744 reimport corners, 21,940-byte
+GLB SHA `01f20671bc8eadc87ca7e17d55a24457ac5287baba56ce5e360adc6a3d66f225`.
+Independent two fresh exports byte-identical to committed source/raw, real
+Blender reimport and visually inspected restrained original fascia. Six
+inward-facing bays share one pinned mesh within four prior strip envelopes;
+no collision, primary seed-colored boxes, furniture/registry or streamed
+aisle behavior changed. Cached same-size tamper and missing assets fallback.
+
+Independent package10/10, corrected strict expected export pin list and
+smoke exclusion test pass Node1/1; actual Godot2D/3D 79 source parity cases
+pass; root integrated package10/10 and registry1/1. Author two clean
+allowlisted mounted runtime-only PCKs 703,432 bytes SHA-256
+`25c3d7221ca030dfa30df51c8003f330eafe7e42da5d7cd2c91175c273649fb0`,
+actual fascia/F/navigation/layout share/save passed; correction touched
+only external test/doc, not export inputs. No native graphics, installer,
+GPU or performance claim.

@@ -69,3 +69,26 @@ pinned mesh bytes, and missing/tampered bytes retain the original visual.
 The separate source/package pins leave the Retail, Broadcast and drape
 asset folders unchanged. The preview is a CPU render of the exported
 mesh, not native Godot graphics or a performance benchmark.
+
+
+### Retail shelf fascia (original fixed visual trim)
+
+Six existing sample aisle bays retain their exact seed-colored box meshes,
+collision shapes, identities and dimensions. The MIT-licensed original
+`RETAIL_FASCIA` GLB replaces only the three narrow horizontal trim strips
+and header on each bay, mirrored toward the central aisle. Every transformed
+triangle remains in one of the four prior, separate render-only boxes.
+The 248-triangle mesh is shared across all six instances. Missing or
+mismatched bytes (even after a valid in-process decode) restore the prior
+four primitive trims, with no change to collision, catalogue entries,
+room preset, streaming, layout schema or permissions. The package pins the
+separate raw GLB/manifest and compares them to the original Blender output;
+no arbitrary asset path or external texture is accepted.
+
+`assets/retail_fascia` contains the reproducible source, original GLB,
+manifest, binary validation, Blender reimport validation, and a CPU preview
+showing the fascia with the previous primitive bay as preview-only context.
+The preview is not a native Godot desktop capture. No performance or
+graphical hardware claim is made from source/headless validation.
+
+The Node city-layout contract asserts the complete exact raw export list, including only the fascia manifest and GLB added here, and excludes the new smoke driver script/UID.

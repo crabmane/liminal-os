@@ -43,7 +43,8 @@ const {createObsNativeConsent}=require('./obs-native-consent');
 const {createKickNativeConsent}=require('./kick-native-consent');
 const {createBroadcastShutdown,observeBroadcastCleanup}=require('./broadcast-shutdown');
 const {createBroadcastConsentGuard}=require('./broadcast-consent-guard');
-const {createCouncilNativeConsent,createCouncilExternalConsent}=require('./council-native-consent');
+const {createCouncilNativeConsent,createCouncilExternalConsent,createCouncilSynthesisConsent}=require('./council-native-consent');
+const {createDockerInventorySession,createDockerNativeConsent}=require('./docker-inventory-session');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -96,7 +97,8 @@ const youtube=createYouTubeSession({
 const kick=createKickSession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('kick'),...createKickNativeConsent({guard:broadcastGuard,dialog})});
 const obs=createObsSession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('obs'),...createObsNativeConsent({guard:broadcastGuard,dialog,clipboard}),
   observe:provider=>({twitch:broadcast,youtube,kick})[provider]?.observeConnection()??'unknown'});
-const clearBroadcast=()=>{let failed=false;try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const dockerInventory=createDockerInventorySession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('advisory')&&!mall().isPaused(),confirm:createDockerNativeConsent({guard:broadcastGuard,dialog})});
+const clearBroadcast=()=>{let failed=false;try{dockerInventory.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
 const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
@@ -152,6 +154,7 @@ const hub=new HarnessHub({
   advisoryScope:()=>{const s=broadcastScope();return s?{...s,allowRun:broadcastShutdown.canBegin()}:null;},
   confirmAdvisory:createCouncilNativeConsent({guard:broadcastGuard,dialog}),
   confirmExternalAdvisory:createCouncilExternalConsent({guard:broadcastGuard,dialog}),
+  confirmSynthesisAdvisory:createCouncilSynthesisConsent({guard:broadcastGuard,dialog}),
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
   confirmWebsiteExport:async preview=>{
@@ -246,6 +249,7 @@ const api = {
   ...youtube.actions,
   ...kick.actions,
   ...obs.actions,
+  ...dockerInventory.actions,
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),

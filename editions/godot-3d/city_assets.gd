@@ -13,6 +13,7 @@ const BROADCAST_ASSETS := {"BROADCAST_CRT":{"bytes":40088,"sha":"0ded405a51a3d7f
 const CURTAIN_ASSETS := {"CURTAIN_DRAPE":{"bytes":24188,"sha":"80c332eb43016960f93ab4436ca40c33b640fb5f23b359b2433ec7319e887d37"}}
 # Separate passive seating prop; prior three asset allowlists remain unchanged.
 const SEATING_ASSETS := {"CURTAIN_BANQUETTE":{"bytes":42124,"sha":"82cf2febf13a7c72482d92e106eb9c5bb1f00a7bb472bf75a5959a3762415dcf"}}
+const FASCIA_ASSETS := {"RETAIL_FASCIA":{"bytes":21940,"sha":"01f20671bc8eadc87ca7e17d55a24457ac5287baba56ce5e360adc6a3d66f225"}}
 static var scenes: Dictionary = {}
 
 static func _mesh_only(node: Node) -> bool:
@@ -77,6 +78,12 @@ static func load_curtain_banquette() -> PackedScene:
 	if bytes.is_empty(): return null
 	if scenes.has("CURTAIN_BANQUETTE"): return scenes["CURTAIN_BANQUETTE"]
 	return _decode_pinned("CURTAIN_BANQUETTE",bytes)
+
+static func load_retail_fascia() -> PackedScene:
+	var bytes := _read_pinned("res://retail_fascia_assets/RETAIL_FASCIA.glb.raw",FASCIA_ASSETS.RETAIL_FASCIA)
+	if bytes.is_empty(): return null
+	if scenes.has("RETAIL_FASCIA"): return scenes["RETAIL_FASCIA"]
+	return _decode_pinned("RETAIL_FASCIA",bytes)
 
 static func _decode_pinned(asset_id: String,bytes: PackedByteArray) -> PackedScene:
 	if bytes.is_empty(): return null

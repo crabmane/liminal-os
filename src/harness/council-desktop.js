@@ -9,7 +9,7 @@ const fail=()=>Error('Local advisory review changed or unavailable. Load a fresh
 const equal=(a,b)=>!!a&&!!b&&['organizationId','worldId','owner','instance','harness','allowRun'].every(k=>a[k]===b[k]);
 const id=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x)&&x.length===36;
 const DISPATCH_MS=5000,TERMINAL_CAP=32;
-function createCouncilDesktop({scope,confirm,confirmExternal,readEnv}={}){
+function createCouncilDesktop({scope,confirm,confirmExternal,confirmSynthesis,readEnv}={}){
   if(typeof scope!=='function')throw fail();
   const actual=()=>{try{const s=scope();return isAdvisoryScope(s)?{...s}:null;}catch{return null;}};
   const core=createCouncilAdvisory({scope:actual,...(readEnv?{readEnv}:{})});
@@ -40,9 +40,15 @@ function createCouncilDesktop({scope,confirm,confirmExternal,readEnv}={}){
   function preview(worldId,token,input){
     const p=exactPanel(worldId,token);if(pending)throw fail();
     if(held?.panel===p)remember(p,held.ticket,'not-active');
-    held=null;
+    held=null;p.sourceRunId=null;
     const v=core.preview(p.scope,input);held={panel:p,ticket:v.ticket,view:v};
     return {worldId,scope:token,...structuredClone(v)};
+  }
+  function synthesisPreview(worldId,token,input){
+    const p=exactPanel(worldId,token);if(pending||!p.sourceRunId||input?.sourceRunId!==p.sourceRunId)throw fail();
+    if(held?.panel===p)remember(p,held.ticket,'not-active');
+    held=null;const v=core.synthesisPreview(p.scope,input);
+    held={panel:p,ticket:v.ticket,view:v,synthesis:true};return {worldId,scope:token,...structuredClone(v)};
   }
   function retire(slot,status='not-active'){
     if(pending!==slot)return;
@@ -51,16 +57,17 @@ function createCouncilDesktop({scope,confirm,confirmExternal,readEnv}={}){
   async function run(worldId,token,ticket){
     const p=exactPanel(worldId,token),h=held;
     if(pending||!h||h.panel!==p||!id(ticket)||ticket!==h.ticket)throw fail();
-    held=null;const slot={panel:p,ticket,phase:'confirming'};pending=slot;
+    held=null;const slot={panel:p,ticket,phase:'confirming',synthesis:h.synthesis===true};pending=slot;
     try{
-      const approved=typeof confirm==='function'&&await confirm(structuredClone({...h.view,organizationId:p.scope.organizationId,worldId:p.scope.worldId}));
+      const approve=slot.synthesis?confirmSynthesis:confirm;
+      const approved=typeof approve==='function'&&await approve(structuredClone({...h.view,organizationId:p.scope.organizationId,worldId:p.scope.worldId}));
       if(pending!==slot||panel!==p)return envelope(p,ticket,refused());
       if(!equal(p.scope,actual())){clear();return envelope(p,ticket,refused());}
       if(approved!==true){core.clear();return envelope(p,ticket,{status:'cancelled',responses:[],attempted:0});}
       // No provider call here. The still-mounted exact panel must receive
       // this one-use consent receipt and request dispatch separately.
-      core.revalidate(p.scope,ticket);
-      if(h.view.requiresExternalApproval){
+      if(slot.synthesis)core.synthesisRevalidate(p.scope,ticket);else core.revalidate(p.scope,ticket);
+      if(!slot.synthesis&&h.view.requiresExternalApproval){
         const external=typeof confirmExternal==='function'&&await confirmExternal(structuredClone({...h.view,organizationId:p.scope.organizationId,worldId:p.scope.worldId}));
         if(pending!==slot||panel!==p)return envelope(p,ticket,refused());
         if(!equal(p.scope,actual())){clear();return envelope(p,ticket,refused());}
@@ -87,9 +94,10 @@ function createCouncilDesktop({scope,confirm,confirmExternal,readEnv}={}){
         !Number.isFinite(elapsed)||elapsed<slot.elapsed||elapsed-slot.elapsed>=DISPATCH_MS||
         typeof hr!=='bigint'||hr<slot.hr||hr-slot.hr>=BigInt(DISPATCH_MS)*1000000n)throw fail();
       clearTimer(slot);slot.phase='dispatching';
-      const result=await core.run(p.scope,{ticket,approved:true,...(slot.approvedExternal===true?{approvedExternal:true}:{})});
+      const result=slot.synthesis?await core.synthesisRun(p.scope,{ticket,approved:true,approvedLocalData:true}):await core.run(p.scope,{ticket,approved:true,...(slot.approvedExternal===true?{approvedExternal:true}:{})});
       if(pending!==slot||panel!==p)return envelope(p,ticket,refused());
       if(!equal(p.scope,actual())){clear();return envelope(p,ticket,refused());}
+      p.sourceRunId=slot.synthesis?null:result.sourceRunId??null;
       return envelope(p,ticket,result);
     }catch{
       if(pending===slot)core.clear();return envelope(p,ticket,refused());
@@ -98,8 +106,8 @@ function createCouncilDesktop({scope,confirm,confirmExternal,readEnv}={}){
   function cancel(worldId,token,ticket){
     const p=exactPanel(worldId,token);
     if(!id(ticket))throw fail();
-    if((held?.panel===p&&held.ticket===ticket)||(pending?.panel===p&&pending.ticket===ticket)){
-      clearTimer(pending);held=pending=null;core.clear();remember(p,ticket,'cancel-requested');
+    if((held?.panel===p&&held.ticket===ticket)||(pending?.panel===p&&pending.ticket===ticket)||p.sourceRunId===ticket){
+      clearTimer(pending);held=pending=null;p.sourceRunId=null;core.clear();remember(p,ticket,'cancel-requested');
       return {worldId,scope:token,ticket,status:'cancel-requested'};
     }
     // Idempotent acknowledgment only of exact known terminal ticket; never
@@ -112,6 +120,7 @@ function createCouncilDesktop({scope,confirm,confirmExternal,readEnv}={}){
   return Object.freeze({clear,actions:Object.freeze({
     harnessAdvisoryList:(...a)=>{args(a,0);return list();},
     harnessAdvisoryPreview:(...a)=>{args(a,3);return preview(...a);},
+    harnessAdvisorySynthesisPreview:(...a)=>{args(a,3);return synthesisPreview(...a);},
     harnessAdvisoryRun:(...a)=>{args(a,3);return run(...a);},
     harnessAdvisoryDispatch:(...a)=>{args(a,3);return dispatch(...a);},
     harnessAdvisoryCancel:(...a)=>{args(a,3);return cancel(...a);}

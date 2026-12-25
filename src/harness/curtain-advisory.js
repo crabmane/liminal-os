@@ -8,7 +8,8 @@ const providers=require('./providers');
 const {providerDigest}=require('./knowledge');
 const {redact}=require('./tools');
 const {mapPersistedAdvisoryProfile}=require('./advisory-profile');
-const {reflectsCredential}=require('../core/credential-reflection');
+const {reflectsCredential,credentialFingerprintGuard}=require('../core/credential-reflection');
+const {prepareCouncilSynthesis,LIMITS:SYNTHESIS}=require('./council-synthesis');
 const {prepareAdvisoryRoute}=require('./advisory-route');
 const {ENDPOINT:OPENAI_ENDPOINT}=require('./openai-advisory');
 const {ENDPOINT:ANTHROPIC_ENDPOINT}=require('./anthropic-advisory');
@@ -57,6 +58,27 @@ function reflectsSelected(text,key){
     if(next===value)break;value=next;
   }
   return false;
+}
+function priorCredentialGuard(key){
+  const b=Buffer.from(key),base64=b.toString('base64'),hex=b.toString('hex');
+  const exact=credentialFingerprintGuard([...new Set([key,base64,base64.replace(/=+$/,''),b.toString('base64url')])].filter(v=>v.length>=16));
+  const smallHash=key.length<16?createHash('sha256').update(key).digest('hex'):null;
+  const small=value=>{if(smallHash===null)return false;for(let i=0;i+15<=value.length;i++)if(createHash('sha256').update(value.slice(i,i+15)).digest('hex')===smallHash)return true;return false;};
+  const hexGuard=credentialFingerprintGuard([hex]);
+  return text=>{
+    if(typeof text!=='string'||Buffer.byteLength(text,'utf8')>8192)return true;
+    let value=text;
+    for(let i=0;i<=2;i++){
+      if(small(value)||exact(value)||hexGuard(value.toLowerCase()))return true;
+      const next=value.replace(/%([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))
+        .replace(/\\u([0-9a-f]{4})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))
+        .replace(/\\x([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))
+        .replace(/&#x([0-9a-f]{1,4});/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))
+        .replace(/&#([0-9]{1,5});/g,(_,d)=>String.fromCharCode(Number(d)));
+      if(next===value)break;value=next;
+    }
+    return false;
+  };
 }
 const digest=value=>createHash('sha256').update(JSON.stringify(value),'utf8').digest('hex');
 let processRun=null;
@@ -121,10 +143,14 @@ function advisoryRoster(h){
 }
 function createCouncilAdvisory({scope,now=Date.now,elapsedNow=()=>performance.now(),readEnv=name=>process.env[name]}={}){
   if(typeof scope!=='function'||typeof now!=='function'||typeof elapsedNow!=='function'||typeof readEnv!=='function')throw fail();
-  let held=null,running=null,lastWall=-1,lastElapsed=-1;
+  let held=null,running=null,completed=null,synthesisHeld=null,sourceTimer=null,lastWall=-1,lastElapsed=-1;
   function actual(){try{const s=scope();return validScope(s)?{...s}:null;}catch{return null;}}
+  function forgetSource(){
+    if(sourceTimer!==null)clearTimeout(sourceTimer);
+    sourceTimer=null;completed=synthesisHeld=null;
+  }
   function invalidate(cancelled){
-    held=null;if(running){running.cancelled=cancelled||running.cancelled;running.abort.abort();}
+    forgetSource();held=null;if(running){running.cancelled=cancelled||running.cancelled;running.abort.abort();}
   }
   function clear(){invalidate(true);}
   function clock(){
@@ -134,7 +160,7 @@ function createCouncilAdvisory({scope,now=Date.now,elapsedNow=()=>performance.no
   }
   const expired=(at,start,ms)=>at.wall-start.wall>=ms||at.elapsed-start.elapsed>=ms;
   function preview(expected,input){
-    held=null;const s=actual();if(!sameScope(expected,s)||running||processRun)throw fail();
+    held=null;forgetSource();const s=actual();if(!sameScope(expected,s)||running||processRun)throw fail();
     const clean=checkedInput(input),view=snapshot(s.harness,clean),at=clock(),ticket=randomUUID();
     // Retain only immutable selection/agenda/binding, not raw configs or
     // previous model text. Each call re-reads the actual selected records.
@@ -256,8 +282,12 @@ function createCouncilAdvisory({scope,now=Date.now,elapsedNow=()=>performance.no
           checkCall();responses.push(projection);
         }finally{clearTimeout(timer);callAbort.abort();}
       }
-      check(slot);
-      return {status:'complete',responses,attempted};
+      const final=check(slot),at=clock(),hr=process.hrtime.bigint(),sourceRunId=randomUUID();
+      const source={sourceRunId,answers:structuredClone(responses),input:structuredClone(slot.input),binding:final.binding,scope:slot.scope,at,hr,
+        guards:[...keys.values()].map(x=>priorCredentialGuard(x.key)),names:final.agents.filter(a=>a.view.external).map(a=>a.config.keyEnv)};
+      forgetSource();completed=source;
+      sourceTimer=setTimeout(()=>{if(completed===source){forgetSource();if(running?.synthesis)running.abort.abort();}},SYNTHESIS.previewMs);sourceTimer.unref?.();
+      return {status:'complete',responses,attempted,sourceRunId};
     }catch{
       // Withhold all text on any failure, cancellation, scope/revision
       // mismatch or timeout. An already-sent call may have run; no retry.
@@ -265,11 +295,67 @@ function createCouncilAdvisory({scope,now=Date.now,elapsedNow=()=>performance.no
       return {status:slot.cancelled?'cancelled':'stopped',responses:[],attempted};
     }finally{keys.clear();clearTimeout(totalTimer);slot.ended=true;slot.input=slot.scope=slot.binding=null;release(slot);}
   }
+  function sourceFor(expected,sourceRunId){
+    const source=completed;
+    if(!source||source.sourceRunId!==sourceRunId||!sameScope(source.scope,expected))throw fail();
+    if(!sameScope(source.scope,actual())){forgetSource();throw fail();}
+    const at=clock(),hr=process.hrtime.bigint();
+    if(expired(at,source.at,SYNTHESIS.previewMs)||typeof hr!=='bigint'||hr<source.hr||hr-source.hr>=BigInt(SYNTHESIS.previewMs)*1000000n){forgetSource();throw fail();}
+    if(snapshot(source.scope.harness,source.input).binding!==source.binding){forgetSource();throw fail();}
+    return source;
+  }
+  function synthesisPreview(expected,input){
+    synthesisHeld=null;
+    if(running||processRun||held||!exact(input,['sourceRunId','selectedAnswerIds','synthesisAgentId','synthesisConfigRevision'])||!id(input.sourceRunId)||!id(input.synthesisAgentId)||!revision(input.synthesisConfigRevision)||!array(input.selectedAnswerIds,2,4)||input.selectedAnswerIds.some(x=>!id(x)))throw fail();
+    input=structuredClone(input);const source=sourceFor(expected,input.sourceRunId),scope={organizationId:expected.organizationId,worldId:expected.worldId,owner:expected.owner,instance:expected.instance};
+    const profile=candidate(expected.harness,{agentId:input.synthesisAgentId,configRevision:input.synthesisConfigRevision});
+    if(profile.view.external)throw fail();
+    const currentProfile=()=>{
+      const a=candidate(expected.harness,{agentId:input.synthesisAgentId,configRevision:input.synthesisConfigRevision});
+      if(a.view.external||digest(a.binding)!==digest(profile.binding))throw fail();
+      return {agentId:a.view.agentId,configRevision:a.view.configRevision,config:a.config};
+    };
+    const currentSource=()=>{const x=sourceFor(expected,input.sourceRunId);return {sourceRunId:x.sourceRunId,answers:x.answers};};
+    const currentScope=()=>{sourceFor(expected,input.sourceRunId);return scope;};
+    const guard=(...texts)=>{
+      const xs=[...texts,texts.join('')];
+      if(xs.some(x=>source.guards.some(g=>g(x))||source.names.some(n=>reflectsCredential(x,n))))throw fail();
+    };
+    let slot=null;
+    const prepared=prepareCouncilSynthesis(profile.config,{scope,sourceRunId:source.sourceRunId,answers:source.answers,selectedAnswerIds:[...input.selectedAnswerIds],synthesisAgentId:input.synthesisAgentId,synthesisConfigRevision:input.synthesisConfigRevision},
+      {currentScope,currentSource,currentProfile,assertSharedLease:()=>!!slot&&running===slot&&processRun===slot&&!slot.abort.signal.aborted,now,elapsedNow});
+    guard(profile.view.name,profile.view.profession,profile.view.model??'',recipientFor(profile.config));
+    guard(...prepared.review.answers.map(a=>a.text));guard(...prepared.review.messages.map(m=>m.content));
+    const ticket=randomUUID(),at=clock();
+    synthesisHeld={ticket,expected,at,source,prepared,start:()=>{slot={synthesis:true,scope:expected,abort:new AbortController(),ended:false,inFlight:null,transportPending:new Set()};return slot;},currentProfile,currentSource,guard};
+    return {ticket,...prepared.review,synthesisAgent:profile.view,project:{id:source.input.projectId,name:projectFor(expected.harness,source.input.projectId).name}};
+  }
+  function synthesisRevalidate(expected,ticket){
+    const row=synthesisHeld;
+    if(!row||row.ticket!==ticket||running||processRun||held||!sameScope(row.expected,expected)||expired(clock(),row.at,SYNTHESIS.previewMs))throw fail();
+    row.currentSource();row.currentProfile();return true;
+  }
+  async function synthesisRun(expected,request){
+    if(!exact(request,['ticket','approved','approvedLocalData'])||request.approved!==true||request.approvedLocalData!==true){synthesisHeld=null;throw fail();}
+    const ticket=request.ticket;synthesisRevalidate(expected,ticket);
+    const row=synthesisHeld;synthesisHeld=null;
+    const slot=row.start();running=processRun=slot;
+    try{
+      const p=row.prepared.run({approved:true,approvedLocalData:true,fingerprint:row.prepared.fingerprint},{signal:slot.abort.signal});
+      slot.inFlight=p;
+      p.then(()=>{if(slot.inFlight===p)slot.inFlight=null;release(slot);},()=>{if(slot.inFlight===p)slot.inFlight=null;release(slot);});
+      const reply=await waitAbort(p,slot.abort.signal);
+      row.currentSource();row.currentProfile();row.guard(reply.text);
+      if(slot.abort.signal.aborted||running!==slot||processRun!==slot)throw fail();
+      return {status:'complete',responses:[],attempted:1,suggestion:reply};
+    }catch{return {status:slot.cancelled?'cancelled':'stopped',responses:[],attempted:1};}
+    finally{forgetSource();slot.ended=true;slot.scope=null;release(slot);}
+  }
   function cancel(expected){
     if(!sameScope(expected,actual()))throw fail();
     if(running&&!sameScope(running.scope,expected))throw fail();
     clear();return {status:'cancel-requested'};
   }
-  return Object.freeze({preview,revalidate,run,cancel,clear});
+  return Object.freeze({preview,revalidate,run,cancel,clear,synthesisPreview,synthesisRevalidate,synthesisRun});
 }
 module.exports={createCouncilAdvisory,advisoryRoster,isAdvisoryScope:validScope,LIMITS};
