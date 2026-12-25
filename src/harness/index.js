@@ -12,6 +12,7 @@ const providers = require('./providers');
 const avatars = require('./avatar');
 const tools = require('./tools');
 const { Memory } = require('./memory');
+const { privateReview,providerDigest } = require('./knowledge');
 const { Automation } = require('./automation');
 const { DevTools } = require('./devtools');
 const { Plugins } = require('./plugins');
@@ -300,7 +301,7 @@ class Harness {
       'When the goal is met, reply with a short final report and no tool call.',
     ].join('\n');
   }
-  createTask(input) {
+  createTask(input, {privateKnowledgeReview=null}={}) {
     if (!input || typeof input !== 'object' || Object.keys(input).some(k => !['projectId', 'agentId', 'title', 'goal', 'budget', 'parentId', 'priority'].includes(k))) throw Error('Invalid task.');
     const project = this.project(input.projectId);
     const title = cleanName(input.title, 'task', 80);
@@ -319,12 +320,17 @@ class Harness {
     this.events.transaction(() => {
       // Recheck availability under the same write lock as the new task.
       const agent = this.activeAgent(input.agentId);
+      if(privateKnowledgeReview && (input.parentId!=null||privateKnowledgeReview.projectId!==project.id||privateKnowledgeReview.agentId!==agent.id||
+        privateKnowledgeReview.providerHash!==providerDigest(agent.provider)||privateKnowledgeReview.departmentId!==(agent.departmentId??null)||privateKnowledgeReview.employmentVersion!==agent.employmentVersion))
+        throw Error('Private reference review changed before queueing.');
       this.run(`INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority)
         VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)`, id, project.id, agent.id, input.parentId ?? null, depth, title, goal, JSON.stringify(limits), JSON.stringify(USAGE0), at, at, priority);
       this.addMessage(id, { role: 'system', content: this.systemPrompt(agent, project) });
       this.addMessage(id, { role: 'user', content: goal });
       const recalled = this.memory.context(agent.id, project.id, title + '\n' + goal);
       if (recalled) this.addMessage(id, { role: 'user', content: recalled });
+      if(privateKnowledgeReview)this.events.append('memory.private-review',{projectId:project.id,providerHash:privateKnowledgeReview.providerHash,
+        departmentId:privateKnowledgeReview.departmentId,employmentVersion:privateKnowledgeReview.employmentVersion},{agentId:agent.id,taskId:id});
       this.events.append('task.created', { title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
     });
     this.changed();
@@ -370,11 +376,12 @@ class Harness {
         this.run("UPDATE approvals SET status='void', decided_at=? WHERE id=?", this.now(), a.id);
         this.events.append('approval.decided', { approvalId: a.id, decision: 'void' }, { agentId: t.agentId, taskId: id });
       }
-      if (status === 'done') this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
+      const isPrivateReview=privateReview(this,id);
+      if (status === 'done' && !isPrivateReview) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
       const parent = t.parentId && this.task(t.parentId);
       if (parent && parent.status === 'waiting') { this.setStatus(parent.id, 'queued', 'A sub-task finished.'); woke = true; }
-      this.automation.taskFinished({ ...t, status, result, error });
+      if(!isPrivateReview)this.automation.taskFinished({ ...t, status, result, error });
     });
     this.changed();
     return woke;

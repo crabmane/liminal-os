@@ -286,3 +286,110 @@ Full Node suite: 585 total, 565 passed, one designed skip and 19 unchanged
 Discord socket EPERM failures, with no new regression observed. Native
 packaged evidence and the final product-launch workflow are still pending;
 this checkpoint is not a release or a full acceptance claim.
+
+### Project-bound Business Knowledge Desk (2026-12-25)
+
+The Executive HQ now has a real Business Knowledge Desk reachable via the
+existing HQ routes. An owner chooses the **current world’s** existing project,
+record type (brief, brand guidance, operating procedure, decision), and an
+explicit audience: all agents working on the project, one department working
+on it, or one active employee working on it. The form resets local consent
+whenever an input changes. The process-bound organization profile and current
+world are resolved by the main-side HarnessHub closure, not a path supplied by
+the renderer. IDs are validated in that world. This is not an all-world
+organization library, nor a new knowledge database.
+
+Records use the existing versioned Memory / FTS5 store and an exact reserved
+`enterprise-knowledge/1/project/<UUID>/<type>` marker, source `user`, and
+explicit audience owner; a broad colony scope or generic Archive creation
+cannot mint an approved marker. Imported, malformed or spoofed reserved
+markers are quarantined from recall and cannot impersonate owner approval.
+Generic memory update cannot widen a record’s scope. Existing owner-visible
+Archive history, search, versioned SHA-256 citation, deletion and backup
+controls apply. Known secret shapes are redacted; arbitrary free text can
+still contain private information. Citations identify the stored version,
+not an external author's signature or factual verification.
+
+Ordinary tasks can receive up to three matching **project-wide** records as
+quoted, attributed data (bounded excerpts) freshly selected at each provider
+step from title and goal. These records may be sent to configured and already
+authorized remote providers or enrolled workers; filing the record explicitly
+consents to matching task use but does not start a task or change permissions.
+The prepared context is not persisted as user messages; an actual preparation
+event names only record UUID, version and citation SHA-256, linked to the
+actual task/agent. This is preparation evidence, not a claim a model read or
+responded. Normal Memory recall and coaching behavior are unchanged.
+
+Narrow department and employee records are **not** injected into ordinary,
+delegated, or workflow tasks or returned by the persisted recall tool. A
+separate explicit private-reference review action in HQ asks for a project,
+active employee and bounded question. Its main-owned Cancel-default dialog
+names the configured local provider, employee, project and question. On
+approval it creates an existing bounded top-level task with a durable
+metadata-only event binding the exact provider fingerprint, department and
+employment revision. A stale world, changed provider, or changed audience is
+refused again before dispatch. The retrieval occurs freshly against current
+owner-approved data; if no matching permitted reference remains it fails
+without a request. An interrupted review with a prior preparation event is
+not automatically sent again; the owner can approve a new task. Private review is limited to configured local Ollama,
+Magnitude, loopback OpenAI-compatible servers, or labelled scripted mode;
+remote providers, Claude Code, and workers are refused for this narrower
+slice. Local model servers may themselves relay data outside the application.
+Normal task/provider policies and Stop All still apply.
+
+Private reference review sends **no tool definitions**, cannot execute any
+returned tool request, cannot delegate and cannot publish a project memory
+report or trigger a task.done workflow. A returned tool request or protocol failure is recorded as failed without
+execution; only a refusal count is logged, not provider-supplied tool
+arguments, and raw provider error text and model labels are not copied into
+private-review events. The response, if any,
+remains in the owner's local task history; previously disclosed text cannot
+be retroactively revoked. Trusted selected-world recovery preserves record
+IDs, scopes, revision history and the existing disarmed/paused state; generic
+memory import is not trusted recovery. This does not make the underlying OS
+account or explicitly approved exports a sandbox. Other applications, local
+model servers, historical outputs and owner-directed export are outside this
+limited data boundary. No cross-edition writable authority, autonomous library
+animation, live model quality claim, vector search, PDF/spreadsheet parser,
+or end-to-end enterprise launch is claimed.
+
+Source validation includes actual HQ DOM and HarnessHub actions, exact scope
+and reassignments, reserved-marker rejection/import quarantine, Archive
+version history, new organization selected-world recovery, a real Runner
+using an injected offline fixture to inspect request boundaries (not model
+inference), main-owned confirmation cancellation and stale scope, refusal of
+remote providers for private reviews, tool/delegation refusal, no automatic
+report/trigger propagation, and metadata-only retrieval events. Native dialog
+execution and native packaged builds are not verified. Strict enterprise
+acceptance remains 0 of 16 fully verified, 15 partial, one planned.
+
+Verification at this source revision: 52/52 targeted regression and new
+knowledge tests passed, including seven new tests. Full Node suite: 547 total,
+527 passed, one designed skip, 19 failures in the unchanged Discord presence
+suite (sandbox-denied Unix socket operations, EPERM). The offline rehearsal
+passed. No native GUI, live provider, or release gate is claimed.
+
+### Knowledge Desk integrated with durable dispatch accounting
+
+The scoped knowledge implementation and the earlier unified candidate were
+combined without restoring the older in-memory-only step budget. Every real
+adapter dispatch still reserves a durable `step.dispatch` attempt and settles
+its exact attempt ID with the recorded model step. A private review refuses
+any later execution if either a previous private-context preparation or a
+previous dispatch reservation exists (including interruption before recording
+a context event or reply). Its refusal cannot initiate another review. The
+sanitized private reply settles that same reservation, without creating tool
+rows or copying provider-returned model/error metadata into the audit log.
+Actual merge-focused tests: 51/51 passed including the reservation-only crash
+boundary, private review disclosure regression, ordinary task budget, backup
+and coaching. Full Node suite: 592 tests, 572 passed, one designed skip and 19
+unchanged Discord AF_UNIX permission failures; offline rehearsal and source
+syntax checks passed. Provider calls were captured by offline test adapters,
+not a live model. Cross-platform GUI, full organization/human multi-tenant
+isolation, and the actual product-launch acceptance remain open.
+
+Independent merged-source QA passed 56/56 focused tests from a separate copy.
+An additional real Runner rehearsal interrupted an in-flight private request
+with Stop All and Resume, then verified one unreturned reservation and no
+second request. This is local injected-adapter evidence, not a live provider
+or native desktop test.

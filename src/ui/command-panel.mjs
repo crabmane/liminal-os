@@ -68,6 +68,9 @@ function eventText(e,names,titles){
     case 'approval.decided':return 'Request '+d.decision;
     case 'provider.error':return who+' · provider error: '+d.message;
     case 'harness.recovered':return d.tasks+' task(s) recovered after a restart';
+    case 'memory.private-review-refused':return 'Private review refused a tool request or invalid response; nothing was executed';
+    case 'memory.private-review':return 'Owner-approved private reference review queued (no tools or automatic report)';
+    case 'memory.business-context':return d.count+' business reference(s) prepared for '+who+(d.privateReview?' · private review':' · project-wide');
     case 'memory.created':return 'Memory “'+d.title+'” saved to '+d.scope+' memory'+(d.source==='agent'?' by '+who:'')+(d.redacted?' (a secret was masked)':'');
     case 'memory.updated':return 'Memory “'+d.title+'” is now version '+d.version;
     case 'memory.deleted':return d.count+' '+d.scope+' memor'+(d.count===1?'y':'ies')+' deleted';

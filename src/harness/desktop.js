@@ -22,6 +22,8 @@ const { createFeedback, listFeedback } = require('./feedback');
 const { performanceView, acceptPerformance } = require('./performance');
 const { progressionFromView } = require('./progression');
 
+const { createKnowledge, createKnowledgeReview, reviewInput, KINDS: KNOWLEDGE_KINDS } = require('./knowledge');
+
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
 // CLI or the loopback API, never from the renderer.
@@ -62,10 +64,12 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview } = {}) {
     this.send = send;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
+    this.confirmKnowledgeReview=confirmKnowledgeReview;
+    this.reviewOpen=false;
     // The one crew file a person chose and has not put away: who is in it, and for which world.
     this.held = null;
     this.options = { claudeExecutable, chat, launch, env };
@@ -175,6 +179,33 @@ class HarnessHub {
       harnessFeedbackList: (input) => listFeedback(use().harness, input),
       harnessPerformance: (id) => { const view=performanceView(use().harness,id); return {...view,progression:progressionFromView(view)}; },
       harnessPerformanceAccept: (input) => acceptPerformance(use().harness,input),
+
+      // The process owns the organization; the current world is resolved by
+      // the main-side closure, not by a renderer-supplied root or profile.
+      harnessKnowledgeState: () => {
+        const selected=world(), {harness}=use();
+        return {worldId:selected.id, kinds:KNOWLEDGE_KINDS, projects:harness.projects().map(({id,name})=>({id,name})),
+          departments:harness.departments().map(({id,name})=>({id,name})),agents:harness.agents().map(({id,name})=>({id,name}))};
+      },
+      harnessKnowledgeReview: async (worldId,input) => {
+        if(typeof this.confirmKnowledgeReview!=='function')throw Error('Native private review confirmation is unavailable.');
+        if(this.reviewOpen)throw Error('A private review confirmation is already open.');
+        const current=world();
+        if (typeof worldId!=='string'||worldId!==current.id) throw Error('The active world changed. Reopen Executive HQ.');
+        const {harness}=use(),review=reviewInput(harness,input);
+        this.reviewOpen=true;
+        try{
+          const approved=await this.confirmKnowledgeReview(review);
+          if(approved!==true)return null;
+          const selected=world();
+          if(selected.id!==current.id||selected.root!==current.root||this.worlds.get(current.id)?.harness!==harness)throw Error('The active world changed. Reopen Executive HQ.');
+          return createKnowledgeReview(harness,input,review);
+        }finally{this.reviewOpen=false;}
+      },
+      harnessKnowledgeCreate: (worldId,input) => {
+        if (typeof worldId!=='string'||worldId!==world().id) throw Error('The active world changed. Reopen Executive HQ.');
+        return createKnowledge(use().harness,input);
+      },
       harnessClassAssign: (input) => assignClass(use().harness, input),
       harnessReviewFiring: (id) => use().harness.hr.review(id),
       harnessFire: (review) => use().harness.hr.fire(review),

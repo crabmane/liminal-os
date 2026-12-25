@@ -20,7 +20,7 @@
     {
       "id": "shared_business_knowledge",
       "state": "partial",
-      "evidence": "Existing world/project/agent FTS memory; organization-level shared library and scoped retrieval incomplete."
+      "evidence": "Executive HQ Business Knowledge Desk stores scoped owner-approved project/department/employee records in current-world FTS memory, exact version citations; ordinary project-wide retrieval and explicitly confirmed local private reviews enforce scope, block automatic report/tool/delegation/workflow propagation. Cross-world library, document parsers/semantic index and native/provider verification pending."
     },
     {
       "id": "assign_complex_objective",
@@ -40,7 +40,7 @@
     {
       "id": "approve_or_reject_sensitive_actions",
       "state": "partial",
-      "evidence": "Real local Runner test proves explicit approval in A, B cannot inspect or approve A's call. Registry preflight rejects linked known storage roots; native UI and enterprise external integrations pending."
+      "evidence": "Existing real Runner approvals plus main-owned Cancel-default private reference review confirmation bound to active world, exact employee/project/provider/department and question; stale approval refused and private reviews cannot dispatch tools, duplicate workflows or auto archive. Native confirmation and live provider unverified."
     },
     {
       "id": "recurring_workflows",
@@ -50,7 +50,7 @@
     {
       "id": "inspect_memory",
       "state": "partial",
-      "evidence": "Real scoped persisted memory in A inaccessible to B; same-name projects/agents have distinct identifiers. Shared business library and Godot parity incomplete."
+      "evidence": "Existing exact-version archive citations; real Enterprise knowledge DOM and Runner request capture use active organization, selected world and exact scope; restored data remains scoped and paused. Native UI and Godot parity pending."
     },
     {
       "id": "train_feedback",

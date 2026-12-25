@@ -89,6 +89,13 @@ async function pickStaffTranscript(provider){
 const hub=new HarnessHub({
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
+  confirmKnowledgeReview:async review=>{
+    const choice=await dialog.showMessageBox(win,{type:'question',title:'Private business knowledge review',
+      message:'Queue a read-only reference review for '+review.agentName+' in '+review.projectName+'?',
+      detail:'Provider: '+review.providerLabel+'\nQuestion: '+review.goal+'\nMatching business data goes to the configured local provider (a local server can still relay data elsewhere). Private reviews refuse external providers and workers. No tools, delegation, project report, or workflow trigger. The owner-visible task response is retained. Stop All and normal task budgets still apply.',
+      buttons:['Cancel','Approve private review'],defaultId:0,cancelId:0,noLink:true});
+    return choice.response===1;
+  },
   // The Godot crew file a traveler is taken in from is chosen in the system's own dialog; the hub reads it.
   pickCrewFile:async()=>{
     const selected=await dialog.showOpenDialog(win,{title:'Choose a Godot crew file',properties:['openFile'],filters:[{name:'Godot crew file',extensions:['json']}]});
