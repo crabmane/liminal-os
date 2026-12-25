@@ -23,6 +23,12 @@ still be in front after it. The End key moves to the end of a document on a Mac,
 fixture says End the end of the line is asked for as a Mac asks for it, with Command and the
 right arrow. The app is asked to quit with Command+Q.
 
+macOS can lose a press that System Events has sent. A press in a journey's step that is lost shows in what the
+step must have saved. The two that end something, a chooser's last key and Command+Q, get one more
+where the chooser is still open or the app still running a while later, and each such press is printed
+as a PACKAGED_JOURNEY_PRESSED_AGAIN line. One that is not answered the second time fails the journey,
+and an app has no longer to quit than on the other desktops, counted from the first press.
+
 The app is given a home folder of its own. Its data must stay in Library/Application Support
 there, with nothing beside the profile but a report the journey saved; no profile and no
 report may be anywhere else in that home. What macOS itself puts there is not looked at.
@@ -215,6 +221,7 @@ class Desk(journeys.Desk):
     # As long as the lights rehearsal gives the same app on the same Mac. System Events can leave a question
     # unanswered: twice half a minute was once all the time an app had, though its window was on the screen.
     opening = 90
+    ignored = 10  # How long an app may go on running after Command+Q before it is pressed once more, in seconds.
 
     def folders(self):
         # The data folder follows the home folder on macOS.
@@ -250,6 +257,29 @@ class Desk(journeys.Desk):
         self.sent.append(f"run {self.starts}, {step['name']}: {journeys.named(step)}; in front then: {front}")
         self.back_in_front(front, step["name"])
         self.alive()
+
+    def told_again(self, what):
+        """Say in the log that a press had no effect in its time and has been made once more."""
+        print(f"PACKAGED_JOURNEY_PRESSED_AGAIN {self.word}, {self.at}: {what}")
+
+    def ended(self, seconds):
+        """The second press is part of the time the app has, so an app that is only slow to quit fails as it does elsewhere."""
+        deadline = time.monotonic() + seconds
+        code = super().ended(self.ignored)
+        if code is None:
+            self.quit_again(deadline)
+            code = super().ended(max(0, deadline - time.monotonic()))
+        return code
+
+    def quit_again(self, deadline):
+        """Command+Q once more. It goes out only while the app is in front, so the app is brought there until it has."""
+        while self.process.poll() is None:
+            if self.desktop.ask_to_close(self.window):
+                self.told_again("Command+Q")
+                return
+            self.need(time.monotonic() < deadline, "The app went on running after Command+Q, and a second one could not be sent.")
+            self.desktop.bring(self.window, True)
+            time.sleep(self.turn)
 
     def beside(self, when):
         super().beside(when)
@@ -294,17 +324,22 @@ class Chooser:
         self.keys += pressed
         self.back_in_front(front, "in the chooser")
 
+    def finish(self, key):
+        """The key that ends the chooser. A question of the system's own can swallow it, and so can a chooser that is
+        on the screen but does not listen yet. A chooser that is still open gets one more."""
+        self.hand([key])
+        if not self.until(self.again, self.gone) and self.dialog():
+            self.hand([key])
+            self.told_again(key)
+
     def answer(self, path, name):
         if path is None:
-            self.hand(["key code 53"])
+            self.finish("key code 53")
             return
         self.need(re.fullmatch(r"[A-Za-z0-9_./-]+", path), f"This path cannot be typed as it stands: {path}")
         self.hand([GO_TO, f'keystroke "{path}"', "key code 36"])
         self.shot(name)
-        self.hand(["key code 36"])
-        # A question of the system's own can swallow that Return. A chooser that is still open gets one more.
-        if not self.until(self.again, self.gone) and self.dialog():
-            self.hand(["key code 36"])
+        self.finish("key code 36")
 
     def back(self):
         self.forward()
