@@ -582,6 +582,7 @@ def main():
     # theme. The stage measures from there and says so; only the long bundle text may do it.
     assert {screen["name"] for screen in kept_screens if screen.get("rewrapped")} <= {"saved > community catalog > bundle export"}, kept_screens
 
+    failures = []
     for what, rows, screens in (("", rows, screens), (" with saved work", kept_rows, kept_screens)):
         exempt, judged, faint = [], [], []
         for row in rows:
@@ -593,7 +594,9 @@ def main():
             else:
                 judged.append((lowest / needed, lowest, needed, row))
         short = fall_short(rows)
-        assert not short, "%d of %d texts fall short in a window of %s:\n%s" % (len(short), len(judged), measured["window"], "\n".join(short))
+        if short:
+            failures.append("%d of %d texts%s fall short in a window of %s:\n%s" % (len(short), len(judged), what, measured["window"], "\n".join(short)))
+            continue
         margin, lowest, needed, row = min(judged, key=lambda entry: entry[0])
         print("Contrast: %d texts on %d screens%s meet WCAG 1.4.3; the closest is %.2f to 1 where %s is needed ('%s' on '%s')."
               % (len(judged), len(screens), what, lowest, needed, row["text"], row["screen"]))
@@ -603,6 +606,7 @@ def main():
             reached, lowest, needed, row = min(faint, key=lambda entry: entry[0])
             print("Contrast: %d of those texts%s stop short of the colour asked for and were judged at the colour they reach; the faintest gets %.3f of the way and has %.2f to 1 where %s is needed ('%s', %s, on '%s')."
                   % (len(faint), what, reached, lowest, needed, row["text"], row["kind"], row["screen"]))
+    assert not failures, "\n".join(failures)
     print("GODOT_CONTRAST_%s_OK " % ("LARGE" if large else kind.upper()) + json.dumps({"reading": measured["reading"], "window": measured["window"], "frame": measured["frame"]}))
 
 

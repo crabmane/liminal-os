@@ -2913,11 +2913,13 @@ The contrast check measured one window size at the standard reading size, and th
 - Every page wraps its text anew at that size, so each text stands somewhere else than in the usual window. The rule stays 4.5 to 1. What counts as large text, where 3 to 1 is enough, is decided by the size the text would have in the usual window: a larger window makes no text easier to read for whoever sits before it.
 - The reading size is set in memory, as the comfort page would. Nothing is saved for it.
 - A text taller than the panel that shows it is never whole on screen. The stage measures it where it fills the panel from top to foot. At the usual size there is no such text.
+- A first letter such as J hangs out of its line to the left, by about a tenth of its size. The room the check allows for that grows with the letters now. The first hosted run, on `0ec6423`, stopped on one such letter.
+- A screen the stage cannot measure no longer hides the next one: the run goes on and names them all.
 - It runs on Linux ARM64, on an X11 display made for the run, after the Wayland measurement of the same job.
 
-13 unit tests hold the choice of run and the rest. 60 planted faults, each caught.
+13 unit tests hold the choice of run and the rest. 62 planted faults, each caught.
 
-Limits. Written without Godot: the hosted run of the pull request that adds this section is its first. One large window with one reading size, on Linux with software rendering. 125%, a window with a higher pixel density and the packaged apps were not measured, and no person has looked at it.
+Limits. Written without Godot: the hosted runs of the pull request that adds this section are its first. One large window with one reading size, on Linux with software rendering. 125%, a window with a higher pixel density and the packaged apps were not measured, and no person has looked at it.
 
 ### Typed expenses with real keys in the packaged apps
 

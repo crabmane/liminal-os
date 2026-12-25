@@ -27,6 +27,8 @@ var blank := Theme.new()
 var out := ""
 var shots := false
 var only := ""
+# What the frames of a screen showed that this check cannot measure. The other screens are still visited, so one run names them all.
+var faults := PackedStringArray()
 var saved := false
 var chosen := ""
 var rows: Array = []
@@ -89,6 +91,8 @@ func _run() -> void:
 		if child is Timer: child.stop()
 	if saved: await _visit_saved()
 	else: await _visit()
+	if not problem.is_empty(): faults.append(problem)
+	problem = "\n".join(faults)
 	var ok := problem.is_empty() and not rows.is_empty() and PaintedText.ink and root.theme == null
 	if ok:
 		var file := FileAccess.open(out.path_join("contrast.json"), FileAccess.WRITE)
@@ -512,16 +516,17 @@ func _look(screen: String) -> void:
 			row.screen = screen
 			rows.append(row)
 			count += 1
-		# One more column on each side than is measured: a first letter such as J hangs two
-		# pixels left of where its line starts.
+		# More columns on each side than are measured: a first letter such as J hangs left of where
+		# its line starts, by about a tenth of its size.
 		for item: Dictionary in found:
+			var hang := maxi(1, int(item.px / 10.0))
 			for y in range(item.box[1], item.box[1] + item.box[3]):
-				for x in range(maxi(item.box[0] - 1, 0), mini(item.box[0] + item.box[2] + 1, wide)): text[y * wide + x] = 0
+				for x in range(maxi(item.box[0] - hang, 0), mini(item.box[0] + item.box[2] + hang, wide)): text[y * wide + x] = 0
 		# Whatever still differs belongs to no text this stage knows of.
 		var stray := text.count(1)
 		if stray > 0:
 			var at := text.find(1)
-			problem = "%d pixels of text on '%s' belong to nothing this check reads, first at %d,%d of a %s frame in a %s window" % [stray, screen, at % wide, at / wide, frame_size, root.size]
+			faults.append("%d pixels of text on '%s' belong to nothing this check reads, first at %d,%d of a %s frame in a %s window" % [stray, screen, at % wide, at / wide, frame_size, root.size])
 			if shots:
 				first.save_png(out.path_join("unread first.png"))
 				second.save_png(out.path_join("unread second.png"))
@@ -530,7 +535,7 @@ func _look(screen: String) -> void:
 		if missed == 0 or scroll.scroll_vertical >= last: break
 		scroll.scroll_vertical = mini(last, scroll.scroll_vertical + maxi(1, int(ahead)))
 		page += 1
-	if missed > 0: problem = "%d texts on '%s' never came fully on screen, the first '%s'" % [missed, screen, lost]
+	if missed > 0: faults.append("%d texts on '%s' never came fully on screen, the first '%s'" % [missed, screen, lost])
 	var entry := {"name": screen, "texts": count}
 	if rewrapped: entry.rewrapped = true
 	screens.append(entry)

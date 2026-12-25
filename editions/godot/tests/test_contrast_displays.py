@@ -110,6 +110,10 @@ class Displays(unittest.TestCase):
         stage = (HERE / "contrast_x11_stage.gd").read_text(encoding="utf-8")
         self.assertIn("frame_size = image.get_size()\n\tbars = root.get_final_transform().origin\n", stage)
         self.assertIn("return Transform2D(0.0, -bars) * place", stage)
+        # A letter hangs out of its line by its size, and what a screen shows wrong stops the run without hiding the next.
+        self.assertIn("var hang := maxi(1, int(item.px / 10.0))", stage)
+        self.assertEqual(len(re.findall(r"\bfaults\.append\(", stage)), 3)
+        self.assertIn("\tproblem = \"\\n\".join(faults)\n\tvar ok := problem.is_empty()", stage)
         # The window's own size is only written down. Every place goes through the one function above.
         self.assertEqual(len(re.findall(r"root\.size", stage)), 3)
         self.assertEqual(len(re.findall(r"(?<!_in_frame\()\b(?:root\.get_final_transform|\w+\.get_viewport_transform)\(\)", stage)), 2)
