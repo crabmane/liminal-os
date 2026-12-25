@@ -1,6 +1,7 @@
 extends Control
 
 const Exact = preload("res://src/exact_text.gd")
+const Calculator = preload("res://src/calculator.gd")
 const Atlas = preload("res://src/atlas.gd")
 const Map = preload("res://src/map.gd")
 const Floor = preload("res://src/floor.gd")
@@ -106,6 +107,8 @@ var portable_counts_source: TextEdit
 var portable_counts_result: TextEdit
 var portable_counts_review_button: Button
 var portable_counts_rejected := false
+var calculator_source: LineEdit
+var calculator_result: Label
 var retail_layout_source: TextEdit
 var retail_layout_summary: Label
 var retail_layout_diagram: Control
@@ -434,6 +437,7 @@ func _world_panel() -> void:
 	_btn("Manage local crew identities", _custom_crew_panel)
 	_btn("Community world manifests", world_packages_panel.open.bind(self))
 	_btn("Shared Archive", _open_shared_tool.bind(_archive))
+	_calculator_entry(true)
 	if not multiverse.ledger.log.is_empty(): _btn("Journey log", _journey_log)
 	_btn("Return to district tools", _select.bind(selected))
 	_btn("Review Electron civilization report", _pick_civilization_report)
@@ -1635,6 +1639,7 @@ func _select(id: String) -> void:
 		"nexus":
 			_btn("Command Mode · task board", _task_board)
 			_btn("Comfort and display", _settings)
+			_calculator_entry(false)
 			_btn("Offline sample check (not AI)", _open_shared_tool.bind(_sample))
 		"archive": _btn("Open local Archive", _archive)
 		"hypernet":
@@ -2930,7 +2935,64 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	var err: Error = profile.set_value(section, key, value)
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
+func _calculator_entry(from_directory: bool) -> void:
+	var entry := Button.new()
+	entry.text = "Calculator · local arithmetic"
+	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	entry.pressed.connect(func() -> void:
+		if is_instance_valid(entry) and entry.get_parent() == features:
+			_calculator_panel(from_directory))
+	features.add_child(entry)
+
+func _calculator_panel(from_directory: bool) -> void:
+	_clear_details()
+	title.text = "Calculator · local arithmetic"
+	info.text = "Offline personal calculator. Nothing is saved or sent."
+	features.add_child(_label("Use decimal numbers, + − * / × ÷ and parentheses, up to 256 characters and 32 levels. Ordinary binary floating-point rounding; not exact financial arithmetic. Magnitude limited to 1e100."))
+	var field := LineEdit.new()
+	field.accessibility_name = "Arithmetic expression"
+	field.placeholder_text = "Arithmetic expression"
+	# Keep one extra input character so a too-long expression is rejected,
+	# rather than accidentally evaluating a truncated valid 256-character prefix.
+	field.max_length = Calculator.MAX_CHARS + 1
+	field.keep_editing_on_text_submit = true
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	features.add_child(field)
+	calculator_source = field
+	var result := _label("No calculation yet.")
+	result.accessibility_live = AccessibilityServer.LIVE_POLITE
+	features.add_child(result)
+	calculator_result = result
+	var current := func() -> bool: return is_instance_valid(field) and is_instance_valid(result) and calculator_source == field and calculator_result == result and field.get_parent() == features
+	var run := func() -> void:
+		if not current.call(): return
+		var answer := Calculator.calculate(field.text)
+		result.text = "Result: " + JSON.stringify(answer.value,"",true,true) if answer.ok else "Error: " + answer.error
+	field.text_changed.connect(func(_changed: String) -> void:
+		if current.call(): result.text = "No calculation yet.")
+	field.text_submitted.connect(func(_submitted: String) -> void: run.call())
+	_btn("Calculate",run)
+	_btn("Clear",func() -> void:
+		if not current.call(): return
+		field.clear()
+		result.text = "No calculation yet."
+		field.grab_focus())
+	if from_directory:
+		_btn("Back to World Directory",func() -> void:
+			if current.call(): _world_panel())
+	else:
+		_btn("Back to district",func() -> void:
+			if current.call(): _select(selected))
+	field.grab_focus()
+
 func _clear_details(keep_update: bool = false) -> void:
+	if is_instance_valid(calculator_source):
+		calculator_source.clear()
+		calculator_source.editable = false
+		calculator_source = null
+	if is_instance_valid(calculator_result):
+		calculator_result.text = "No calculation yet."
+		calculator_result = null
 	if is_instance_valid(portable_counts_link):
 		portable_counts_link.close()
 		portable_counts_link=null
