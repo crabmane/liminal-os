@@ -1757,3 +1757,24 @@ Root prior exact combined `deecf862b1bc2ee605c43591e6cc28ca24182d5e`
 1061 total, 1033 passed, 19 unchanged restricted-host Discord AF_UNIX
 EPERM failures and nine skips (additional Docker opt-ins); offline CORE
 rehearsal exit0. No full-green or actual cross-platform release claim.
+
+### Trusted inert Archivist semantic preparation
+
+Corrected independently approved `86365c0d55d639a6583aa751f7bba54dc033687e`
+(tree `b275eb45cae42e6aba8c4303bbb079275b386dc2`) reuses existing literal
+candidate SQL and reserved filters/cap. Trusted exact current selected
+IDs/version/hash only (up to eight, at most 2,000 UTF-8 byte excerpts),
+not renderer body authority. Immutable native Cancel-default review shows
+organization/world/project, destination/model/digest/dimensions and exact
+JSON-quoted selected input strings; local relay/log warning. Prepared and
+confirming lifetime maximum120s on nonrollback native clocks, receipt
+maximum5s limited by original remaining time; clear scrubs stored references,
+old native dialog may remain visible until closed but late yes cannot revive.
+
+Independent original final scope callback cancel could report current true
+for revoked slot. Corrected exact slot/phase rechecks after each trusted
+callback/read/timer and native age after callback; old catch clears only its
+own exact held slot. Independent **29/29** actual SQLite/Station/synthetic
+and original cancel+replace preserves newer slot, cap eviction and original
+deadline; root **29/29** combined. Deliberately inert no dispatch/IPC/model
+network or writes; actual trusted native shared-lease binding still open.

@@ -10,7 +10,7 @@ function roster(h){
   const rows=h.all("SELECT id,name FROM projects WHERE typeof(id)='text' AND length(CAST(id AS BLOB))=36 AND typeof(name)='text' AND length(CAST(name AS BLOB))<=480 ORDER BY name,id LIMIT ?",PROJECTS+1);
   return {projects:rows.slice(0,PROJECTS).filter(p=>id(p.id)&&label(p.name)),capped:rows.length>PROJECTS};
 }
-function search(h,input){
+function searchInternal(h,input,selected=null){
   if(!input||Object.keys(input).sort().join(',')!=='projectId,query'||(input.projectId!==null&&!id(input.projectId))||
       typeof input.query!=='string'||!input.query.trim()||input.query.length>120||redact(input.query)!==input.query||/[\p{Cc}\p{Cf}\p{Cs}]/u.test(input.query))throw Error('Invalid literal memory search.');
   if(input.projectId!==null&&!roster(h).projects.some(p=>p.id===input.projectId))throw Error('Choose a listed current project.');
@@ -31,7 +31,7 @@ function search(h,input){
       AND (agent_id IS NULL OR EXISTS(SELECT 1 FROM agents a WHERE a.id=memories.agent_id AND a.fired_at IS NULL AND typeof(a.id)='text' AND length(CAST(a.id AS BLOB))=36))
       AND (instr(title,?)>0 OR instr(body,?)>0)
       ORDER BY updated_at DESC,id LIMIT ?`,input.projectId===null?'colony':'project',input.projectId,input.query,input.query,LIMIT+1);
-  const records=[];
+  const records=[],snippets=[];
   for(const r of rows.slice(0,LIMIT)){
     if((r.sourceRef!==null&&r.sourceRef.trimStart().toLowerCase().startsWith('enterprise-'))||!id(r.id)||!label(r.title)||typeof r.body!=='string'||r.body.length>8000||redact(r.body)!==r.body||r.body.includes('\0')||
       !Number.isSafeInteger(r.version)||r.version<1||(r.agentId!==null&&!id(r.agentId))||(r.taskId!==null&&!id(r.taskId)))continue;
@@ -47,7 +47,26 @@ function search(h,input){
     }else if(r.agentId!==null||r.taskId!==null)continue;
     const citation=h.memory.citation({...r,scope:input.projectId===null?'colony':'project',ownerId:input.projectId},r,task);
     records.push({id:r.id,title:r.title,source:r.source,version:r.version,citation});
+    // Only main-process selection preparation may obtain excerpts. Never
+    // add body fields to the public literal search result.
+    if(selected?.some(x=>x.id===r.id&&x.version===r.version&&x.sha256===citation.sha256)){
+      let snippet='',bytes=0;
+      for(const c of r.body){const n=Buffer.byteLength(c);if(bytes+n>2000)break;snippet+=c;bytes+=n;}
+      snippets.push({id:r.id,projectId:input.projectId,version:r.version,sha256:citation.sha256,title:r.title,source:r.source,snippet});
+    }
+  }
+  if(selected!==null){
+    if(snippets.length!==selected.length)throw Error('Selected memory changed or is not an eligible literal candidate.');
+    return selected.map(x=>snippets.find(r=>r.id===x.id));
   }
   return {projectId:input.projectId,query:input.query,records,capped:rows.length>LIMIT,omitted:Math.min(rows.length,LIMIT)-records.length};
 }
-module.exports={roster,search,LIMIT,PROJECTS};
+function search(h,input){return searchInternal(h,input);}
+function selectedSnippets(h,input,selected){
+  // IDs, versions and fingerprints only: no renderer-supplied title/body.
+  if(!Array.isArray(selected)||selected.length<1||selected.length>8||new Set(selected.map(x=>x?.id)).size!==selected.length||
+      selected.some(x=>!x||Object.keys(x).sort().join(',')!=='id,sha256,version'||!id(x.id)||
+        !Number.isSafeInteger(x.version)||x.version<1||typeof x.sha256!=='string'||!/^[0-9a-f]{64}$/.test(x.sha256)))throw Error('Invalid selected memory references.');
+  return searchInternal(h,input,selected);
+}
+module.exports={roster,search,selectedSnippets,LIMIT,PROJECTS};

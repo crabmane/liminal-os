@@ -866,7 +866,7 @@
     {
       "id": "memory",
       "name": "Memory Bank retention and recovery",
-      "description": "Persisted private/local references, scoped archive and allowed feedback records. Standalone local-only Ollama embedding ranking review seam, explicit selected snippets scope and bounded cosine scores.",
+      "description": "Persisted private/local references, scoped archive and allowed feedback records. Standalone local-only Ollama embedding ranking review seam, explicit selected snippets scope and bounded cosine scores. Trusted inert semantic native review preparation of exactly selected current scoped snippets and native expiry/reentrant scope guards.",
       "milestone": 3,
       "dependencies": [
         "core",
@@ -883,14 +883,17 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected5b022dc independent12/12 hostile response probes, root20/20 with SQLite Archivist; no actual model.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected5b022dc independent12/12 hostile response probes, root20/20 with SQLite Archivist; no actual model. Corrected86365c0 independent29/29 actual SQLite/Station/embedding synthetic, selected cap and reentrant cancel+replace, original expiry; root29/29. No dispatch.",
       "evidence": [
         "src/harness/memory.js",
         "editions/godot/src/crew_memory.gd",
         "docs/multiverse/ARCHITECTURE.md",
         "docs/civilization/LOCAL_EMBEDDING_REVIEW.md",
         "src/harness/local-embedding-review.js",
-        "test/local-embedding-review.test.js"
+        "test/local-embedding-review.test.js",
+        "docs/civilization/ARCHIVIST_SEMANTIC_PREPARATION.md",
+        "src/harness/archivist-semantic-preparation.js",
+        "test/archivist-semantic-preparation.test.js"
       ],
       "knownLimitations": "Not a shared encrypted vault or automatic memory synchronization; note references are not full AI memory. Embedding source-only; actual native shared lease, authorized snippet reread, live local model and UI are pending.",
       "remainingWork": "Retention/export/delete, encryption/key management, provenance, approved share; verify linked revisions after restore.",
