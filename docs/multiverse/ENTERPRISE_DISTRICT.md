@@ -561,3 +561,63 @@ unchanged Discord AF_UNIX EPERM failures in this restricted environment.
 Offline rehearsal passed. Independent source review also passed its
 11/11 CRM tests, including a real offline Runner request/event/memory
 isolation fixture. Native platform and provider checks were not run.
+
+### Phase 6: Marketing Department — first Campaign Draft Review source slice
+
+Executive HQ offers an owner-only campaign draft review desk over the
+existing product-launch project workspace. Choose one of up to 100 current
+projects and exactly `research.md`, `campaign.md`, or `review.md`. The
+application reads a nonempty regular UTF-8 file up to 64 KiB, calculates its
+SHA-256 from the actual bytes, and shows those bytes decoded as literal
+plain text. It never interprets Markdown, runs HTML, follows links, loads
+remote content, or executes the file. Missing files and unknown authorship
+are not evidence of completed work; file contents and research accuracy
+are not verified by this desk.
+
+The workspace and file are confined to the existing Harness project root
+and fixed allowlist. Symbolic links, junctions resolved outside the exact
+directory, hard links, nonregular files, invalid UTF-8, unsafe control
+characters and recognizable credentials are rejected. The reader checks
+directory identities, file descriptor identity, size, modification/change
+times, and file identity again after reading. Linux with procfs holds
+directory descriptors to anchor traversal; other platforms use portable
+pre/open/post stat and canonical-path checks. This detects observed file
+replacement or mutation, but is not OS sandboxing against a hostile
+same-account process deliberately racing filesystem operations. Use trusted
+local project workspaces. No private host path or file body is logged.
+
+An owner may explicitly mark the exact previewed bytes
+`accepted-for-draft` or `revisions-requested`. The main-side adapter
+requires the same selected world/root, opaque open-Harness scope and
+one-use preview ticket; saving compares the current register revision and
+re-reads the exact file, rejecting changed bytes. The existing SQLite
+settings table stores at most 300 latest decision records (project ID,
+fixed filename, SHA-256, byte count, decision), never file bodies or
+prompts. The next inspection reports a previous decision as stale if the
+bytes differ. Neither accepting nor requesting revisions changes task
+status, workflow approval, progression, model configuration, permissions,
+memory, events or automation. It never contacts a customer, deploys or
+publishes anything. It does not open or resume an unopened world. Receipt
+metadata are local and unencrypted; restore drops this settings record by
+design because selected-world backups omit workspace files. A restored
+project must be inspected anew.
+
+Tests exercise actual local bytes and DOM literal rendering, owner
+decision/reopen persistence, stale file/revision/replay and foreign-root
+rejection, unopened queued work, malformed file types/encoding/size,
+descriptor substitution and mutation during reading, and actual backup
+receipt removal. Native platform testing, campaign generation/management,
+media workflow, verified source research, physical Marketing offices,
+Godot parity and external publishing remain open; no strict acceptance
+criterion is newly complete.
+
+Validation: 6/6 focused campaign checks and 25/25 related campaign, CRM,
+launch and backup tests passed. Full source Node suite: 613 total, 593
+passed, one designed skip, 19 unchanged Discord AF_UNIX EPERM failures.
+Offline rehearsal and diff check passed. No hosted, native or live inference
+evidence is claimed.
+
+The native Electron acceptance journey is staged as well: it opens the
+actual scratch project draft, checks literal text and SHA-256, records a
+draft-only decision, changes the file and verifies stale review refusal. It
+has not been run in a native graphical Electron window on this host.

@@ -1854,6 +1854,37 @@ let app;
   await p.getByRole('region',{name:'Model Research Laboratory',exact:true}).getByLabel('Compare Coaching employee',{exact:true}).waitFor();
   check('Second organization does not expose the original employee model configuration',
     await p.getByLabel('Compare Model Lab fixture',{exact:true}).count()===0);
+  // Real local fixture from the scratch project only; no market claims, model
+  // work or external content. The owner sees literal bytes, not rendered HTML.
+  const draftWorkspace=fs.realpathSync(coached.project.workspace);
+  const draftRelative=path.relative(fs.realpathSync(enterpriseProfile),draftWorkspace);
+  if(!draftRelative||draftRelative.startsWith('..')||path.isAbsolute(draftRelative))throw Error('Marketing fixture is outside enterprise scratch');
+  const draftPath=path.join(draftWorkspace,'campaign.md');
+  const draftText='# Local fixture campaign\n<em>literal draft only</em>\n';
+  const draftSha=require('node:crypto').createHash('sha256').update(draftText).digest('hex');
+  fs.writeFileSync(draftPath,draftText,{flag:'wx'});
+  await click(p,'Open Campaign Draft Review');
+  const campaignRegion=p.getByRole('region',{name:'Campaign Draft Review',exact:true});
+  await campaignRegion.getByLabel('Draft project',{exact:true}).selectOption(coached.project.id);
+  await campaignRegion.getByLabel('Draft filename',{exact:true}).selectOption('campaign.md');
+  await click(p,'Inspect selected draft');
+  const campaignLiteral=campaignRegion.getByLabel('Draft file contents',{exact:true});
+  await campaignLiteral.waitFor();
+  check('Native campaign reviewer shows exact actual local bytes as literal text and hash',
+    await campaignLiteral.textContent()===draftText&&
+    await campaignLiteral.locator('em').count()===0&&
+    (await campaignRegion.textContent()).includes(draftSha));
+  await click(p,'Accept these bytes for draft only');
+  await campaignRegion.getByText(new RegExp('Saved accepted-for-draft for SHA-256 '+draftSha)).waitFor();
+  await click(p,'Inspect selected draft');
+  await campaignRegion.getByText('Saved draft-only decision for these bytes: accepted-for-draft',{exact:true}).waitFor();
+  fs.writeFileSync(draftPath,draftText+'changed');
+  await click(p,'Request revisions to these bytes');
+  await campaignRegion.getByText('Draft bytes changed. Preview the file again.',{exact:true}).waitFor();
+  await click(p,'Inspect selected draft');
+  await campaignRegion.getByText('Previous review is stale: the file has different bytes.',{exact:true}).waitFor();
+  check('Changed local marketing draft cannot reuse an earlier review and retains no current approval',
+    (await campaignRegion.textContent()).includes('Previous review is stale'));
   await click(p, 'Human Resources');
   await click(p, 'Open Training Academy');
   await p.getByLabel('Training employee',{exact:true}).selectOption(coached.employee.id);

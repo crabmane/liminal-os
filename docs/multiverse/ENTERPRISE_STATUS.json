@@ -60,22 +60,22 @@
     {
       "id": "actual_artifacts",
       "state": "partial",
-      "evidence": "Actual offline scripted workflow creates four local fixture artifacts through exact tool approvals and existing workflow task links. No production AI launch or live publication verified."
+      "evidence": "Actual offline scripted workflow creates four local fixture artifacts through exact tool approvals and existing workflow task links. No production AI launch or live publication verified. Owner-only marketing review source desk opens actual fixed local launch files, hashes exact bytes, renders literal text, and persists a draft-only decision; it does not establish provenance or production quality."
     },
     {
       "id": "physical_departments",
       "state": "partial",
-      "evidence": "HQ actual source panel reachable through Nexus district, Atrium and Station Desktop, with active exactly scoped business profile; remaining enterprise departments and native visual evidence open. HQ now also exposes the owner-only local Sales Department pipeline; physical Sales office and Godot parity not implemented."
+      "evidence": "HQ actual source panel reachable through Nexus district, Atrium and Station Desktop, with active exactly scoped business profile; remaining enterprise departments and native visual evidence open. HQ now also exposes the owner-only local Sales Department pipeline; physical Sales office and Godot parity not implemented. HQ now exposes Campaign Draft Review via conventional accessible controls; physical Marketing office remains open."
     },
     {
       "id": "restart_persistence",
       "state": "partial",
-      "evidence": "Real SQLite Multiverse/Harness reopening across independent profiles preserves legacy, employee, task, approval, usage and memory. Historical profile-upgrade fixture tests pass through the new selector; native restart test staged, not executed. Local CRM create/edit/archive/reopen and recorded stage counts persist in the existing SQLite profile; genuine restart and stale-scope tests passed."
+      "evidence": "Real SQLite Multiverse/Harness reopening across independent profiles preserves legacy, employee, task, approval, usage and memory. Historical profile-upgrade fixture tests pass through the new selector; native restart test staged, not executed. Local CRM create/edit/archive/reopen and recorded stage counts persist in the existing SQLite profile; genuine restart and stale-scope tests passed. Draft decision hash metadata survives normal Harness reopen and is stale when current bytes differ."
     },
     {
       "id": "export_restore_organization",
       "state": "partial",
-      "evidence": "Executive HQ source backup and verified new-UUID paused restore of current organization business metadata + one selected world; native chooser/confirmation and restart rehearsal staged, no other worlds/workspace files/credential files or cross-edition recovery. Strictly validated bounded CRM data survives existing selected-world recovery with a fresh revision; malformed/unknown data omitted and no scheduled or external actions."
+      "evidence": "Executive HQ source backup and verified new-UUID paused restore of current organization business metadata + one selected world; native chooser/confirmation and restart rehearsal staged, no other worlds/workspace files/credential files or cross-edition recovery. Strictly validated bounded CRM data survives existing selected-world recovery with a fresh revision; malformed/unknown data omitted and no scheduled or external actions. Campaign review decisions intentionally drop during backup recovery because workspace files are excluded."
     },
     {
       "id": "cross_platform",

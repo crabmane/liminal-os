@@ -22,6 +22,7 @@ const { createFeedback, listFeedback } = require('./feedback');
 const { performanceView, acceptPerformance } = require('./performance');
 const {modelLabRoster,compareModels}=require('./model-lab');
 const {viewCRM,changeCRM}=require('./crm');
+const campaignReview=require('./campaign-review');
 const {previewLaunch,saveLaunch}=require('./launch-plan');
 const { progressionFromView } = require('./progression');
 
@@ -134,6 +135,7 @@ class HarnessHub {
     // A view ticket binds even an empty pipeline to this exact open world instance.
     // A renderer can never specify a root or use the CRM to open a runtime.
     const crmScopes=new WeakMap();
+    let campaignHeld=null;
     const crmOpen=()=>{
       const selected=world(),h=this.worlds.get(selected.id)?.harness;
       if(!h||h.folder!==path.resolve(selected.root,'harness'))return null;
@@ -195,6 +197,26 @@ class HarnessHub {
 
       // The process owns the organization; the current world is resolved by
       // the main-side closure, not by a renderer-supplied root or profile.
+      harnessCampaignList: () => {
+        campaignHeld=null;
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...campaignReview.roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessCampaignPreview: (worldId,scope,input) => {
+        campaignHeld=null;
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen Campaign Draft Review.');
+        const preview=campaignReview.preview(c.h,input),{text,previous,...held}=preview;
+        campaignHeld={...held,scope,worldId,ticket:randomUUID()};
+        return {...preview,ticket:campaignHeld.ticket};
+      },
+      harnessCampaignReview: (worldId,scope,input) => {
+        const c=crmOpen(),held=campaignHeld;
+        campaignHeld=null; // One preview ticket, one attempted save; retry requires preview.
+        if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.scope!==scope||held.worldId!==worldId)throw Error('The selected draft is no longer held. Preview it again.');
+        if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==2||!Object.hasOwn(input,'ticket')||!Object.hasOwn(input,'decision')||input.ticket!==held.ticket)throw Error('The selected draft is no longer held. Preview it again.');
+        return campaignReview.save(c.h,held,input.decision);
+      },
       harnessCRM: () => {
         const c=crmOpen();
         return c?{worldId:c.worldId,scope:c.scope,...viewCRM(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
