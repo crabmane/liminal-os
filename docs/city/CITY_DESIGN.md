@@ -77,3 +77,29 @@ identities to the gallery, updates no database and initiates no
 requests. Closing the view clears the report and pending path. The
 physical and conventional routes open the same tool; no new district
 or route authority is claimed.
+
+### M5 · Scoped crew status at Central
+
+The Crew kiosk has a neutral physical sign by default. Open its existing
+roster, select an imported identity, and explicitly read counts with
+that identity's distinct local observer credentials. Only an available,
+schema-checked response for the selected identity displays the three
+actual queued/running/waiting task counts on the physical sign. Its
+wording says manual snapshot / not live presence; the accessible
+conventional panel shows all seven real counts with retrieval time.
+No names, IDs or credentials enter the physical sign. A new read
+clears the old observation first; unavailable, invalid or mismatched
+responses leave it neutral. Close/back clears all observation state.
+An observation expires at 60 seconds on monotonic local time; no
+polling or automatic requests occur. Outside Central only the existing
+conventional panel shows the result. The historical census and imported
+portraits do not update the sign. Revocation cannot be known between
+manual requests, hence the snapshot label and bounded lifetime.
+
+The actual Electron CLI observer and Godot source smoke include the
+physical route, valid manual report, mismatch, refusal, unavailable
+fixture, invalid input, maximum accepted counts at 960×600 and expiry.
+The existing actual backend employment-scope tests remain separate
+evidence. Native graphical validation, agent positions, schedules,
+office occupancy and event subscription are still open; no fabricated
+avatar activity or completed work is shown.

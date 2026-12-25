@@ -9,6 +9,15 @@ static func parse(bytes: PackedByteArray, expected: String) -> Dictionary:
 	if bytes.size() > Snapshot.LIMIT or not Traveler.allows_id(expected): return {"error":REFUSED}
 	var text := bytes.get_string_from_utf8()
 	if text.to_utf8_buffer() != bytes: return {"error":REFUSED}
+	# Godot accepts some nonstandard JSON. Use a flat, bounded lexical grammar
+	# before semantic validation so trailing commas, alternate numeric syntax
+	# and duplicate fields cannot be normalized into an observation.
+	var ws := "[ \t\r\n]*"
+	var count := '"(?:queued|running|waiting|done|failed|cancelled|other)"' + ws + ":" + ws + "(?:0|[1-9][0-9]{0,9})"
+	var tasks := "(?:null|\\{" + ws + count + "(?:" + ws + "," + ws + count + "){6}" + ws + "\\})"
+	var field := '(?:"version"' + ws + ":" + ws + '1|"operation"' + ws + ":" + ws + '"crew_summary"|"edition"' + ws + ":" + ws + '"electron"|"agent_id"' + ws + ":" + ws + '"' + expected + '"|"available"' + ws + ":" + ws + '(?:true|false)|"tasks"' + ws + ":" + ws + tasks + ")"
+	var grammar := RegEx.create_from_string("\\A" + ws + "\\{" + ws + field + "(?:" + ws + "," + ws + field + "){5}" + ws + "\\}" + ws + "\\z")
+	if grammar.search(text) == null: return {"error":REFUSED}
 	var parser := JSON.new()
 	if parser.parse(text) != OK: return {"error":REFUSED}
 	var data: Variant = parser.data

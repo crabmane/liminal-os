@@ -47,9 +47,30 @@ with tempfile.TemporaryDirectory(prefix="liminal-crew-live-") as tmp:
             self.send_response(503)
             self.end_headers()
         def log_message(self,*args): pass
+    class Revoked(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body=json.dumps({"version":1,"operation":"crew_summary","edition":"electron",
+                "agent_id":first["id"],"available":False,"tasks":None}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        def log_message(self,*args): pass
+    class Maximum(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body=json.dumps({"version":1,"operation":"crew_summary","edition":"electron",
+                "agent_id":first["id"],"available":True,
+                "tasks":{key:1000000000 for key in ["queued","running","waiting","done","failed","cancelled","other"]}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        def log_message(self,*args): pass
+    maximum=ThreadingHTTPServer(("127.0.0.1",0),Maximum)
+    revoked=ThreadingHTTPServer(("127.0.0.1",0),Revoked)
     redirect=ThreadingHTTPServer(("127.0.0.1",0),Redirect)
     slow=ThreadingHTTPServer(("127.0.0.1",0),Slow)
-    for server in [redirect,slow]: threading.Thread(target=server.serve_forever,daemon=True).start()
+    for server in [redirect,slow,revoked,maximum]: threading.Thread(target=server.serve_forever,daemon=True).start()
     logpath=root/"runner.log"
     with logpath.open("wb") as log:
         child=subprocess.Popen(cli+["serve","--dir",str(world),"--port","0","--crew-observer-port","0","--crew-observer-agent",first["id"]],cwd=REPO,env=env,stdout=log,stderr=subprocess.STDOUT)
@@ -71,7 +92,7 @@ with tempfile.TemporaryDirectory(prefix="liminal-crew-live-") as tmp:
                 time.sleep(.1)
             assert report and report["tasks"]["done"]==1 and report["agent_id"]==first["id"],report
             plan=root/"plan.json"
-            plan.write_text(json.dumps({"port":int(match[1]),"token":token,"redirect_port":redirect.server_port,"slow_port":slow.server_port,"id":first["id"],"other":other["id"],"card":str(card)}))
+            plan.write_text(json.dumps({"port":int(match[1]),"token":token,"maximum_port":maximum.server_port,"revoked_port":revoked.server_port,"redirect_port":redirect.server_port,"slow_port":slow.server_port,"id":first["id"],"other":other["id"],"card":str(card)}))
             result=subprocess.run([GODOT,"--headless","--path",str(PROJECT),"--script","res://smoke_crew_live.gd","--",str(plan)],env=env,capture_output=True,text=True,timeout=45)
             assert result.returncode==0 and "GODOT_3D_CREW_LIVE_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr,result.stdout+result.stderr
             assert token not in result.stdout+result.stderr+logpath.read_text(errors="replace")
@@ -81,5 +102,5 @@ with tempfile.TemporaryDirectory(prefix="liminal-crew-live-") as tmp:
             child.terminate()
             try: child.wait(timeout=10)
             except subprocess.TimeoutExpired: child.kill();child.wait()
-            for server in [redirect,slow]: server.shutdown();server.server_close()
+            for server in [redirect,slow,revoked,maximum]: server.shutdown();server.server_close()
 print("GODOT_3D_REAL_CREW_OBSERVER_OK")

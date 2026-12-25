@@ -16,6 +16,7 @@ var loaded_bytes := PackedByteArray()
 var had_saved_layout := false
 var layout_refused := false
 var state_message := ""
+var crew_observation_sign: Label3D
 var facade_materials: Array[StandardMaterial3D] = []
 
 static func _keys(value: Variant, fields: Array) -> bool:
@@ -195,8 +196,28 @@ func _build() -> void:
 		_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
 		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
 		_sign("F · "+("LOCAL NOTE" if service == "archive" else ("MANUAL METADATA" if service == "update" else "READ ONLY")),at+Vector3(0,1.63,0.31),0.004)
+		if service == "crew":
+			crew_observation_sign = Label3D.new()
+			crew_observation_sign.name = "CrewObservation"
+			crew_observation_sign.font_size = 32
+			crew_observation_sign.pixel_size = 0.004
+			crew_observation_sign.outline_size = 4
+			crew_observation_sign.position = Vector3(0,2.45,0.32)
+			kiosk.add_child(crew_observation_sign)
+			clear_crew_observation()
 	_tint_facades()
 	preload("res://city_assets.gd").decorate(self)
+
+## Readout only; never changes registry, agents, collision, or persisted state.
+func clear_crew_observation() -> void:
+	if crew_observation_sign != null:
+		crew_observation_sign.text = "CREW STATUS · NO OBSERVATION"
+		crew_observation_sign.modulate = Color("#a9b5b1")
+
+func show_crew_observation(tasks: Dictionary) -> void:
+	if crew_observation_sign == null: return
+	crew_observation_sign.text = "SELECTED CREW · MANUAL SNAPSHOT\nQueued %d · Running %d · Waiting %d\nNOT LIVE PRESENCE" % [tasks.queued,tasks.running,tasks.waiting]
+	crew_observation_sign.modulate = Color("#dce3d1")
 
 func _tint_facades() -> void:
 	for i in facade_materials.size():

@@ -7,12 +7,15 @@ const Atrium = preload("res://atrium.gd")
 const Quarters = preload("res://quarters.gd")
 const City = preload("res://city.gd")
 const CityMap = preload("res://city_map.gd")
+const CityOverview = preload("res://city_overview.gd")
 const Census = preload("res://civilization_report.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
 const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
+var city_overview: Node3D
+var overview_button: Button
 var desk: Vector3 = Vector3(0, 0, -2.6)
 var archive_button: Button
 var location_label: Label
@@ -53,6 +56,8 @@ var crew_live_read: Button
 var crew_live_back: Button
 var crew_live_request: HTTPRequest
 var crew_live_id := ""
+const CREW_OBSERVATION_MS := 60000
+var crew_observation_until := 0
 var roster_chooser: FileDialog
 var census_panel: VBoxContainer
 var census_entry: Button
@@ -153,6 +158,9 @@ func _ready() -> void:
 	camera.rotation_degrees.x = -8.0
 	walker.add_child(camera)
 	add_child(walker)
+	city_overview = CityOverview.new()
+	add_child(city_overview)
+	city_overview.bind(walker, camera)
 	_build_ui()
 	signed_in = Traveler.kept()
 	_show_visitor()
@@ -207,6 +215,15 @@ func _build_ui() -> void:
 	directory_button.text = "Mall directory"
 	directory_button.pressed.connect(_open_directory)
 	row.add_child(directory_button)
+	overview_button = Button.new()
+	overview_button.text = "City overview"
+	overview_button.tooltip_text = "Fixed overhead city view. Walking, turning and spatial F pause; Escape returns."
+	overview_button.pressed.connect(_toggle_overview)
+	overview_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	hud.add_child(overview_button)
+	overview_button.hide()
+	city_overview.mode_changed.connect(func(enabled: bool) -> void:
+		overview_button.text = "First person (Esc)" if enabled else "City overview")
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	panel = VBoxContainer.new()
@@ -280,6 +297,7 @@ func _card_action(text: String, action: Callable) -> Button:
 	return button
 
 func _open_card() -> void:
+	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
@@ -388,6 +406,7 @@ func _show_visitor() -> void:
 	visitor.text = "Visitor: " + signed_in.name if signed_in.has("name") else ""
 
 func _open() -> void:
+	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
@@ -463,6 +482,8 @@ func _save() -> void:
 	status.text = "Saved locally." if ok else "Save failed. Draft not saved."
 
 func _process(delta: float) -> void:
+	_update_overview_button()
+	_expire_crew_observation()
 	clock_elapsed += delta
 	if clock_elapsed >= 1.0:
 		clock_elapsed = 0.0
@@ -473,6 +494,7 @@ func _update_clock() -> void:
 	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
 
 func _physics_process(delta: float) -> void:
+	if city_overview.active(): return
 	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
@@ -480,11 +502,17 @@ func _physics_process(delta: float) -> void:
 	_move(axis)
 
 func _move(axis: Vector3) -> void:
+	if city_overview.active(): return
 	walker.velocity = walker.basis * axis.normalized() * 3.0
 	walker.move_and_slide()
 	_update_room()
 
 func _input(event: InputEvent) -> void:
+	if city_overview.active() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		city_overview.set_overview(false)
+		overview_button.grab_focus()
+		return
 	if city_map_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_close_city_map()
@@ -529,7 +557,7 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible and not update_panel.visible and not city_panel.visible and not city_map_panel.visible:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not city_overview.active() and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible and not update_panel.visible and not city_panel.visible and not city_map_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
 		elif walker.position.distance_to(Atrium.DIRECTORY) < 2.1:
@@ -599,6 +627,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 	directory_panel.hide()
 
 func _open_directory() -> void:
+	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
@@ -621,6 +650,7 @@ func _close_directory() -> void:
 
 func _visit(room: String) -> void:
 	if room not in ["atrium","archive","quarters","city"]: return
+	city_overview.set_overview(false)
 	walker.position = City.START if room == "city" else (Quarters.START if room == "quarters" else (Atrium.START if room == "atrium" else ARCHIVE_START))
 	walker.rotation = Vector3.ZERO
 	walker.velocity = Vector3.ZERO
@@ -672,6 +702,7 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	snapshot_panel.hide()
 
 func _open_snapshot() -> void:
+	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
@@ -824,6 +855,7 @@ func _build_roster(hud: VBoxContainer) -> void:
 	roster_panel.hide()
 
 func _open_roster() -> void:
+	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: return
@@ -955,6 +987,7 @@ func _back_crew_live() -> void:
 
 func _reset_crew_live() -> void:
 	_cancel_crew_live()
+	_clear_crew_observation()
 	crew_live_id = ""
 	crew_live_status.text = ""
 	crew_live_port.clear()
@@ -971,8 +1004,19 @@ func _cancel_crew_live() -> void:
 		request.queue_free()
 	crew_live_read.disabled = false
 
+func _clear_crew_observation() -> void:
+	crew_observation_until = 0
+	city.clear_crew_observation()
+
+func _expire_crew_observation() -> void:
+	if crew_observation_until == 0: return
+	if Time.get_ticks_msec() >= crew_observation_until:
+		_clear_crew_observation()
+		crew_live_status.text = "Manual observation expired. Read again to inspect counts; no current activity inferred."
+
 func _read_crew_live() -> void:
 	if not roster_panel.visible or not crew_live_panel.visible or crew_live_request != null: return
+	_clear_crew_observation()
 	var token := crew_live_token.text
 	crew_live_token.clear()
 	var port_text := crew_live_port.text
@@ -998,7 +1042,11 @@ func _read_crew_live() -> void:
 			crew_live_status.text = "Local crew observer unavailable or refused. No counts inferred."
 			return
 		var report := CrewReport.parse(body,expected)
-		crew_live_status.text = report.error if report.has("error") else CrewReport.describe(report))
+		crew_live_status.text = report.error if report.has("error") else CrewReport.describe(report)
+		if not report.has("error") and report.available:
+			crew_observation_until = Time.get_ticks_msec() + CREW_OBSERVATION_MS
+			crew_live_status.text += "\nManual snapshot, not live presence. Clears after 60 seconds or on close."
+			if active_room == "city": city.show_crew_observation(report.tasks))
 	var error := pending.request("http://127.0.0.1:%d/v1/crew-summary" % port,PackedStringArray(["Authorization: Bearer " + token,"Accept: application/json"]),HTTPClient.METHOD_GET)
 	if error != OK:
 		_cancel_crew_live()
@@ -1062,6 +1110,7 @@ func _build_update(hud: VBoxContainer) -> void:
 	update_panel.hide()
 
 func _open_update() -> void:
+	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: _close_city_layout(false)
 	if update_panel.visible: return
@@ -1156,6 +1205,7 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	city_panel.hide()
 
 func _open_city_layout() -> void:
+	_suspend_city_overview()
 	if city_map_panel.visible: _close_city_map(false)
 	if city_panel.visible: return
 	if roster_panel.visible: _close_roster()
@@ -1220,6 +1270,7 @@ func _build_city_map(hud: VBoxContainer) -> void:
 	city_map_panel.hide()
 
 func _open_city_map() -> void:
+	_suspend_city_overview()
 	if city_map_panel.visible: return
 	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
@@ -1246,6 +1297,7 @@ func _close_city_map(to_directory: bool = true) -> void:
 		city_map_entry.grab_focus()
 
 func _travel_city_kiosk(id: String) -> void:
+	city_overview.set_overview(false)
 	if not city_map_panel.visible: return
 	var destination := City.START
 	if id != "arrival":
@@ -1356,3 +1408,25 @@ func _read_census() -> void:
 	var report := Census.read_selected(path)
 	census_status.text = report.error if report.has("error") else Census.describe(report)
 	census_choose.grab_focus()
+
+## Independent accessible view control; never changes the visitor or grants
+## kiosk interactions. Hide it in rooms and while another panel owns input.
+func _overview_available() -> bool:
+	return city_overview.available() and not (panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible or city_map_panel.visible)
+
+func _suspend_city_overview() -> void:
+	city_overview.set_overview(false)
+	overview_button.hide()
+	directory_button.focus_next = NodePath()
+
+func _update_overview_button() -> void:
+	if not _overview_available():
+		_suspend_city_overview()
+	else:
+		overview_button.show()
+		directory_button.focus_next = directory_button.get_path_to(overview_button)
+		overview_button.focus_previous = overview_button.get_path_to(directory_button)
+
+func _toggle_overview() -> void:
+	if not _overview_available(): return
+	city_overview.toggle()

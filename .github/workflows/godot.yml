@@ -138,6 +138,7 @@ jobs:
           python3 editions/godot-3d/smoke-crew-quarters.py "$gd"
           python3 editions/godot-3d/smoke-city.py "$gd"
           python3 editions/godot-3d/smoke-city-navigation.py "$gd"
+          python3 editions/godot-3d/smoke-city-overview.py "$gd"
           python3 editions/godot-3d/smoke-crew-live.py "$gd"
           python3 "$project/tests/poolnet_desktop_smoke.py" "$gd"
           python3 "$project/tests/poolnet_idle_sample.py" "$gd"

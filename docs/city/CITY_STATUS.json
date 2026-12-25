@@ -4,14 +4,14 @@
   "criteria": [
     {"id":"persistent-explorable-city","status":"partial","evidence":"One Central plaza and explicit cosmetic 3D seed; no expanded city."},
     {"id":"physical-app-integration","status":"partial","evidence":"Four existing local tools reachable at signed kiosks; Crew census reviews the actual existing Electron aggregate export without authority or live claims."},
-    {"id":"persistent-employees","status":"partial","evidence":"Existing explicit portrait gallery route, no live city positions."},
+    {"id":"persistent-employees","status":"partial","evidence":"Explicit portrait gallery + manually refreshed per-identity scoped task-count sign with neutral/expiry states; no live city positions."},
     {"id":"customize-expand","status":"partial","evidence":"Cosmetic palette variation; construction and expansion unimplemented."},
     {"id":"restart-layout","status":"partial","evidence":"Bounded cosmetic seed only; complete building edits unimplemented."},
-    {"id":"operational-events","status":"planned","evidence":"No city event-driven visualization."},
-    {"id":"conventional-spatial","status":"partial","evidence":"First Central tools reachable by conventional menus and physical kiosks; position/facing schematic and checked approach routes tested."},
-    {"id":"regression-tests","status":"partial","evidence":"Source rehearsals cover current coordinates, facing, keyboard map, obstructed approach refusal, physical F routes and real CLI census handoff; native exact-head gates outstanding."},
+    {"id":"operational-events","status":"partial","evidence":"Explicit validated manual task snapshot only; no event-driven subscription."},
+    {"id":"conventional-spatial","status":"partial","evidence":"First Central tools reachable by conventional menus and physical kiosks; position/facing schematic, checked approach routes, bounded overhead camera and keyboard return tested."},
+    {"id":"regression-tests","status":"partial","evidence":"Source rehearsals cover current coordinates, facing, keyboard map, obstructed approach refusal, physical F routes, real CLI census/crew observation and overhead Camera3D projection; native exact-head gates outstanding."},
     {"id":"permissions","status":"partial","evidence":"No new operational route authority; asset/plugin/multiplayer review open."},
-    {"id":"platform-validation","status":"partial","evidence":"Earlier staged Linux x64 3D package repeated and started headlessly; current integrated city resource packs repeat and mounted actual navigation passes. Native GUI, other platforms and devices unverified."},
+    {"id":"platform-validation","status":"partial","evidence":"Earlier staged Linux x64 3D package repeated and started headlessly; current integrated city resource packs repeat and mounted actual overview navigation passes. Native GUI, other platforms and devices unverified."},
     {"id":"no-fabricated-execution","status":"partial","evidence":"First slice has no simulated operational results; future district integration unverified."}
   ]
 }

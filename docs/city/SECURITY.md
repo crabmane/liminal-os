@@ -49,3 +49,14 @@ this is not an operating-system sandbox. The report contains no
 identities, content, credentials or tool permissions, does not claim
 authorization or currency of the counts, and is cleared on exit.
 The canonical city building registry is unchanged.
+
+M5 adds a memory-only physical label for validated, explicitly requested
+identity-scoped counts. No token, identity identifier, historical census,
+profile writes, provider calls or autonomous requests enter the sign.
+A 60-second monotonic expiry, new read, and existing close/back path
+clear the label and accessible report. A refused or unavailable report
+never becomes a zero count. A strict bounded JSON lexical grammar
+rejects alternate numeric syntax, comments, extra members and trailing
+commas before existing shape/identity/count validation. Existing
+employment scope revocation remains authoritative at the next manual
+request; no live presence or immediate revocation monitoring is claimed.

@@ -3247,3 +3247,22 @@ SQLite upgrades and earlier Enterprise recovery preserve selected records
 and keep original data unchanged. Combined 77/77 source checks, complete
 Node suite 631/611 pass/1 skip/19 existing host AF_UNIX EPERM failures.
 See the linked [Enterprise checkpoint](ENTERPRISE_DISTRICT.md).
+
+### City M5 scoped crew observations and M2 overview camera
+
+Central Crew kiosk displays only a valid manually requested identity-scoped
+Electron observer snapshot, no identity or title on the physical sign, with
+neutral reset on close, failure or expiration after sixty seconds. Strict
+report grammar and genuine CLI observer/route tests pass, including wrong
+identity, refusal, expiry, revocation and compact controls. No automated
+network read, live presence or fabricated productive behavior. A real
+keyboard-accessible overhead Camera3D frames the fixed Central plaza and
+all kiosks at landscape and portrait viewport sizes; first-person movement
+and spatial F are paused in the overview, Escape restores safely, and
+opening other panels/travelling restores first-person. Independent review
+and existing route/persistence/portraits pass. Integrated source overview,
+crew observer, actual census/registry/map-to-desk tests passed (4/4 Node
+focused plus both Godot rehearsals). Two clean integrated resource packs
+repeat SHA-256 `70be78e49555f13623e39199dfc97ef757f5cb01b5be14014d22ec98c0ca5680`
+and mounted overview rehearsal passes. Native graphical, full living city,
+additional camera modes and final package validation remain open.
