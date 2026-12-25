@@ -5,6 +5,7 @@ const {randomUUID,createHash}=require('node:crypto');
 const providers=require('./providers');
 const {createGeminiAdvisory}=require('./gemini-advisory');
 const {validateAnthropic,prepareAnthropic}=require('./anthropic-advisory');
+const {validateOpenAI,prepareOpenAI}=require('./openai-advisory');
 const {redact}=require('./tools');
 const LIMITS=Object.freeze({messages:2,messageBytes:4096,inputBytes:8192,maxOutputTokens:256,timeoutMs:30000,outputBytes:1024});
 const fail=()=>Error('Advisory route unavailable, not approved, or scope changed.');
@@ -22,6 +23,7 @@ function profile(config){
  const d=Object.getOwnPropertyDescriptor(config,'kind');if(!d||!Object.hasOwn(d,'value'))throw fail();
  if(d.value==='ollama'||d.value==='scripted')return freeze(providers.advisoryConfig(config));
  if(d.value==='anthropic-advisory')return freeze(validateAnthropic(config));
+ if(d.value==='openai-advisory')return freeze(validateOpenAI(config));
  if(d.value==='gemini-advisory'&&exact(config,['kind','model','keyEnv'])){
    // Reuse the standalone adapter's exact inert constructor validation.
    createGeminiAdvisory({enabled:true,model:config.model,keyEnv:config.keyEnv});
@@ -40,6 +42,10 @@ function normalize(kind,r,model,max){
  }else if(kind==='gemini-advisory'){
    if(!['reported','unknown'].includes(u.source))throw fail();
    usage.source=u.source;usage.input=u.prompt;usage.output=u.output;usage.thinking=u.thinking;usage.cached=u.cached;usage.total=u.total;finish='stop';
+ }else if(kind==='openai-advisory'){
+   if(!['reported','unknown'].includes(u.source))throw fail();
+   usage.source=u.source;usage.input=u.inputTokens;usage.output=u.outputTokens;usage.thinking=u.reasoningTokens;usage.cached=u.cacheReadInputTokens;usage.total=u.totalTokens;
+   finish=r.stopReason==='stop'?'stop':r.stopReason==='length'?'length':null;
  }else{
    if(!['reported','unknown'].includes(u.source))throw fail();
    usage.source=u.source;usage.input=u.inputTokens;usage.output=u.outputTokens;usage.cached=u.cacheReadInputTokens;usage.cacheCreation=u.cacheCreationInputTokens;
@@ -63,7 +69,7 @@ function prepareAdvisoryRoute(config,input,{currentScope,readEnv=name=>process.e
    return {role:m.role,content:m.content};
  });
  if(Buffer.byteLength(JSON.stringify(messages),'utf8')>LIMITS.inputBytes)throw fail();
- const max=input.maxOutputTokens,timeout=input.timeoutMs,kind=route.kind,model=route.model??null,external=kind==='gemini-advisory'||kind==='anthropic-advisory';
+ const max=input.maxOutputTokens,timeout=input.timeoutMs,kind=route.kind,model=route.model??null,external=['gemini-advisory','anthropic-advisory','openai-advisory'].includes(kind);
  function actual(){try{return same(scope,currentScope());}catch{return false;}}
  if(!actual())throw fail();
  const review=freeze({providerKind:kind,model,scripted:kind==='scripted',external,requiresExternalApproval:external,
@@ -88,6 +94,9 @@ function prepareAdvisoryRoute(config,input,{currentScope,readEnv=name=>process.e
      }else if(kind==='gemini-advisory'){
        const g=createGeminiAdvisory({enabled:true,model,keyEnv:route.keyEnv},{currentScope,readEnv:key,fetch:guardedFetch,timeoutMs:timeout});
        result=await g.run({approved:true,scope,messages,maxOutputTokens:max},{signal});
+     }else if(kind==='openai-advisory'){
+       const o=prepareOpenAI(route,{scope,messages,maxOutputTokens:max,timeoutMs:timeout},{currentScope,readEnv:key,fetchImpl:guardedFetch});
+       result=await o.run({approved:true,approvedExternal:true,fingerprint:o.fingerprint},{signal});
      }else{
        const a=prepareAnthropic(route,messages,{maxTokens:max,timeoutMs:timeout});
        // Exact named getter invoked only by the already approved one-use

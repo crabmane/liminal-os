@@ -82,3 +82,47 @@ test('every run attempt consumes exact prepared approval, including denied, wron
  }
  assert.equal(reads,0);assert.equal(calls,0);
 });
+const OPENAI=require('../src/harness/openai-advisory');
+const openai={kind:'openai-advisory',model:'gpt-fixture',keyEnv:'OPENAI_FIXTURE_API_KEY'};
+const OKEY='sk-proj-synthetic-Route_123456789';
+const obody=()=>({object:'chat.completion',model:openai.model,id:'chatcmpl-fixture',choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:'Public OpenAI answer.',reasoning:'Private thought fixture'}}],
+ usage:{prompt_tokens:12,completion_tokens:5,total_tokens:17,prompt_tokens_details:{cached_tokens:2},completion_tokens_details:{reasoning_tokens:3}}});
+test('actual selected OpenAI route uses only direct reviewed adapter, normalizes reported/partial/unknown counts and length',async()=>{
+ const calls=[],reads=[];
+ const deps={currentScope:()=>scope,readEnv:name=>{reads.push(name);return OKEY;},fetchImpl:async(url,opts)=>{calls.push({url,opts});return response(obody(),OPENAI.ENDPOINT);}};
+ const cfg={...openai},req=input(),p=prepareAdvisoryRoute(cfg,req,deps);
+ assert.deepEqual(p.review,{providerKind:'openai-advisory',model:openai.model,scripted:false,external:true,requiresExternalApproval:true,messages:req.messages,maxOutputTokens:128,timeoutMs:1000,cost:'unknown'});
+ assert.equal(reads.length,0);assert.equal(calls.length,0);assert.doesNotMatch(JSON.stringify(p.review),/OPENAI_FIXTURE_API_KEY|api.openai.com|sk-proj/);
+ cfg.model='gpt-other';req.messages[1].content='changed';
+ const r=await p.run(approval(p),{signal:signal()});
+ assert.deepEqual(r,{providerKind:'openai-advisory',model:openai.model,scripted:false,text:'Public OpenAI answer.',usage:{source:'reported',input:12,output:5,thinking:3,cached:2,cacheCreation:null,total:17},finish:'stop',cost:'unknown'});
+ assert.deepEqual(reads,[openai.keyEnv]);assert.equal(calls.length,1);assert.equal(calls[0].url,OPENAI.ENDPOINT);assert.equal(calls[0].opts.headers.authorization,'Bearer '+OKEY);
+ assert.deepEqual(JSON.parse(calls[0].opts.body),{model:openai.model,messages:[{role:'developer',content:'Give only public advisory text.'},{role:'user',content:'Compare the owner plan.'}],max_completion_tokens:128,n:1,stream:false,store:false});
+ assert.doesNotMatch(JSON.stringify(r),/Private thought|sk-proj|OPENAI_FIXTURE/);await assert.rejects(p.run(approval(p),{signal:signal()}));
+ for(const kind of ['partial','unknown']){
+   const body=obody();body.choices[0].finish_reason='length';
+   if(kind==='partial')body.usage={prompt_tokens:12};else delete body.usage;
+   const q=prepareAdvisoryRoute(openai,input(),{...deps,fetchImpl:async()=>response(body,OPENAI.ENDPOINT)});
+   const next=await q.run(approval(q),{signal:signal()});assert.equal(next.usage.source,kind==='partial'?'reported-partial':'unknown');assert.equal(next.usage.output,null);assert.equal(next.finish,'length');
+ }
+});
+test('OpenAI route denies unsupported profile, one-use false/stale consent, changed scope before dispatch and abort/late result',async()=>{
+ let current=scope,reads=0,calls=0,release;
+ const deps={currentScope:()=>current,readEnv:()=>{reads++;return OKEY;},fetchImpl:(url)=>{assert.equal(url,OPENAI.ENDPOINT);calls++;return new Promise(r=>release=r);}};
+ for(const cfg of [{...openai,endpoint:'https://evil.invalid'},{...openai,keyEnv:'HOME'},{...openai,model:'gpt-x/invalid'}])assert.throws(()=>prepareAdvisoryRoute(cfg,input(),deps));
+ const denied=prepareAdvisoryRoute(openai,input(),deps);await assert.rejects(denied.run(approval(denied,false),{signal:signal()}));await assert.rejects(denied.run(approval(denied),{signal:signal()}));assert.equal(reads,0);
+ const stale=prepareAdvisoryRoute(openai,input(),deps);current={...scope,owner:{}};await assert.rejects(stale.run(approval(stale),{signal:signal()}));assert.equal(reads,0);assert.equal(calls,0);
+ current=scope;const changing=prepareAdvisoryRoute(openai,input(),{...deps,readEnv:()=>{reads++;current={...scope,instance:{}};return OKEY;}});
+ await assert.rejects(changing.run(approval(changing),{signal:signal()}));assert.equal(calls,0);
+ current=scope;const p=prepareAdvisoryRoute(openai,input(),deps),pending=p.run(approval(p),{signal:signal()});current={...scope,owner:{}};release(response(obody(),OPENAI.ENDPOINT));await assert.rejects(pending);assert.equal(calls,1);
+ current=scope;const q=prepareAdvisoryRoute(openai,input(),deps),ctrl=new AbortController(),aborted=q.run(approval(q),{signal:ctrl.signal});ctrl.abort();await assert.rejects(aborted);release(response(obody(),OPENAI.ENDPOINT));assert.equal(calls,2);
+});
+test('actual OpenAI tool/private/reflected or failed result refuses without any alternate route',async()=>{
+ for(const mutate of [r=>r.choices[0].message.tool_calls=[{function:{name:'exec'}}],r=>r.choices[0].message.content='<think>private</think>',r=>r.choices[0].message.content=Buffer.from(OKEY).toString('base64'),r=>r.usage.completion_tokens=129]){
+   let calls=0;const body=obody();mutate(body);
+   const p=prepareAdvisoryRoute(openai,input(),{currentScope:()=>scope,readEnv:()=>OKEY,fetchImpl:async(url)=>{calls++;assert.equal(url,OPENAI.ENDPOINT);return response(body,OPENAI.ENDPOINT);}});
+   await assert.rejects(p.run(approval(p),{signal:signal()}));assert.equal(calls,1);
+ }
+ let calls=0;const p=prepareAdvisoryRoute(openai,input(),{currentScope:()=>scope,readEnv:()=>OKEY,fetchImpl:async(url)=>{calls++;assert.equal(url,OPENAI.ENDPOINT);throw Error(OKEY);}});
+ await assert.rejects(p.run(approval(p),{signal:signal()}),e=>!e.message.includes(OKEY));assert.equal(calls,1);
+});

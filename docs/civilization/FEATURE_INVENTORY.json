@@ -201,7 +201,7 @@
     {
       "id": "providers",
       "name": "Model routing and provider lifecycle",
-      "description": "Existing fixed scope adapters and model lab; local-first optional inference. Standalone approved-scope fixed official HTTPS Gemini text-only advisory provider source, no tools/registry/live invocation. Standalone direct Anthropic Claude text-only advisory adapter and existing bounded local Ollama no-tools option; no external auto route. Shared immutable one-use selected-profile advisory routing seam for Ollama/scripted, fixed Gemini and direct Anthropic; cloud requires separate explicit external consent, no fallback or tools. Standalone fixed OpenAI advisory-only Chat Completions adapter, per-request external consent and scope; no tools.",
+      "description": "Existing fixed scope adapters and model lab; local-first optional inference. Standalone approved-scope fixed official HTTPS Gemini text-only advisory provider source, no tools/registry/live invocation. Standalone direct Anthropic Claude text-only advisory adapter and existing bounded local Ollama no-tools option; no external auto route. Shared immutable one-use selected-profile advisory routing seam for Ollama/scripted, fixed Gemini and direct Anthropic; cloud requires separate explicit external consent, no fallback or tools. Standalone fixed OpenAI advisory-only Chat Completions adapter, per-request external consent and scope; no tools. Explicit fixed OpenAI advisory now supported by shared review/approval routing seam.",
       "milestone": 1,
       "dependencies": [
         "core",
@@ -217,7 +217,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected Gemini exact independent7/7 plus original-equivalent empty/fragment flood, elapsed rollback and dotted header-only credential reflection probes; no actual key/network/model. Final Gemini exact8/8 independent native hrtime defense against within-cap valid late fragment under frozen injected performance clock, no live/network. Final independent Anthropic13/13 plus mixed-case credential reflection, strict length/empty/excess fragmentation, frozen dual-native-clock deadline and late cancel probes; local Council independent20/20 actual SQLite+30/30 ordinary regression, author84/84. No installed model/credentials/live. Reviewed router c9dc737 exact 27/27 plus denial replay zero credential/transport and seven split encoded-key refusals. Root four advisory families 47/47 synthetic/local fixtures. Exact corrected OpenAI0ba9848 independent13/13 + original spoofed typed-array/private trace/root tools/split key/refusal probes; root five advisory families60/60.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Corrected Gemini exact independent7/7 plus original-equivalent empty/fragment flood, elapsed rollback and dotted header-only credential reflection probes; no actual key/network/model. Final Gemini exact8/8 independent native hrtime defense against within-cap valid late fragment under frozen injected performance clock, no live/network. Final independent Anthropic13/13 plus mixed-case credential reflection, strict length/empty/excess fragmentation, frozen dual-native-clock deadline and late cancel probes; local Council independent20/20 actual SQLite+30/30 ordinary regression, author84/84. No installed model/credentials/live. Reviewed router c9dc737 exact 27/27 plus denial replay zero credential/transport and seven split encoded-key refusals. Root four advisory families 47/47 synthetic/local fixtures. Exact corrected OpenAI0ba9848 independent13/13 + original spoofed typed-array/private trace/root tools/split key/refusal probes; root five advisory families60/60. OpenAI route ea2f8b1 independent43/43 and concurrent reuse exactly one fake key lookup/request, reasoning subset not double-counted; root63/63.",
       "evidence": [
         "src/harness/providers.js",
         "src/harness/model-lab.js",
@@ -239,7 +239,7 @@
         "src/harness/openai-advisory.js",
         "test/openai-advisory.test.js"
       ],
-      "knownLimitations": "Provider adapters and synthetic transports are not live validation; consumer subscriptions are not API keys. Gemini adapter source exists, not yet provider registry or native UI integration, no actual provider eligibility/live/price verification. Anthropic direct and Gemini are standalone advisory-only source adapters, not model registry/native choices or ordinary tool providers. Local Ollama Council source UI now uses native two-phase approval; no real inference. No external data/cost consent or live eligibility tested. Shared advisory route is still a source seam, not native provider selection or actual live inference; reversible secret checks are bounded; future UI must lifecycle-abort rather than only refuse stale results. OpenAI direct advisory source only; not yet routed/native-selected/live; store:false not zero retention, exact model aliases may refuse.",
+      "knownLimitations": "Provider adapters and synthetic transports are not live validation; consumer subscriptions are not API keys. Gemini adapter source exists, not yet provider registry or native UI integration, no actual provider eligibility/live/price verification. Anthropic direct and Gemini are standalone advisory-only source adapters, not model registry/native choices or ordinary tool providers. Local Ollama Council source UI now uses native two-phase approval; no real inference. No external data/cost consent or live eligibility tested. Shared advisory route is still a source seam, not native provider selection or actual live inference; reversible secret checks are bounded; future UI must lifecycle-abort rather than only refuse stale results. OpenAI direct advisory routing source only; not yet native-selected/live; store:false not zero retention, exact model aliases may refuse.",
       "remainingWork": "Capability/health/rate and cost routing; explicit provider inventory including OpenAI, Anthropic, Claude Code, Codex, Gemini, Ollama, LM Studio, OpenRouter, DeepSeek, Mistral, Groq and custom endpoints.",
       "acceptanceCriteria": [
         {
@@ -2741,31 +2741,44 @@
     "criterionCompletionPercent": 3.19
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T12:58:00Z",
+    "observedAtUTC": "2026-12-25T13:30:00Z",
     "sourceStaging": {
-      "ref": "47e65fa8fdf063ec6312e23581fc5e43c08841bb",
-      "tree": "0d6a23040608bd6eb42d9ee90621339e0e406940",
-      "status": "Focused staged source includes original Curtain asset and Gemini advisory-only foundation, not merged/stable."
+      "ref": "10180d54c7db84463e00f81a3f6edb4e69fc86a8",
+      "tree": "0d267c848130452584ea07b3394785210fd67944",
+      "status": "Staged source OpenAI standalone, Council UI and Journal/search, not merged or published."
     },
     "combinedSource": {
-      "ref": "428bbfeaf7fb6ba276dad912cf9073e1b0267a72",
-      "tree": "b73bd53faa33557490c2685edadc9d981e491589",
-      "total": 970,
-      "pass": 945,
+      "ref": "16cf14371c35dfeb40485d1cf3e9854f2e2fb3b1",
+      "tree": "7578a0e360bcd35d2cc7f48533742bf55ac371f2",
+      "total": 997,
+      "pass": 972,
       "fail": 19,
       "skip": 6,
-      "limitations": "19 restricted-host Discord AF_UNIX EPERM, five explicit local opt-ins previously independently verified, one Windows-only. Offline rehearsal0. Not fully green."
+      "limitations": "19 restricted-host Discord AF_UNIX EPERM; optional local cases and Windows-only skipped. Offline CORE rehearsal0. Not fully green."
     },
     "stablePullRequest": {
       "number": 227,
       "head": "80e468121d92d59c02b735e5decbb234b211ad28",
       "total": 22,
-      "registeredAtCheck": 8,
-      "successAtCheck": 6,
-      "activeAtCheck": 1,
+      "registeredAtCheck": 22,
+      "successAtCheck": 17,
+      "activeAtCheck": 4,
       "cancelledAtCheck": 1,
       "failureAtCheck": 0,
-      "limitations": "Fresh exact-head Electron Apple Silicon cancelled pre-step (job160087871623); Godot export pending, further native jobs expected. Prior-head results not credited. No merge/release."
+      "limitations": "Fresh exact head Electron Apple Silicon cancelled before steps; four native Godot smoke jobs still active. No merge or public release."
+    },
+    "linuxPortableSource": {
+      "ref": "5efd6c869729f5e9765e32c63820ee156e524161",
+      "tree": "80fb6c9fea64dc95cbcada99ff2f99dcc9682644",
+      "archives": 2,
+      "bytesEach": 124475840,
+      "sha256": "564d12ca469d5cfb3c0a6027b5557a4ff851cebf4923c7ae6f00b208c9174219",
+      "manifestMembersEach": 298,
+      "runtimeTestsEach": 242,
+      "passEach": 242,
+      "skipEach": 0,
+      "failEach": 0,
+      "limitations": "Actual Electron Run-As-Node synthetic/local, not native GUI, actual provider or later OpenAI source."
     }
   }
 }

@@ -1395,3 +1395,52 @@ Independent **13/13** plus original malicious repros; root five advisory
 families **60/60** selected synthetic/local fixtures. No live API/key,
 account, billing or native provider selection tested, and shared routing
 wiring is a separate source milestone.
+
+### Actual repeated Linux portable runtime evidence (journal / search / Council source)
+
+Staged GitHub source `5efd6c869729f5e9765e32c63820ee156e524161` and
+local `02dfd022bec62cc83d9b0ecaaf62a243608da11e` have exact tree
+`80fb6c9fea64dc95cbcada99ff2f99dcc9682644`. Two independently clean
+`git archive` source checkouts, actual existing Linux packaging script,
+pinned official Electron 45.6.1 distribution (whole ZIP SHA-256
+`c0970f342bf3d1483195437015f1bb0d319478f6c3d210d538ed21e4222f6a3c`,
+72 runtime files compared), GNU tar fixed commit epoch 1798204946 and
+`gzip -n -9` produced two byte-identical **124,475,840-byte** archives:
+SHA-256 `564d12ca469d5cfb3c0a6027b5557a4ff851cebf4923c7ae6f00b208c9174219`.
+Both gzip-tested, moved fresh extraction and actual portable verifier, plus
+independent all-member bytes/hash/mode checks. 298 manifest members, 299
+regular files including manifest, 289,903,581 extracted bytes; manifest
+SHA-256 `b9554a3413dbb2e7e45dfcf52f1472f9e967b4796dd413bb5b92bda5d92f32cf`.
+
+Both actual extracted bundled Electron45.6.1 / Node24.23.0
+Run-As-Node runtimes passed **242/242** selected tests each, no skips or
+failures (484 executions, not 484 distinct tests). Test-only exact source
+fixtures and dev Linkedom linked after archive integrity verification;
+runtime source and bundled `ws` dependency unchanged. Included actual
+local TCP/HTTP opt-in fixtures, advisory routing, Council native synthetic
+approval/detach, Journal SQLite and three provider feed search. Test
+results checked directly; no skipped test reported as successful.
+This is not native graphical launch, live authenticated inference, actual
+platform account, installer/upgrade or other-OS evidence. Does not include
+subsequent standalone OpenAI adapter source. Package format/metadata only
+remains development evidence, not a public release.
+
+Root later combined OpenAI source tree `7578a0e360bcd35d2cc7f48533742bf55ac371f2`
+(local `16cf14371c35dfeb40485d1cf3e9854f2e2fb3b1`) official full suite
+997 total, 972 passed, 19 unchanged restricted-host Discord AF_UNIX listen
+EPERM, six skips. Offline CORE rehearsal exit0; no full-green native claim.
+
+### OpenAI in the shared advisory route
+
+Exact independently approved `ea2f8b134a893a4c18908ca85aea6b6987d27f6f`
+(tree `6eb776c05e07b5ffbdc2cb976f5530d5c14ecc28`) adds only the explicit
+fixed Direct OpenAI advisory profile to the existing one-use route. The
+separate scope-bound nested adapter approval and external-data consent
+remain necessary. A simultaneous second attempt on the same binding was
+independently rejected before contacting the provider: exactly one fake
+key lookup and one synthetic fixed request. Reported reasoning tokens are
+a subset of output tokens, not added again; cost remains unknown.
+Independent **43/43** router and direct adapters; root five advisory
+families **63/63** selected. No actual keys, accounts, inference, or
+native external provider configuration; local Council remains distinct
+until explicit native cloud consent is integrated.
