@@ -75,3 +75,21 @@ test('changed source after copied capability refuses actual request, no stale co
  f.h.cancelTask(f.t.id);assert.equal(await wire(f.copied()),'');await settled(f.c);
  }finally{f.close();}
 });
+test('exact ticket terminal status is scoped to one cohort, never leaked to old, forged or foreign ticket',{skip:!loopback},async()=>{
+ const f=fixture(),unavailable={state:'unavailable',cleanupPending:false,cleanupFailed:false};
+ try{
+  const first=await f.review();assert.equal(f.c.stop(first.ticket).state,'stopped');
+  assert.equal(f.c.statusFor(first.ticket).state,'stopped');
+  const second=await f.review();assert.deepEqual(f.c.statusFor(first.ticket),unavailable);
+  await f.c.dispatch(second.ticket);assert.deepEqual(f.c.stop(first.ticket),unavailable);
+  assert.deepEqual(f.c.statusFor('00000000-0000-4000-8000-000000000000'),unavailable);
+  await f.c.copyUrl(second.ticket);assert.match(await wire(f.copied()),/^HTTP\/1.1 200 OK/);
+  await settled(f.c);
+  assert.equal(f.c.statusFor(second.ticket).state,'consumed');
+  assert.deepEqual(f.c.statusFor(first.ticket),unavailable);
+  assert.deepEqual(f.c.stop(first.ticket),unavailable);
+  assert.deepEqual(f.c.stop('00000000-0000-4000-8000-000000000000'),unavailable);
+  f.change({...f.s,owner:{}});assert.deepEqual(f.c.statusFor(second.ticket),unavailable);
+  f.change(f.s);assert.deepEqual(f.c.statusFor(second.ticket),unavailable);f.c.clear();
+ }finally{f.close();}
+});

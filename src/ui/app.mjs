@@ -910,6 +910,9 @@ function mountSection(holder,id){
   const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast','hr','office'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     const workforceRead=['hr','office'].includes(id)&&['harnessWorkforceRoster','harnessWorkforceView'].includes(name);
+    const workforcePrivate=['hr','office'].includes(id)&&['workforcePrivateReview','workforcePrivateDispatch','workforcePrivateCopy','workforcePrivateStatus'].includes(name);
+    if(workforcePrivate&&(!panelCurrent()||data.paused))throw Error('The workforce selection changed.');
+    if(['hr','office'].includes(id)&&name==='workforcePrivateStop'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if((workforceRead||['notes','curtainArchive'].includes(id)||id==='server'&&['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch','homeAssistantReview','homeAssistantDispatch'].includes(name))&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
@@ -1005,6 +1008,7 @@ async function sourceShare(host,r){
     }),true)));
 }
 function render(live=false){
+  if(['hr','office'].includes(shown?.overlay)&&overlay!==shown.overlay){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   if(['retailLayout','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(shown?.overlay)&&(overlay!==shown.overlay||shown.overlay==='server'&&(busy||shown.paused!==data.paused))){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
   mount?.destroy?.();mount=null;
   renderMap();renderShell();
@@ -1024,7 +1028,7 @@ function render(live=false){
     const holder=kept?shown.holder:node('section');
     // HQ owns unsaved local desk state; Server Room owns its measured snapshot.
     // Preserve both on unsolicited redraws, but rebuild after an explicit action (act holds busy).
-    const stable=stablePanels.has(overlay)||(['enterprise','server'].includes(overlay)&&!busy);
+    const stable=stablePanels.has(overlay)||(['enterprise','server'].includes(overlay)&&!busy)||(['hr','office'].includes(overlay)&&!busy&&!!holder.querySelector('[data-workforce-handoff-active="true"]'));
     // A building or a neighbour opened out in the wings leads back to where the walker stands.
     const way=mode==='colony'?'Back to colony map':locate(...pos)?'Back to the wing':'Back to Atrium';
     // Every action leaves the keyboard on the heading. A live event leaves the heading and the way
@@ -1035,7 +1039,7 @@ function render(live=false){
     if(!((live===true||stable)&&kept&&shown.caption===captions[overlay]&&shown.way===way))
       panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
     shown={overlay,holder,caption:captions[overlay],way,paused:data.paused,cleanup:kept?shown.cleanup:null};
-    if(!stable||!kept)mountSection(holder,overlay);
+    if(!stable||!kept){if(kept&&['hr','office'].includes(overlay)&&!typingIn(holder)){shown.cleanup?.();shown.cleanup=null;}mountSection(holder,overlay);}
     return;
   }
   if(mode==='colony'){panel.replaceChildren(...districtConsole());return;}
@@ -1133,7 +1137,7 @@ stop.addEventListener('click',async()=>{
   try{
     const pausing=!data.paused;
     if(pausing){viewerMap.clear();twitchMap.clear();}
-    if(pausing&&['server','curtainAdvisory','curtainArchive','broadcast'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
+    if(pausing&&['server','curtainAdvisory','curtainArchive','broadcast','hr','office'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
     await call('pause',pausing); if(!current()||!refreshCurrent(await refresh()))return;render();if(!current())return;focusTitle();
     say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');
   }catch(error){if(current())say(error.message);}

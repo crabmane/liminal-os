@@ -32,7 +32,8 @@ export async function officePanel(ctx) {
     text(employee.former?'Former employee (historical desk; no new work)':('Recorded state: '+employee.state)),
     text(employee.providerLabel+(employee.scripted?' · scripted, not AI':''),true),
     row(button('Open assigned employee in Command Mode',()=>{openCommand(employee.id);open('command');},true,employee.former))));
-  out.append(workforcePanel(ctx,employee.id));
+  const workforce=workforcePanel(ctx,employee.id);out.append(workforce);
+  choices.addEventListener('change',()=>workforce.dispatchEvent(new workforce.ownerDocument.defaultView.Event('workforce-invalidate')));
   const l=view.ledger;
   out.append(node('h3','Recorded computational ledger'),
     text(l.tasks+' tasks · '+l.done+' done · '+l.open+' open · '+l.stopped+' stopped'),

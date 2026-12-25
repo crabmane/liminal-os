@@ -230,3 +230,72 @@ with tempfile.TemporaryDirectory(prefix="liminal-workforce-wire-") as tmp:
         run_ui(base,env,edition,project,path,scene,rows,"synthetic")
         for listener in listeners:listener.check()
         print("GODOT_PORTABLE_COUNTS_LINK_OK:"+edition)
+
+# Optional explicit source root for the independent server during isolated
+# integration. Hosted combined source supplies the repository root as arg 2.
+if len(sys.argv)>2:
+    server_root=Path(sys.argv[2]).resolve()
+    native_script=r"""
+const assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
+const {Harness}=require('./src/harness');
+const {createWorkforcePrivateNative}=require('./src/desktop/workforce-private-native');
+const {portable}=require('./src/harness/workforce-portable');
+(async()=>{
+ const h=new Harness(process.argv[1]);
+ const p=h.createProject({name:'PRIVATE PROJECT'});
+ const a=h.createAgent({name:'PRIVATE EMPLOYEE',profession:'Engineer',provider:{kind:'scripted',script:[{say:'Never run'}]}});
+ const task=h.createTask({agentId:a.id,projectId:p.id,title:'PRIVATE TITLE',goal:'PRIVATE GOAL'});
+ const stale=process.argv[2]==='stale';
+ const query={projectId:p.id,department:'all',employeeId:null}, scope={organizationId:'org',worldId:'world',scope:'scope',owner:{},instance:{},harness:h};
+ const {portableWorkforceCounts}=await import('./src/ui/workforce-panel.mjs');
+ const body=portable(h,query);
+ assert.equal(body,portableWorkforceCounts(require('./src/harness/workforce').workforceView(h,query),query));
+ const digest=createHash('sha256').update(body).digest('hex');
+ let url=null;
+ const c=createWorkforcePrivateNative({current:()=>scope,
+   confirm:async(owner,detail)=>{assert.equal(owner,scope.owner);assert.equal(detail.defaultId,0);assert.equal(detail.cancelId,0);assert.ok(detail.detail.startsWith(body));return true;},
+   reveal:async(owner,detail)=>{assert.equal(owner,scope.owner);assert.equal(detail.defaultId,0);return true;},
+   copy:value=>{url=value;}});
+ try{
+   const approved=await c.review('world','scope',query);assert.equal(approved.status,'approved-awaiting-dispatch');assert.equal(url,null);
+   const dispatched=await c.dispatch(approved.ticket);assert.equal(dispatched.status,'listening');assert.equal(url,null);
+   assert.equal((await c.copyUrl(approved.ticket)).status,'copied');
+   assert.ok(url);assert.ok(!JSON.stringify(c.observe()).includes(url));
+   if(stale)h.cancelTask(task.id);
+   // Captured by test-only Python pipe, not a log or a real clipboard.
+   process.stdout.write(JSON.stringify([{url,mode:stale?'stale':'valid',valid:!stale,digest}])+'\n');
+   for(let i=0;i<1500;i++){
+     const o=c.observe();
+     if(o.state===(stale?'stopped':'consumed')&&!o.cleanupPending&&!o.cleanupFailed){process.stdout.write(stale?'STALE_CLOSED\n':'CONSUMED_CLOSED\n');return;}
+     assert.equal(o.cleanupFailed,false);await new Promise(r=>setTimeout(r,10));
+   }
+   throw Error('Native fixture not consumed and closed');
+ }finally{c.clear();h.close();}
+})().catch(()=>process.exitCode=1);
+"""
+    with tempfile.TemporaryDirectory(prefix="liminal-native-workforce-wire-") as tmp:
+        base=Path(tmp)
+        home,scratch,data,config,cache=(base/name for name in ("home","scratch","data","config","cache"))
+        for directory in (home,scratch,data,config,cache):directory.mkdir()
+        env=dict(os.environ,XDG_DATA_HOME=str(data),XDG_CONFIG_HOME=str(config),XDG_CACHE_HOME=str(cache))
+        native_env={key:env[key] for key in ("PATH","SystemRoot","WINDIR","LANG","LC_ALL") if key in env}
+        native_env.update(HOME=str(home),USERPROFILE=str(home),TMPDIR=str(scratch),TMP=str(scratch),TEMP=str(scratch),
+                          XDG_DATA_HOME=str(home/"data"),XDG_CONFIG_HOME=str(home/"config"),XDG_CACHE_HOME=str(home/"cache"))
+        for edition,project,path,scene in EDITIONS:
+            for mode in ("valid","stale"):
+                child=subprocess.Popen(["node","-e",native_script,str(base/f"sqlite-{edition}-{mode}"),mode],cwd=server_root,env=native_env,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                try:
+                    issued=queue.Queue(maxsize=1)
+                    threading.Thread(target=lambda:issued.put(child.stdout.readline(4096)),daemon=True).start()
+                    line=issued.get(timeout=20)
+                    assert line.endswith("\n"),"Actual native workforce fixture failed to issue an approved capability."
+                    rows=json.loads(line)
+                    run_ui(base,env,edition,project,path,scene,rows,mode+"-native")
+                    out,err=child.communicate(timeout=10)
+                    assert child.returncode==0 and out.strip()==("STALE_CLOSED" if mode=="stale" else "CONSUMED_CLOSED") and not err,"Actual server cleanup or consume not confirmed."
+                    print("GODOT_NATIVE_WORKFORCE_"+("STALE" if mode=="stale" else "ONE_USE")+"_OK:"+edition)
+                finally:
+                    if child.poll() is None:
+                        child.terminate()
+                        child.wait(timeout=5)

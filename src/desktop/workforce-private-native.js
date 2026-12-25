@@ -15,12 +15,12 @@ function scope(x){
 const same=(a,b)=>keys.every(k=>a[k]===b[k]);
 function createWorkforcePrivateNative({current,confirm,reveal,copy,now=Date.now,elapsed=()=>Math.floor(performance.now())}={}){
  if([current,confirm,reveal,copy,now,elapsed].some(f=>typeof f!=='function'))throw fail();
- let slot=null,sticky=false,lastState='idle';
+ let slot=null,terminalRecord=null,sticky=false,lastState='idle';
  const status=()=>({state:slot?.state??(sticky?'cleanup-failed':lastState),ticket:slot?.ticket??null,cleanupPending:!!slot?.terminal&&!settled(slot),cleanupFailed:sticky});
  const settled=s=>!s.pending&&s.confirmed&&!s.server?.listening&&s.sockets.size===0;
  function cleanup(s){
   if(!s.terminal)return;
-  if(settled(s)){clearTimeout(s.closeTimer);if(slot===s){lastState=s.state;slot=null;}return;}
+  if(settled(s)){clearTimeout(s.closeTimer);if(slot===s){lastState=s.state;terminalRecord=s.binding?{ticket:s.ticket,binding:s.binding,state:s.state,cleanupFailed:sticky}:null;slot=null;}return;}
   if(!s.closeTimer){s.closeTimer=setTimeout(()=>{if(!settled(s))sticky=true;},IO);s.closeTimer.unref?.();}
  }
  function destroy(sock){try{sock.destroy();}catch{sticky=true;}}
@@ -49,9 +49,9 @@ function createWorkforcePrivateNative({current,confirm,reveal,copy,now=Date.now,
  async function review(worldId,scopeTicket,input){
   if(slot||sticky)throw fail();
   const s={state:'confirming',ticket:randomUUID(),terminal:false,sockets:new Map(),confirmed:true,pending:false,deadline:process.hrtime.bigint()+BigInt(TTL)*1000000n};
-  slot=s;
+  terminalRecord=null;slot=s;
   try{
-   s.query=query(input);s.scope=scope(current());s.startWall=s.wall=now();s.startMono=s.mono=elapsed();
+   s.query=query(input);s.scope=scope(current());s.binding=s.scope;s.startWall=s.wall=now();s.startMono=s.mono=elapsed();
    if(s.scope.worldId!==worldId||s.scope.scope!==scopeTicket||!Number.isSafeInteger(s.wall)||!Number.isSafeInteger(s.mono))throw fail();
    s.body=portable(s.scope.harness,s.query);if(!valid(s))throw fail();
    s.timer=setTimeout(()=>stop(s),Math.max(0,Number((s.deadline-process.hrtime.bigint())/1000000n)));s.timer.unref?.();
@@ -112,6 +112,35 @@ function createWorkforcePrivateNative({current,confirm,reveal,copy,now=Date.now,
    s.copied=true;copy(s.url);return {status:'copied'};
   }catch{return {status:'unavailable'};}finally{s.revealing=false;}
  }
- return Object.freeze({review,dispatch,copyUrl,observe:status,clear:()=>stop(),stop:ticket=>slot?.ticket===ticket?stop():status()});
+ const unavailable=()=>({state:'unavailable',cleanupPending:false,cleanupFailed:false});
+ function ticketRecord(ticket){
+  if(typeof ticket!=='string')return null;
+  const r=slot?.ticket===ticket?slot:terminalRecord?.ticket===ticket?terminalRecord:null;
+  if(!r?.binding)return null;
+  let c=null;try{c=scope(current());}catch{}
+  if(!(slot===r||terminalRecord===r))return null;
+  if(!r.binding||!c||!same(r.binding,c)){
+   if(terminalRecord===r)terminalRecord=null;
+   if(slot===r){r.binding=null;stop(r);}
+   return null;
+  }
+  return r;
+ }
+ function statusFor(ticket){
+  const r=ticketRecord(ticket);if(!r)return unavailable();
+  if(slot===r)return {state:r.state,cleanupPending:r.terminal&&!settled(r),cleanupFailed:sticky};
+  return {state:r.state,cleanupPending:false,cleanupFailed:r.cleanupFailed===true};
+ }
+ function stopFor(ticket){
+  const r=ticketRecord(ticket);if(!r)return unavailable();
+  if(slot===r)stop(r);
+  return statusFor(ticket);
+ }
+ function clear(){
+  terminalRecord=null;
+  if(slot)slot.binding=null;
+  return stop();
+ }
+ return Object.freeze({review,dispatch,copyUrl,observe:status,observeCleanup:()=>({active:!!slot&&!slot.terminal,pending:!!slot?.terminal&&!settled(slot),failed:sticky}),statusFor,clear,stop:stopFor});
 }
 module.exports={createWorkforcePrivateNative};

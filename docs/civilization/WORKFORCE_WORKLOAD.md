@@ -144,3 +144,13 @@ listeners, replay and malformed responses, exact request bytes, compact
 layouts, cancel/navigation, secret/undo clearing and unchanged local
 profile records. Native graphical, real account, public listener,
 native clipboard or cross-device support are not established.
+
+When the native source is present, the hosted rehearsal also starts the
+actual privileged one-use server with fresh, disposable SQLite assignments
+and test-only native confirmation/copy callbacks (not a real dialog or
+clipboard). It verifies the approved exact body agrees with the existing
+portable export, both Godot clients consume and cannot replay the local
+capability, and the server reports observed close/cleanup. Changing the
+task after the capability is issued refuses the stale report in both
+editions and confirms the listener closes. No real account or persistent
+local listener is involved.

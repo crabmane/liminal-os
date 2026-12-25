@@ -2150,7 +2150,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway. Exact06cc4806 independently actual21 identical cross-edition parsed/formatted cases from four real Electron scoped outputs +17 hostile, actual physical/conventional review, no profile writes, compact/reopen/tamper, old 2D/3D operations and package10/10; four fresh 2D resource PCKs identical SHA4e9134409c091b09fc1ba0d4d2c595f1e3694b8896e3962acfbd03c352e146b1, mounted parser present, new smoke excluded. Root actual21 and review/reopen/invalid all pass. Exact recovered cf275a9 independently actual28 wire cases (26 author + two genuine RST after complete response refusals), exact schema/cancel/trailing/timeout, no unrelated profile writes; root actual both 2D/3D 26 wire suite exit0. Actual native server source f635 identical recovered747f treeee202c9 independent8/8+custom reentrancy, root8/8. Full Station native wiring still under correction, actual cross-edition E2E test-only pending independent.",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Recovered aff89252 independently exact actual SQLite→Godot physical/conventional, old Operations parser, impossible counts/actual wrong query refused before paint/export, unrelated note bytes unchanged. Author fresh6/6 Node, package10/10; root5/5 Node and additional Godot full driver underway. Exact06cc4806 independently actual21 identical cross-edition parsed/formatted cases from four real Electron scoped outputs +17 hostile, actual physical/conventional review, no profile writes, compact/reopen/tamper, old 2D/3D operations and package10/10; four fresh 2D resource PCKs identical SHA4e9134409c091b09fc1ba0d4d2c595f1e3694b8896e3962acfbd03c352e146b1, mounted parser present, new smoke excluded. Root actual21 and review/reopen/invalid all pass. Exact recovered cf275a9 independently actual28 wire cases (26 author + two genuine RST after complete response refusals), exact schema/cancel/trailing/timeout, no unrelated profile writes; root actual both 2D/3D 26 wire suite exit0. Actual native server source f635 identical recovered747f treeee202c9 independent8/8+custom reentrancy, root8/8. Full Station native wiring still under correction, actual cross-edition E2E test-only pending independent. Final exact Station wiring and scoped terminal correction 9302bc9b independently passed 32/32; exact actual native-to-both-Godot test 190d8cd8 independently passed 26 wire cases and four real server cases. Root integrated 15/15 Electron source plus both actual Godot one-use/replay/stale/cleanup cases exit 0.",
       "evidence": [
         "docs/GODOT-PORT.md",
         "docs/multiverse/GODOT_3D_ROADMAP.md",
@@ -2170,15 +2170,28 @@
         "test/workforce-private-native.test.js",
         "editions/godot/src/portable_counts_link.gd",
         "editions/godot-3d/portable_counts_link.gd",
-        "editions/godot/tests/portable_counts_link_smoke.py"
+        "editions/godot/tests/portable_counts_link_smoke.py",
+        "test/workforce-private-station.test.mjs"
       ],
-      "knownLimitations": "No shared authoritative writable state; not all applications or agent operations on Godot; historical packages not parity. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials. Same historical portable parser and display across editions, not native/device validation, live or authenticated state sharing, or writable operations. One-use local bearer receiver source, not authenticated service identity or live/writable shared state. Native Station copy controls still pending; no device/Pi/native OS claim.",
+      "knownLimitations": "No shared authoritative writable state; not all applications or agent operations on Godot; historical packages not parity. Portable counts-only paste is unauthenticated historical, not live/writeable cross-edition state or proof of task execution; no names/IDs/credentials. Same historical portable parser and display across editions, not native/device validation, live or authenticated state sharing, or writable operations. One-use local bearer receiver source, not authenticated service identity or live/writable shared state. Native Station copy controls still pending; no device/Pi/native OS claim. Station wiring now integrated; the deliberately approved read-only snapshot has a single authoritative writer, but no shared write operations, live subscription or native OS dialog/device verification.",
       "remainingWork": "Versioned typed runtime client, actual identical approved task/receipt/memory across editions, no direct profile copying.",
       "acceptanceCriteria": [
         {
           "id": "parity-1",
           "requirement": "All editions access same approved operation without duplicate writer",
-          "verified": false
+          "verified": true,
+          "verification": {
+            "scope": "Narrow read-only operation: actual opened Electron SQLite counts, separate synthetic native owner approval and dispatch/copy, single authoritative server, exact same one-use bounded IPv4 API consumed by each Godot edition; replay and stale source refused, observed cleanup. No shared writable state, native GUI or full parity.",
+            "observedAtUTC": "2026-12-25T16:59:00Z",
+            "ref": "9302bc9b3f5a8cd928e49c322432c4e386e8c830 / 190d8cd8e2a5b26d11ccea3c11a988c7237067fc",
+            "paths": [
+              "test/workforce-private-station.test.mjs",
+              "test/workforce-private-native.test.js",
+              "editions/godot/tests/portable_counts_link_smoke.py",
+              "docs/civilization/WORKFORCE_LOCAL_TRANSPORT.md"
+            ],
+            "urls": []
+          }
         },
         {
           "id": "parity-2",
@@ -2913,11 +2926,11 @@
   "progress": {
     "verifiedFeatures": 0,
     "totalFeatures": 47,
-    "verifiedAcceptanceCriteria": 10,
+    "verifiedAcceptanceCriteria": 11,
     "totalAcceptanceCriteria": 188,
     "completionPercent": 0.0,
-    "interpretation": "Ten narrow scoped criteria independently verified (10/188, 5.32%); 0/47 full grouped gates. Actual seeded bounded Retail streaming/pooling, viewer fixed source cosmetic, MCP scoped default stdio closure and Curtain task citations are narrow source/fixture proof only. No native/live/release claim. Strict acceptance, not code or visual maturity.",
-    "criterionCompletionPercent": 5.32
+    "interpretation": "Eleven narrow scoped criteria independently verified (11/188, 5.85%); 0/47 full grouped gates. The additional parity criterion covers one actual approved counts-only read through a shared single-authority local service and both Godot clients, not shared writes or native platform parity. Strict acceptance, not code or visual maturity.",
+    "criterionCompletionPercent": 5.85
   },
   "latestValidation": {
     "observedAtUTC": "2026-12-25T16:40:00Z",

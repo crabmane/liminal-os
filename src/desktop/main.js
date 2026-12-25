@@ -47,6 +47,7 @@ const {createCouncilNativeConsent,createCouncilExternalConsent,createCouncilSynt
 const {createArchivistNativeConsent}=require('./archivist-native-consent');
 const {createDockerInventorySession,createDockerNativeConsent}=require('./docker-inventory-session');
 const {createHomeAssistantSession,createHomeAssistantNativeConsent}=require('./home-assistant-session');
+const {createWorkforcePrivateNative}=require('./workforce-private-native');
 const {createResourceMcpSession,createResourceMcpNativeConsent}=require('./resource-mcp-session');
 function incomingTransfer(id){
   const now=Date.now();
@@ -112,8 +113,15 @@ const resourceMcp=createResourceMcpSession({
   canProceed:()=>organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused(),
   confirm:createResourceMcpNativeConsent({guard:broadcastGuard,dialog})
 });
-const clearBroadcast=()=>{let failed=false;try{resourceMcp.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
-const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant),quit:()=>app.quit(),
+const workforcePrivate=createWorkforcePrivateNative({
+  current:()=>{const s=broadcastScope(),c=hub.workforceScope?.();
+    return s&&c&&s.worldId===c.worldId&&organizations.selectedId===ACTIVE_ORGANIZATION&&broadcastGuard.canProceed('advisory')&&!mall().isPaused()?{...s,scope:c.scope,harness:c.h}:null;},
+  confirm:async(owner,options)=>(await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{...options,type:'question',title:'Private workforce counts'}):null))?.response===1,
+  reveal:async(owner,options)=>(await broadcastGuard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{...options,type:'question',title:'Private workforce one-time URL'}):null))?.response===1,
+  copy:url=>clipboard.writeText(url)
+});
+const clearBroadcast=()=>{let failed=false;try{resourceMcp.clear();}catch{failed=true;}try{dockerInventory.clear();}catch{failed=true;}try{homeAssistant.clear();}catch{failed=true;}try{workforcePrivate.clear();}catch{failed=true;}try{hub.clearAdvisory();}catch{failed=true;}for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs,resourceMcp,homeAssistant,workforcePrivate),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
     const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local MCP subprocess, one-time local HTTP request, listener or remote Kick subscription may still need review.',
@@ -267,6 +275,11 @@ const api = {
   ...dockerInventory.actions,
   ...homeAssistant.actions,
   ...resourceMcp.actions,
+  workforcePrivateReview:(...args)=>{if(args.length!==3)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.review(...args);},
+  workforcePrivateDispatch:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.dispatch(args[0]);},
+  workforcePrivateCopy:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.copyUrl(args[0]);},
+  workforcePrivateStatus:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.statusFor(args[0]);},
+  workforcePrivateStop:(...args)=>{if(args.length!==1)throw Error('Private workforce snapshot unavailable.');return workforcePrivate.stop(args[0]);},
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
@@ -307,7 +320,7 @@ const api = {
         detail:'Your current organization and running work stay open. Quit normally when your work is ready. No data, approvals or workers are transferred.',
         buttons:['Cancel','Select for next launch'],defaultId:0,cancelId:0,noLink:true,
       });
-      if(choice.response===1){resourceMcp.clear();homeAssistant.clear();organizations.select(id);}
+      if(choice.response===1){resourceMcp.clear();homeAssistant.clear();workforcePrivate.clear();organizations.select(id);}
       return organizationView();
     }finally{organizationPickerOpen=false;}
   },

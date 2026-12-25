@@ -162,6 +162,8 @@ class HarnessHub {
       if(!crmScopes.has(h))crmScopes.set(h,randomUUID());
       return {h,worldId:selected.id,scope:crmScopes.get(h)};
     };
+    // Privileged local counts bridge never opens a harness or accepts a root.
+    this.workforceScope=()=>{const c=crmOpen();return c?.h.db.isOpen?c:null;};
     const projectStateReplay=this.projectStateReplay=require('./core-project-replay').createProjectStateReplay({current:crmOpen});
     const semantic=this.semanticController=require('./archivist-semantic-preparation').createArchivistSemanticPreparation({
       scope:()=>{
