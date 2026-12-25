@@ -139,3 +139,44 @@ missing/one-use approval, reselect, owner/instance changes, malformed
 protocol/counts (including rounding, private extra fields and trailing
 bytes), unread/silent timeout, cancellation, and waits for actual close.
 No native GUI, live user data or external services were accessed.
+
+## Station Server Room connection test
+
+Open **Station desktop → Server Room** (also available from its physical
+building). The scoped local resource MCP section is not tested on entry
+and does not connect automatically. Choose **Review scoped local resource
+MCP connection**, read the cancel-default native dialog identifying the
+selected organization, original/default world (not the current child),
+fixed bundled script and empty-argument tool, then choose **Test approved
+scoped local resource MCP connection** in the still-mounted panel. The
+short receipt expires no later than 30 seconds after review preparation.
+Native approval alone does not start a child. A distinct, explicit action
+runs the one approved count read, verifies its clean actual child closure,
+then displays its timestamp and reported/estimated/scripted/unknown/
+omitted counts and unknown actual cost. The snapshot is not live
+telemetry or saved history; starting a new review, leaving the room or
+stopping dispatch clears it. A newly accepted world/pause summary synchronously removes the old Server Room snapshot and receipt before slower crew/research refreshes, including both native cleanup hooks; delayed old responses cannot repaint the new scope. The machine, volume and Docker measurements
+remain separate.
+
+Cancel, Stop All, world/organization change and native window/navigation/
+renderer shutdown revoke the outstanding lease. The normal-quit barrier
+also observes the actual resource subprocess reading lease and waits for
+closure; if OS cleanup cannot be verified in the existing bounded
+shutdown window, the existing cancel-default warning remains visible.
+The child cannot produce a result after cancellation. An in-flight native
+review or child retains its lease until it settles; a new explicit review
+can discard a prior unused receipt after a detached renderer loses its
+cancel signal. The mounted-panel condition is implemented by the trusted
+renderer lifecycle, not native DOM attestation: an already approved
+current-scope receipt captured manually can execute only that one exact
+read before expiry, never a second or different tool. No persistent grant,
+credentials, arbitrary server, background polling, external connections
+or model execution.
+
+Source rehearsal `node --test test/resource-mcp-server-room.test.mjs
+test/docker-server-room.test.mjs`: actual Station DOM and actual bundled
+stdio child reading two disposable organization ledgers, synthetic native
+dialog, lost-cancel/late-approval, malicious result, explicit Stop All,
+actual running-child detach and both neighboring cleanup hooks, held harness refresh on world/pause change with measured result, pending receipt and delayed genuine child response, actual
+SIGTERM-ignoring test child with forced close and normal-quit barrier.
+Native graphical dialog and real user data are not tested.

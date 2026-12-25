@@ -23,7 +23,7 @@ Do not transfer the release status of a base commit to this accumulated tree.
   Scoped operations and resource MCP reports, local profile usage and
   independently approved Docker counts add real data views, not remote server
   administration. The bundled resource MCP client (03053b4) is a trusted
-  native-only source seam, not a new external MCP connection UI. See the
+  native-only source seam; a separately approved original-world Server Room connection test has since been source-verified, not an external MCP connection or native graphical validation. See the
   [civilization roadmap](civilization/ROADMAP.md),
   [Enterprise District](multiverse/ENTERPRISE_DISTRICT.md) and
   [resource MCP](civilization/RESOURCE_USAGE_MCP.md).

@@ -145,4 +145,4 @@ function prepareResourceUsageClient({scope,canProceed,spawnImpl=spawn}={}){
   }
   return Object.freeze({review,fingerprint,run});
 }
-module.exports={prepareResourceUsageClient};
+module.exports={prepareResourceUsageClient,projectResourceUsage:project};

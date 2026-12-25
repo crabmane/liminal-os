@@ -214,8 +214,15 @@ window.addEventListener('focus',tick);
 clockDocument.addEventListener('visibilitychange',()=>{if(!clockDocument.hidden)tick();});
 function say(msg=''){ notes.textContent=msg; }
 async function refresh(){
-  const prior=data.worldId;
+  const prior=data.worldId,priorPaused=data.paused;
   data=await call('summary');
+  // The new summary is already authoritative. Revoke and physically remove
+  // the old Server Room immediately, before any later awaited crew/research
+  // refresh can leave a previous world's counts or approved receipt visible.
+  if(shown?.overlay==='server'&&((prior&&prior!==data.worldId)||priorPaused!==data.paused)){
+    const stale=shown;
+    stale.cleanup?.();stale.holder.replaceChildren();shown=null;
+  }
   viewerMap.reconcile();
   if(prior && prior!==data.worldId){
     notesWorldEpoch++;
@@ -830,8 +837,8 @@ function mountSection(holder,id){
   const notesCurrent=panelCurrent;
   const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(id)?(name,...args)=>{
     if(id==='curtainArchive'&&name==='harnessArchivistSemanticCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
-    if((['notes','curtainArchive'].includes(id)||id==='server'&&['dockerInventoryReview','dockerInventoryDispatch'].includes(name))&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
-    if(id==='server'&&name==='dockerInventoryCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
+    if((['notes','curtainArchive'].includes(id)||id==='server'&&['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch'].includes(name))&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
+    if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
     if(['notes','curtainArchive'].includes(id))return result.then(value=>{
@@ -1049,7 +1056,7 @@ stop.addEventListener('click',async()=>{
   try{
     const pausing=!data.paused;
     if(pausing)viewerMap.clear();
-    if(pausing&&['curtainAdvisory','curtainArchive','broadcast'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
+    if(pausing&&['server','curtainAdvisory','curtainArchive','broadcast'].includes(shown?.overlay)){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
     await call('pause',pausing); await refresh(); render(); focusTitle();
     say(pausing?'Dispatch stopped. In-flight local inference was asked to stop.':'Dispatch resumed.');
   }catch(error){say(error.message);}

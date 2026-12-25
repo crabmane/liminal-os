@@ -1,4 +1,5 @@
 import {dockerInventoryPanel} from './docker-inventory-panel.mjs';
+import {resourceMcpPanel} from './resource-mcp-panel.mjs';
 // The Server Room: numbers measured on this device when the panel opens. Nothing is estimated
 // except token counts a provider did not report, which the harness marks as estimated.
 const valid=(n)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
@@ -61,6 +62,11 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
   const h=v?.harness;
   out.append(box(node('h3','AI agents'),h?text(h.tasks+' tasks recorded · '+h.tokensIn+' tokens in · '+h.tokensOut+' tokens out'+
     (h.estimated?' (some estimated: a provider did not report usage)':'')+' · '+h.modelSeconds+' s waiting on models'):text('No agent data yet.')));
-  out.append(dockerInventoryPanel({call,node,button,row,text,box,registerCleanup,isCurrent,platform:s.platform,paused,say}));
+  // Both optional native reviews must be revoked on the same panel detach.
+  const cleanup=[];
+  const register=fn=>cleanup.push(fn);
+  out.append(dockerInventoryPanel({call,node,button,row,text,box,registerCleanup:register,isCurrent,platform:s.platform,paused,say}),
+    resourceMcpPanel({call,node,button,row,text,registerCleanup:register,isCurrent,paused}));
+  registerCleanup?.(()=>{for(const fn of cleanup)try{fn();}catch{/* The other native review still needs cancellation. */}});
   return out;
 }
