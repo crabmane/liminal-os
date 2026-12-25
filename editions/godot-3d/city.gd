@@ -2,6 +2,8 @@ extends Node3D
 ## Fixed, offline spatial registry. Operational authority remains in existing
 ## Archive/CORE/Crew/Update tools. Decorative towers never imply activity.
 const REGISTRY := "res://city-layout.json"
+const REGISTRY_SHA256 := "b7aaadced813292baf862265bcc71e9507a19ed9a415df29bbea4b6376c8717e"
+const REGISTRY_LIMIT := 8192
 const SAVE := "city-layout-v1.json"
 const START := Vector3(0,0.9,80)
 const THRESHOLD := 47.0
@@ -43,7 +45,10 @@ static func _label_ok(value: Variant) -> bool:
 	return value is String and not value.is_empty() and value.length() <= 48 and not value.contains("\n") and not value.contains("\r")
 
 static func decode_registry(text: String) -> Dictionary:
-	if text.to_utf8_buffer().size() > 8192: return {}
+	var bytes := text.to_utf8_buffer()
+	if bytes.is_empty() or bytes.size() > REGISTRY_LIMIT: return {}
+	var pin := HashingContext.new()
+	if pin.start(HashingContext.HASH_SHA256) != OK or pin.update(bytes) != OK or pin.finish().hex_encode() != REGISTRY_SHA256: return {}
 	var value: Variant = JSON.parse_string(text)
 	if not _keys(value,["version","id","coordinateSystem","defaultSeed","districts","buildings"]): return {}
 	if not _integer(value.version,1,1) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
@@ -94,8 +99,23 @@ static func _read_layout(file: FileAccess) -> Dictionary:
 	found.bytes = bytes
 	return found
 
+static func read_registry() -> Dictionary:
+	var file := FileAccess.open(REGISTRY,FileAccess.READ)
+	if file == null: return {}
+	var length := file.get_length()
+	if length < 1 or length > REGISTRY_LIMIT:
+		file.close()
+		return {}
+	var bytes := file.get_buffer(length)
+	var unchanged := file.get_length() == length
+	file.close()
+	if bytes.size() != length or not unchanged: return {}
+	var text := bytes.get_string_from_utf8()
+	if text.to_utf8_buffer() != bytes: return {}
+	return decode_registry(text)
+
 func _ready() -> void:
-	registry = decode_registry(FileAccess.get_file_as_string(REGISTRY))
+	registry = read_registry()
 	_load_layout()
 	_build()
 

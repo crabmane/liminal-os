@@ -54,3 +54,54 @@ list and compact controls, preserving the existing keyboard order.
 A 16-row fixture with maximum-length names and professions verifies
 every displayed identity and every control stays inside the 960x600
 headless viewport, including the new census action.
+
+## M11 bounded headless source lifecycle measurement
+
+Tested from the M11 working tree based on remote `375ba2ae`
+(tree `6c97b529aa4ec4208af6da05b62579484d7522ce`)
+with the registry integrity correction described in [SECURITY](SECURITY.md).
+Godot 4.8 stable.official.6b1d9928d, Linux x86_64 cloud kernel 6.18.64,
+960x600 SceneTree viewport, disposable XDG data/config/cache; hardware/GPU
+identity unavailable in the host sandbox. Run:
+
+```sh
+python docs/city/measure_city.py "$(command -v godot)"
+```
+
+This external-only source probe instantiates and frees the actual Archive
+scene four times per process. Each cycle previews all four decor presets
+across seeds 0/42/9999, repeats the same seven existing explicit travel
+choices three times (21 transfers per cycle through the current map and
+collision gate), checks compact map bounds and focus restoration, verifies
+no observer or release metadata request starts, and checks the bounded
+mesh cache plus unchanged node counts. Only the initial explicit cosmetic
+save changes the disposable profile; a separate second process reopens
+the same v2 seed9999/minimal record without modifying its bytes. A third
+process uses a separate profile and a tampered copy of the bundled
+registry and requires actual kiosk registration refusal.
+
+Observed one fresh three-process run:
+
+| Process | Wall seconds | Child user CPU sec | Child system CPU sec | Route-loop wall seconds (21 explicit transfers, range across 4 cycles) |
+|---|---:|---:|---:|---:|
+| First | 3.807 | 0.813 | 0.420 | 0.6935–0.7177 |
+| Reopen | 3.421 | 0.479 | 0.398 | 0.6866–0.7122 |
+| Tampered registry refusal | 0.778 | 0.580 | 0.163 | not tested |
+
+The Python Linux resource monitor reports cumulative maximum RSS across
+reaped child processes of 113344 KiB (~110.7 MiB). This is neither a
+per-phase maximum nor GPU memory. The Godot Performance monitors report
+3533 objects, 16 resources, 830 total tree nodes (798 descendants including
+the actual scene root) in all eight loaded cycles, and 1621 objects, 16
+resources and one tree node after every teardown. Three pinned mesh
+scenes remain cached across scene recreations (the fourth allowed asset
+is deliberately not placed). Population is bounded in this test, not
+proof of arbitrary long-duration leak freedom. The test asserts stable
+scene/tree counts and allows a small object-count tolerance rather than
+failing on timings or platform-specific RSS.
+
+All wall values include scheduled process/physics frame waits: not
+single-frame CPU cost, rendered FPS, native display latency, or GPU
+performance. The test does not prove usability with screen readers,
+graphics driver behavior, sustained play or physical Raspberry Pi
+capacity. Native graphical and cross-platform exact-release gates remain open.

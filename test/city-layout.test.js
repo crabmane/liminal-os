@@ -16,6 +16,7 @@ test('canonical city spatial registry is identical in both packages; only Centra
   for(const names of omitted) for(const suffix of ['.gd','.gd.uid','.py']) assert.ok(names.includes('tests/city_directory_smoke'+suffix));
   const hash=require('node:crypto').createHash('sha256').update(canonical).digest('hex');
   assert.ok(fs.readFileSync(path.join(root,'editions/godot/src/city_directory.gd'),'utf8').includes('const DIGEST := "'+hash+'"'));
+  assert.ok(fs.readFileSync(path.join(root,'editions/godot-3d/city.gd'),'utf8').includes('const REGISTRY_SHA256 := "'+hash+'"'));
   const r=JSON.parse(canonical);
   assert.equal(r.version,1);
   assert.equal(r.id,'liminal-infinite-city');

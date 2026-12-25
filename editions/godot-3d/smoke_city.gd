@@ -94,6 +94,16 @@ func _test() -> void:
 	var registry: Dictionary = city.registry.duplicate(true)
 	registry.buildings[0].service = "shell"
 	_need(city.decode_registry(JSON.stringify(registry)).is_empty(),"Arbitrary operational service accepted.")
+	# A shape-valid permutation of the four exact service coordinates is not canonical.
+	registry = city.registry.duplicate(true)
+	var old_x = registry.buildings[0].x
+	var old_z = registry.buildings[0].z
+	registry.buildings[0].x = registry.buildings[1].x
+	registry.buildings[0].z = registry.buildings[1].z
+	registry.buildings[1].x = old_x
+	registry.buildings[1].z = old_z
+	_need(city.decode_registry(JSON.stringify(registry)).is_empty(),"Tampered canonical kiosk coordinates accepted.")
+	_need(city.decode_registry(FileAccess.get_file_as_string(city.REGISTRY)) == city.registry,"Canonical registry pin refused reviewed bytes.")
 	_key(KEY_ENTER)
 	scene.note.text = "City continuity fixture."
 	_key(KEY_TAB)

@@ -69,3 +69,35 @@ path using the earlier bounded exact-byte compare and pending-file
 checks. Unsupported versions, unknown fields/decorations and ambiguous
 JSON fail closed. Older builds refuse v2 unchanged; retain a private
 v1 backup for rollback. No same-OS-user race guarantee is claimed.
+
+## M11 source integrity review
+
+An independently reproduced defect allowed a shape-valid permutation of
+two registered kiosk coordinates in the 3D JSON to pass its existing
+schema checks (the exact same service set and the same four positions).
+This did not grant a new service but could contradict the canonical
+cross-edition location mapping. The 3D loader now performs a bounded
+raw read (at most 8 KiB, complete/unchanged length, UTF-8 round-trip) and
+requires the same SHA-256 digest as the Godot 2D cross-edition reference
+before its existing schema checks. A regression swaps two kiosk locations
+and requires both direct parse refusal and actual empty registration in a
+disposable project with tampered bundled bytes. Exact canonical byte and
+digest consistency are checked by the Node registry test.
+
+The two fixed transfer stops only open the existing map. Explicit travel
+is allowed to the fixed Central arrival, courtyard, or four registered
+kiosk approaches and uses the existing obstruction query; no transport
+service, train ride, new authority, automatic polling, or persisted
+operational state. The optional atmosphere reads local system clock only
+and changes only the active known camera's duplicated environment.
+Revert on indoor entry, disable, external camera change or scene exit.
+No new location, network, weather or profile input enters either system.
+
+The M11 lifecycle probe (see [PERFORMANCE](PERFORMANCE.md)) reuses actual
+map/collision gates without beginning an observer request or update check;
+bounded asset cache and no route-created profile writes are asserted.
+Existing adversarial seed/decoration persistence refusal, observer
+scope/lifecycle, viewport and physical route tests remain separate.
+Source review and scripted probes do not certify native app security,
+same-user path-race resistance, arbitrary external content imports,
+screen-reader compatibility, or final packaged distribution.
