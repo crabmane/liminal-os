@@ -634,14 +634,21 @@ class PathReadiness(unittest.TestCase):
             with self.subTest(typed=typed, submitted=submitted):
                 sent = []
                 shown = iter(["", "field:", None if typed is None else "field:" + typed, submitted])
+                shapes = iter([":1.0", ":1.1", ":1.1" if submitted.startswith("field:") else ":1.0"])
                 desk = object.__new__(mac.Chooser)
                 desk.word, desk.window, desk.again = "chosen", 7, 4
-                desk.desktop = types.SimpleNamespace(focused_field=lambda _pid: next(shown))
+                desk.desktop = types.SimpleNamespace(focused_field=lambda _pid: next(shown, None),
+                                                     screenshot=lambda _pid,_path: False,
+                                                     windows=lambda _pid: "chooser",
+                                                     sheet_shape=lambda _pid: next(shapes, None),
+                                                     copy_sentinel=lambda _value: True,
+                                                     copy_text=lambda: "wrong path")
                 desk.hand = lambda keys: sent.extend(keys)
                 desk.until = lambda _seconds, observe: observe()
                 desk.need = self.assertTrue
                 desk.shot = lambda _name: None
                 desk.gone = lambda: False
+                desk.dialog = lambda: True
                 desk.finish = lambda key: sent.append("finish:" + key)
                 if error:
                     with self.assertRaisesRegex(AssertionError, error):
@@ -650,6 +657,61 @@ class PathReadiness(unittest.TestCase):
                 else:
                     desk.answer(path, "choose long.txt")
                     self.assertEqual(sent, [mac.GO_TO, f'keystroke "{path}"', "key code 36", "finish:key code 36"])
+
+
+class VisualPathReadiness(unittest.TestCase):
+    @staticmethod
+    def item(text, x=.40, y=.55, luminance=.9, confidence=.95):
+        return {"text":text,"x":x,"y":y,"luminance":luminance,"confidence":confidence}
+
+    def test_visual_modal_requires_positive_text_and_dimming_transition(self):
+        item=self.item
+        baseline=[item("Cancel",.63,.37,.92),item("Open",.69,.37)]
+        modal=[item("Go to Folder",.42,.60),item("Cancel",.63,.37,.75)]
+        after=[item("Cancel",.63,.37,.91),item("Open",.69,.37),item("long.txt",.50,.55)]
+        self.assertTrue(mac.go_to_visible(modal))
+        self.assertFalse(mac.go_to_visible([item("Go to Folder",.02,.95)]))
+        self.assertFalse(mac.go_to_visible([item("Go to Folder",confidence=.1)]))
+        self.assertFalse(mac.go_to_visible(None))
+        self.assertTrue(mac.visual_sheet_gone(baseline,modal,after,"long.txt"))
+        for bad in ([*after,item("Go to Folder")], [*after,item("Cancel")],
+                    [item("Cancel",.63,.37,.75),*after[1:]],after[:2],None,
+                    [item("Cancel",.50,.37,.91),*after[1:]]):
+            self.assertFalse(mac.visual_sheet_gone(baseline,modal,bad,"long.txt"))
+
+    def test_ax_unavailable_requires_fresh_copy_and_positive_transition(self):
+        path="/tmp/files/long.txt"
+        item=self.item
+        base=[item("Cancel",.63,.37,.92)]
+        modal=[item("Go to Folder"),item("Cancel",.63,.37,.75)]
+        after=[item("Cancel",.63,.37,.91),item("Open"),item("long.txt")]
+        for ready,copied,accepted,error in ((True,path,True,None),(False,path,True,"did not take focus"),
+                                             (True,"sentinel",True,"exact fixture path"),
+                                             (True,path,False,"no positive sheet transition")):
+            with self.subTest(ready=ready,copied=copied,accepted=accepted):
+                sent=[]
+                desk=object.__new__(mac.Chooser)
+                desk.word,desk.window,desk.again="chosen",7,4
+                def vision(file):
+                    return {"chooser.png":base,"go-to.png":modal if ready else [],"accepted.png":after if accepted else modal}[file.name]
+                desk.desktop=types.SimpleNamespace(focused_field=lambda _pid:None, screenshot=lambda _pid,_file:True,
+                    vision=vision, windows=lambda _pid:"chooser", sheet_shape=lambda _pid:None,
+                    copy_sentinel=lambda sentinel:sent.append("sentinel") or True,copy_text=lambda:copied)
+                desk.hand=lambda keys:sent.extend(keys)
+                desk.until=lambda _seconds,observe:observe()
+                desk.need=self.assertTrue
+                desk.shot=lambda _name:None
+                desk.gone=lambda:False
+                desk.dialog=lambda:True
+                desk.finish=lambda key:sent.append("finish:"+key)
+                if error:
+                    with self.assertRaisesRegex(AssertionError,error):desk.answer(path,"choose long.txt")
+                    self.assertNotIn("finish:key code 36",sent)
+                    if not ready:self.assertNotIn(f'keystroke "{path}"',sent)
+                    if copied!=path:self.assertNotIn("key code 36",sent)
+                else:
+                    desk.answer(path,"choose long.txt")
+                    self.assertEqual(sent,[mac.GO_TO,f'keystroke "{path}"',"sentinel",mac.SELECT_ALL,mac.COPY,"key code 36","finish:key code 36"])
 
 
 if __name__ == "__main__":

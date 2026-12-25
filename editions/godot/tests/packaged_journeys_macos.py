@@ -38,8 +38,10 @@ Command, Shift and G, the path, Return, and Return again. That a chooser is open
 app having another window or sheet than before it was asked for one.
 
 No screen reader, pointer, live model, installer, signature or Gatekeeper prompt is exercised,
-and nobody watches. The keyboard focus cannot be read from outside the app; the *_source_smoke.py files
-check it on the source scene.
+and nobody watches. Godot keyboard focus cannot be read from outside the app; the *_source_smoke.py files
+check it on the source scene. The long-file native chooser additionally observes native sheet/field state,
+exact copied path where needed and a conservative full-resolution visual fallback. No accessibility setting
+is changed. Missing or ambiguous native evidence fails the journey.
 
 When a step fails, the last steps' keys are printed as PACKAGED_WORK_SENT lines and one small
 picture of the screen as base64 lines marked PACKAGED_WORK_PICTURE. With LIMINAL_KEYS_SHOTS
@@ -51,6 +53,8 @@ import json
 import os
 from pathlib import Path
 import re
+import math
+import uuid
 import subprocess
 import sys
 import tempfile
@@ -102,6 +106,8 @@ HOLDS = {0x10: "shift down", 0x11: "control down"}
 END, LINE_END = 0x23, "key code 124 using {command down}"
 PASTE = "key code 9 using {command down}"
 GO_TO = "key code 5 using {command down, shift down}"  # The chooser's Go to the Folder.
+SELECT_ALL = "key code 0 using {command down}"
+COPY = "key code 8 using {command down}"
 INTERRUPTIONS = 3  # How often in one journey something of the desktop's own may take the keyboard after a press.
 ANSWER = 10  # How long one question for a starting app's windows is waited for, in seconds, before it is asked again.
 REFUSED = "assistive access"  # In what System Events says when macOS lets it know nothing of an app's windows.
@@ -147,6 +153,43 @@ def refusal(system, switch, arguments, offset, table):
 def shows_the_app(windows):
     """Whether one of these is the app's own window: of a size to work in, and under its title where macOS tells the title."""
     return any(width >= ROOM and height >= ROOM and (name is None or base.TITLE in name) for name, width, height in windows)
+
+
+def visible_text(rows, value):
+    """Exact, confident OCR token with a bounded, actual screen position."""
+    if not isinstance(rows, list):
+        return []
+    return [r for r in rows if isinstance(r, dict) and isinstance(r.get("text"), str)
+            and r["text"].strip().casefold() == value.casefold()
+            and all(type(r.get(k)) in (int, float) and math.isfinite(r[k]) and 0 <= r[k] <= 1
+                    for k in ("confidence", "x", "y"))
+            and r["confidence"] >= 0.65]
+
+
+def go_to_visible(rows):
+    return any(0.25 < r["x"] < 0.75 and 0.25 < r["y"] < 0.75
+               for r in visible_text(rows, "Go to Folder"))
+
+
+def visual_sheet_gone(before, modal, after, filename):
+    """Positive visual transition, not merely absence of placeholder text.
+
+    Require the same visible chooser control to lose actual modal dimming,
+    plus the exact filename and Open in the newly visible chooser. Unknown
+    OCR, duplicate controls, or uncertain brightness are not evidence.
+    """
+    if go_to_visible(after) or not visible_text(after, filename) or not visible_text(after, "Open"):
+        return False
+    controls = [visible_text(rows, "Cancel") for rows in (before, modal, after)]
+    if any(len(items) != 1 for items in controls):
+        return False
+    a, b, c = (items[0] for items in controls)
+    if not all(type(r.get("luminance")) in (int, float) and math.isfinite(r["luminance"])
+               and 0 <= r["luminance"] <= 1 for r in (a,b,c)):
+        return False
+    if not all(abs(a[k]-r[k]) < 0.015 for r in (b,c) for k in ("x","y")):
+        return False
+    return abs(a["luminance"]-b["luminance"]) >= 0.045 and abs(a["luminance"]-c["luminance"]) <= 0.025 and abs(b["luminance"]-c["luminance"]) >= 0.045
 
 
 class Mac:
@@ -207,6 +250,42 @@ class Mac:
         code, sheets, self.why = base.osascript(f'tell application "System Events" to get role of every sheet of every window of (first process whose unix id is {int(window)})')
         return f"{names} | {sheets}" if code == 0 else None
 
+    def sheet_shape(self, window):
+        # An explicit count of child sheets, including sheets on sheets. This
+        # is a native observation, separate from the focused element query.
+        code, out, _ = base.osascript(
+            'tell application "System Events"',
+            f'set targetProcess to first process whose unix id is {int(window)}',
+            'set shape to ""',
+            'repeat with w in every window of targetProcess',
+            'set shape to shape & ":" & ((count of sheets of w) as text)',
+            'repeat with s in every sheet of w',
+            'set shape to shape & "." & ((count of sheets of s) as text)',
+            'end repeat', 'end repeat', 'return shape', 'end tell', patience=5)
+        return out if code == 0 and re.fullmatch(r"(?::[0-9]+(?:\.[0-9]+)*)+", out) else None
+
+    def vision(self, path):
+        """Actual full-resolution screenshot OCR via Apple's Vision framework."""
+        try:
+            script = Path(__file__).resolve().with_name("observe_chooser_macos.swift")
+            seen = subprocess.run(["/usr/bin/swift", str(script), str(path)],
+                                  capture_output=True, timeout=30, check=False)
+            rows = json.loads(seen.stdout) if seen.returncode == 0 else None
+            return rows if isinstance(rows,list) and len(rows) <= 500 else None
+        except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError, ValueError):
+            return None
+
+    def screenshot(self, window, path):
+        return self.front()[0] == window and base.screen(path) and self.front()[0] == window
+
+    def copy_sentinel(self, sentinel):
+        board = clipboard.MacDesk()
+        board.board("pbcopy", sentinel.encode("ascii"))
+        return board.text() == sentinel
+
+    def copy_text(self):
+        return clipboard.MacDesk().text()
+
     def focused_field(self, window):
         """Read a native focused path field, not a Godot control or the clipboard."""
         code, value, _ = base.osascript(
@@ -216,7 +295,7 @@ class Mac:
             'set focusedRole to value of attribute "AXRole" of focusedItem',
             'if focusedRole is not "AXTextField" and focusedRole is not "AXComboBox" then return ""',
             'return "field:" & (value of attribute "AXValue" of focusedItem as text)',
-            'end tell')
+            'end tell', patience=5)
         return value if code == 0 else None
 
     def ask_to_close(self, window):
@@ -396,28 +475,86 @@ class Chooser:
             self.shot(name)
             self.finish("key code 36")
             return
-        # Presentation, path entry, and accepting the lookup are distinct
-        # keyboard turns. A text field is not proof until its value agrees.
-        before = self.desktop.focused_field(self.window)
-        self.hand([GO_TO])
-        def path_field():
-            now = self.desktop.focused_field(self.window)
-            return now and now.startswith("field:") and now != before
+        self.confirm_long_path(path, name)
 
-        self.need(self.until(self.again, path_field), "The Go To Folder field did not take focus.")
-        self.hand([f'keystroke "{path}"'])
-        self.need(self.until(self.again, lambda: self.desktop.focused_field(self.window) == "field:" + path),
-                  "The Go To Folder field did not contain the exact fixture path.")
-        self.shot(f"{name} - before path confirmation")
-        self.hand(["key code 36"])
-        def found_path():
-            field = self.desktop.focused_field(self.window)
-            return self.gone() or (field is not None and field != "field:" + path)
+    def confirm_long_path(self, path, name):
+        # Keep the original AX positive path where supported. If focused AX
+        # data is unavailable, only positive visible evidence and an exact
+        # native copy roundtrip can establish readiness/input.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            baseline_file = root / "chooser.png"
+            baseline_captured = self.desktop.screenshot(self.window, baseline_file)
+            before_windows = self.desktop.windows(self.window)
+            before_shape = self.desktop.sheet_shape(self.window)
+            before = self.desktop.focused_field(self.window)
+            self.hand([GO_TO])
+            observed = self.desktop.focused_field(self.window)
+            modal_windows = self.desktop.windows(self.window)
+            modal_shape = self.desktop.sheet_shape(self.window)
+            # A real nested-sheet increment can establish native readiness
+            # without an unsupported focused-field query. It is followed by
+            # exact clipboard path confirmation, not assumed to be focus.
+            sheet_ready = bool(before_shape and modal_shape and
+                               sum(map(int,re.findall(r"\d+", modal_shape))) == sum(map(int,re.findall(r"\d+", before_shape))) + 1)
+            ax_ready = bool(observed and observed.startswith("field:") and observed != before)
+            modal_file = root / "go-to.png"
+            modal_captured = self.desktop.screenshot(self.window, modal_file)
+            visual_ready = False
+            if not ax_ready and not sheet_ready:
+                visual_ready = modal_captured and go_to_visible(self.desktop.vision(modal_file))
+            self.need(ax_ready or sheet_ready or visual_ready, "The Go To Folder field did not take focus or show its exact placeholder.")
+            print("PACKAGED_CHOOSER_READINESS " + ("AX field" if ax_ready else "native sheet increment" if sheet_ready else "actual screenshot OCR"))
+            self.hand([f'keystroke "{path}"'])
+            value = self.desktop.focused_field(self.window)
+            exact_ax = value == "field:" + path
+            if not exact_ax:
+                # A unique sentinel is written only to the disposable
+                # clipboard, never to the chooser. Real keyboard copy must
+                # replace it with the exact typed fixture path.
+                sentinel = "liminal-chooser-" + uuid.uuid4().hex
+                try:
+                    self.need(self.desktop.copy_sentinel(sentinel), "The native test clipboard sentinel did not arrive.")
+                    self.hand([SELECT_ALL, COPY])
+                    copied = self.desktop.copy_text()
+                    self.need(copied == path and copied != sentinel, "The Go To Folder field did not contain the exact fixture path.")
+                except (clipboard.Trouble, OSError, UnicodeDecodeError, subprocess.TimeoutExpired) as error:
+                    self.need(False, f"Native test clipboard unavailable: {error}")
+                print("PACKAGED_CHOOSER_PATH verified exact copied fixture path")
+            else:
+                print("PACKAGED_CHOOSER_PATH verified exact AX fixture path")
+            self.shot(f"{name} - before path confirmation")
+            self.hand(["key code 36"])
+            # No replay of the first Return. Field focus moving is not proof
+            # that a sheet closed. Require real window/sheet structure
+            # returning to that of the original chooser or positive visuals.
+            def accepted():
+                if self.gone():
+                    return True  # App accepted without requiring a second Return.
+                now = self.desktop.windows(self.window)
+                shape = self.desktop.sheet_shape(self.window)
+                reverted = ((before_windows and modal_windows and before_windows != modal_windows and now == before_windows)
+                            or (before_shape and modal_shape and before_shape != modal_shape and shape == before_shape))
+                return bool(reverted and self.dialog())
 
-        self.need(self.until(self.again, found_path), "Go To Folder did not accept the exact fixture path.")
-        if not self.gone():
-            self.shot(name)
-            self.finish("key code 36")
+            if not self.until(self.again, accepted):
+                # Visual fallback only if modal was positively observed, the
+                # actual chooser is still open, and the same control has
+                # demonstrably lost modal dimming with filename/Open visible.
+                after_file = root / "accepted.png"
+                modal_rows = self.desktop.vision(modal_file) if modal_captured else None
+                visual = (baseline_captured and go_to_visible(modal_rows) and self.dialog()
+                          and self.desktop.screenshot(self.window, after_file)
+                          and visual_sheet_gone(self.desktop.vision(baseline_file),
+                                                modal_rows,
+                                                self.desktop.vision(after_file), Path(path).name))
+                self.need(visual, "Go To Folder did not accept the exact fixture path (no positive sheet transition).")
+                print("PACKAGED_CHOOSER_ACCEPTED actual screenshot modal transition")
+            else:
+                print("PACKAGED_CHOOSER_ACCEPTED native transition")
+            if not self.gone():
+                self.shot(name)
+                self.finish("key code 36")
 
     def back(self):
         self.forward()
