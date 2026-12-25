@@ -15,7 +15,7 @@
     {
       "id": "configure_models_skills_permissions",
       "state": "partial",
-      "evidence": "Existing providers/classes/tool policies and scoped approved feedback. Combined HR now shows read-only rank recommendations and checked-work points from validated owner acceptance; no auto-promotion or permission changes. Native GUI remains pending. Read-only current-world Model Research Laboratory classifies validated provider routes and compares owner-entered token counts/rates; no live capability or automatic routing verified."
+      "evidence": "Existing providers/classes/tool policies and scoped approved feedback. Combined HR now shows read-only rank recommendations and checked-work points from validated owner acceptance; no auto-promotion or permission changes. Native GUI remains pending. Read-only current-world Model Research Laboratory classifies validated provider routes and compares owner-entered token counts/rates; no live capability or automatic routing verified. Explicit opt-in local MCP stdio census reads only the saved selected organization original-world aggregate through the existing SQLite report; actual subprocess and stale scope refusal verified, external client and hosted integration unverified."
     },
     {
       "id": "shared_business_knowledge",

@@ -1,6 +1,7 @@
 'use strict';
-// Opt-in stdio server, scoped to ONE profile named at launch. No listeners,
-// process spawning, external calls, private notes, source content or model routes.
+// Opt-in stdio server. The receipt mode is scoped to one approved profile;
+// the separate organization census mode exposes counts in one selected original world.
+// No listeners, process spawning, external calls, private notes, source content or model routes.
 const fs=require('node:fs'),path=require('node:path'),{DatabaseSync}=require('node:sqlite');
 const VERSION='2025-11-25', LIMIT=32768;
 const TOOLS=[
@@ -9,7 +10,9 @@ const TOOLS=[
   {name:'receipt_evidence',description:'Read counts and status from one receipt; no file contents or patch.',
     inputSchema:{type:'object',properties:{id:{type:'integer',minimum:1}},required:['id'],additionalProperties:false}},
 ];
-function session(db){
+const CENSUS_TOOL={name:'organization_census',description:'Read current workforce counts in the explicitly selected organization original world. No identities, task results, or private content.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false}};
+function session(db,census=null){
   let initialized=false,ready=false;
   return (request)=>{
     const id=request?.id;
@@ -23,14 +26,19 @@ function session(db){
     if(request.method==='initialize'){
       if(initialized || typeof request.params?.protocolVersion!=='string')return fail(-32602,'Expected a new initialize request');
       initialized=true;
-      return ok({protocolVersion:VERSION,capabilities:{tools:{}},serverInfo:{name:'liminal-receipts',version:'0.3.0'}});
+      return ok({protocolVersion:VERSION,capabilities:{tools:{}},serverInfo:{name:census?'liminal-organization-census':'liminal-receipts',version:'0.3.0'}});
     }
     if(request.method==='ping')return ok({});
     if(!ready)return fail(-32002,'Initialize the session first');
-    if(request.method==='tools/list')return ok({tools:TOOLS});
+    if(request.method==='tools/list')return ok({tools:census?[CENSUS_TOOL]:TOOLS});
     if(request.method!=='tools/call')return fail(-32601,'Unknown method');
     const {name,arguments:args={}}=request.params??{};
     if(!args||typeof args!=='object'||Array.isArray(args))return fail(-32602,'Invalid tool arguments');
+    if(census){
+      if(name!==CENSUS_TOOL.name || Object.keys(args).length!==0)return fail(-32602,'Tool or arguments not allowed');
+      try{return ok({content:[{type:'text',text:JSON.stringify(census())}]});}
+      catch{return fail(-32603,'Selected organization census is unavailable; reopen an explicitly approved scope.');}
+    }
     try{
       const sql='SELECT id,payload FROM receipts';
       let data;
@@ -52,12 +60,20 @@ function safe(row,includeCounts){
   return {id:row.id,mode,status,...(includeCounts?{brokenBefore:p.before?.filter(x=>x.exists===false).length??0,
     checkedAfter:p.after?.filter(x=>x.exists===true).length??0,patchAvailable:typeof p.patch==='string'}:{})};
 }
-function main(profile){
-  if(!profile)throw Error('Pass the approved local profile directory.');
-  const root=path.resolve(profile),filename=path.join(root,'mall.db');
-  if(fs.realpathSync(filename)!==filename||!fs.lstatSync(filename).isFile())throw Error('Expected a real local receipt database.');
-  const db=new DatabaseSync(filename,{readOnly:true});
-  const route=session(db);
+function main(args){
+  let db,route;
+  if(args[0]==='--organization-census'){
+    if(args.length!==3)throw Error('Pass the approved absolute installation profile and selected organization ID.');
+    const {organizationCensus}=require('../src/core/organization-census');
+    route=session(null,organizationCensus(args[1],args[2]));
+  }else{
+    const [profile]=args;
+    if(args.length!==1||!profile)throw Error('Pass the approved local profile directory.');
+    const root=path.resolve(profile),filename=path.join(root,'mall.db');
+    if(fs.realpathSync(filename)!==filename||!fs.lstatSync(filename).isFile())throw Error('Expected a real local receipt database.');
+    db=new DatabaseSync(filename,{readOnly:true});
+    route=session(db);
+  }
   let pending='',discard=false;
   process.stdin.setEncoding('utf8');
   process.stdin.on('data',chunk=>{
@@ -78,9 +94,9 @@ function main(profile){
       pending='';discard=false;
     }
   });
-  process.stdin.once('end',()=>db.close());
+  process.stdin.once('end',()=>db?.close());
 }
 if(require.main===module){
-  try{main(process.argv[2]);}catch(e){console.error(e.message);process.exitCode=1;}
+  try{main(process.argv.slice(2));}catch{console.error('Local MCP scope is unavailable. Check the explicitly approved existing profile and selection.');process.exitCode=1;}
 }
 module.exports={session};

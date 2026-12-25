@@ -898,3 +898,68 @@ with ordinary full npm audit reporting zero, clean installation, independent
 core tests. [Dependency rationale](../enterprise-dependency-gate.md) and
 [packaged digest](../enterprise-packaged-gate.md) record the proof. Upgrade
 upstream when compatible; native checks and other acceptance remain open.
+
+### Phase 5 follow-up: opt-in local MCP organization census
+
+The existing counts-only civilization report (see
+[Civilization Report](CIVILIZATION_REPORT.md)) can now be read over the
+bundled MCP stdio transport without exporting a report file. This is an
+optional mode of the existing receipt server, not a new service or
+additional database. The local operator must explicitly configure a
+trusted client with the installation's absolute **base profile** path and
+the selected organization ID:
+
+```text
+node scripts/mcp-receipts.js --organization-census ABSOLUTE_BASE_PROFILE SELECTED_ORGANIZATION_ID
+```
+
+Use the saved `selectedId` from the installation's local
+`.enterprise/catalogue.json` (it selects the next normal application
+launch); use the literal `legacy` for an existing installation which
+has never created an organization. Do not copy the catalogue into the
+client or send it to another machine. This mode reads only the explicitly
+selected organization's existing **original/default world**, not the
+current graphical client's active child world. The client cannot select
+another organization or world through tool parameters. Do not use a
+client that forwards the counts, path or configuration to an external
+provider without separate review and authorization.
+
+After the existing MCP initialization, `tools/list` exposes only
+`organization_census` and it accepts only an empty object. The return
+value is the existing versioned counts-only contract: active/former
+employees, departments, assigned/unassigned active employees and office
+occupancy state. It is a snapshot of stored data, not live execution
+telemetry. Names, agent IDs, organization IDs, tasks, memory, credentials,
+source contents, receipts, and operational actions are not exposed in
+this mode. The existing receipt mode and desktop receipt client remain
+available separately.
+
+The process verifies the exact saved selection, existing canonical
+original-world profile, Harness directory and database identity before
+serving requests, and verifies again around each read. The scope expires
+permanently on observed catalogue/profile/database replacement or changed
+selection; a reselected ID still requires a new explicit launch. Missing
+or corrupt records fail closed. The existing registry validates known
+database sidecars and profile boundaries; the implementation does not open
+Harness or start queued tasks. Each census uses the existing read-only,
+query-only SQLite snapshot, not a copy operation. SQLite may maintain
+read-side WAL bookkeeping. This is an application-level restriction for
+a trusted local process, not OS tenant isolation; same-user filesystem
+races, in-place malicious database edits, and forwarding by a client are
+not completely prevented. No credentials, listener, HTTP transport,
+shell tools, paid inference or external connector has been enabled.
+
+Actual stdio child-process tests exercise protocol initialization, exact
+selected scope, rejection of foreign organization/world/tool arguments,
+separate real profile counts, denial after reselection, stale database
+replacement, and missing/hard-linked/corrupt DB failure. The existing
+queued tasks and database bytes remain unchanged in the successful fixture.
+Broader MCP context/tools, external clients and provider integrations
+remain open; no new strict Enterprise acceptance criterion is complete.
+
+Source validation: 5/5 new real subprocess tests and 21/21 focused
+MCP/organization/backup/civilization regressions. Full source suite before
+the final additional malformed-path assertions: 640 total, 620 passed,
+one intended skip, 19 unchanged host Discord AF_UNIX EPERM failures.
+Offline rehearsal and diff whitespace check passed. No native package,
+external MCP client, external model or public release tested.

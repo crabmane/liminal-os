@@ -3345,3 +3345,17 @@ Other architecture artifacts are export evidence only. See
 [3D distribution](../../editions/godot-3d/DISTRIBUTION.md). Native GUI,
 Windows/macOS/ARM execution, device trust/signing, final exact-head CI and
 complete City features remain open. No stable release published.
+
+### Enterprise Phase 5 explicitly scoped local MCP census
+
+The existing stdio receipt service now supports a separately configured
+counts-only organization census mode. An absolute base profile and saved
+selected organization ID must match at launch. Only the existing original
+world's civilization report can be read; child/other organization or arbitrary
+tool arguments are denied. Real subprocess tests show selection and returned
+counts, catalogue reselection and database replacement revocation, refusal
+without a runtime or data fallback, unchanged stored queued tasks and
+existing receipt mode. No external client or AI provider is started. Source
+5/5 new, 21/21 focused regressions; full 640/620 pass/1 skip/19 unchanged
+host AF_UNIX EPERM. [Scope and invocation](ENTERPRISE_DISTRICT.md#phase-5-follow-up-opt-in-local-mcp-organization-census).
+Enterprise strict acceptance remains partial.
