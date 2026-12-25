@@ -2907,20 +2907,20 @@
     "criterionCompletionPercent": 5.32
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T16:16:00Z",
+    "observedAtUTC": "2026-12-25T16:23:00Z",
     "sourceStaging": {
-      "ref": "cb32a6be43923f6f48cd48a6aeb4478632981d39",
-      "tree": "ef8f68902c6193de589392bdd6ef556e4f07189f",
-      "status": "Recovered exact source; operational ABA and portable counts-only workforce reviewer staged. Ten narrow criteria verified, no stable release."
+      "ref": "c48274aef527d7e6e812acacc44bdc4f6786f4f3",
+      "tree": "8132f33ecb1464623996f9f5d3193ecbed1a888b",
+      "status": "Staged scoped CORE historical event replay and identical portable workforce/operations review across Electron and Godot 2D/3D."
     },
     "combinedSource": {
-      "ref": "25f579c0bd9e7a252367023e5a7457a65b6198a7",
-      "tree": "ef8f68902c6193de589392bdd6ef556e4f07189f",
-      "total": 1136,
-      "pass": 1115,
+      "ref": "dc78c8200e869f1541ed96f2e471a7d05961dd2b",
+      "tree": "8132f33ecb1464623996f9f5d3193ecbed1a888b",
+      "total": 1141,
+      "pass": 1120,
       "fail": 19,
       "skip": 2,
-      "limitations": "Fresh recovered direct source tree, not earlier lost combined integration. Local disposable loopback/TCP/Home Assistant opt-ins; all 19 failures existing host Discord AF_UNIX EPERM, CORE0."
+      "limitations": "Recovered exact direct source, explicit local disposable fixture opt-ins, 19 existing host Discord AF_UNIX EPERM, CORE0. No new failure or native-release claim."
     },
     "pooledRetail": {
       "ref": "693e0324c07928fd03fcdd76ac8f5ace3507d3a4",
@@ -2962,6 +2962,14 @@
       "rootCitySourceExit": 0,
       "rootCityMarkers": 34,
       "limitations": "Actual root full Godot4.8 headless City source driver including SQLite→portable workforce/operations, old routes, reopen, registry and tampered asset; no native graphics/device or authenticated live transport."
+    },
+    "godotPortableParity": {
+      "ref": "06cc4806f7290f82a075c87bf1a7a46286657abc",
+      "stagedRef": "c48274aef527d7e6e812acacc44bdc4f6786f4f3",
+      "actualCases": 21,
+      "resourcePckBytesEach": 2961220,
+      "resourcePckSha256": "4e9134409c091b09fc1ba0d4d2c595f1e3694b8896e3962acfbd03c352e146b1",
+      "limitations": "Independent actual identical parser/display across two Godot editions and four mounted resource PCKs, historic source only, no native executables/Pi device."
     }
   }
 }
