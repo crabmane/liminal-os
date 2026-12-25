@@ -824,3 +824,18 @@ OBS focused 4/4; official full `npm test` 886 total, 861 passed,
 (five separately verified local-only opt-in and one Windows-only).
 Offline CORE `npm run rehearse` exited 0. This is not fully green
 or native release validation.
+
+Actual independent [current dual Broadcast/Kick Linux portable rehearsal](../STAGED_RELEASE_CHECK.md)
+from exact staged `c76bd61484fd5aa61a07c28743bd0beb4091317d`
+produced two identical 126333992-byte archives, 279 verified manifest
+entries each, and 186/186 distinct bundled-runtime tests in each
+(eight actual localhost-only TCP fixtures, no skips). No OBS or native
+Kick viewer in this exact source; no live provider or GUI.
+Latest staged source itself, local `8f8a1c6ae2ce73d3fbc30073ce71d09404409228`
+(tree `e764ea0b1ba933b8ff01501f64ccd53975e015bb`, remote
+`dc787e4cc169273083399fbf690f130ee48436aa`) official source
+`npm test` 877 total, 852 passed, 19 unchanged Discord AF_UNIX
+listen EPERM and six skips; offline CORE rehearsal exit 0.
+The intentionally broader combined checkout includes separate
+Arrival/core work; do not conflate its 886-test count with this
+focused staging tree or claim a green full suite.

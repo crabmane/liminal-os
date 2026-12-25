@@ -222,3 +222,35 @@ moved extracts reverified; bundled executable and application source/`ws`
 were byte-compared against their test copies. No live provider, account
 credentials, native graphics, hosted CI, other native platforms,
 installation, upgrade, public release or paid action involved.
+
+### Current dual Broadcast/Kick desktop manager portable evidence
+
+Exact staged ref `c76bd61484fd5aa61a07c28743bd0beb4091317d`,
+local commit `0cd1539888f5e9c7b2ff26935e409a38ad77846d`, tree
+`6338c9e1817897978211bef8077db75b3f5af1b8`: independent two clean
+Linux x64 Git archive builds with fixed epoch 1798198897, cached
+verified upstream Electron45.6.1 ZIP and pinned `ws`8.23.4.
+The actual portable archives were byte-identical: 126,333,992 bytes,
+SHA-256 `690c8bc29a609077a10c6c651aa383196165b848c68d60ec58578ba0335da5bc`.
+Both independently moved pristine extracts passed all 279 manifest
+entries, manifest SHA-256
+`f18633f7c0830da90418ab00494ec8f0ee566a5fb0dc973d9abeb9d5f5f13a3e`.
+Electron binary SHA-256
+`22c9a270398df8c10980cf5607c41f3f6fccb52d943cd29b3f415c7535681d09`.
+
+Bundled Electron45.6.1/Node24.23.0 each passed 80/80 Kick/gate
+(new configuration/manager/coordinator/private guard and full queue,
+five actual local TCP), 103/103 Twitch/YouTube dual and single
+Station bridges, closure/scope/consent and Curtain Council/Archive/
+Archivist, plus 3/3 actual local YouTube TCP including stop-before-bind.
+These groups are disjoint: **186/186 distinct tests per archive**,
+eight actual localhost synthetic cases each, zero skips/failures.
+Pinned actual WS Receiver valid and announced oversize refusal passed.
+Separate test fixture copies/14 Linkedom dev directories were not
+distributed; pristine moved originals re-verified and source/WS
+and Electron binary compared against rehearsal copies.
+
+No OBS module or native Kick viewer is in this exact staged tree.
+The evidence is not an actual graphical installation, live external
+provider authorization, account credential, production relay, cross-platform
+native package, hosted CI or published stable release.
