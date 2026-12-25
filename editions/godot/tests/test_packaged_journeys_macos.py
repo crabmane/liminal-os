@@ -425,6 +425,7 @@ class Carried(unittest.TestCase):
         desk.rule, desk.window, desk.keys, desk.sent, desk.starts, desk.at = None, 7, 0, [], 1, ""
         desk.process = types.SimpleNamespace(poll=lambda: None)
         desk.desktop = mock.Mock(held=lambda: [], press=lambda _window, commands, _gap: (sent.append(len(commands)), (7, len(commands), ""))[1])
+        desk.word = "tiny"
         desk.send({"name": "type", "key": "type", "text": "a" * 95, "times": 95})
         self.assertEqual((sent, desk.keys), ([40, 40, 15], 95))
 
@@ -601,6 +602,54 @@ class Choosing(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "did not say what windows the app has: not allowed"):
             self.send(desk, {"key": "Return", "asks": "DEAD SIGNAL"})
         self.assertEqual(desk.pressed, [])
+
+
+class PastedPreview(unittest.TestCase):
+    def test_preview_is_sent_once_before_evidence_is_captured(self):
+        desk = object.__new__(mac.Desk)
+        desk.word, desk.window, desk.rule, desk.gap = "pasted", 5, None, 0
+        desk.keys, desk.starts, desk.sent = 0, 1, []
+        desk.alive = lambda: None
+        desk.presses = lambda *_: [windows.presses("Return")]
+        trace = []
+        desk.back_in_front = lambda *_: trace.append("front")
+        desk.shot = trace.append
+        desk.need = self.assertTrue
+        desk.desktop = types.SimpleNamespace(
+            held=lambda: [], press=lambda _window, commands, _gap: (trace.extend(commands) or 5, 1, ""),
+        )
+        with mock.patch.object(mac.time, "sleep", lambda _seconds: trace.append("settled")):
+            desk.send({"name": "preview the import", "key": "Return", "times": 1})
+        self.assertEqual(trace, ["key code 36", "front", "settled", "after preview activation"])
+        self.assertEqual(desk.keys, 1)
+
+
+class PathReadiness(unittest.TestCase):
+    def test_long_path_confirmation_requires_focused_field_and_exact_text(self):
+        path = "/tmp/files/long.txt"
+        for typed, submitted, error in ((path, "", None),
+                                        (path[:-1], "", "exact fixture path"),
+                                        (None, "", "exact fixture path"),
+                                        (path, "field:" + path, "did not accept")):
+            with self.subTest(typed=typed, submitted=submitted):
+                sent = []
+                shown = iter(["", "field:", None if typed is None else "field:" + typed, submitted])
+                desk = object.__new__(mac.Chooser)
+                desk.word, desk.window, desk.again = "chosen", 7, 4
+                desk.desktop = types.SimpleNamespace(focused_field=lambda _pid: next(shown))
+                desk.hand = lambda keys: sent.extend(keys)
+                desk.until = lambda _seconds, observe: observe()
+                desk.need = self.assertTrue
+                desk.shot = lambda _name: None
+                desk.gone = lambda: False
+                desk.finish = lambda key: sent.append("finish:" + key)
+                if error:
+                    with self.assertRaisesRegex(AssertionError, error):
+                        desk.answer(path, "choose long.txt")
+                    self.assertNotIn("finish:key code 36", sent)
+                else:
+                    desk.answer(path, "choose long.txt")
+                    self.assertEqual(sent, [mac.GO_TO, f'keystroke "{path}"', "key code 36", "finish:key code 36"])
 
 
 if __name__ == "__main__":

@@ -207,6 +207,18 @@ class Mac:
         code, sheets, self.why = base.osascript(f'tell application "System Events" to get role of every sheet of every window of (first process whose unix id is {int(window)})')
         return f"{names} | {sheets}" if code == 0 else None
 
+    def focused_field(self, window):
+        """Read a native focused path field, not a Godot control or the clipboard."""
+        code, value, _ = base.osascript(
+            'tell application "System Events"',
+            f'set targetProcess to first process whose unix id is {int(window)}',
+            'set focusedItem to value of attribute "AXFocusedUIElement" of targetProcess',
+            'set focusedRole to value of attribute "AXRole" of focusedItem',
+            'if focusedRole is not "AXTextField" and focusedRole is not "AXComboBox" then return ""',
+            'return "field:" & (value of attribute "AXValue" of focusedItem as text)',
+            'end tell')
+        return value if code == 0 else None
+
     def ask_to_close(self, window):
         return base.osascript(*base.guarded(window, base.QUIT))[0] == 0
 
@@ -276,6 +288,12 @@ class Desk(journeys.Desk):
         if observed_paste:
             self.check_pasted_board("after Command+V")
         self.back_in_front(front, step["name"])
+        if self.word == "pasted" and step["name"] in ("to the button", "preview the import"):
+            # Keep a focus move and an ensuing activation on separate UI turns.
+            # No action is repeated; the same exact save and profile checks follow.
+            time.sleep(0.75)
+            if step["name"] == "preview the import":
+                self.shot("after preview activation")
         self.alive()
 
     def told_again(self, what):
@@ -373,9 +391,33 @@ class Chooser:
             self.finish("key code 53")
             return
         self.need(re.fullmatch(r"[A-Za-z0-9_./-]+", path), f"This path cannot be typed as it stands: {path}")
-        self.hand([GO_TO, f'keystroke "{path}"', "key code 36"])
-        self.shot(name)
-        self.finish("key code 36")
+        if self.word != "chosen" or name != "choose long.txt":
+            self.hand([GO_TO, f'keystroke "{path}"', "key code 36"])
+            self.shot(name)
+            self.finish("key code 36")
+            return
+        # Presentation, path entry, and accepting the lookup are distinct
+        # keyboard turns. A text field is not proof until its value agrees.
+        before = self.desktop.focused_field(self.window)
+        self.hand([GO_TO])
+        def path_field():
+            now = self.desktop.focused_field(self.window)
+            return now and now.startswith("field:") and now != before
+
+        self.need(self.until(self.again, path_field), "The Go To Folder field did not take focus.")
+        self.hand([f'keystroke "{path}"'])
+        self.need(self.until(self.again, lambda: self.desktop.focused_field(self.window) == "field:" + path),
+                  "The Go To Folder field did not contain the exact fixture path.")
+        self.shot(f"{name} - before path confirmation")
+        self.hand(["key code 36"])
+        def found_path():
+            field = self.desktop.focused_field(self.window)
+            return self.gone() or (field is not None and field != "field:" + path)
+
+        self.need(self.until(self.again, found_path), "Go To Folder did not accept the exact fixture path.")
+        if not self.gone():
+            self.shot(name)
+            self.finish("key code 36")
 
     def back(self):
         self.forward()
