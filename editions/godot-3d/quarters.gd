@@ -9,7 +9,10 @@ var portraits: Node3D
 
 func _ready() -> void:
 	_box(Vector3(0,-0.15,37),Vector3(18,0.3,20),Color("#696e67"),true)
-	_box(Vector3(0,2.5,47),Vector3(18,5,0.3),Color("#59645c"),true)
+	for side in [-1,1]:
+		_box(Vector3(side*5.2,2.5,47),Vector3(7.6,5,0.3),Color("#59645c"),true)
+	_box(Vector3(0,4.0,47),Vector3(2.8,2,0.3),Color("#59645c"),true)
+	_label(self,"CITY CENTRAL",Vector3(0,2.75,46.78),0.006).rotation.y = PI
 	for side in [-1,1]:
 		_box(Vector3(side*9,2.5,37),Vector3(0.3,5,20),Color("#747b70"),true)
 		_box(Vector3(side*4.3,0.012,37),Vector3(0.12,0.024,19.3),Color("#ac9d7d"))

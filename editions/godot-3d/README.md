@@ -185,3 +185,15 @@ rehearsal passed locally. The new graphical journey itself has not run on
 this host; native X11 screenshots remain a hosted gate, and Windows/macOS
 Crew Quarters graphical journeys are still open. This does not claim
 native identity import, model usage or a final release.
+
+### Infinite City Central District source slice
+
+The [city design](../../docs/city/CITY_DESIGN.md) extends this same scene.
+Walk out of Crew Quarters' rear doorway or choose **Visit City Central**
+from Mall Directory. Four signed kiosks open the existing notebook,
+read-only CORE observer, crew gallery and manual Update Center.
+**City district directory and layout** lists Central as playable and all
+eleven future districts as planned. A preview changes only facade
+colors; explicit Save persists a bounded local seed. It never modifies
+notebook, identity, task or provider data. Native city graphics and
+installation evidence remain pending.

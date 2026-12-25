@@ -72,3 +72,13 @@ In a source checkout with trusted Godot on PATH, `npm run arcade:worker -- --pre
 ### Inspecting the persisted Arcade result from Node
 
 After the existing offline worker returns its task number, run `npm run arcade:worker -- --trace-task 1` (replace 1 with that number). This invokes the existing read-only Godot observer, not the execution path. The Node client validates and returns just the redacted version-1 task state and bounded state history. It leaves task inputs and results, identity, time, filesystem paths, permissions and worker tickets out of the response. A successful inspection of a missing or unavailable task returns `available: false`; it does not indicate a successful task run.
+
+### Infinite City spatial layer
+
+The [city design](../city/CITY_DESIGN.md) and
+[versioned registry contract](../city/BUILDING_API.md) supplement this
+architecture. Godot 3D owns only its local spatial seed and primitive
+scene. The paired bundled registry is a data-only versioned contract,
+not a duplicate task database or shared writable operational state.
+Future physical services must use existing scoped tools and owner
+approval boundaries.

@@ -3,3 +3,7 @@ For the Dream Colony work, read docs/DREAM_COLONY.md first and resume from the l
 For the world's lore (places, people, stories, worlds), start at docs/lore/index.md; its rules are in docs/lore/CLAUDE.md.
 
 For Living Hypernet work, resume from docs/multiverse/LIVING_HYPERNET.md and LIVING_HYPERNET_STATUS.json in that directory; the Multiverse roadmap and existing threat model remain binding.
+
+For Infinite City work, read docs/city/CITY_DESIGN.md,
+IMPLEMENTATION_ROADMAP.md and CITY_STATUS.json. Keep operational authority
+outside the spatial renderer and preserve all existing edition routes.

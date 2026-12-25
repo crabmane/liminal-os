@@ -1,0 +1,41 @@
+# LIMINAL OS — Infinite City
+
+The city is an additive spatial expansion of the existing operating
+environment, not another task runtime. Existing Electron and Godot 2D
+interfaces remain the authoritative baseline; the Godot 3D Archive,
+Atrium, Crew Quarters, CORE observer and Update Center are preserved.
+See [roadmap](IMPLEMENTATION_ROADMAP.md), [district registry](DISTRICTS.md),
+[building contract](BUILDING_API.md), [asset pipeline](ASSET_PIPELINE.md),
+[performance evidence](PERFORMANCE.md) and [security boundaries](SECURITY.md).
+
+## First playable source slice
+
+City Central is a walled outdoor brutalist plaza beyond the rear Crew
+Quarters doorway. Original angular towers, repetitive facades, stone
+plinths, fluorescent-style street lamps and a quiet road use a restrained
+PSX/PS2-compatible palette. The city has an actual traversable floor and
+collision boundary. Empty decorative structures are scenery: no office
+occupancy, system telemetry, employee animation, building purchase or
+simulated completed work is shown.
+
+| Route | What works now |
+|---|---|
+| Archive access | The existing private, local 3D notebook; same saved bytes/draft |
+| CORE observation | The existing read-only file report or explicitly requested local observer; no automatic network |
+| Crew identity gallery | The existing manually imported identity portraits, not live presence |
+| System Update Center | Existing manual release metadata panel; opening it performs no check |
+
+Walk from Archive through Atrium and Crew Quarters to the new doorway, or
+open **Mall directory → Visit City Central**. Move with WASD, turn with
+Q/E, interact with a nearby signed kiosk with F, use Tab/Enter for every
+existing conventional menu route. Return through the doorway or choose
+an existing fast-travel destination. Escape closes panels.
+
+Open **City district directory and layout** to inspect the twelve
+registered districts. Only Central is playable in this slice. Other names
+are plainly marked planned/not built. Enter a seed (0–9999), select
+**Preview layout seed** to change facade palette, then **Save current
+preview locally** to persist that cosmetic choice. Five palettes cycle
+deterministically; seed does not yet generate street geometry. A preview
+is session-only until an explicit save. No city data is required for
+old tools to work.

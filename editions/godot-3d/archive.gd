@@ -5,6 +5,7 @@ const MAX_BYTES := 8192
 const Traveler = preload("res://traveler.gd")
 const Atrium = preload("res://atrium.gd")
 const Quarters = preload("res://quarters.gd")
+const City = preload("res://city.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const CrewReport = preload("res://crew_report.gd")
 const UpdateChecker = preload("res://update_checker.gd")
@@ -20,6 +21,12 @@ var directory_panel: VBoxContainer
 var directory_room: Label
 var active_room := "archive"
 var quarters: Node3D
+var city: Node3D
+var city_panel: VBoxContainer
+var city_seed: SpinBox
+var city_status: Label
+var city_entry: Button
+var city_save: Button
 var roster_panel: VBoxContainer
 var roster_status: Label
 var roster_list: ItemList
@@ -93,6 +100,8 @@ func _ready() -> void:
 	add_child(Atrium.new())
 	quarters = Quarters.new()
 	add_child(quarters)
+	city = City.new()
+	add_child(city)
 	for side in [-1, 1]:
 		_solid(Vector3(side*5,1.5,0),Vector3(0.3,3,10),Color("#596561"))
 		for i in range(3):
@@ -131,6 +140,8 @@ func _ready() -> void:
 	_build_ui()
 	signed_in = Traveler.kept()
 	_show_visitor()
+	# Test-only packaged startup proves the bundled registry and actual kiosk mesh routes loaded.
+	_rehearsal_state("city_registry", city.registry.get("districts",[]).size() == 12, city.kiosks.size() == 4)
 
 func _solid(at: Vector3, dimensions: Vector3, tint: Color, unlit: bool = false) -> void:
 	var block := StaticBody3D.new()
@@ -221,6 +232,7 @@ func _build_ui() -> void:
 	_build_snapshot(hud)
 	_build_roster(hud)
 	_build_update(hud)
+	_build_city_layout(hud)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -251,6 +263,7 @@ func _card_action(text: String, action: Callable) -> Button:
 	return button
 
 func _open_card() -> void:
+	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
 	if card_panel.visible: return
 	if update_panel.visible: _close_update(false)
@@ -357,6 +370,7 @@ func _show_visitor() -> void:
 	visitor.text = "Visitor: " + signed_in.name if signed_in.has("name") else ""
 
 func _open() -> void:
+	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
 	if panel.visible: return
 	if update_panel.visible: _close_update(false)
@@ -440,7 +454,7 @@ func _update_clock() -> void:
 	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
 
 func _physics_process(delta: float) -> void:
-	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible: return
+	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible or city_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
 	var axis := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
@@ -452,6 +466,10 @@ func _move(axis: Vector3) -> void:
 	_update_room()
 
 func _input(event: InputEvent) -> void:
+	if city_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_close_city_layout()
+		return
 	if roster_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and roster_chooser == null:
 		get_viewport().set_input_as_handled()
 		_close_roster()
@@ -484,7 +502,7 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible and not update_panel.visible:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible and not update_panel.visible and not city_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
 		elif walker.position.distance_to(Atrium.DIRECTORY) < 2.1:
@@ -493,11 +511,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_open_snapshot()
 		elif walker.position.distance_to(Quarters.DESK) < 2.1:
 			_open_roster()
+		elif active_room == "city":
+			match city.interact_at(walker.position):
+				"archive": _open()
+				"core": _open_snapshot()
+				"crew": _open_roster()
+				"update": _open_update()
 
 
 ## The physical doorway and accessible shortcuts use one visitor and one set of tools.
 func _update_room() -> void:
-	var next := "quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive")
+	var next := "city" if walker.position.z > City.THRESHOLD else ("quarters" if walker.position.z > Quarters.THRESHOLD else ("atrium" if walker.position.z > Atrium.THRESHOLD else "archive"))
 	if next == active_room: return
 	active_room = next
 	var first := _room_name().to_upper() + "  /  3D PREVIEW"
@@ -508,11 +532,12 @@ func _build_directory(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
 	hud.add_child(background)
 	directory_panel = VBoxContainer.new()
+	directory_panel.add_theme_constant_override("separation",1)
 	background.add_child(directory_panel)
 	directory_room = Label.new()
 	directory_panel.add_child(directory_room)
 	var notice := Label.new()
-	notice.text = "Three open rooms. Walk through the doorways or use shortcuts.\nCORE reports and crew portraits are read-only; no agents run here."
+	notice.text = "City Central and mall rooms. Walk or use shortcuts.\nCORE reports and crew portraits are read-only."
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice.custom_minimum_size.x = 400
 	directory_panel.add_child(notice)
@@ -527,12 +552,15 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Inspect Crew roster", _open_roster],
 		["System Update Center", _open_update],
 		["Close directory", _close_directory],
+		["Visit City Central", _visit.bind("city")],
+		["City district directory and layout", _open_city_layout],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
 		action.pressed.connect(entry[1])
 		directory_panel.add_child(action)
 		if action.text == "System Update Center": update_entry = action
+		if action.text == "City district directory and layout": city_entry = action
 		stops.append(action)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -542,6 +570,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 	directory_panel.hide()
 
 func _open_directory() -> void:
+	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
 	if directory_panel.visible: return
 	if update_panel.visible: _close_update(false)
@@ -561,8 +590,8 @@ func _close_directory() -> void:
 	_rehearsal_state("directory_closed", not directory_panel.is_visible_in_tree(), directory_button.has_focus())
 
 func _visit(room: String) -> void:
-	if room not in ["atrium","archive","quarters"]: return
-	walker.position = Quarters.START if room == "quarters" else (Atrium.START if room == "atrium" else ARCHIVE_START)
+	if room not in ["atrium","archive","quarters","city"]: return
+	walker.position = City.START if room == "city" else (Quarters.START if room == "quarters" else (Atrium.START if room == "atrium" else ARCHIVE_START))
 	walker.rotation = Vector3.ZERO
 	walker.velocity = Vector3.ZERO
 	_update_room()
@@ -613,6 +642,7 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 	snapshot_panel.hide()
 
 func _open_snapshot() -> void:
+	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: _close_roster()
 	if snapshot_panel.visible: return
 	if update_panel.visible: _close_update(false)
@@ -702,7 +732,7 @@ func _cancel_observer() -> void:
 
 
 func _room_name() -> String:
-	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters"}[active_room]
+	return {"archive":"Archive 01","atrium":"Central Atrium","quarters":"Crew Quarters","city":"Infinite City · Central District"}[active_room]
 
 func _build_roster(hud: VBoxContainer) -> void:
 	var background := PanelContainer.new()
@@ -751,6 +781,7 @@ func _build_roster(hud: VBoxContainer) -> void:
 	roster_panel.hide()
 
 func _open_roster() -> void:
+	if city_panel.visible: _close_city_layout(false)
 	if roster_panel.visible: return
 	if update_panel.visible: _close_update(false)
 	if panel.visible: _close()
@@ -986,6 +1017,7 @@ func _build_update(hud: VBoxContainer) -> void:
 	update_panel.hide()
 
 func _open_update() -> void:
+	if city_panel.visible: _close_city_layout(false)
 	if update_panel.visible: return
 	if roster_panel.visible: _close_roster()
 	if panel.visible: _close()
@@ -1023,3 +1055,77 @@ func _update_changed() -> void:
 		following.focus_previous = following.get_path_to(stops[i])
 	update_scroll.scroll_vertical = 0
 	stops[0].grab_focus()
+
+## Spatial layout settings are deliberately separate from operational state.
+func _build_city_layout(hud: VBoxContainer) -> void:
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	city_panel = VBoxContainer.new()
+	background.add_child(city_panel)
+	var heading := Label.new()
+	heading.text = "INFINITE CITY · DISTRICT DIRECTORY"
+	city_panel.add_child(heading)
+	var listing := ItemList.new()
+	listing.custom_minimum_size = Vector2(400,168)
+	for district in city.registry.get("districts",[]):
+		listing.add_item(district.name + (" · playable" if district.status == "playable-source" else " · planned; not built"))
+	if listing.item_count == 0: listing.add_item("City registry unavailable.")
+	city_panel.add_child(listing)
+	var guidance := Label.new()
+	guidance.custom_minimum_size.x = 400
+	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guidance.text = "Central kiosks open existing notebook, CORE, crew and update tools. No model work or simulated task status. Seed selects one of five facade palettes only."
+	city_panel.add_child(guidance)
+	city_seed = SpinBox.new()
+	city_seed.min_value = 0
+	city_seed.max_value = 9999
+	city_seed.step = 1
+	city_seed.prefix = "Layout seed "
+	city_panel.add_child(city_seed)
+	var preview := Button.new()
+	preview.text = "Preview layout seed"
+	preview.pressed.connect(func() -> void:
+		city.preview_layout(int(city_seed.value))
+		city_status.text = "Preview seed %d. Not saved." % city.seed)
+	city_panel.add_child(preview)
+	city_save = Button.new()
+	city_save.text = "Save current preview locally"
+	city_save.pressed.connect(func() -> void:
+		if city.save_layout(): city_status.text = city.state_message
+		else: city_status.text = "Save refused. Prior layout and project data left alone.")
+	city_panel.add_child(city_save)
+	city_status = Label.new()
+	city_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	city_panel.add_child(city_status)
+	var close := Button.new()
+	close.text = "Return to mall directory"
+	close.pressed.connect(_close_city_layout)
+	city_panel.add_child(close)
+	var stops: Array[Control] = [listing,city_seed.get_line_edit(),preview,city_save,close]
+	for i in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
+	background.hide()
+	city_panel.hide()
+
+func _open_city_layout() -> void:
+	if city_panel.visible: return
+	if roster_panel.visible: _close_roster()
+	if update_panel.visible: _close_update(false)
+	if snapshot_panel.visible: _close_snapshot()
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	if directory_panel.visible: _close_directory()
+	city_seed.value = city.seed
+	city_status.text = "%s Current seed %d." % [city.state_message,city.seed]
+	city_panel.get_parent().show()
+	city_panel.show()
+	city_seed.get_line_edit().grab_focus()
+
+func _close_city_layout(to_directory: bool = true) -> void:
+	city_panel.hide()
+	city_panel.get_parent().hide()
+	if to_directory:
+		_open_directory()
+		city_entry.grab_focus()

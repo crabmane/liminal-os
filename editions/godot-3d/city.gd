@@ -1,0 +1,236 @@
+extends Node3D
+## Fixed, offline spatial registry. Operational authority remains in existing
+## Archive/CORE/Crew/Update tools. Decorative towers never imply activity.
+const REGISTRY := "res://city-layout.json"
+const SAVE := "city-layout-v1.json"
+const START := Vector3(0,0.9,80)
+const THRESHOLD := 47.0
+const DEFAULT_SEED := 42
+const PALETTE := ["#637574","#7b8078","#7f8e85","#898071","#536a6a"]
+const ROUTES := ["archive","core","crew","update"]
+var registry: Dictionary = {}
+var kiosks: Dictionary = {}
+var seed := DEFAULT_SEED
+var saved_seed := DEFAULT_SEED
+var loaded_bytes := PackedByteArray()
+var had_saved_layout := false
+var layout_refused := false
+var state_message := ""
+var facade_materials: Array[StandardMaterial3D] = []
+
+static func _keys(value: Variant, fields: Array) -> bool:
+	if not value is Dictionary or value.size() != fields.size(): return false
+	for field in fields:
+		if not value.has(field): return false
+	return true
+
+static func _integer(value: Variant, low: int, high: int) -> bool:
+	if not (value is int or value is float): return false
+	return is_finite(float(value)) and value == int(value) and value >= low and value <= high
+
+static func _label_ok(value: Variant) -> bool:
+	return value is String and not value.is_empty() and value.length() <= 48 and not value.contains("\n") and not value.contains("\r")
+
+static func decode_registry(text: String) -> Dictionary:
+	if text.to_utf8_buffer().size() > 8192: return {}
+	var value: Variant = JSON.parse_string(text)
+	if not _keys(value,["version","id","coordinateSystem","defaultSeed","districts","buildings"]): return {}
+	if not _integer(value.version,1,1) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
+	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 4: return {}
+	var district_ids := {}
+	for d in value.districts:
+		if not _keys(d,["id","name","status"]) or not d.id is String or not d.id in ["central","enterprise","agent","research","memory","technology","creative","commercial","residential","entertainment","transit","forgotten"] or district_ids.has(d.id) or not _label_ok(d.name): return {}
+		if d.status != ("playable-source" if d.id == "central" else "planned"): return {}
+		district_ids[d.id] = true
+	var services := {}
+	var positions := {}
+	for b in value.buildings:
+		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES or services.has(b.service): return {}
+		if b.id != "central." + b.service or b.district != "central" or not _label_ok(b.name): return {}
+		if not _integer(b.x,-6,6) or not _integer(b.z,60,72) or not int(b.x) in [-6,6] or not int(b.z) in [60,72]: return {}
+		var spot := Vector2(int(b.x),int(b.z))
+		if positions.has(spot): return {}
+		positions[spot] = true
+		services[b.service] = true
+	return value
+
+static func decode_seed(text: String) -> int:
+	if text.to_utf8_buffer().size() > 128: return -1
+	var value: Variant = JSON.parse_string(text)
+	if not _keys(value,["version","seed"]) or not _integer(value.version,1,1) or not _integer(value.seed,0,9999): return -1
+	if text != JSON.stringify({"version":1,"seed":int(value.seed)}): return -1
+	return int(value.seed)
+
+static func _read_layout(file: FileAccess) -> Dictionary:
+	if file == null or file.get_length() > 128: return {}
+	var length := file.get_length()
+	var bytes := file.get_buffer(length)
+	if bytes.size() != length or file.get_length() != length: return {}
+	var text := bytes.get_string_from_utf8()
+	if bytes != text.to_utf8_buffer(): return {}
+	var found := decode_seed(text)
+	return {"seed":found,"bytes":bytes} if found >= 0 else {}
+
+func _ready() -> void:
+	registry = decode_registry(FileAccess.get_file_as_string(REGISTRY))
+	_load_layout()
+	_build()
+
+func _load_layout() -> void:
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		layout_refused = true
+		state_message = "Local layout storage is unavailable."
+		return
+	if dir.is_link(SAVE) or dir.dir_exists(SAVE):
+		layout_refused = true
+		state_message = "Existing layout is not an ordinary file; save refused."
+		return
+	if not dir.file_exists(SAVE):
+		state_message = "Default layout. Nothing saved."
+		return
+	var file := FileAccess.open("user://" + SAVE,FileAccess.READ)
+	var found := _read_layout(file)
+	if file != null: file.close()
+	if found.is_empty():
+		layout_refused = true
+		state_message = "Existing layout invalid; kept unchanged. Save refused."
+		return
+	seed = found.seed
+	saved_seed = seed
+	loaded_bytes = found.bytes
+	had_saved_layout = true
+	state_message = "Saved local layout loaded."
+
+func preview_layout(next_seed: int) -> bool:
+	if not _integer(next_seed,0,9999): return false
+	seed = next_seed
+	_tint_facades()
+	return true
+
+func _prior_unchanged(dir: DirAccess) -> bool:
+	if layout_refused or dir == null or dir.is_link(SAVE) or dir.dir_exists(SAVE): return false
+	if dir.file_exists(SAVE) != had_saved_layout: return false
+	if not had_saved_layout: return true
+	var prior := FileAccess.open("user://" + SAVE,FileAccess.READ)
+	if prior == null: return false
+	var observed := _read_layout(prior)
+	prior.close()
+	return not observed.is_empty() and observed.bytes == loaded_bytes
+
+func save_layout() -> bool:
+	# Only an explicit menu action persists the bounded cosmetic seed.
+	# Godot's path operations are not an OS sandbox for same-user race attacks.
+	var dir := DirAccess.open("user://")
+	if not _prior_unchanged(dir): return false
+	var pending := SAVE + ".tmp"
+	if dir.file_exists(pending) or dir.dir_exists(pending) or dir.is_link(pending): return false
+	var path := "user://" + pending
+	var bytes := JSON.stringify({"version":1,"seed":seed})
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	if file == null: return false
+	file.store_string(bytes)
+	file.flush()
+	var ok := file.get_error() == OK
+	file.close()
+	if ok and _prior_unchanged(dir): ok = dir.rename(pending,SAVE) == OK
+	else: ok = false
+	if not ok:
+		dir.remove(pending)
+		return false
+	if FileAccess.get_file_as_string("user://" + SAVE) != bytes: return false
+	saved_seed = seed
+	loaded_bytes = bytes.to_utf8_buffer()
+	had_saved_layout = true
+	state_message = "Cosmetic layout saved locally. No operational state changed."
+	return true
+
+func interact_at(position: Vector3) -> String:
+	for service in ROUTES:
+		if kiosks.has(service) and position.distance_to(kiosks[service]) < 2.1: return service
+	return ""
+
+func _build() -> void:
+	# A continuous outdoor plaza, closed outer collision boundary. The central
+	# road is decoration only; vehicles and transit are not implemented here.
+	_box(Vector3(0,-0.15,67),Vector3(36,0.3,40),Color("#4e595b"),true)
+	_box(Vector3(0,0.012,67),Vector3(5.5,0.024,39.5),Color("#353e42"))
+	for side in [-1,1]:
+		_box(Vector3(side*18,2.1,67),Vector3(0.4,4.2,40),Color("#536060"),true)
+		# Crew wall spans x=-9..9; close the extra width of the plaza.
+		_box(Vector3(side*13.5,2.1,47),Vector3(9,4.2,0.4),Color("#68716e"),true)
+		_box(Vector3(side*3.05,0.026,67),Vector3(0.38,0.052,39.5),Color("#a1a18e"))
+		_box(Vector3(side*9.3,0.02,67),Vector3(0.16,0.04,39.5),Color("#b2a88c"))
+		for i in range(3):
+			var z := 55.0+i*12.5
+			var height := 7.0 + float((i + (1 if side > 0 else 0))%3)*2
+			_box(Vector3(side*13.6,height*0.5,z),Vector3(7.0,height,9.5),Color("#596663"),true)
+			# Repeated façade bands/columns are original primitive geometry.
+			for row in range(3):
+				var y := 1.55 + row*2
+				var band := _box(Vector3(side*10.05,y,z),Vector3(0.09,0.62,8.6),Color("#657776"))
+				facade_materials.append(band.material_override)
+				for n in range(3):
+					_box(Vector3(side*10.00,y,z-3.1+n*3.1),Vector3(0.12,0.8,0.21),Color("#b1ada0"))
+			_box(Vector3(side*13.6,height+0.2,z),Vector3(7.4,0.4,9.8),Color("#7c837b"))
+			_box(Vector3(side*8.5,0.35,z+4.4),Vector3(1.7,0.7,0.6),Color("#555e59"),true)
+			_box(Vector3(side*7.6,2.6,z-4.6),Vector3(0.16,5.2,0.16),Color("#63716d"),true)
+			_box(Vector3(side*7.6,5.12,z-4.6),Vector3(0.56,0.18,0.72),Color("#c7caad"),false,true)
+	_box(Vector3(0,2.1,87),Vector3(36,4.2,0.4),Color("#586a67"),true)
+	for i in range(8):
+		_box(Vector3(0,0.028,49.5+i*5),Vector3(0.12,0.056,1.2),Color("#949b91"))
+	_sign("CITY CENTRAL / 01",Vector3(0,3.9,47.24),0.012)
+	_sign("MALL / CREW PASSAGE",Vector3(0,2.75,47.26),0.006)
+	_sign("CITY BOUNDARY · OTHER DISTRICTS PLANNED",Vector3(0,3.15,86.76),0.009,PI)
+	for building in registry.get("buildings",[]):
+		var service: String = building.service
+		var at := Vector3(building.x,0,building.z)
+		kiosks[service] = at
+		var kiosk := Node3D.new()
+		kiosk.name = building.id.replace(".","_")
+		kiosk.set_meta("building_id",building.id)
+		kiosk.position = at
+		add_child(kiosk)
+		_box(Vector3(0,0.65,0),Vector3(1.4,1.3,0.52),Color("#394b49"),true,false,kiosk)
+		_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
+		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
+		_sign("F · "+("LOCAL NOTE" if service == "archive" else ("MANUAL METADATA" if service == "update" else "READ ONLY")),at+Vector3(0,1.63,0.31),0.004)
+	_tint_facades()
+
+func _tint_facades() -> void:
+	for i in facade_materials.size():
+		facade_materials[i].albedo_color = Color(PALETTE[(seed*17+i*13+7)%PALETTE.size()])
+
+func _sign(words: String, at: Vector3, size: float, yaw: float = 0.0) -> void:
+	var label := Label3D.new()
+	label.text = words
+	label.font_size = 56
+	label.pixel_size = size
+	label.modulate = Color("#dce3d1")
+	label.outline_size = 6
+	label.position = at
+	label.rotation.y = yaw
+	add_child(label)
+
+func _box(at: Vector3, dimensions: Vector3, tint: Color, solid: bool = false, unlit: bool = false, parent: Node3D = self) -> MeshInstance3D:
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	if unlit: material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	visual.material_override = material
+	if solid:
+		var body := StaticBody3D.new()
+		body.position = at
+		body.add_child(visual)
+		var hit := CollisionShape3D.new()
+		hit.shape = BoxShape3D.new()
+		hit.shape.size = dimensions
+		body.add_child(hit)
+		parent.add_child(body)
+	else:
+		visual.position = at
+		parent.add_child(visual)
+	return visual

@@ -1,0 +1,173 @@
+extends SceneTree
+## Exercise the actual entry scene, directory, collision and persistence.
+var failures := PackedStringArray()
+
+func _initialize() -> void:
+	call_deferred("_test")
+
+func _need(ok: bool, message: String) -> void:
+	if not ok: failures.append(message)
+
+func _key(code: Key) -> void:
+	for pressed in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = pressed
+		root.push_input(event,true)
+
+func _walk(scene: Node, direction: Vector3, ticks: int) -> void:
+	for i in ticks:
+		await physics_frame
+		scene._move(direction)
+
+func _tints(city: Node) -> Array:
+	return city.facade_materials.map(func(m): return m.albedo_color)
+
+func _test() -> void:
+	root.size = Vector2i(960,600)
+	var scene = (load("res://archive.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	await physics_frame
+	var city = scene.city
+	var args := OS.get_cmdline_user_args()
+	var save: String = "user://" + city.SAVE
+	_need(scene.active_room == "archive" and scene.archive_button.has_focus(),"Archive startup/focus changed.")
+	_need(city.registry.get("districts",[]).size() == 12 and city.kiosks.size() == 4,"Expected twelve registered districts and four real kiosks.")
+	if city.registry.is_empty():
+		_finish()
+		return
+	_need(city.registry.districts.filter(func(d): return d.status == "playable-source").size() == 1,"An unbuilt district was presented as available.")
+	if args.has("reopen"):
+		_need(city.seed == 231 and city.saved_seed == 231 and city.state_message.contains("loaded"),"Saved cosmetic seed did not survive restart.")
+		var restored := _tints(city)
+		city.preview_layout(232)
+		_need(_tints(city) != restored,"Seed does not change the facade palette.")
+		city.preview_layout(231)
+		_need(_tints(city) == restored,"Same seed does not reproduce the palette.")
+		_need(FileAccess.get_file_as_string(scene.NOTE) == "City continuity fixture.","Notebook changed after restart.")
+		_finish()
+		return
+	if args.has("malformed") or args.has("refused"):
+		_need(city.seed == city.DEFAULT_SEED and not city.save_layout(),"Unsafe layout should be preserved and refused.")
+		if args.has("malformed"): _need(FileAccess.get_file_as_string(save) == "{invalid","Malformed layout was overwritten.")
+		_finish()
+		return
+	_need(not FileAccess.file_exists(save),"Opening scenes wrote layout data without explicit save.")
+	_need(city.seed == city.DEFAULT_SEED,"Default seed differs.")
+	# Do not overwrite a newly appearing same-seed file or a pending file.
+	var inserted := FileAccess.open(save,FileAccess.WRITE)
+	inserted.store_string(JSON.stringify({"version":1,"seed":city.DEFAULT_SEED}))
+	inserted.close()
+	_need(not city.save_layout(),"Newly appeared same-seed state was not refused.")
+	DirAccess.remove_absolute(save)
+	var pending_path := save + ".tmp"
+	inserted = FileAccess.open(pending_path,FileAccess.WRITE)
+	inserted.store_string("existing pending fixture")
+	inserted.close()
+	_need(not city.save_layout() and FileAccess.get_file_as_string(pending_path) == "existing pending fixture","Pending layout file was overwritten.")
+	DirAccess.remove_absolute(pending_path)
+	_need(city.decode_seed('{"version":1,"seed":4,"seed":5}') == -1 and city.decode_seed('{"version":1,"seed":1.4}') == -1 and city.decode_seed('{"version":1,"seed":10000}') == -1 and city.decode_seed('{"version":1,"seed":4,"task":"run"}') == -1,"Invalid spatial state accepted.")
+	var registry: Dictionary = city.registry.duplicate(true)
+	registry.buildings[0].service = "shell"
+	_need(city.decode_registry(JSON.stringify(registry)).is_empty(),"Arbitrary operational service accepted.")
+	_key(KEY_ENTER)
+	scene.note.text = "City continuity fixture."
+	_key(KEY_TAB)
+	_key(KEY_ENTER)
+	scene.note.text += " Unsaved draft."
+	_key(KEY_ESCAPE)
+	_key(KEY_TAB)
+	_key(KEY_TAB)
+	_key(KEY_ENTER)
+	# Keep all previous directory shortcuts in the same keyboard order.
+	for label in ["Visit Central Atrium","Return to Archive 01","Open notebook here","Open traveler card here","Inspect CORE report","Visit Crew Quarters"]:
+		_need(root.gui_get_focus_owner().text == label,"Existing keyboard shortcut order changed: "+label)
+		if label != "Visit Crew Quarters": _key(KEY_TAB)
+	_key(KEY_ENTER)
+	_need(scene.active_room == "quarters","Crew shortcut failed.")
+	# Walk out through the new physical entrance behind Crew Quarters.
+	await _walk(scene,Vector3.BACK,120)
+	_need(scene.active_room == "city" and scene.walker.position.z > 47.5,"Crew-to-city passage blocked.")
+	await _walk(scene,Vector3.FORWARD,120)
+	_need(scene.active_room == "quarters" and scene.walker.position.z < 47,"Physical return passage blocked.")
+	# Use the newly appended fast travel action without shifting old stops.
+	_key(KEY_ENTER)
+	for i in 9: _key(KEY_TAB)
+	_need(root.gui_get_focus_owner().text == "Visit City Central","City shortcut missing or inaccessible.")
+	_key(KEY_ENTER)
+	_need(scene.active_room == "city" and scene.walker.position.is_equal_approx(city.START),"City arrival failed.")
+	# Solid far boundary and floor stop the walker.
+	await _walk(scene,Vector3.BACK,220)
+	_need(scene.walker.position.z < 86.9 and scene.walker.position.z > 85.8,"Walker did not meet city boundary collision.")
+	_need(abs(scene.walker.position.y-0.9) < 0.01,"City route fell through floor.")
+	# Verify physical kiosk input routes to actual tools, not new placeholder panels.
+	for service in city.ROUTES:
+		scene.walker.position = city.kiosks[service] + Vector3(0,0.9,1.1)
+		await physics_frame
+		scene._update_room()
+		_key(KEY_F)
+		match service:
+			"archive":
+				_need(scene.panel.visible and scene.note.text == "City continuity fixture. Unsaved draft.","City Archive kiosk lost the actual draft.")
+			"core":
+				_need(scene.snapshot_panel.visible and scene.observer_request == null,"City CORE kiosk started a request automatically.")
+			"crew":
+				_need(scene.roster_panel.visible and scene.roster.is_empty(),"City Crew kiosk invented presence.")
+			"update":
+				_need(scene.update_panel.visible and not scene.update_checker.waiting,"City update kiosk initiated a request without consent.")
+		_key(KEY_ESCAPE)
+		if scene.directory_panel.visible: _key(KEY_ESCAPE)
+	_need(FileAccess.get_file_as_string(scene.NOTE) == "City continuity fixture.","City tools rewrote the saved notebook.")
+	_need(not FileAccess.file_exists(scene.Traveler.CARD),"City tools created a traveler card.")
+	_need(not FileAccess.file_exists(save),"City visit or kiosk wrote layout.")
+	# Actual directory panel then explicit preview/save controls.
+	scene._open_directory()
+	for i in 10: _key(KEY_TAB)
+	await process_frame
+	_need(scene.directory_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,"Longer directory extends beyond viewport: %s vs %s" % [scene.directory_panel.get_global_rect(),root.get_visible_rect()])
+	_need(root.gui_get_focus_owner().text == "City district directory and layout","City layout directory missing.")
+	_key(KEY_ENTER)
+	await process_frame
+	_need(scene.city_panel.visible and scene.city_seed.get_line_edit().has_focus(),"Layout editor was not keyboard accessible.")
+	_need(scene.city_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,"City layout editor extends beyond viewport.")
+	var first := _tints(city)
+	scene.city_seed.value = 231
+	_key(KEY_TAB)
+	_need(root.gui_get_focus_owner().text == "Preview layout seed","Preview control missing.")
+	_key(KEY_ENTER)
+	var second := _tints(city)
+	_need(first != second and city.seed == 231 and not FileAccess.file_exists(save),"Seed preview did not stay session-only.")
+	city.preview_layout(city.DEFAULT_SEED)
+	_need(_tints(city) == first,"Same seed did not reproduce the facade palette.")
+	city.preview_layout(231)
+	_key(KEY_TAB)
+	_need(scene.city_save.has_focus(),"Save layout control not reachable.")
+	_key(KEY_ENTER)
+	_need(city.decode_seed(FileAccess.get_file_as_string(save)) == 231,"Explicit layout save was not persisted.")
+	# A conflicting valid file or deletion must not be silently rewritten.
+	var original := FileAccess.get_file_as_string(save)
+	var conflict := FileAccess.open(save,FileAccess.WRITE)
+	conflict.store_string(JSON.stringify({"version":1,"seed":232}))
+	conflict.close()
+	_need(not city.save_layout() and city.decode_seed(FileAccess.get_file_as_string(save)) == 232,"Stale valid layout overwritten.")
+	DirAccess.remove_absolute(save)
+	_need(not city.save_layout() and not FileAccess.file_exists(save),"Deleted layout was silently recreated.")
+	conflict = FileAccess.open(save,FileAccess.WRITE)
+	conflict.store_string(original)
+	conflict.close()
+	_key(KEY_ESCAPE)
+	_need(scene.directory_panel.visible and scene.city_entry.has_focus(),"Escape did not return to directory.")
+	_key(KEY_ESCAPE)
+	_need(not scene.directory_panel.visible and scene.directory_button.has_focus(),"Directory did not close.")
+	_key(KEY_ENTER)
+	_key(KEY_TAB)
+	_key(KEY_ENTER)
+	_need(scene.active_room == "archive" and scene.walker.position.is_equal_approx(scene.ARCHIVE_START),"Return to Archive failed.")
+	_need(FileAccess.get_file_as_string(scene.NOTE) == "City continuity fixture.","Saved notebook changed.")
+	_finish()
+
+func _finish() -> void:
+	for failure: String in failures: printerr(failure)
+	if failures.is_empty(): print("GODOT_3D_CITY_OK")
+	quit(0 if failures.is_empty() else 1)

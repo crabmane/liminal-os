@@ -158,7 +158,7 @@ def copy_project(destination):
     # Source project is flat. Do not carry machine imports, build tools, smoke
     # scripts, or any non-regular inputs into the exported project.
     for item in PROJECT.iterdir():
-        if item.name.startswith("smoke") or item.suffix not in {".gd", ".tscn", ".godot", ".cfg", ".uid"}:
+        if item.name.startswith("smoke") or (item.name != "city-layout.json" and item.suffix not in {".gd", ".tscn", ".godot", ".cfg", ".uid"}):
             continue
         if not stat.S_ISREG(item.lstat().st_mode):
             raise ValueError("Project input must be regular: " + item.name)

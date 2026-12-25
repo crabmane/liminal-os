@@ -48,6 +48,7 @@ launch() {
   done
   [[ "$window" =~ ^[0-9]+$ ]]
   xdotool windowfocus --sync "$window"
+  await_state "city_registry true true"
 }
 capture() {
   timeout 10 import -window "$window" -depth 8 "$1"

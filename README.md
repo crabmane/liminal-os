@@ -112,3 +112,11 @@ Read the [installation guide](docs/INSTALL.md) for backup and recovery and the [
 Start with [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), the [development guide](docs/DEVELOPING.md), and the [roadmap](docs/multiverse/ROADMAP.md). Keep changes focused, preserve both desktop editions, use disposable profiles and actual test evidence, and keep optional services opt-in. Bugs and suggestions belong in [GitHub Issues](https://github.com/crabmane/liminal-os/issues).
 
 Licensed under the [MIT License](LICENSE).
+
+### Infinite City (Godot 3D source preview)
+
+The [Infinite City design](docs/city/CITY_DESIGN.md) adds a first
+walkable Central plaza connected to Crew Quarters, with physical kiosks
+for existing scoped tools and optional local cosmetic seed persistence.
+The rest of its districts are planned, not released. This does not
+change the existing Electron/2D workflows or certify a stable release.

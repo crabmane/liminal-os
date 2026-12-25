@@ -1,0 +1,27 @@
+# Infinite City implementation roadmap
+
+M0 audit maps the city to the existing Godot 3D scene and authority
+boundaries, not a replacement runtime. M1 supplies the first Central
+District vertical slice: real collision/physical and menu access,
+registered district/building identifiers, original geometry and explicit
+cosmetic seed persistence. Full acceptance remains evidence-based.
+See [status manifest](CITY_STATUS.json).
+
+| Gate | Source progress and next required evidence |
+|---|---|
+| M0 audit | Source architecture identified; exact current-head review required |
+| M1 foundation | First playable Central plaza, isolated spatial save, fixed v1 registry, existing tool access. Native graphics and shared operational integration open |
+| M2 navigation | Existing first-person movement, solid boundaries and directory fast travel. Minimap, additional modes and accessibility/device validation open |
+| M3 modular architecture | Original primitive city block and verified reusable Blender/GLB source kit; runtime asset loading and interiors open |
+| M4 functional buildings | Four Central kiosks route to existing local tools. Real enterprise/telemetry/projects in spatial city open |
+| M5 living employees | Existing manually imported gallery; actual positions, schedules, employment event integration open |
+| M6 management | Explicit cosmetic seed only. Construction, ownership, zoning, layout editing open |
+| M7 procedural expansion | Deterministic facade palette only. Stable generation/chunks/layout merging open |
+| M8 transportation | First continuous pedestrian path and menu fast travel. Operational transit, elevators and world connections open |
+| M9 atmosphere | Original static palette and lamps only. Weather, day/night, optional narrative and sound work open |
+| M10 cross-platform | Existing editions unchanged; byte-identical bundled registry. Native city and shared persistence proof open |
+| M11 optimization and security | Bounded local seed, explicit save and narrow service map. Native profiling, asset/plugin review and regressions open |
+| M12 release | No city release yet. Signed/downloadable evidence, screenshots, install/recovery and verified accepted exact-head build open |
+
+A milestone source slice is not final release acceptance. Keep stable
+publication blocked until the actual edition release gates are satisfied.

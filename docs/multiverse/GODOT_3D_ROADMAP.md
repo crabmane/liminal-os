@@ -24,3 +24,9 @@ Each milestone requires actual functional evidence, not a screenshot or a count
 of merged PRs. Existing 2D and Electron regression gates still apply. Record
 unsupported hardware and providers explicitly. Do not publish a release or use
 real paid provider credentials until approved.
+
+The [Infinite City expansion](../city/IMPLEMENTATION_ROADMAP.md) adds the
+first Central District plaza beyond Crew Quarters, using this same 3D
+entry scene, notebook, explicit CORE observer, crew gallery and Update
+Center. City-specific gates supplement, never replace, the existing
+3D release gates. Planned districts have no operational claims.

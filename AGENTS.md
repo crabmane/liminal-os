@@ -23,3 +23,11 @@ automatically transfer operational records or credentials across organizations.
 Organization selection is bound to the process startup, not renderer state;
 real work and approval scopes stay within that profile. Keep native and
 source evidence separate, and no XP or rank grants security authority.
+
+## Infinite City (2026-12-24 onward)
+Continue from docs/city/CITY_DESIGN.md and CITY_STATUS.json. Preserve
+old edition paths and scoped tools. City spatial state cannot grant
+authority, invent an employee's work, access another edition's live
+database or dispatch tasks. A planned district or decorative building
+does not count as operational functionality. Record source/graphical/
+native/device evidence separately.

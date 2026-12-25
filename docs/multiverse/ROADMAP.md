@@ -61,3 +61,14 @@ organization storage boundary before adding training, cross-organization
 knowledge or business workflows. Preserve currently working Electron,
 Godot 2D and Godot 3D paths. No new paid service or public release is required
 to use the local core.
+
+## Infinite City expansion (2026-12-24)
+
+The [Infinite City design](../city/CITY_DESIGN.md) and
+[M0–M12 integration roadmap](../city/IMPLEMENTATION_ROADMAP.md) extend
+the existing 3D scene without replacing the Electron or Godot 2D apps.
+A first Central District source slice provides a real collision-aware
+plaza, persistent cosmetic seed, and physical plus conventional access
+to four existing tools. Eleven districts remain explicitly planned.
+See [status manifest](../city/CITY_STATUS.json); no stable city release
+or complete expansion is claimed.
