@@ -6,7 +6,7 @@ const {randomUUID}=require('node:crypto');
 const {redact}=require('./tools');
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const valid=v=>v===null||(typeof v==='string'&&v.length===36&&ID.test(v));
-const LIM=40;
+const LIM=40, MAX_SCOPES=100, MAX_BYTES=100000;
 const PREFIX='living-hypernet.conference.v1.';
 const kinds=['agenda','decision','action'];
 const keys=(o,k)=>o && typeof o==='object' && !Array.isArray(o) && Object.keys(o).length===k.length && k.every(x=>Object.hasOwn(o,x));
@@ -17,17 +17,52 @@ const itemValid=e=>keys(e,['id','kind','text','taskId','done'])&&nonnull(e.id)&&
 function taskLink(h,id,p,d){
   return id===null?null:(h.get("SELECT t.id,t.title FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.id=?1 AND t.project_id=?2 AND (?3 IS NULL OR a.department_id=?3)",id,p,d)??null);
 }
+// Both ordinary reads and untrusted backup restoration use the same exact
+// shape checks. Copy canonical data rather than carrying raw JSON forward.
+function decodePlan(value,p,d){
+  if(!nonnull(p)||!valid(d)||typeof value!=='string'||Buffer.byteLength(value)>MAX_BYTES)return null;
+  try{
+    const plan=JSON.parse(value);
+    if(!keys(plan,['version','projectId','departmentId','revision','items'])||plan.version!==1||plan.projectId!==p||plan.departmentId!==d||
+      !nonnull(plan.revision)||!Array.isArray(plan.items)||plan.items.length>LIM||!plan.items.every(itemValid)||new Set(plan.items.map(e=>e.id)).size!==plan.items.length)
+      return null;
+    return {version:1,projectId:p,departmentId:d,revision:plan.revision,
+      items:plan.items.map(({id,kind,text,taskId,done})=>({id,kind,text,taskId,done}))};
+  }catch{return null;}
+}
 function readPlan(h,p,d){
   const row=h.get('SELECT value FROM settings WHERE key=?',keyFor(p,d));
   if(!row)return {version:1,projectId:p,departmentId:d,revision:null,items:[]};
-  try{
-    if(typeof row.value!=='string'||Buffer.byteLength(row.value)>100000)throw Error();
-    const plan=JSON.parse(row.value);
-    if(!keys(plan,['version','projectId','departmentId','revision','items'])||plan.version!==1||plan.projectId!==p||plan.departmentId!==d||
-      !nonnull(plan.revision)||!Array.isArray(plan.items)||plan.items.length>LIM||!plan.items.every(itemValid)||new Set(plan.items.map(e=>e.id)).size!==plan.items.length)
-      throw Error();
-    return plan;
-  }catch{throw Error('The saved conference plan is invalid; it has not been replaced.');}
+  const plan=decodePlan(row.value,p,d);
+  if(!plan)throw Error('The saved conference plan is invalid; it has not been replaced.');
+  return plan;
+}
+// Verified backup disarm only: at most 100 scopes, bounded values and key
+// lengths before materializing. A malformed scope or stale/out-of-scope task
+// link drops that entire plan; no foreign task reference is retained. This is
+// inert owner text only and cannot trigger a task or grant any capability.
+function conferenceBackupRecords(db){
+  const rows=db.prepare(`SELECT
+    CASE WHEN typeof(key)='text' AND length(CAST(key AS BLOB))<=? THEN key END AS key,
+    CASE WHEN typeof(value)='text' AND length(CAST(value AS BLOB))<=? THEN value END AS value
+    FROM settings WHERE substr(key,1,?)=? LIMIT ?`)
+    .all(PREFIX.length+73,MAX_BYTES,PREFIX.length,PREFIX,MAX_SCOPES+1);
+  if(rows.length>MAX_SCOPES)return [];
+  const project=db.prepare('SELECT 1 FROM projects WHERE id=?');
+  const department=db.prepare('SELECT 1 FROM departments WHERE id=?');
+  const task=db.prepare('SELECT 1 FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.id=?1 AND t.project_id=?2 AND (?3 IS NULL OR a.department_id=?3)');
+  const records=[];
+  for(const row of rows){
+    if(typeof row.key!=='string')continue;
+    const [p,scope,...extra]=row.key.slice(PREFIX.length).split('.');
+    const d=scope==='all'?null:scope;
+    if(extra.length||!nonnull(p)||!valid(d)||row.key!==keyFor(p,d))continue;
+    const plan=decodePlan(row.value,p,d);
+    if(!plan||!project.get(p)||(d!==null&&!department.get(d)))continue;
+    if(plan.items.some(e=>e.taskId!==null&&!task.get(e.taskId,p,d)))continue;
+    records.push({key:row.key,value:JSON.stringify({...plan,revision:randomUUID()})});
+  }
+  return records;
 }
 function planView(h,p,d,plan=readPlan(h,p,d)){
   return {...plan,items:plan.items.map(e=>{
@@ -57,7 +92,7 @@ function changeConference(h,input){
     if(item?.taskId&&!taskLink(h,item.taskId,p,d))throw Error('The linked task is outside the selected scope.');
     if(op==='create'){
       if(old.items.length>=LIM)throw Error('A conference plan holds at most 40 records.');
-      if(old.revision===null&&h.get("SELECT COUNT(*) n FROM settings WHERE key LIKE 'living-hypernet.conference.v1.%'").n>=100)
+      if(old.revision===null&&h.get("SELECT COUNT(*) n FROM settings WHERE key LIKE 'living-hypernet.conference.v1.%'").n>=MAX_SCOPES)
         throw Error('This world holds at most 100 conference plans.');
       old.items.push(item);
     }else if(op==='update')old.items[i]=item;
@@ -94,4 +129,4 @@ function conferenceView(h,query){
     return result;
   }catch(e){h.db.exec('ROLLBACK');throw e;}
 }
-module.exports={conferenceView,changeConference};
+module.exports={conferenceView,changeConference,conferenceBackupRecords};

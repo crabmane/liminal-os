@@ -110,7 +110,10 @@ function performanceView(h,agentId){
     if(c&&!listed.has(c.taskId)){listed.add(c.taskId);candidates.push(c);}
     if(candidates.length===RECENT)break;
   }
-  return {version:1,agentId,former:a.firedAt!=null,acceptedTotal:accepted.length,invalidRecords,accepted:accepted.slice(0,RECENT),candidates};
+  // Count every validated, deduplicated record, not just the latest 12 displayed.
+  const acceptedScriptedTotal=accepted.filter(r=>r.scripted).length;
+  return {version:1,agentId,former:a.firedAt!=null,acceptedTotal:accepted.length,acceptedScriptedTotal,
+    acceptedOtherTotal:accepted.length-acceptedScriptedTotal,invalidRecords,accepted:accepted.slice(0,RECENT),candidates};
 }
 
 function acceptPerformance(h,input){

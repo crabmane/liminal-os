@@ -19,6 +19,7 @@ import { officePanel } from './office-panel.mjs';
 import { desktopPanel } from './desktop-panel.mjs';
 import { calendarPanel } from './calendar-panel.mjs';
 import { notesPanel } from './notes-panel.mjs';
+import { updatePanel } from './update-panel.mjs';
 import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
@@ -806,7 +807,7 @@ function mountSection(holder,id){
     return call(name,...args);
   }:call;
   const ctx={call:panelCall,act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,notes:notesPanel,calendar:calendarPanel};
+  const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -833,7 +834,7 @@ function mountSection(holder,id){
     return;
   }
   if(id==='maintenance'){
-    holder.append(text('Back up this world’s workflows, receipts, sample files, Staff, housing, installs and Studio records. Other worlds and imported cross-world summaries are not included. Keep the backup private.',true),
+    holder.append(button('System Update Center',()=>openPanel('updates')),text('Back up this world’s workflows, receipts, sample files, Staff, housing, installs and Studio records. Other worlds and imported cross-world summaries are not included. Keep the backup private.',true),
       button('Export verified world backup…',()=>act(async()=>{
         const r=await call('backupWorld');say(r?'Verified backup saved ('+r.files+' files).':'Backup cancelled.');
       }),true));
@@ -892,7 +893,7 @@ function render(live=false){
   });
   const content=[];
   if(overlay){
-    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',conference:'Nexus · Conference planning board',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',notes:'DreamNotes · local notebook',calendar:'Calendar · local appointments'};
+    const captions={research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',conference:'Nexus · Conference planning board',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',notes:'DreamNotes · local notebook',calendar:'Calendar · local appointments',updates:'System Update Center · manual releases'};
     // A panel that is already open keeps its section on screen while the next one is made, so a
     // live event does not flash it empty. The World Directory and Maintenance build themselves in
     // place, so they start from an empty holder.
@@ -903,12 +904,12 @@ function render(live=false){
     // Every action leaves the keyboard on the heading. A live event leaves the heading and the way
     // back as they are when neither has changed, so the keyboard stays there; anything else draws
     // them again.
-    // The desktop and notebook manage their own view. Passive world updates must
+    // The launcher, editors and manual update checker manage their own view. Passive world updates must
     // not reconstruct them or discard an unsaved draft or move keyboard focus.
-    if(!((live===true||overlay==='desktop'||overlay==='notes'||overlay==='conference'||overlay==='calendar')&&kept&&shown.caption===captions[overlay]&&shown.way===way))
+    if(!((live===true||overlay==='desktop'||overlay==='notes'||overlay==='conference'||overlay==='calendar'||overlay==='updates')&&kept&&shown.caption===captions[overlay]&&shown.way===way))
       panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
     shown={overlay,holder,caption:captions[overlay],way};
-    if(!['desktop','notes','conference','calendar'].includes(overlay)||!kept)mountSection(holder,overlay);
+    if(!['desktop','notes','conference','calendar','updates'].includes(overlay)||!kept)mountSection(holder,overlay);
     return;
   }
   if(mode==='colony'){panel.replaceChildren(...districtConsole());return;}

@@ -35,11 +35,12 @@ import tempfile
 import time
 
 from packaged_keys_linux import HELD, SETTLE, TITLE, Listener
-from packaged_work_expect import FIXTURE, PROFILE, after, check_beside, differences
+from packaged_work_expect import FIXTURE, PROFILE, REPORT, after, check_beside, differences
 
 SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 QUIET = 0.4  # How long a step that saves nothing is watched before the next key.
 PATIENCE = 15  # How long a step that saves may take to do it.
+SIGNS = {",": "comma", "-": "minus", ".": "period"}  # X names the keys of signs in words.
 X_ERRORS = []
 
 
@@ -73,9 +74,12 @@ class Ear(Listener):
 
 class Packaged:
     """One data folder and the packaged app started on it, one start at a time. Another journey
-    gives its own rule, its own word for the pictures and, if it saves a report, that report's text."""
+    gives its own rule, its own word for the pictures and, if it saves a report, that report's text
+    and, where it is not the operations report, its kind."""
     after = staticmethod(after)
     word = "work"
+    kind = REPORT
+    pause = staticmethod(time.sleep)  # How a start is waited for; a run that must answer the app meanwhile gives its own.
 
     def __init__(self, app, folder):
         self.app, self.home, self.log = app, folder / "home", folder / "app.log"
@@ -132,14 +136,14 @@ class Packaged:
                                             env=self.env, stdout=out, stderr=subprocess.STDOUT)
         window, deadline = "", time.monotonic() + 60
         while not window and time.monotonic() < deadline and self.process.poll() is None:
-            time.sleep(0.2)
+            self.pause(0.2)
             found = subprocess.run(["xdotool", "search", "--onlyvisible", "--pid", str(self.process.pid), "--name", TITLE],
                                    capture_output=True, text=True, timeout=30).stdout.split()
             window = found[0] if found and self.leased() else ""
         self.need(window, "The packaged app showed no window or took no writer lease.")
         self.tool("windowfocus", "--sync", window)
         self.ear = Ear(window)
-        time.sleep(SETTLE)
+        self.pause(SETTLE)
         self.alive()
         self.need(self.saved() == self.kept, "Starting the app changed the saved profile.")
 
@@ -147,7 +151,7 @@ class Packaged:
         """Send the step's keys by keycode, and check that the window was given exactly those."""
         *held, name = step["key"].split("+")
         assert held in ([], ["shift"], ["ctrl"]) and (name != "type" or len(step["text"]) == step["times"]), step
-        codes = [self.ear.code(letter) for letter in (step["text"] if name == "type" else [name] * step["times"])]
+        codes = [self.ear.code(SIGNS.get(letter, letter)) for letter in (step["text"] if name == "type" else [name] * step["times"])]
         self.ear.read()
         self.tool("key", "--clearmodifiers", "--delay", "60", *("+".join([*held, str(code)]) for code in codes))
         heard = self.ear.read()
@@ -157,14 +161,14 @@ class Packaged:
         self.keys += len(codes)
 
     def report_saved(self):
-        return any(self.home.rglob("operations-report.json"))
+        return any(self.home.rglob(self.kind.split("/")[1]))
 
     def report(self):
         """The text a saved report must have now; None for the one packaged_work_expect.py works out."""
         return None
 
     def beside(self, when):
-        self.checked(check_beside, self.home, self.reported, when, "godot", self.report())
+        self.checked(check_beside, self.home, self.reported, when, "godot", self.report(), self.kind)
 
     def take(self, number, step):
         self.at = f"run {self.starts}, step {number}, {step['name']}"

@@ -128,7 +128,8 @@ func _draw() -> void:
 		plate.set_border_width_all(1)
 		plate.set_corner_radius_all(4)
 		draw_style_box(plate, labels[key])
-		PaintedText.paint(self,text_marks,labels[key].position + Vector2(7,14),r.label,12,color)
+		# In the middle of the sign, so that in no window size the foot of a g touches the sign's edge.
+		PaintedText.paint(self,text_marks,labels[key].position + Vector2(7,13),r.label,12,color)
 
 func _hang_signs() -> void:
 	labels.clear()

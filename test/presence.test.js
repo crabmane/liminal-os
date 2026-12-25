@@ -161,6 +161,8 @@ test('switching while the connection is being made leaves none behind', async (t
       return socket;
     } });
     p.set({ on: true });
+    // A busy machine may take longer over the connection than any fixed wait. A second one would follow the first closely.
+    if (back) await until(() => p.view().state === 'shown', 'the status after switching back on');
     await soon(150);
     assert.equal(p.view().state, back ? 'shown' : 'off');
     assert.equal(d.seen.filter((m) => m.op === 0).length, back ? 1 : 0);

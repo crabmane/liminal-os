@@ -67,6 +67,16 @@ jobs:
           mkdir -p "$out/linux" "$out/linux-arm64" "$out/windows" "$out/macos"
           "$gd" --headless --path "$project" --editor --import
           "$gd" --headless --path "$project" -- --smoke
+          # The newest pages come first, so that a mistake in them shows within minutes. Each journey prints
+          # what its page needs when it fails, so all of these run before the job stops.
+          failed=""
+          for page in motion research factions casebook guide_check guide_night guide_flow crew_life building session_capture; do
+            "$gd" --headless --path "$project" --script "res://tests/${page}_smoke.gd" -- --hr-smoke || failed="$failed $page"
+          done
+          for journey in folder wide full sought brought rooms story motion lab factions case guides nights flows life wings teams costs pasted; do
+            python3 "$project/tests/packaged_${journey}_source_smoke.py" "$gd" || failed="$failed packaged_$journey"
+          done
+          test -z "$failed" || { echo "These checks failed:$failed"; exit 1; }
           python3 "$project/tests/crew_http_smoke.py" "$gd"
           python3 "$project/tests/lmstudio_smoke.py" "$gd"
           python3 "$project/tests/magnitude_smoke.py" "$gd"
@@ -78,6 +88,7 @@ jobs:
           python3 "$project/tests/arcade_restart_smoke.py" "$gd"
           python3 "$project/tests/model_interrupt_smoke.py" "$gd"
           python3 "$project/tests/model_parity_smoke.py" "$gd"
+          python3 "$project/tests/model_unreached_smoke.py" "$gd"
           python3 "$project/tests/model_reply_guard_smoke.py" "$gd"
           python3 "$project/tests/recovery_restore_smoke.py" "$gd"
           python3 "$project/tests/profile_rollforward_smoke.py" "$gd"
@@ -85,6 +96,7 @@ jobs:
           "$gd" --headless --path "$project" --script res://tests/abyssal_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/poolnet_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/world_packages_smoke.gd
+          "$gd" --headless --path "$project" --script res://tests/update_center_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/profile_compat_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/transit_clock_smoke.gd
           python3 "$project/tests/transit_restart_smoke.py" "$gd"
@@ -144,6 +156,11 @@ jobs:
           python3 "$project/tests/packaged_staff_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_traveler_source_smoke.py" "$gd"
           python3 "$project/tests/packaged_handoff_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_busy_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_silent_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_evidence_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_chosen_source_smoke.py" "$gd"
+          python3 "$project/tests/packaged_several_source_smoke.py" "$gd"
           "$gd" --headless --path "$project" --script res://tests/somnia_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/custom_crew_smoke.gd
           "$gd" --headless --path "$project" --script res://tests/hr_smoke.gd -- --hr-smoke
@@ -164,10 +181,16 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_upgrade_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clock_windows.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_keys_macos.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_journeys_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_clipboard.py
+          python3 -m unittest discover -s "$project/tests" -p test_paste_elsewhere.py
+          python3 -m unittest discover -s "$project/tests" -p test_wayland_session.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest_windows.py
+          python3 -m unittest discover -s "$project/tests" -p test_dxgi_presents.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_poolnet_rest_macos.py
+          python3 -m unittest discover -s "$project/tests" -p test_mac_shown.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_ride_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_somnia_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_afterhours_expect.py
@@ -175,9 +198,36 @@ jobs:
           python3 -m unittest discover -s "$project/tests" -p test_packaged_staff_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_traveler_expect.py
           python3 -m unittest discover -s "$project/tests" -p test_packaged_handoff_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_busy_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_silent_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_evidence_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_chosen_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_several_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_folder_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_wide_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_full_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_sought_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_hands_on_list.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_brought_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_rooms_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_story_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_lab_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_factions_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_case_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_guides_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_motion_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_nights_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_flows_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_life_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_wings_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_teams_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_costs_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_packaged_pasted_expect.py
+          python3 -m unittest discover -s "$project/tests" -p test_saved_work_told.py
           python3 -m unittest discover -s "$project/tests" -p test_macos_signed_list.py
           python3 -m unittest discover -s "$project/tests" -p test_pack_godot_macos.py
           python3 -m unittest discover -s "$project/tests" -p test_contrast_judge.py
+          python3 -m unittest discover -s "$project/tests" -p test_contrast_displays.py
           python3 -m unittest discover -s "$project/tests" -p test_fetch_debs.py
           python3 "$project/tests/pack_godot_preview.py" "$out/linux" LiminalOS.x86_64 "$out/LIMINAL-OS-Godot-linux-x64.zip"
           python3 "$project/tests/pack_godot_preview.py" "$out/linux-arm64" LiminalOS.arm64 "$out/LIMINAL-OS-Godot-linux-arm64.zip"
@@ -198,6 +248,8 @@ jobs:
           export LD_LIBRARY_PATH="$deps/root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           command -v xvfb-run dbus-run-session xdotool
           python3 editions/godot/tests/screen_reader_x11_smoke.py "$RUNNER_TEMP/godot"
+          # The pages that hold saved work, on a profile full of it.
+          python3 editions/godot/tests/saved_work_told_x11_smoke.py "$RUNNER_TEMP/godot"
       - name: Exercise the standalone 3D Linux preview (headless and graphical)
         shell: bash
         run: |
@@ -260,7 +312,7 @@ jobs:
     needs: export
     # An older system release than the export job's, with its own Python and compression library.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       GODOT_RELEASE: 4.8-stable
     steps:
@@ -316,7 +368,7 @@ jobs:
         run: |
           set -euo pipefail
           project="$GITHUB_WORKSPACE/editions/godot"
-          # Real time, a little over five minutes. The import cache is there from the step above.
+          # Real time, a little over eleven minutes. The import cache is there from the step above.
           python3 "$project/tests/model_long_wait_smoke.py" "$RUNNER_TEMP/godot"
 
   other-system:
@@ -338,7 +390,8 @@ jobs:
     # commit with the official editor for another system, an Intel Mac and Windows, or for another processor, Linux on
     # ARM, and must get the four archives the export job published.
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    # The text contrast takes three minutes on hosted Linux; an Intel Mac may need several times that.
+    timeout-minutes: 50
     env:
       GODOT_RELEASE: 4.8-stable
       EDITOR_KIND: ${{ matrix.editor }}
@@ -400,6 +453,23 @@ jobs:
           "$python_cmd" -m unittest discover -s "$project/tests" -p test_second_machine_compare.py
           # Twice: from the committed bytes, then from this working folder as the checkout left it.
           "$python_cmd" "$project/tests/second_machine_compare.py" "$GODOT_EDITOR" previews --working-folder
+      - name: Measure the contrast of every text in the frames drawn on this system
+        # The export job measures an X11 desktop. This is Windows, macOS and, on the ARM machine, a Wayland desktop.
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          project="$GITHUB_WORKSPACE/editions/godot"
+          if [[ "$RUNNER_OS" == Windows ]]; then python_cmd=python; else python_cmd=python3; fi
+          "$python_cmd" -m unittest discover -s "$project/tests" -p test_contrast_displays.py
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            timeout 120 sudo apt-get update
+            # A Wayland desktop with no screen, and the libraries the engine looks for there.
+            timeout 300 sudo apt-get install -y --no-install-recommends sway wl-clipboard libwayland-cursor0 libwayland-egl1 libegl-mesa0 libgl1-mesa-dri libdecor-0-0
+            python3 "$project/tests/contrast_x11_smoke.py" --wayland "$GODOT_EDITOR"
+          else
+            "$python_cmd" "$project/tests/contrast_x11_smoke.py" "$GODOT_EDITOR"
+          fi
 
   earlier-package:
     # The apps an upgrade starts from. No version has been released, so this is a commit of main: the last one before the
@@ -560,11 +630,13 @@ jobs:
             package: macos
             mac_arch: x86_64
     runs-on: ${{ matrix.runner }}
-    # The Windows and Linux entries carry nine real-key journeys and one measurement after their smoke test. With eight,
-    # Windows took up to fourteen minutes of twenty and Linux up to nine and a half of twelve, and the ninth is a long one,
-    # so they have twenty-five and sixteen. The Intel Mac took up to nine and a quarter minutes of ten and was then cut off
-    # on a slow machine with only the 3D preview left, so macOS has twenty.
-    timeout-minutes: ${{ matrix.package == 'windows-x64' && 25 || startsWith(matrix.package, 'linux') && 16 || 20 }}
+    # The Windows and Linux entries carry their real-key journeys, and Linux one measurement and one tour by ear, after
+    # their smoke test. With eighteen of the journeys, Linux took twenty-three minutes and Windows was still on its way
+    # after twenty-three; many more follow here, so they have sixty-five and ninety. The Intel Mac carries every journey, which
+    # took an hour for twenty-seven of them, and
+    # Apple Silicon three of them: the app is one file for both, and Apple Silicon runners are few, so none is held
+    # longer than it needs.
+    timeout-minutes: ${{ matrix.package == 'windows-x64' && 90 || startsWith(matrix.package, 'linux') && 65 || matrix.mac_arch == 'x86_64' && 130 || 25 }}
     env:
       PACKAGE: ${{ matrix.package }}
       MAC_ARCH: ${{ matrix.mac_arch }}
@@ -646,10 +718,15 @@ jobs:
           deps="$(mktemp -d)"
           trap 'rm -rf -- "$deps"' EXIT
           # libxdamage1 is the library the at-rest reading asks the display server through for what was drawn in the app's window.
-          bash editions/godot/tests/fetch_debs.sh "$deps" xdotool libxdo3 libxdamage1 libxfixes3 $pictures
+          bash editions/godot/tests/fetch_debs.sh "$deps" xdotool libxdo3 libxdamage1 libxfixes3 l3afpad $pictures
           export PATH="$deps/root/usr/bin:$PATH"
           export LD_LIBRARY_PATH="$deps/root/usr/lib/$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          command -v xvfb-run xdotool
+          command -v xvfb-run xdotool l3afpad
+          # The text editor that what was copied is pasted into. It needs GTK 3, which not every runner has.
+          if ldd "$deps/root/usr/bin/l3afpad" | grep 'not found'; then
+            sudo apt-get update
+            timeout 300 sudo apt-get install -y libgtk-3-0t64
+          fi
           if [[ -n "$pictures" ]]; then
             for tool in import convert; do ln -s "$tool-im7.q16" "$deps/root/usr/bin/$tool"; done
             command -v import convert
@@ -658,7 +735,7 @@ jobs:
             mkdir -p "$LIMINAL_KEYS_SHOTS"
           fi
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_keys_linux.py "$launcher"
-          # The Copy buttons, reached and pressed with real keys; the clipboard is read by a second X client.
+          # The Copy buttons, reached and pressed with real keys; the clipboard is read by a second X client, then pasted into a text editor.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_clipboard.py "$launcher"
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_work_linux.py "$launcher"
           # Another journey on a data folder of its own: into POOLNET, a volume, two focus sessions and a draft.
@@ -680,6 +757,68 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_traveler_linux.py "$launcher"
           # A tenth journey on a data folder of its own: a model task for June handed to another department, acknowledged after a restart and reported, with the same stand-in.
           timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_handoff_linux.py "$launcher"
+          # An eleventh journey on a data folder of its own: a sub-agent who cannot be fired while a stand-in model still owes them an answer, and can be afterwards.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_busy_linux.py "$launcher"
+          # A twelfth journey on a data folder of its own: a task and a message approved while no model server runs, and the message asked again, without typing it again, once a stand-in is there.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_silent_linux.py "$launcher"
+          # A thirteenth journey on a data folder of its own: a source pasted into ABYSSAL, counted in DEAD SIGNAL, searched, cited three ways and reported.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_evidence_linux.py "$launcher"
+          # The pages that hold saved work, reached with Tab and Enter by what the app tells an accessibility desktop on a private message bus.
+          command -v dbus-run-session
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_told_linux.py "$launcher"
+          # A fourteenth journey on a data folder of its own: files asked for through the desktop's file portal, whose place a stand-in takes on a private message bus.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_chosen_linux.py "$launcher"
+          # A fifteenth journey on a data folder of its own: several files gathered for one review, and compared with its report after a restart.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_several_linux.py "$launcher"
+          # A sixteenth journey on a data folder of its own: a whole folder listed, searched and one file of it counted, then a long document kept in two parts.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_folder_linux.py "$launcher"
+          # Another journey on a data folder of its own: a document of eleven parts searched and two of them kept, then a wide folder searched and every found line of one file shown.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_wide_linux.py "$launcher"
+          # Another on a data folder of its own: the longest document the app reads, and one search of a folder at and past each of its limits, with the last file it reads counted.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_full_linux.py "$launcher"
+          # Another on a data folder of its own: one folder searched for two whole words at the end of a line, one by a pattern at its start, with a found file of each counted.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_sought_linux.py "$launcher"
+          # A seventeenth journey on a data folder of its own: an observation and a department's brief written, then a traveler and a community room taken in from chosen files.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_brought_linux.py "$launcher"
+          # An eighteenth journey on a data folder of its own: two community rooms installed, one updated, copied out, removed and pasted back, then both removed.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 editions/godot/tests/packaged_rooms_linux.py "$launcher"
+          # A nineteenth journey on a data folder of its own: fictional canon written, approved, branched, written again there and brought home.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_story_linux.py "$launcher"
+          # A twentieth journey on a data folder of its own: two of the Research Lab's fixed experiments run and kept, a third result discarded, and both kept ones rolled back.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_lab_linux.py "$launcher"
+          # A twenty-first journey on a data folder of its own: the colony simulation's factions formed, one joined, a feast held, a fourth founded, and ticks run with them.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_factions_linux.py "$launcher"
+          # A twenty-second journey on a data folder of its own: the case of Platform 13 solved, ended, put away, reopened and started over.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_case_linux.py "$launcher"
+          # A twenty-third journey on a data folder of its own: the sample guide checks run, one of two fitting guides chosen, and all of them cleared.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_guides_linux.py "$launcher"
+          # A twenty-fourth journey on a data folder of its own: a sample guide check run by Night Shift 15 seconds after its approval, then three nights approved and cancelled.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_nights_linux.py "$launcher"
+          # A twenty-fifth journey on a data folder of its own: a workflow for the sample guide checks saved, run and approved, its draft saved as a file, a revision of it run and declined, and all of them cleared.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_flows_linux.py "$launcher"
+          # A twenty-sixth journey on a data folder of its own: two pairs of the crew offered a scene, each part of the story chosen and changed, and both friendships forgotten.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_life_linux.py "$launcher"
+          # A twenty-seventh journey on a data folder of its own: a nook furnished in the generated wings, four buildings put up and opened, and two of them taken down.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_wings_linux.py "$launcher"
+          # A twenty-eighth journey on a data folder of its own: a sub-agent put under another, a task handed down to them twice and run, their lead fired, and the team report saved.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_teams_linux.py "$launcher"
+          # Another journey on a data folder of its own: four made-up costs typed into AFTERHOURS, a comma refused, one cost removed, and the report with their sums saved.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_costs_linux.py "$launcher"
+          # Another on a data folder of its own: a text copied in a text editor is pasted into ABYSSAL, reviewed and saved, then found and counted after a restart.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_pasted_linux.py "$launcher"
+      - name: Copy from the packaged Linux app in a Wayland session, with Xwayland and without any X server
+        if: ${{ !cancelled() && (matrix.package == 'linux-x64' || matrix.package == 'linux-arm64') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$PACKAGE" in
+            linux-x64) launcher=extracted/LiminalOS.x86_64 ;;
+            linux-arm64) launcher=extracted/LiminalOS.arm64 ;;
+          esac
+          # A Wayland desktop with no screen, what reads its clipboard, a text editor to paste into, and the libraries the engine looks for there.
+          sudo apt-get update
+          timeout 300 sudo apt-get install -y --no-install-recommends sway xwayland wl-clipboard l3afpad libwayland-cursor0 libwayland-egl1 libegl-mesa0 libgl1-mesa-dri libdecor-0-0
+          timeout 420 python3 editions/godot/tests/packaged_wayland_linux.py "$launcher"
       - name: Keep the packaged keyboard rehearsal's screen pictures
         if: always() && matrix.package == 'linux-x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -698,7 +837,8 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_keys_windows.py extracted/LiminalOS.exe
       - name: Carry the work, SOMNIA, AFTERHOURS, crew and staff journeys through the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        # Each journey has a data folder of its own, so one that fails does not keep the next from being tried. The job still fails.
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journeys send real keys to the runner's own desktop.
@@ -707,7 +847,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_work_windows.py extracted/LiminalOS.exe
       - name: Use POOLNET and ride a train in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journeys send real keys to the runner's own desktop.
@@ -716,7 +856,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_clock_windows.py extracted/LiminalOS.exe
       - name: Chat with a made crew member and give them model tasks in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop. The model is a stand-in on the runner itself.
@@ -725,7 +865,7 @@ jobs:
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_traveler_windows.py extracted/LiminalOS.exe
       - name: Hand over a model task and save its report in the packaged Windows x64 app with real keys
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The journey sends real keys to the runner's own desktop. The model is a stand-in on the runner itself.
@@ -733,8 +873,210 @@ jobs:
           # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
           LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
         run: python editions/godot/tests/packaged_handoff_windows.py extracted/LiminalOS.exe
+      - name: Try to fire a sub-agent while a model request of theirs is out in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop. The model is a stand-in on the runner itself.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_busy_windows.py extracted/LiminalOS.exe
+      - name: Approve model requests with no model server running in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop. The model it starts later is a stand-in on the runner itself.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_silent_windows.py extracted/LiminalOS.exe
+      - name: Paste, count, search and cite a source and save the citation report in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_evidence_windows.py extracted/LiminalOS.exe
+      - name: Choose files in Windows' own file chooser, count one and keep one, in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_chosen_windows.py extracted/LiminalOS.exe
+      - name: Gather files for one review, save its report and check files against it in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_several_windows.py extracted/LiminalOS.exe
+      - name: List and search a whole folder, count one file of it, and keep a long document in two parts in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_folder_windows.py extracted/LiminalOS.exe
+      - name: Search a document of eleven parts and keep two, then search a wide folder and show every found line of one file, in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_wide_windows.py extracted/LiminalOS.exe
+      - name: Read the longest document and search folders at and past each limit in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_full_windows.py extracted/LiminalOS.exe
+      - name: Search one folder for two whole words at a line's end and one by a pattern at its start in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_sought_windows.py extracted/LiminalOS.exe
+      - name: Write an observation and a department's brief, then take in a traveler and a community room from chosen files in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_brought_windows.py extracted/LiminalOS.exe
+      - name: Install, update, copy out and remove two community rooms in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_rooms_windows.py extracted/LiminalOS.exe
+      - name: Write, approve, branch and bring home fictional canon in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_story_windows.py extracted/LiminalOS.exe
+      - name: Run, keep and roll back fixed experiments in the packaged Windows x64 app
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_lab_windows.py extracted/LiminalOS.exe
+      - name: Form, change and found the colony's factions in the packaged Windows x64 app
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_factions_windows.py extracted/LiminalOS.exe
+      - name: Solve, end and start over the case of Platform 13 in the packaged Windows x64 app
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_case_windows.py extracted/LiminalOS.exe
+      - name: Run, choose and clear the sample guide checks in the packaged Windows x64 app
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_guides_windows.py extracted/LiminalOS.exe
+      - name: Approve, run and cancel Night Shifts in the packaged Windows x64 app
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_nights_windows.py extracted/LiminalOS.exe
+      - name: Save, run, review and clear workflows in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_flows_windows.py extracted/LiminalOS.exe
+      - name: Choose the crew's story in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_life_windows.py extracted/LiminalOS.exe
+      - name: Put up and open the wings' buildings in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_wings_windows.py extracted/LiminalOS.exe
+      - name: Change leads, hand a task down and save the team report in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_teams_windows.py extracted/LiminalOS.exe
+      - name: Type costs into AFTERHOURS, remove one and save the report with their sums in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_costs_windows.py extracted/LiminalOS.exe
+      - name: Copy a text in Notepad and paste it into ABYSSAL in the packaged Windows x64 app with real keys
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_pasted_windows.py extracted/LiminalOS.exe
+      - name: Follow Windows' own setting for less motion in the packaged Windows x64 app
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
+        shell: bash
+        env:
+          # The journey sends real keys to the runner's own desktop and changes its animation setting for a while.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+          # Pictures of the screen after each saving step, for a person reading the run. The test does not read them.
+          LIMINAL_KEYS_SHOTS: ${{ runner.temp }}/packaged-keys-shots-windows
+        run: python editions/godot/tests/packaged_motion_windows.py extracted/LiminalOS.exe
       - name: Measure what POOLNET costs at rest in the packaged Windows x64 app, beside the mall
-        if: matrix.package == 'windows-x64'
+        if: ${{ !cancelled() && matrix.package == 'windows-x64' }}
         shell: bash
         env:
           # The measurement reaches its states with real keys on the runner's own desktop.
@@ -782,8 +1124,41 @@ jobs:
           path: ${{ runner.temp }}/packaged-keys-shots-macos-${{ matrix.mac_arch }}/*.png
           if-no-files-found: warn
           retention-days: 7
-      - name: Copy from the packaged macOS app with real keys
+      - name: Carry the key journeys through the packaged macOS app with real keys
         if: matrix.package == 'macos'
+        shell: bash
+        timeout-minutes: 105
+        env:
+          # The rehearsal sends real keys to the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$MAC_ARCH"
+          app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
+          test -n "$app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          case "$MAC_ARCH" in
+            x86_64) words="" ;;
+            arm64) words="work ride evidence" ;;
+          esac
+          # Unquoted on purpose: no words means every journey.
+          python3 editions/godot/tests/packaged_journeys_macos.py "$app/Contents/MacOS/$executable" $words
+      - name: Measure what POOLNET costs at rest in the packaged macOS app, beside the mall
+        if: ${{ !cancelled() && matrix.package == 'macos' }}
+        shell: bash
+        timeout-minutes: 6
+        env:
+          # The measurement reaches its states with real keys on the runner's own desktop.
+          LIMINAL_DISPOSABLE_DESKTOP: '1'
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$MAC_ARCH"
+          app="$(find extracted -maxdepth 1 -name '*.app' -type d -print -quit)"
+          test -n "$app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          python3 editions/godot/tests/packaged_poolnet_rest_macos.py "$app/Contents/MacOS/$executable"
+      - name: Copy from the packaged macOS app with real keys
+        if: ${{ !cancelled() && matrix.package == 'macos' }}
         shell: bash
         timeout-minutes: 10
         env:

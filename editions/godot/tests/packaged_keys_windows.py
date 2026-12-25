@@ -55,9 +55,9 @@ SHOTS = os.environ.get("LIMINAL_KEYS_SHOTS", "")
 SETTLE = 3.0
 # The fixture's key names (xdotool's) as Windows virtual keys.
 KEYS = {"F6": 0x75, "Tab": 0x09, "Return": 0x0D, "Escape": 0x1B, "space": 0x20,
-        "Left": 0x25, "Up": 0x26, "Right": 0x27, "Down": 0x28, "End": 0x23}
+        "Left": 0x25, "Up": 0x26, "Right": 0x27, "Down": 0x28, "End": 0x23, "Delete": 0x2E}
 HOLDS = {"shift": 0x10}
-EXTENDED = frozenset((0x25, 0x26, 0x27, 0x28, 0x23))  # The arrow keys and End beside the letters, not the number pad's.
+EXTENDED = frozenset((0x25, 0x26, 0x27, 0x28, 0x23, 0x2E))  # The arrow keys, End and Delete beside the letters, not the number pad's.
 MODIFIERS = {"Shift": 0x10, "Control": 0x11, "Alt": 0x12, "left Windows": 0x5B, "right Windows": 0x5C}
 COARSE = bytes(value & 0xE0 for value in range(256))
 
@@ -84,15 +84,15 @@ def rgb(frame, width, height, every=1, coarse=False):
     return wide, tall, data.translate(COARSE) if coarse else data
 
 
-def png(width, height, data):
-    """RGB bytes as a PNG file."""
+def png(width, height, data, packing=9):
+    """RGB bytes as a PNG file. Packing 1 is the quickest and makes the largest file."""
     def chunk(kind, body):
         return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
     stride = width * 3
     assert len(data) == stride * height, (width, height, len(data))
     rows = b"".join(b"\x00" + data[at:at + stride] for at in range(0, stride * height, stride))
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+            + chunk(b"IDAT", zlib.compress(rows, packing)) + chunk(b"IEND", b""))
 
 
 if os.name == "nt":
@@ -130,6 +130,8 @@ if os.name == "nt":
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    GetCurrentProcess = bind(kernel32, "GetCurrentProcess", HANDLE)
+    SetPriorityClass = bind(kernel32, "SetPriorityClass", wintypes.BOOL, HANDLE, wintypes.DWORD)
     CreateFileW = bind(kernel32, "CreateFileW", HANDLE, wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
                        wintypes.DWORD, wintypes.DWORD, HANDLE)
     VISITOR = ctypes.WINFUNCTYPE(wintypes.BOOL, HANDLE, wintypes.LPARAM)
@@ -183,13 +185,13 @@ def window_text(window):
 
 
 def windows_of(pid):
-    """The visible top-level windows of one process, each with its title."""
+    """The visible top-level windows of one process, or with None of all of them, each with its title."""
     seen = []
 
     def visit(window, _):
         owner = wintypes.DWORD()
         GetWindowThreadProcessId(window, ctypes.byref(owner))
-        if owner.value == pid and IsWindowVisible(window):
+        if pid in (None, owner.value) and IsWindowVisible(window):
             seen.append((window, window_text(window)))
         return True
 

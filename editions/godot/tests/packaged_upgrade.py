@@ -32,6 +32,12 @@ PROFILE = "colony-v1.json"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "packaged-upgrade.json"
 
 
+def logged(way):
+    """Whether the staff journey's firing gets its line in the permissions change log. The first app of an order
+    fires: this one in a roll-back, and in an upgrade the earlier one, which is from before a firing was logged."""
+    return {"upgrade": False, "roll-back": True}[way]
+
+
 def same(one, other):
     """Whether two executables are the same app. A Mac app's own executable is the engine; what differs is the pack beside it."""
     def parts(app):

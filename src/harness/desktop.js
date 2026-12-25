@@ -19,6 +19,7 @@ const { assignOffice, officeView } = require('./office');
 const { readCalendar, changeCalendar } = require('./calendar');
 const { assignClass, classView } = require('./classes');
 const { performanceView, acceptPerformance } = require('./performance');
+const { progressionFromView } = require('./progression');
 
 // The window offers only providers that stay on this computer or use the user's own Claude Code
 // sign-in. A remote endpoint (which needs a key in an environment variable) is set up from the
@@ -169,7 +170,7 @@ class HarnessHub {
       },
       harnessHire: (input) => use().harness.hr.hire(input, desktopProvider),
       harnessClasses: () => classView(use().harness),
-      harnessPerformance: (id) => performanceView(use().harness,id),
+      harnessPerformance: (id) => { const view=performanceView(use().harness,id); return {...view,progression:progressionFromView(view)}; },
       harnessPerformanceAccept: (input) => acceptPerformance(use().harness,input),
       harnessClassAssign: (input) => assignClass(use().harness, input),
       harnessReviewFiring: (id) => use().harness.hr.review(id),

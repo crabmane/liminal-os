@@ -94,8 +94,11 @@ func _note(node: Node, here: Dictionary) -> void:
 	if node in [station.map, station.floor_view, station.concourse_view, station.room_view, station.world_window]: here.view = node.get_script().resource_path.get_file()
 	if node is Button and not node.text.strip_edges().is_empty(): here.buttons.append(node.text)
 	if node is Label and not node.text.strip_edges().is_empty() and node != station.time_label: here.labels.append(node.text)
-	if node is TextEdit and not node.text.is_empty(): here.texts[node.accessibility_name] = node.text
+	if node is TextEdit and not node.text.is_empty(): here.texts[_called(node)] = node.text
 	if node.has_method("_draw"): here.painted += 1
 	if node.has_method("_draw") and "wing" in node: here.deck = Array(node.wing.rows)
 	if node is OptionButton and node.get_popup().accessibility_name.is_empty(): here.silent.append(node.text)
 	for child: Node in node.get_children(): _note(child, here)
+
+func _called(box: Control) -> String:
+	return box.placeholder_text if box.accessibility_name.is_empty() else box.accessibility_name

@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from pack_godot_preview import STAMP, package
+from pack_godot_preview import STAMP, package, release_package
+from distribution_notices import notice_bytes, verify_notices
 
 
 class PackTest(unittest.TestCase):
@@ -32,6 +33,20 @@ class PackTest(unittest.TestCase):
                 self.assertEqual(member.date_time, STAMP)
                 expected = 0o755 if member.filename == self.launcher.name else 0o644
                 self.assertEqual(stat.S_IMODE(member.external_attr >> 16), expected)
+
+    def test_release_pack_includes_notices_and_preserves_original_bytes(self):
+        digest = release_package(self.source, self.launcher.name, self.output)
+        self.assertEqual(digest, release_package(self.source, self.launcher.name, self.output))
+        with ZipFile(self.output) as archive:
+            verify_notices(archive)
+            self.assertEqual(archive.read(self.launcher.name), self.launcher.read_bytes())
+            self.assertEqual(archive.read("LiminalOS.pck"), b"data fixture")
+            self.assertEqual(set(archive.namelist()), {self.launcher.name, "LiminalOS.pck", *notice_bytes()})
+        old = self.output.read_bytes()
+        (self.source / "godot-license.txt").write_bytes(b"collision")
+        with self.assertRaisesRegex(ValueError, "conflicting notice"):
+            release_package(self.source, self.launcher.name, self.output)
+        self.assertEqual(old, self.output.read_bytes())
 
     def test_rejects_nested_entries_and_preserves_output(self):
         self.output.write_bytes(b"old")

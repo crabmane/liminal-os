@@ -29,13 +29,17 @@ the run empties the clipboard before each route, and the text must still be ther
 has exited. On a bare X server the clipboard lives in the app that owns it and goes with it; the
 run reports that and does not require it either way.
 
+Last, the text is pasted into another program, by that program's own keys, and the file it saves
+must hold what was copied: paste_elsewhere.py. On Windows and macOS that is after the app has gone.
+
 What this does not show. The keyboard focus and the screen cannot be read from outside a packaged
 app: packaged_clipboard_source_smoke.py checks the same routes step by step on the source scene,
 and here only the end is checked, by what the clipboard holds. The saved profile is placed on
 disk, not typed. On Linux the presses the X server delivered to the app's window are counted, as
 in packaged_keys_linux.py; on Windows and macOS a press is only known to have been sent while the
-app was in front. Hosted runners only: no person, no Wayland, no screen reader, no paste into
-another application, no installer and no signature.
+app was in front. Hosted runners only: no person, no screen reader, no paste
+into the app itself, no installer and no signature. The same in a Wayland session is
+packaged_wayland_linux.py.
 """
 import ctypes
 import ctypes.util
@@ -50,6 +54,7 @@ import tempfile
 import time
 
 from packaged_clipboard_expect import PROFILE, WORLDS, check
+import paste_elsewhere
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 PLAN = json.loads((FIXTURES / "packaged-clipboard.json").read_text(encoding="utf-8"))
@@ -203,6 +208,10 @@ class Desk:
 
     def beside(self, app):
         return None
+
+    def other(self):
+        """The other program that what was copied is pasted into."""
+        return paste_elsewhere.EDITORS[self.name](self)
 
     def read(self, path):
         try:
@@ -486,8 +495,9 @@ class MacDesk(Desk):
 DESKS = {"linux": LinuxDesk, "win32": WindowsDesk, "darwin": MacDesk}
 
 
-def main():
-    stopped = refusal(sys.platform, os.environ, sys.argv[1:])
+def main(make=None):
+    """The whole run on this system's own desk, or on another that `make` gives once its caller has checked the desktop."""
+    stopped = None if make else refusal(sys.platform, os.environ, sys.argv[1:])
     if stopped:
         raise SystemExit(stopped)
     walks = routes(PLAN)
@@ -496,9 +506,9 @@ def main():
             pressable(sys.platform, step["key"])  # A key this run cannot press stops it before the app starts.
     profile = json.loads(SAVED)
     app = str(Path(sys.argv[1]).resolve())
-    desk = DESKS[sys.platform]()
+    desk = (make or DESKS[sys.platform])()
     counts = {"keys": 0, "starts": 0}
-    sent, started, copied, kept = [], [], {}, {}
+    sent, started, copied, kept, pasted = [], [], {}, {}, {}
 
     tmp = tempfile.mkdtemp(prefix="liminal-packaged-clipboard-")
     try:
@@ -587,6 +597,19 @@ def main():
             fail("A start that pressed no key wrote a profile.")
         (folder / PROFILE).write_bytes(SAVED)
 
+        def paste(world, text, process=None):
+            # Into a new folder each time, so no editor can show or keep what it was given before.
+            folder = Path(tempfile.mkdtemp(prefix=f"paste-{world}-", dir=tmp))
+            editor = desk.other()
+            try:
+                got = editor.paste(folder)
+            except (paste_elsewhere.NotPasted, Trouble, OSError, UnicodeDecodeError) as trouble:
+                fail(f"{world}: the copied text could not be pasted into {editor.name}: {trouble}", process)
+            if not paste_elsewhere.same(got, text):
+                fail(f"{world}: {editor.name} saved something else than was copied: {got[:2000]!r}", process)
+            check(world, got, profile)
+            pasted[world] = editor.name
+
         def placed():
             # The saved profile is what was placed, byte for byte, and no save is under way.
             return desk.read(folder / PROFILE) == SAVED and not half_written(path.name for path in folder.iterdir())
@@ -626,6 +649,8 @@ def main():
                 fail(f"{world}: the clipboard does not hold the reviewed export. {error}\n{text[:2000]!r}", process)
             if not placed():
                 fail(f"{world}: the route changed the saved profile.", process)
+            if not desk.keeps:
+                paste(world, text, process)
             close(process, window)
             if not placed():
                 fail(f"{world}: closing changed the saved profile.")
@@ -633,6 +658,8 @@ def main():
             if desk.keeps and not kept[world]:
                 fail(f"{world}: after the app exited the clipboard no longer held what was copied.")
             copied[world] = len(text)
+            if desk.keeps:
+                paste(world, text)
 
         desk.finish()
         text = logged()
@@ -652,7 +679,7 @@ def main():
     assert sys.platform == "darwin" or not Path(tmp).exists(), \
         f"The run's folder could not be removed: {sorted(str(path) for path in Path(tmp).rglob('*'))[:20]}"
     print("GODOT_PACKAGED_CLIPBOARD_OK " + json.dumps({"worlds": [world for world, _ in walks], "keys": counts["keys"], "starts": counts["starts"],
-                                                       "characters": copied, "kept_after_exit": kept, "system": desk.name,
+                                                       "characters": copied, "kept_after_exit": kept, "pasted_into": pasted, "system": desk.name,
                                                        "processor": platform.machine()}))
 
 

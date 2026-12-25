@@ -32,7 +32,9 @@ const BoardClearing = preload("res://src/board_clearing.gd")
 const PoolnetPanel = preload("res://src/poolnet_panel.gd")
 const WorldPackagesPanel = preload("res://src/world_packages_panel.gd")
 const SomniaPanel = preload("res://src/somnia_panel.gd")
+const GuideCheckPanel = preload("res://src/guide_check_panel.gd")
 const ColonyPanel = preload("res://src/colony_panel.gd")
+const CapturePanel = preload("res://src/session_capture_panel.gd")
 const WingsPanel = preload("res://src/wings_panel.gd")
 const WorldRegistry = preload("res://src/world_registry.gd")
 const Multiverse = preload("res://src/multiverse.gd")
@@ -40,6 +42,7 @@ const WorldWindow = preload("res://src/world_window.gd")
 const CommunityRoom = preload("res://src/community_room.gd")
 const DiscordStatus = preload("res://src/discord_status.gd")
 const ToldScroll = preload("res://src/told_scroll.gd")
+const UpdateChecker = preload("res://src/update_checker.gd")
 
 var atlas := Atlas.new()
 var world_registry := WorldRegistry.new()
@@ -56,6 +59,8 @@ var poolnet_panel: RefCounted
 var world_packages_panel: RefCounted
 var somnia_panel: RefCounted
 var colony_panel: RefCounted
+var capture_panel := CapturePanel.new()
+var guide_check_panel: RefCounted
 var wings_panel: RefCounted
 var world_window: Control
 var world_button: Button
@@ -82,6 +87,9 @@ var map: Control
 var floor_view: Control
 var concourse_view: Control
 var room_view: Control
+var motion_button: Button
+## Whether the computer itself is set to reduce motion. Godot knows on Windows and macOS; elsewhere it answers no.
+var system_still := func() -> bool: return DisplayServer.accessibility_should_reduce_animation() == 1
 ## What the community room stands in front of.
 var behind_room: Control
 var time_label: Label
@@ -99,6 +107,10 @@ var block := 0
 var smoke: bool
 var discord: Node
 var discord_note: Label
+var update_checker: Node
+var update_open := false
+var update_return_title := ""
+var update_return_info := ""
 
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
@@ -122,10 +134,14 @@ func _ready() -> void:
 	world_packages_panel = WorldPackagesPanel.new(profile)
 	somnia_panel = SomniaPanel.new(profile)
 	colony_panel = ColonyPanel.new(profile,workbench)
+	guide_check_panel = GuideCheckPanel.new(profile,workbench)
 	wings_panel = WingsPanel.new(profile)
 	discord = DiscordStatus.new(profile)
 	discord.changed.connect(_discord_changed)
 	add_child(discord)
+	update_checker = UpdateChecker.new()
+	update_checker.changed.connect(_update_changed)
+	add_child(update_checker)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	# A desktop can be opened on a core that already has a chat under way.
@@ -144,6 +160,7 @@ func _ready() -> void:
 	timer.wait_time = 1
 	timer.timeout.connect(_set_time)
 	timer.timeout.connect(_tick_world)
+	timer.timeout.connect(func() -> void: guide_check_panel.night.tick(self))
 	timer.autostart = true
 	add_child(timer)
 	if smoke:
@@ -159,6 +176,8 @@ func _notification(what: int) -> void:
 		poolnet_panel.focus_changed(what == NOTIFICATION_APPLICATION_FOCUS_IN)
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):
 		_set_time()
+		# The computer's own setting can have changed while another app was in front.
+		_apply_motion()
 
 func _layout() -> void:
 	_apply_keyboard_focus()
@@ -220,19 +239,19 @@ func _layout() -> void:
 	left.add_child(map)
 	floor_view = Floor.new()
 	floor_view.atlas = atlas
-	floor_view.reduce_motion = profile.state.reduce_motion
+	floor_view.reduce_motion = still()
 	floor_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	floor_view.room_opened.connect(_open_room)
 	floor_view.hide()
 	left.add_child(floor_view)
 	concourse_view = Concourse.new()
-	concourse_view.reduce_motion = profile.state.reduce_motion
+	concourse_view.reduce_motion = still()
 	concourse_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	concourse_view.used.connect(_concourse_used)
 	concourse_view.hide()
 	left.add_child(concourse_view)
 	room_view = CommunityRoom.new()
-	room_view.reduce_motion = profile.state.reduce_motion
+	room_view.reduce_motion = still()
 	room_view.low_effects = profile.state.low_effects
 	room_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	room_view.left.connect(_room_left)
@@ -313,7 +332,7 @@ func _tick_world() -> void:
 		floor_button.text = "Local floor"
 	if outside:
 		var view: String = "eternal-transit" if riding else you.world
-		var second := 0 if profile.state.reduce_motion else floori(float(Time.get_ticks_msec()) / 1000.0)
+		var second := 0 if still() else floori(float(Time.get_ticks_msec()) / 1000.0)
 		if view != world_window.view or riding != world_window.moving or (riding and second != last_world_second):
 			world_window.view = view
 			if view == "somnia": world_window.outpost = somnia_panel.store.layout()
@@ -357,7 +376,8 @@ func _world_panel() -> void:
 	features.add_child(names)
 	var riders: Array = multiverse.rider_ids()
 	if traveler not in riders: traveler = "you"
-	for id: String in riders: names.add_item(multiverse.rider_label(id))
+	var rider_name := func(id: String) -> String: return multiverse.rider_label(id) + ("" if multiverse.may_board(id) else " · off staff")
+	for id: String in riders: names.add_item(rider_name.call(id))
 	names.select(riders.find(traveler))
 	names.item_selected.connect(func(i: int) -> void:
 		traveler = riders[i]
@@ -367,7 +387,8 @@ func _world_panel() -> void:
 	if multiverse.unreadable:
 		features.add_child(_label("The saved travel record uses a format this build cannot read. Travelers are shown at the mall and nothing will be saved over that record."))
 	var actor: Dictionary = multiverse.visitor(traveler)
-	if actor.ride.is_empty():
+	if actor.ride.is_empty() and not multiverse.may_board(traveler): features.add_child(_label(multiverse.OFF_STAFF))
+	elif actor.ride.is_empty():
 		for stop: String in world_registry.connections(actor.world):
 			var name: String = world_registry.world(stop).name
 			_btn("Board to " + name, func() -> void:
@@ -387,7 +408,7 @@ func _world_panel() -> void:
 	# The traveler's desk opens from here wherever they are. Riding the train is optional.
 	_btn("Open ETERNAL TRANSIT carriage desk",_rail_workspace.bind(traveler))
 	for id: String in riders:
-		if id != "you": features.add_child(_label(multiverse.rider_label(id) + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
+		if id != "you": features.add_child(_label(rider_name.call(id) + " · " + _ticket_line(id,Time.get_unix_time_from_system())))
 	# Each world's own room opens from here wherever the traveler is. Riding there is optional.
 	_btn("SOMNIA field journal", _somnia)
 	_btn("AFTERHOURS operations floor", _afterhours_floor)
@@ -1404,7 +1425,7 @@ func _select(id: String) -> void:
 		"nexus":
 			_btn("Command Mode · task board", _task_board)
 			_btn("Comfort and display", _settings)
-			_btn("Offline sample check (not AI)", _sample)
+			_btn("Offline sample check (not AI)", _open_shared_tool.bind(_sample))
 		"archive": _btn("Open local Archive", _archive)
 		"hypernet":
 			_btn("World Directory · Eternal Transit", _world_panel)
@@ -1413,10 +1434,12 @@ func _select(id: String) -> void:
 			_btn("HR Department", _hr_department)
 			_btn("Crew chat · June, Kit, and Moss", _crew_roster)
 		"industrial": _btn("Workflows · task dependencies", _task_board)
-		"engineering": _btn("Open Arcade QA fixture", _sample)
+		"engineering": _btn("Open Arcade QA fixture", _open_shared_tool.bind(_sample))
 		"mall": _btn("Open latest receipt", _receipt)
 		"botanical": _btn("Colony simulation", colony_panel.open.bind(self,true))
 		"backrooms": _btn("Generated wings", wings_panel.open.bind(self,true))
+	var beyond: String = colony_panel.research.store.shortcut(id)
+	if not beyond.is_empty(): _btn("Take the garden shortcut to " + str(atlas.districts[beyond].name),_select.bind(beyond))
 	for gate: Dictionary in atlas.data.gates:
 		if gate.from == id:
 			_btn("Enter " + str(gate.name), _enter_wing.bind(gate))
@@ -1469,18 +1492,12 @@ func _settings() -> void:
 			_write("lighting", "", mode, "Lighting: " + mode)
 			_set_time())
 	features.add_child(_label("Motion",19))
-	features.add_child(_label("Reduce motion skips the mall walking animation and keeps the ETERNAL TRANSIT scenery still. Journey times and arrivals are unchanged."))
-	var motion := Button.new()
-	motion.text = _motion_caption()
-	features.add_child(motion)
-	motion.disabled = profile.read_only or not profile.load_error.is_empty()
-	motion.pressed.connect(func() -> void:
-		_write("reduce_motion","",not profile.state.reduce_motion,"Motion preference saved.")
-		motion.text = _motion_caption()
-		floor_view.reduce_motion = profile.state.reduce_motion
-		concourse_view.reduce_motion = profile.state.reduce_motion
-		room_view.reduce_motion = profile.state.reduce_motion
-		_tick_world())
+	features.add_child(_label("Reduce motion skips the mall walking animation and keeps the ETERNAL TRANSIT scenery still. Journey times and arrivals are unchanged. Where Windows or macOS is set to reduce motion, it starts on here too, and you can turn it off."))
+	motion_button = Button.new()
+	motion_button.text = _motion_caption()
+	features.add_child(motion_button)
+	motion_button.disabled = profile.read_only or not profile.load_error.is_empty()
+	motion_button.pressed.connect(_switch_motion)
 	features.add_child(_label("Effects",19))
 	var effects := Button.new()
 	effects.text = _effects_caption()
@@ -1512,9 +1529,60 @@ func _settings() -> void:
 			for label: Label in [title,info,status]: _resize_label(label)
 			_resize_panel_text(features)).disabled = profile.read_only or not profile.load_error.is_empty()
 	_btn("Discord status…", _discord_page)
+	_btn("System Update Center", _open_update_center)
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+## Opening the page never contacts the network. A single explicit Check press
+## starts the one bounded metadata request, and leaving the page cancels it.
+func _open_update_center() -> void:
+	update_return_title = title.text
+	update_return_info = info.text
+	_update_page()
+
+func _update_changed() -> void:
+	if update_open: _update_page()
+
+func _update_page() -> void:
+	_clear_details(true)
+	update_open = true
+	title.text = "System Update Center"
+	info.text = "Godot 2D preview · Manual release check only"
+	var version := str(ProjectSettings.get_setting("application/config/version",""))
+	var platform := OS.get_name()
+	var arch := Engine.get_architecture_name()
+	features.add_child(_label("Build: %s · %s · %s" % [version,platform,arch]))
+	features.add_child(_label("Check contacts only api.github.com for the official crabmane/liminal-os public latest release. GitHub receives the usual network metadata and app user-agent, never your profile, notes, tasks, files or credentials. Off until you click."))
+	var check := _btn("Check official release",func() -> void:
+		update_checker.check(version,platform,arch))
+	check.disabled = update_checker.waiting
+	var cancel_check := _btn("Cancel check",update_checker.cancel)
+	cancel_check.disabled = not update_checker.waiting
+	var result: Dictionary = update_checker.outcome
+	status.text = str(result.message)
+	features.add_child(_label(str(result.message)))
+	if result.has("tag"):
+		features.add_child(_label("Latest published stable tag: " + str(result.tag) + " · " + str(result.published_at)))
+	if result.state == "available":
+		features.add_child(_label("Matching archive: %s · %d bytes" % [result.asset,result.bytes]))
+		features.add_child(_label("Release-reported digest (not verified): " + (str(result.digest) if not str(result.digest).is_empty() else "Not supplied")))
+	if not str(result.get("notes","")).is_empty():
+		features.add_child(_label("Publisher's release notes (untrusted text):"))
+		features.add_child(_quote(str(result.notes)))
+	# The link is always constructed by the checker from its fixed repository and
+	# strict tag. The response's download URL and note links are never opened.
+	_btn("Open official GitHub releases in browser",func() -> void:
+		var err := OS.shell_open(UpdateChecker.release_url(result.get("tag")))
+		if err != OK: status.text = "Could not open the official releases page.")
+	features.add_child(_label("Nothing is downloaded, installed, verified, executed or restarted by this tool. Short-lived Actions preview artifacts are not release assets. Before any manual update, make a private local recovery copy; keep the old app and backup, verify the official archive's checksum and source, and install in a new empty folder. Do not bypass OS signing or security protections."))
+	_btn("Back to comfort settings",func() -> void:
+		title.text = update_return_title
+		info.text = update_return_info
+		_settings())
+	# A refresh replaces the old controls; put keyboard focus on a usable action.
+	if update_checker.waiting: cancel_check.grab_focus()
+	else: check.grab_focus()
 
 ## What Discord would be told stands above the switches, word for word, from the file that sends it.
 func _discord_page() -> void:
@@ -1596,7 +1664,29 @@ func _reading_size_caption() -> String:
 	return "Current reading size: %d%%" % int(profile.state.reading_size)
 
 func _motion_caption() -> String:
-	return "Reduce motion: On" if profile.state.reduce_motion else "Reduce motion: Off"
+	if not still(): return "Reduce motion: Off"
+	return "Reduce motion: On" if profile.state.reduce_motion else "Reduce motion: On, from this computer"
+
+## Whether scenery and walks keep still: the person's own choice, else what the computer is set to.
+func still() -> bool:
+	if profile.state.get("full_motion",false): return false
+	return profile.state.reduce_motion or system_still.call()
+
+## `full_motion` is saved only by a person who wants motion on a computer set to reduce it.
+func _switch_motion() -> void:
+	var said := "Motion preference saved."
+	if still():
+		if profile.state.reduce_motion: _write("reduce_motion","",false,said)
+		if still(): _write("full_motion","",true,said)
+	else:
+		if profile.state.get("full_motion",false): _write("full_motion","",false,said)
+		if not still(): _write("reduce_motion","",true,said)
+	_apply_motion()
+	_tick_world()
+
+func _apply_motion() -> void:
+	for view: Control in [floor_view,concourse_view,room_view]: view.reduce_motion = still()
+	if is_instance_valid(motion_button): motion_button.text = _motion_caption()
 
 func _pick_recovery_copy() -> void:
 	var chooser := FileDialog.new()
@@ -2089,6 +2179,7 @@ func _crew_permissions() -> void:
 			if key in ["offline_fixture","local_model","local_worker"]: continue
 			var action := CheckButton.new()
 			action.text = labels[key]
+			action.accessibility_name = agent
 			action.button_pressed = rules[key]
 			action.disabled = profile.read_only
 			features.add_child(action)
@@ -2185,6 +2276,8 @@ func _show_chat(agent: String, model_name: String, selected_provider: String = "
 		message.placeholder_text = "One instruction for " + label
 		if task_id > 0 and not custom:
 			message.text = "Review the attached text. Summarize it, then point out gaps or corrections. Return an advisory draft."
+		elif task_id == 0:
+			message.text = crew_chat.unanswered.get(agent,"")
 		message.custom_minimum_size.y = 105
 		message.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 		features.add_child(message)
@@ -2315,6 +2408,7 @@ func _usage_panel() -> void:
 			var result: Dictionary = core.usage.set_limit(provider,int(setting.value))
 			status.text = result.get("error","Daily request limit saved.")
 			_usage_panel())
+	_btn(capture_panel.HEADING,capture_panel.open.bind(self))
 	_btn("Back to Command Mode", _task_board)
 
 func _task_board() -> void:
@@ -2573,6 +2667,7 @@ func _sample() -> void:
 			return
 		_write("receipt", "", out, "Offline check finished; fixture left intact.")
 		_receipt())
+	_btn("Open the sample guide checks", func() -> void: guide_check_panel.open(self))
 	_btn("Back to district", _select.bind(selected))
 
 func _receipt() -> void:
@@ -2620,7 +2715,10 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	var err: Error = profile.set_value(section, key, value)
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
-func _clear_details() -> void:
+func _clear_details(keep_update: bool = false) -> void:
+	if update_open and not keep_update:
+		update_open = false
+		update_checker.cancel()
 	_hide_room()
 	get_window().title = str(ProjectSettings.get_setting("application/config/name"))
 	if poolnet_panel != null: poolnet_panel.hide_view()
@@ -2671,6 +2769,8 @@ func _quote(words: String, font_size: int = 15) -> Label:
 	bar.border_width_left = 3
 	bar.content_margin_left = 12
 	label.add_theme_stylebox_override("normal",bar)
+	# The bar cannot be heard, so it is said as well.
+	label.accessibility_description = "Quoted. Not the application's own words."
 	return label
 
 ## Says it when a text has characters that cannot be seen.

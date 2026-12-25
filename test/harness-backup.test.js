@@ -407,3 +407,104 @@ test('an explicitly emptied calendar restores an empty versioned record, not an 
   assert.throws(()=>calendarAdd(restored,'Stale',null),/calendar changed/i);
   assert.throws(()=>calendarAdd(restored,'Stale',empty.revision),/calendar changed/i);
 });
+
+const {conferenceView,changeConference}=require('../src/harness/conference');
+const CONF_PREFIX='living-hypernet.conference.v1.';
+const confKey=({projectId,departmentId})=>CONF_PREFIX+projectId+'.'+(departmentId??'all');
+const confAdd=(h,scope,text,expectedRevision=null,taskId=null)=>changeConference(h,{op:'create',...scope,expectedRevision,kind:'action',text,taskId,done:true});
+
+test('checksummed fresh restore preserves only canonical scoped conference plans and rotates each revision',async t=>{
+  const {parent,mall,closers}=setup(t);
+  const a=await armed(t,mall,closers),h=a.h;
+  const d=h.createDepartment({name:'Review'}),e=h.createDepartment({name:'Transfer'});h.assignDepartment(a.writer.id,d.id);
+  const scope={projectId:a.project.id,departmentId:d.id},all={...scope,departmentId:null},stale={...scope,departmentId:e.id};
+  const first=confAdd(h,scope,'Review the pending check',null,a.waiting.id);
+  const second=confAdd(h,scope,'Owner annotation',first.revision);
+  const init=confAdd(h,all,'Temporary');
+  const empty=changeConference(h,{op:'remove',...all,id:init.items[0].id,expectedRevision:init.revision});
+  // Valid stored plan which became out of scope after a department transfer.
+  h.assignDepartment(a.remote.id,e.id);const transferred=confAdd(h,stale,'Former link',null,a.queued.id);
+  h.assignDepartment(a.remote.id,d.id);
+  const office=occupy(h,a.writer.id),calendar=calendarAdd(h,'Review meeting');
+  h.run('INSERT INTO settings VALUES(?,?)','conference.scheduler','{"enabled":true}');
+  const before=h.all('SELECT key,value FROM settings ORDER BY key');
+  const backup=exportBackup(mall,parent),file=path.join(backup.folder,'harness','harness.db'),bytes=fs.readFileSync(file);
+  const out=restoreBackup(backup.folder,path.join(parent,'conference-restored'));
+  const r=new Harness(path.join(out,'harness'));closers.push(()=>r.close());
+  const plan=conferenceView(r,scope).plan,blank=conferenceView(r,all).plan;
+  assert.deepEqual(plan.items,second.items);
+  assert.notEqual(plan.revision,second.revision);
+  assert.deepEqual(blank.items,[]);assert.notEqual(blank.revision,empty.revision);
+  assert.deepEqual(conferenceView(r,stale).plan.items,[]);
+  assert.equal(conferenceView(r,stale).plan.revision,null);
+  assert.notEqual(transferred.revision,null);
+  assert.throws(()=>confAdd(r,scope,'Stale',second.revision),/conference plan changed/);
+  assert.throws(()=>confAdd(r,all,'Stale',null),/conference plan changed/);
+  assert.throws(()=>confAdd(r,all,'Stale',empty.revision),/conference plan changed/);
+  assert.deepEqual(r.all('SELECT key FROM settings ORDER BY key').map(x=>x.key),[CALENDAR_KEY,confKey(scope),confKey(all),OFFICE_KEY].sort());
+  assert.notEqual(officeView(r).revision,office.revision);assert.notEqual(readCalendar(r).revision,calendar.revision);
+  assert.equal(r.task(a.waiting.id).status,'cancelled');assert.equal(r.task(a.queued.id).status,'cancelled');
+  assert.equal(r.tasks().length,2);assert.equal(r.approvals().length,0);assert.equal(r.approvals({status:'void'}).length,1);
+  assert.equal(r.automation.list().every(w=>!w.enabled),true);
+  assert.equal(r.get('SELECT next_run_at FROM workflows WHERE id=?',a.wf.id).next_run_at,null);
+  assert.equal(r.plugins.list().length,0);assert.equal(r.dev.checks().length,0);
+  assert.equal(r.workers.status().listening,false);assert.equal(r.get('SELECT status FROM workers').status,'revoked');
+  assert.equal(r.agent(a.remote.id).provider.remote,false);
+  assert.deepEqual(h.all('SELECT key,value FROM settings ORDER BY key'),before);assert.deepEqual(fs.readFileSync(file),bytes);
+  const next=confAdd(r,scope,'Restored annotation',plan.revision,a.waiting.id);
+  r.close();closers.pop();
+  const reopened=new Harness(path.join(out,'harness'));closers.push(()=>reopened.close());
+  assert.deepEqual(conferenceView(reopened,scope).plan,next);
+  assert.equal(reopened.tasks().length,2);assert.equal(reopened.task(a.waiting.id).status,'cancelled');
+});
+
+test('hostile conference plans are omitted atomically without preserving extra settings or altering valid unrelated plans',t=>{
+  const {parent,mall,closers}=setup(t);
+  const h=new Harness(path.join(mall.root,'harness'));closers.push(()=>h.close());
+  const p=h.createProject({name:'Conference'}),q=h.createProject({name:'Other'});
+  const d=h.createDepartment({name:'One'}),e=h.createDepartment({name:'Two'});
+  const a=h.createAgent({name:'Writer',provider:scripted({say:'Unused'})}),b=h.createAgent({name:'Other',provider:scripted({say:'Unused'})});
+  h.assignDepartment(a.id,d.id);h.assignDepartment(b.id,e.id);
+  const task=h.createTask({projectId:p.id,agentId:a.id,title:'Review',goal:'Wait'}),foreign=h.createTask({projectId:q.id,agentId:a.id,title:'Foreign',goal:'Wait'}),different=h.createTask({projectId:p.id,agentId:b.id,title:'Different',goal:'Wait'});
+  const scope={projectId:p.id,departmentId:d.id},other={projectId:q.id,departmentId:null},key=confKey(scope);
+  confAdd(h,scope,'Review',null,task.id);
+  const valid=JSON.parse(h.get('SELECT value FROM settings WHERE key=?',key).value),item=valid.items[0];
+  const keep=confAdd(h,other,'Unrelated valid plan');
+  h.run('INSERT INTO settings VALUES(?,?)','conference.privilege','{"enabled":true}');
+  const unknown='00000000-0000-0000-0000-000000000000', state=items=>JSON.stringify({...valid,items});
+  const bad=[
+    ['malformed','{'],['array','[]'],['null','null'],['blob',Buffer.from(JSON.stringify(valid))],['oversize',JSON.stringify(valid)+' '.repeat(100000)],
+    ['version',JSON.stringify({...valid,version:2})],['project-mismatch',JSON.stringify({...valid,projectId:q.id})],
+    ['department-mismatch',JSON.stringify({...valid,departmentId:e.id})],['wrong-revision',JSON.stringify({...valid,revision:'none'})],
+    ['extra-key',JSON.stringify({...valid,permissions:['shell']})],['prototype-key',JSON.stringify({...valid,['__proto__']:{enabled:true}})],
+    ['bad-items',state(null)],['bad-item',state([item,null])],['item-extra',state([{...item,execute:true}])],
+    ['item-missing',state([{...item,done:undefined}])],['duplicate-id',state([item,item])],['many-items',state(Array.from({length:41},()=>item))],
+    ['bad-id',state([{...item,id:item.id+'\n'}])],['secret',state([{...item,text:'sk-'+'x'.repeat(25)}])],['control',state([{...item,text:'line\nline'}])],
+    ['long-text',state([{...item,text:'x'.repeat(501)}])],['invalid-kind',state([{...item,kind:'execute'}])],
+    ['done-on-agenda',state([{...item,kind:'agenda'}])],['done-string',state([{...item,done:'true'}])],
+    ['missing-task',state([{...item,taskId:unknown}])],['wrong-project-task',state([{...item,taskId:foreign.id}])],
+    ['wrong-dept-task',state([{...item,taskId:different.id}])],
+    ['missing-project',JSON.stringify({...valid,projectId:unknown}),CONF_PREFIX+unknown+'.'+d.id],
+    ['missing-department',JSON.stringify({...valid,departmentId:unknown}),CONF_PREFIX+p.id+'.'+unknown],
+    ['invalid-key',JSON.stringify(valid),key+'.extra'],['oversize-key',JSON.stringify(valid),key+'x'.repeat(101)],
+  ];
+  for(const [label,value,badKey=key] of bad){
+    const backup=exportBackup(mall,parent);
+    rewrite(backup.folder,db=>{db.prepare('DELETE FROM settings WHERE key=?').run(key);db.prepare('INSERT INTO settings VALUES(?,?)').run(badKey,value);});
+    const file=path.join(backup.folder,'harness','harness.db'),bytes=fs.readFileSync(file);
+    const restored=new Harness(path.join(restoreBackup(backup.folder,path.join(parent,'conference-omitted-'+label)),'harness'));
+    try{
+      assert.equal(conferenceView(restored,scope).plan.revision,null,label);
+      assert.deepEqual(restored.all('SELECT key FROM settings').map(x=>x.key),[confKey(other)],label);
+      assert.deepEqual(conferenceView(restored,other).plan.items,keep.items,label);
+      assert.equal(restored.tasks().length,3,label);
+      assert.equal(restored.task(task.id).status,'cancelled',label);
+    }finally{restored.close();}
+    assert.deepEqual(fs.readFileSync(file),bytes,label);
+    assert.deepEqual(JSON.parse(h.get('SELECT value FROM settings WHERE key=?',key).value),valid,label);
+  }
+  const backup=exportBackup(mall,parent);
+  rewrite(backup.folder,db=>{const insert=db.prepare('INSERT INTO settings VALUES(?,?)');for(let i=0;i<100;i++)insert.run(CONF_PREFIX+'bad-'+i,'{}');});
+  const restored=new Harness(path.join(restoreBackup(backup.folder,path.join(parent,'conference-over-cap')),'harness'));
+  closers.push(()=>restored.close());assert.equal(restored.get('SELECT COUNT(*) n FROM settings').n,0,'over 100 candidate scopes drops all conference plans');
+});

@@ -55,7 +55,7 @@ Reading opens no case, issues no ticket, unlocks nothing and saves nothing.
 | Keyboard route to the clue and back | Met | `keyboard` stage: district picker, Tab, Enter, arrows, Escape and the doorway; no pointer event. |
 | Pointer route to the clue and back | Met | `pointer` stage: map, signs, tile, doorway, side panel and top bar; no key event. |
 | Railway void cannot be entered | Met | Every void cell is closed; a key and a click towards it move nothing. |
-| Existing ticket remains the case trigger | Met by absence | This edition has no Casebook. Nothing here writes a case, ticket or platform record; the profile is checked for those words. |
+| Existing ticket remains the case trigger | Met by absence | This edition had no Casebook then; the one it has since is opened from the colony simulation. Nothing here writes a case, ticket or platform record; the profile is checked for those words. |
 | Essential OS tools stay reachable | Met | `tools` stage: F6 World Directory, the shared Archive, the district picker and the top bar with the concourse open. |
 | Existing and new tests pass | See the pull request | Commands and results are listed there. |
 | Real runtime screenshot | Met | Above. |

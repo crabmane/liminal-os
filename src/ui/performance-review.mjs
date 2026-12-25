@@ -1,7 +1,7 @@
 // HR performance review. The owner reads one task/check evidence card, then explicitly
 // accepts that exact record. A passed check and an accepted record are not quality scores.
 export function performanceControls({call,say,node,button,row,text,box},a,active){
-  const area=box(node('strong','Performance evidence'),text('Owner-accepted checked tasks, not XP, promotion, model quality or permission. Open a saved record to review.',true));
+  const area=box(node('strong','Performance evidence'),text('Owner-accepted checked tasks support a read-only rank recommendation, not a promotion, model quality rating or permission. Open a saved record to review.',true));
   area.setAttribute('data-performance-agent',a.id);
   const body=node('div');
   const load=async()=>{
@@ -19,6 +19,13 @@ export function performanceControls({call,say,node,button,row,text,box},a,active
   const render=v=>{
     const bits=[node('h4',v.acceptedTotal+' owner-accepted checked task'+(v.acceptedTotal===1?'':'s')),
       text('One checked task can be accepted once. A passed check is evidence from during the task, not verification of final workspace bytes or overall correctness.',true)];
+    const rank=v.progression;
+    if(rank?.recommendationOnly===true){
+      bits.push(box(node('strong','Recommended rank: '+rank.rankRecommendation),
+        text(rank.experiencePoints+' verified-work experience points · '+rank.acceptedScriptedTotal+' scripted / '+rank.acceptedOtherTotal+' other checked tasks'),
+        text(rank.nextRank?rank.nextRank.acceptedTasksRemaining+' additional accepted checked task(s) to '+rank.nextRank.name:'Highest recommendation reached.',true),
+        text('A recommendation rewards accepted, checked work only; it never changes job title, model, tools or permissions. Scripted work is not AI performance.',true)));
+    }
     if(v.invalidRecords)bits.push(text(v.invalidRecords+' stored review record(s) could not be validated or were duplicates and are not counted.',true));
     for(const r of v.accepted)bits.push(box(node('strong',r.title+' · '+r.project),text('Stored accepted review · check '+r.checkName+' passed · '+new Date(r.acceptedAt).toLocaleString()),
       text(label(r)+(r.detailRetained?'':' Detailed check cache no longer retained; linked check event remains.'),true)));
@@ -35,7 +42,7 @@ export function performanceControls({call,say,node,button,row,text,box},a,active
         accept.disabled=true;
         try{
           await call('harnessPerformanceAccept',{agentId:c.agentId,taskId:c.taskId,checkRunId:c.checkRunId,fingerprint:c.fingerprint});
-          if(area.isConnected){say('Accepted one checked task. No work, promotion or permissions changed.');await load();}
+          if(area.isConnected){say('Accepted one checked task. Rank recommendation refreshed; no work, promotion or permissions changed.');await load();}
         }catch(err){if(area.isConnected){say(err.message);accept.disabled=false;}}
       },true);
       accept.setAttribute('aria-label','Accept checked task: '+c.title);

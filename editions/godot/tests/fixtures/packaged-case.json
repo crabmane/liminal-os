@@ -1,0 +1,451 @@
+{
+ "about": "One keyboard journey through the optional case of the missing Platform 13, checked twice: by packaged_case_source_smoke.py on the source scene, where the focus, the title, the status line and the page can be read, and by packaged_case_linux.py, packaged_case_windows.py and packaged_journeys_macos.py on the packaged apps with real keys, where only the data folder can. First: open the casebook from the Botanical District's colony, take and place the ticket, pick one wrong poster, solve the three leads, ride the last train, choose an ending and put the case away. After the restart: reopen it, change the ending, and start over with a second press.",
+ "first": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Botanical District",
+   "key": "Down",
+   "times": 7,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the colony",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Colony simulation",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the colony",
+   "key": "Return",
+   "times": 1,
+   "focus": "Start the colony clock",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the casebook",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Open the casebook",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the casebook",
+   "key": "Return",
+   "times": 1,
+   "focus": "Take the ticket from the booth",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "The missing Platform 13 · an optional story",
+    "No task waits for it."
+   ]
+  },
+  {
+   "name": "take the ticket",
+   "key": "Return",
+   "times": 1,
+   "focus": "Place the ticket over the directory",
+   "title": "08  Botanical District",
+   "status": "You take the ticket from the booth. It is dated tomorrow. It is always dated tomorrow.",
+   "saves": "act hypernet",
+   "shows": [
+    "01 The Nexus. "
+   ]
+  },
+  {
+   "name": "place it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Ask the resident on the stoop",
+   "title": "08  Botanical District",
+   "status": "You lay the ticket over the directory. The blank strip between Botanical and Hypernet turns silver. Three leads open: Where, When and How, in any order.",
+   "saves": "act nexus",
+   "shows": [
+    "Where · 0 of 4",
+    "When · 0 of 3",
+    "How · 0 of 2"
+   ]
+  },
+  {
+   "name": "solve where 1",
+   "key": "Return",
+   "times": 1,
+   "focus": "COMET SALE: everything must glow",
+   "title": "08  Botanical District",
+   "status": "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+   "saves": "act residential",
+   "shows": [
+    "Where · 1 of 4"
+   ]
+  },
+  {
+   "name": "pick a wrong poster",
+   "key": "Return",
+   "times": 1,
+   "focus": "COMET SALE: everything must glow",
+   "title": "08  Botanical District",
+   "status": "Not that one. Nothing is lost; look again."
+  },
+  {
+   "name": "on to the answer of where 2",
+   "key": "Tab",
+   "times": 1,
+   "focus": "LAST TRAIN HOME: tonight, opposite the station",
+   "title": "08  Botanical District",
+   "status": "Not that one. Nothing is lost; look again."
+  },
+  {
+   "name": "solve where 2",
+   "key": "Return",
+   "times": 1,
+   "focus": "A yellow door with a brass letterbox",
+   "title": "08  Botanical District",
+   "status": "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+   "saves": "act midnight train",
+   "shows": [
+    "Where · 2 of 4"
+   ]
+  },
+  {
+   "name": "on to the answer of where 3",
+   "key": "Tab",
+   "times": 1,
+   "focus": "A yellow door with a round window",
+   "title": "08  Botanical District",
+   "status": "LAST TRAIN HOME. Under the title is a yellow door with a round window."
+  },
+  {
+   "name": "solve where 3",
+   "key": "Return",
+   "times": 1,
+   "focus": "Lay the torn plan over the Archive map",
+   "title": "08  Botanical District",
+   "status": "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+   "saves": "act backrooms window",
+   "shows": [
+    "Where · 3 of 4"
+   ]
+  },
+  {
+   "name": "solve where 4",
+   "key": "Return",
+   "times": 1,
+   "focus": "Watch the dolphin billboard",
+   "title": "08  Botanical District",
+   "status": "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12. In the casebook: map fragment.",
+   "saves": "act archive",
+   "shows": [
+    "Where · solved"
+   ]
+  },
+  {
+   "name": "solve when 1",
+   "key": "Return",
+   "times": 1,
+   "focus": "A wall clock running a minute fast",
+   "title": "08  Botanical District",
+   "status": "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+   "saves": "act mall",
+   "shows": [
+    "When · 1 of 3"
+   ]
+  },
+  {
+   "name": "on to the answer of when 2",
+   "key": "Tab",
+   "times": 1,
+   "focus": "A stopped clock with a backwards face",
+   "title": "08  Botanical District",
+   "status": "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face."
+  },
+  {
+   "name": "solve when 2",
+   "key": "Return",
+   "times": 1,
+   "focus": "23:47",
+   "title": "08  Botanical District",
+   "status": "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+   "saves": "act industrial mirror",
+   "shows": [
+    "When · 2 of 3"
+   ]
+  },
+  {
+   "name": "on to the answer of when 3",
+   "key": "Tab",
+   "times": 1,
+   "focus": "00:13",
+   "title": "08  Botanical District",
+   "status": "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight."
+  },
+  {
+   "name": "solve when 3",
+   "key": "Return",
+   "times": 1,
+   "focus": "Reassemble the brass ticket punch",
+   "title": "08  Botanical District",
+   "status": "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened. In the casebook: time stamp.",
+   "saves": "act observatory 0013",
+   "shows": [
+    "When · solved"
+   ]
+  },
+  {
+   "name": "solve how 1",
+   "key": "Return",
+   "times": 1,
+   "focus": "“Mind the gap between the hours.”",
+   "title": "08  Botanical District",
+   "status": "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+   "saves": "act engineering",
+   "shows": [
+    "How · 1 of 2"
+   ]
+  },
+  {
+   "name": "on to the answer of how 2",
+   "key": "Tab",
+   "times": 1,
+   "focus": "“Board where it rains indoors.”",
+   "title": "08  Botanical District",
+   "status": "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror."
+  },
+  {
+   "name": "solve how 2",
+   "key": "Return",
+   "times": 1,
+   "focus": "Replay closing time",
+   "title": "08  Botanical District",
+   "status": "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District. In the casebook: punched ticket.",
+   "saves": "act dreamscape board",
+   "shows": [
+    "How · solved"
+   ]
+  },
+  {
+   "name": "ride the last train",
+   "key": "Return",
+   "times": 1,
+   "focus": "Replay closing time again",
+   "title": "08  Botanical District",
+   "status": "Closing time replays at the rain garden lookout. The train toward 12 is boarding, and the scene is in the casebook.",
+   "saves": "act botanical",
+   "shows": [
+    "A woman in a paper crown lowers her sign. She has June’s voice.",
+    "“You’re here. We’ve been waiting thirteen years.”"
+   ]
+  },
+  {
+   "name": "on to the night market",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Restore the stop as a night market",
+   "title": "08  Botanical District",
+   "status": "Closing time replays at the rain garden lookout. The train toward 12 is boarding, and the scene is in the casebook."
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "Restore the stop as a night market",
+   "title": "08  Botanical District",
+   "status": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12.",
+   "saves": "end market",
+   "shows": [
+    "Chosen: Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+   ]
+  },
+  {
+   "name": "on to putting it away",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Put the case away",
+   "title": "08  Botanical District",
+   "status": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+  },
+  {
+   "name": "put the case away",
+   "key": "Return",
+   "times": 1,
+   "focus": "Reopen the case",
+   "title": "08  Botanical District",
+   "status": "The case is put away. Nothing is lost; reopen it from the casebook.",
+   "saves": "shelve",
+   "shows": [
+    "The case is put away. Nothing is lost."
+   ]
+  }
+ ],
+ "restart": [
+  {
+   "name": "open the World Directory",
+   "key": "F6",
+   "times": 1,
+   "focus": "picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "back to the districts",
+   "key": "shift+Tab",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the list of districts",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "down to the Botanical District",
+   "key": "Down",
+   "times": 7,
+   "focus": "district picker",
+   "title": "Multiverse World Directory",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "choose it",
+   "key": "Return",
+   "times": 1,
+   "focus": "district picker",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the colony",
+   "key": "Tab",
+   "times": 1,
+   "focus": "Colony simulation",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the colony",
+   "key": "Return",
+   "times": 1,
+   "focus": "Start the colony clock",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "on to the casebook",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Open the casebook",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile"
+  },
+  {
+   "name": "open the casebook",
+   "key": "Return",
+   "times": 1,
+   "focus": "Reopen the case",
+   "title": "08  Botanical District",
+   "status": "Godot preview · Own local profile",
+   "shows": [
+    "The case is put away. Nothing is lost."
+   ]
+  },
+  {
+   "name": "reopen the case",
+   "key": "Return",
+   "times": 1,
+   "focus": "Replay closing time again",
+   "title": "08  Botanical District",
+   "status": "The case is open again.",
+   "saves": "reopen",
+   "shows": [
+    "Chosen: Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12.",
+    "Where · solved"
+   ]
+  },
+  {
+   "name": "on to the garden",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Keep it a quiet garden",
+   "title": "08  Botanical District",
+   "status": "The case is open again."
+  },
+  {
+   "name": "change the ending",
+   "key": "Return",
+   "times": 1,
+   "focus": "Keep it a quiet garden",
+   "title": "08  Botanical District",
+   "status": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12.",
+   "saves": "end garden",
+   "shows": [
+    "Chosen: Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+   ]
+  },
+  {
+   "name": "on to starting over",
+   "key": "Tab",
+   "times": 2,
+   "focus": "Start the case over",
+   "title": "08  Botanical District",
+   "status": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+  },
+  {
+   "name": "ask to start over",
+   "key": "Return",
+   "times": 1,
+   "focus": "Erase the case’s progress",
+   "title": "08  Botanical District",
+   "status": "Starting over erases only the case. Press again to confirm."
+  },
+  {
+   "name": "start over",
+   "key": "Return",
+   "times": 1,
+   "focus": "Take the ticket from the booth",
+   "title": "08  Botanical District",
+   "status": "The case starts over. The ticket is back at the booth.",
+   "saves": "reset"
+  }
+ ]
+}
