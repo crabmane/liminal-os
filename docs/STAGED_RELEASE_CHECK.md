@@ -21,3 +21,12 @@ The gate refuses wrong checkout commit/version or tracked checkout changes, dupl
 This report intentionally always says `stableReleaseReady: false`: it is **only** a staging byte-integrity gate. The separate 3D distribution branch defines and locally builds three reproducible preview archives; this does not establish that the current hosted set contains them, or that native Windows/macOS testing, signing, licence packaging and independent-machine validation passed. The full [release checklist](RELEASE_CHECKLIST.md), [edition roadmap](multiverse/ROADMAP.md), and actual hands-on/security/provider checks must be completed separately. Do not use this to label 0.48.1 or another version stable.
 
 Local fixture verification: `node --test scripts/tests/staged-release-check.test.js test/release-check.test.js`. The staging test supplies synthetic bytes and exercises the actual CLI, including hostile metadata/files; it does not prove that any current candidate has all twelve real archives.
+
+2026-12-25 UTC integration checkpoint: this verifier is now synchronized with
+the license-bearing 2D/3D distribution candidate (`f41d3e1`, whose actual seven
+archive rebuilds are recorded in [GODOT-PORT.md](GODOT-PORT.md)). The clean
+integrated checkout passed all 15 staged-integrity and release-check fixture
+tests. The manufacturing and packaging runtime files have not changed in this
+preflight-only merge. Five Electron archives and all twelve archives from one
+exact final release commit with independently supported repeat digests are
+still required. The existing seven archive evidence does not satisfy that gate.

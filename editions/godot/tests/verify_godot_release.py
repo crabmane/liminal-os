@@ -1,6 +1,6 @@
 """Verify the exact LIMINAL OS Godot preview archive set against SHA256SUMS.
 
-Checks archive bytes, not authenticity, extraction safety, or reproducibility.
+Checks archive bytes and required license notices, not authenticity, extraction safety, or reproducibility.
 A trusted checksum source is needed to authenticate downloads.
 """
 import argparse
@@ -10,6 +10,9 @@ from pathlib import Path
 import re
 import stat
 import sys
+from zipfile import BadZipFile, ZipFile
+
+from distribution_notices import verify_notices
 
 EXPECTED = frozenset(
     f"LIMINAL-OS-Godot-{platform}.zip"
@@ -76,8 +79,11 @@ def verify(directory, manifest_sha256=None):
         with open_regular(directory / name) as stream:
             for block in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(block)
-        if digest.hexdigest() != entries[name]:
-            raise ValueError(f"SHA-256 mismatch: {name}")
+            if digest.hexdigest() != entries[name]:
+                raise ValueError(f"SHA-256 mismatch: {name}")
+            stream.seek(0)
+            with ZipFile(stream) as archive:
+                verify_notices(archive)
 
 
 def main(argv=None):
@@ -87,10 +93,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         verify(args.directory, args.manifest_sha256)
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, BadZipFile) as exc:
         print(f"Godot archive verification failed: {exc}", file=sys.stderr)
         return 1
-    print("Verified SHA-256 for all four Godot preview archives")
+    print("Verified SHA-256 and license notices for all four Godot preview archives")
     if args.manifest_sha256 is None:
         # The list came with the archives, so whoever replaced them could have replaced it as well.
         print("The checksum list itself was not checked. Pass its digest from the run's summary page with --manifest-sha256.")
