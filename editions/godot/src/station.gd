@@ -1451,8 +1451,8 @@ func _ride(to: String) -> void:
 		status.text = ". ".join(PackedStringArray(["Arrived at " + str(atlas.districts[to].name)]) + arrivals)
 		arrivals.clear()
 
-func _settings() -> void:
-	_clear_details()
+func _settings(return_to_update_center: bool = false) -> void:
+	_clear_details(false, true)
 	features.add_child(_label("Lighting", 19))
 	for mode: String in ["Local", "Dawn", "Day", "Dusk", "Night"]:
 		_btn("Follow local time" if mode == "Local" else mode, func() -> void:
@@ -1496,7 +1496,8 @@ func _settings() -> void:
 			for label: Label in [title,info,status]: _resize_label(label)
 			_resize_panel_text(features)).disabled = profile.read_only or not profile.load_error.is_empty()
 	_btn("Discord status…", _discord_page)
-	_btn("System Update Center", _open_update_center)
+	var updates := _btn("System Update Center", _open_update_center)
+	if return_to_update_center: updates.grab_focus()
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
@@ -1512,7 +1513,7 @@ func _update_changed() -> void:
 	if update_open: _update_page()
 
 func _update_page() -> void:
-	_clear_details(true)
+	_clear_details(true, true)
 	update_open = true
 	title.text = "System Update Center"
 	info.text = "Godot 2D preview · Manual release check only"
@@ -1546,7 +1547,7 @@ func _update_page() -> void:
 	_btn("Back to comfort settings",func() -> void:
 		title.text = update_return_title
 		info.text = update_return_info
-		_settings())
+		_settings(true))
 	# A refresh replaces the old controls; put keyboard focus on a usable action.
 	if update_checker.waiting: cancel_check.grab_focus()
 	else: check.grab_focus()
@@ -2682,7 +2683,13 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	var err: Error = profile.set_value(section, key, value)
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
-func _clear_details(keep_update: bool = false) -> void:
+func _clear_details(keep_update: bool = false, reserve_scroll: bool = false) -> void:
+	# Comfort and the Update Center are long, wrapped pages. Reserve the vertical
+	# gutter before building either so showing/hiding its scrollbar cannot change
+	# the labels' line breaks on the first layout or a theme refresh. Other tools
+	# keep their previous auto-scroll layout.
+	var scroll := features.get_parent() as ScrollContainer
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE if reserve_scroll else ScrollContainer.SCROLL_MODE_AUTO
 	if update_open and not keep_update:
 		update_open = false
 		update_checker.cancel()
