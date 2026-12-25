@@ -5,7 +5,7 @@
     {
       "id": "persistent-explorable-city",
       "status": "partial",
-      "evidence": "Central plaza, bounded seeded courtyard and roofed Memory/Technology/Agent/Research/Enterprise annexes plus Atrium-connected Retail sample and Curtain original theatre and Transit station linked by actual solid pedestrian passages; seed-controlled courtyard geometry retains original stable IDs. Original bounded Broadcast studio connected by real roofed pedestrian corridor from Transit, ten bounded areas, 13 kiosk routes. No continuous streaming."
+      "evidence": "Central plaza, bounded seeded courtyard and roofed Memory/Technology/Agent/Research/Enterprise annexes plus Atrium-connected Retail sample and Curtain original theatre and Transit station linked by actual solid pedestrian passages; seed-controlled courtyard geometry retains original stable IDs. Original bounded Broadcast studio connected by real roofed pedestrian corridor from Transit, ten bounded areas, 13 kiosk routes. No continuous streaming. Separate bounded 12-chunk deterministic Retail aisle expedition with fixed three residents, actual walk/reverse/caps/return; not unrestricted streaming."
     },
     {
       "id": "physical-app-integration",
@@ -20,12 +20,12 @@
     {
       "id": "customize-expand",
       "status": "partial",
-      "evidence": "Cosmetic palette and fixed decorative modules selected/previewed; first bounded deterministic courtyard; free-form construction unimplemented. Two bounded Retail side-bay furniture sets preview/cancel/save, actual collision and visitor occupancy refusal; no arbitrary free-form edits."
+      "evidence": "Cosmetic palette and fixed decorative modules selected/previewed; first bounded deterministic courtyard; free-form construction unimplemented. Two bounded Retail side-bay furniture sets preview/cancel/save, actual collision and visitor occupancy refusal; no arbitrary free-form edits. Existing seed also drives bounded Retail expedition, no freeform construction or new persistence."
     },
     {
       "id": "restart-layout",
       "status": "partial",
-      "evidence": "Bounded seed plus four decorative variants, explicit v1→v2 profile migration; generated heights restore from existing seed; seed-controlled Retail shelf colors restore; complete building edits unimplemented. V3 additively stores one allowlisted Retail preset; original saves retain v2, with restart and stale guard."
+      "evidence": "Bounded seed plus four decorative variants, explicit v1→v2 profile migration; generated heights restore from existing seed; seed-controlled Retail shelf colors restore; complete building edits unimplemented. V3 additively stores one allowlisted Retail preset; original saves retain v2, with restart and stale guard. Existing v2 seed731 saves/reopens same actual expedition mesh hash; no new expedition state writes."
     },
     {
       "id": "operational-events",
@@ -35,12 +35,12 @@
     {
       "id": "conventional-spatial",
       "status": "partial",
-      "evidence": "2D reference distinguishes 3D-only annexes; thirteen fixed kiosk routes retain original order; checked physical F/map/directory and conventional no-travel Research/Enterprise reviews and Retail catalogue and Curtain journal with shared modal focus and movement, local note save/restart. Direct map/directory and physical F Broadcast terminal with conventional no-travel read, 27+16 checked actions, no travel requirement."
+      "evidence": "2D reference distinguishes 3D-only annexes; thirteen fixed kiosk routes retain original order; checked physical F/map/directory and conventional no-travel Research/Enterprise reviews and Retail catalogue and Curtain journal with shared modal focus and movement, local note save/restart. Direct map/directory and physical F Broadcast terminal with conventional no-travel read, 27+16 checked actions, no travel requirement. Physical catalogue and conventional explicit expedition entry; checked return to Retail/Central with existing tools available."
     },
     {
       "id": "regression-tests",
       "status": "partial",
-      "evidence": "Standalone evidence/operations actual controls and five-annex source walks, two genuine disposable selected-organization scoped MCP report pastes, literal hash/line/counts/focus/undo, note/restart, compact landscape/portrait, obstruction/five coordinate tamper variants; old scoped CLI observers, layout migration and package fixtures; native exact-head gates outstanding. Exact v10 actual source/compact/parser/core overlay interop, valid-shape registry tamper rejection and two mounted byte-identical packs; native graphics remain pending."
+      "evidence": "Standalone evidence/operations actual controls and five-annex source walks, two genuine disposable selected-organization scoped MCP report pastes, literal hash/line/counts/focus/undo, note/restart, compact landscape/portrait, obstruction/five coordinate tamper variants; old scoped CLI observers, layout migration and package fixtures; native exact-head gates outstanding. Exact v10 actual source/compact/parser/core overlay interop, valid-shape registry tamper rejection and two mounted byte-identical packs; native graphics remain pending. Exact independently actual 12-chunk full walk/caps, 72 window lifecycle, actual mounted two identical data packs and seed reopen; measured node/resource baseline restoration, no FPS/native GUI claim."
     },
     {
       "id": "permissions",

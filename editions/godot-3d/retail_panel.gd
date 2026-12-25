@@ -2,6 +2,7 @@ extends PanelContainer
 ## Original retail catalogue. Only the four already reviewed bundled city GLBs
 ## can be inspected, and only shared cosmetic layout state can be saved.
 signal close_requested
+signal expedition_requested
 
 const Assets = preload("res://city_assets.gd")
 var _city: Node3D
@@ -18,6 +19,7 @@ var _preview: Button
 var _save: Button
 var _status: Label
 var _close_button: Button
+var _expedition_button: Button
 
 func bind(city: Node3D, visitor: CharacterBody3D) -> void:
 	_city = city
@@ -36,7 +38,7 @@ func _ready() -> void:
 	heading.text = "Retail · Bundled City Kit"
 	board.add_child(heading)
 	var notice := Label.new()
-	notice.text = "Fixed original design samples, not your files or cloud storage. Shelves are decorative; this bounded room does not stream infinitely. Select an asset and explicitly verify its bundled bytes."
+	notice.text = "Fixed original design samples, not your files or cloud storage. Shelves are decorative. Verify a bundled sample or explicitly explore the separate bounded generated aisle."
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	board.add_child(notice)
 	_choice = OptionButton.new()
@@ -98,8 +100,15 @@ func _ready() -> void:
 	_close_button = Button.new()
 	_close_button.text = "Close catalogue"
 	_close_button.pressed.connect(func() -> void: close_requested.emit())
-	board.add_child(_close_button)
-	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button]
+	var exit_row := HBoxContainer.new()
+	board.add_child(exit_row)
+	_close_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	exit_row.add_child(_close_button)
+	_expedition_button = Button.new()
+	_expedition_button.text = "Generated aisle expedition"
+	_expedition_button.pressed.connect(func(): expedition_requested.emit())
+	exit_row.add_child(_expedition_button)
+	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button]
 	for i in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i-1+ring.size())%ring.size()])

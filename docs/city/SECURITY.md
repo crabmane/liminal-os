@@ -132,3 +132,16 @@ counts/status; this is not authentication of a provider or organizational
 authority. No stream metrics, chat, account tokens, real OBS publishing, or
 model actions are handled. The clipboard and process memory are not a secure
 credential vault.
+
+
+The Retail generated aisle expedition does not extend registry authority,
+launch tools, inspect files, or create additional persistent records. It
+requires the existing exact pinned Retail kiosk. The fixed coordinate
+envelope and finite 12-chunk index are non-user-configurable; no arbitrary
+seed beyond the existing validated 0–9999 range, user assets or paths enter
+the generator. Three chunks resident at once plus two solid frontier caps.
+Entry waits for real physics registration, then checks the fixed approach.
+Closing the directory while preparing cancels and unloads. Existing checked
+Retail/City return refuse actual obstruction, and essential app controls
+remain available. Only the explicit existing cosmetic layout save persists
+a seed; fictional furniture and aisle exploration have no operational effect.

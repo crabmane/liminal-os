@@ -448,7 +448,7 @@ func _city_directory() -> void:
 			"core": features.add_child(_label("3D-only CORE observer; no live counts shown here."))
 			"crew": _btn("Open 2D Crew Quarters",_open_shared_tool.bind(_crew_roster))
 			"update": _btn("Open 2D System Update Center",_open_update_center.bind(true))
-			"asset-catalogue": features.add_child(_label("3D-only Retail annex: verify reviewed bundled city assets and preview/save shared cosmetic seed. Not user filesystem or actual inventory."))
+			"asset-catalogue": features.add_child(_label("3D-only Retail annex: verify reviewed bundled city assets and preview/save shared cosmetic seed. Not user filesystem or actual inventory. Generated aisle expedition is 3D-only."))
 			"reflection-journal": features.add_child(_label("Forgotten District · 3D-only Curtain Archive: personal local reflection journal. No shared AI memory or task evidence."))
 			"broadcast-status": features.add_child(_label("3D-only Broadcast studio: explicit local connection snapshot, not stream metrics, no 2D reader."))
 			"visitor-transfer": features.add_child(_label("Transit District · 3D-only visitor transfer station: fictional local ride, not the 2D train journeys or shared agent travel."))

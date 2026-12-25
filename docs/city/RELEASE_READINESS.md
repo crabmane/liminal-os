@@ -247,3 +247,44 @@ smoke source included. Independent source/agent mounted tests passed
 separately. This is not actual graphical rendering, native OS install,
 live OBS/CEF browser, public ingress, a live chat wall or streamed
 infinite city. Those release and feature gates remain open.
+
+### Seeded, bounded Retail expedition (functional streamed source)
+
+Independently approved exact author
+`0188cb5a1da02ffd40f65781fa9ae05504d560ea` (tree
+`5c526c72941b8dbe7c29f07b2ca51c0c6a448cd4`) adds a separate
+bounded 12-chunk procedural walkable warehouse aisle with a fixed
+three-chunk resident window, original seeded side shelves/showrooms,
+center passage and moving collision frontier caps. Existing v10
+registry, all 13 kiosk routes, mapped tools, cosmetic seed saves and
+furniture customization remain. Owner explicit physical Retail
+catalogue entry or conventional direct entry, checked always-available
+return to existing Retail/Central, refusal for blocked entry/return,
+unsaved furniture rollback before leaving, no operational file/
+storage/permissions or arbitrary world edit. The seed uses the existing
+explicit layout save only, no new persistence.
+
+Independent actual 12-chunk full traverse (4100 movement ticks east
+to x1215.52, 4100 west to x1024.48, actual side collision
+z3.519845) kept three residents and returned physically to existing
+Retail, unloaded all expedition nodes. Actual source three-stage
+driver saved exact old v2 seed731, reopened actual initial mesh
+SHA `731365040040651854f3d9a3bf7264500f54be6e0c99b68eac4f113aa2874b1f`,
+72 window transitions/three lifecycle cycles, peak214 descendants/
+85 meshes/32 collisions; engine nodes 1820→1820, resources 22→22,
+2653ms measured local headless lifecycle (not rendered FPS).
+Prior exact routes/imported triangles, legacy furniture rollback,
+Node registry/actual 2D refusal passed. Author exact separate mounted
+pack and legacy furniture stages passed.
+
+Root independently built two clean headless Godot4.8 Linux x64
+data packs of exact final source, byte-identical **557392 bytes**,
+SHA-256 `d8a1a6ade7905db374beb9ece05824caab57f05f1c107dbfaf2e389db22e505c`.
+Mounted from unrelated cwd, actual v10 immutable registry/runtime-only,
+previous Operations/Research/Transit/imported mesh and four Retail
+furniture persistence stages/rollback/hostile variants, actual
+Broadcast local TCP/no profile, then three actual expedition scenarios
+(walk and exact seed save, reopen same mesh hash, 72-window lifecycle)
+passed with saved profile unchanged after initial explicit save.
+This is bounded real chunk loading, not unbounded infinite geometry,
+native graphical profiling, physical hardware or survival gameplay.

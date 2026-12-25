@@ -99,6 +99,8 @@ func _test() -> void:
 		scene._open_curtain()
 		scene._visit_transit()
 		scene._open_transit()
+		scene._expedition_action()
+		need(scene.expedition_entry.disabled and not scene.expedition.prepared and scene.expedition.get_child_count()==0,"Tampered registry exposed expedition.")
 		scene._visit_broadcast()
 		scene._open_broadcast()
 		need(scene.broadcast_entry.disabled and scene.broadcast_visit_entry.disabled and not scene.broadcast_panel.is_open(),"Tampered registry enabled Broadcast route.")

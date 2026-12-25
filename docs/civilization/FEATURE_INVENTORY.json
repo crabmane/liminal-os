@@ -2335,7 +2335,7 @@
     {
       "id": "infinite_retail",
       "name": "Infinite Retail and physical storage",
-      "description": "Original deterministic retail layouts representing verified authorized storage and assets. Original physical mall-connected showroom and direct menu with four bundled licensed city sample asset hashes, explicit seeded cosmetic preview/save. Original fixed side-bay room furniture choices with actual collision, explicit preview/save/cancel and local v3 persistence (Original downgrades to v2).",
+      "description": "Original deterministic retail layouts representing verified authorized storage and assets. Original physical mall-connected showroom and direct menu with four bundled licensed city sample asset hashes, explicit seeded cosmetic preview/save. Original fixed side-bay room furniture choices with actual collision, explicit preview/save/cancel and local v3 persistence (Original downgrades to v2). Actual bounded deterministic 12-chunk warehouse aisle expedition with three resident chunks, physical walking/wall and frontier collision, explicit entry and checked return; reuse existing seed.",
       "milestone": 5,
       "dependencies": [
         "world",
@@ -2351,7 +2351,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Fifteen actual Godot source processes passed; independent actual key input correction, bounded digits, same-size cached asset tamper refusal, persisted seed and stale layout restore; mounted two identical runtime-only PCK packs and actual route/reopen. Native graphical/device unverified. Independently approved exact f288af2 actual F kiosk touch, ordinary counter-contact refusal, clear-edge rollback, abnormal movement fail-closed, restart v3/v2, legacy route and four hostile variants. Two real Godot4.8 mounted data packs 538704 bytes identical SHA0bbe503c7e5f22bec960e5f8762eeb5cfaa1c3f9fd03d271ea7090dd8d228f06; mounted actual Retail four stages and boundary/hostile tests, prior transit and imported assets. No native graphics.",
+      "testStatus": "Fifteen actual Godot source processes passed; independent actual key input correction, bounded digits, same-size cached asset tamper refusal, persisted seed and stale layout restore; mounted two identical runtime-only PCK packs and actual route/reopen. Native graphical/device unverified. Independently approved exact f288af2 actual F kiosk touch, ordinary counter-contact refusal, clear-edge rollback, abnormal movement fail-closed, restart v3/v2, legacy route and four hostile variants. Two real Godot4.8 mounted data packs 538704 bytes identical SHA0bbe503c7e5f22bec960e5f8762eeb5cfaa1c3f9fd03d271ea7090dd8d228f06; mounted actual Retail four stages and boundary/hostile tests, prior transit and imported assets. No native graphics. Exact0188cb5 independently actual full 12-chunk walk/reverse, 72 transitions, peak214 nodes/85 meshes/32 shapes, base1820→1820 nodes and22→22 resources; actual seed731 mesh reopen exact hash. Two identical mounted data packs557392 bytes SHA d8a1a6ade7905db374beb9ece05824caab57f05f1c107dbfaf2e389db22e505c; mounted earlier routes and all three expedition stages PASS.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "editions/godot-3d/city.gd",
@@ -2359,9 +2359,12 @@
         "editions/godot-3d/city_assets.gd",
         "editions/godot-3d/smoke-city-memory.py",
         "docs/city/CITY_DESIGN.md",
-        "docs/city/RELEASE_READINESS.md"
+        "docs/city/RELEASE_READINESS.md",
+        "editions/godot-3d/retail_expedition.gd",
+        "editions/godot-3d/smoke_retail_expedition.gd",
+        "editions/godot-3d/smoke-retail-expedition.py"
       ],
-      "knownLimitations": "Bounded six shelf bays and four fixed bundled assets; no user filesystem enumeration, backups, project exports, freeform construction, infinite chunk streaming, optional survival or native graphical validation. Fixed owner furniture presets only; no arbitrary room construction, external files or imported storage, no survival or streaming.",
+      "knownLimitations": "Bounded six shelf bays and four fixed bundled assets; no user filesystem enumeration, backups, project exports, freeform construction, unrestricted infinite chunk streaming, optional survival or native graphical validation. Fixed owner furniture presets only; no arbitrary room construction, external files or imported storage, no survival or unrestricted streaming. Bounded 12-chunk streaming vertical slice, not infinite-world, real storage/operational files, or native graphics.",
       "remainingWork": "Build bounded asset catalogue and seeded showroom first; add scoped document/backup operations and streaming independently.",
       "acceptanceCriteria": [
         {
@@ -2695,30 +2698,31 @@
     "criterionCompletionPercent": 3.19
   },
   "latestValidation": {
-    "observedAtUTC": "2026-12-25T12:10:00Z",
+    "observedAtUTC": "2026-12-25T12:16:00Z",
     "sourceStaging": {
-      "ref": "5f341873e5323e7140ef0a6da1f7188df054e73c",
-      "tree": "aa57a57c4b5df4546a975d2591b473e564279416",
-      "status": "Focused verified native source staging, not merged/stable."
+      "ref": "01465625617211da6eec5d12b8c2b29591c02d32",
+      "tree": "4867f806b2b1621a77b73607e6c5acd8b7b84231",
+      "status": "Focused source controller and evidence, not merged or stable."
     },
     "combinedSource": {
-      "ref": "64dd5d6520a1afb84933faf1fed62613e5b04746",
-      "tree": "9ab006a29c65723981812b2bace325b3afb60349",
+      "ref": "1dd589f7e6975393e7b23e78a6303b1e6aa1d42a",
+      "tree": "97213e5ed2501f801dc61d2229bfdf4026e5ea74",
       "total": 916,
       "pass": 891,
       "fail": 19,
       "skip": 6,
-      "limitations": "19 restricted-host Discord AF_UNIX EPERM; five opt-in local fixtures independently passed, one Windows-only. Offline CORE rehearsal exit0. Not fully green."
+      "limitations": "19 restricted-host Discord AF_UNIX EPERM; five opt-in local fixtures independently passed, one Windows-only skip. Offline CORE rehearsal exit0. Not fully green."
     },
     "stablePullRequest": {
       "number": 227,
-      "head": "f73c25fcb2bbbd192a597cd48eae4d9c4091a22c",
+      "head": "80e468121d92d59c02b735e5decbb234b211ad28",
       "total": 22,
-      "success": 19,
-      "active": 0,
-      "cancelled": 2,
-      "limitations": "Intel Mac packaged real-key journey failed actual chosen document chooser remaining open and pasted research source not saved; screenshots/logs investigated, root cause not yet determined. Two Apple Silicon pre-step cancellations. All other 19 checks passed. No merge/release.",
-      "failed": 1
+      "registeredAtCheck": 8,
+      "successAtCheck": 1,
+      "activeAtCheck": 7,
+      "cancelledAtCheck": 0,
+      "failureAtCheck": 0,
+      "limitations": "Fresh exact-head native matrix started after independently reviewed test-only Mac synchronization patch. Previous exact head had 19 green, two pre-step cancellations, one actual Intel chooser/pasted revision failure. Prior checks cannot be credited. No native outcome yet or merge/release."
     }
   }
 }

@@ -643,3 +643,39 @@ and Escape/Cancel clear and disconnect. There is no durable report or URL.
 The OS/clipboard is outside this local UI's memory boundary. Real OBS capture,
 provider integrations and native graphical validation remain separate gates.
 The 2D edition shows only the accurate 3D reference.
+
+
+### Bounded Retail aisle expedition (no registry or profile migration)
+
+The fixed original Retail sample room and catalogue remain unchanged; an
+additional explicit catalogue action and conventional directory shortcut
+enter a separate, deterministic local expedition anchor (X1024–1216,
+Z ±4). Twelve stable logical 16-meter chunks are available; exactly three
+contiguous chunks and two solid frontier caps are resident during exploration.
+On an actual walked boundary, the far obsolete chunk detaches before the
+next is constructed. The current chunk and at least one adjacent chunk
+remain resident. At the finite ends the caps are solid; F anywhere opens the
+ordinary directory with Return to Retail focused, while Central and all
+essential tool routes remain available. Entry/return approaches use actual
+collision checks; asynchronous preparation can be cancelled without transfer.
+No new registered building, room save or profile schema is introduced.
+
+Each chunk uses a stable index and a SHA-256-derived original palette and
+three distinct side-display geometries from the currently selected existing
+City seed (0–9999), frozen for that visit. Fixture positions remain outside
+the broad walkable center. Returning unloads the entire expedition. A
+subsequent visit regenerates from the selected seed; saving that seed uses
+only the already-guarded shared layout writer. Unsaved furniture preview is
+rolled back before departing the catalogue. No real storage, operational
+activity, inventory, agents, survival, infinite coordinates or file movement
+is simulated or claimed. The 2D version retains its existing fixed catalogue
+reference; this generated walk is 3D-only.
+
+Source rehearsal exercises actual physical opening, walking over four chunk
+boundaries in both directions, regenerated real mesh signatures, solid
+shelves/floors/caps, transformed mesh triangle centerline tests, compact
+keyboard actions, blocked and cancelled entry, blocked Retail/Central return,
+and explicit existing seed save/restart. Separate headless lifecycle visits
+all twelve logical chunks in each direction over three seed cycles, checking
+three resident chunks and zero after teardown. This is bounded scene/node
+resource evidence, not a native graphical or FPS claim.

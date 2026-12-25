@@ -426,3 +426,36 @@ do not claim stable or merge before the applicable exact-head checks
 are successful. The feature inventory remains **6/188 (3.19%) of
 narrow acceptance criteria and 0/47 full grouped features**. That
 strict gate count is not a representation of how much code works.
+
+### Native release gate update (25 December)
+
+The exact staged release PR #227 `f73c25fcb2bbbd192a597cd48eae4d9c4091a22c`
+finished with 19 green checks, two Apple Silicon cancellation-before-step
+results, and one actual Intel Mac packaged real-key failure (job
+160054566065). The actual log/synthetic screenshots show the chosen
+fixture's native Go To Folder sheet remained open with the typed path
+and the pasted ABYSSAL import form remained at Preview; the latter
+clipboard fixture matched before/after Command+V. The earlier exact
+product candidate `fb301ea` passed both real journeys, and only README
+changed before `f73c25f`. Native event timing/activation is plausible,
+not a proven root cause or application/storage regression.
+
+Independent review approved author test-only commit
+`49eb55cfe3e3ae8b65f849b6cae322c2038578f5` (tree
+`77e00a50553e9fdfca010b65f21a73f4030d0859`) for native CI:
+82/82 Python unit/expectation tests and actual Linux Godot4.8
+chosen/pasted headless fixtures passed. Runtime code, acceptance
+assertions, expected profile fixtures, original final acceptance
+and no-replay rules remain; the Mac chosen-file harness observes
+native focused field/exact path/transition before proceeding,
+pasted-focus turn and preview are separated and capture diagnostic
+screenshot. No claimed internal Godot AX control or native fix proof.
+
+Actual updated PR #227 head
+[80e4681](https://github.com/crabmane/liminal-os/commit/80e468121d92d59c02b735e5decbb234b211ad28)
+matches the reviewed tree and exact prior parent; main remained
+`3c1c3a7d9c8ad2cf0ae5734eefac71f6a9eb5c13`. Fresh required
+cross-platform check matrix has started on the new head.
+A pass from earlier head or cancellation is not a verified result
+for the replacement. No merge or public release before all
+applicable exact native checks and release gates pass.
