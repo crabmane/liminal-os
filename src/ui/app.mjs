@@ -216,17 +216,13 @@ function say(msg=''){ notes.textContent=msg; }
 async function refresh(){
   const prior=data.worldId,priorPaused=data.paused;
   data=await call('summary');
-  // The new summary is already authoritative. Revoke and physically remove
-  // the old Server Room immediately, before any later awaited crew/research
-  // refresh can leave a previous world's counts or approved receipt visible.
-  if(shown?.overlay==='server'&&((prior&&prior!==data.worldId)||priorPaused!==data.paused)){
-    const stale=shown;
-    stale.cleanup?.();stale.holder.replaceChildren();shown=null;
-  }
-  // Curtain Archive has stored titles/receipts and possibly an outstanding
-  // semantic review. A new authoritative scope must discard the old DOM
-  // before any subsequent async crew/case/research refresh.
-  if(shown?.overlay==='curtainArchive'&&((prior&&prior!==data.worldId)||priorPaused!==data.paused)){
+  // Only panels already designated to close on a world change. Discard
+  // their old holder before any later awaited crew/case/research calls.
+  // Preserve ordinary passive redraws and existing pause semantics.
+  const worldChanged=!!prior&&prior!==data.worldId;
+  const closesOnWorldChange=['expansion','conference','server','broadcast','curtainArchive','curtainCouncil','curtainAdvisory','enterprise','engineeringEvidence','websiteStudio','retailLayout','calendar','notes'];
+  if(shown&&(worldChanged&&closesOnWorldChange.includes(shown.overlay)||
+       priorPaused!==data.paused&&['server','curtainArchive'].includes(shown.overlay))){
     const stale=shown;shown=null;
     stale.holder.replaceChildren();stale.holder.remove();stale.cleanup?.();
   }
@@ -248,9 +244,7 @@ async function refresh(){
     if(overlay==='broadcast'){overlay=null;say('World changed. The Broadcast District was closed; its prior connection is no longer shown.');}
     if(['curtainArchive','curtainCouncil','curtainAdvisory'].includes(overlay)){overlay=null;say('World changed. The unsaved retrospective was discarded.');}
     if(['enterprise','engineeringEvidence','websiteStudio'].includes(overlay)){overlay=null;say('World changed. The enterprise desk was closed; unsaved drafts were not saved.');}
-    if(overlay==='retailLayout'){overlay=null;
-      if(shown?.overlay==='retailLayout'){shown.cleanup?.();shown.holder.replaceChildren();shown=null;}
-      say('World changed. Portable Retail layout review was discarded.');}
+    if(overlay==='retailLayout'){overlay=null;say('World changed. Portable Retail layout review was discarded.');}
     if(overlay==='calendar'){overlay=null;say('World changed. The calendar was closed.');}
     if(overlay==='notes'){overlay=null;say('World changed. The notebook was closed; unsaved edits were not saved.');}
     receipt=null; selected=null; workerResult=null; moving++;room='atrium';pos=[...ROOMS.atrium.at]; whenValue='';modelName='';models=[];

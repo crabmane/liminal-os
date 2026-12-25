@@ -2054,7 +2054,7 @@
     {
       "id": "security_final",
       "name": "Independent expansion security and privacy review",
-      "description": "Existing threat models, source security tests and explicit full dependency audit.",
+      "description": "Existing threat models, source security tests and explicit full dependency audit. Existing world-closing sensitive overlays are immediately detached on authoritative changed-world summary before later awaited refresh.",
       "milestone": 9,
       "dependencies": [
         "permissions",
@@ -2075,14 +2075,16 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation Exact5a83a18 independently34/34 actual Calendar/DreamNotes held-world private text/draft gone, passive draft preserved, old result refused, prior Server/Curtain pause and native cleanup preserved; root21/21 both with HR/Office and HA guards. Separate overlapping summary ABA reproduced, correction pending.",
       "evidence": [
         "docs/enterprise-security-gate.md",
         "docs/multiverse/THREAT_MODEL.md",
         "docs/city/SECURITY.md",
-        "docs/RELEASE_CHECKLIST.md"
+        "docs/RELEASE_CHECKLIST.md",
+        "docs/civilization/WORLD_OVERLAY_INVALIDATION.md",
+        "test/world-overlay-invalidation.test.mjs"
       ],
-      "knownLimitations": "No full expanded candidate independent review, encryption/key lifecycle or multiplayer isolation proof.",
+      "knownLimitations": "No full expanded candidate independent review, encryption/key lifecycle or multiplayer isolation proof. Immediate overlay invalidation is not proof of ordered overlapping summary; separate older-response ABA correction pending.",
       "remainingWork": "Threat-model new interfaces, audit data and packages, verify backup/restore/update, consent and revocation; no critical unresolved findings.",
       "acceptanceCriteria": [
         {
