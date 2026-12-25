@@ -493,4 +493,4 @@ class DevTools {
   }
 }
 
-module.exports = { DevTools, resolveProgram, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, MAX_CHECKS, MAX_RUNNING };
+module.exports = { DevTools, resolveProgram, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, MAX_CHECKS, MAX_RUNNING, formatCheckCommand: show };

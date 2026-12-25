@@ -428,6 +428,17 @@ class HarnessHub {
       harnessWorkflowDecide: (runId, step, decision) => use().harness.automation.decide(runId, step, decision),
       harnessWorkflowExportData: (id) => use().harness.automation.export(id),
       harnessWorkflowImportData: (data, projectId) => use().harness.automation.import(data, { projectId }),
+      // Read-only owner summary of the existing project/check records. The panel
+      // is not an execution gate; never initialize a runner to inspect evidence.
+      harnessEngineeringEvidenceList: () => {
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...require('./engineering-evidence').roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessEngineeringEvidence: (worldId,scope,projectId) => {
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen Engineering Evidence.');
+        return require('./engineering-evidence').review(c.h,projectId);
+      },
       // Engineering Lab. Defining a check and importing a folder are not here: the main process
       // adds them behind a native confirmation and a folder dialog (see main.js).
       harnessLab: (projectId) => {

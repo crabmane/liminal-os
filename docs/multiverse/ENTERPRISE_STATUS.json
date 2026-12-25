@@ -30,7 +30,7 @@
     {
       "id": "agents_decompose_execute",
       "state": "partial",
-      "evidence": "Existing bounded real tasks and scripted checks; live authorized model launch workflow unverified."
+      "evidence": "Existing bounded real tasks and scripted checks; live authorized model launch workflow unverified. Owner Engineering Evidence board reads actual stored project task states, pending tool approvals and current named check history without dispatch; recorded check results do not verify current source or release readiness."
     },
     {
       "id": "review_usage_cost",

@@ -695,3 +695,39 @@ creates the actual scratch project file on explicit approval, and refuses
 overwriting those bytes. Native dialog clicks are still represented by
 the existing test stand-in; this journey has not been run in the native
 Electron window here.
+
+### Phase 7: Engineering Department — recorded project handoff board
+
+Executive HQ now offers an owner-only Engineering Evidence board for an
+existing opened world and selected project. It reads bounded current named
+checks and their latest stored outcomes, project task-state counts and
+pending tool-approval counts directly from the existing Harness database.
+Project choices and rows are capped, world/root tickets are checked, and
+unopened or closed worlds never start a runner. The board does not call
+Git, resolve programs, run checks, dispatch employees, grant permissions,
+or mutate the database; existing Engineering Lab controls remain available
+separately for explicit user actions. Check commands, arguments, raw
+output, task prompts, private results and credential fields are not
+included in this overview.
+
+A recorded pass is historical. The board flags changed check names,
+commands or later definition timestamps and reports an ambiguous
+same-millisecond edit as unknown. Even matching command/name and older
+definition time do not verify the current source revision or the exact
+full check policy: the stored run does not have that evidence. No release
+sign-off or production readiness is inferred. Inconsistent stored pass
+rows (including a nonzero exit code) are labeled invalid, not success.
+
+Source tests exercised actual successful and failing local check processes,
+a scripted pending file-write approval without approval or write, definition
+changes and inconsistent stored rows, read-only selected-world/org scope,
+unopened queued-task refusal, and the actual HQ DOM displaying historical
+evidence and an unverified source revision. Native UI and later engineering
+deployment/repository integration remain open.
+
+Local focused checks passed (3/3), including refusal of a corrupted
+oversized SQLite timestamp and omission of secret-pattern check names
+caught in independent review. Full source run on the initial evidence
+slice: 623 total, 603 passed, one designed skip and 19 unchanged local
+Discord AF_UNIX EPERM failures; offline rehearsal passed. Final combined
+candidate is rechecked separately.

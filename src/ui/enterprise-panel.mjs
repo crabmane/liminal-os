@@ -6,6 +6,7 @@ import {campaignReviewPanel} from './campaign-review-panel.mjs';
 import {captionPanel} from './caption-panel.mjs';
 import {launchPlanPanel} from './launch-plan-panel.mjs';
 import {businessKnowledgePanel} from './business-knowledge-panel.mjs';
+import {engineeringEvidencePanel} from './engineering-evidence-panel.mjs';
 const fields = [
   ['name','Organization name'],
   ['mission','Mission statement'],
@@ -76,6 +77,7 @@ export async function enterprisePanel({call,act,say,open,node,button,row,text,bo
       say(result?'Recovered '+result.name+'. Choose it explicitly for a future launch.':'Organization recovery cancelled.');
     }),true)));
   out.append(businessKnowledgePanel({call,say,open,node,button,row,text,box}));
+  out.append(engineeringEvidencePanel({call,say,open,node,button,row,text,box}));
   out.append(launchPlanPanel({call,say,open,node,button,row,text,box}));
   out.append(modelLabPanel({call,say,node,button,row,text,box}));
   out.append(crmPanel({call,say,node,button,row,text,box}));
