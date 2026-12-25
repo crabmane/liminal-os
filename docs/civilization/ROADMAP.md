@@ -375,3 +375,13 @@ checks completed successfully with Apple Silicon cancelled; fresh
 current-base f73c25f registered checks are still in progress, with
 a new Apple Silicon Electron acceptance cancellation lacking steps.
 No merge or release gate waived.
+
+At 10:41 UTC, exact combined local candidate
+`a9d6b47d599ba191743f038a1e3567121654a28d`
+(tree `bf1ea3d4c1b9f38cdb6c2a761e3e34b1024a3f5b`,
+staged focused source [e56209a](https://github.com/crabmane/liminal-os/commit/e56209ac0d5a31e821b4c335f6b8db53a99daac2))
+ran full Node source suite after Google OAuth and Kick relay foundations:
+791 tests, 771 pass, one intended skip, 19 unchanged restricted-host
+Discord AF_UNIX EPERM failures. Offline rehearsal exited 0. No other
+source failure reported. Actual native gates and live account tests
+remain independent; no exclusions or disabled assertions.
