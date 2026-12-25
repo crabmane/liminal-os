@@ -1334,3 +1334,21 @@ already dispatched real work cannot be assumed to cancel or avoid a charge.
 Author 156/156 broad, independent 35/35 including the original adversarial
 Station fixtures; root source integration 35/35 on each of both branches.
 Native GUI, installed model, actual provider or cost remain unverified.
+
+### Persistent owner-authored Dream Journal (Electron)
+
+The [Curtain Archive Dream Journal](CURTAIN_DREAM_JOURNAL.md) now opens
+actual existing DreamNotes directly. Its explicit owner saves use the
+same versioned Memory Archive SQLite records, not a parallel database or
+separate private diary. Colony or project authorized agents can recall
+saved notes; the UI discloses that before entry. Retrospective evidence
+and unsaved reflections are not automatically copied or treated as tasks.
+
+Corrected exact author `110d60a9077a127c7a2751932e326a5a5bfeb105`
+(tree `489bfcccc4288714b51017373e0938022f0e9a44`): 10/10 independent
+including real Station save/reopen/revision/scoped recall, detached old
+Archive navigation refusal, delayed same-world read and cross-world save
+acknowledgement (no stale repaint/focus/follow-on request). Root integrated
+native local Council and Journal together; actual 18/18 selected tests
+on both staging and combined trees. No native packaged UI or new private
+storage claim, no automatic model/task/permission writes.

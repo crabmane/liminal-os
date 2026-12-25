@@ -67,6 +67,7 @@ const isControl = (el) => !!el?.closest?.('input, select, textarea, button, a, s
 // Map keys mean nothing to a button, so a click on one never leaves the camera or cursor stuck.
 const takesKeys = (el) => isControl(el) && !el.closest('button');
 let data = { projects:[], receipts:[], events:[], jobs:[], paused:false };
+let notesWorldEpoch=0;
 let models=[], modelName='', cloudDisabled=false, whenValue='', nightCount=5, delayMessage='';
 function localDate(mins=2){
   const d=new Date(Date.now()+mins*60000);
@@ -213,6 +214,7 @@ async function refresh(){
   const prior=data.worldId;
   data=await call('summary');
   if(prior && prior!==data.worldId){
+    notesWorldEpoch++;
     expansion=null; if(overlay==='expansion')overlay=null;
     if(overlay==='conference')overlay=null;
     if(overlay==='server'){overlay=null;say('World changed. Reopen the Server Room to measure the new profile.');}
@@ -813,10 +815,16 @@ function openPanel(name){
 function mountSection(holder,id){
   // The persistent editor must never submit an old draft to a newly selected
   // world while refresh is in flight. Bind its calls to the world at mounting.
-  const mountedWorld=data.worldId;
+  const mountedWorld=data.worldId, mountedNotesEpoch=notesWorldEpoch;
+  const notesCurrent=()=>data.worldId===mountedWorld&&notesWorldEpoch===mountedNotesEpoch&&overlay==='notes'&&shown?.holder===holder&&holder.isConnected;
   const panelCall=['notes','conference','calendar','enterprise','engineeringEvidence','websiteStudio','server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(id)?(name,...args)=>{
+    if(id==='notes'&&!notesCurrent())throw Error('The notebook selection changed. Reopen it.');
     if(data.worldId!==mountedWorld)throw Error('The active world changed. Reopen the panel in that world.');
     const result=call(name,...args);
+    if(id==='notes')return result.then(value=>{
+      if(!notesCurrent())throw Error('The notebook selection changed. Reopen it.');
+      return value;
+    });
     // A read can finish while refresh has selected a different world but not
     // yet detached its old panel. Never display that reply in the old desk.
     return ['server','curtainArchive','curtainCouncil','curtainAdvisory','broadcast'].includes(id)?result.then(value=>{
@@ -824,7 +832,7 @@ function mountSection(holder,id){
       return value;
     }):result;
   }:call;
-  const ctx={call:panelCall,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
+  const ctx={call:panelCall,isCurrent:notesCurrent,registerCleanup:(cleanup)=>{if(shown?.holder===holder&&shown.overlay===id)shown.cleanup=cleanup;else cleanup();},act,say,expansion,open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
   const modules={research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,conference:conferencePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,notes:notesPanel,calendar:calendarPanel,updates:updatePanel,enterprise:enterprisePanel,engineeringEvidence:engineeringEvidencePanel,curtainArchive:curtainArchivePanel,curtainCouncil:curtainCouncilPanel,curtainAdvisory:curtainAdvisoryPanel,broadcast:broadcastPanel,websiteStudio:websiteStudioPanel};
   if(id==='worlds'){
     const catalogue=node('div');

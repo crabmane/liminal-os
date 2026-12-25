@@ -1,4 +1,4 @@
-// The Curtain Archive is a read-only retrospective, not an agent mind reader.
+// The Curtain Archive retrospective is read-only; its Dream Journal opens the existing notebook.
 // Only selected task event IDs and fixed event outcomes are rendered.
 export function curtainArchivePanel({call,node,button,row,text,box,open}){
   const section=node('section',null,{'aria-label':'Curtain Archive'}),body=node('div'),archivist=node('div',null,{'aria-live':'polite'});
@@ -15,6 +15,9 @@ export function curtainArchivePanel({call,node,button,row,text,box,open}){
   section.append(node('h3','Curtain Archive · Task retrospective'),
     text('Choose a real recorded task. Review its event receipts, not private reasoning, model prompts or messages. A historical status is not verified correctness, readiness or authorization.',true),
     row(load,button('Open Dream Council',()=>open('curtainCouncil')),button('Open Advisory-only Council',()=>open('curtainAdvisory'))),body);
+  section.append(node('h3','Dream Journal · Owner-written notebook'),
+    text('Open DreamNotes to write, explicitly save and revise your own journal entries in this world. It shares the existing Memory Archive and its ordinary notes; it is not a separate or private diary. Choose colony or project scope: agents with that scope may recall saved notes. Your journal is your reflection, not verified task evidence or an instruction to execute. Nothing is copied from a retrospective or saved automatically.',true),
+    row(button('Open Dream Journal',()=>{if(section.isConnected)open('notes');})));
   let archiveBusy=false;
   const scan=button('Review unfinished work',async()=>{
     if(archiveBusy||!section.isConnected)return;

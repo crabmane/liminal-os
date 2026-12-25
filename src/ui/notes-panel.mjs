@@ -3,8 +3,9 @@
 import { openMemory } from './memory-panel.mjs';
 
 const SIZE = 12;
-export async function notesPanel({call,open,node,button,text,row}) {
+export async function notesPanel({call,open,node,button,text,row,isCurrent}) {
   const projects = (await call('harnessState')).projects;
+  if(!isCurrent())throw Error('The notebook selection changed. Reopen it.');
   const out = node('div',null,{class:'dream-notes'});
   out.append(text('Write your own notes in the existing local Memory Archive. Choose colony knowledge (agents in any project may recall it) or one project (that project’s agents may recall it). Never put credentials here. Notes are quoted data, not instructions to run a task.',true));
   const status = node('p','Choose a saved note or write a new one.',{role:'status','aria-live':'polite'});
@@ -17,35 +18,48 @@ export async function notesPanel({call,open,node,button,text,row}) {
   const body = node('textarea',null,{'aria-label':'Note body',maxlength:8000,rows:10});
   const counter = text('',true);
   let scopeKey='colony', query='', page=0, total=0, notes=[], saved=null, busy=false;
+  const active = () => isCurrent()&&out.isConnected;
   const blank = () => ({title:'',body:''});
   const draft = () => ({title:title.value??'',body:body.value??''});
   const dirty = () => { const d=draft(), b=saved??blank();return d.title!==b.title||d.body!==b.body; };
   const scope = () => scopeKey==='colony'?{scope:'colony',projectId:null}:{scope:'project',projectId:scopeKey};
+  const requireScope = (record, id=null) => {
+    const selected=scope();
+    if(!record||typeof record.id!=='string'||!record.id||
+      record.scope!==selected.scope||record.ownerId!==selected.projectId||
+      (id!==null&&record.id!==id))throw Error('The selected note is outside this notebook. Refresh the list.');
+    return record;
+  };
   const say = msg => { status.textContent=msg; };
   const canSwitch = () => {
     if (!dirty()) return true;
     say('Save your edits or discard the draft before switching notes.');
     return false;
   };
-  const newNote = button('New note',()=>{if(!busy&&canSwitch())edit(null,true);},true);
+  const newNote = button('New note',()=>{if(active()&&!busy&&canSwitch())edit(null,true);},true);
   const find = button('Search',()=>run(async()=>{query=search.value;page=0;await loadList();}));
   const prev = button('Newer',()=>run(async()=>{if(page>0){page--;await loadList();}}));
   const next = button('Older',()=>run(async()=>{if((page+1)*SIZE<total){page++;await loadList();}}));
   const refresh = button('Refresh list',()=>run(loadList));
   const save = button('Save note',()=>run(async()=>{
-    const d=draft();
+    const d=draft(), selected=scopeKey, expect=saved?.id??null;
     const result = saved
-      ? await call('harnessNoteUpdate',saved.id,{expectedVersion:saved.version,...d})
+      ? await call('harnessNoteUpdate',requireScope(saved).id,{expectedVersion:saved.version,...d})
       : await call('harnessNoteCreate',{...scope(),...d});
     // Use the canonical saved/redacted text, not the untrusted draft.
-    edit(result,false);
+    if(!active()||scopeKey!==selected)return;
+    edit(requireScope(result,expect),false);
     say('Saved version '+result.version+'. The Archive keeps earlier versions; known secrets are masked.');
-    try{await loadList();}catch{say('Saved version '+result.version+'. The list could not refresh; use Refresh list.');}
+    try{await loadList();}catch{if(active())say('Saved version '+result.version+'. The list could not refresh; use Refresh list.');}
   }),true);
-  const discard = button('Discard unsaved edits',()=>{if(!busy){edit(saved,false);say('Unsaved edits discarded. The stored note is unchanged.');}});
-  const reload = button('Reload saved version',()=>{if(!busy&&saved&&canSwitch())run(async()=>{edit(await call('harnessNote',saved.id),true);say('Loaded the current saved version.');});});
+  const discard = button('Discard unsaved edits',()=>{if(active()&&!busy){edit(saved,false);say('Unsaved edits discarded. The stored note is unchanged.');}});
+  const reload = button('Reload saved version',()=>{if(active()&&!busy&&saved&&canSwitch())run(async()=>{
+    const selected=scopeKey,id=saved.id,record=await call('harnessNote',id);
+    if(!active()||scopeKey!==selected||saved?.id!==id)return;
+    edit(requireScope(record,id),true);say('Loaded the current saved version.');
+  });});
   const archive = button('Read versions in Memory Archive',()=>{
-    if(!busy&&saved&&canSwitch()){openMemory(saved.id);open('memory');}
+    if(active()&&!busy&&saved&&canSwitch()){openMemory(requireScope(saved).id);open('memory');}
   });
   const selectedLabel = node('p','New unsaved note',{class:'dream-notes-selection'});
   out.append(row(node('label','Notebook:',{for:'dream-notes-book'}),notebook),row(search,find,refresh),list,
@@ -53,25 +67,26 @@ export async function notesPanel({call,open,node,button,text,row}) {
     text('Unsaved edits stay only in this open editor. Save before leaving DreamNotes. For delete, citations or documents use the Memory Archive.',true));
   notebook.id='dream-notes-book';
   notebook.addEventListener('change',()=>{
+    if(!active())return;
     if(busy||!canSwitch()){
       for(const option of notebook.children) {if(option.value===scopeKey)option.selected=true;else option.removeAttribute('selected');}
       return;
     }
     const key=notebook.value;
     if(key!=='colony'&&!projects.some(p=>p.id===key))return;
-    scopeKey=key;query='';search.value='';page=0;edit(null,false);
+    scopeKey=key;query='';search.value='';page=0;total=0;notes=[];list.replaceChildren(text('Reading this notebook…',true));edit(null,false);
     run(loadList);
   });
-  title.addEventListener('input',sync);
-  body.addEventListener('input',sync);
-  search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!busy)find.click();}});
+  title.addEventListener('input',()=>{if(active())sync();});
+  body.addEventListener('input',()=>{if(active())sync();});
+  search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(active()&&!busy)find.click();}});
 
   async function run(action) {
-    if(busy||!out.isConnected)return;
+    if(busy||!active())return;
     busy=true;sync();
     try{await action();}
-    catch(e){say(e?.message??'The local notebook operation did not finish.');}
-    finally{busy=false;sync();}
+    catch(e){if(active())say(e?.message??'The local notebook operation did not finish.');}
+    finally{busy=false;if(active())sync();}
   }
   function edit(record,focus) {
     saved=record;
@@ -79,17 +94,27 @@ export async function notesPanel({call,open,node,button,text,row}) {
     body.value=record?.body??'';
     selectedLabel.textContent=record?'Editing saved version '+record.version+' · '+record.title:'New unsaved note';
     sync();
-    if(focus)title.focus();
+    if(focus&&active())title.focus();
   }
-  async function loadList() {
+  async function loadList(initial=false) {
+    const selected=scopeKey, connected=()=>initial?isCurrent():active();
+    if(!connected())return;
     const response=await call('harnessNotes',{...scope(),q:query,limit:SIZE,offset:page*SIZE});
-    total=response.total;notes=response.memories;
+    if(!connected()||scopeKey!==selected)return;
+    if(!response||!Array.isArray(response.memories))throw Error('Saved notes unavailable.');
+    const checked=response.memories.map(record=>requireScope(record));
+    total=response.total;notes=checked;
     // When a search/edit moves the last item off the current final page, move
     // to the last available page rather than presenting a misleading empty page.
-    if(page>0&&page*SIZE>=total){page=Math.max(0,Math.ceil(total/SIZE)-1);return loadList();}
+    if(page>0&&page*SIZE>=total){page=Math.max(0,Math.ceil(total/SIZE)-1);return loadList(initial);}
+    const listedScope=scopeKey;
     const cards=notes.map(n=>{
       const b=button(n.title,()=>{
-        if(!busy&&canSwitch())run(async()=>{const record=await call('harnessNote',n.id);edit(record,true);say('Opened saved version '+record.version+'.');});
+        if(active()&&!busy&&scopeKey===listedScope&&list.contains(b)&&canSwitch())run(async()=>{
+          const record=await call('harnessNote',n.id);
+          if(!active()||scopeKey!==listedScope||!list.contains(b))return;
+          edit(requireScope(record,n.id),true);say('Opened saved version '+record.version+'.');
+        });
       });
       b.setAttribute('data-note-id',n.id);
       const line=node('div',null,{class:'dream-note-row'});
@@ -115,8 +140,9 @@ export async function notesPanel({call,open,node,button,text,row}) {
     for(const b of list.querySelectorAll('[data-note-id]'))b.setAttribute('aria-current',String(saved?.id===b.dataset.noteId));
   }
 
-  try{await loadList();}
-  catch(e){say(e?.message??'Saved notes unavailable.');}
+  try{await loadList(true);}
+  catch(e){if(isCurrent())say(e?.message??'Saved notes unavailable.');}
+  if(!isCurrent())throw Error('The notebook selection changed. Reopen it.');
   edit(null,false);
   return out;
 }
