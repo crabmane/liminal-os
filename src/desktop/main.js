@@ -34,6 +34,7 @@ const { previewShare,commitShare,listShares } = require('../core/world-share');
 const {randomUUID}=require('node:crypto');
 const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
+const {createBroadcastSession}=require('./broadcast-session');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -46,6 +47,17 @@ let worker, activeLoopback, dispatchEpoch=0, chatAbort=null;
 let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
+const broadcast=createBroadcastSession({
+  scope:()=>worlds&&win&&!win.isDestroyed()?{organizationId:ACTIVE_ORGANIZATION,worldId:worlds.activeId,instance:mall(),owner:win}:null,
+  confirm:async selected=>{
+    const owner=win;if(!owner||owner.isDestroyed())return false;
+    const choice=await dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only Twitch chat',
+      message:'Request a Twitch device authorization and connect to the selected chat only after you authorize?',
+      detail:'Public client ID: '+selected.clientId+'\nBroadcaster ID: '+selected.broadcasterId+'\nRead-as user ID: '+selected.readAsUserId+'\nTwitch receives the public client ID at device authorization; you must manually open its official activation page and enter the public code. After you authorize, the app validates the selected user/client and read-only chat scope before connection. Chat exists only in this local workspace while connected. No writing, moderation, publishing, models, tools, automatic browser opening or credential storage. Stop or leaving this world disconnects the session.',
+      buttons:['Cancel','Request read-only authorization'],defaultId:0,cancelId:0,noLink:true});
+    return choice.response===1&&win===owner&&!owner.isDestroyed();
+  }
+});
 const sealedReceipts=sealedReceiptApi({
   scope:mall,
   selectOutput:async(id)=>{
@@ -178,6 +190,7 @@ const api = {
   updateVerify:(checkId,approved)=>updates.verify(checkId,approved),
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
+  ...broadcast.actions,
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
@@ -194,7 +207,7 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();hub.stopAll();return worlds.stopAll();}
+    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();broadcast.clear();hub.stopAll();return worlds.stopAll();}
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
@@ -224,9 +237,9 @@ const api = {
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();broadcast.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();hub.close(id);
+    chatAbort?.abort();sealedReceipts.clear();broadcast.clear();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -602,6 +615,9 @@ else app.whenReady().then(() => {
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_detail, cb) => cb({ cancel: true }));
   win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS', icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#12191b', webPreferences: { zoomFactor: shown.scale / 100, preload: path.join(__dirname, 'preload.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
+  win.on('closed',()=>broadcast.clear());
+  win.webContents.on('render-process-gone',()=>broadcast.clear());
+  win.webContents.on('did-start-navigation',()=>broadcast.clear());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
@@ -630,8 +646,10 @@ else app.whenReady().then(() => {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
   win.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
 });
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => {broadcast.clear();app.quit();});
+app.on('before-quit',()=>broadcast.clear());
 app.on('will-quit', (event) => {
+  broadcast.clear();
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();

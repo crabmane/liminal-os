@@ -1,7 +1,7 @@
 // The Curtain Archive is a read-only retrospective, not an agent mind reader.
 // Only selected task event IDs and fixed event outcomes are rendered.
 export function curtainArchivePanel({call,node,button,row,text,box,open}){
-  const section=node('section',null,{'aria-label':'Curtain Archive'}),body=node('div');
+  const section=node('section',null,{'aria-label':'Curtain Archive'}),body=node('div'),archivist=node('div',null,{'aria-live':'polite'});
   let busy=false;
   const load=button('Choose recorded task',async()=>{
     if(busy||!section.isConnected)return;
@@ -15,6 +15,52 @@ export function curtainArchivePanel({call,node,button,row,text,box,open}){
   section.append(node('h3','Curtain Archive · Task retrospective'),
     text('Choose a real recorded task. Review its event receipts, not private reasoning, model prompts or messages. A historical status is not verified correctness, readiness or authorization.',true),
     row(load,button('Open Dream Council',()=>open('curtainCouncil'))),body);
+  let archiveBusy=false;
+  const scan=button('Review unfinished work',async()=>{
+    if(archiveBusy||!section.isConnected)return;
+    archiveBusy=true;scan.disabled=true;archivist.replaceChildren(text('Reading the selected world’s stored project and task records…',true));
+    try{
+      const state=await call('harnessArchivistScope');
+      if(!section.isConnected)return;
+      if(state?.reason){archivist.replaceChildren(text(state.reason,true));return;}
+      if(typeof state?.worldId!=='string'||typeof state.scope!=='string')throw Error();
+      const report=await call('harnessArchivistReport',state.worldId,state.scope);
+      if(!section.isConnected)return;
+      if(report?.worldId!==state.worldId||report.scope!==state.scope||!Array.isArray(report.tasks)||!Array.isArray(report.emptyProjects))throw Error();
+      const current=await call('harnessArchivistScope');
+      if(!section.isConnected)return;
+      if(current?.worldId!==state.worldId||current.scope!==state.scope)throw Error();
+      showArchivist(report);
+    }catch{if(section.isConnected)archivist.replaceChildren(text('Stored work review unavailable. No evidence established.',true));}
+    finally{archiveBusy=false;scan.disabled=false;}
+  });
+  section.append(node('h3','Archivist · Unfinished work'),
+    text('Review bounded stored records in this open world only. Older update times are not evidence that a project was forgotten. Nothing starts, changes or enters memory.',true),
+    row(scan),archivist);
+  function showArchivist(report){
+    const search=node('input',null,{'aria-label':'Filter recorded work',maxlength:120,placeholder:'Filter displayed titles'});
+    const found=node('div');
+    function draw(){
+      const q=search.value.toLowerCase().slice(0,120);
+      const matches=(...labels)=>labels.some(s=>typeof s==='string'&&s.toLowerCase().includes(q));
+      const work=node('ul'),failed=node('ul'),empty=node('ul');
+      for(const t of report.tasks){
+        if(!matches(t.project,t.title,t.status))continue;
+        const list=t.category==='unfinished-record'?work:t.category==='failed-record'?failed:null;
+        if(list)list.append(node('li',t.project+' · '+t.title+' · '+t.status+' · Last recorded update: '+(t.lastRecordedUpdate??'unavailable')+' · Project '+t.projectId+' · Task '+t.id));
+      }
+      for(const p of report.emptyProjects)if(matches(p.title))empty.append(node('li',p.title+' · Project '+p.id+' · Recorded creation: '+(p.recordedCreation??'unavailable')));
+      found.replaceChildren(node('h4','Recorded unfinished states'),text('Queued, running, awaiting approval and waiting are stored statuses, not proof of current activity or permission.',true),work,
+        node('h4','Recorded failed tasks (terminal)'),text('Historical failures are separate, not automatically unfinished or retried.',true),failed,
+        node('h4','Projects with no recorded tasks'),text('No task rows is not evidence of incomplete work.',true),empty);
+      for(const [list,message] of [[work,'No matching unfinished records in this bounded view.'],[failed,'No matching failed records in this bounded view.'],[empty,'No matching empty projects in this bounded view.']])if(!list.children.length)list.append(node('li',message));
+    }
+    search.addEventListener('input',draw);
+    archivist.replaceChildren(text('Stored task/project evidence only; no memory body, goal, result, private reasoning, model or provider data. Up to 50 known-state tasks, oldest valid update first, and 30 projects without tasks. Review manually to refresh.',true),
+      text((report.taskLimitReached||report.projectLimitReached?'More records exist; this is not exhaustive. ':'No additional rows were returned in these categories. ')+report.invalidRows+' malformed identity row(s) omitted.',true),
+      search,found);
+    draw();
+  }
   function mount(state){
     if(state?.reason){body.replaceChildren(text(state.reason,true));return;}
     if(!Array.isArray(state?.tasks))throw Error('Unavailable task list.');

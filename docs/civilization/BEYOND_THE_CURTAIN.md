@@ -337,3 +337,51 @@ binding issued user/client via official validation and UI/coordinator
 wiring remain separate. Independent 34/34 focused tests and root combined
 35/35 passed with injected synthetic requests only. No account, actual
 client credentials, device authorization, network request or publication.
+
+### Actual read-only Archivist task evidence
+The [Archivist evidence desk](../multiverse/CURTAIN_ARCHIVIST.md) is an
+explicit sub-control in the existing Electron Curtain Archive. It reads
+only bounded stored task/project facts in the existing opened scoped
+Harness, with known unfinished states, separate terminal failed records,
+and projects with no task rows. Dates are actual stored timestamps;
+no inference of a forgotten project, no raw goal/output/model/tool/private
+memory, no advice represented as fact, no new execution or storage.
+Scope is rechecked before display. Independent 7/7 focused tests and
+actual million-byte malformed embedded-NUL ID probe verified the SQL
+byte-length correction (malformed IDs now null at projection; valid
+Unicode labels retained, zero writes). The same root integrated 7/7
+focused tests passed including earlier Council/Archive. Full semantic
+memory exploration and active AI Archivist remain separate; native
+graphical tests not performed.
+
+### Actual optional Electron Broadcast District connection path
+The [desktop session](../curtain/BROADCAST_DESKTOP_SESSION.md) and
+[Broadcast viewer](BROADCAST_DISTRICT.md) expose one explicit read-only
+Twitch device authorization flow through conventional Nexus/Station
+access. Only public client/broadcaster/read-as IDs are entered; native
+cancel-default confirmation precedes device initiation and covers the
+conditional read-only session after official-device-page authorization.
+The main process binds session to actual organization/world-instance/
+window, handles stop, Stop All, world change, reload/render loss and quit,
+and keeps all bearer data private. Manual owner polling drives device
+authorization; coordinator independently verifies selected scope before
+opening its bounded official connection. The renderer only sees fixed
+verified public URI/code, typed status and capped literal chat text/
+local receipt time, never credentials, raw provider payload or a command
+dispatcher. No posting, AI, persisted chat or simulated audience metrics.
+
+Independent backend55/55 and renderer29/29 passed. Real original UI
+adversarial fixture exposed and corrected foreign-ticket stop/adoption
+from Drain, Stop or detached late status; a reported session is
+observational until an explicit fresh same-ticket claim. Scope editing
+resets local consent, stale approval does not start a new or stop a newer
+session, cleanup failure blocks Begin. Root integrated34/34 focused
+passed on both source and combined candidates with existing arrival
+tutorial retained. These are controlled native-confirm, actual scoped
+manager/DOM and injected provider fixtures, not real native GUI or live
+chat. No account/registered client authorization occurred. Live Twitch
+validation requires an owner's explicitly authorized registered Public
+client and current selected user/broadcaster IDs. YouTube/Kick live
+connections, 3D physical broadcast room, multistream telemetry, OBS
+and avatars are still open; never claim chat displayed from an
+unconnected account.
