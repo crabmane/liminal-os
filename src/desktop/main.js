@@ -20,7 +20,7 @@ const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
-const { machineTelemetry } = require('../core/telemetry');
+const { machineTelemetry, readAppMetrics } = require('../core/telemetry');
 const { profileStorageAction } = require('../core/profile-storage');
 const { Ecosystem } = require('../core/ecosystem');
 const { exportBackup } = require('../core/backup');
@@ -476,7 +476,7 @@ const api = {
     return {commits:data.commits,uncommitted:data.uncommitted};
   },
   serverRoomStorage:profileStorageAction(()=>mall().root),
-  serverRoom:()=>machineTelemetry({os,metrics:app.getAppMetrics(),
+  serverRoom:()=>machineTelemetry({os,metrics:readAppMetrics(app),
     harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
   'ecosystem.summary':()=>tools().eco.summary(),
   'ecosystem.preview':(manifest,digest)=>tools().eco.preview(manifest,digest),

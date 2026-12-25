@@ -120,3 +120,12 @@ walkable Central plaza connected to Crew Quarters, with physical kiosks
 for existing scoped tools and optional local cosmetic seed persistence.
 The rest of its districts are planned, not released. This does not
 change the existing Electron/2D workflows or certify a stable release.
+
+### Beyond the Curtain (development roadmap)
+The [Beyond the Curtain roadmap](docs/civilization/BEYOND_THE_CURTAIN.md)
+tracks original supernatural reflection rooms, deterministic retail/storage
+spaces, and opt-in Twitch, YouTube Live and Kick chat integration. These
+are planned or independently staged slices, not a claim of live connections
+or native stable release. The
+[master civilization inventory](docs/civilization/FEATURE_INVENTORY.json)
+tracks scoped acceptance and outstanding validation.

@@ -262,3 +262,27 @@ refused and source databases unchanged. The panel cannot establish
 provenance, switch organizations, grant access, execute work or persist
 a report. See [City design](../city/CITY_DESIGN.md). This is a narrow
 read-only review, not a live shared Enterprise runtime or completed gate.
+
+### Beyond the Curtain: December 25 expansion
+The [additive roadmap](BEYOND_THE_CURTAIN.md) maps the seven requested
+phases to existing core, world, creative and integration workstreams.
+Current exact release head still has a cancelled native check. Preserve
+original assets, safe optional fiction and authorization boundaries.
+The new master inventory adds five grouped gates/twenty criteria: Curtain
+Archive/Dream Council, Infinite Retail, live chat adapters, Broadcast
+District and permission-gated viewer events. The preceding 5/168 (2.98%)
+snapshot is historical; the expanded strict total is **5/188 (2.66%)**,
+0/47 fully verified broad gates. Increased scope does not mean lost
+features and this is not feature maturity or release readiness.
+
+### Home infrastructure: measured versus unavailable counters
+The existing Server Room now preserves genuine zero but marks missing,
+malformed, unsupported or overflowed native CPU/RAM/process metrics
+unavailable; a failed app metrics producer does not discard otherwise
+valid local OS readings. Explicit local-volume measurement remains
+separate from passive panel updates. Independent source review passed
+18 focused tests plus 4 follow-up tests; the integrated targeted suite
+passed 17/17 including actual local OS counters, malformed fixtures,
+storage and manifest tests. See
+[Server Room telemetry](../multiverse/SERVER_ROOM_TELEMETRY.md).
+Native Electron sampling and external home-device management remain open.

@@ -1,0 +1,119 @@
+# Beyond the Curtain — additive roadmap
+Owner scope received 2026-12-25 09:27 UTC. This is a continuation of the
+MIT-licensed Living Digital Civilization and Infinite City, not a new runtime,
+new app, or permission to publish a release before validation.
+
+## Phase 1: current baseline and architecture
+At 09:29 UTC, live main was `3c1c3a7d9c8ad2cf0ae5734eefac71f6a9eb5c13`
+and staged civilization source was
+`7de49705ae6602fd11eb519eb5ee599575ab4c03` (tree
+`c4b55108ce63277fec53e7f8dc6896e2c9485e8c`). PR #227 exact
+`fb301ea30fca877f4ab3849cd7d2d9b484372e2d`: 19 of 22 required
+checks passed, one Apple Silicon native smoke cancelled, Windows and Intel
+Mac native journeys still running. Separate external draft #226 remains
+untouched. Finish that release validation and existing focused integration
+sequence before additional CI fan-out.
+
+The existing Harness event log, project/workspace scope, conference board,
+Memory Archive/FTS, CROSSROADS canon, local storage meter, pinned City
+registry, fixed city asset kit, world SDK and existing approval gateway are
+reusable. No Twitch/YouTube Live/Kick chat adapter nor official OAuth vault
+was found on the inspected branch. Preserve existing edition/profile and
+saved-layout paths; keep the renderer without unbounded native access.
+Operational tasks come from one authoritative Harness. Use versioned,
+strict data-only local contracts before any additional writable connection.
+Optional scenes must never gate conventional access to tools.
+
+## Phases 2 and 3: original environments
+- **Curtain Archive (Department of Dreams):** original dark theatre
+  interiors, red fabric, contrasting geometric floors, vintage waiting
+  room furnishings and optional atmospheric fiction. No television
+  characters, iconic set replicas, dialogue, recording or music copied.
+  First slice: explicit existing project/task selection, actual typed
+  timeline/receipts, reflection/report as clearly labeled user-authored
+  notes or suggestions. Show only public-facing task summaries, proposals,
+  allowed evidence and review events, never private model thinking.
+  Later actual budgeted multi-agent roundtable builds on existing
+  conference/approval workflow; cancel, time and spending limits.
+  Archivist retrieves scoped real memory records with provenance, separates
+  retrieved facts from generated suggestions.
+- **Infinite Retail:** original modular low-poly storage/showroom areas
+  with deterministic stable IDs, bounded seed layout and navigable return.
+  First slice: physical and conventional access to actual fixed local
+  reviewed asset catalog and safe cosmetic layout persistence. It cannot
+  enumerate arbitrary files or claim real digital storage from decorative
+  movement. Later explicitly selected scoped files/projects/assets/imports
+  and backups; keep file changes separate from decorative state and
+  require existing approval boundaries. Streaming, pooling, larger
+  procedural layouts, ownership, survival mechanics and native benchmarks
+  are separate gates. Optional fiction never controls system operations.
+  Original branding and original MIT-compatible assets only; no SCP text,
+  names, imagery, or derived source material bundled. Any direct future
+  adaptation requires separate attribution and compatible content-pack
+  licensing review first.
+
+## Phase 4: provider-specific documented live integration
+Documentation reviewed 2026-12-25. These are implementation requirements,
+not claims of a connection. No accounts, secrets, subscriptions, public
+relay or paid API has been created or authorized in this run.
+| Platform | Read path | Auth and lifecycle |
+|---|---|---|
+| Twitch | Official EventSub WebSocket `channel.chat.message` v1; bind broadcaster and authenticated chat user to subscription | User access token and `user:read:chat`, validate at startup/hourly; create subscription on welcome, handle keepalive timeout, reconnect URL handoff, revocation, dedupe delivery ID, mark gaps (no replay on lost socket). Prefer one connection. Verify supported desktop OAuth grant before implementation. |
+| YouTube | Official `liveChatMessages.streamList`, or list polling with `pollingIntervalMillis`, exact `activeLiveChatId`, nextPageToken and message IDs | Public eligible chat/API credential or appropriate user OAuth for restricted data; supported installed app OAuth with PKCE, no secret in renderer. Quota/revocation/end/disabled stop; backoff rate limits. Review policy before any derived analytics or AI summaries: YouTube restrictions on creating derived data and retention prohibit treating it as an unrestricted data source. Do not archive or send to models by default. |
+| Kick | Official `chat.message.sent` v1 Events webhooks rather than undocumented transport | Explicit channel and `events:subscribe` or authorized app scope. Developer exchange/refresh requires secret, not embedded in client. Public webhook is separately authorized secure relay (no automatic public tunnel). Verify signature using provider public key and raw body, message ID/timestamp freshness, channel binding and dedupe; no credentials on renderer, no silent hosting cost. |
+
+Primary references:
+- Twitch [chat reference](https://dev.twitch.tv/docs/eventsub/reference/chat), [WebSocket lifecycle/limits](https://dev.twitch.tv/docs/eventsub/handling-websocket-events/), [OAuth](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/), [validation](https://dev.twitch.tv/docs/authentication/validate-tokens/).
+- YouTube [list](https://developers.google.com/youtube/data/reference/rest/v3/liveChatMessages/list), [streamList](https://developers.google.com/youtube/data/reference/rest/v3/liveChatMessages/streamList), [OAuth for native apps](https://developers.google.com/identity/protocols/oauth2/native-app), [developer policies](https://developers.google.com/youtube/terms/developer-policies).
+- Kick official developer documentation [events](https://github.com/KickEngineering/KickDevDocs/blob/main/events/introduction.md), [event types](https://github.com/KickEngineering/KickDevDocs/blob/main/events/event-types.md), [webhook security](https://github.com/KickEngineering/KickDevDocs/blob/main/events/webhook-security.md), [subscriptions](https://github.com/KickEngineering/KickDevDocs/blob/main/events/subscribe-to-events.md), [OAuth](https://docs.kick.com/getting-started/generating-tokens-oauth2-flow).
+
+## Phases 5 and 6: Broadcast and viewer interactions
+Use a privileged, explicit local connection owner, OS credential store if
+available and documented opt-in. Bind transport to organization/channel and
+connection generation: stale callbacks after disconnect/scope switch denied.
+Provider-specific capabilities are separate, including sends and moderation.
+First normalized receiver is volatile, bounded and disabled by default;
+display literal untrusted data with no remote media loading, never copy
+private projects, credentials or raw model conversation to overlays.
+Fixture/manual viewing must be visibly distinct from actual authorized
+connection. If retention becomes supported, recheck each provider's rules
+and implement opt-in deletion/revocation, not automatic permanent storage.
+
+Only fixed, explicitly allowlisted cosmetic proposals may originate from
+external chat; strict parsing, bounded replay protection, per-user and global
+cooldowns, emergency stop. Cosmetic event queue has no authority to run
+commands, access files/network, initiate model work, modify approvals/memory,
+or infer permissions from user name/role text. No project details from chat.
+Add actual trusted world consumer only after independent test. User review
+for suggested responses, moderation and publication; avoid YouTube-derived
+AI summaries/analytics unless policy and permission are established. OBS
+uses a minimal explicitly public allowlisted projection only, disabled by
+default, no external listen/relay or project data.
+
+## Phase 7: integration/polish and gates
+Preserve current Electron, Godot 2D and Godot 3D; retain old world IDs,
+registry exact pins and existing data-only saves. No large model or audio
+bundles by default. Test seed, caps, restart, denied links, actual process
+scope, keyboard/no-travel route, disconnect/late/stale messages, output
+escaping and malicious text, provider quotas/revocation, live connection
+only with consent, overlay leak tests, actual packaged launches and
+cross-edition operation. Native support, accessibility, low-end/physical
+hardware and actual live provider tests are independent.
+Five grouped gates extend the master feature inventory, not replacement
+or a claim that initial source slices have completed them. New scope adds
+twenty acceptance criteria and requires recomputation. Release remains
+blocked until the applicable validated native and stable acceptance gates
+pass; do not treat skipped/cancelled jobs, fixtures, historical snapshots
+or available controls as proof of operation.
+
+### Implemented offline cosmetic proposal policy
+The [chat proposal gate](../curtain/CHAT_GATE.md) independently verifies
+the three exact fixed commands `!lights`, `!dance` and `!weather`.
+It accepts only a normalized fixed session/channel/platform event and
+returns only typed cosmetic proposal enums, default disabled. Per-instance
+global/author/effect cooldown, bounded duplicate cache, clock rollback
+refusal and terminal stop are tested. It has no files, tools, model calls,
+renderer, connected account or actual cosmetic consumer. Authenticated
+adapters need trusted monotonic elapsed time, stable provider IDs and
+shared per-organization quotas and emergency stop before connection.
+Independent exact source tests passed 7/7; no full criterion promoted.

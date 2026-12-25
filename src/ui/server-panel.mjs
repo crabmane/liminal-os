@@ -1,6 +1,10 @@
 // The Server Room: numbers measured on this device when the panel opens. Nothing is estimated
 // except token counts a provider did not report, which the harness marks as estimated.
-const pct=(used,total)=>total?Math.round(used/total*100)+'%':'?';
+const valid=(n)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
+const whole=n=>valid(n)&&Number.isSafeInteger(n);
+const name=value=>typeof value==='string'&&value.trim()&&value.length<=40&&!/[\x00-\x1f\x7f]/.test(value)?value:null;
+const shown=(n,suffix='')=>valid(n)?n+suffix:'unavailable';
+const pct=(used,total)=>Math.round(used/total*100)+'%';
 // IPC counts are exact decimal strings, formatted without a floating-point roundtrip.
 const maxBytes=(1n<<64n)-1n;
 const count=value=>{
@@ -14,13 +18,16 @@ const bytes=n=>{
 };
 export async function serverPanel({call,act,node,button,row,text,box}){
   const v=await call('serverRoom');
-  const s=v.system, out=node('div',null,{class:'server-room'});
-  out.append(text('Measured '+new Date(v.measuredAt).toLocaleTimeString()+' on this device. Not a simulation.',true),
+  const s=v?.system??{}, out=node('div',null,{class:'server-room'});
+  const stamp=typeof v?.measuredAt==='string'&&Number.isFinite(Date.parse(v.measuredAt));
+  out.append(text(stamp?'Measured '+new Date(v.measuredAt).toLocaleTimeString()+' on this device. Not a simulation.':'Measurement time unavailable. No missing readings were inferred.',true),
     row(button('Measure again',()=>act(async()=>{}))));
+  const machineMemory=whole(s.totalMB)&&s.totalMB>0&&whole(s.freeMB)&&s.freeMB<=s.totalMB;
+  const load=Array.isArray(s.load)&&s.load.length===3&&Array.from(s.load).every(valid);
   out.append(box(node('h3','This machine'),
-    text(s.platform+' · '+s.arch+' · '+s.cpus+' CPU threads · up '+s.uptimeHours+' h'),
-    text('Memory in use: '+(s.totalMB-s.freeMB)+' of '+s.totalMB+' MB ('+pct(s.totalMB-s.freeMB,s.totalMB)+')'),
-    text(s.load?'Load average (1, 5, 15 min): '+s.load.join(', '):'Load average: not reported on Windows.')));
+    text((name(s.platform)??'Platform unavailable')+' · '+(name(s.arch)??'Architecture unavailable')+' · '+(whole(s.cpus)&&s.cpus>0&&s.cpus<=10000?s.cpus+' CPU threads':'CPU thread count unavailable')+' · up '+shown(s.uptimeHours,' h')),
+    text(machineMemory?'Memory in use: '+(s.totalMB-s.freeMB)+' of '+s.totalMB+' MB ('+pct(s.totalMB-s.freeMB,s.totalMB)+')':'Memory in use: unavailable'),
+    text(load?'Load average (1, 5, 15 min): '+s.load.join(', '):s.platform==='win32'?'Load average: not reported on Windows.':'Load average: unavailable')));
   const storage=node('div',null,{'aria-live':'polite'});
   storage.append(text('Not measured. This checks only the filesystem containing this world’s local profile.',true));
   const measure=button('Measure profile storage',async()=>{
@@ -41,9 +48,16 @@ export async function serverPanel({call,act,node,button,row,text,box}){
   });
   out.append(box(node('h3','Local profile storage'),text('Volume totals, not the size of the profile or a physical disk inventory. Free and available space may differ due to reservations.',true),row(measure),storage));
   const list=node('ul');
-  for(const p of v.app.processes)list.append(node('li',p.type+' · '+p.cpu+'% CPU · '+p.memoryMB+' MB'));
-  out.append(box(node('h3','This app'),text(v.app.processes.length+' processes · '+v.app.memoryMB+' MB working set'),list));
-  const h=v.harness;
+  const processes=Array.isArray(v?.app?.processes)&&v.app.processes.length<=10000?v.app.processes:null;
+  let sum=processes===null?null:0;
+  if(processes) for(const p of processes){
+    list.append(node('li',(name(p?.type)??'?')+' · '+(valid(p?.cpu)&&p.cpu<=1000000?p.cpu+'% CPU':'CPU unavailable')+' · '+(whole(p?.memoryMB)?p.memoryMB+' MB':'Working set unavailable')));
+    if(sum===null||!whole(p?.memoryMB)||sum>Number.MAX_SAFE_INTEGER-p.memoryMB)sum=null;
+    else sum+=p.memoryMB;
+  }
+  const total=sum!==null&&whole(v?.app?.memoryMB)&&v.app.memoryMB===sum?sum:null;
+  out.append(box(node('h3','This app'),text((processes===null?'Process count unavailable':processes.length+' processes')+' · '+(total===null?'Total working set unavailable':total+' MB working set')),list));
+  const h=v?.harness;
   out.append(box(node('h3','AI agents'),h?text(h.tasks+' tasks recorded · '+h.tokensIn+' tokens in · '+h.tokensOut+' tokens out'+
     (h.estimated?' (some estimated: a provider did not report usage)':'')+' · '+h.modelSeconds+' s waiting on models'):text('No agent data yet.')));
   return out;

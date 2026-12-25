@@ -1406,7 +1406,7 @@
     {
       "id": "home_inventory",
       "name": "Home infrastructure inventory and telemetry",
-      "description": "Electron Server Room measures actual local host telemetry and explicit scoped profile-filesystem capacity/free/available bytes; home data center remains target.",
+      "description": "Electron Server Room measures actual local host telemetry and explicit scoped profile-filesystem capacity/free/available bytes; home data center remains target. Missing/invalid native metrics remain unavailable and genuine zero is distinct from missing.",
       "milestone": 6,
       "dependencies": [
         "core",
@@ -1422,7 +1422,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent local filesystem and actual renderer paths: 20 focused source tests passed; no native cross-platform or remote device evidence.",
+      "testStatus": "Independent local filesystem and actual renderer paths: 20 focused source tests passed; no native cross-platform or remote device evidence. Independent exact source review 18/18 plus 4/4 follow-up; integrated focused 17/17 including real local OS, profile storage/manifest and missing/malformed counters.",
       "evidence": [
         "src/core/telemetry.js",
         "src/ui/server-panel.mjs",
@@ -1430,7 +1430,9 @@
         "docs/home/PROFILE_STORAGE.md",
         "src/core/profile-storage.js",
         "test/profile-storage.test.js",
-        "test/profile-storage-ui.test.mjs"
+        "test/profile-storage-ui.test.mjs",
+        "docs/multiverse/SERVER_ROOM_TELEMETRY.md",
+        "test/machine-telemetry.test.js"
       ],
       "knownLimitations": "No authorized external device inventory, network maps, NAS/Pi temperature/energy or independent server monitoring.",
       "remainingWork": "Keep explicit local metrics; implement individually authorized configured device endpoints and physical data-center projections with unavailable values. No automatic scans.",
@@ -2259,6 +2261,240 @@
           "verified": false
         }
       ]
+    },
+    {
+      "id": "curtain_archive",
+      "name": "Curtain Archive and Dream Council",
+      "description": "Original reflection/decision review, Dream Council and scoped Archivist.",
+      "milestone": 7,
+      "dependencies": [
+        "agents",
+        "memory",
+        "meetings",
+        "world"
+      ],
+      "supportedEditions": [],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "In development",
+      "testStatus": "Audited existing repository and primary provider documentation; no new acceptance criterion verified.",
+      "evidence": [
+        "docs/civilization/BEYOND_THE_CURTAIN.md"
+      ],
+      "knownLimitations": "Existing Harness events, conference and memory tools; new dedicated scope is being implemented.",
+      "remainingWork": "Implement actual distinct reviewed reflection, bounded multi-agent roundtable, permitted memory evidence and accessible physical/conventional routes.",
+      "acceptanceCriteria": [
+        {
+          "id": "curtain_archive-1",
+          "requirement": "Actual existing project/task evidence and scoped memory citations; no private model reasoning.",
+          "verified": false
+        },
+        {
+          "id": "curtain_archive-2",
+          "requirement": "Budgeted real configured-provider council, timeouts, cancellation and approval.",
+          "verified": false
+        },
+        {
+          "id": "curtain_archive-3",
+          "requirement": "Original explorable reflection environment and direct accessible UI; optional fiction isolated.",
+          "verified": false
+        },
+        {
+          "id": "curtain_archive-4",
+          "requirement": "Restart, scope denial, live-provider consent and native cross-edition evidence.",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "infinite_retail",
+      "name": "Infinite Retail and physical storage",
+      "description": "Original deterministic retail layouts representing verified authorized storage and assets.",
+      "milestone": 5,
+      "dependencies": [
+        "world",
+        "file_docs",
+        "permissions"
+      ],
+      "supportedEditions": [],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "In development",
+      "testStatus": "Audited existing repository and primary provider documentation; no new acceptance criterion verified.",
+      "evidence": [
+        "docs/civilization/BEYOND_THE_CURTAIN.md"
+      ],
+      "knownLimitations": "Existing pinned asset kit and cosmetic layout; no infinite streaming or filesystem representation yet.",
+      "remainingWork": "Build bounded asset catalogue and seeded showroom first; add scoped document/backup operations and streaming independently.",
+      "acceptanceCriteria": [
+        {
+          "id": "infinite_retail-1",
+          "requirement": "Seeded navigable retail layout, stable identifiers and bounded streaming/pooling.",
+          "verified": false
+        },
+        {
+          "id": "infinite_retail-2",
+          "requirement": "Physical/conventional actual authorized storage, assets, backups and imports/exports; decorative state non-destructive.",
+          "verified": false
+        },
+        {
+          "id": "infinite_retail-3",
+          "requirement": "Persistent owner room layout; optional isolated survival, safe return and no critical gate.",
+          "verified": false
+        },
+        {
+          "id": "infinite_retail-4",
+          "requirement": "Security and native performance/restart validation; licensed original assets.",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "live_chat",
+      "name": "Official multistream chat adapters",
+      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters.",
+      "milestone": 4,
+      "dependencies": [
+        "mcp",
+        "permissions",
+        "connectors"
+      ],
+      "supportedEditions": [],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Not started",
+      "testStatus": "Audited existing repository and primary provider documentation; no new acceptance criterion verified.",
+      "evidence": [
+        "docs/civilization/BEYOND_THE_CURTAIN.md"
+      ],
+      "knownLimitations": "Official documentation research only; no existing adapter, live auth, OAuth vault or authorized Kick relay.",
+      "remainingWork": "Implement each disabled-by-default provider with actual official payload validation, scoped secure credentials and consent; stop/reconnect and quotas.",
+      "acceptanceCriteria": [
+        {
+          "id": "live_chat-1",
+          "requirement": "Twitch read-only authorized EventSub subscription, actual messages and reconnect/revocation.",
+          "verified": false
+        },
+        {
+          "id": "live_chat-2",
+          "requirement": "YouTube authorized stream/list, retention and usage policy compliance, actual messages and quota/end handling.",
+          "verified": false
+        },
+        {
+          "id": "live_chat-3",
+          "requirement": "Kick signed event subscription with separately approved secure relay and actual scoped messages.",
+          "verified": false
+        },
+        {
+          "id": "live_chat-4",
+          "requirement": "Secure OAuth storage/token refresh, scope/rate/replay handling and independent live/provider failure validation.",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "broadcast_district",
+      "name": "Broadcast District and controlled displays",
+      "description": "Physical broadcasting rooms, unified chat viewer, dashboard, configurable safe local OBS projection.",
+      "milestone": 7,
+      "dependencies": [
+        "live_chat",
+        "world",
+        "creative"
+      ],
+      "supportedEditions": [],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Not started",
+      "testStatus": "Audited existing repository and primary provider documentation; no new acceptance criterion verified.",
+      "evidence": [
+        "docs/civilization/BEYOND_THE_CURTAIN.md"
+      ],
+      "knownLimitations": "No live chat or authorized account; existing UI and City patterns can be reused.",
+      "remainingWork": "Build actual normalized view and physical projection only from approved connections; literal untrusted text; no false metrics.",
+      "acceptanceCriteria": [
+        {
+          "id": "broadcast_district-1",
+          "requirement": "Actual messages and supported metrics shown in traditional UI and physical terminals.",
+          "verified": false
+        },
+        {
+          "id": "broadcast_district-2",
+          "requirement": "Optional viewer avatars, channel selection, connection state, filters/search and supported retention/access.",
+          "verified": false
+        },
+        {
+          "id": "broadcast_district-3",
+          "requirement": "Explicitly public allowlisted OBS projection; no private records, credential or cross-org leaks.",
+          "verified": false
+        },
+        {
+          "id": "broadcast_district-4",
+          "requirement": "Broadcaster drafts within provider policy; human approval for real communication, native and performance evidence.",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "viewer_events",
+      "name": "Permission-gated cosmetic community interaction",
+      "description": "Default-off typed cosmetic event proposals from untrusted chat, never privileged commands.",
+      "milestone": 8,
+      "dependencies": [
+        "live_chat",
+        "broadcast_district",
+        "permissions"
+      ],
+      "supportedEditions": [],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "7/7 independent offline policy tests plus core rehearsal passed. No provider/connection/UI/world-effect testing.",
+      "evidence": [
+        "docs/civilization/BEYOND_THE_CURTAIN.md",
+        "src/core/curtain-chat-gate.js",
+        "test/curtain-chat-gate.test.js",
+        "docs/curtain/CHAT_GATE.md"
+      ],
+      "knownLimitations": "Volatile per-instance exact fixed cosmetic proposal gate, no trusted live adapter, shared quota across connections, world event consumer or viewer identity verification.",
+      "remainingWork": "Use trusted monotonic local elapsed time and provider IDs, shared per-org quota and stop; connect actual authorized adapter and approved cosmetic consumer; verify end-to-end and refusal.",
+      "acceptanceCriteria": [
+        {
+          "id": "viewer_events-1",
+          "requirement": "Strict normalized scope, untrusted command parsing, bounded rate/replay denial and emergency off.",
+          "verified": false
+        },
+        {
+          "id": "viewer_events-2",
+          "requirement": "Actual approved cosmetic proposal consumer cannot gain functions or read private data.",
+          "verified": false
+        },
+        {
+          "id": "viewer_events-3",
+          "requirement": "Optional avatars and poll choices with abuse/privacy handling; per-channel configuration.",
+          "verified": false
+        },
+        {
+          "id": "viewer_events-4",
+          "requirement": "Provider policy, end-to-end real connection, adversarial and native verification.",
+          "verified": false
+        }
+      ]
     }
   ],
   "baselineChecks": {
@@ -2298,11 +2534,11 @@
   },
   "progress": {
     "verifiedFeatures": 0,
-    "totalFeatures": 42,
+    "totalFeatures": 47,
     "verifiedAcceptanceCriteria": 5,
-    "totalAcceptanceCriteria": 168,
+    "totalAcceptanceCriteria": 188,
     "completionPercent": 0.0,
-    "interpretation": "Strict newly defined unified gate progress (0/42 fully verified features and 5/168 individually verified scoped acceptance criteria). Criterion completion is 2.98%; feature-gate completion is 0%, not historical feature maturity or percentage of functioning code.",
-    "criterionCompletionPercent": 2.98
+    "interpretation": "Beyond the Curtain adds five grouped gates and twenty criteria; strict verified scope is 5/188 (2.66%) criteria, 0/47 full gates. This is not existing feature maturity. Prior 5/168 baseline is preserved as an earlier snapshot.",
+    "criterionCompletionPercent": 2.66
   }
 }

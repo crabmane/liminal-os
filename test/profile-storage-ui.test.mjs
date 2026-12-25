@@ -104,3 +104,30 @@ test('malformed renderer IPC counts cannot appear as measured even when status s
   x.setRead(()=>({...correct,totalBytes:'18446744073709551615',freeBytes:'0',availableBytes:'0'}));measure.click();await until(()=>!measure.disabled);
   assert.match(panel.textContent,/Filesystem capacity:/);assert.match(panel.textContent,/Free space: 0\.0 GiB \(0 bytes\)/);
 });
+
+test('Server Room distinguishes observed zero, missing counters and malformed IPC without triggering storage',async t=>{
+  const x=fixture(t);
+  let data=machineTelemetry({os,metrics:[
+    {type:'Browser',cpu:{percentCPUUsage:0},memory:{workingSetSize:0}},
+    {type:'GPU',cpu:{percentCPUUsage:NaN}},
+  ]});
+  const ctx={...x.ctx,call:async(name,...args)=>{x.calls.push([name,args]);assert.equal(name,'serverRoom');return data;}};
+  let panel=await serverPanel(ctx);x.document.body.append(panel);
+  assert.match(panel.textContent,/Browser · 0% CPU · 0 MB/);
+  assert.match(panel.textContent,/GPU · CPU unavailable · Working set unavailable/);
+  assert.match(panel.textContent,/2 processes · Total working set unavailable/);
+  assert.match(panel.textContent,/Memory in use: \d+ of \d+ MB/);
+  data={...data,system:{...data.system,cpus:-1,totalMB:4,freeMB:5,load:[0,'0',0],uptimeHours:Infinity},app:{processes:[{type:'GPU',cpu:'0',memoryMB:NaN}],memoryMB:0},measuredAt:'invalid'};
+  panel=await serverPanel(ctx);x.document.body.append(panel);
+  assert.match(panel.textContent,/CPU thread count unavailable/);
+  assert.match(panel.textContent,/Memory in use: unavailable/);
+  assert.match(panel.textContent,/Load average: unavailable/);
+  assert.match(panel.textContent,/Measurement time unavailable/);
+  assert.match(panel.textContent,/GPU · CPU unavailable · Working set unavailable/);
+  assert.doesNotMatch(panel.textContent,/NaN|Infinity|undefined|null/);
+  data=machineTelemetry({os,metrics:[]});
+  panel=await serverPanel(ctx);assert.match(panel.textContent,/0 processes · 0 MB working set/);
+  data=machineTelemetry({os});
+  panel=await serverPanel(ctx);assert.match(panel.textContent,/Process count unavailable · Total working set unavailable/);
+  assert.equal(x.calls.length,4);assert.deepEqual(fs.readdirSync(x.root),[]);
+});

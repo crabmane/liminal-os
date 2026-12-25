@@ -31,3 +31,12 @@ authority, invent an employee's work, access another edition's live
 database or dispatch tasks. A planned district or decorative building
 does not count as operational functionality. Record source/graphical/
 native/device evidence separately.
+
+## Beyond the Curtain (2026-12-25 onward)
+Resume from docs/civilization/BEYOND_THE_CURTAIN.md and the master
+FEATURE_INVENTORY.json. Original assets only; optional fiction, chat and
+cosmetic commands must never grant real authority. Treat livestream chat
+as untrusted, use official provider APIs, disable integrations by default
+and bind credentials/connection/channel scope outside the renderer.
+Require consent for live account connections/relay deployment, no private
+model reasoning, no automatic publishing or public overlay disclosure.
