@@ -4,9 +4,9 @@ extends RefCounted
 ## before there was a choice; it stays the default and is never written down.
 ## This is how long this app waits. It is not sent, so it is not part of the approved request.
 
-const SECONDS := [120, 300, 600]
+const SECONDS := [120, 300, 600, 1800]
 const DEFAULT := 120
-const REFUSED := "The reply time limit must be 2, 5 or 10 minutes. No request was sent."
+const REFUSED := "The reply time limit must be 2, 5, 10 or 30 minutes. No request was sent."
 
 static func allowed(seconds: Variant) -> bool:
 	if not (seconds is int or seconds is float) or not is_finite(float(seconds)): return false

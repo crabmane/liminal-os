@@ -1630,6 +1630,22 @@ let app;
       await checker.isEnabled() && await updatePanel.getByRole('button', { name: 'Choose downloaded archive and verify SHA-256', exact: true }).count() === 0 &&
       /requires your confirmation/.test(beforeUpdate.unapproved) && /Check the current release again/.test(beforeUpdate.forged),
       { installed, platform: beforeUpdate.info.platform, arch: beforeUpdate.info.arch, unapproved: beforeUpdate.unapproved, forged: beforeUpdate.forged });
+    // Stand in only for the native dialog, as the other dialog tests do. This
+    // tests the real IPC cancellation path, not a live GitHub request.
+    await app.evaluate(({ dialog }) => {
+      globalThis.__releaseConfirm = [];
+      dialog.showMessageBox = async (_w, options) => {
+        globalThis.__releaseConfirm.push(options);
+        return { response: 1 };
+      };
+    });
+    await checker.click({ timeout: 10000 });
+    await p.waitForFunction(() => document.querySelector('#panel .update-center')?.innerText.includes('Release check cancelled. No request was sent.'), null, { timeout: 10000 });
+    const prompts=await app.evaluate(()=>globalThis.__releaseConfirm);
+    check('The real Update Center IPC requires a Cancel-default native confirmation before network access',
+      prompts.length===1 && prompts[0].defaultId===1 && prompts[0].cancelId===1 &&
+      prompts[0].buttons.join('|')==='Check official release|Cancel' &&
+      prompts[0].detail.includes('api.github.com/repos/crabmane/liminal-os/releases/latest'));
     await click(p, 'Open Maintenance for world backup');
     check('System Update Center links to the real world backup panel without writing one',
       await p.getByRole('button', { name: 'Export verified world backup…', exact: true }).count() === 1);

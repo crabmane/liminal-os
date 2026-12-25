@@ -1,6 +1,7 @@
 // Only display actual main-process release metadata and checksum results. All
 // third-party content is literal text, never HTML/Markdown or automatic links.
 const statusText={
+  'cancelled':'Release check cancelled. No request was sent.',
   'no-release':'GitHub returned no public stable release. No update is offered.',
   'not-stable':'The returned release is a draft or prerelease. No stable update is offered.',
   'unsupported':'This platform, architecture or installed version is not supported by the manual stable release checker.',
@@ -37,7 +38,7 @@ export async function updatePanel({call,open,node,button,text,row,box}){
   const check=button('Check official GitHub release',async()=>{
     if(busy||!out.isConnected)return;
     busy=true;controls();detail.replaceChildren();
-    status.textContent='Checking the official GitHub release metadata…';
+    status.textContent='Waiting for your confirmation, then checking the official GitHub release metadata…';
     try{
       const v=await call('updateCheck',true);
       status.textContent=statusText[v.status]??'Unknown release result. No package is offered.';
@@ -68,7 +69,7 @@ export async function updatePanel({call,open,node,button,text,row,box}){
     finally{busy=false;controls();}
   },true,!info.supported);
   out.append(box(node('h3','Installed edition'),text('Electron · '+(info.currentVersion??'unsupported version')+' · '+info.platform+' / '+info.arch),
-    text('No background requests, credentials, automatic downloads, extraction, installation or restarts. Only clicking Check sends a public request to GitHub; it may expose your network address in the ordinary way.',true)),
+    text('No background requests, credentials, automatic downloads, extraction, installation or restarts. Click Check and confirm in the system dialog to send a public request to GitHub; it may expose your network address in the ordinary way.',true)),
     text('Official releases page (copy into your browser):',true),lines('Official releases URL',info.officialReleases),
     row(check),status,detail,
     node('h3','Before manually upgrading'),text('Use Maintenance to back up each world. Save the separate project workspaces and a private copy of the old profile while the app and workers are closed. Keep the old app and backup. Unpack a verified package beside the old version, do not overwrite it.'),

@@ -1,7 +1,7 @@
 """Give one approved review task more than two minutes to be answered, and check the limit that was picked.
 
 A loopback fixture on the fixed Ollama address answers by the fixture model named in the
-request: after two and a half minutes, or never. Each case has its own disposable profile
+request: after two and a half minutes, after eleven, or never. Each case has its own disposable profile
 and runs in real time, with no clock shortened:
 
 - late5: five minutes picked, approval saved, the one-shot worker sends it and keeps the late reply.
@@ -10,8 +10,10 @@ and runs in real time, with no clock shortened:
 - desk5: five minutes picked, the desktop sends it itself, stays open and keeps the late reply.
 - stop10: ten minutes picked, sent from the desktop, and cancelled there after the old limit has passed.
 - late10: ten minutes picked, approval saved, the worker keeps the late reply.
+- later30: thirty minutes picked, approval saved, the worker keeps a reply that takes eleven minutes.
+- desklater30: the same thirty minutes and the same reply, sent from the desktop, which stays open.
 
-A seventh profile sends nothing and checks what the limit may be wherever it is read.
+A ninth profile sends nothing and checks what the limit may be wherever it is read.
 The limit is how long this app waits. Every request has to be the same but for its model name.
 No model, no inference, no network beyond loopback, no shell and no user file.
 """
@@ -38,6 +40,7 @@ NO_JOB = {"version": 1, "ok": False, "error": "No approved worker job."}
 DONE = {"version": 1, "ok": True, "task": 1, "state": "done"}
 DEFAULT = 120
 DELAY = 150
+LONG_DELAY = 660  # Past ten minutes, which was the longest wait before.
 CANCEL_AFTER = 130
 # name: (who sends it, the limit picked in seconds, what must happen)
 CASES = {
@@ -47,7 +50,14 @@ CASES = {
     "desk5": ("desktop", 300, "kept"),
     "stop10": ("desktop", 600, "stopped"),
     "late10": ("worker", 600, "kept"),
+    "later30": ("worker", 1800, "kept"),
+    "desklater30": ("desktop", 1800, "kept"),
 }
+
+def delay(name):
+    """How many seconds the fixture takes to answer this fixture model."""
+    return LONG_DELAY if "later" in name else DELAY
+
 
 posts = {}
 release = threading.Event()
@@ -63,7 +73,7 @@ class Model(http.server.BaseHTTPRequestHandler):
         posts.setdefault(name, []).append((self.path, {key.lower(): value for key, value in self.headers.items()}, body, arrived))
         if name.startswith(("late", "desk")):
             # Connected and silent for longer than the default limit, then one finished reply.
-            if release.wait(DELAY):
+            if release.wait(delay(name)):
                 return
             payload = json.dumps({"done": True, "message": {"role": "assistant", "content": LATE}}).encode("utf-8")
             try:
@@ -77,7 +87,7 @@ class Model(http.server.BaseHTTPRequestHandler):
                 pass
         else:
             # Connected and silent until the rehearsal is over.
-            release.wait(900)
+            release.wait(1200)
 
     def log_message(self, *args):
         pass
@@ -168,7 +178,7 @@ def main():
             said, ended = last_line(worker, env, 0 if outcome == "kept" else 1, seconds + 60)
             assert json.loads(said) == (DONE if outcome == "kept" else {"version": 1, "ok": False, "error": FAILED}), (name, said)
         elif outcome == "kept":
-            ended = desktop(env, "send", name, seconds, DELAY + 90)
+            ended = desktop(env, "send", name, seconds, delay(name) + 90)
         else:
             ended = desktop(env, "cancel", name, seconds, CANCEL_AFTER + 90)
         (_, _, _, arrived), = posts[name]
@@ -176,7 +186,7 @@ def main():
         # Measured from the moment the fixture heard the request to the moment the sender's process ended.
         if outcome == "kept":
             # The reply came after the old limit and was kept, well inside the limit picked.
-            assert DELAY - 2 <= took < DELAY + 30 < seconds, (name, took)
+            assert delay(name) - 2 <= took < delay(name) + 30 < seconds, (name, took)
         elif outcome == "lost":
             # The request's own limit ended it: not earlier, and not the worker's later window.
             assert seconds - 2 <= took < seconds + 20, (name, took)
@@ -271,7 +281,7 @@ def main():
         seconds = CASES[name][1]
         assert str(seconds) not in sent and "%d min" % (seconds // 60) not in sent, (name, sent)
         shapes.add(sent)
-    # Two, five and ten minutes make the same request.
+    # Two, five, ten and thirty minutes make the same request.
     assert len(shapes) <= 1, shapes
     print("GODOT_MODEL_LONG_WAIT_OK" if only == sorted(CASES) else "GODOT_MODEL_LONG_WAIT_PART_OK:" + ",".join(only))
 
