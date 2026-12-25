@@ -30,3 +30,37 @@ tests. The manufacturing and packaging runtime files have not changed in this
 preflight-only merge. Five Electron archives and all twelve archives from one
 exact final release commit with independently supported repeat digests are
 still required. The existing seven archive evidence does not satisfy that gate.
+
+### Electron macOS repeat gate (staged source)
+
+The two macOS Electron acceptance jobs must each build the pinned Electron
+app twice into separate staging directories, verify the local ad hoc seal and
+architecture before and after archive extraction, and compare the two actual
+ZIPs and digest files. The new packaging helper uses Python 3 to normalize
+ZIP member ordering and container timestamps. The pinned upstream macOS distribution has its Electron and Chromium
+notices next to Electron.app; those exact notices are now copied inside
+Contents/Resources/app/ before signing and checked after extraction.
+Signed executable bytes, CodeResources, framework symlink targets, permissions, AppleDouble payloads,
+comments and non-time extra attributes are preserved and verified, not
+rewritten. A changed signed or extended-attribute member still prevents a
+repeat pass. This is not Developer ID trust, notarization or an independent
+machine comparison. Native Intel and Apple Silicon jobs must actually pass
+this new gate; Linux fixtures cannot prove ditto extraction or codesign.
+The local normalizer fixtures include deliberately different ZIP metadata,
+changed opaque signed bytes, directory and symlink preservation, AppleDouble,
+alias/traversal and chained symlink refusal, corrupt input and no-overwrite.
+
+Independent Linux audit: seven synthetic tests passed. The official Electron
+45.6.1 darwin-x64 ZIP was checked against its upstream SHA-256
+`038b5d278513e9044f99d6848cb6fbe1fdf86665fc6ac620e4f08e8956130352`.
+For a realistic container test, the auditor copied its 581 actual app
+members into an app-only ZIP, renaming the root to the package's bundle
+name and retaining distinct local and central extra fields. All 14
+framework symlink targets, member bytes, modes and both extra views matched
+after normalization; two rewrites matched
+`62682ec59beab4ba422dafbb84453122aea25f9d414883f9c8ec1c9219d49fc6`.
+The upstream archive also confirmed the two notice files are outside the app.
+This is **not** a ditto-generated final app or a native Mac repeat. The
+native jobs must verify actual extraction, re-signing, package launch and
+reproducibility. ZIP64 is refused and the input is bounded to 1 GiB; unknown
+local and central extras are retained independently, not silently conflated.

@@ -46,19 +46,36 @@ function main() {
     }
     write(appRoot, 'package.json', JSON.stringify({ name: pkg.name, version: pkg.version, main: pkg.main, private: true }, null, 2) + '\n');
     copy(path.join(root, 'LICENSE'), appRoot, 'LICENSE');
+    // Electron's pinned macOS distribution carries its upstream notices beside
+    // Electron.app, not inside it. Include the actual files before signing.
+    for (const [input, output] of [['LICENSE', 'ELECTRON-LICENSE.txt'], ['LICENSES.chromium.html', 'ELECTRON-LICENSES.chromium.html']]) {
+      const notice = path.join(source, '..', input);
+      if (!fs.lstatSync(notice).isFile() || fs.statSync(notice).size === 0) throw Error('Electron distribution is missing ' + input);
+      copy(notice, appRoot, output);
+    }
     copy(path.join(root, 'docs', 'THIRD_PARTY_LICENSES.md'), appRoot, 'THIRD_PARTY_LICENSES.md');
     copy(path.join(root, 'scripts', 'mcp-receipts.js'), appRoot, 'scripts/mcp-receipts.js');
     const plist = path.join(app, 'Contents', 'Info.plist');
     run('/usr/libexec/PlistBuddy', ['-c', 'Set :CFBundleIdentifier io.github.crabmane.liminalos', plist]);
     run('/usr/libexec/PlistBuddy', ['-c', 'Set :CFBundleName LIMINAL OS', plist]);
     run('/usr/libexec/PlistBuddy', ['-c', 'Set :CFBundleShortVersionString ' + pkg.version.split('-')[0], plist]);
-    run('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', '--preserve-metadata=entitlements', app]);
+    run('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', '--timestamp=none', '--preserve-metadata=entitlements', app]);
     verifySignature(app);
     const zipName = base + '.zip', zip = path.join(staged, zipName);
-    run('/usr/bin/ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, zip]);
+    const rawZip = path.join(staged, '.ditto-input.zip');
+    run('/usr/bin/ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, rawZip]);
+    // Only the ZIP container's ordering/timestamps change. Signed bytes, modes,
+    // symlink targets and AppleDouble data are checked byte-for-byte before extraction.
+    run('python3', [path.join(root, 'scripts', 'normalize-electron-macos.py'), rawZip, zip]);
+    fs.unlinkSync(rawZip);
     run('/usr/bin/ditto', ['-x', '-k', zip, verify]);
     const extracted = path.join(verify, bundle);
     verifySignature(extracted);
+    const extractedRoot = path.join(extracted, 'Contents', 'Resources', 'app');
+    for (const name of ['LICENSE', 'ELECTRON-LICENSE.txt', 'ELECTRON-LICENSES.chromium.html']) {
+      const original = shaFile(path.join(appRoot, name)), after = shaFile(path.join(extractedRoot, name));
+      if (original.sha256 !== after.sha256 || original.bytes !== after.bytes) throw Error('Packaged license notice differs: ' + name);
+    }
     run('/usr/bin/lipo', [path.join(extracted, 'Contents', 'MacOS', 'Electron'), '-verify_arch', arch]);
     write(staged, zipName + '.sha256', shaFile(zip).sha256 + '  ' + zipName + '\n');
     fs.renameSync(staged, output);

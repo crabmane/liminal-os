@@ -208,3 +208,33 @@ candidate; native Windows/macOS/Linux ARM64, graphical/hands-on tests,
 independent-machine checks, the five Electron archives from the same final
 commit, and final release review remain separate gates. No archives were
 published.
+
+### Consolidated 3D crew / world SDK candidate, 2026-12-25 UTC
+
+Actual local build inputs: committed candidate
+`e881298b6e85ae0b7a9c41b66119746544d27acf` (tree
+`09ef592e70dfe3991dfde9c97df0288ff74260d7`), Godot 4.8-stable editor,
+official SHA-512-pinned export templates. Seven candidate archives from this
+same runtime tree include the checked-in 3D crew UIDs and SDK removal guard.
+All four flat exports validated their checksum list and exact notices;
+15 export files compared across two fresh source copies and the four
+archive digests repeated (`GODOT_EXPORT_TWICE_OK`). The extracted Linux
+x64 2D app returned `GODOT_SMOKE_OK`. Each 3D archive was built twice,
+CRC, launcher architecture and exact notices verified; Linux x64 3D
+validated the archive and started the extracted binary twice, with no
+notebook written. No native Windows/macOS/ARM launches, graphical
+installation, signature/trust or independent machine repeat is claimed here.
+
+| Archive | Bytes | SHA-256 (repeat matched) |
+| --- | ---: | --- |
+| LIMINAL-OS-Godot-linux-arm64.zip | 30156586 | `4bb335d1b748652484ac746aea42aef61b50357c84636dd77168849a4163681f` |
+| LIMINAL-OS-Godot-linux-x64.zip | 32102452 | `88f482a0c9225651ae22fe0463e58aaf2a6e6bc5fbd454df46448f8a8732102f` |
+| LIMINAL-OS-Godot-macos.zip | 60346515 | `b6423e4a0b9d85faf9a1c5cd14c4efff797444dd20d74057e71b8c5b6aecc2e0` |
+| LIMINAL-OS-Godot-windows-x64.zip | 39196188 | `4b9ecb42875e569ba40b89210e94e079eee26a75a99d7f5b4ec1bca5389e0e70` |
+| LIMINAL-OS-Godot-3D-0.48.1-linux-x64.zip | 30456100 | `6e8eac43e00e8571c1fd146d51d0db9817ae70c04e865188d024088e819f8800` |
+| LIMINAL-OS-Godot-3D-0.48.1-macos-universal.zip | 58699071 | `01fa3bd17221220b2efde86615aed57ccddf6122b98f9adae482ca5e817b21e7` |
+| LIMINAL-OS-Godot-3D-0.48.1-windows-x64.zip | 37604468 | `5c068960080a9b1e959214666e597eaf67050f5a6a0c20c3dc0e5d5f10e04088` |
+
+These are unpublished local candidates, not the complete 12-archive release
+set or evidence for another commit. Later Electron-only work does not change
+the Godot scene bytes, but the final release still needs exact-head provenance.
