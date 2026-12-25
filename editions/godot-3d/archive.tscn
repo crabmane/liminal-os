@@ -1,7 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://b3darchive01"]
 
 [ext_resource type="Script" path="res://archive.gd" id="1"]
 
-[node name="ArchiveRoom" type="Node3D"]
+[node name="ArchiveRoom" type="Node3D" unique_id=1048576002]
 script = ExtResource("1")
 

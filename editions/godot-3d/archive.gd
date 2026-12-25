@@ -7,6 +7,7 @@ const Atrium = preload("res://atrium.gd")
 const Quarters = preload("res://quarters.gd")
 const Snapshot = preload("res://core_snapshot.gd")
 const CrewReport = preload("res://crew_report.gd")
+const UpdateChecker = preload("res://update_checker.gd")
 const ARCHIVE_START := Vector3(0,0.9,3.2)
 var walker: CharacterBody3D
 var desk: Vector3 = Vector3(0, 0, -2.6)
@@ -47,6 +48,16 @@ var observer_port: LineEdit
 var observer_token: LineEdit
 var observer_read: Button
 var observer_request: HTTPRequest
+var update_checker: Node
+var update_panel: VBoxContainer
+var update_entry: Button
+var update_status: Label
+var update_notes: Label
+var update_scroll: ScrollContainer
+var update_check: Button
+var update_cancel: Button
+var update_link: Button
+var update_back: Button
 var panel: VBoxContainer
 var note: TextEdit
 var status: Label
@@ -209,6 +220,7 @@ func _build_ui() -> void:
 	_build_directory(hud)
 	_build_snapshot(hud)
 	_build_roster(hud)
+	_build_update(hud)
 	archive_button.grab_focus()
 
 func _build_card(hud: VBoxContainer) -> void:
@@ -241,6 +253,7 @@ func _card_action(text: String, action: Callable) -> Button:
 func _open_card() -> void:
 	if roster_panel.visible: _close_roster()
 	if card_panel.visible: return
+	if update_panel.visible: _close_update(false)
 	if snapshot_panel.visible: _close_snapshot()
 	if directory_panel.visible: _close_directory()
 	if panel.visible: _close()
@@ -346,6 +359,7 @@ func _show_visitor() -> void:
 func _open() -> void:
 	if roster_panel.visible: _close_roster()
 	if panel.visible: return
+	if update_panel.visible: _close_update(false)
 	if snapshot_panel.visible: _close_snapshot()
 	if directory_panel.visible: _close_directory()
 	if card_panel.visible: _close_card()
@@ -426,7 +440,7 @@ func _update_clock() -> void:
 	clock_label.text = "Local time  " + Time.get_datetime_string_from_system(false, true)
 
 func _physics_process(delta: float) -> void:
-	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible: return
+	if panel.visible or card_panel.visible or directory_panel.visible or snapshot_panel.visible or roster_panel.visible or update_panel.visible: return
 	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
 	walker.rotate_y(turn*delta*1.8)
 	var axis := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
@@ -441,6 +455,10 @@ func _input(event: InputEvent) -> void:
 	if roster_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and roster_chooser == null:
 		get_viewport().set_input_as_handled()
 		_close_roster()
+		return
+	if update_panel != null and update_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_close_update()
 		return
 	if snapshot_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
@@ -466,7 +484,7 @@ func _input(event: InputEvent) -> void:
 			_save()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and not panel.visible and not card_panel.visible and not directory_panel.visible and not snapshot_panel.visible and not roster_panel.visible and not update_panel.visible:
 		if walker.position.distance_to(desk) < 2.0:
 			_open()
 		elif walker.position.distance_to(Atrium.DIRECTORY) < 2.1:
@@ -507,12 +525,14 @@ func _build_directory(hud: VBoxContainer) -> void:
 		["Inspect CORE report", _open_snapshot],
 		["Visit Crew Quarters", _visit.bind("quarters")],
 		["Inspect Crew roster", _open_roster],
+		["System Update Center", _open_update],
 		["Close directory", _close_directory],
 	]:
 		var action := Button.new()
 		action.text = entry[0]
 		action.pressed.connect(entry[1])
 		directory_panel.add_child(action)
+		if action.text == "System Update Center": update_entry = action
 		stops.append(action)
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
@@ -524,6 +544,7 @@ func _build_directory(hud: VBoxContainer) -> void:
 func _open_directory() -> void:
 	if roster_panel.visible: _close_roster()
 	if directory_panel.visible: return
+	if update_panel.visible: _close_update(false)
 	if snapshot_panel.visible: _close_snapshot()
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
@@ -594,6 +615,7 @@ func _build_snapshot(hud: VBoxContainer) -> void:
 func _open_snapshot() -> void:
 	if roster_panel.visible: _close_roster()
 	if snapshot_panel.visible: return
+	if update_panel.visible: _close_update(false)
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
 	if directory_panel.visible: _close_directory()
@@ -730,6 +752,7 @@ func _build_roster(hud: VBoxContainer) -> void:
 
 func _open_roster() -> void:
 	if roster_panel.visible: return
+	if update_panel.visible: _close_update(false)
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
 	if directory_panel.visible: _close_directory()
@@ -902,3 +925,99 @@ func _read_crew_live() -> void:
 	if error != OK:
 		_cancel_crew_live()
 		crew_live_status.text = "Could not start local observer request. No counts inferred."
+
+## A conventional Mall Directory shortcut, not a new simulated world or installer.
+func _build_update(hud: VBoxContainer) -> void:
+	update_checker = UpdateChecker.new()
+	update_checker.changed.connect(_update_changed)
+	add_child(update_checker)
+	var background := PanelContainer.new()
+	hud.add_child(background)
+	update_panel = VBoxContainer.new()
+	background.add_child(update_panel)
+	var heading := Label.new()
+	heading.text = "System Update Center · 3D preview"
+	update_panel.add_child(heading)
+	update_scroll = ScrollContainer.new()
+	update_scroll.custom_minimum_size = Vector2(400,210)
+	update_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	update_scroll.focus_mode = Control.FOCUS_ALL
+	update_scroll.accessibility_name = "Update information and publisher release notes"
+	update_panel.add_child(update_scroll)
+	var readout := VBoxContainer.new()
+	readout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	update_scroll.add_child(readout)
+	update_status = Label.new()
+	update_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	readout.add_child(update_status)
+	update_notes = Label.new()
+	update_notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var bar := StyleBoxFlat.new()
+	bar.draw_center = false
+	bar.border_color = Color("#b9a8e8")
+	bar.border_width_left = 3
+	bar.content_margin_left = 10
+	update_notes.add_theme_stylebox_override("normal",bar)
+	readout.add_child(update_notes)
+	var actions := HBoxContainer.new()
+	update_panel.add_child(actions)
+	update_check = Button.new()
+	update_check.text = "Check official release"
+	update_check.pressed.connect(func() -> void:
+		update_checker.check(str(ProjectSettings.get_setting("application/config/version","")),OS.get_name(),Engine.get_architecture_name(),UpdateChecker.EDITION_3D))
+	actions.add_child(update_check)
+	update_cancel = Button.new()
+	update_cancel.text = "Cancel check"
+	update_cancel.pressed.connect(func() -> void: update_checker.cancel())
+	actions.add_child(update_cancel)
+	update_link = Button.new()
+	update_link.text = "Open official GitHub releases in browser"
+	update_link.pressed.connect(func() -> void:
+		var err := OS.shell_open(UpdateChecker.release_url(update_checker.outcome.get("tag")))
+		if err != OK: update_status.text += "\nUnable to open the official release page.")
+	update_panel.add_child(update_link)
+	update_back = Button.new()
+	update_back.text = "Back to mall directory"
+	update_back.pressed.connect(_close_update)
+	update_panel.add_child(update_back)
+	background.hide()
+	update_panel.hide()
+
+func _open_update() -> void:
+	if update_panel.visible: return
+	if roster_panel.visible: _close_roster()
+	if panel.visible: _close()
+	if card_panel.visible: _close_card()
+	if snapshot_panel.visible: _close_snapshot()
+	if directory_panel.visible: _close_directory()
+	update_panel.get_parent().show()
+	update_panel.show()
+	_update_changed()
+
+func _close_update(to_directory: bool = true) -> void:
+	update_panel.hide()
+	update_panel.get_parent().hide()
+	update_checker.cancel()
+	if to_directory:
+		_open_directory()
+		update_entry.grab_focus()
+
+func _update_changed() -> void:
+	if update_panel == null or not update_panel.visible: return
+	var result: Dictionary = update_checker.outcome
+	update_status.text = "Build %s · %s · %s\n%s\n\n" % [
+		ProjectSettings.get_setting("application/config/version",""),OS.get_name(),Engine.get_architecture_name(),result.message]
+	if result.has("tag"):
+		update_status.text += "Latest published stable tag: %s · %s\n\n" % [result.tag,result.published_at]
+	update_status.text += "Metadata only. No compatible 3D release asset contract exists, so no update archive is offered. A check contacts only the official public GitHub endpoint without credentials or profile data. No files are downloaded, verified, installed, executed or restarted. Save desired notebook drafts and keep a private copy of your 3D user profile and old build before a future manual update; verify official packages and never bypass OS security."
+	update_notes.visible = not str(result.get("notes","")).is_empty()
+	update_notes.text = "Publisher's release notes (untrusted text):\n" + str(result.get("notes",""))
+	update_check.disabled = update_checker.waiting
+	update_cancel.disabled = not update_checker.waiting
+	var stops: Array[Control] = [update_cancel if update_checker.waiting else update_check,update_scroll,update_link,update_back]
+	for i: int in stops.size():
+		var following := stops[(i+1)%stops.size()]
+		stops[i].focus_next = stops[i].get_path_to(following)
+		following.focus_previous = following.get_path_to(stops[i])
+	update_scroll.scroll_vertical = 0
+	stops[0].grab_focus()

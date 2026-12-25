@@ -41,6 +41,7 @@ const WorldWindow = preload("res://src/world_window.gd")
 const CommunityRoom = preload("res://src/community_room.gd")
 const DiscordStatus = preload("res://src/discord_status.gd")
 const ToldScroll = preload("res://src/told_scroll.gd")
+const UpdateChecker = preload("res://src/update_checker.gd")
 
 var atlas := Atlas.new()
 var world_registry := WorldRegistry.new()
@@ -105,6 +106,10 @@ var block := 0
 var smoke: bool
 var discord: Node
 var discord_note: Label
+var update_checker: Node
+var update_open := false
+var update_return_title := ""
+var update_return_info := ""
 
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
@@ -133,6 +138,9 @@ func _ready() -> void:
 	discord = DiscordStatus.new(profile)
 	discord.changed.connect(_discord_changed)
 	add_child(discord)
+	update_checker = UpdateChecker.new()
+	update_checker.changed.connect(_update_changed)
+	add_child(update_checker)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	# A desktop can be opened on a core that already has a chat under way.
@@ -1488,9 +1496,60 @@ func _settings() -> void:
 			for label: Label in [title,info,status]: _resize_label(label)
 			_resize_panel_text(features)).disabled = profile.read_only or not profile.load_error.is_empty()
 	_btn("Discord status…", _discord_page)
+	_btn("System Update Center", _open_update_center)
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+## Opening the page never contacts the network. A single explicit Check press
+## starts the one bounded metadata request, and leaving the page cancels it.
+func _open_update_center() -> void:
+	update_return_title = title.text
+	update_return_info = info.text
+	_update_page()
+
+func _update_changed() -> void:
+	if update_open: _update_page()
+
+func _update_page() -> void:
+	_clear_details(true)
+	update_open = true
+	title.text = "System Update Center"
+	info.text = "Godot 2D preview · Manual release check only"
+	var version := str(ProjectSettings.get_setting("application/config/version",""))
+	var platform := OS.get_name()
+	var arch := Engine.get_architecture_name()
+	features.add_child(_label("Build: %s · %s · %s" % [version,platform,arch]))
+	features.add_child(_label("Check contacts only api.github.com for the official crabmane/liminal-os public latest release. GitHub receives the usual network metadata and app user-agent, never your profile, notes, tasks, files or credentials. Off until you click."))
+	var check := _btn("Check official release",func() -> void:
+		update_checker.check(version,platform,arch))
+	check.disabled = update_checker.waiting
+	var cancel_check := _btn("Cancel check",update_checker.cancel)
+	cancel_check.disabled = not update_checker.waiting
+	var result: Dictionary = update_checker.outcome
+	status.text = str(result.message)
+	features.add_child(_label(str(result.message)))
+	if result.has("tag"):
+		features.add_child(_label("Latest published stable tag: " + str(result.tag) + " · " + str(result.published_at)))
+	if result.state == "available":
+		features.add_child(_label("Matching archive: %s · %d bytes" % [result.asset,result.bytes]))
+		features.add_child(_label("Release-reported digest (not verified): " + (str(result.digest) if not str(result.digest).is_empty() else "Not supplied")))
+	if not str(result.get("notes","")).is_empty():
+		features.add_child(_label("Publisher's release notes (untrusted text):"))
+		features.add_child(_quote(str(result.notes)))
+	# The link is always constructed by the checker from its fixed repository and
+	# strict tag. The response's download URL and note links are never opened.
+	_btn("Open official GitHub releases in browser",func() -> void:
+		var err := OS.shell_open(UpdateChecker.release_url(result.get("tag")))
+		if err != OK: status.text = "Could not open the official releases page.")
+	features.add_child(_label("Nothing is downloaded, installed, verified, executed or restarted by this tool. Short-lived Actions preview artifacts are not release assets. Before any manual update, make a private local recovery copy; keep the old app and backup, verify the official archive's checksum and source, and install in a new empty folder. Do not bypass OS signing or security protections."))
+	_btn("Back to comfort settings",func() -> void:
+		title.text = update_return_title
+		info.text = update_return_info
+		_settings())
+	# A refresh replaces the old controls; put keyboard focus on a usable action.
+	if update_checker.waiting: cancel_check.grab_focus()
+	else: check.grab_focus()
 
 ## What Discord would be told stands above the switches, word for word, from the file that sends it.
 func _discord_page() -> void:
@@ -2623,7 +2682,10 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	var err: Error = profile.set_value(section, key, value)
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
-func _clear_details() -> void:
+func _clear_details(keep_update: bool = false) -> void:
+	if update_open and not keep_update:
+		update_open = false
+		update_checker.cancel()
 	_hide_room()
 	get_window().title = str(ProjectSettings.get_setting("application/config/name"))
 	if poolnet_panel != null: poolnet_panel.hide_view()
@@ -3336,7 +3398,7 @@ func _smoke() -> void:
 				break
 		ok = ok and moved and Array(features.get_children()).any(func(control: Node) -> bool:
 			return control is Label and "Exit reached" in control.text)
-	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
+	ok = ok and world_packages_panel.store.remove("community-fixture",str(world_packages_panel.store.preview_removal("community-fixture").get("proof",""))).get("ok",false)
 	ok = ok and world_packages_panel.layouts.load_room("community-fixture").is_empty()
 
 	world_packages_panel.open(self)
@@ -3361,7 +3423,7 @@ func _smoke() -> void:
 			var room_export: Variant = JSON.parse_string(control.text)
 			ok = ok and not control.editable and room_export is Dictionary and room_export.get("schema") == 1 and room_export.manifest.id == "community-fixture"
 
-	ok = ok and world_packages_panel.store.remove("community-fixture").get("ok",false)
+	ok = ok and world_packages_panel.store.remove("community-fixture",str(world_packages_panel.store.preview_removal("community-fixture").get("proof",""))).get("ok",false)
 
 	ok = ok and restored.board("you","eternal-transit",284.0).get("ok",false)
 	ok = ok and restored.reconcile(296.0).get("arrived",[]) == ["you"]

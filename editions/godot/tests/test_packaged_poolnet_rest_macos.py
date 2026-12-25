@@ -2,6 +2,7 @@
 import ctypes
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -53,6 +54,18 @@ class PackagedPoolnetRestMacos(unittest.TestCase):
         self.assertEqual((found["rss"], found["own"]), (300.0, 150.5))
         self.assertEqual(tuple(found), same.WHAT)
 
+    def test_pictures_are_those_handed_over_in_the_window(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pictures = Path(folder) / "app"
+            pictures.write_bytes(macos.mac_shown.NUMBERS.pack(100, 7))
+
+            def slept(_seconds):
+                pictures.write_bytes(macos.mac_shown.NUMBERS.pack(250, 12))
+            with mock.patch.object(macos.time, "sleep", slept), mock.patch.object(macos.time, "monotonic", side_effect=[100.0, 102.5]):
+                found = macos.Meter(77, Library(), pictures).read()
+        self.assertEqual((found["gl"], found["metal"]), (60.0, 2.0))
+        self.assertEqual(tuple(found), (*same.WHAT, *macos.mac_shown.WAYS))
+
     def test_a_refusal_is_told(self):
         for refuses, words in (("base", "how long its ticks are"), ("usage", "what the app has used")):
             with self.assertRaisesRegex(OSError, words):
@@ -73,14 +86,16 @@ class PackagedPoolnetRestMacos(unittest.TestCase):
 
     def test_the_states_the_table_and_the_rule_are_the_other_systems(self):
         def rows(middle):
-            return [{"all": middle + shift, "rss": 300.0, "own": 150.0} for shift in (2, 0, -1)]
+            return [{"all": middle + shift, "rss": 300.0, "own": 150.0, "shown": 2 * middle + shift} for shift in (2, 0, -1)]
         given = {"mall": 40.0, "directory": 41.0, "sanctuary": 3.0, "counting": 4.0, "writing": 3.5}
         found = same.table({state: rows(middle) for state, middle in given.items()})
-        self.assertEqual((tuple(found), rest.problems(found)), (rest.STATES, []))
+        self.assertEqual((tuple(found), same.problems(found)), (rest.STATES, []))
         printed = list(macos.lines(found))
         self.assertEqual(len(printed), 2 + len(rest.STATES))
         self.assertIn("40.0 (39.0 to 42.0)", printed[2])
+        self.assertIn("80.0 (79.0 to 82.0)", printed[2])
         self.assertIn("footprint", printed[1])
+        self.assertIn("pictures a second", printed[1])
         self.assertEqual(len(rest.problems(same.table({state: rows(40.0) for state in rest.STATES}))), 3)
 
     def test_every_key_on_the_route_is_one_a_mac_has(self):
@@ -102,17 +117,23 @@ class PackagedPoolnetRestMacos(unittest.TestCase):
             keys, saves = 31, 2
 
             def __init__(self, _app, folder, word, rule, _desktop):
-                found.update(folder=folder, word=word, rule=rule)
+                self.env = {"HOME": "made for the run"}
+                found.update(folder=folder, word=word, rule=rule, env=self.env)
 
             def logged(self):
                 return found["log"]
 
             presses = staticmethod(lambda _rule, _step: [])
-        for rooms, log, wrong in ((3.0, "", None), (30.0, "", "not under half"), (3.0, "ERROR: x", "reported errors")):
+        for rooms, drawn, log, known, wrong in (
+                (3.0, 1.0, "", "", None), (30.0, 1.0, "", "", "not under half"), (3.0, 40.0, "", "", "window drawn 40.0 times"),
+                (3.0, 0.0, "", "", "the count saw nothing"), (3.0, 1.0, "ERROR: x", "", "reported errors"), (3.0, 1.0, "", "29 were counted", "29 were counted")):
+            found.clear()
             found["log"] = log
-            given = {state: [{"all": 40.0 if state in ("mall", "directory") else rooms, "rss": 1.0, "own": 1.0}] * 3 for state in rest.STATES}
+            given = {state: [{"all": 40.0 if state in ("mall", "directory") else rooms, "rss": 1.0, "own": 1.0,
+                              "gl": 60.0 if state in ("mall", "directory") else drawn, "metal": 0.0}] * 3 for state in rest.STATES}
             with mock.patch.object(macos.mac.base, "refusal", return_value=None), mock.patch.object(macos.mac, "on_mac", return_value=Desk), \
-                    mock.patch.object(macos, "Meter"), mock.patch.object(macos, "miscounted", return_value=""), mock.patch.object(same, "measure", return_value=given), \
+                    mock.patch.object(macos, "Meter") as meter, mock.patch.object(macos, "miscounted", return_value=""), mock.patch.object(same, "measure", side_effect=lambda _desk, _steps, meter: (meter(5), given)[1]), \
+                    mock.patch.object(macos.mac_shown.Shown, "build"), mock.patch.object(macos.mac_shown.Shown, "problem", return_value=(known, {})), \
                     mock.patch("builtins.print") as printed, mock.patch.object(macos.sys, "argv", ["x", __file__]):
                 if wrong:
                     with self.assertRaisesRegex(AssertionError, wrong):
@@ -120,8 +141,14 @@ class PackagedPoolnetRestMacos(unittest.TestCase):
                 else:
                     macos.main()
                     self.assertTrue(printed.call_args[0][0].startswith("GODOT_PACKAGED_POOLNET_REST_MACOS_OK "))
+            if known:
+                self.assertNotIn("folder", found)  # The app was never started.
+                continue
             self.assertFalse(found["folder"].exists())
             self.assertEqual((found["word"], found["rule"]), ("poolnet-rest", macos.expect))
+            self.assertEqual((found["env"]["HOME"], found["env"]["LIMINAL_SHOWN"]), ("made for the run", str(found["folder"] / "count" / "app")))
+            self.assertIn("DYLD_INSERT_LIBRARIES", found["env"])
+            self.assertEqual(meter.call_args, mock.call(5, pictures=found["folder"] / "count" / "app"))
 
 
 if __name__ == "__main__":

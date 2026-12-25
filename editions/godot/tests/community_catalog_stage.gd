@@ -131,8 +131,9 @@ func _rejected(station: Node) -> bool:
 func _depend(station: Node) -> bool:
 	if not _open(station) or not _submit(station,JSON.stringify(_annex(1)),"install") or station.status.text != SAVED: return false
 	if _listed(station).size() != 2 or _button(station,"Enter Lantern Annex"): return false
-	if not _press(station,"Review removal: " + LANTERN) or not _press(station,"Remove this catalog entry"): return false
-	return station.status.text == "Remove packages that depend on this package first."
+	if not _press(station,"Review removal: " + LANTERN): return false
+	return (not _button(station,"Remove this catalog entry") and _shows(station,"Required by: " + ANNEX)
+		and station.status.text == "Remove packages that depend on this package first.")
 
 # A higher version updates the entry. The layout approved for the old version goes with it and
 # cannot be saved again; a layout for the new version can.
@@ -222,7 +223,7 @@ func _furnished(station: Node) -> bool:
 		if not room.visible or room.room.manifest.id != id: return false
 		await _keys([KEY_ESCAPE])
 		if root.gui_get_focus_owner() == null or root.gui_get_focus_owner().get_meta("enters","") != id: return false
-	if not station.world_packages_panel.store.remove("community-a-second").get("ok",false) or not _open(station): return false
+	if not station.world_packages_panel.store.remove("community-a-second",str(station.world_packages_panel.store.preview_removal("community-a-second").get("proof",""))).get("ok",false) or not _open(station): return false
 	# From the Service Concourse: any other panel gives it back, a district puts the map in its place.
 	station._concourse()
 	if not _open(station) or not _press(station,"Enter Rain Glass Pavilion") or station.concourse_view.visible: return false
@@ -266,7 +267,8 @@ func _doors(station: Node) -> bool:
 	# Leaving the second room gives back the train that was there before the first, with its own button ready.
 	await _keys([KEY_ESCAPE])
 	if room.visible or not station.world_window.visible or root.gui_get_focus_owner().text != "Enter Night Kiosk": return false
-	if not station.world_packages_panel.store.remove("community-night-kiosk").get("ok",false) or not _open(station) or not _press(station,"Enter Rain Glass Pavilion"): return false
+	if not _press(station,"Review removal: community-night-kiosk") or not _shows(station,"These doors will be shut, not deleted: community-rain-glass door 1"): return false
+	if not _press(station,"Remove this catalog entry") or not _open(station) or not _press(station,"Enter Rain Glass Pavilion"): return false
 	await _keys([KEY_RIGHT,KEY_RIGHT,KEY_UP,KEY_ENTER])
 	if not room.visible or station.title.text != "HYPERNET · Rain Glass Pavilion" or not _shows(station,SHUT) or not _find(station,GO).disabled: return false
 	return await _much_to_read(station)
@@ -310,7 +312,7 @@ func _much_to_read(station: Node) -> bool:
 		if control is Label and control.text.begins_with("Notice "):
 			for style: String in ["normal","focus"]:
 				if control.get_theme_stylebox(style).border_width_left < 3: return false
-	return station.world_packages_panel.store.remove("community-full").get("ok",false)
+	return station.world_packages_panel.store.remove("community-full",str(station.world_packages_panel.store.preview_removal("community-full").get("proof",""))).get("ok",false)
 
 # How many of the labels that begin so are wholly in view at some moment while Tab goes through the
 # panel, up to the button named last.
@@ -435,9 +437,21 @@ func _previewed(station: Node, id: String, raw: String) -> bool:
 # With the saved catalog put back: remove the dependent package, then the first one and its room.
 func _remove(station: Node) -> bool:
 	if not _open(station) or _shows(station,NOTICE) or _listed(station).size() != 2 or not _button(station,"Enter Lantern Arcade"): return false
-	for id: String in [ANNEX, LANTERN]:
-		if not _press(station,"Review removal: " + id) or not _press(station,"Remove this catalog entry"): return false
-		if station.status.text != "Local catalog entry removed." or station.title.text != CATALOG: return false
+	if not _press(station,"Review removal: " + ANNEX) or not _shows(station,"No tile layout is saved for this package."): return false
+	if not _press(station,"Remove this catalog entry") or station.title.text != CATALOG: return false
+	# Review a real attached grid, then a concurrent approved edit replaces it before
+	# the removal button is pressed. The old review must not delete the new grid.
+	if not _press(station,"Review removal: " + LANTERN) or not _shows(station,"Tile layout to be removed:\n######\n#S..E#\n######"): return false
+	var next := _grid(2)
+	var layouts: RefCounted = station.world_packages_panel.layouts
+	var prepared: Dictionary = layouts.preview(LANTERN,next)
+	if not layouts.save(LANTERN,next,prepared.get("proof","")).get("ok",false): return false
+	var before := JSON.stringify(station.profile.state)
+	if not _press(station,"Remove this catalog entry") or station.status.text != "Catalog or tile layouts changed. Review removal again.": return false
+	if JSON.stringify(station.profile.state) != before: return false
+	if not _press(station,"Keep catalog entry") or not _press(station,"Review removal: " + LANTERN): return false
+	if not _shows(station,"Tile layout to be removed:\n#####\n#S.E#\n#####"): return false
+	if not _press(station,"Remove this catalog entry") or station.status.text != "Local catalog entry removed." or station.title.text != CATALOG: return false
 	return _listed(station).is_empty() and not _button(station,"Enter Lantern Arcade")
 
 func _open(station: Node) -> bool:

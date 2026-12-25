@@ -10,6 +10,10 @@ the three POOLNET states at rest must use less than half the processor time the 
 same process, and a mall that used none fails, because then nothing was compared. Every number is
 printed before that is judged, and none is judged by its size.
 
+The pictures the app hands over to be shown are counted beside that by mac_shown.py, which says how.
+Each POOLNET state at rest must hand over less than half as many a second as the mall, and a count
+that saw nothing while a clock ran on screen fails.
+
 The numbers come from macOS: proc_pid_rusage gives the processor time the app's process has used
 so far, in the kernel and outside it, on all its threads, its resident memory, and the footprint
 macOS itself charges it with. The time is counted in the machine's own ticks, which are not
@@ -20,7 +24,7 @@ The app, its home folder, its keys and its closing are packaged_journeys_macos.p
 step is held to packaged_clock_windows.py's rules for POOLNET.
 
 What draws for the app on a hosted runner is a virtual machine's display, not a Mac's own screen.
-No battery is measured, nothing counts the frames drawn, work the system does for the app in
+No battery is measured, whether macOS showed a picture it was handed is not known, work the system does for the app in
 processes of its own is not seen, and nobody hears a sound: the Play button is never pressed.
 """
 import ctypes
@@ -33,6 +37,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mac_shown
 import packaged_journeys_macos as mac
 import packaged_poolnet_expect as expect
 import packaged_poolnet_rest as rest
@@ -62,10 +67,10 @@ def system():
 
 
 class Meter:
-    """What macOS says one process has used, read until it is closed."""
+    """What macOS says one process has used, read until it is closed; with `pictures`, a file mac_shown.py's library counts in, those too."""
 
-    def __init__(self, pid, library=None):
-        self.pid, self.library = pid, library or system()
+    def __init__(self, pid, library=None, pictures=None):
+        self.pid, self.library, self.pictures = pid, library or system(), pictures
         base = TIMEBASE()
         if self.library.mach_timebase_info(ctypes.byref(base)) or not base.denom:
             raise OSError(ctypes.get_errno(), "macOS would not say how long its ticks are.")
@@ -85,11 +90,18 @@ class Meter:
 
     def read(self):
         """One reading: percent of one core over the window, and memory in MiB at its end."""
+        before = self.handed()
         began, first = time.monotonic(), self.spent()
         time.sleep(same.WINDOW)
         last, elapsed = self.spent(), time.monotonic() - began
+        after = self.handed()
         found = self.asked()
-        return {"all": 100 * (last - first) / elapsed, "rss": found.ri_resident_size / same.MIB, "own": found.ri_phys_footprint / same.MIB}
+        return {"all": 100 * (last - first) / elapsed, "rss": found.ri_resident_size / same.MIB, "own": found.ri_phys_footprint / same.MIB,
+                **{way: (after[way] - before[way]) / elapsed for way in after}}
+
+    def handed(self):
+        """Pictures handed over so far, each way; nothing where they are not counted."""
+        return mac_shown.counts(self.pictures) if self.pictures else {}
 
     def close(self):
         pass
@@ -105,8 +117,8 @@ def miscounted(meter, clock=time.process_time):
 
 
 def lines(found):
-    yield "PACKAGED_POOLNET_REST_MACOS, one process, three readings a state, middle (lowest to highest). Processor: percent of one core."
-    yield f"{'state':<10} {'processor':>24} {'resident MiB':>24} {'footprint MiB':>24}"
+    yield "PACKAGED_POOLNET_REST_MACOS, one process, three readings a state, middle (lowest to highest). Processor: percent of one core. Pictures: handed over to be shown, a second."
+    yield f"{'state':<10} {'processor':>24} {'resident MiB':>24} {'footprint MiB':>24} {'pictures a second':>24}"
     for state, row in found.items():
         yield f"{state:<10} " + " ".join(f"{f'{mid} ({low} to {high})':>24}" for mid, low, high in row.values())
 
@@ -126,8 +138,19 @@ def main():
         Path(mac.journeys.SHOTS).mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="liminal-packaged-poolnet-rest-"))
     try:
+        (tmp / "count").mkdir()
+        shown = mac_shown.Shown(tmp / "count")
+        shown.build()
+        wrong, known = shown.problem(os.environ)
+        print("PACKAGED_POOLNET_REST_MACOS_COUNTER " + json.dumps(known, sort_keys=True))
+        assert not wrong, wrong
         desk = kind(str(Path(sys.argv[1]).resolve()), tmp, WORD, expect, mac.Mac())
-        found = same.table(same.measure(desk, steps, Meter))
+        pictures, more = shown.file("app")
+        desk.env.update(more)
+        readings = same.measure(desk, steps, lambda pid: Meter(pid, pictures=pictures))
+        print("PACKAGED_POOLNET_REST_MACOS_PICTURES " + json.dumps(mac_shown.counts(pictures)))
+        readings, way = mac_shown.one_way(readings)
+        found = same.table(readings)
         text = desk.logged()
         assert "ERROR:" not in text, f"The app reported errors: {text[-3000:]}"
     finally:
@@ -136,11 +159,12 @@ def main():
     for line in lines(found):
         print(line)
     sys.stdout.flush()
-    wrong = rest.problems(found)
+    wrong = same.problems(found)
     assert not wrong, "; ".join(wrong)
     print("GODOT_PACKAGED_POOLNET_REST_MACOS_OK " + json.dumps({
         "keys": desk.keys, "saves": desk.saves, "states": len(found), "readings": rest.READINGS,
         "processor": {state: row["all"][0] for state, row in found.items()},
+        "handed_over_by": way, "pictures_a_second": {state: row["shown"][0] for state, row in found.items()},
         "footprint_mib": {state: row["own"][0] for state, row in found.items()}}))
 
 

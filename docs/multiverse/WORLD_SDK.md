@@ -106,3 +106,16 @@ The same bundle can be read from a file instead of pasted. On the bundle screen 
 ### Export a reviewed room
 
 In the Community Catalog, select **Preview bundle export** next to an installed room. Review the manifest and tile grid, then copy the exact JSON. If the selected room changes while the preview is open, open a fresh preview before copying. The bundle includes only that one room and its dependency identifiers and minimum versions. It does not include dependency content, local accounts, other rooms, scripts, or assets. To move it to another profile, install its required dependencies there, then explicitly preview and approve the bundle import. Copying does not publish anything.
+
+### Safe removal synchronization (2026-12-25 UTC)
+
+The data-only community package removal preview/confirmation is now combined
+with the native Update Center, license-bearing distribution and staged-release
+preflight candidate. The approval covers the exact selected manifest, access
+settings, dependencies and validated registry/layout graph. A stale preview or
+remaining dependent package refuses removal rather than deleting files. The
+actual Godot 4.8 source `WORLD_SDK_SMOKE_OK`, `GODOT_COMMUNITY_CATALOG_OK`,
+`GODOT_COMMUNITY_BUNDLE_FILE_OK` and the 84 Update Center assertions passed in
+isolated profiles. No native graphical, final archive or physical-device
+validation is claimed. The source change requires new package evidence before
+release; previous seven archive hashes were for an earlier runtime tree.

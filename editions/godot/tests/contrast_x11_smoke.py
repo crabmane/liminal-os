@@ -1,7 +1,9 @@
 """Measure the contrast of every text the desktop scene draws, in the frames it really drew.
 
-The headless desktop draws nothing, so this starts its own X server (Xvfb) behind a one-time
-access cookie and runs one desktop process on the real X11 display driver. The stage script
+The headless desktop draws nothing, so this runs one desktop process at a time on a real display.
+On Linux that is an X server of its own (Xvfb) behind a one-time access cookie or, with --wayland,
+a Wayland session made for the run without any X server (wayland_session.py). On Windows and macOS
+it is the desktop of the person who runs it, where the application's window opens. The stage script
 (tests/contrast_x11_stage.gd) opens a fixed list of screens and takes two frames of each: one
 as drawn, one with every text colour made transparent and nothing else changed. The pixels
 that differ are the text. For each text the stage reports the colour the application asked
@@ -43,21 +45,23 @@ path the chooser would have handed over. Last, the stage puts three kinds of sav
 build cannot read into the profile it holds in memory, as another build or a hand edit could
 leave them on disk, and measures the sentence each one shows. No screen can write those.
 
-Limits: the source scene on Linux X11, software rendering, one window size (the default
-1060 by 680, where text is drawn at about nine tenths of its nominal size), standard reading
-size, and the screens listed in the stage. The saved work is one small set made for this check:
+Limits: the source scene, one window size (the default 1060 by 680, where text is drawn at about
+nine tenths of its nominal size, or what a smaller screen leaves of it on Windows and macOS),
+software rendering on Linux, standard reading size, and the screens listed in the stage. The frame
+is read from the application, before the system's own colour settings and the monitor. The saved work is one small set made for this check:
 long lists, long names and every other saved state are not covered. Pointer-over and held-down
 states, tooltips, the native file dialogs, text selection, focus outlines and other non-text
 contrast are not measured. A long text is one measurement: its sentences share one colour, and
 the first 700 characters are kept to find them by. Text that a scroll bar covers is hidden, not
 measured; the theme draws both bars solid so that no text shows through one. The painted world
 scenes are shown by setting the view, not by riding there. It says nothing about a screen
-reader, colour vision, the packaged applications, Windows or macOS.
+reader, colour vision or the packaged applications.
 No model, no network, no shell and no user file.
 
-Usage: contrast_x11_smoke.py [godot] [folder]. With a folder, the measurements and one
+Usage: contrast_x11_smoke.py [--wayland] [godot] [folder]. With a folder, the measurements and one
 screenshot of each screen are left there, the saved-work pass under saved/.
 """
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -68,6 +72,8 @@ import subprocess
 import sys
 import tempfile
 
+import wayland_session
+
 PROJECT = Path(__file__).resolve().parents[1]
 NORMAL, LARGE, LARGE_FROM = 4.5, 3.0, 24.0
 # The text's most solid pixels lie within OFF steps of 1/255 of the straight blend between the
@@ -77,12 +83,22 @@ NORMAL, LARGE, LARGE_FROM = 4.5, 3.0, 24.0
 # reach, which has less contrast, never more, and is counted in the result. The stage measures
 # OFF on the pixels past half way, so a text that never gets half way stops the check.
 REACH, OFF = 0.9, 4.0
+# The display each system is measured on, as the engine calls it. Its own name for the driver is the same in small letters.
+DISPLAYS = {"linux": "X11", "win32": "Windows", "darwin": "macOS"}
+WINDOW, SMALLEST = [1060, 680], [960, 600]
+# Windows of another shape than the application, which then stands between two bars: above and below, or at the sides.
+SHAPES = ([1000, 680], [1060, 640])
+# The signs on the mall floor are the application's smallest text beside a line, and where the two
+# meet depends on the size of the window. They are judged in these as well: what the hosted
+# Windows desktop gave, and the smallest.
+FLOORS = ([1027, 680], SMALLEST)
 DISTRICTS = 12
 ROOMS = ["Atrium", "Storefront", "Arcade QA", "Customer Service", "Greenhouse", "Archive", "Transit", "Residences", "Passage Gate"]
 SIGNS = ["ETERNAL TRANSIT  //  13", "SOMNIA  //  FIELD STATION", "AFTERHOURS  //  OPERATIONS FLOOR", "DEAD SIGNAL  //  LOCAL REVIEW",
          "CROSSROADS  //  STORY DEPOT", "ABYSSAL  //  EVIDENCE ARCHIVE", "POOLNET  //  FOCUS SANCTUARY"]
 OUTPOST = ["Greenhouse", "Workshop", "Observatory", "Quarters"]
-SCREENS = {"comfort and display": 1, "discord status": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
+FIRST = "comfort and display"
+SCREENS = {FIRST: 1, "discord status": 1, "map": 4, "district": 11, "district picker open": 1, "mall floor": 1, "room": 9,
            "World Directory": 1, "directory >": 17, "district tool >": 5, "concourse": 3, "community >": 4, "painted scene": 14}
 
 # The screens of the saved-work pass, in order, each with text it must show: the work the fill
@@ -278,29 +294,29 @@ def chosen_files(folder):
     read them can be measured. Nothing in them is real: the address and the quoted value are samples."""
     source = folder / "src"
     (source / "vendor").mkdir(parents=True)
-    (source / "vendor" / "kept.gd").write_text("extends Node\n", encoding="utf-8")
+    (source / "vendor" / "kept.gd").write_text("extends Node\n", encoding="utf-8", newline="\n")
     (source / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n")
     (source / "app.gd").write_text("\n".join([
         "# Harbor lights", "extends Node", "# TODO wire the lamp timer", "# FIXME the bell rings twice", "speed = 4",
         "var notice := \"" + "The lamp is lit at dusk by whoever holds the brass key. " * 2 + "\"",
         "password = \"placeholder-value\"", "func tidy() -> void:", "\tOS.execute(\"ls\", [])",
-        "var chart := \"http://example.org/chart\"", "verify=False", ""]), encoding="utf-8")
-    (source / "notes.md").write_text("Tide tables are posted by the door.\nAsk the harbour office before noon.\n", encoding="utf-8")
+        "var chart := \"http://example.org/chart\"", "verify=False", ""]), encoding="utf-8", newline="\n")
+    (source / "notes.md").write_text("Tide tables are posted by the door.\nAsk the harbour office before noon.\n", encoding="utf-8", newline="\n")
     # Longer than one Archive note may be, so it can only be read in parts.
     (folder / "almanac.txt").write_text("".join("Day %03d: the lamp was lit at dusk and the tide was read from the harbour wall.\n" % day
-                                                 for day in range(1, 501)), encoding="utf-8")
+                                                 for day in range(1, 501)), encoding="utf-8", newline="\n")
     # More parts than fit at a glance, so the held file can be looked through before any of it is saved.
     (folder / "yearbook.txt").write_text("".join("Day %04d: the lamp was lit at dusk and the tide was read from the harbour wall.\n" % day
-                                                  for day in range(1, 3501)), encoding="utf-8")
-    (folder / "tide.txt").write_text("".join("The tide turned at %d past the hour.\n" % minute for minute in range(1, 13)), encoding="utf-8")
+                                                  for day in range(1, 3501)), encoding="utf-8", newline="\n")
+    (folder / "tide.txt").write_text("".join("The tide turned at %d past the hour.\n" % minute for minute in range(1, 13)), encoding="utf-8", newline="\n")
     (folder / "crew.json").write_text(json.dumps({"format": "liminal-identity/1", "edition": "electron", "exportedAt": "2026-12-22T09:00:00.000Z", "identities": [
         {"id": "3f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", "name": "Ada", "profession": "Cartographer"},
-        {"id": "7a9d0e2f-1b3c-4e5d-8f60-a1b2c3d4e5f6", "name": "Bram", "profession": "Signal Keeper"}]}), encoding="utf-8")
+        {"id": "7a9d0e2f-1b3c-4e5d-8f60-a1b2c3d4e5f6", "name": "Bram", "profession": "Signal Keeper"}]}), encoding="utf-8", newline="\n")
     # A second version of the room the fill installed, so the review also says what it replaces.
     (folder / "quiet.json").write_text(json.dumps({"schema": 1, "manifest": {
         "schema": 1, "id": "community-quiet", "title": "Quiet Room", "description": "A local discovery, with a longer hall.",
         "accent": "#AACCEF", "version": 2, "dependencies": {}}, "layout": {"id": "community-quiet", "version": 2, "rows": ["######", "#S..E#", "######"]}}),
-        encoding="utf-8")
+        encoding="utf-8", newline="\n")
     return folder
 
 
@@ -368,13 +384,89 @@ def private_display(folder):
     return server, ":" + number.decode(), cookie
 
 
+def asked(words, system):
+    """The display, Godot and the folder to leave things in, from the command line."""
+    wayland = words[:1] == ["--wayland"]
+    words = words[1:] if wayland else words
+    if system not in DISPLAYS or (wayland and system != "linux"):
+        raise SystemExit("This source check runs on Linux (X11 or, with --wayland, Wayland), Windows and macOS.")
+    if len(words) > 2 or any(word.startswith("-") for word in words):
+        raise SystemExit("Usage: contrast_x11_smoke.py [--wayland] [godot] [folder]")
+    return "Wayland" if wayland else DISPLAYS[system], words[0] if words else "godot", words[1] if len(words) == 2 else None
+
+
+def profile(kind, home):
+    """What keeps one run's saved work in `home` and out of the person's own."""
+    names = {"Windows": ("APPDATA", "LOCALAPPDATA"), "macOS": ("HOME", "CFFIXED_USER_HOME")}
+    return {name: str(home) for name in names.get(kind, ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"))}
+
+
+def right_size(kind, window):
+    """A display made for the run has room for the window as it is. A person's screen can be smaller than that."""
+    if kind in ("X11", "Wayland"):
+        return window == WINDOW
+    return all(least <= found <= most for least, found, most in zip(SMALLEST, window, WINDOW))
+
+
+def fall_short(rows):
+    """The texts with less contrast than they need, each as one line."""
+    lines = []
+    for row in rows:
+        lowest, needed, _ = judge(row)
+        if lowest < needed and row["state"] != "disabled":
+            lines.append(f"{lowest:.2f} to 1, needs {needed}: '{row['text']}' ({row['kind']}, {row['px']} px) on '{row['screen']}' over {row['behind']}")
+    return lines
+
+
+def signs_read(window, found):
+    """In a window of this size every room's sign is on the mall floor and has its contrast."""
+    assert found["window"] == window, (window, found["window"])
+    signs = sorted(row["text"] for row in found["rows"] if row["kind"] == "painted" and row["screen"] == "mall floor")
+    assert signs == sorted(ROOMS), (window, signs)
+    short = fall_short(found["rows"])
+    assert not short, "in a window of %s:\n%s" % (window, "\n".join(short))
+
+
+def same_texts(window, found, rows):
+    """In a window of another shape the first screen has the same texts, in a frame that is smaller by the two bars."""
+    assert found["window"] == window, (window, found["window"])
+    across, down = found["frame"]
+    assert across <= window[0] and down <= window[1] and (across, down) != tuple(window), (window, found["frame"])
+    # The clock goes on between two runs, and with it the name of the light. It only has to be there.
+    clock = lambda text: re.sub(r"\d\d:\d\d:\d\d  ·  [A-Z]+", "the clock", text)
+    said = lambda these: sorted((clock(row["text"]), row["kind"], row["state"]) for row in these if row["screen"] == FIRST)
+    assert said(found["rows"]) and said(found["rows"]) == said(rows), (window, said(found["rows"]), said(rows))
+
+
+@contextlib.contextmanager
+def display(kind, folder):
+    """The display one measurement runs on. Gives what a process needs in its environment to draw there."""
+    env = {key: value for key, value in os.environ.items() if key not in ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY")}
+    if kind == "X11":
+        server, number, cookie = private_display(folder)
+        try:
+            yield dict(env, DISPLAY=number, XAUTHORITY=str(cookie), LIBGL_ALWAYS_SOFTWARE="1")
+        finally:
+            server.terminate()
+            server.wait(timeout=20)
+    elif kind == "Wayland":
+        stopped = wayland_session.refusal(sys.platform, shutil.which)
+        if stopped:
+            raise SystemExit(stopped)
+        with wayland_session.session(False) as desktop:
+            # sway would stretch a lone window over the whole screen. This lets it keep its own size.
+            desktop.tell('for_window [title=".*"] floating enable')
+            yield dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1")
+    else:
+        yield env
+
+
 def main():
-    if sys.platform != "linux":
-        raise SystemExit("This source check requires Linux XDG isolation and X11.")
-    found = shutil.which(sys.argv[1] if len(sys.argv) > 1 else "godot")
-    if not found or len(sys.argv) > 3:
-        raise SystemExit("Godot executable not found. Usage: contrast_x11_smoke.py [godot] [folder]")
-    godot = [str(Path(found).resolve()), "--path", str(PROJECT), "--audio-driver", "Dummy"]
+    kind, name, keep = asked(sys.argv[1:], sys.platform)
+    found = shutil.which(name)
+    if not found:
+        raise SystemExit("Godot executable not found. Usage: contrast_x11_smoke.py [--wayland] [godot] [folder]")
+    godot = [str(Path(found).resolve()), "--path", str(PROJECT), "--audio-driver", "Dummy", "--display-driver", kind.lower()]
 
     # The arithmetic first, against pairs whose answers are published.
     assert round(ratio(rgb("000000"), rgb("ffffff")), 2) == 21.0
@@ -386,41 +478,42 @@ def main():
                 for path in sorted((PROJECT / "src").glob("*.gd"))}
     assert {name: count for name, count in painters.items() if count} == {"painted_text.gd": 1}, painters
 
-    with tempfile.TemporaryDirectory(prefix="liminal-contrast-x11-") as tmp:
-        tmp = Path(tmp)
-        kept = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 else None
+    # Windows and macOS may still hold or fill the folder for a moment after the last process has ended.
+    with tempfile.TemporaryDirectory(prefix="liminal-contrast-", ignore_cleanup_errors=True) as tmp:
+        tmp = Path(tmp).resolve()
+        kept = Path(keep).resolve() if keep else None
         out = kept or tmp / "out"
-        env = {key: value for key, value in os.environ.items() if key not in ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY")}
-        server, display, cookie = private_display(tmp)
+        with display(kind, tmp) as there:
+            def run(home, script, *arguments, window=None):
+                """One desktop process on that display, with its own profile folder."""
+                size = ["--resolution", "%dx%d" % tuple(window)] if window else []
+                (tmp / home).mkdir(exist_ok=True)
+                done = subprocess.run(godot + size + ["--script", "res://tests/" + script, "--"] + list(arguments), env=dict(there, **profile(kind, tmp / home)),
+                                      capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+                output = done.stdout + done.stderr
+                assert done.returncode == 0 and not any(line.startswith("SCRIPT ERROR") for line in output.splitlines()), output
+                return output.splitlines(), output
 
-        def run(home, script, *arguments):
-            """One desktop process on the private display, with its own profile folder."""
-            (tmp / home).mkdir(exist_ok=True)
-            own = dict(env, DISPLAY=display, XAUTHORITY=str(cookie), LIBGL_ALWAYS_SOFTWARE="1")
-            own.update({key: str(tmp / home) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")})
-            done = subprocess.run(godot + ["--display-driver", "x11", "--script", "res://tests/" + script, "--"] + list(arguments),
-                                  env=own, capture_output=True, text=True, timeout=600)
-            output = done.stdout + done.stderr
-            assert done.returncode == 0 and not any(line.startswith("SCRIPT ERROR") for line in output.splitlines()), output
-            return output.splitlines(), output
+            def measure(home, folder, *arguments, window=None):
+                folder.mkdir(parents=True, exist_ok=True)
+                logs, output = run(home, "contrast_x11_stage.gd", "--contrast-stage", folder.as_posix(), "--display", kind, *arguments, *(["--shots"] if kept else []), window=window)
+                assert any(line.startswith("CONTRAST_STAGE_OK:") for line in logs), output
+                return json.loads((folder / "contrast.json").read_text(encoding="utf-8"))
 
-        def measure(home, folder, *arguments):
-            folder.mkdir(parents=True, exist_ok=True)
-            logs, output = run(home, "contrast_x11_stage.gd", "--contrast-stage", str(folder), *arguments, *(["--shots"] if kept else []))
-            assert any(line.startswith("CONTRAST_STAGE_OK:") for line in logs), output
-            return json.loads((folder / "contrast.json").read_text(encoding="utf-8"))
-
-        try:
             measured = measure("home", out)
+            # One screen again in windows of another shape. A display made for the run gives any size asked for.
+            shaped = [measure("shape-home-%d" % turn, tmp / ("shape-%d" % turn), "--only", FIRST, window=shape) for turn, shape in enumerate(SHAPES)] if kind == "X11" else []
+            floors = [measure("floor-home-%d" % turn, tmp / ("floor-%d" % turn), "--only", "mall floor", window=size) for turn, size in enumerate(FLOORS)] if kind == "X11" else []
             logs, output = run("saved-home", "contrast_x11_fill.gd", "--contrast-fill")
             assert "CONTRAST_FILL_OK" in logs, output
-            saved = measure("saved-home", out / "saved", "--saved", "--chosen", str(chosen_files(tmp / "chosen")))
-        finally:
-            server.terminate()
-            server.wait(timeout=20)
+            saved = measure("saved-home", out / "saved", "--saved", "--chosen", chosen_files(tmp / "chosen").as_posix())
 
     rows, screens = measured["rows"], measured["screens"]
-    assert measured["window"] == [1060, 680], measured["window"]
+    assert right_size(kind, measured["window"]), measured["window"]
+    for asked_for, found in zip(SHAPES, shaped):
+        same_texts(asked_for, found, rows)
+    for asked_for, found in zip(FLOORS, floors):
+        signs_read(asked_for, found)
     names = [screen["name"] for screen in screens]
     assert len(set(names)) == len(names) == sum(SCREENS.values()) and all(screen["texts"] > 0 for screen in screens), screens
     groups = [max((group for group in SCREENS if (name + " ").startswith(group + " ") or name.startswith(group + ",")), key=len) for name in names]
@@ -450,7 +543,7 @@ def main():
 
     # The same for the screens that show saved work: every one of them, in order, with that work on it.
     kept_rows, kept_screens = saved["rows"], saved["screens"]
-    assert saved["window"] == [1060, 680], saved["window"]
+    assert saved["window"] == measured["window"], (measured["window"], saved["window"])
     assert [screen["name"] for screen in kept_screens] == ["saved > " + name for name, texts in SAVED], [screen["name"] for screen in kept_screens]
     assert all(screen["texts"] > 0 for screen in kept_screens) and sum(screen["texts"] for screen in kept_screens) == len(kept_rows)
     for name, texts in SAVED:
@@ -466,7 +559,7 @@ def main():
     assert {screen["name"] for screen in kept_screens if screen.get("rewrapped")} <= {"saved > community catalog > bundle export"}, kept_screens
 
     for what, rows, screens in (("", rows, screens), (" with saved work", kept_rows, kept_screens)):
-        short, exempt, judged, faint = [], [], [], []
+        exempt, judged, faint = [], [], []
         for row in rows:
             lowest, needed, reached = judge(row)
             if reached < 1:
@@ -475,9 +568,8 @@ def main():
                 exempt.append(lowest)
             else:
                 judged.append((lowest / needed, lowest, needed, row))
-                if lowest < needed:
-                    short.append(f"{lowest:.2f} to 1, needs {needed}: '{row['text']}' ({row['kind']}, {row['px']} px) on '{row['screen']}' over {row['behind']}")
-        assert not short, "%d of %d texts fall short:\n%s" % (len(short), len(judged), "\n".join(short))
+        short = fall_short(rows)
+        assert not short, "%d of %d texts fall short in a window of %s:\n%s" % (len(short), len(judged), measured["window"], "\n".join(short))
         margin, lowest, needed, row = min(judged, key=lambda entry: entry[0])
         print("Contrast: %d texts on %d screens%s meet WCAG 1.4.3; the closest is %.2f to 1 where %s is needed ('%s' on '%s')."
               % (len(judged), len(screens), what, lowest, needed, row["text"], row["screen"]))
@@ -487,7 +579,7 @@ def main():
             reached, lowest, needed, row = min(faint, key=lambda entry: entry[0])
             print("Contrast: %d of those texts%s stop short of the colour asked for and were judged at the colour they reach; the faintest gets %.3f of the way and has %.2f to 1 where %s is needed ('%s', %s, on '%s')."
                   % (len(faint), what, reached, lowest, needed, row["text"], row["kind"], row["screen"]))
-    print("GODOT_CONTRAST_X11_OK")
+    print("GODOT_CONTRAST_%s_OK " % kind.upper() + json.dumps({"window": measured["window"], "frame": measured["frame"]}))
 
 
 if __name__ == "__main__":

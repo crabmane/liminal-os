@@ -33,6 +33,11 @@ var rows: Array = []
 var screens: Array = []
 var seen := {}
 var problem := ""
+## The size of the frames read back, and where they begin in the window. In a window of another
+## shape the engine centres the picture between two bars. It counts the bars when it says where
+## something is, and the frame does not hold them.
+var frame_size := Vector2i.ZERO
+var bars := Vector2.ZERO
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -57,8 +62,9 @@ func _run() -> void:
 		printerr("Contrast stage: --saved needs --chosen and the folder of files the driver made.")
 		quit(2)
 		return
-	if DisplayServer.get_name() != "X11":
-		printerr("Contrast stage: the display server is %s, not X11" % DisplayServer.get_name())
+	var display := args[args.find("--display") + 1] if "--display" in args else "X11"
+	if DisplayServer.get_name() != display or display == "headless":
+		printerr("Contrast stage: the display server is %s, not %s" % [DisplayServer.get_name(), display])
 		quit(2)
 		return
 	# Every text colour the default theme knows, set to nothing. Sizes and fonts are untouched,
@@ -81,7 +87,7 @@ func _run() -> void:
 		var file := FileAccess.open(out.path_join("contrast.json"), FileAccess.WRITE)
 		ok = file != null
 		if ok:
-			file.store_string(JSON.stringify({"window": [root.size.x, root.size.y], "screens": screens, "rows": rows}))
+			file.store_string(JSON.stringify({"window": [root.size.x, root.size.y], "frame": [frame_size.x, frame_size.y], "screens": screens, "rows": rows}))
 			file.close()
 	if ok: print("CONTRAST_STAGE_OK:%d screens, %d texts" % [screens.size(), rows.size()])
 	else: printerr("Contrast stage failed: ", problem)
@@ -401,7 +407,13 @@ func _frame() -> Image:
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
+	frame_size = image.get_size()
+	bars = root.get_final_transform().origin
 	return image
+
+# From what the engine says is a place in the window to that place in the frame.
+func _in_frame(place: Transform2D) -> Transform2D:
+	return Transform2D(0.0, -bars) * place
 
 func _ink(on: bool) -> void:
 	root.theme = null if on else blank
@@ -502,7 +514,7 @@ func _look(screen: String) -> void:
 		var stray := text.count(1)
 		if stray > 0:
 			var at := text.find(1)
-			problem = "%d pixels of text on '%s' belong to nothing this check reads, first at %d,%d" % [stray, screen, at % wide, at / wide]
+			problem = "%d pixels of text on '%s' belong to nothing this check reads, first at %d,%d of a %s frame in a %s window" % [stray, screen, at % wide, at / wide, frame_size, root.size]
 			if shots:
 				first.save_png(out.path_join("unread first.png"))
 				second.save_png(out.path_join("unread second.png"))
@@ -530,9 +542,9 @@ func _texts(node: Node, found: Array) -> void:
 			var state := "disabled" if node.is_item_disabled(index) else ("focus" if index == node.get_focused_item() else "")
 			var color: Color = node.get_theme_color({"disabled": "font_disabled_color", "focus": "font_hover_color", "": "font_color"}[state])
 			lines.append({"text": node.get_item_text(index), "state": state, "ink": [color.r, color.g, color.b, color.a]})
-		var frame: Transform2D = root.get_final_transform()
+		var frame: Transform2D = _in_frame(root.get_final_transform())
 		_add(found, node, "PopupMenu", "", "", node.get_theme_font_size("font_size") * frame.get_scale().y,
-			node.get_theme_color("font_color"), frame * Rect2(node.position, node.size), Rect2(Vector2.ZERO, Vector2(root.size)))
+			node.get_theme_color("font_color"), frame * Rect2(node.position, node.size), Rect2(Vector2.ZERO, Vector2(frame_size)))
 		found[-1].lines = lines
 		return
 	elif node is Control:
@@ -541,13 +553,13 @@ func _texts(node: Node, found: Array) -> void:
 		while up is CanvasItem:
 			tint *= up.modulate * up.self_modulate if up == node else up.modulate
 			up = up.get_parent()
-		var to_frame: Transform2D = node.get_viewport_transform() * node.get_global_transform()
+		var to_frame: Transform2D = _in_frame(node.get_viewport_transform()) * node.get_global_transform()
 		var grow := absf(to_frame.y.y)
-		var clip := Rect2(Vector2.ZERO, Vector2(root.size))
+		var clip := Rect2(Vector2.ZERO, Vector2(frame_size))
 		up = node.get_parent()
 		while up is Control:
 			if up.clip_contents or up is ScrollContainer:
-				clip = clip.intersection(up.get_viewport_transform() * up.get_global_rect())
+				clip = clip.intersection(_in_frame(up.get_viewport_transform()) * up.get_global_rect())
 			up = up.get_parent()
 		var color := ""
 		var words := ""
@@ -624,7 +636,7 @@ func _add(found: Array, node: Node, kind: String, words: String, state: String, 
 	# Every pixel the box touches, and one more on each side: smoothed letters reach that far.
 	var part := box.intersection(clip)
 	var from := Vector2i(part.position.floor()) - Vector2i.ONE
-	var inside := Rect2i(from, Vector2i(part.end.ceil()) + Vector2i.ONE - from).intersection(Rect2i(Vector2i.ZERO, root.size))
+	var inside := Rect2i(from, Vector2i(part.end.ceil()) + Vector2i.ONE - from).intersection(Rect2i(Vector2i.ZERO, frame_size))
 	found.append({"id": node.get_instance_id(), "kind": kind, "text": words.replace("\n", " ").substr(0, 70), "state": state,
 		"px": snappedf(px, 0.01), "ink": [color.r, color.g, color.b, color.a],
 		"box": [inside.position.x, inside.position.y, inside.size.x, inside.size.y],

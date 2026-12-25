@@ -397,3 +397,9 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .station-desktop [data-pin-app][aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .station-desktop .desktop-status{min-height:2.5em}
 @media(max-width:750px){.tabbar .tabs{max-width:65%;overflow-x:auto;padding:4px;scrollbar-width:thin}.tabbar .tabs button{flex:0 0 auto}}
+
+/* System Update Center displays bounded public metadata, not rendered web content. */
+.update-center .update-details{display:grid;gap:.35rem;min-width:0}
+.update-center .update-details p{overflow-wrap:anywhere;margin:.2rem 0}
+.update-center textarea[readonly]{display:block;width:100%;min-width:0;max-width:100%;background:var(--bg);color:var(--fg);font:12px var(--pixel);border:1px solid var(--edge);padding:6px;resize:vertical;overflow-wrap:anywhere}
+.update-center .update-release-notes{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto}

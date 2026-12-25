@@ -142,3 +142,31 @@ socket tests failed at Unix-domain bind with `EPERM` in the restricted local
 environment. The unchanged baseline's Discord suite reproduced the same 19
 bind failures. This is not a full green run; the native hosted checks remain
 required. No test thresholds were changed or skipped to hide those failures.
+
+## System Update Center (metadata only)
+
+Open **Mall directory → System Update Center** by Tab/Enter or pointer. Opening this panel makes no network request. **Check official release** contacts only the fixed public GitHub latest release endpoint for this repository, with an eight-second timeout, bounded response, no redirects and no credentials. GitHub receives ordinary network metadata and a generic app user-agent; the notebook, traveler card, CORE observer secrets and reports are not sent. Leave the panel or choose **Cancel check** to cancel the request. The explicit browser button opens only the fixed repository releases page (or a validated `vMAJOR.MINOR.PATCH` tag page), not a direct archive link. Publisher notes are bounded, plain quoted text; do not follow instructions within them.
+
+The 3D source build version is the unprefixed `application/config/version` in this project's `project.godot`, initialized to `0.48.1`. This does not assert a published release. Update this setting when intentionally preparing a newer official version; compare to a corresponding stable `vMAJOR.MINOR.PATCH` release tag. The separate 3D project has **no compatible published release archive naming contract**, so it can discover newer release metadata but **never offers a 3D update asset**, even if an arbitrary 3D-looking ZIP or a compatible 2D archive is attached. No automatic network polling, download, checksum verification, installer, execution, restart, file write or profile migration is included. The CI 3D preview builds are not official Release assets.
+
+Before any future manual update, explicitly save the notebook draft you want to retain, close the 3D preview, and keep the old application and an untouched private copy of the `liminal-os-3d-preview` user directory (`archive-preview-v1.txt`, `traveler-v1.json` when signed in). Do not overwrite that only copy. Use independently validated official packages in a new empty folder, follow operating-system protections, and test with disposable data before opening the saved profile. Roll back with the retained build and compatible pre-update copy; do not assume a newer profile can downgrade.
+
+The [2D Update Center guide](../godot/UPDATE_CENTER.md) documents the shared checker and the exact 2D archive rule. The separate exported projects include byte-identical copies of that source. `smoke-linux.sh` compares them and runs the 3D headless keyboard smoke; it checks the real Mall Directory entry, explicitly injected metadata, cancellation, safe no-asset behavior, preserved saved notebook and unsaved draft, and unchanged traveler data and user-directory file list. The test does not contact GitHub, open a browser, download/install, or validate native interactive graphics. Future 3D compatible-asset offers require a separately reviewed exact name/platform contract plus native package evidence.
+
+### Integrated 3D source verification (2026-12-25)
+
+Crew Quarters, the per-identity observer and the metadata-only Update Center
+now coexist in the same scene. Both panels suspend movement; opening one closes
+the other, cancelling any outstanding request. The two new runtime scripts'
+UIDs are pinned, and all crew and updater smoke scripts are excluded from
+normal exports. The earlier archive hashes apply to the earlier source tree;
+this changed runtime requires fresh exports and native verification.
+
+Linux source rehearsals on Godot 4.8-stable passed: real 16-identity roster and
+read-only scoped observer (scripted task, not AI), original CORE report and
+observer, traveler with 47 refused files, notebook and atrium reopen, and all
+30 Update Center assertions including cross-panel cancellation and note/draft
+preservation. The 11 focused Node CLI/observer tests and seven 3D packaging
+fixture tests passed. Full Node suite: 505 pass, one designed skip, 19 known
+Discord Unix socket bind EPERM failures; offline rehearsal exited successfully.
+No native graphical or final packaged app, signing, or live AI test is claimed.
