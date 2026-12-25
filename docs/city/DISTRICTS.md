@@ -13,7 +13,7 @@ exploration slice, not a newly registered operational district.
 | agent | Employee offices, housing, training | City integration planned; existing crew gallery is reachable from Central |
 | research | Authorized research and model lab | Planned city district |
 | memory | Search and manage scoped memories/documents | Partial 3D source slice: walk east through courtyard passage to a quiet local traveler notebook annex, or choose the checked directory/map approach. AI memory, library search and shared operational state remain planned |
-| technology | Real system telemetry, development and diagnostics | Planned city district |
+| technology | Real system telemetry, development and diagnostics | Partial 3D source slice: enclosed west courtyard CORE observer room, existing explicit manual read-only CORE report/loopback aggregate only; decorative racks, no hardware inventory or device telemetry/control |
 | creative | Project creative workflows | Planned city district |
 | commercial | Mall, plugin storefront and distribution | Planned city district; mall remains linked to Central |
 | residential | Customizable owner spaces | Planned city district |

@@ -1,5 +1,5 @@
 extends SceneTree
-## Exercise collision and actual Archive read/write in the new indoor annex.
+## Exercise collision and existing Archive/CORE tools in both indoor annexes.
 var failures := PackedStringArray()
 
 func _initialize() -> void:
@@ -38,23 +38,28 @@ func _test() -> void:
 	await physics_frame
 	var city = scene.city
 	if "invalid" in OS.get_cmdline_user_args():
-		need(city.registry.is_empty() and city.kiosks.is_empty() and city.get_node_or_null("MemoryAnnex") == null,"Tampered registry exposed annex or kiosk.")
+		need(city.registry.is_empty() and city.kiosks.is_empty() and city.get_node_or_null("MemoryAnnex") == null and city.get_node_or_null("TechnologyAnnex") == null,"Tampered registry exposed annex or kiosk.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(10,0.9,118)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened east courtyard wall.")
+		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-10,0.9,118)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened west courtyard wall.")
 		scene._open_directory()
 		var route: Button = scene.city_map_entry.get_parent().get_child(1)
 		need(route.disabled and route.text == "Visit Memory notebook annex","Invalid registry enabled direct annex route.")
+		var technology: Button = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-1)
+		need(technology.disabled and technology.text == "Visit Technology CORE annex","Invalid registry enabled direct Technology route.")
 		var original: Vector3 = scene.walker.position
 		scene._visit_memory()
+		scene._visit_technology()
 		need(scene.walker.position == original and not scene.panel.visible,"Direct call bypassed missing registry.")
 		scene._open_city_layout()
 		need(scene.city_panel.get_child(2).text.contains("annex closed") and not scene.city_panel.get_child(2).text.contains("built"),"Invalid layout advertised an unavailable annex.")
 		scene._open_city_map()
 		scene._travel_city_kiosk("memory.notebook")
-		need(not scene.city_map_buttons.has("memory.notebook") and scene.walker.position == original and scene.city_map_text.text.contains("annex closed") and not scene.city_map_text.text.contains("east of courtyard"),"Map allowed or advertised invalid annex shortcut.")
+		scene._travel_city_kiosk("technology.core")
+		need(not scene.city_map_buttons.has("memory.notebook") and not scene.city_map_buttons.has("technology.core") and scene.walker.position == original and scene.city_map_text.text.contains("annex closed") and not scene.city_map_text.text.contains("west of courtyard"),"Map allowed or advertised invalid annex shortcut.")
 		_finish()
 		return
 	if city.registry.is_empty():
-		need(false,"Canonical v2 registry unavailable.")
+		need(false,"Canonical v3 registry unavailable.")
 		_finish()
 		return
 	if "reopen" in OS.get_cmdline_user_args():
@@ -101,6 +106,8 @@ func _test() -> void:
 		need(root.get_visible_rect().encloses(scene.directory_panel.get_global_rect()),"Directory panel clipped at "+str(size)+" "+str(scene.directory_panel.get_global_rect()))
 		for i in 12: key(KEY_TAB)
 		need(root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Focused annex shortcut clipped at "+str(size))
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner() is Button and root.gui_get_focus_owner().text == "Visit Technology CORE annex" and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Technology directory shortcut missing or clipped at "+str(size))
 		key(KEY_ESCAPE)
 		scene._open_city_map()
 		await process_frame
@@ -108,6 +115,8 @@ func _test() -> void:
 		need(root.get_visible_rect().encloses(scene.city_map_panel.get_global_rect()),"Map panel clipped at "+str(size)+" "+str(scene.city_map_panel.get_global_rect()))
 		for i in 7: key(KEY_TAB)
 		need(root.gui_get_focus_owner() == scene.city_map_buttons["memory.notebook"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Focused annex map shortcut clipped or wrong at "+str(size))
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner() == scene.city_map_buttons["technology.core"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Technology map shortcut missing or clipped at "+str(size))
 		key(KEY_ESCAPE)
 		need(scene.city_map_entry.has_focus(),"Map Escape did not restore old directory shortcut.")
 		key(KEY_ESCAPE)
@@ -153,6 +162,43 @@ func _test() -> void:
 	need(not FileAccess.file_exists("user://"+city.SAVE) and not FileAccess.file_exists(scene.Traveler.CARD),"Annex navigation saved unrelated state.")
 	need(scene.observer_request == null and scene.crew_live_request == null and not scene.update_checker.waiting,"Annex began unrequested network.")
 	need(FileAccess.get_file_as_string(scene.NOTE) == "Memory annex continuity.","Closing draft unexpectedly saved it.")
+	# Separate western indoor room and physical route to existing CORE.
+	scene._open_city_map()
+	scene._travel_city_kiosk("courtyard")
+	await walk(scene,Vector3.BACK,140)
+	await walk(scene,Vector3.LEFT,680)
+	need(scene.active_room == "technology" and scene.walker.position.x < -30.0 and absf(scene.walker.position.y-0.9)<0.01,"Could not actually walk west through the continuous Technology floor.")
+	need(not scene.city_overview.available() and not scene.city_atmosphere.outside(),"Technology annex falsely outdoors.")
+	need(city.interact_at(scene.walker.position) == city.TECHNOLOGY_SERVICE,"Walked CORE kiosk not interactive.")
+	for at in [Vector3(-34,0.9,118),Vector3(-32,0.9,124.6),Vector3(-40,0.9,118),Vector3(-17,0.9,120)]:
+		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,at),Vector3.ZERO,null,0.001,true),"Technology collision missing at "+str(at))
+	key(KEY_F)
+	need(scene.snapshot_panel.visible and scene.snapshot_choose.has_focus() and scene.snapshot_status.text.contains("No automatic requests") and scene.observer_request == null,"Physical CORE F began a request or failed to open existing panel.")
+	key(KEY_ESCAPE)
+	need(scene.directory_button.has_focus() and scene.observer_token.text.is_empty() and scene.snapshot_status.text.is_empty(),"CORE close leaked observer state.")
+	await walk(scene,Vector3.RIGHT,500)
+	need(scene.active_room == "courtyard" and scene.walker.position.x > -10.0,"Technology physical return blocked.")
+	scene._open_directory()
+	for i in 13: key(KEY_TAB)
+	var obstructed_pos: Vector3 = scene.walker.position
+	scene._solid(city.TECHNOLOGY_START,Vector3(0.8,1.6,0.8),Color.WHITE)
+	var block: Node = scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.directory_panel.visible and scene.walker.position == obstructed_pos and scene.directory_room.text.contains("obstructed"),"Technology shortcut accepted obstructed approach.")
+	block.queue_free()
+	await process_frame
+	await physics_frame
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.active_room == "technology" and scene.walker.position == city.TECHNOLOGY_START,"Technology safe directory approach refused.")
+	scene._open_city_map()
+	need(scene.city_map_text.text.contains("Technology District") and not scene.city_map.visitor_in_city,"Technology annex misrepresented in map.")
+	for i in 8: key(KEY_TAB)
+	key(KEY_ENTER)
+	need(scene.walker.position == city.TECHNOLOGY_START and scene.active_room == "technology","Technology map approach failed.")
+	need(scene.observer_request == null and scene.crew_live_request == null and not scene.update_checker.waiting,"Technology annex route requested network.")
+	need(not FileAccess.file_exists("user://"+city.SAVE) and FileAccess.get_file_as_string(scene.NOTE) == "Memory annex continuity.","Technology route changed local notes or layout.")
 	_finish()
 
 func _finish() -> void:

@@ -32,6 +32,13 @@ func _test() -> void:
 	for i in 4: _key(KEY_TAB)
 	_key(KEY_ENTER)
 	_need(scene.snapshot_panel.visible and scene.snapshot_choose.has_focus(),"Report not accessible.")
+	_key(KEY_ESCAPE)
+	scene._open_city_map()
+	scene._travel_city_kiosk("technology.core")
+	await physics_frame
+	_need(scene.active_room == "technology" and scene.observer_request == null,"Technology route requested network or failed.")
+	_key(KEY_F)
+	_need(scene.snapshot_panel.visible and scene.snapshot_choose.has_focus() and scene.observer_request == null,"Technology physical F did not reuse manual CORE panel.")
 	_key(KEY_TAB)
 	_need(scene.observer_port.has_focus(),"Port inaccessible by keyboard.")
 	scene.observer_port.text = "http:"

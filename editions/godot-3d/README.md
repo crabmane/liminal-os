@@ -221,3 +221,11 @@ database. The Central schematic remains Central-only and offers the annex
 as a separate checked shortcut. Run `python3 smoke-city-memory.py /path/to/godot`
 for source collision, notebook restart, compact navigation and registry-refusal
 rehearsals; not native graphical acceptance.
+
+The roofed **Technology CORE annex** connects to the west of the same
+courtyard, with checked map and directory approach (-34,119).
+Press F at its CORE terminal (-34,118) for the existing report viewer
+or explicitly initiate the existing local read-only observer service.
+The static racks are not detected devices; no network discovery,
+hardware telemetry, device controls, automatic requests or shared
+profile state is added. The same source rehearsal covers both annexes.

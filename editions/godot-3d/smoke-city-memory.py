@@ -1,4 +1,4 @@
-"""Actual Memory annex walk, local notebook continuity and restarted process."""
+"""Actual Memory and Technology annex walks, local notebook continuity and restarted process."""
 import os
 from pathlib import Path
 import shutil
@@ -25,10 +25,14 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
     shutil.copytree(PROJECT, invalid, ignore=shutil.ignore_patterns(".godot", "build", "__pycache__"))
     registry = invalid / "city-layout.json"
     # Valid shape/version, only one reviewed coordinate differs.
-    registry.write_bytes(registry.read_bytes().replace(b'"x": 34, "z": 118', b'"x": 35, "z": 118'))
-    result = subprocess.run([sys.argv[1], "--headless", "--path", str(invalid), "--script",
-                             "res://smoke_city_memory.gd", "--", "invalid"],
-                            env=env, text=True, capture_output=True, timeout=100)
-    print(result.stdout, result.stderr)
-    assert result.returncode == 0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
-    assert note.read_text() == "Memory annex continuity."
+    canonical = registry.read_bytes()
+    for old, changed in ((b'"x": 34, "z": 118', b'"x": 35, "z": 118'),
+                         (b'"x": -34, "z": 118', b'"x": -35, "z": 118')):
+        assert old in canonical
+        registry.write_bytes(canonical.replace(old, changed))
+        result = subprocess.run([sys.argv[1], "--headless", "--path", str(invalid), "--script",
+                                 "res://smoke_city_memory.gd", "--", "invalid"],
+                                env=env, text=True, capture_output=True, timeout=100)
+        print(result.stdout, result.stderr)
+        assert result.returncode == 0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+        assert note.read_text() == "Memory annex continuity."

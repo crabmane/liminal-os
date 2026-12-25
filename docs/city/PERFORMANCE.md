@@ -105,3 +105,15 @@ single-frame CPU cost, rendered FPS, native display latency, or GPU
 performance. The test does not prove usability with screen readers,
 graphics driver behavior, sustained play or physical Raspberry Pi
 capacity. Native graphical and cross-platform exact-release gates remain open.
+
+## Technology annex v3 follow-up
+
+The same Linux x86_64 Godot 4.8 headless lifecycle probe, now 27
+checked transfers per cycle including both annexes, measured 1013
+scene nodes, 4007 objects, 16 resources, and three cached mesh scenes
+in all eight loaded cycles; 1621 objects and one tree node after each
+teardown. The cumulative reaped-child maximum RSS was 113740 KiB
+(about 111 MiB). First/reopen wall durations were 4.771/4.088 seconds
+including deliberate process/physics waits; no leak, FPS, GPU, native
+desktop or device performance certification is implied. The deliberate
+tampered-registry process also refused kiosk registration.

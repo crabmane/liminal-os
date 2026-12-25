@@ -72,3 +72,13 @@ plaza, persistent cosmetic seed, and physical plus conventional access
 to four existing tools. Eleven districts remain explicitly planned.
 See [status manifest](../city/CITY_STATUS.json); no stable city release
 or complete expansion is claimed.
+
+## Living Digital Civilization unified roadmap (2026-12-25)
+
+The owner's expanded [ten-phase integration roadmap](../civilization/ROADMAP.md)
+and [machine-readable feature inventory](../civilization/FEATURE_INVENTORY.json)
+coordinate the existing Multiverse, Living Hypernet, Enterprise and Infinite
+City workstreams and add explicit home infrastructure and creative production
+gates. These are acceptance targets, not a replacement runtime or a shipping
+claim. Continue to record narrow feature evidence in each existing manifest,
+and verify the actual integrated candidate under the release checklist.

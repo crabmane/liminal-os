@@ -66,6 +66,7 @@ func _test() -> void:
 	for building in city.registry.buildings:
 		var expected: Vector3 = city.kiosks[building.service]+Vector3(0,0.9,1.0)
 		var destination: Button = scene.city_map_buttons[building.id]
+		if building.district == "central": need(destination.accessibility_name.begins_with("Travel to "), "Accessible travel action lacks verb.")
 		destination.grab_focus()
 		var pos: Vector3 = scene.walker.position
 		# Make one real collision obstacle at the destination, then prove the
@@ -86,7 +87,7 @@ func _test() -> void:
 		key(KEY_F)
 		match building.service:
 			"archive", "notebook": need(scene.panel.visible,"Local notebook F route missing.")
-			"core": need(scene.snapshot_panel.visible and scene.observer_request == null,"CORE F route performed unrequested work.")
+			"core", "core-observer": need(scene.snapshot_panel.visible and scene.observer_request == null,"CORE F route performed unrequested work.")
 			"crew": need(scene.roster_panel.visible and scene.roster.is_empty(),"Crew F route invented presence.")
 			"update": need(scene.update_panel.visible and not scene.update_checker.waiting,"Update F route started network.")
 		key(KEY_ESCAPE)

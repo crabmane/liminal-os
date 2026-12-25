@@ -1,0 +1,2284 @@
+{
+  "schemaVersion": 1,
+  "title": "LIMINAL OS — The Living Digital Civilization",
+  "auditedAtUTC": "2026-12-25T07:23:00Z",
+  "liveMain": "3341c8b6b37e4c2d418bf31ff962e51d7ea64465",
+  "stagedAuditBase": "b36b6fdf10c50b5d5571cf60f769b20739ee6d16",
+  "stagedAuditTree": "5950b1943167bc52afa0934e5088da49e5bc7450",
+  "candidateRelationship": {
+    "status": "diverged",
+    "ahead": 78,
+    "behind": 4,
+    "compare": "https://github.com/crabmane/liminal-os/compare/3341c8b6b37e4c2d418bf31ff962e51d7ea64465...b36b6fdf10c50b5d5571cf60f769b20739ee6d16"
+  },
+  "statuses": [
+    "Not started",
+    "In development",
+    "Partially implemented",
+    "Implemented but unverified",
+    "Verified",
+    "Blocked",
+    "Deferred"
+  ],
+  "statusSemantics": "supportedEditions records partial source seams only; targetEditions is the product target and not a platform compatibility promise. All per-feature criteria must be independently reviewed on the exact relevant candidate and true before a broad feature is Verified. False means not fully verified against this unified gate, not necessarily failed or absent. Historical narrower manifests retain their own verified counts. Narrow criteria can be credited when their exact wording matches scoped recorded evidence. A criterion marked true carries verification reference, observation time, scope, paths and source URLs; it does not mark its broader feature or platform verified.",
+  "features": [
+    {
+      "id": "audit",
+      "name": "Repository baseline",
+      "description": "Inventory existing sources and isolate exact candidates.",
+      "milestone": 0,
+      "dependencies": [],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Fresh narrow source audit: 7/7 passed; full final suite not rerun",
+      "evidence": [
+        "docs/multiverse/DEVELOPMENT_STATUS.md",
+        "docs/multiverse/LIVING_HYPERNET_STATUS.json",
+        "docs/multiverse/ENTERPRISE_STATUS.json",
+        "docs/city/CITY_STATUS.json"
+      ],
+      "knownLimitations": "Staged and live histories diverge; no all-green final candidate.",
+      "remainingWork": "Sync exact main, attain all required CI, and refresh this manifest.",
+      "acceptanceCriteria": [
+        {
+          "id": "audit-1",
+          "requirement": "Inventory the active integration tracks, current main, staged baseline branches and open PRs at this snapshot",
+          "verified": true,
+          "verification": {
+            "ref": "3341c8b6b37e4c2d418bf31ff962e51d7ea64465 / b36b6fdf10c50b5d5571cf60f769b20739ee6d16",
+            "observedAtUTC": "2026-12-25T07:23:00Z",
+            "scope": "Repository scope snapshot; source paths, test inventory, existing manifests and three branch-list pages, including the two open PRs. Documented in the audit roadmap; not every functionality gate verified.",
+            "paths": [
+              "docs/civilization/ROADMAP.md",
+              "docs/multiverse/LIVING_HYPERNET_STATUS.json",
+              "docs/multiverse/ENTERPRISE_STATUS.json",
+              "docs/city/CITY_STATUS.json"
+            ],
+            "urls": [
+              "https://github.com/crabmane/liminal-os/tree/3341c8b6b37e4c2d418bf31ff962e51d7ea64465",
+              "https://github.com/crabmane/liminal-os/tree/b36b6fdf10c50b5d5571cf60f769b20739ee6d16"
+            ]
+          }
+        },
+        {
+          "id": "audit-2",
+          "requirement": "Document exact-head check status and known audit baseline gaps without claiming cancelled or pending checks passed",
+          "verified": true,
+          "verification": {
+            "ref": "95e6efb229982268ac772a5850264c0e51fe715e",
+            "observedAtUTC": "2026-12-25T07:23:00Z",
+            "scope": "Exact #227 workflow job snapshot: 18/22 passed, one Intel Mac failure, two Apple Silicon cancelled, one pending. Staged repair not counted, 7/7 fresh local source checks and known full-suite environmental failures separately recorded.",
+            "paths": [
+              "docs/civilization/ROADMAP.md"
+            ],
+            "urls": [
+              "https://github.com/crabmane/liminal-os/actions/runs/51735722394",
+              "https://github.com/crabmane/liminal-os/actions/runs/51735722923",
+              "https://github.com/crabmane/liminal-os/actions/runs/51735722423",
+              "https://github.com/crabmane/liminal-os/actions/runs/51735722395"
+            ]
+          }
+        },
+        {
+          "id": "audit-3",
+          "requirement": "Reconcile candidate with live main and all required checks",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "name": "Authoritative independent runtime",
+      "description": "Keep the existing Harness and typed events; unify edition command transport without copying live databases.",
+      "milestone": 1,
+      "dependencies": [
+        "audit"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/index.js",
+        "src/harness/db.js",
+        "src/harness/events.js",
+        "src/harness/server.js",
+        "editions/godot/src/liminal_core.gd",
+        "docs/multiverse/ARCHITECTURE.md"
+      ],
+      "knownLimitations": "Separate profiles; Godot application lifetime and one-shot worker are not a persistent cross-edition daemon.",
+      "remainingWork": "Specify and implement scoped versioned local command/event API, single-writer migrations, resumable independent service.",
+      "acceptanceCriteria": [
+        {
+          "id": "core-1",
+          "requirement": "One authoritative record for each operation",
+          "verified": false
+        },
+        {
+          "id": "core-2",
+          "requirement": "Authenticated scoped event/command transport from all clients",
+          "verified": false
+        },
+        {
+          "id": "core-3",
+          "requirement": "Explicit background operation survives renderer exit",
+          "verified": false
+        },
+        {
+          "id": "core-4",
+          "requirement": "Restart/recovery and no second writer",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "name": "Multi-agent orchestration and lifecycle",
+      "description": "Persistent agent/task identities, delegation, teams, quality gates and real task receipts.",
+      "milestone": 1,
+      "dependencies": [
+        "core"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/crew.js",
+        "src/harness/runner.js",
+        "src/harness/worker.js",
+        "src/harness/workers.js",
+        "docs/multiverse/DEVELOPMENT_STATUS.md"
+      ],
+      "knownLimitations": "Scripted fixture is not inference; continuous supervisor decomposition and voice/computer use not complete.",
+      "remainingWork": "Bound delegation depth, concurrent execution, cancellation, retry budget and review; validate authorized browser/computer/remote workers separately.",
+      "acceptanceCriteria": [
+        {
+          "id": "agents-1",
+          "requirement": "Bounded dependency-aware multi-agent run with approved actual output",
+          "verified": false
+        },
+        {
+          "id": "agents-2",
+          "requirement": "No infinite delegation or implicit privilege",
+          "verified": false
+        },
+        {
+          "id": "agents-3",
+          "requirement": "Durable checkpoints and cancellation",
+          "verified": false
+        },
+        {
+          "id": "agents-4",
+          "requirement": "Explicit approval before browser/device use",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "providers",
+      "name": "Model routing and provider lifecycle",
+      "description": "Existing fixed scope adapters and model lab; local-first optional inference.",
+      "milestone": 1,
+      "dependencies": [
+        "core",
+        "agents"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/providers.js",
+        "src/harness/model-lab.js",
+        "editions/godot/src/providers.gd",
+        "docs/MAGNITUDE.md"
+      ],
+      "knownLimitations": "Provider adapters and synthetic transports are not live validation; consumer subscriptions are not API keys.",
+      "remainingWork": "Capability/health/rate and cost routing; explicit provider inventory including OpenAI, Anthropic, Claude Code, Codex, Gemini, Ollama, LM Studio, OpenRouter, DeepSeek, Mistral, Groq and custom endpoints.",
+      "acceptanceCriteria": [
+        {
+          "id": "providers-1",
+          "requirement": "Test configured supported provider success/failure with explicit consent",
+          "verified": false
+        },
+        {
+          "id": "providers-2",
+          "requirement": "No provider fallback without bounded policy",
+          "verified": false
+        },
+        {
+          "id": "providers-3",
+          "requirement": "No credentials in persisted records",
+          "verified": false
+        },
+        {
+          "id": "providers-4",
+          "requirement": "Report unknown usage and cancellation precisely",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "permissions",
+      "name": "Scoped approvals, security, and recovery",
+      "description": "Existing exact call approvals, allowlists, backup and permission tests; no renderer arbitrary shell.",
+      "milestone": 1,
+      "dependencies": [
+        "core"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/auth.js",
+        "src/harness/tools.js",
+        "src/core/backup.js",
+        "docs/multiverse/THREAT_MODEL.md",
+        "docs/enterprise-security-gate.md"
+      ],
+      "knownLimitations": "Threat reviews for expansion, secure credential stores/encrypted vaults and full edition recovery incomplete.",
+      "remainingWork": "Preserve approval fingerprint, revocation and paused restore; isolate new capabilities, explicit tool transfers, secure backups; security review at each feature.",
+      "acceptanceCriteria": [
+        {
+          "id": "permissions-1",
+          "requirement": "Cross-scope and stale approval rejected",
+          "verified": false
+        },
+        {
+          "id": "permissions-2",
+          "requirement": "Crash/backup restore disarmed",
+          "verified": false
+        },
+        {
+          "id": "permissions-3",
+          "requirement": "No agent self-grants",
+          "verified": false
+        },
+        {
+          "id": "permissions-4",
+          "requirement": "Audit and independent threat review",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "automation",
+      "name": "Persistence and approved automation",
+      "description": "Existing Automation Plant, explicit recurring arm, exact version review and atomic due claim.",
+      "milestone": 1,
+      "dependencies": [
+        "core",
+        "permissions",
+        "agents"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Fresh narrow 1/1 real SQLite recurring fixture passed; scripted no live provider",
+      "evidence": [
+        "src/harness/automation.js",
+        "src/core/workflows.js",
+        "test/enterprise-schedule.test.js",
+        "docs/multiverse/ENTERPRISE_STATUS.json"
+      ],
+      "knownLimitations": "Current app/runtime must be running; local schedule evidence does not prove arbitrary email/webhook/file/calendar integrations.",
+      "remainingWork": "Independent service run, bounded missed-run/stop/retry and trigger adapters with separately scoped approvals.",
+      "acceptanceCriteria": [
+        {
+          "id": "automation-1",
+          "requirement": "Reviewed local recurring policy survives restart, catches up at most one occurrence in its original organization",
+          "verified": true,
+          "verification": {
+            "ref": "b36b6fdf10c50b5d5571cf60f769b20739ee6d16",
+            "observedAtUTC": "2026-12-25T07:29:17Z",
+            "scope": "Fresh real SQLite fixture explicitly reviewed the policy, reopened after three days and verified enabled state and exactly one catch-up, no backlogged repeated occurrence. Scripted local provider only.",
+            "paths": [
+              "test/enterprise-schedule.test.js"
+            ],
+            "urls": []
+          }
+        },
+        {
+          "id": "automation-2",
+          "requirement": "Changed or revoked local recurring policy cannot schedule another run after it is disarmed",
+          "verified": true,
+          "verification": {
+            "ref": "b36b6fdf10c50b5d5571cf60f769b20739ee6d16",
+            "observedAtUTC": "2026-12-25T07:29:17Z",
+            "scope": "Fresh real SQLite fixture denied intake without output or provider calls, edited active policy (disarmed), advanced clock, resumed and asserted no extra run. Only local recurrence behavior, not arbitrary future triggers.",
+            "paths": [
+              "test/enterprise-schedule.test.js"
+            ],
+            "urls": []
+          }
+        },
+        {
+          "id": "automation-3",
+          "requirement": "One reviewed scoped local recurring run creates actual output and a persisted run/approval record",
+          "verified": true,
+          "verification": {
+            "ref": "b36b6fdf10c50b5d5571cf60f769b20739ee6d16",
+            "observedAtUTC": "2026-12-25T07:29:17Z",
+            "scope": "Fresh fixture created a real scoped local file only after workflow and separate tool approvals, checked file bytes, saved completed/failed run and zero reported scripted project tokens; Beta profile and workspace remained untouched. No model inference or external publication.",
+            "paths": [
+              "test/enterprise-schedule.test.js"
+            ],
+            "urls": []
+          }
+        },
+        {
+          "id": "automation-4",
+          "requirement": "Each event adapter verified and revocable",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "budgets",
+      "name": "Token and computational limits",
+      "description": "Durable attempt cap, actual/estimated token ledger and exact user-entered estimate.",
+      "milestone": 1,
+      "dependencies": [
+        "core",
+        "providers",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/task-budget.js",
+        "src/harness/economy.js",
+        "src/harness/model-usage.js",
+        "docs/multiverse/TREASURY_ESTIMATE.md"
+      ],
+      "knownLimitations": "Unknown monetary charge remains unknown; hard dollar caps and reservations not complete.",
+      "remainingWork": "Bounded provider request and worker retries; enforce configured limits before dispatch; estimate separately from provider billing.",
+      "acceptanceCriteria": [
+        {
+          "id": "budgets-1",
+          "requirement": "Hard atomic dispatch reservation and exhaustion refusal",
+          "verified": false
+        },
+        {
+          "id": "budgets-2",
+          "requirement": "Reported/unknown/estimated/cached counts distinct",
+          "verified": false
+        },
+        {
+          "id": "budgets-3",
+          "requirement": "Verified quote and hard spending policy",
+          "verified": false
+        },
+        {
+          "id": "budgets-4",
+          "requirement": "No fabricated charges",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "name": "Scoped MCP and integration gateway",
+      "description": "Existing receipt MCP and local explicitly selected organization census.",
+      "milestone": 1,
+      "dependencies": [
+        "core",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Fresh 5/5 actual stdio subprocess census tests pass; not remote MCP integration",
+      "evidence": [
+        "scripts/mcp-receipts.js",
+        "src/core/mcp-client.js",
+        "src/core/organization-census.js",
+        "test/organization-census-mcp.test.js"
+      ],
+      "knownLimitations": "Census is read-only, bounded to original-world counts; no general remote tool access or scoped multi-app write gateway.",
+      "remainingWork": "Document typed tool discovery, least authority approval and revoke; prove guarded connector actions individually.",
+      "acceptanceCriteria": [
+        {
+          "id": "mcp-1",
+          "requirement": "Authenticate and pin selected scope",
+          "verified": false
+        },
+        {
+          "id": "mcp-2",
+          "requirement": "Validate schemas, permissions and untrusted content",
+          "verified": false
+        },
+        {
+          "id": "mcp-3",
+          "requirement": "Test connection, disconnect, history and failures",
+          "verified": false
+        },
+        {
+          "id": "mcp-4",
+          "requirement": "Remote access closed by default",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "org",
+      "name": "Isolated corporate organizations",
+      "description": "Organizations use the existing Harness/Multiverse and isolated startup-bound profiles.",
+      "milestone": 2,
+      "dependencies": [
+        "core",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/core/organizations.js",
+        "src/core/organization-backup.js",
+        "docs/multiverse/ENTERPRISE_STATUS.json",
+        "test/enterprise-isolation.test.js"
+      ],
+      "knownLimitations": "Selected-world export only; Godot parity and native profile switch unverified.",
+      "remainingWork": "Native switch/restart, complete bounded organization inventory/export/recovery, shared command scope.",
+      "acceptanceCriteria": [
+        {
+          "id": "org-1",
+          "requirement": "Create and switch two organizations without record or credential mixing",
+          "verified": false
+        },
+        {
+          "id": "org-2",
+          "requirement": "Every task and approval tied to organization",
+          "verified": false
+        },
+        {
+          "id": "org-3",
+          "requirement": "Export/restore with new paused authority",
+          "verified": false
+        },
+        {
+          "id": "org-4",
+          "requirement": "Verify native restart",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "hr",
+      "name": "HR, training and employee progression",
+      "description": "Hire, dismiss, preserve archive, rehire, class metadata, feedback and reviewed task evidence.",
+      "milestone": 2,
+      "dependencies": [
+        "org",
+        "agents"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/hr.js",
+        "src/harness/classes.js",
+        "src/harness/progression.js",
+        "src/harness/feedback.js",
+        "docs/multiverse/LIVING_HYPERNET_STATUS.json"
+      ],
+      "knownLimitations": "16-class HR data and local feedback do not establish model fine-tuning; complete scheduling/interview/capacity and cross-edition identity absent.",
+      "remainingWork": "Complete assessments, teams/supervision, scheduling, capacity, promotion recommendations and explicit scope review.",
+      "acceptanceCriteria": [
+        {
+          "id": "hr-1",
+          "requirement": "Hire/transfer/dismiss/revoke/rehire keeps immutable identity and history",
+          "verified": false
+        },
+        {
+          "id": "hr-2",
+          "requirement": "Exact accepted evidence drives progression only",
+          "verified": false
+        },
+        {
+          "id": "hr-3",
+          "requirement": "No rank or fiction grants security authority",
+          "verified": false
+        },
+        {
+          "id": "hr-4",
+          "requirement": "Scoped training retrieval and performance benchmarks",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "departments",
+      "name": "Sixteen corporate departments",
+      "description": "Reuse existing departments and HQ/Engineering/CRM/marketing/media/automation routes.",
+      "milestone": 2,
+      "dependencies": [
+        "org",
+        "hr",
+        "agents"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/crew.js",
+        "src/ui/enterprise-panel.mjs",
+        "docs/multiverse/ENTERPRISE_DISTRICT.md"
+      ],
+      "knownLimitations": "Executive, HR, Finance, Engineering, R&D, Marketing, Sales, Legal, Cybersecurity, QA, IT Support, Procurement, Logistics, Customer Service, Creative Studio and Operations are targets, not all physical/functional.",
+      "remainingWork": "Register each department's actual tool route, queue, assigned workers and report; use legal/compliance assistance only, not automated legal commitments.",
+      "acceptanceCriteria": [
+        {
+          "id": "departments-1",
+          "requirement": "Every requested department has a genuine scoped operation",
+          "verified": false
+        },
+        {
+          "id": "departments-2",
+          "requirement": "Assigned employee and output trace",
+          "verified": false
+        },
+        {
+          "id": "departments-3",
+          "requirement": "Permissions and data isolation",
+          "verified": false
+        },
+        {
+          "id": "departments-4",
+          "requirement": "Unrestricted direct menu access",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "offices",
+      "name": "Employee offices and task projections",
+      "description": "Employee Office with persisted desk assignment and record links.",
+      "milestone": 2,
+      "dependencies": [
+        "org",
+        "hr",
+        "agents"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/office.js",
+        "src/ui/office-panel.mjs",
+        "test/employee-office.test.mjs"
+      ],
+      "knownLimitations": "No complete physical 2D/3D office per employee or live cross-edition task state.",
+      "remainingWork": "Add terminal/calendar/notes/communication links and status projection designed for unavailable/idle/wait/blocked.",
+      "acceptanceCriteria": [
+        {
+          "id": "offices-1",
+          "requirement": "Same agent/task/memory survives office change/restart",
+          "verified": false
+        },
+        {
+          "id": "offices-2",
+          "requirement": "Real active task state vs fictional routines",
+          "verified": false
+        },
+        {
+          "id": "offices-3",
+          "requirement": "Scoped menu and physical access",
+          "verified": false
+        },
+        {
+          "id": "offices-4",
+          "requirement": "Custom appearance never changes grants",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "meetings",
+      "name": "Conference board and real planning",
+      "description": "Scoped task and approval counts, real board, persisted owner agenda and decisions.",
+      "milestone": 2,
+      "dependencies": [
+        "org",
+        "agents",
+        "budgets"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/conference.js",
+        "src/ui/conference-panel.mjs",
+        "docs/multiverse/CONFERENCE_BOARD.md"
+      ],
+      "knownLimitations": "No real multi-agent meeting recording, transcripts, projector or automatic action extraction.",
+      "remainingWork": "Use existing tasks/dependency graph and approved agent discussion; persist transcripts and accepted decisions.",
+      "acceptanceCriteria": [
+        {
+          "id": "meetings-1",
+          "requirement": "Board values reconcile with actual records",
+          "verified": false
+        },
+        {
+          "id": "meetings-2",
+          "requirement": "Agent attendance matches real execution",
+          "verified": false
+        },
+        {
+          "id": "meetings-3",
+          "requirement": "Owner can review/approve action items",
+          "verified": false
+        },
+        {
+          "id": "meetings-4",
+          "requirement": "No invented progress/cost",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "finance",
+      "name": "Finance and treasury projection",
+      "description": "Historical department allocation, bounded cost estimates, real host telemetry.",
+      "milestone": 2,
+      "dependencies": [
+        "org",
+        "budgets"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/economy.js",
+        "src/core/model-cost.mjs",
+        "src/core/telemetry.js",
+        "docs/multiverse/TREASURY_ESTIMATE.md"
+      ],
+      "knownLimitations": "No full confirmed monetary ledger, provider charges, daily/monthly multi-scope hard cap or energy/GPU accounting.",
+      "remainingWork": "Build scoped reported/unknown cost and resource ledger with explicit price provenance and reservation policy.",
+      "acceptanceCriteria": [
+        {
+          "id": "finance-1",
+          "requirement": "Reconcile recorded usage by agent/project/department",
+          "verified": false
+        },
+        {
+          "id": "finance-2",
+          "requirement": "Separate estimates, reported charges and fiction",
+          "verified": false
+        },
+        {
+          "id": "finance-3",
+          "requirement": "Alerts and approval limits",
+          "verified": false
+        },
+        {
+          "id": "finance-4",
+          "requirement": "Export scoped totals",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "library",
+      "name": "Grand Library ingestion and evidence",
+      "description": "Current scoped FTS/source attribution, version-specific SHA citation and graph.",
+      "milestone": 3,
+      "dependencies": [
+        "core",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/memory.js",
+        "src/harness/knowledge.js",
+        "test/knowledge-graph.test.mjs",
+        "test/library-citations.test.mjs"
+      ],
+      "knownLimitations": "PDF/spreadsheet ingestion, hybrid/vector search, external verification and full shared library incomplete.",
+      "remainingWork": "Bounded explicit file ingestion, schema and provenance, local embeddings optional; exact source/revision citation; no auto ingestion.",
+      "acceptanceCriteria": [
+        {
+          "id": "library-1",
+          "requirement": "Approved input document searchable with same revision/hash",
+          "verified": false
+        },
+        {
+          "id": "library-2",
+          "requirement": "Cross-scope retrieval refused",
+          "verified": false
+        },
+        {
+          "id": "library-3",
+          "requirement": "Source labels and claims distinct",
+          "verified": false
+        },
+        {
+          "id": "library-4",
+          "requirement": "Physical and accessible conventional retrieval",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "name": "Memory Bank retention and recovery",
+      "description": "Persisted private/local references, scoped archive and allowed feedback records.",
+      "milestone": 3,
+      "dependencies": [
+        "core",
+        "permissions",
+        "library"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/memory.js",
+        "editions/godot/src/crew_memory.gd",
+        "docs/multiverse/ARCHITECTURE.md"
+      ],
+      "knownLimitations": "Not a shared encrypted vault or automatic memory synchronization; note references are not full AI memory.",
+      "remainingWork": "Retention/export/delete, encryption/key management, provenance, approved share; verify linked revisions after restore.",
+      "acceptanceCriteria": [
+        {
+          "id": "memory-1",
+          "requirement": "Read/update/delete and restore obey exact scope",
+          "verified": false
+        },
+        {
+          "id": "memory-2",
+          "requirement": "Review cross-agent transfer",
+          "verified": false
+        },
+        {
+          "id": "memory-3",
+          "requirement": "No imported instructions execute",
+          "verified": false
+        },
+        {
+          "id": "memory-4",
+          "requirement": "Verify encrypted records if claimed",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "desktop",
+      "name": "Retro desktop and accessible launcher",
+      "description": "Station launcher, notes/calendar/real panels; keyboard conventional routes.",
+      "milestone": 4,
+      "dependencies": [
+        "core",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/desktop.js",
+        "src/ui/desktop-panel.mjs",
+        "test/desktop-launcher.test.mjs",
+        "docs/multiverse/LIVING_HYPERNET_CATALOG.md"
+      ],
+      "knownLimitations": "Launcher shortcuts are not a window manager or twenty-four complete applications.",
+      "remainingWork": "Implement/respect file associations, keyboard/taskbar/windows/theme/desktop/session restore incrementally; integrate reliable existing applications.",
+      "acceptanceCriteria": [
+        {
+          "id": "desktop-1",
+          "requirement": "Every advertised shortcut opens genuine function",
+          "verified": false
+        },
+        {
+          "id": "desktop-2",
+          "requirement": "Keyboard and pointer accessible",
+          "verified": false
+        },
+        {
+          "id": "desktop-3",
+          "requirement": "State persists and errors honest",
+          "verified": false
+        },
+        {
+          "id": "desktop-4",
+          "requirement": "Window/session ergonomics validated",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "file_docs",
+      "name": "File and document productivity applications",
+      "description": "Existing scoped import/export, notes/project evidence; no generic unrestricted file access.",
+      "milestone": 4,
+      "dependencies": [
+        "desktop",
+        "permissions",
+        "library"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/project-export.js",
+        "src/desktop/note-export.js",
+        "src/ui/notes-panel.mjs"
+      ],
+      "knownLimitations": "File Explorer, document/spreadsheet/presentation/code editor, database manager and credential vault are not completed applications.",
+      "remainingWork": "Prefer appropriate existing editors with explicit selected files, scoped save and sandboxed preview.",
+      "acceptanceCriteria": [
+        {
+          "id": "file_docs-1",
+          "requirement": "User chooses and edits scoped files with safe export",
+          "verified": false
+        },
+        {
+          "id": "file_docs-2",
+          "requirement": "No arbitrary file access or secrets",
+          "verified": false
+        },
+        {
+          "id": "file_docs-3",
+          "requirement": "All listed editors integrated and independently tested",
+          "verified": false
+        },
+        {
+          "id": "file_docs-4",
+          "requirement": "Data restoration",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "personal_apps",
+      "name": "Personal and team productivity applications",
+      "description": "Calendar CRUD, DreamNotes, task/automation and server panels; existing actual UI records.",
+      "milestone": 4,
+      "dependencies": [
+        "desktop",
+        "core"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/calendar.js",
+        "src/ui/command-panel.mjs",
+        "src/ui/server-panel.mjs",
+        "docs/multiverse/LOCAL_CALENDAR.md"
+      ],
+      "knownLimitations": "Calculator, time tracker, email, team messenger, music player, universal search and full personal productivity integration incomplete.",
+      "remainingWork": "Implement genuine local actions first; external account actions separately gated.",
+      "acceptanceCriteria": [
+        {
+          "id": "personal_apps-1",
+          "requirement": "All advertised apps complete their primary operation",
+          "verified": false
+        },
+        {
+          "id": "personal_apps-2",
+          "requirement": "Persistent records where applicable",
+          "verified": false
+        },
+        {
+          "id": "personal_apps-3",
+          "requirement": "Accessible error/read-only states",
+          "verified": false
+        },
+        {
+          "id": "personal_apps-4",
+          "requirement": "No implicit external actions",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "hypernet",
+      "name": "Living Hypernet real browser and portals",
+      "description": "World catalog and approved local source/evidence; existing Hypernet design.",
+      "milestone": 4,
+      "dependencies": [
+        "desktop",
+        "mcp",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "docs/multiverse/WORLD_SDK.md",
+        "editions/godot/src/world_packages.gd",
+        "docs/multiverse/LIVING_HYPERNET_CATALOG.md"
+      ],
+      "knownLimitations": "Community directory is not a secure internet browser; no blanket web/email/social/GitHub monitoring capability.",
+      "remainingWork": "Dedicated isolated browser with standard boundaries; portal/bookmark/RSS/read monitoring and explicit retrieval connection controls.",
+      "acceptanceCriteria": [
+        {
+          "id": "hypernet-1",
+          "requirement": "Browser retains isolation and normal authentication",
+          "verified": false
+        },
+        {
+          "id": "hypernet-2",
+          "requirement": "Saved portals map to actual destinations",
+          "verified": false
+        },
+        {
+          "id": "hypernet-3",
+          "requirement": "Scoped approved monitoring and citations",
+          "verified": false
+        },
+        {
+          "id": "hypernet-4",
+          "requirement": "No untrusted content command execution",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "crm_business",
+      "name": "Business productivity and CRM",
+      "description": "Local CRM, campaign review, engineering evidence, website preview, launch plan.",
+      "milestone": 4,
+      "dependencies": [
+        "org",
+        "desktop",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/crm.js",
+        "src/harness/campaign-review.js",
+        "src/harness/launch-plan.js",
+        "docs/enterprise-launch-rehearsal.md"
+      ],
+      "knownLimitations": "Synthetic local launch demonstrates no live market research, external deployment, CRM account or campaign publication.",
+      "remainingWork": "Explicit customer record/consent, proposals/drafts, legitimate integrations, approval/denial and traceable completed launch.",
+      "acceptanceCriteria": [
+        {
+          "id": "crm_business-1",
+          "requirement": "Create scoped business records and actual artifacts",
+          "verified": false
+        },
+        {
+          "id": "crm_business-2",
+          "requirement": "Approval before outreach/deployment/spending",
+          "verified": false
+        },
+        {
+          "id": "crm_business-3",
+          "requirement": "End-to-end tested local and consented live flows",
+          "verified": false
+        },
+        {
+          "id": "crm_business-4",
+          "requirement": "Known unknown charges and no invented sales",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "world",
+      "name": "Persistent 3D city and stable district API",
+      "description": "Central and Memory annex, collision-aware paths and pinned stable twelve district registry.",
+      "milestone": 5,
+      "dependencies": [
+        "core",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Godot3D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Technology/Memory current scoped source walk, restart, registry tamper, and observer fixture passed; no graphical/native validation.",
+      "evidence": [
+        "docs/city/CITY_STATUS.json",
+        "docs/city/BUILDING_API.md",
+        "editions/godot-3d/city.gd",
+        "editions/godot-3d/smoke-city-memory.py",
+        "editions/godot-3d/smoke-core-live.py",
+        "docs/city/CITY_DESIGN.md"
+      ],
+      "knownLimitations": "Three bounded playable areas (Central, Memory notebook annex, Technology CORE annex), not a full open-world city; other district IDs remain planned. Technology observes manual read-only aggregate task data, not device telemetry.",
+      "remainingWork": "Small physical tool-linked additions; seeded blocks/chunk streaming, collision, LOD, map/camera/world editor and persistent layout.",
+      "acceptanceCriteria": [
+        {
+          "id": "world-1",
+          "requirement": "Physical navigation and conventional menu to real tools",
+          "verified": false
+        },
+        {
+          "id": "world-2",
+          "requirement": "Stable deterministic IDs, collision and tamper refusal",
+          "verified": false
+        },
+        {
+          "id": "world-3",
+          "requirement": "Persistent layouts, editor and safe migration",
+          "verified": false
+        },
+        {
+          "id": "world-4",
+          "requirement": "Measured performance on supported devices",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "transit",
+      "name": "ETERNAL TRANSIT and city transportation",
+      "description": "Persisted local Godot rail journeys and physical map transfer points.",
+      "milestone": 5,
+      "dependencies": [
+        "world"
+      ],
+      "supportedEditions": [
+        "Godot2D",
+        "Godot3D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "editions/godot/src/multiverse.gd",
+        "editions/godot-3d/city.gd",
+        "docs/multiverse/ROADMAP.md"
+      ],
+      "knownLimitations": "3D transfer points are not an actual metro; buses, elevators, vehicles and agent commute remain open.",
+      "remainingWork": "Add one true bounded ride/arrival with restart, real local timetable, links to other worlds; later other transport.",
+      "acceptanceCriteria": [
+        {
+          "id": "transit-1",
+          "requirement": "Same journey reconciles on restart",
+          "verified": false
+        },
+        {
+          "id": "transit-2",
+          "requirement": "No travel effects on agent tasks",
+          "verified": false
+        },
+        {
+          "id": "transit-3",
+          "requirement": "Accessible direct tool route",
+          "verified": false
+        },
+        {
+          "id": "transit-4",
+          "requirement": "Physical transport and collision tested",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "society",
+      "name": "Persistent fictional society and living projections",
+      "description": "Colony routines/fictional relationship preferences; real aggregate scoped crew observers.",
+      "milestone": 5,
+      "dependencies": [
+        "world",
+        "hr",
+        "agents"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/core/colony.js",
+        "src/core/crew-life.js",
+        "editions/godot-3d/crew_report.gd",
+        "docs/city/CITY_STATUS.json"
+      ],
+      "knownLimitations": "3D crew report is manually fetched aggregate, not continuous actual employee positions; no full city society.",
+      "remainingWork": "Use low-cost deterministic residents and separate confirmed real-state projections, schedules/homes/resources.",
+      "acceptanceCriteria": [
+        {
+          "id": "society-1",
+          "requirement": "Fictional schedule/wealth/progression cannot grant tools",
+          "verified": false
+        },
+        {
+          "id": "society-2",
+          "requirement": "Real execution indicators show only records",
+          "verified": false
+        },
+        {
+          "id": "society-3",
+          "requirement": "Persist world simulation separately",
+          "verified": false
+        },
+        {
+          "id": "society-4",
+          "requirement": "Bound CPU/memory and test restart",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "narrative",
+      "name": "Opt-in supernatural events",
+      "description": "Platform 13 and optional Midnight folio linked to recorded task identity.",
+      "milestone": 5,
+      "dependencies": [
+        "world",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/core/casebook.js",
+        "test/midnight-folio.test.js",
+        "docs/multiverse/LIVING_HYPERNET_STATUS.json"
+      ],
+      "knownLimitations": "No full procedural 3D narrative, horror settings or broad hotel/backroom experiences.",
+      "remainingWork": "Add deterministic fictional story state and opt-out before more environments.",
+      "acceptanceCriteria": [
+        {
+          "id": "narrative-1",
+          "requirement": "Horror can be disabled",
+          "verified": false
+        },
+        {
+          "id": "narrative-2",
+          "requirement": "Actual operational data/permissions never changed by story",
+          "verified": false
+        },
+        {
+          "id": "narrative-3",
+          "requirement": "Persistent separate fictional state",
+          "verified": false
+        },
+        {
+          "id": "narrative-4",
+          "requirement": "Accessible tool path unaffected",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "cinematic",
+      "name": "Opening, onboarding and closing",
+      "description": "Arrival intro and comfort changes exist in live-main/update branch; preserve them during staged integration.",
+      "milestone": 5,
+      "dependencies": [
+        "desktop",
+        "world"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Live-main and separate candidate evidence; no unified-head validation",
+      "evidence": [
+        "docs/multiverse/DEVELOPMENT_STATUS.md"
+      ],
+      "knownLimitations": "Staged audited tree diverges from latest main; exact cinematic/native integration is not in this baseline.",
+      "remainingWork": "Sync current main and exact repair; test skip/resume and real end-session receipt summary; tutorial for HR/tasks/library/transit.",
+      "acceptanceCriteria": [
+        {
+          "id": "cinematic-1",
+          "requirement": "Cinematic skippable and keyboard accessible",
+          "verified": false
+        },
+        {
+          "id": "cinematic-2",
+          "requirement": "Onboarding can resume without locking tools",
+          "verified": false
+        },
+        {
+          "id": "cinematic-3",
+          "requirement": "Summary reflects actual recorded work only",
+          "verified": false
+        },
+        {
+          "id": "cinematic-4",
+          "requirement": "Native package restart/comfort evidence",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "home_inventory",
+      "name": "Home infrastructure inventory and telemetry",
+      "description": "Electron Server Room measures actual local host telemetry and explicit scoped profile-filesystem capacity/free/available bytes; home data center remains target.",
+      "milestone": 6,
+      "dependencies": [
+        "core",
+        "permissions",
+        "mcp"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Independent local filesystem and actual renderer paths: 20 focused source tests passed; no native cross-platform or remote device evidence.",
+      "evidence": [
+        "src/core/telemetry.js",
+        "src/ui/server-panel.mjs",
+        "docs/WORKERS.md",
+        "docs/home/PROFILE_STORAGE.md",
+        "src/core/profile-storage.js",
+        "test/profile-storage.test.js",
+        "test/profile-storage-ui.test.mjs"
+      ],
+      "knownLimitations": "No authorized external device inventory, network maps, NAS/Pi temperature/energy or independent server monitoring.",
+      "remainingWork": "Keep explicit local metrics; implement individually authorized configured device endpoints and physical data-center projections with unavailable values. No automatic scans.",
+      "acceptanceCriteria": [
+        {
+          "id": "home_inventory-1",
+          "requirement": "Actual timestamped per-device metrics",
+          "verified": false
+        },
+        {
+          "id": "home_inventory-2",
+          "requirement": "No fabricated GPU or absent metric",
+          "verified": false
+        },
+        {
+          "id": "home_inventory-3",
+          "requirement": "Explicit connect/disconnect and no scan",
+          "verified": false
+        },
+        {
+          "id": "home_inventory-4",
+          "requirement": "Physical data center maps to same records",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "home_controls",
+      "name": "Authorized server and smart-home control",
+      "description": "Docker, Home Assistant, NAS, Raspberry Pi, Minecraft/game server and secure remote management are targeted integrations.",
+      "milestone": 6,
+      "dependencies": [
+        "home_inventory",
+        "automation"
+      ],
+      "supportedEditions": [],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Not started",
+      "testStatus": "Not tested; target only",
+      "evidence": [
+        "docs/WORKERS.md",
+        "docs/RASPBERRY-PI.md"
+      ],
+      "knownLimitations": "No verified control adapter inventory, device connections or distributed home inference.",
+      "remainingWork": "Implement documented read-only per-service health first; scoped explicit approval, dry run, bounded commands, audit and revoke before permitted controls.",
+      "acceptanceCriteria": [
+        {
+          "id": "home_controls-1",
+          "requirement": "Read status on explicitly configured device",
+          "verified": false
+        },
+        {
+          "id": "home_controls-2",
+          "requirement": "Approval-bound safe command and audit",
+          "verified": false
+        },
+        {
+          "id": "home_controls-3",
+          "requirement": "Credential isolation, no default public listener",
+          "verified": false
+        },
+        {
+          "id": "home_controls-4",
+          "requirement": "Real hardware/service acceptance",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "distributed_inference",
+      "name": "Distributed inference and background worker service",
+      "description": "Existing private worker and per-profile one-shot handoff; bounded local scope.",
+      "milestone": 6,
+      "dependencies": [
+        "core",
+        "home_inventory",
+        "providers",
+        "budgets"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/core/private-worker.js",
+        "src/harness/workers.js",
+        "editions/godot/src/worker_once.gd",
+        "docs/WORKERS.md"
+      ],
+      "knownLimitations": "Not distributed GPU scheduling or unattended home service; device credentials and live inference unverified.",
+      "remainingWork": "Specify local authenticated worker lifecycle, exact dispatch budget, health and revocation, no automatic network discovery.",
+      "acceptanceCriteria": [
+        {
+          "id": "distributed_inference-1",
+          "requirement": "Configured authorized worker completes same persisted task",
+          "verified": false
+        },
+        {
+          "id": "distributed_inference-2",
+          "requirement": "Disconnect/failure cannot replay or leak",
+          "verified": false
+        },
+        {
+          "id": "distributed_inference-3",
+          "requirement": "Bounded resource budget",
+          "verified": false
+        },
+        {
+          "id": "distributed_inference-4",
+          "requirement": "Actual named hardware tests",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "pi",
+      "name": "Raspberry Pi lightweight mode",
+      "description": "Historical ARM64 native artifact checks and low-effects support.",
+      "milestone": 6,
+      "dependencies": [
+        "desktop",
+        "world",
+        "home_inventory"
+      ],
+      "supportedEditions": [
+        "Godot2D",
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "docs/RASPBERRY-PI.md",
+        "docs/city/M12_GODOT2D_PACKAGE_EVIDENCE.md"
+      ],
+      "knownLimitations": "Generic hosted Linux ARM64 is not physical Pi; 3D not a Pi target.",
+      "remainingWork": "Real Pi 5 64-bit source/package first launch, navigation, offline worker, CPU/RAM/frame/thermal metrics and recovery.",
+      "acceptanceCriteria": [
+        {
+          "id": "pi-1",
+          "requirement": "Physical Pi launch and restart",
+          "verified": false
+        },
+        {
+          "id": "pi-2",
+          "requirement": "Named measured device/profile",
+          "verified": false
+        },
+        {
+          "id": "pi-3",
+          "requirement": "Same local task and profile persistence",
+          "verified": false
+        },
+        {
+          "id": "pi-4",
+          "requirement": "Document prerequisites and no 3D Pi claim",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "creative",
+      "name": "Creative studio and actual artifacts",
+      "description": "Actual caption and deterministic website output, owner-reviewed campaign drafts.",
+      "milestone": 7,
+      "dependencies": [
+        "org",
+        "core",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/caption-export.js",
+        "src/harness/website-draft.js",
+        "test/enterprise-caption.test.js",
+        "docs/multiverse/ENTERPRISE_STATUS.json"
+      ],
+      "knownLimitations": "No integrated image/video/audio/voice synthesis, editor timeline, render queue or publication pipeline.",
+      "remainingWork": "Start with approved local asset ingest, storyboard/shot records and revisioned artifacts; real local rendering before any provider or public export.",
+      "acceptanceCriteria": [
+        {
+          "id": "creative-1",
+          "requirement": "Genuine reviewable artifact with source/licensing",
+          "verified": false
+        },
+        {
+          "id": "creative-2",
+          "requirement": "Real render queue and failure handling",
+          "verified": false
+        },
+        {
+          "id": "creative-3",
+          "requirement": "External generation/publishing separately approved",
+          "verified": false
+        },
+        {
+          "id": "creative-4",
+          "requirement": "Persist and reopen projects",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "game_studio",
+      "name": "Game development workspace",
+      "description": "Existing Engineering evidence/worker/task assets; no general external editor replacement.",
+      "milestone": 7,
+      "dependencies": [
+        "creative",
+        "agents",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/engineering-evidence.js",
+        "src/harness/devtools.js",
+        "docs/enterprise-launch-rehearsal.md"
+      ],
+      "knownLimitations": "Roblox Studio, Rojo, Godot, Blender, Luau/GDScript projects and native editor integrations not collectively tested.",
+      "remainingWork": "Scope to one authorized checkout, source-controlled work and actual build/test artifacts; each editor bridge optional with docs.",
+      "acceptanceCriteria": [
+        {
+          "id": "game_studio-1",
+          "requirement": "Import scoped project and prepare real code/asset artifact",
+          "verified": false
+        },
+        {
+          "id": "game_studio-2",
+          "requirement": "Verify actual local test/build and review",
+          "verified": false
+        },
+        {
+          "id": "game_studio-3",
+          "requirement": "No implicit Git writes/publishing",
+          "verified": false
+        },
+        {
+          "id": "game_studio-4",
+          "requirement": "External editor integration tested individually",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "asset_factory",
+      "name": "Original procedural asset factory",
+      "description": "Original Blender-generated modular city GLBs and pinned asset contract.",
+      "milestone": 7,
+      "dependencies": [
+        "creative",
+        "world"
+      ],
+      "supportedEditions": [
+        "Godot3D"
+      ],
+      "targetEditions": [
+        "Godot3D",
+        "Electron",
+        "Godot2D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "docs/city/ASSET_PIPELINE.md",
+        "editions/godot-3d/CITY_KIT.md",
+        "editions/godot-3d/city_assets/manifest.json"
+      ],
+      "knownLimitations": "Four modular assets not a complete factory; original characters, collision and LOD pipelines broader generation pending.",
+      "remainingWork": "Automate trusted Blender generation/validation for reusable assets; licensing/provenance, collision, LOD and thumbnail pipeline.",
+      "acceptanceCriteria": [
+        {
+          "id": "asset_factory-1",
+          "requirement": "Reproduce asset from source+seed",
+          "verified": false
+        },
+        {
+          "id": "asset_factory-2",
+          "requirement": "Validate mesh/material/collision/LOD",
+          "verified": false
+        },
+        {
+          "id": "asset_factory-3",
+          "requirement": "Provenance and safe import",
+          "verified": false
+        },
+        {
+          "id": "asset_factory-4",
+          "requirement": "Rendering measured on supported target",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "crossroads",
+      "name": "MULTIVERSE creative canon and production",
+      "description": "CROSSROADS local story/character continuity and canon tools.",
+      "milestone": 7,
+      "dependencies": [
+        "creative",
+        "library"
+      ],
+      "supportedEditions": [
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "editions/godot/src/crossroads.gd",
+        "docs/multiverse/ROADMAP.md"
+      ],
+      "knownLimitations": "No integrated five-series animation production pipeline, canon-to-video completion or cross-edition creative sync.",
+      "remainingWork": "Preserve independent universes and draft/approved canon; one approved concept→script→storyboard→render/export workflow; five named series targets.",
+      "acceptanceCriteria": [
+        {
+          "id": "crossroads-1",
+          "requirement": "Canon per universe and character knowledge persist",
+          "verified": false
+        },
+        {
+          "id": "crossroads-2",
+          "requirement": "Actual approved episode artifacts",
+          "verified": false
+        },
+        {
+          "id": "crossroads-3",
+          "requirement": "Continuity validation and revision review",
+          "verified": false
+        },
+        {
+          "id": "crossroads-4",
+          "requirement": "Separate publishing consent",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "connectors",
+      "name": "External app integration inventory",
+      "description": "Existing model adapters, local Git/worktree, optional presence and source import.",
+      "milestone": 4,
+      "dependencies": [
+        "mcp",
+        "permissions"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/core/presence.js",
+        "src/core/worktree.js",
+        "docs/DISCORD.md",
+        "docs/WORKERS.md"
+      ],
+      "knownLimitations": "Provider/adapters are not blanket integration proof; Google apps, Notion, Obsidian, Dropbox, n8n, Spotify, Steam, VS Code and other requested integrations require individual evidence.",
+      "remainingWork": "Per-integration capability matrix, setup/status, scoped official auth, health/error/rate/history/revoke, real operation test with consent.",
+      "acceptanceCriteria": [
+        {
+          "id": "connectors-1",
+          "requirement": "Every claimed integration has scoped connection test",
+          "verified": false
+        },
+        {
+          "id": "connectors-2",
+          "requirement": "Real supported operations validated separately",
+          "verified": false
+        },
+        {
+          "id": "connectors-3",
+          "requirement": "Credentials never logged",
+          "verified": false
+        },
+        {
+          "id": "connectors-4",
+          "requirement": "Disconnected state and revoke enforced",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "multiplayer",
+      "name": "Private shared worlds",
+      "description": "Optional LAN/self-hosted shared workspace/avatars/message/voice and shared buildings.",
+      "milestone": 8,
+      "dependencies": [
+        "core",
+        "permissions",
+        "society"
+      ],
+      "supportedEditions": [],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Not started",
+      "testStatus": "Not tested; target only",
+      "evidence": [
+        "docs/multiverse/LIVING_HYPERNET.md",
+        "docs/city/SECURITY.md"
+      ],
+      "knownLimitations": "Existing private worker is not multiplayer; no verified multi-user isolation or authenticated sync.",
+      "remainingWork": "Read-only opt-in local transport before collaborative writes, separate identities/scopes, conflict resolution/audit, optional voice.",
+      "acceptanceCriteria": [
+        {
+          "id": "multiplayer-1",
+          "requirement": "Single-player offline still works",
+          "verified": false
+        },
+        {
+          "id": "multiplayer-2",
+          "requirement": "Two authorized isolated identities and role-scoped sync",
+          "verified": false
+        },
+        {
+          "id": "multiplayer-3",
+          "requirement": "No private files/memory/keys exposure",
+          "verified": false
+        },
+        {
+          "id": "multiplayer-4",
+          "requirement": "Disconnect/revocation and conflict recovery",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "sdk",
+      "name": "Safe community world and plugin lifecycle",
+      "description": "Existing plugin host, world bundles and dependency-aware data-only removal.",
+      "milestone": 8,
+      "dependencies": [
+        "core",
+        "permissions",
+        "world"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "src/harness/plugins.js",
+        "src/harness/plugin-host.js",
+        "editions/godot/src/world_packages.gd",
+        "docs/multiverse/WORLD_SDK.md"
+      ],
+      "knownLimitations": "Full world/buildings/apps/agent skills/workflows/themes/furniture/transport/narrative/integration SDK incomplete; native validation outstanding.",
+      "remainingWork": "Data-only manifest lifecycle with integrity/compatibility, exact install/update/remove review, rollback and isolated opt-in executable hosts later.",
+      "acceptanceCriteria": [
+        {
+          "id": "sdk-1",
+          "requirement": "Validate third-party benign data-only package",
+          "verified": false
+        },
+        {
+          "id": "sdk-2",
+          "requirement": "Reject unsafe/dependent payload",
+          "verified": false
+        },
+        {
+          "id": "sdk-3",
+          "requirement": "Safe update/removal/rollback",
+          "verified": false
+        },
+        {
+          "id": "sdk-4",
+          "requirement": "No executable extension default",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "security_final",
+      "name": "Independent expansion security and privacy review",
+      "description": "Existing threat models, source security tests and explicit full dependency audit.",
+      "milestone": 9,
+      "dependencies": [
+        "permissions",
+        "org",
+        "memory",
+        "home_controls",
+        "multiplayer",
+        "sdk"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "docs/enterprise-security-gate.md",
+        "docs/multiverse/THREAT_MODEL.md",
+        "docs/city/SECURITY.md",
+        "docs/RELEASE_CHECKLIST.md"
+      ],
+      "knownLimitations": "No full expanded candidate independent review, encryption/key lifecycle or multiplayer isolation proof.",
+      "remainingWork": "Threat-model new interfaces, audit data and packages, verify backup/restore/update, consent and revocation; no critical unresolved findings.",
+      "acceptanceCriteria": [
+        {
+          "id": "security_final-1",
+          "requirement": "Independent review against exact release diff",
+          "verified": false
+        },
+        {
+          "id": "security_final-2",
+          "requirement": "Dependency audit passes and no secrets",
+          "verified": false
+        },
+        {
+          "id": "security_final-3",
+          "requirement": "Destructive/external actions separate approval",
+          "verified": false
+        },
+        {
+          "id": "security_final-4",
+          "requirement": "Scope/prompt-injection/timeout/recovery tests",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "parity",
+      "name": "Cross-edition operational parity",
+      "description": "Shared read-only summaries/traces, identity exports, explicit separate profiles; same logical district IDs.",
+      "milestone": 9,
+      "dependencies": [
+        "core",
+        "hr",
+        "library",
+        "desktop",
+        "world"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "docs/GODOT-PORT.md",
+        "docs/multiverse/GODOT_3D_ROADMAP.md",
+        "docs/city/CITY_STATUS.json"
+      ],
+      "knownLimitations": "No shared authoritative writable state; not all applications or agent operations on Godot; historical packages not parity.",
+      "remainingWork": "Versioned typed runtime client, actual identical approved task/receipt/memory across editions, no direct profile copying.",
+      "acceptanceCriteria": [
+        {
+          "id": "parity-1",
+          "requirement": "All editions access same approved operation without duplicate writer",
+          "verified": false
+        },
+        {
+          "id": "parity-2",
+          "requirement": "Migration/export/restart preserves identity and scoped record",
+          "verified": false
+        },
+        {
+          "id": "parity-3",
+          "requirement": "Native keyboard/pointer parity",
+          "verified": false
+        },
+        {
+          "id": "parity-4",
+          "requirement": "Rollback preserves prior profile",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "performance",
+      "name": "Performance/accessibility and measurable device profiles",
+      "description": "Historical headless scene profiling, colony benchmark and Comfort settings.",
+      "milestone": 9,
+      "dependencies": [
+        "parity",
+        "pi"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "docs/city/PERFORMANCE.md",
+        "docs/BENCHMARKS.md",
+        "docs/multiverse/HANDS_ON.md"
+      ],
+      "knownLimitations": "No final hardware FPS, Pi or all-edition accessibility proof; current #227 Intel rewrap failure and Apple Silicon cancellations.",
+      "remainingWork": "Measure named devices, frame time/CPU/RAM and loads; real keyboard/pointer/text-size/high contrast/reduced motion and screen-reader tests.",
+      "acceptanceCriteria": [
+        {
+          "id": "performance-1",
+          "requirement": "Measured ultra-light, standard and high-quality profiles",
+          "verified": false
+        },
+        {
+          "id": "performance-2",
+          "requirement": "Actual native accessibility and no clipped controls",
+          "verified": false
+        },
+        {
+          "id": "performance-3",
+          "requirement": "Benchmark workload and hardware published",
+          "verified": false
+        },
+        {
+          "id": "performance-4",
+          "requirement": "No unsupported benchmark claims",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "updates",
+      "name": "Secure exact stable updates and rollback",
+      "description": "Operator-initiated Update Center, official release metadata and selected checksum verification.",
+      "milestone": 9,
+      "dependencies": [
+        "permissions",
+        "parity"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Historical source/fixture evidence; not final candidate validation",
+      "evidence": [
+        "docs/SYSTEM_UPDATE.md",
+        "editions/godot/UPDATE_CENTER.md",
+        "editions/godot-3d/README.md"
+      ],
+      "knownLimitations": "3D metadata-only at source baseline; no published stable artifact or live app transport verified; no automatic installation.",
+      "remainingWork": "Match exact official artifacts, verify bytes, copied-profile upgrade and rollback, normal platform trust and explicit user approval.",
+      "acceptanceCriteria": [
+        {
+          "id": "updates-1",
+          "requirement": "Official bounded update lookup verified",
+          "verified": false
+        },
+        {
+          "id": "updates-2",
+          "requirement": "Exact digest and target platform archival bytes",
+          "verified": false
+        },
+        {
+          "id": "updates-3",
+          "requirement": "Upgrade/rollback with unchanged backup",
+          "verified": false
+        },
+        {
+          "id": "updates-4",
+          "requirement": "No silent installer/execution",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "name": "Reproducible stable public release",
+      "description": "Complete all approved scope and exact release acceptance before publishing.",
+      "milestone": 9,
+      "dependencies": [
+        "audit",
+        "agents",
+        "providers",
+        "automation",
+        "budgets",
+        "departments",
+        "offices",
+        "meetings",
+        "finance",
+        "library",
+        "memory",
+        "file_docs",
+        "personal_apps",
+        "hypernet",
+        "crm_business",
+        "transit",
+        "society",
+        "narrative",
+        "cinematic",
+        "home_controls",
+        "distributed_inference",
+        "pi",
+        "creative",
+        "game_studio",
+        "asset_factory",
+        "crossroads",
+        "connectors",
+        "multiplayer",
+        "sdk",
+        "security_final",
+        "parity",
+        "performance",
+        "updates"
+      ],
+      "supportedEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "targetEditions": [
+        "Electron",
+        "Godot2D",
+        "Godot3D"
+      ],
+      "implementationStatus": "Blocked",
+      "testStatus": "Blocked; no green final release evidence",
+      "evidence": [
+        "docs/RELEASE_CHECKLIST.md",
+        "docs/STAGED_RELEASE_CHECK.md",
+        "docs/city/RELEASE_READINESS.md"
+      ],
+      "knownLimitations": "Missing final green gates, physical systems, live provider consent, multiplayer and native trust/signing. Historical Linux archives are not a public release.",
+      "remainingWork": "Complete underlying gates; exact-candidate all required CI, independently repeatable archives, hands-on upgrade/rollback and security review; owner-permitted publish only when ready.",
+      "acceptanceCriteria": [
+        {
+          "id": "release-1",
+          "requirement": "All dependency acceptance criteria verified",
+          "verified": false
+        },
+        {
+          "id": "release-2",
+          "requirement": "All final platform native/package/upgrade checks pass",
+          "verified": false
+        },
+        {
+          "id": "release-3",
+          "requirement": "Actual archives hash and signature/trust verified",
+          "verified": false
+        },
+        {
+          "id": "release-4",
+          "requirement": "Live provider/device approval and test recorded",
+          "verified": false
+        },
+        {
+          "id": "release-5",
+          "requirement": "Release notes and public download verified",
+          "verified": false
+        }
+      ]
+    }
+  ],
+  "baselineChecks": {
+    "freshSource": {
+      "command": "node --test test/enterprise-schedule.test.js test/organization-census-mcp.test.js test/city-layout.test.js",
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "environment": "Linux / Node v24.24.0; staged exact tree; scripted/local only"
+    },
+    "recordedNotRepeated": {
+      "total": 645,
+      "pass": 625,
+      "skip": 1,
+      "environmentFailures": 19,
+      "limitation": "Previously recorded staged candidate suite; known local AF_UNIX EPERM Discord listener restriction. Not fresh or fully green."
+    },
+    "activePullRequests": [
+      {
+        "number": 227,
+        "head": "95e6efb229982268ac772a5850264c0e51fe715e",
+        "state": "Open; last observed 18 passed, one Intel Mac failure, two Apple Silicon cancelled, one pending"
+      },
+      {
+        "number": 226,
+        "head": "dfa04541380ed2752f858a3b3b9802f28003cab0",
+        "state": "Open separate Claude contrast work; do not duplicate"
+      }
+    ],
+    "pendingBranch": "mai/updater-next-comfort at 7ab0244dd313bb8face18df04ceb7148416510a9; sync with live main, exact checks needed",
+    "manifestStructuralTest": {
+      "command": "node --test test/civilization-feature-manifest.test.js",
+      "pass": 2,
+      "fail": 0,
+      "environment": "Linux / Node v24.24.0; documentation-only structural validation"
+    }
+  },
+  "progress": {
+    "verifiedFeatures": 0,
+    "totalFeatures": 42,
+    "verifiedAcceptanceCriteria": 5,
+    "totalAcceptanceCriteria": 168,
+    "completionPercent": 0.0,
+    "interpretation": "Strict newly defined unified gate progress (0/42 fully verified features and 5/168 individually verified scoped acceptance criteria). Criterion completion is 2.98%; feature-gate completion is 0%, not historical feature maturity or percentage of functioning code.",
+    "criterionCompletionPercent": 2.98
+  }
+}

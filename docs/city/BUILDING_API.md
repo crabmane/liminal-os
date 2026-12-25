@@ -1,4 +1,4 @@
-# Versioned city spatial contract v2
+# Versioned city spatial contract v3
 
 The canonical JSON registry is bundled as a pure data file under
 `src/core/city-layout.json` and copied exactly to
@@ -10,14 +10,14 @@ in each preset. Electron package assembly already includes core JSON
 files; no Electron renderer or state writer consumes it yet.
 
 The document contains version, fixed city ID, coordinate convention,
-default cosmetic seed, twelve stable district IDs, and five fixed
-building IDs with district, name, X/Z location, and one of five fixed
-service IDs. Central and the limited Memory notebook annex are tagged
+default cosmetic seed, twelve stable district IDs, and six fixed
+building IDs with district, name, X/Z location, and one of six fixed
+service IDs. Central and the limited Memory notebook and Technology CORE annexes are tagged
 `playable-source`. The original four Central building IDs, positions,
-service IDs and route order remain unchanged. New `memory.notebook`
+service IDs and route order remain unchanged. Existing `memory.notebook`
 uses service ID `notebook` at (34,118) and opens the **same** local
 3D traveler notebook as Central Archive; it is not a shared memory store.
-Only the exact bundled v2 registry is accepted by the current readers.
+New `technology.core` uses service ID `core-observer` at (-34,118) and opens the same explicit manual CORE observer/report panel as Central CORE. It does not add device telemetry, network discovery, polling, or write authority. Only the exact bundled v3 registry is accepted by the current readers.
 The runtime permits only fixed notebook, CORE, crew and update routes,
 with a collision-checked approach to each physical kiosk. It has no interpreted
 commands, URLs, plugins, script loading or provider controls.

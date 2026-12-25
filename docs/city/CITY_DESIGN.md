@@ -213,7 +213,7 @@ notebook annex** action appended after City navigation map in the mall
 directory. The Central-only schematic remains bounded to its original four
 markers; it offers an appended memory approach, not a falsely plotted
 annex. Direct directory and map travel reject an obstructed target.
-The five-service registry v2 preserves twelve district IDs and the four
+The earlier five-service registry v2 preserved twelve district IDs and the four
 original Central entries/order; invalid bundled bytes leave the east wall
 sealed. Godot 2D reads the identical registry as a reference and labels the
 annex 3D-only; its separate Archive remains unchanged. The city seed/prop
@@ -228,3 +228,36 @@ actual saved text, rejects a shape-valid modified v2 registry and proves
 the original east wall is solid with no annex shortcut. No unrelated
 layout/traveler state or observer/update request is created. This is not
 native graphical/device evidence or complete Memory District acceptance.
+
+## Technology District: bounded CORE observation annex (registry v3)
+
+A roofed west courtyard service corridor opens to an original brutalist
+observation room with static solid equipment racks, subdued fluorescent
+fixtures and a clearly marked manual CORE terminal. The new stable
+`technology.core` kiosk (-34,118) and checked approach (-34,119) reuse
+the exact existing CORE panel: optional owner-selected historical report
+and an explicitly initiated localhost read-only observer request using the
+existing port/token entry. Entering the annex, navigating directly,
+opening its panel or interacting with racks never initiates a request.
+No hardware, network, home servers, model access, secrets, or actual
+equipment are discovered or controlled. Racks are decoration, not telemetry.
+
+Existing district IDs, Central/Memory kiosk coordinates and keyboard route
+indices stay stable. Append only the Technology route, retaining the
+Central-only schematic. Both annexes are bounded indoor spaces excluded
+from local-time outdoor lighting and Central overview. The old cosmetic
+v1/v2 save remains unchanged. When the exact registry v3 pin fails, both
+side walls seal, no annex geometry or kiosk route is registered, and the
+2D reference refuses modified data. Its Technology entry explicitly labels
+the existing CORE observer as 3D-only with no device telemetry.
+
+Source checks: actual headless walk from courtyard through west passage
+and back, tested solid rack/wall/kiosk collision, physical F, compact
+960×600/600×960 keyboard route visibility, blocked direct approach,
+map/old route focus, no local profile changes or unsolicited request.
+The existing CORE live rehearsal now visits this physical kiosk and reads
+the real opt-in local Electron CLI observer on a disposable synthetic
+scripted task. It checks real count (Done 1), wrong token refusal, redirect
+refusal, pending cancellation, token clearing and no saved observer data.
+This is not live AI, hardware telemetry, native graphics or home-device
+validation. Technology District and all city gates remain partial.

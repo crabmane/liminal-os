@@ -1,0 +1,188 @@
+# LIMINAL OS — The Living Digital Civilization
+
+> A world beyond the interface.
+
+The December 25, 2026 owner specification consolidates the next work into ten
+phases. It is an additive scope and acceptance index, not a replacement
+application, operating-system kernel, second task database or reset of the
+existing roadmaps. Keep the established MIT license, local single-player mode,
+and all three client editions. Preserve user profiles and existing tools.
+Real operations and clearly labelled fictional simulation remain distinct.
+
+## Phase 0: verified audit checkpoint
+
+At 07:23 UTC on December 25, live main was
+[`3341c8b6`](https://github.com/crabmane/liminal-os/commit/3341c8b6b37e4c2d418bf31ff962e51d7ea64465),
+the external merge of [#224](https://github.com/crabmane/liminal-os/pull/224).
+This audit uses the staged candidate
+[`b36b6fd`](https://github.com/crabmane/liminal-os/commit/b36b6fdf10c50b5d5571cf60f769b20739ee6d16),
+tree `5950b1943167bc52afa0934e5088da49e5bc7450`; it contains integrated
+source slices not yet represented by a merged release. GitHub's comparison
+reported the branches diverged, 78 commits ahead and four behind. Do not
+replace current main with the staging branch or merge overlapping PRs blindly.
+
+The branch inventory was read across three pages; the two open PRs at the
+snapshot are [#227](https://github.com/crabmane/liminal-os/pull/227)
+(Update Center, acceptance and audit) and
+[#226](https://github.com/crabmane/liminal-os/pull/226) (another session's
+contrast evidence). Source staging tracks include 3D distribution
+`f41d3e1b`, stable preflight `170acb6f`, updater/Comfort repair
+`7ab0244d` and the unified Enterprise/Hypernet/City candidate above.
+Earlier finished branches are history, not duplicate work assignments.
+Re-read the live refs, exact PR check runs and active branch owners before
+every integration. At audit, #227's exact `95e6efb` head had 18/22 checks
+passing, an actual Intel Mac rewrap failure, two cancelled Apple Silicon
+jobs and one active job. The staged repair is not green CI or a merge.
+No blanket retry or failed-gate bypass.
+
+Reviewed project guidance and architecture, the source module and test
+inventory, current branch and open PR inventory, and the existing narrow
+acceptance manifests. The new documentation does not alter runtime or tests.
+Fresh Linux/Node 24.24.0 checks on the staged tree:
+
+```sh
+node --test test/enterprise-schedule.test.js test/organization-census-mcp.test.js test/city-layout.test.js
+```
+
+7/7 passed (recurring restart/approval and scope; five actual stdio census
+cases; canonical spatial registry). This is narrow source evidence. A prior
+recorded staged suite reported 645 tests, 625 passing, one intended skip,
+19 local AF_UNIX EPERM listener failures. That full run was not repeated
+as part of this docs-only audit. A passing source fixture, synthetic
+provider, or generated archive is not a live-model, native-render, physical
+Raspberry Pi or installation/trust test. No stable downloadable release
+is established by this checkpoint.
+
+## Reuse and integration map
+
+| Authority or surface | Actual current seam | Boundary and next work |
+|---|---|---|
+| Electron operational authority | `src/harness/{db,index,runner,events,auth,tools,workers,providers}.js`; existing SQLite and typed events | Retain one authoritative writer. Version and authenticate local commands/events; no renderer credentials or arbitrary shell. |
+| Godot isometric 2D | `editions/godot/src/liminal_core.gd`, `profile_lease.gd`, `worker_once.gd`, `runtime_status.gd` | Local single-writer profile and explicit one-use worker; not the same runtime/database as Electron. |
+| Godot immersive 3D | `editions/godot-3d/{city,core_snapshot,crew_report,traveler}.gd`, pinned registry | Local traveler/notebook/spatial state and explicit read-only observations only. No direct live profile access. |
+| Organizations and employees | `src/core/organizations.js`, `src/harness/{hr,crew,classes,office,progression,feedback}.js` | Startup-bound organization scopes; IDs and permission revocation survive recovery. No rank or fictional state grants tools. |
+| Real work and economy | `src/harness/{automation,task-budget,economy,model-usage,conference}.js` | Exact review → dispatch → persisted receipt. Distinguish reported/estimated/unknown cost from actual confirmed expense; fictional economy separate. |
+| Knowledge | `src/harness/{memory,knowledge}.js` and existing Archive | Exact revision, provenance and scope; no wholesale scans, imported instructions, or silent cross-employee transfer. |
+| Apps and integrations | Existing panels, `src/core/mcp-client.js`, `scripts/mcp-receipts.js`, `src/harness/plugins.js` | Add narrow capabilities behind review, not a placeholder panel or generic remote shell. |
+| Home infrastructure | `src/core/telemetry.js`, `src/ui/server-panel.mjs`, existing workers | Read-only local host metrics first; unconfigured remote hardware and unavailable fields labelled. No LAN scans, credentials, or exposure by default. |
+| Fictional world | Existing colony, world registry, property, casebook, city and narrative storage | May project real persisted activity, never dispatch work or change actual permissions. |
+
+The 2D and 3D renderers can consume reviewed versioned projections today.
+Future shared writes must use the authoritative runtime rather than opening
+other edition live profiles. Plan compatibility migrations and a paused
+restore before introducing a new command. An explicitly authorized
+headless service may continue while a client is closed, but existing
+application-lifetime jobs do not prove this service exists.
+
+## Ten-phase integration sequence
+
+The [machine-readable feature inventory](FEATURE_INVENTORY.json) binds each
+broad feature to a phase, dependencies, evidence, limitations and individually
+reviewable acceptance criteria. Dependencies require a tested usable contract
+before dependent code; they do not require perfect parity on every platform
+before an independent source slice. Do not close a broad phase until all of
+its feature gates pass. Each phase cross-references the narrower canonical
+roadmap; update those documents with actual evidence, not an invented total.
+
+| Phase | Deliverable and first useful vertical slice | Existing evidence / next gate |
+|---|---|---|
+| 0 | Exact baseline, branch ownership, manifest and integration sequence | [Multiverse evidence](../multiverse/DEVELOPMENT_STATUS.md), [Living Hypernet catalog](../multiverse/LIVING_HYPERNET_CATALOG.md), [Enterprise manifest](../multiverse/ENTERPRISE_STATUS.json), [City manifest](../city/CITY_STATUS.json). Baseline audit partial until current candidate passes. |
+| 1 | One scoped persistent original-world real task from shared command/event interface; exact approval, stop, receipt and reopen, then secure other clients. Continue existing recurring policy and budget ledger before more connectors. | [Runtime architecture](../multiverse/ARCHITECTURE.md), [Threat model](../multiverse/THREAT_MODEL.md), [Workers](../WORKERS.md). Start with local authenticated typed operations and an independent disposable CLI/client; no new public listener or live provider call. |
+| 2 | Two isolated organizations, persistent employee office and real approved task linked to actual records, existing conference board, training and costs; then sixteen scoped corporate departments. | [Enterprise roadmap](../multiverse/ENTERPRISE_DISTRICT.md), [Conference board](../multiverse/CONFERENCE_BOARD.md), [Treasury](../multiverse/TREASURY_ESTIMATE.md), [Living Hypernet](../multiverse/LIVING_HYPERNET.md). Keep one authoritative HR record and revoke on dismissal. |
+| 3 | Import a selected bounded actual document, cite exact revision, search and edit only approved memory scope; verify reopen, restore, delete and denied foreign request. | Existing FTS/knowledge graph and citations in [Living Hypernet status](../multiverse/LIVING_HYPERNET_STATUS.json). Build Grand Library with real scoped storage, then opt-in local semantic retrieval. |
+| 4 | One genuine new local productivity application or existing scoped integration with actual operation, conventional route and persistence. Expand retro desktop, Hypernet, CRM, correspondence and external integrations individually. | [Calendar](../multiverse/LOCAL_CALENDAR.md), [Enterprise launch rehearsal](../enterprise-launch-rehearsal.md), [World SDK](../multiverse/WORLD_SDK.md). Never mistake launcher, draft, bookmark or fixture for full functional app. |
+| 5 | Expand adjacent City district one actual functional tool at a time; preserve collision, stable IDs, keyboard/pointer/menu route and local save. Add continuous projections only through an authorized runtime contract. | [City roadmap M0–M12](../city/IMPLEMENTATION_ROADMAP.md), [Building API](../city/BUILDING_API.md), [3D roadmap](../multiverse/GODOT_3D_ROADMAP.md). Existing Central + bounded Memory and Technology annexes; other districts, fully persistent construction, transportation and society are still open. Existing optional narrative/arrival stays separate. |
+| 6 | Technology/data-center first: one true local-host telemetry panel with source time/unknown values and no external connections. Later one explicitly configured authorized read-only server endpoint; separate approvals for Docker/Home Assistant/NAS/server controls and remote workers. | [Workers](../WORKERS.md), [Raspberry Pi](../RASPBERRY-PI.md). Measure real device; no auto-discovery, public port or physical support invented from ARM64 CI. |
+| 7 | One scoped local creative project with original versioned assets, real reviewable storyboard/episode artifact and deterministic local render/export. Add authorized editor integration and production queues only after real checks. | [City asset pipeline](../city/ASSET_PIPELINE.md), [Enterprise artifact workflow](../enterprise-launch-rehearsal.md), [Multiverse roadmap](../multiverse/ROADMAP.md). Preserve CROSSROADS and its canon stores; no automatic external publishing. |
+| 8 | Validate a data-only third-party extension from isolated profile, compatibility and dependency refusal, explicit safe removal/rollback. Then opt-in LAN/shared data with authentication and isolation before multi-user writes. | [World SDK](../multiverse/WORLD_SDK.md), [Plugin SDK](../PLUGIN_SDK.md), [Threat model](../multiverse/THREAT_MODEL.md). Existing private worker is not multiplayer. |
+| 9 | Synchronize all editions, compare actual same scoped task/receipt and compatibility, run exact candidate native/packaging/upgrade/rollback/security/accessibility/performance/live-consent gates and publish only once validated. | [Release checklist](../RELEASE_CHECKLIST.md), [Staged release check](../STAGED_RELEASE_CHECK.md), [hands-on test guide](../multiverse/HANDS_ON.md), [City performance](../city/PERFORMANCE.md). No percentage or public stable asset from preview tests. |
+
+Phase 6 and 7 are **new explicit workstreams**, not a rename of existing
+Server Room or CROSSROADS. Home controls must be opt-in and fail closed;
+real telemetry, approved external connectors and fictional infrastructure
+models are separate. A fresh actual game editor/creative workflow can run
+locally even if no external media API is authorized. The existing proposed
+corporate departments, 24 desktop applications, twelve city district targets,
+provider and integration families, and five creative series are included
+in the grouped inventory; subdivide them into specific reviewed gates as
+they become concrete. Every supported operation needs a test before it may
+be included in the release notes.
+
+## Priority and sequencing of changes
+
+1. Resolve actual native regressions in existing #227; sync its validated
+   repair with current main and obtain all exact-head required checks. Keep
+   actual failure, cancellation and pending results separate. Do not merge
+   the other session's #226 without reviewing its ownership and evidence.
+2. Integrate focused 3D distribution and preflight work once upstream is up to
+   date and native gates permit. Preserve old entry points and bundle notices.
+   Reconcile staged source slices in manageable PRs; no repeated duplicate CI
+   fan-out, no whole-repo rewrite.
+3. Continue the next authorized source slices against the unified tree while
+   platform checks run: scoped authoritative core projection and one actual
+   adjacent functional City/building route. No placeholder UI or duplicate
+   task authority. When reusable boundaries pass, implement new local home
+   telemetry and creative project workflows.
+4. Each workstream uses isolated branch/worktree, scoped changed files, real
+   fixture test through the user's entry point, before/after failure evidence
+   where appropriate, independent review, and documented exact commit/tree.
+   Merge reviewed own work only when exact applicable required checks pass and
+   main is current. The owner's merge-and-continue instruction does not
+   authorize skipping a gate, retrying cancelled jobs indefinitely, accessing
+   secrets, spending funds, or making a public release before validation.
+5. No claim of 100% or stable release without current evidence. Consent for
+   live provider inference, device access, signing credentials and external
+   operations remains separate. If unavailable, record the specific blocker
+   and continue independent verified local work.
+
+## Measuring progress
+
+The new inventory contains **42 grouped feature gates / 168 explicit
+acceptance criteria**, with per-feature evidence and remaining work. None of
+these newly consolidated broad gates has all criteria independently verified
+on the integrated candidate: **0/42 full unified gates (0%)**. Five specific
+criteria do have scoped evidence: the active repository inventory, exact-head
+audit status, reviewed recurring-policy restart and single catch-up, disarmed
+policy refusal, and one actual local recurring output with persisted approvals.
+The criterion numerator is therefore **5/168 (2.98%)**. Neither percentage is
+a measure of how much existing software works. Earlier narrower gates and
+source evidence retain their own verified counts in their existing manifests.
+Do not average incompatible prior percentages, award progress for file/commit
+counts or promote a status because the interface exists. Each verified
+criterion includes its evidence reference, observation time, source paths and
+scope limitation; update its record and recalculate the denominator
+transparently if the owner expands scope.
+
+The documentation contract test `node --test test/civilization-feature-manifest.test.js`
+passed **2/2** on Linux/Node 24.24.0. It validates the schema, IDs,
+status vocabulary, phase ordering, dependency DAG, repository evidence paths,
+verification records and calculated progress. This test is structural only,
+not evidence that a feature or platform works.
+Historical source/fixture evidence, native hosted evidence, hands-on devices
+and live providers are separate. A missing native test is unverified, not an
+inferred pass or failure.
+
+Every development status report should identify the exact base/head, changed
+files, checks executed/pass/fail/skip, known environmental constraints,
+limited source versus graphical/native evidence, operational/fictional
+boundaries, residual risks and next actionable milestone. Release is gated
+by all approved acceptance and the existing checklist; incomplete scope must
+not be renamed a stable release.
+
+## First post-audit functional slices
+
+Technology District: a collision-checked west courtyard annex with a physical
+CORE terminal and conventional navigation reuses the existing explicit
+read-only observer. Registry v3 preserves the earlier stable IDs and saves.
+Actual source walks, tampered-registry refusal, compact keyboard routes and
+a separately started synthetic local CORE task passed; no new runtime
+permissions, automatic connections or hardware data. See
+[City design](../city/CITY_DESIGN.md).
+
+Home infrastructure: Electron's existing Server Room now measures actual
+active profile filesystem allocation capacity, free and available space on
+explicit request. Exact byte counts, unavailable/invalid response handling,
+world-switch refusal, and no path disclosure or passive polling are covered
+by 20 focused source tests. See [local storage measurement](../home/PROFILE_STORAGE.md).
+Neither slice satisfies an entire new broad gate or establishes native or
+remote-device support; the audit's criterion numerator remains unchanged.

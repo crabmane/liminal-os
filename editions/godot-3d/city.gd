@@ -2,7 +2,7 @@ extends Node3D
 ## Fixed, offline spatial registry. Operational authority remains in existing
 ## Archive/CORE/Crew/Update tools. Decorative towers never imply activity.
 const REGISTRY := "res://city-layout.json"
-const REGISTRY_SHA256 := "cf3500c7844c4c7cd1382cedd50d6376ad06bb6136ef6a28881f0a59f601f593"
+const REGISTRY_SHA256 := "5629b04911198fd087da3db58b21adee616f3af50fff95f1a9cc8a8453c601c1"
 const REGISTRY_LIMIT := 8192
 const SAVE := "city-layout-v1.json"
 const START := Vector3(0,0.9,80)
@@ -12,6 +12,8 @@ const COURTYARD_THRESHOLD := 87.0
 const MEMORY_START := Vector3(34,0.9,119)
 const MEMORY_PASSAGE_X := 10.0
 const MEMORY_SERVICE := "notebook"
+const TECHNOLOGY_START := Vector3(-34,0.9,119)
+const TECHNOLOGY_SERVICE := "core-observer"
 const GENERATION_VERSION := 1
 const CENTRAL_TRANSFER := Vector3(1,0.9,83)
 const COURTYARD_TRANSFER := Vector3(1,0.9,112)
@@ -54,20 +56,22 @@ static func decode_registry(text: String) -> Dictionary:
 	if pin.start(HashingContext.HASH_SHA256) != OK or pin.update(bytes) != OK or pin.finish().hex_encode() != REGISTRY_SHA256: return {}
 	var value: Variant = JSON.parse_string(text)
 	if not _keys(value,["version","id","coordinateSystem","defaultSeed","districts","buildings"]): return {}
-	if not _integer(value.version,2,2) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
-	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 5: return {}
+	if not _integer(value.version,3,3) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
+	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 6: return {}
 	var district_ids := {}
 	for d in value.districts:
 		if not _keys(d,["id","name","status"]) or not d.id is String or not d.id in ["central","enterprise","agent","research","memory","technology","creative","commercial","residential","entertainment","transit","forgotten"] or district_ids.has(d.id) or not _label_ok(d.name): return {}
-		if d.status != ("playable-source" if d.id in ["central","memory"] else "planned"): return {}
+		if d.status != ("playable-source" if d.id in ["central","memory","technology"] else "planned"): return {}
 		district_ids[d.id] = true
 	var services := {}
 	var positions := {}
 	for b in value.buildings:
-		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE] or services.has(b.service): return {}
+		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE] or services.has(b.service): return {}
 		if not _label_ok(b.name): return {}
 		if b.service == MEMORY_SERVICE:
 			if b.id != "memory.notebook" or b.district != "memory" or b.x != MEMORY_START.x or b.z != MEMORY_START.z-1: return {}
+		elif b.service == TECHNOLOGY_SERVICE:
+			if b.id != "technology.core" or b.district != "technology" or b.x != TECHNOLOGY_START.x or b.z != TECHNOLOGY_START.z-1: return {}
 		else:
 			if b.id != "central." + b.service or b.district != "central": return {}
 			if not _integer(b.x,-6,6) or not _integer(b.z,60,72) or not int(b.x) in [-6,6] or not int(b.z) in [60,72]: return {}
@@ -217,7 +221,7 @@ func save_layout() -> bool:
 	return true
 
 func interact_at(position: Vector3) -> String:
-	for service in ROUTES+[MEMORY_SERVICE]:
+	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE]:
 		if kiosks.has(service) and position.distance_to(kiosks[service]) < 2.1: return service
 	return ""
 
@@ -269,7 +273,9 @@ func _build() -> void:
 	for side in [-1,1]:
 		_box(Vector3(side*10.5,2.1,87),Vector3(15,4.2,0.4),Color("#586a67"),true)
 	_build_courtyard()
-	if not registry.is_empty(): _build_memory_annex()
+	if not registry.is_empty():
+		_build_memory_annex()
+		_build_technology_annex()
 	_build_transfer_stops()
 	for i in range(8):
 		_box(Vector3(0,0.028,49.5+i*5),Vector3(0.12,0.056,1.2),Color("#949b91"))
@@ -313,11 +319,11 @@ func _build_courtyard() -> void:
 	for side in [-1,1]:
 		_box(Vector3(side*3,2.1,97.5),Vector3(0.4,4.2,21),Color("#586a67"),true,false,chunk)
 		_box(Vector3(side*6.5,2.1,108),Vector3(7,4.2,0.4),Color("#586a67"),true,false,chunk)
-		# The east wall alone opens into the fixed indoor Memory annex.
-		# When registry validation fails the original sealed wall remains.
-		if side == 1 and not registry.is_empty():
+		# Both side passages lead to fixed indoor annexes only on exact registry.
+		# When registry validation fails both original sealed walls remain.
+		if not registry.is_empty():
 			for z in [112.0,124.0]:
-				_box(Vector3(10,2.1,z),Vector3(0.4,4.2,8),Color("#586a67"),true,false,chunk)
+				_box(Vector3(side*10,2.1,z),Vector3(0.4,4.2,8),Color("#586a67"),true,false,chunk)
 		else:
 			_box(Vector3(side*10,2.1,118),Vector3(0.4,4.2,20),Color("#586a67"),true,false,chunk)
 	_box(Vector3(0,2.1,128),Vector3(20,4.2,0.4),Color("#586a67"),true,false,chunk)
@@ -369,6 +375,41 @@ func _build_memory_annex() -> void:
 	_sign("COURTYARD RETURN",Vector3(24.24,3.3,118),0.005,PI/2)
 	_sign("TRAVELER NOTEBOOK · LOCAL ONLY",Vector3(39.6,3.2,118),0.007,-PI/2)
 	_sign("NO SHARED OR AI MEMORY IN THIS ANNEX",Vector3(39.58,2.75,118),0.005,-PI/2)
+
+## A restrained service corridor and roofed observation room. Racks are
+## geometry only, never inventory, utilization or a network connection.
+static func in_technology(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x < -10.0 and position.x > -24.0 and absf(position.z-118.0) < 2.0) or (position.x <= -24.0 and position.x > -40.0 and absf(position.z-118.0) < 8.0))
+
+func _build_technology_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "TechnologyAnnex"
+	add_child(hall)
+	_box(Vector3(-17,-0.15,118),Vector3(14,0.3,4),Color("#525e60"),true,false,hall)
+	_box(Vector3(-17,4.1,118),Vector3(14,0.4,4),Color("#424e51"),true,false,hall)
+	_box(Vector3(-32,-0.15,118),Vector3(16,0.3,16),Color("#6d7776"),true,false,hall)
+	_box(Vector3(-32,4.1,118),Vector3(16,0.4,16),Color("#424e51"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(-17,2.1,118+side*2),Vector3(14,4.2,0.4),Color("#7b8380"),true,false,hall)
+		_box(Vector3(-32,2.1,118+side*8),Vector3(16,4.2,0.4),Color("#7b8380"),true,false,hall)
+		_box(Vector3(-24,2.1,118+side*5),Vector3(0.4,4.2,6),Color("#7b8380"),true,false,hall)
+		for x in [-27.0,-32.0,-37.0]:
+			_box(Vector3(x,1.35,118+side*6.6),Vector3(1.8,2.7,1.2),Color("#414c50"),true,false,hall)
+			for tier in range(6):
+				_box(Vector3(x,0.3+tier*0.4,118+side*5.95),Vector3(1.55,0.22,0.1),Color("#697475"),false,false,hall)
+	_box(Vector3(-40,2.1,118),Vector3(0.4,4.2,16),Color("#7b8380"),true,false,hall)
+	for x in [-15.0,-21.0,-28.0,-34.0,-38.0]:
+		_box(Vector3(x,3.83,118),Vector3(2.4,0.14,0.35),Color("#ced7d1"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#c6d0cb")
+		lamp.light_energy = 0.8
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,118)
+		hall.add_child(lamp)
+	_sign("TECHNOLOGY DISTRICT / CORE",Vector3(-10.4,3.3,118),0.006,PI/2)
+	_sign("COURTYARD RETURN",Vector3(-24.24,3.3,118),0.005,-PI/2)
+	_sign("CORE OBSERVATION · MANUAL READ ONLY",Vector3(-39.6,3.2,118),0.006,PI/2)
+	_sign("DECORATIVE RACKS · NO DEVICE TELEMETRY",Vector3(-39.58,2.75,118),0.005,PI/2)
 
 func _refresh_generated() -> void:
 	for i in generated_blocks.size():
