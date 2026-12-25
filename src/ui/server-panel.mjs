@@ -2,6 +2,7 @@ import {dockerInventoryPanel} from './docker-inventory-panel.mjs';
 import {homeAssistantPanel} from './home-assistant-panel.mjs';
 import {resourceMcpPanel} from './resource-mcp-panel.mjs';
 import {ollamaVersionPanel} from './ollama-version-panel.mjs';
+import {lmStudioInventoryPanel} from './lm-studio-inventory-panel.mjs';
 // The Server Room: numbers measured on this device when the panel opens. Nothing is estimated
 // except token counts a provider did not report, which the harness marks as estimated.
 const valid=(n)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
@@ -117,7 +118,8 @@ export async function serverPanel({call,act,node,button,row,text,box,registerCle
   out.append(dockerInventoryPanel({call,node,button,row,text,box,registerCleanup:register,isCurrent,platform:s.platform,paused,say}),
     resourceMcpPanel({call,node,button,row,text,registerCleanup:register,isCurrent,paused}),
     homeAssistantPanel({call,node,button,row,text,registerCleanup:register,isCurrent,paused}),
-    ollamaVersionPanel({call,node,button,row,text,registerCleanup:register,isCurrent,paused}));
+    ollamaVersionPanel({call,node,button,row,text,registerCleanup:register,isCurrent,paused}),
+    lmStudioInventoryPanel({call,node,button,row,text,registerCleanup:register,isCurrent,paused}));
   registerCleanup?.(()=>{for(const fn of cleanup)try{fn();}catch{/* The other native review still needs cancellation. */}});
   return out;
 }

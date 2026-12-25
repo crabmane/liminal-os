@@ -1,12 +1,13 @@
 'use strict';
-// Optional native review, then exactly one fixed read. No inference, model
-// listing, credentials, arbitrary endpoint, daemon start or retry.
+// Two fixed native diagnostic profiles share one implementation. No inference,
+// credentials, arbitrary endpoint, daemon start or retry.
 const http=require('node:http');
 const {randomUUID}=require('node:crypto');
 const {performance}=require('node:perf_hooks');
 const {types}=require('node:util');
+const {parseLmStudioInventory,LIMIT:LM_LIMIT}=require('./lm-studio-inventory');
 const LIMIT=Object.freeze({bytes:1024,headers:4096,fragments:128,reviewMs:30000,readMs:3000});
-const fail=()=>Error('Local Ollama version check unavailable or stopped.');
+const fail=()=>Error('Local read-only diagnostic unavailable or stopped.');
 const uuid=x=>typeof x==='string'&&x.length===36&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
 const exact=(x,keys)=>!!x&&typeof x==='object'&&!types.isProxy(x)&&[Object.prototype,null].includes(Object.getPrototypeOf(x))&&Reflect.ownKeys(x).length===keys.length&&keys.every(k=>Object.hasOwn(Object.getOwnPropertyDescriptor(x,k)??{},'value'));
 const fields=['organizationId','worldId','instance','owner'];
@@ -24,7 +25,7 @@ function parseVersion(bytes){
  const m=/^[ \t\r\n]*\{[ \t\r\n]*"version"[ \t\r\n]*:[ \t\r\n]*"([A-Za-z0-9.-]+)"[ \t\r\n]*\}[ \t\r\n]*(?![\s\S])/.exec(bytes.toString('ascii'));
  if(!m||!versionOk(m[1]))throw fail();return m[1];
 }
-function responseLength(res){
+function responseLength(res,limit){
  if(res.statusCode!==200||res.httpVersion!=='1.1'||!Array.isArray(res.rawHeaders)||res.rawHeaders.length%2||res.rawHeaders.length>64)throw fail();
  const h=new Map();let size=0;
  for(let i=0;i<res.rawHeaders.length;i+=2){
@@ -39,7 +40,7 @@ function responseLength(res){
    (h.has('transfer-encoding')&&(h.get('transfer-encoding').toLowerCase()!=='chunked'||h.has('content-length'))))throw fail();
  const len=h.get('content-length');
  if(len===undefined)return null;
- if(!/^(?:0|[1-9][0-9]{0,3})$/.test(len)||+len<1||+len>LIMIT.bytes)throw fail();
+ if(!/^(?:0|[1-9][0-9]{0,5})$/.test(len)||+len<1||+len>limit)throw fail();
  return +len;
 }
 function createOllamaVersionNativeConsent({guard,dialog}){
@@ -48,7 +49,20 @@ function createOllamaVersionNativeConsent({guard,dialog}){
   detail:'Fixed GET http://127.0.0.1:11434/api/version. No authentication, model names, prompts, body, execution, installation, polling, fallback or persistent permission. A local process may impersonate or relay this endpoint. A version response does not verify Ollama identity, inference health or privacy. After approval, separately choose Read approved local version in the still-open Server Room.',
   buttons:['Cancel','Approve one local version read'],defaultId:0,cancelId:0,noLink:true}):null))?.response===1;
 }
-function createOllamaVersionSession({scope,canProceed,confirm,request=http.request,mono=()=>performance.now(),wall=Date.now}={}){
+function createLmStudioNativeConsent({guard,dialog}){
+ return async owner=>(await guard.dialog('advisory',w=>w===owner?dialog.showMessageBox(w,{type:'question',title:'Review local LM Studio model counts?',
+  message:'Approve one read-only model inventory request?',
+  detail:'Fixed GET http://127.0.0.1:1234/api/v1/models. No credentials, prompts, body, model execution, load/unload, download, polling, fallback or persistent permission. The native process discards names, IDs and configurations; only reported counts by type and loaded counts are shown. Protected endpoints are unavailable; do not disable authentication. A local process may impersonate or relay this endpoint. After approval, separately choose Read approved LM Studio counts in the still-open Server Room.',
+  buttons:['Cancel','Approve one local model count read'],defaultId:0,cancelId:0,noLink:true}):null))?.response===1;
+}
+// These fixed configurations are module-private, never chosen by renderer data.
+const OLLAMA=Object.freeze({port:11434,path:'/api/version',prefix:'ollamaVersion',bytes:LIMIT.bytes,fragments:LIMIT.fragments,
+ project:bytes=>({version:parseVersion(bytes)})});
+const LM_STUDIO=Object.freeze({port:1234,path:'/api/v1/models',prefix:'lmStudioInventory',bytes:LM_LIMIT.bytes,fragments:LM_LIMIT.fragments,
+ project:bytes=>({snapshot:parseLmStudioInventory(bytes)})});
+function createOllamaVersionSession(options){return createLocalDiagnosticSession(OLLAMA,options);}
+function createLmStudioInventorySession(options){return createLocalDiagnosticSession(LM_STUDIO,options);}
+function createLocalDiagnosticSession(profile,{scope,canProceed,confirm,request=http.request,mono=()=>performance.now(),wall=Date.now}={}){
  if([scope,canProceed,confirm,request,mono,wall].some(x=>typeof x!=='function'))throw fail();
  let slot=null,failed=false;
  function actual(){try{const s=scope();return scopeOk(s)?{...s}:null;}catch{return null;}}
@@ -119,17 +133,17 @@ function createOllamaVersionSession({scope,canProceed,confirm,request=http.reque
     if(!check())throw fail();
     timer=setTimeout(stopRead,Math.ceil(deadline-item.last));
     if(!check())throw fail();
-    req=request({hostname:'127.0.0.1',port:11434,path:'/api/version',method:'GET',agent:false,maxHeaderSize:LIMIT.headers,
+    req=request({hostname:'127.0.0.1',port:profile.port,path:profile.path,method:'GET',agent:false,maxHeaderSize:LIMIT.headers,
      headers:{Accept:'application/json','Accept-Encoding':'identity',Connection:'close'}},r=>{
      res=r;responseClosed=false;r.once('close',()=>{responseClosed=true;closed();});track(r.socket);
      r.on('error',stopRead);r.on('aborted',stopRead);
      if(item.cancelled||!check()){stopRead();return;}
      try{
-      const declared=responseLength(r);let size=0;const chunks=[];
+      const declared=responseLength(r,profile.bytes);let size=0;const chunks=[];
       r.on('data',part=>{
        if(item.cancelled||!check())return;
        try{
-        if(!Buffer.isBuffer(part)||Object.hasOwn(part,'length')||Object.hasOwn(part,'byteLength')||part.length<1||chunks.length>=LIMIT.fragments||part.length>LIMIT.bytes-size||(declared!==null&&part.length>declared-size))throw fail();
+        if(!Buffer.isBuffer(part)||Object.hasOwn(part,'length')||Object.hasOwn(part,'byteLength')||part.length<1||chunks.length>=profile.fragments||part.length>profile.bytes-size||(declared!==null&&part.length>declared-size))throw fail();
         size+=part.length;chunks.push(Buffer.from(part));
        }catch{stopRead();}
       });
@@ -137,9 +151,9 @@ function createOllamaVersionSession({scope,canProceed,confirm,request=http.reque
        if(item.cancelled||!check())return;
        try{
         if(r.complete!==true||r.rawTrailers?.length||(declared!==null&&size!==declared))throw fail();
-        const version=parseVersion(Buffer.concat(chunks,size)),stamp=wall();
+        const projection=profile.project(Buffer.concat(chunks,size)),stamp=wall();
         if(!Number.isSafeInteger(stamp)||stamp<0||stamp>8640000000000000||!check())throw fail();
-        result={status:'reported-closed',ticket:item.ticket,version,measuredAt:new Date(stamp).toISOString()};complete=true;
+        result={status:'reported-closed',ticket:item.ticket,...projection,measuredAt:new Date(stamp).toISOString()};complete=true;
        }catch{stopRead();}
       });
      }catch{stopRead();}
@@ -164,6 +178,6 @@ function createOllamaVersionSession({scope,canProceed,confirm,request=http.reque
   stop(slot);return {status:'cancel-requested',ticket:input.ticket};
  }
  return Object.freeze({clear:()=>stop(slot),observeCleanup:()=>({active:slot?.phase==='reading'&&!slot.cancelled||false,pending:slot?.phase==='reading'&&slot.cancelled||false,failed}),
-  actions:Object.freeze({ollamaVersionReview:review,ollamaVersionDispatch:dispatch,ollamaVersionCancel:cancel})});
+  actions:Object.freeze({[profile.prefix+'Review']:review,[profile.prefix+'Dispatch']:dispatch,[profile.prefix+'Cancel']:cancel})});
 }
-module.exports={createOllamaVersionSession,createOllamaVersionNativeConsent,versionOk,parseVersion,LIMIT};
+module.exports={createOllamaVersionSession,createOllamaVersionNativeConsent,createLmStudioInventorySession,createLmStudioNativeConsent,versionOk,parseVersion,LIMIT};

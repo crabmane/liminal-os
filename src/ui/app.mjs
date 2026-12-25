@@ -928,6 +928,8 @@ function mountSection(holder,id){
     if(['hr','office'].includes(id)&&name==='workforcePrivateStop'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if((workforceRead||['notes','curtainArchive'].includes(id)||id==='server'&&['dockerInventoryReview','dockerInventoryDispatch','resourceMcpReview','resourceMcpDispatch','homeAssistantReview','homeAssistantDispatch'].includes(name))&&!panelCurrent())throw Error('The panel selection changed. Reopen it.');
     if(id==='server'&&['ollamaVersionReview','ollamaVersionDispatch'].includes(name)&&(!panelCurrent()||data.paused))throw Error('The Server Room selection changed.');
+    if(id==='server'&&['lmStudioInventoryReview','lmStudioInventoryDispatch'].includes(name)&&(!panelCurrent()||data.paused))throw Error('The Server Room selection changed.');
+    if(id==='server'&&name==='lmStudioInventoryCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(id==='server'&&name==='ollamaVersionCancel'&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(id==='server'&&['dockerInventoryCancel','resourceMcpCancel','homeAssistantCancel'].includes(name)&&window.mall.scopedCall)return window.mall.scopedCall(mountedWorld,name,...args);
     if(data.worldId!==mountedWorld||notesWorldEpoch!==mountedNotesEpoch)throw Error('The active world changed. Reopen the panel in that world.');
