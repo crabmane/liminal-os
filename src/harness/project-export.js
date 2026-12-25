@@ -31,7 +31,7 @@ function validateProject(h,held){
   return p;
 }
 function writeNewProjectFile(h,held,expectedFile){
-  if(!['captions.srt','website-draft.html','storyboard.json'].includes(expectedFile))throw Error('Unrecognized local draft artifact.');
+  if(!['captions.srt','website-draft.html','storyboard.json','storyboard-contact-sheet.html'].includes(expectedFile))throw Error('Unrecognized local draft artifact.');
   const FILE=expectedFile;
   const p=validateProject(h,held),data=Buffer.from(held.text,'utf8');
   if(data.length<1||data.length>131072||data.length!==held.bytes||hash(data)!==held.sha256||held.file!==FILE)throw Error('The preview changed. Preview again.');

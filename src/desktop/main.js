@@ -113,6 +113,15 @@ const hub=new HarnessHub({
       buttons:['Cancel','Create new storyboard'],defaultId:0,cancelId:0,noLink:true});
     return result.response===1&&win===owner&&!owner.isDestroyed();
   },
+  confirmContactSheetExport:async preview=>{
+    const owner=win;
+    if(!owner||owner.isDestroyed())return false;
+    const result=await dialog.showMessageBox(owner,{type:'question',title:'Export new local storyboard contact sheet',
+      message:'Create '+preview.file+' in the selected project workspace?',
+      detail:'Project: '+preview.projectName+'\n'+preview.scenes+' planning frames · source '+preview.sourceBytes+' bytes\nSource storyboard.json SHA-256: '+preview.sourceSha256+'\nOutput '+preview.bytes+' bytes · SHA-256: '+preview.sha256+'\nNo existing file will be overwritten. Static planning HTML only; no rendered media, canon approval, inference, task approval or publication.',
+      buttons:['Cancel','Create new contact sheet'],defaultId:0,cancelId:0,noLink:true});
+    return result.response===1&&win===owner&&!owner.isDestroyed();
+  },
   confirmLaunchPlan:async preview=>{
     const response=await dialog.showMessageBox(win,{type:'question',title:'Save local launch plan',
       message:'Save '+preview.definition.name+' as a disabled workflow?',

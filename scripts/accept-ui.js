@@ -1973,6 +1973,31 @@ let app;
   await click(p,'Create new storyboard file…');
   await storyboardRegion.getByText(new RegExp('Saved verified storyboard.json.*'+storyboardSha)).waitFor();
   check('Native storyboard approved export writes exact local scratch project file',fs.readFileSync(storyboardFile,'utf8')===expectedStoryboard);
+  await click(p,'Open Contact Sheet Desk');
+  const sheetRegion=p.getByRole('region',{name:'Storyboard contact sheet',exact:true});
+  await sheetRegion.getByLabel('Contact sheet project',{exact:true}).selectOption(coached.project.id);
+  await click(p,'Preview contact sheet');
+  const sheetPreview=sheetRegion.getByLabel('Exact contact sheet HTML',{exact:true});
+  await sheetRegion.getByText('Inspect exact HTML source',{exact:true}).click();
+  const expectedSheet=await sheetPreview.textContent(),sheetSha=require('node:crypto').createHash('sha256').update(expectedSheet).digest('hex');
+  const sheetFile=path.join(draftWorkspace,'storyboard-contact-sheet.html');
+  check('Native contact sheet displays selected source hash and actual derived shot card',
+    (await sheetRegion.textContent()).includes(storyboardSha)&&(await sheetRegion.textContent()).includes(sheetSha)&&
+    (await sheetRegion.getByLabel('Contact sheet visual preview',{exact:true}).textContent()).includes('Empty station'));
+  await standInOrganizationDialog(0);
+  await click(p,'Create new contact sheet…');
+  await sheetRegion.getByText('Contact sheet export cancelled. No file created.',{exact:true}).waitFor();
+  const sheetConfirm=await app.evaluate(()=>globalThis.__enterpriseConfirm);
+  check('Native contact sheet uses cancel default and binds source and output digests',
+    sheetConfirm?.title==='Export new local storyboard contact sheet'&&sheetConfirm?.defaultId===0&&sheetConfirm?.cancelId===0&&
+    sheetConfirm?.detail?.includes(storyboardSha)&&sheetConfirm?.detail?.includes(sheetSha)&&!fs.existsSync(sheetFile));
+  await click(p,'Preview contact sheet');
+  await sheetRegion.getByText('Inspect exact HTML source',{exact:true}).waitFor();
+  await standInOrganizationDialog(1);
+  await click(p,'Create new contact sheet…');
+  await sheetRegion.getByText(new RegExp('Saved verified storyboard-contact-sheet.html.*'+sheetSha)).waitFor();
+  check('Native contact sheet export writes exact static planning HTML without replacing its source',
+    fs.readFileSync(sheetFile,'utf8')===expectedSheet&&fs.readFileSync(storyboardFile,'utf8')===expectedStoryboard);
   await click(p, 'Human Resources');
   await click(p, 'Open Training Academy');
   await p.getByLabel('Training employee',{exact:true}).selectOption(coached.employee.id);
