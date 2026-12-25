@@ -1719,7 +1719,7 @@ let app;
     globalThis.__enterpriseConfirm = null;
     dialog.showMessageBox = async (_window, options) => {
       globalThis.__enterpriseConfirm = { buttons: options.buttons, defaultId: options.defaultId,
-        cancelId: options.cancelId, title: options.title };
+        cancelId: options.cancelId, title: options.title, detail: options.detail };
       return { response: value };
     };
   }, response);
@@ -1885,6 +1885,41 @@ let app;
   await campaignRegion.getByText('Previous review is stale: the file has different bytes.',{exact:true}).waitFor();
   check('Changed local marketing draft cannot reuse an earlier review and retains no current approval',
     (await campaignRegion.textContent()).includes('Previous review is stale'));
+  await click(p,'Open Media Production Studio');
+  const captionRegion=p.getByRole('region',{name:'Media Production Studio',exact:true});
+  await captionRegion.getByLabel('Caption project',{exact:true}).selectOption(coached.project.id);
+  await captionRegion.getByLabel('Cue 1 start ms',{exact:true}).fill('0');
+  await captionRegion.getByLabel('Cue 1 end ms',{exact:true}).fill('1500');
+  await captionRegion.getByLabel('Cue 1 caption text',{exact:true}).fill('Local caption fixture.');
+  const expectedSrt='1\n00:00:00,000 --> 00:00:01,500\nLocal caption fixture.\n\n';
+  const expectedSrtSha=require('node:crypto').createHash('sha256').update(expectedSrt).digest('hex');
+  const captionFile=path.join(draftWorkspace,'captions.srt');
+  await click(p,'Preview exact SRT');
+  const captionPreview=captionRegion.getByLabel('Exact SRT preview',{exact:true});
+  await captionPreview.waitFor();
+  check('Native Media Studio previews exact owner-entered timed caption bytes',
+    await captionPreview.textContent()===expectedSrt&&(await captionRegion.textContent()).includes(expectedSrtSha));
+  await standInOrganizationDialog(0);
+  await click(p,'Create new SRT file…');
+  await captionRegion.getByText('Caption export cancelled. No file created.',{exact:true}).waitFor();
+  const captionConfirm=await app.evaluate(()=>globalThis.__enterpriseConfirm);
+  check('Native caption approval is cancel-default and binds exact bytes without creating a file',
+    captionConfirm?.title==='Export new local caption file'&&captionConfirm?.defaultId===0&&captionConfirm?.cancelId===0&&
+    captionConfirm?.detail?.includes(expectedSrtSha)&&!fs.existsSync(captionFile));
+  await click(p,'Preview exact SRT');
+  await captionPreview.waitFor();
+  await standInOrganizationDialog(1);
+  await click(p,'Create new SRT file…');
+  await captionRegion.getByText(new RegExp('Saved verified captions.srt.*'+expectedSrtSha)).waitFor();
+  check('Native approved caption export writes the exact real SRT file in the scratch project',
+    fs.readFileSync(captionFile,'utf8')===expectedSrt);
+  await click(p,'Preview exact SRT');
+  await captionPreview.waitFor();
+  await standInOrganizationDialog(1);
+  await click(p,'Create new SRT file…');
+  await captionRegion.getByText('Cannot create captions.srt. Existing names and unsafe or unavailable workspaces are refused.',{exact:true}).waitFor();
+  check('Native repeat export refuses an existing file and preserves the original bytes',
+    fs.readFileSync(captionFile,'utf8')===expectedSrt);
   await click(p, 'Human Resources');
   await click(p, 'Open Training Academy');
   await p.getByLabel('Training employee',{exact:true}).selectOption(coached.employee.id);

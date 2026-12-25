@@ -621,3 +621,77 @@ The native Electron acceptance journey is staged as well: it opens the
 actual scratch project draft, checks literal text and SHA-256, records a
 draft-only decision, changes the file and verifies stale review refusal. It
 has not been run in a native graphical Electron window on this host.
+
+### Phase 6: Media Production Studio — owner-authored caption export source slice
+
+Executive HQ offers a first functional media preparation desk: choose an
+existing project in the selected organization/world, manually enter
+1–100 ordered, non-overlapping start/end millisecond ranges within 24
+hours, and enter plain single-line caption text (1–400 characters per
+cue). The local deterministic formatter produces a valid SRT structure
+with sequential indices, `HH:MM:SS,mmm` timestamps, UTF-8 text and fixed
+LF line separators. Invalid, overlapping, empty, out-of-range, malformed,
+control/format-character, Unicode line/paragraph separator, markup or recognizable credential inputs are
+refused; the complete output is bounded to 128 KiB. This is owner-authored
+subtitle preparation, not transcription, automatic synchronization, AI
+generation, rendering or verified media compatibility.
+
+The exact bytes, byte count, cue count and SHA-256 are previewed as literal
+text. Selecting or editing cues invalidates the renderer's preview; the
+main-side one-use ticket holds exact canonical bytes and project identity
+rather than accepting a renderer-provided output path or body on save.
+A Cancel-default native confirmation names the project, fixed
+`captions.srt` filename, cue/byte counts and exact digest. A cancelled or
+stale confirmation creates no file. Confirmation does not grant future
+write permissions or workflow approval. The selected world/root and
+opaque open-Harness scope, project metadata and exact directory identities
+are revalidated before and after the native confirmation. The desk cannot
+initialize or resume an unopened Harness.
+
+The only destination is a new `captions.srt` in the selected existing
+project workspace. It must not exist, even as a dangling link or
+directory. The writer uses the existing workspace relative path guard,
+exclusive descriptor creation (0600 where supported), non-following
+flags and directory identity checks. Linux with procfs anchors traversal
+through held directory descriptors; other platforms use portable
+canonical-path and identity checks. It verifies size, file identity and
+exact readback bytes after fsync before returning a receipt. On write or
+verification error it reports failure, does not delete a possibly
+replaced path, and may leave an incomplete new artifact for manual
+inspection. It cannot guarantee OS-level protection against a hostile
+same-account process racing filesystem operations; only trusted local
+workspaces are supported. Native installation and permission behavior on
+other platforms is unverified.
+
+The receipt reports the verified local relative filename, SHA-256, bytes,
+cue count and existing project ID. No additional DB, saved prompts, task
+dispatch, events, inference, credentials, external sending, audio or video
+generation, or publication is involved. The generated subtitle file is
+unencrypted and is excluded from selected-world organization backups
+alongside other workspace artifacts; keep a separately reviewed copy if
+needed. It may be opened in an appropriate user-controlled editor. No
+media player timing test or export to a publishing platform has been run.
+
+Source tests drive real HQ DOM preview, edit invalidation, cancellation and
+confirmed export, actual exclusive file creation/readback, invalid
+timestamps/text and malicious paths, one-use ticket, concurrent
+confirmation refusal, stale world/root/project/directory, no unopened
+queued-work dispatch, hardlink/symlink/existing-file refusal, and an
+injected incomplete-write failure. Native dialog code is present, but
+source tests use a callback fixture, not physical desktop clicks.
+Broader media production, actual image/video/voice adapters, audio
+synchronization, asset queues, physical media studio, Godot parity and
+product-launch acceptance remain open; no strict acceptance criterion is
+newly complete.
+
+Validation: 6/6 caption source tests, 20/20 related caption/marketing/CRM/
+launch tests, full Node suite 619 total, 599 passed, one designed skip and
+19 unchanged Discord AF_UNIX EPERM failures. Offline rehearsal and diff
+check passed. No hosted, native or live inference tests claimed.
+
+The staged native acceptance journey now enters an owner caption, checks
+exact SRT preview/hash, tests Cancel-default confirmation and no write,
+creates the actual scratch project file on explicit approval, and refuses
+overwriting those bytes. Native dialog clicks are still represented by
+the existing test stand-in; this journey has not been run in the native
+Electron window here.

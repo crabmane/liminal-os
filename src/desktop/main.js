@@ -89,6 +89,13 @@ async function pickStaffTranscript(provider){
 const hub=new HarnessHub({
   send:(worldId,event)=>{if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});},
   claudeExecutable:()=>tools().staff.find('claude',true),
+  confirmCaptionExport:async preview=>{
+    const result=await dialog.showMessageBox(win,{type:'question',title:'Export new local caption file',
+      message:'Create '+preview.file+' in the selected project workspace?',
+      detail:'Project: '+preview.projectName+'\n'+preview.cues+' owner-authored cues · '+preview.bytes+' bytes\nSHA-256: '+preview.sha256+'\nNo existing file will be overwritten. This creates only a local text subtitle file; no audio, video, inference, task approval or publication.',
+      buttons:['Cancel','Create new caption file'],defaultId:0,cancelId:0,noLink:true});
+    return result.response===1;
+  },
   confirmLaunchPlan:async preview=>{
     const response=await dialog.showMessageBox(win,{type:'question',title:'Save local launch plan',
       message:'Save '+preview.definition.name+' as a disabled workflow?',

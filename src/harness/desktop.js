@@ -23,6 +23,7 @@ const { performanceView, acceptPerformance } = require('./performance');
 const {modelLabRoster,compareModels}=require('./model-lab');
 const {viewCRM,changeCRM}=require('./crm');
 const campaignReview=require('./campaign-review');
+const captions=require('./caption-export');
 const {previewLaunch,saveLaunch}=require('./launch-plan');
 const { progressionFromView } = require('./progression');
 
@@ -68,13 +69,14 @@ function message(m) {
 }
 
 class HarnessHub {
-  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan } = {}) {
+  constructor({ send = () => {}, claudeExecutable, chat, launch, env, pickCrewFile, confirmKnowledgeReview, confirmLaunchPlan, confirmCaptionExport } = {}) {
     this.send = send;
     // How a person chooses a crew file: the system's own dialog in the app. Resolves to a path or null.
     this.pickCrewFile = pickCrewFile;
     this.confirmKnowledgeReview=confirmKnowledgeReview;
     this.reviewOpen=false;
     this.confirmLaunchPlan=confirmLaunchPlan;this.launchOpen=false;
+    this.confirmCaptionExport=confirmCaptionExport;this.captionOpen=false;
     // The one crew file a person chose and has not put away: who is in it, and for which world.
     this.held = null;
     this.options = { claudeExecutable, chat, launch, env };
@@ -135,7 +137,7 @@ class HarnessHub {
     // A view ticket binds even an empty pipeline to this exact open world instance.
     // A renderer can never specify a root or use the CRM to open a runtime.
     const crmScopes=new WeakMap();
-    let campaignHeld=null;
+    let campaignHeld=null,captionHeld=null;
     const crmOpen=()=>{
       const selected=world(),h=this.worlds.get(selected.id)?.harness;
       if(!h||h.folder!==path.resolve(selected.root,'harness'))return null;
@@ -197,6 +199,34 @@ class HarnessHub {
 
       // The process owns the organization; the current world is resolved by
       // the main-side closure, not by a renderer-supplied root or profile.
+      harnessCaptionList: () => {
+        if(this.captionOpen)throw Error('A caption export confirmation is already open.');
+        captionHeld=null;
+        const c=crmOpen();
+        return c?{worldId:c.worldId,scope:c.scope,...captions.roster(c.h)}:{reason:'The selected world has no open harness. No runtime was started.'};
+      },
+      harnessCaptionPreview: (worldId,scope,input) => {
+        if(this.captionOpen)throw Error('A caption export confirmation is already open.');
+        captionHeld=null;
+        const c=crmOpen();
+        if(!c||worldId!==c.worldId||scope!==c.scope)throw Error('The active world changed or closed. Reopen Media Production Studio.');
+        const p=captions.preview(c.h,input);
+        captionHeld={...p,worldId,scope,ticket:randomUUID()};
+        return {projectId:p.projectId,projectName:p.projectName,file:p.file,cues:p.cues,text:p.text,bytes:p.bytes,sha256:p.sha256,ticket:captionHeld.ticket};
+      },
+      harnessCaptionSave: async (worldId,scope,ticket) => {
+        if(this.captionOpen||typeof this.confirmCaptionExport!=='function')throw Error('Native caption confirmation is unavailable or already open.');
+        const held=captionHeld,c=crmOpen();captionHeld=null;
+        if(!c||!held||worldId!==c.worldId||scope!==c.scope||held.worldId!==worldId||held.scope!==scope||ticket!==held.ticket)throw Error('The selected caption preview is no longer held. Preview again.');
+        captions.validateProject(c.h,held);
+        this.captionOpen=true;
+        try{
+          if(await this.confirmCaptionExport({projectName:held.projectName,file:held.file,cues:held.cues,bytes:held.bytes,sha256:held.sha256})!==true)return null;
+          const now=crmOpen();
+          if(!now||now.h!==c.h||now.worldId!==worldId||now.scope!==scope)throw Error('The active world changed or closed. Preview again.');
+          return captions.save(c.h,held);
+        }finally{this.captionOpen=false;}
+      },
       harnessCampaignList: () => {
         campaignHeld=null;
         const c=crmOpen();
