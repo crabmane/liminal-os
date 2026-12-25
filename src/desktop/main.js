@@ -35,6 +35,7 @@ const {randomUUID}=require('node:crypto');
 const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
 const {createBroadcastSession}=require('./broadcast-session');
+const {createCommunityNativeConsent}=require('./community-native-consent');
 const {createYouTubeSession}=require('./youtube-session');
 const {createKickSession}=require('./kick-session');
 const {createObsSession}=require('./obs-session');
@@ -60,6 +61,7 @@ const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:p
   kick.coexistenceBlocked()||(provider==='twitch'?youtube.coexistenceBlocked():broadcast.coexistenceBlocked()))});
 const broadcast=createBroadcastSession({
   scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('twitch'),
+  confirmCommunity:createCommunityNativeConsent({guard:broadcastGuard,dialog}),
   confirm:async selected=>{
     const choice=await broadcastGuard.dialog('twitch',owner=>dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only Twitch chat',
       message:'Request a Twitch device authorization and connect to the selected chat only after you authorize?',

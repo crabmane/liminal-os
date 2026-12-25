@@ -111,6 +111,14 @@ function createCommunityReview({scope,now=Date.now,elapsedNow=()=>performance.no
     for(const row of slot.pending.values()){row.viewed=true;proposals.push({id:row.id,effect:row.effect,expiresAtMs:row.expiresAtMs});}
     return {enabled:true,proposals,cosmetic:slot.effect?{effect:slot.effect.effect,expiresAtMs:slot.effect.expiresAtMs}:null};
   }
+  // Non-review observation for a short-lived local visual lease. It never
+  // marks proposals viewed or discloses their IDs.
+  function observeCosmetic(expected){
+    const active=current();if(!active)return {enabled:false,cosmetic:null};
+    if(!same(expected,active.slot.scope))throw fail();
+    const c=active.slot.effect;
+    return {enabled:true,cosmetic:c?{effect:c.effect,expiresAtMs:c.expiresAtMs}:null};
+  }
   function decide(expected,request){
     const {slot,at}=authorize(expected);
     if(!exact(request,['id','decision'])||!uuid(request.id)||!['approve','reject'].includes(request.decision))throw fail();
@@ -126,6 +134,6 @@ function createCommunityReview({scope,now=Date.now,elapsedNow=()=>performance.no
   function stop(expected){authorize(expected);clear();return {status:'stopped'};}
   // Renderer must never be handed this object; future main-side integration
   // exposes only scoped view/decide/reset/stop with separately native consent.
-  return Object.freeze({enable,ingest,view,decide,reset,stop,clear});
+  return Object.freeze({enable,ingest,view,observeCosmetic,decide,reset,stop,clear});
 }
 module.exports={createCommunityReview,LIMITS};

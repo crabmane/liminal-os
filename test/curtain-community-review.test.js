@@ -163,6 +163,7 @@ test('genuinely unviewed exact generated ID is refused; viewed ID succeeds (only
  const review=fresh({scope:()=>expected,now:()=>at});t.after(()=>review.clear());
  review.enable({approved:true,scope:expected,allow:['!lights']});at++;
  assert.deepEqual(review.ingest({schema:EVENT_SCHEMA,platform:expected.platform,channelId:expected.channelId,sessionId:expected.sessionId,messageId:'message',authorId:'viewer',receivedAtMs:at,text:'!lights'}),{status:'queued'});
+ assert.deepEqual(review.observeCosmetic(expected),{enabled:true,cosmetic:null});
  assert.throws(()=>review.decide(expected,decision(fixed)));
  assert.throws(()=>review.decide(expected,decision(fixed,'reject')));
  assert.equal(review.view(expected).proposals[0].id,fixed);

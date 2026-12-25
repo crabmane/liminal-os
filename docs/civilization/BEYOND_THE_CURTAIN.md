@@ -1028,3 +1028,89 @@ focused22/22, official full `npm test` 916 total, 891 passed,
 six skips (five explicit local opt-ins separately tested and
 one Windows-only). Offline CORE rehearsal exit0. Not all green
 and not a live/graphical/release claim.
+
+### The Broadcaster: bounded Twitch-only draft preparation
+
+The [Twitch local review preparation](TWITCH_BROADCASTER_REVIEW.md)
+is an explicit owner-selected local buffered-message sample, not
+a model invocation, provider polling, automatic moderation, or
+publishing. It identifies exact literal question candidates and
+repeated explicit suggestion phrases, with local selected-row
+indices, UTC receipt span and sample counts only; no unique viewer
+counts, audience metrics, cross-provider aggregation or inferred
+facts. It prepares bounded reviewable untrusted draft input for a
+future separately approved no-tools AI summary. No private project
+or memory, raw provider ID, arbitrary execution, persistence or
+automatic clipboard. Future trusted manager must prove the rows
+were actually selected from its originally validated Twitch buffer;
+the pure function alone cannot attest that provenance.
+
+Initial independent review reproduced a mutable input-scope/ticket
+retarget inside a trusted callback. Corrected author
+`1445cbbe9629d8f1f77df129d906909bd149f9bd`
+(tree `c87d4be9b103382978e85ac830aa51fe6dd9d11a`) snapshots
+validated scope/ticket and bounded literal rows before any callback,
+checks exact fixed active scope before and after clock/grouping,
+never rereads mutable selected rows after callbacks. Independent
+5/5 original tests and callback-retarget/row replacement/accessor
+probes, exact 32768 bytes versus +1, 15min versus +1ms, Unicode,
+literal case-sensitive grouping and post-return isolation passed.
+Root selected 5/5, no actual live account, provider traffic,
+model inference, clipboard, persistence or publishing. Conventional
+UI and future optional user-authorized provider summary are separate
+steps; do not claim an autonomous Broadcaster AI agent from this
+pure source preparation.
+
+### Actual Twitch Station owner-reviewed contained cosmetic preview
+
+The community controller now has an actual separately consented
+Twitch-only Station route. Explicit fixed command allowlist, active
+exact authorized broadcaster/read-as/current world and private
+transport generation, cancel-default native approval. Only actual
+normalized events from the existing owner-triggered Read drain
+are ingested, never renderer text/IDs, no extra provider request.
+Pre-enable buffered events, ordinary/hostile literal chat,
+unselected commands, replay and cooldown remain refused. Owner
+explicit Review then exact approve/reject/reset/stop; a fixed
+contained static local card for lighting/mist/gesture only,
+no global world effect, actual viewer avatar, player permission,
+provider action, model, tool, file or shell. Local effect clears on
+missed/stale bounded observation and independently expires by
+clock; a suspended/blocked OS event loop can delay actual redraw,
+not extend the authoritative local state. Pure observation does
+not mark proposals reviewed.
+
+Initial independent220/220 source review still reproduced fast
+Twitch reconnect completed between observations, leaving an
+old approved cosmetic state, and a disposed canceled Begin reply
+stopping a newer explicit review on the same retained Twitch
+ticket. Corrected author `5ff6fe2ba99e360906cb0b200120ba17ed2130af`
+(tree `ae5dba207c2c2e6c20b2eabbff26175725138263`) allocates
+a private increasing generation at an actual socket open and
+invalidates old review/pending consent across handoff even if
+no observation occurs. Ordinary read-only Twitch handoff keeps
+same authorization and subscription, no extra provider calls;
+a previously successful community review remains spent until
+fresh authorized session. The detached late false result has
+no cleanup authority; only exact genuinely enabled response is
+stopped. Independent exact **223/223** focused incl actual synthetic
+Station/manager/device/HTTPS/WSS, fast handoff and pending prompt,
+newer review after canceled stale reply, no extra provider
+authorization/subscription, prior OBS/dual/Kick/YT local fixtures
+and scoped approval, literal/watchdog/rate/replay/clear.
+No real Twitch account, native GUI, external publication or
+actual global visual effect tested.
+
+The independent Broadcaster source review above is integrated separately
+in combined `719cade220a5e144b61c8058fc37f51cb7375991`
+(tree `c87d4be9b103382978e85ac830aa51fe6dd9d11a`) full
+`npm test` 921 total, 896 passed, 19 same restricted-host Discord
+AF_UNIX EPERM and six skips; offline rehearsal exit0.
+
+Root exact integrated community `94524e9b134c66d92d648ad8ba2d08b258753de0`
+(tree `5ae712414467523cd698359244b1b4063dc09113`) official
+`npm test` 926 total, 901 passed, 19 unchanged restricted-host
+Discord AF_UNIX EPERM failures and six skips (five opt-in local
+fixtures independently passed and one Windows-only). Offline
+CORE rehearsal exit0; full suite remains ungreen and not a native
+release gate result.

@@ -2,6 +2,7 @@ import { createProviderFeed } from './broadcast-provider-feed.mjs';
 import { youtubeBroadcastPanel } from './youtube-broadcast-panel.mjs';
 import { kickBroadcastPanel } from './kick-broadcast-panel.mjs';
 import { obsBroadcastPanel } from './obs-broadcast-panel.mjs';
+import { communityReviewPanel } from './community-review-panel.mjs';
 // Optional Twitch receiver. The renderer never accepts credential material,
 // starts a session implicitly, or interprets chat as commands.
 const ACTIVATE='https://www.twitch.tv/activate';
@@ -51,6 +52,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
   const active=()=>!disposed&&section.isConnected;
   const feed=createProviderFeed('Twitch',history,node);
   const clearHistory=()=>feed.clear();
+  const community=communityReviewPanel({call,node,button,row,text,session:()=>!disposed&&!unknown&&ticket&&view?.state==='receiving'?ticket:null});
   const pendingStops=new Set(),detachRetries=new Set();
   let confirmedStop=null;
   const cleanTerminal=next=>terminal.has(next.state)&&next.state!=='cleanup-blocked'&&!next.cleanupFailed;
@@ -68,7 +70,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
   }
   function cleanup(){
     if(disposed)return;
-    disposed=true;sequence++;
+    disposed=true;sequence++;community.cleanup();
     const prior=ticket,needsStop=!(view&&cleanTerminal(view)&&!unknown);ticket=null;observedTicket=null;view=null;wipe();if(needsStop)stopTicket(prior);
   }
   registerCleanup?.(cleanup);
@@ -88,7 +90,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
     refresh.disabled=busy;
     claim.disabled=busy||!observedTicket;
     drain.disabled=unknown||busy||view?.busy===true||!['receiving','handoff'].includes(view?.state)||!ticket;
-    stop.disabled=!ticket||pendingStops.has(ticket);
+    stop.disabled=!ticket||pendingStops.has(ticket);community.sync();
   }
   function paint(next){
     if(ticket!==next.ticket)clearHistory();
@@ -149,7 +151,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
   }
   async function requestStop(){
     if(!active()||!ticket||pendingStops.has(ticket))return;
-    const prior=ticket,serial=++sequence;pendingStops.add(prior);busy=true;controls();authorization.replaceChildren();clearHistory();
+    const prior=ticket,serial=++sequence;unknown=true;community.sync();pendingStops.add(prior);busy=true;controls();authorization.replaceChildren();clearHistory();
     try{
       const next=safeView(await call('broadcastTwitchStop',prior));
       if(!expectedTicket(next,prior))throw Error('Connection scope changed.');
@@ -161,12 +163,12 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
   for(const f of [client,broadcaster,reader]){const edited=()=>{consent.checked=false;controls();};f.addEventListener('input',edited);f.addEventListener('change',edited);}
   consent.addEventListener('change',controls);consent.addEventListener('input',controls);
   section.append(node('h3','Broadcast District · Twitch read-only'),
-    text('Optional one-session connection to an explicitly selected Twitch chat. No posting, commands, AI, tools, summaries or stored history. YouTube and Kick are separate selectable panels. Kick requires both other providers to stop.',true),
+    text('Optional one-session connection to an explicitly selected Twitch chat. No posting, AI, tools, summaries or stored history. Optional exact cosmetic commands require separate local review. YouTube and Kick are separate selectable panels. Kick requires both other providers to stop.',true),
     text('Use the public client ID of your authorized Twitch application (not a client secret) and the exact numeric broadcaster and read-as user IDs.',true),
     node('label','Public Twitch client ID'),client,node('label','Broadcaster numeric ID'),broadcaster,node('label','Read-as numeric user ID'),reader,
     row(consent,text('I want to request read-only Twitch authorization for these IDs.')),row(begin,refresh,claim),status,authorization,row(poll,drain,stop),
     node('h4','Received Twitch text'),text('Only locally received text and UTC receipt times. At most 50 messages are shown, not the complete chat or an audience metric. Leaving or stopping clears this view.',true),
-    history,row(clear));
+    history,row(clear),community.element);
   controls();return section;
 }
 

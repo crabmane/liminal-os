@@ -441,3 +441,9 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 /* Dual Broadcast keeps independent, clearly attributed provider controls. */
 .broadcast-dual-streams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem;align-items:start}
 .broadcast-provider-stream{min-width:0;overflow-wrap:anywhere}
+/* Contained static owner-approved community preview, never global scenery. */
+.community-preview{border:1px solid #708285;padding:12px;margin-top:8px;min-height:3em;background:#182124;color:#f4f8f8}
+.community-preview-lights-accent{border:3px solid #f7d79a;background:#343029;color:#fff8e8}
+.community-preview-weather-mist{border:3px double #acd2d0;background:#344b50;color:#fff}
+.community-preview-dance-gesture{border:3px dotted #b6d9c0;background:#263c36;color:#fff}
+.community-proposal{border-bottom:1px solid #657476;padding:4px 0}

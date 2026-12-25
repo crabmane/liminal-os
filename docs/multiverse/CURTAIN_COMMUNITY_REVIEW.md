@@ -1,11 +1,15 @@
 # Curtain community: bounded local cosmetic review foundation
 
-This is an **unwired privileged source foundation**, not a livestream feature,
-renderer, native consent dialog, overlay, or actual rendered effect. Existing
-Broadcast chat readers, Godot editions and the ordinary chat display are
-unchanged. No provider request, account, real viewer interaction, model,
-filesystem, task, publishing, permission, tool, shell, or network action is
-performed by this module.
+This privileged controller is now connected to the existing Electron
+Station Twitch read-only panel. It adds a separate native cancel-default
+scope/allowlist consent and explicit review/approve/reject/reset/stop UI;
+only the existing owner-triggered Twitch Read operation can submit
+normalized events. The controller itself performs no provider request,
+account setup, model, filesystem, task, publishing, permission, tool,
+shell, or network action. It is not wired to YouTube, Kick, OBS overlays,
+Godot, or the world/agents. The reviewed effect is represented by a
+contained static Station preview card, not a livestream/world effect.
+Existing ordinary chat display and provider read controls remain separate.
 
 ## Contract and authority
 
@@ -84,3 +88,62 @@ history. All tests are offline with synthetic normalized rows; native
 owner consent, adapter scope continuity, effect rendering/accessibility,
 recovery and packaging remain unverified. No live chat/account or
 actual visible effect is claimed.
+
+
+## Twitch desktop source integration
+
+The existing authorized Twitch reader exposes its private local session
+identity only to the privileged manager while the selected organization is
+actually receiving with no reported cleanup failure. A private transport-generation marker advances when a new actual socket opens, independently of owner observations. Both are combined only for cosmetic review scope; ordinary normalized Twitch event session identity and read-only handoff remain unchanged. Neither private identifier is returned through IPC. The manager independently rechecks owner,
+organization, world, instance, exact Twitch manager ticket, active
+adapter session and shared native guard (including application shutdown)
+before native review consent and after it resolves. Only the three
+fixed command choices are accepted. The native prompt identifies
+organization/world, exact public broadcaster and read-as IDs, selected
+commands, no extra provider polling, and 15-minute local-only scope.
+Cancel performs no enabling work. Reuse after a successful enable is refused without another prompt for that local adapter session. A fast handoff invalidates even an already-approved cosmetic state or pending native consent, including when both reconnect and welcome arrive between local observations. Normal Twitch read-only chat continues; after a successfully enabled review a fresh explicitly authorized Twitch session is required to opt in again. If prior consent never enabled review, a fresh separate consent may select the new transport generation.
+
+The manager validates an entire explicit Drain batch before handing
+normalized rows to the controller, and only while the matching reader
+is actually receiving. Pre-enable buffered rows are refused; ordinary
+chat still displays as literal text. No renderer-supplied event, viewer
+ID, text, provider session identity, generic effect, command callback
+or new provider request is accepted. Review actions use the existing
+exact sender/world-scoped IPC and opaque Twitch manager ticket. The
+manager clears review on stop/clear/invalid scope, non-receiving status,
+and lifecycle generation loss. Provider switching and panel detachment
+also clear UI and request exact review/Twitch stop; existing native
+world/window/navigation/quit cleanup clears the manager. A late native
+consent cannot revive a stopped or changed session.
+
+The preview is a fixed static colored/bordered card with explicit text,
+not animated lighting, mist, avatars or world/stream graphics, and no
+global theme or audio changes. Only the owner's successful explicit
+Approve can start a visual lease. A separate exact-scope local
+`broadcastCommunityObserve` reads only the current cosmetic enum and
+deadline; it does not mark pending proposals viewed, drain chat, poll
+providers, or reconcile/stop the provider transport. Automatic local
+observation is limited to an active visual lease. The UI expires by
+wall AND its own approval-click-relative monotonic deadline, never
+extends that deadline on refresh, and clears on mismatched/stale/missed
+local observation (250 ms watchdog from last successful observation),
+blur, hidden document, reset, stop or detachment. Late local replies
+cannot restore a cleared preview. Explicit Review is the only UI action
+that obtains and marks pending proposals viewed. As with all renderer
+timers, a suspended or blocked OS event loop cannot guarantee a redraw
+while it is not executing; on resume the lease recheck/visibility
+guard fails closed. No native graphical or physical timing guarantee
+is claimed.
+
+Source evidence: `test/community-broadcast-e2e.test.mjs` drives actual
+Station DOM, real privileged manager, actual reader with synthetic
+device/HTTPS/WebSocket fixtures, real native consent helper with
+injected dialog, and actual gate/controller. It verifies default off,
+cancel-default separate native prompt, explicit allowlist, pre-enable
+buffer refusal, disabled/malicious literal messages, author cooldown,
+explicit review/reject/approve, no private viewer ID projection,
+static preview lease, delayed observation watchdog and no late
+restoration, expiry/reset/stop, no extra provider operations, provider
+switch, late native consent after stop/shutdown/world change, actual fast reconnect + welcome without intervening observations clearing prior approved state and pending consent, and a canceled delayed disposed-panel Begin unable to stop a newer review on the same retained Twitch ticket. Both reported lifecycle bugs were reproduced failing before correction and passed afterward. No real
+Twitch account, live provider, native Electron graphical window,
+OBS output, or other platform's viewer integration is verified.

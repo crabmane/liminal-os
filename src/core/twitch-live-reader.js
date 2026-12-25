@@ -35,7 +35,7 @@ function createTwitchLiveReader(config={enabled:false},deps={}){
   const enabled=config.enabled,ownerOrg=enabled?config.organizationId:null,selected=enabled?{clientId:config.clientId,broadcasterId:config.broadcasterId,readAsUserId:config.readAsUserId}:null;
   const factory=deps.socketFactory??defaultSocket,wallNow=deps.wallNow??Date.now,elapsedNow=deps.elapsedNow??(()=>Math.floor(performance.now())),setTick=deps.setInterval??setInterval,clearTick=deps.clearInterval??clearInterval;
   if([factory,wallNow,elapsedNow,setTick,clearTick].some(f=>typeof f!=='function'))throw error();
-  let phase=enabled?'ready':'disabled',reason=null,gap=false,cleanupFailed=false,token=null,httpsReader=null,controller=null,interval=null,epoch=0,renewAt=Infinity,authBusy=false,subscriptionBusy=false;
+  let phase=enabled?'ready':'disabled',reason=null,gap=false,cleanupFailed=false,token=null,httpsReader=null,controller=null,interval=null,epoch=0,renewAt=Infinity,authBusy=false,subscriptionBusy=false,localSessionId=null,reviewGeneration=0;
   const sockets=new Map(),events=[];
   const terminal=()=>['disabled','stopped','disconnected','revoked'].includes(phase);
   function current(run,gen){
@@ -48,7 +48,7 @@ function createTwitchLiveReader(config={enabled:false},deps={}){
   }
   function finish(next,why,mayGap=false){
     if(terminal())return status();
-    phase=next;reason=why;gap=gap||mayGap;epoch++;token=null;events.length=0;authBusy=false;subscriptionBusy=false;
+    localSessionId=null;phase=next;reason=why;gap=gap||mayGap;epoch++;token=null;events.length=0;authBusy=false;subscriptionBusy=false;
     if(interval!==null){try{clearTick(interval);}catch{cleanupFailed=true;}interval=null;}
     try{httpsReader?.stop();}catch{cleanupFailed=true;}
     try{controller?.stop();}catch{cleanupFailed=true;}
@@ -69,13 +69,15 @@ function createTwitchLiveReader(config={enabled:false},deps={}){
     if(!terminal())finish('disconnected',why,true);
   }
   function openSocket({generation,url},run){
-    if(!current(run)||!Number.isSafeInteger(generation)||generation<1||sockets.has(generation)||sockets.size>=2||!(url===SOCKET||reconnectUrl(url)))throw error();
+    if(!current(run)||!Number.isSafeInteger(generation)||generation<1||generation<=reviewGeneration||sockets.has(generation)||sockets.size>=2||!(url===SOCKET||reconnectUrl(url)))throw error();
     // Never carry our in-memory credential in a WebSocket URL, even if an
     // opaque server reconnect field contains it in encoded form.
     if(reflectsCredential(url,token)){finish('disconnected','credential-reflection-refused',true);throw error();}
     const s=factory(url,{...OPTIONS});
     if(!s||typeof s.on!=='function'||typeof s.terminate!=='function')throw error();
-    sockets.set(generation,s);
+    // A new socket generation permanently invalidates the prior cosmetic
+    // review scope, even if handoff begins and completes between reads.
+    reviewGeneration=generation;sockets.set(generation,s);
     try{
       s.on('error',()=>{if(current(run,generation))closeReason(generation,'socket-error');});
       s.on('close',()=>{if(current(run,generation))closeReason(generation,'socket-closed');});
@@ -158,7 +160,8 @@ function createTwitchLiveReader(config={enabled:false},deps={}){
       if(!current(run))return status();
       if(reflectsCredential(JSON.stringify(a),token))return finish('disconnected','credential-reflection-refused');
       if(!nextRenew(a))throw error();
-      controller=createTwitchReader({enabled:true,broadcasterId:selected.broadcasterId,readAsUserId:selected.readAsUserId,localSessionId:randomUUID()},
+      localSessionId=randomUUID();
+      controller=createTwitchReader({enabled:true,broadcasterId:selected.broadcasterId,readAsUserId:selected.readAsUserId,localSessionId},
         {open:x=>openSocket(x,run),subscribe:x=>subscribe(x,run),close:closeSocket},{wallNow,elapsedNow});
       controller.start(a);reconcile();
       if(!current(run))return status();
@@ -172,6 +175,7 @@ function createTwitchLiveReader(config={enabled:false},deps={}){
   }
   function stop(){return finish('stopped','owner-stop');}
   function status(){return {state:phase,reason,gap,cleanupFailed,trackedSockets:sockets.size,queuedEvents:events.length};}
-  return Object.freeze({start,stop,status,drainEvents});
+  return Object.freeze({start,stop,status,drainEvents,observeSessionId:organizationId=>organizationId===ownerOrg&&phase==='receiving'&&!cleanupFailed?localSessionId:null,
+    observeReviewGeneration:organizationId=>organizationId===ownerOrg&&phase==='receiving'&&!cleanupFailed?reviewGeneration:null});
 }
 module.exports={OPTIONS,LIMITS,loadPinnedWs,createTwitchLiveReader};

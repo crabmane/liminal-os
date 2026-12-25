@@ -54,11 +54,12 @@ test('stop while subscription is pending aborts HTTPS and socket; delayed respon
 });
 test('handoff same local session, old generation callbacks ignored, no second subscription; revoked or malformed reconnect closes everything',async()=>{
  const f=fixture();await f.start();f.sockets[0].emit('message',f.notification(),false);const local=f.reader.drainEvents(ORG)[0].sessionId;
- f.sockets[0].emit('message',f.reconnect(),false);assert.equal(f.reader.status().state,'handoff');assert.equal(f.sockets.length,2);assert.equal(f.sockets[0].terminated,0);
- f.sockets[1].emit('message',f.welcome('socket-B'),false);assert.equal(f.reader.status().state,'receiving');assert.equal(f.sockets[0].terminated,1);assert.equal(f.requests.length,1);
+ const generation=f.reader.observeReviewGeneration(ORG);assert.equal(generation,1);assert.equal(f.reader.observeReviewGeneration('foreign'),null);assert.equal(f.reader.observeSessionId(ORG),local);
+ f.sockets[0].emit('message',f.reconnect(),false);assert.equal(f.reader.status().state,'handoff');assert.equal(f.reader.observeReviewGeneration(ORG),null);assert.equal(f.sockets.length,2);assert.equal(f.sockets[0].terminated,0);
+ f.sockets[1].emit('message',f.welcome('socket-B'),false);assert.equal(f.reader.status().state,'receiving');assert.equal(f.reader.observeReviewGeneration(ORG),generation+1);assert.equal(f.reader.observeSessionId(ORG),local);assert.equal(f.sockets[0].terminated,1);assert.equal(f.requests.length,1);
  f.sockets[0].emit('message',f.notification('late'),false);f.sockets[1].emit('message',f.notification('chat-1','socket-B'),false);assert.deepEqual(f.reader.drainEvents(ORG),[]);
  f.sockets[1].emit('message',f.notification('chat-2','socket-B'),false);assert.equal(f.reader.drainEvents(ORG)[0].sessionId,local);
- f.sockets[1].emit('message',f.frame('revocation',{subscription:sub('socket-B',{status:'authorization_revoked'})}),false);assert.equal(f.reader.status().state,'revoked');assert.equal(f.reader.status().trackedSockets,0);assert.equal(f.stopped(),1);
+ f.sockets[1].emit('message',f.frame('revocation',{subscription:sub('socket-B',{status:'authorization_revoked'})}),false);assert.equal(f.reader.status().state,'revoked');assert.equal(f.reader.observeReviewGeneration(ORG),null);assert.equal(f.reader.status().trackedSockets,0);assert.equal(f.stopped(),1);
  const g=fixture();await g.start();g.sockets[0].emit('message',g.reconnect('wss://evil.test/'),false);assert.equal(g.reader.status().state,'disconnected');assert.equal(g.sockets.length,1);
  const h=fixture();await h.start();h.sockets[0].emit('message',h.reconnect('wss://eventsub.wss.twitch.tv?value='+TOKEN),false);assert.equal(h.reader.status().state,'disconnected');assert.equal(h.sockets.length,1);
 });
