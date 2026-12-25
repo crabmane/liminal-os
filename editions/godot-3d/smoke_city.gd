@@ -16,6 +16,31 @@ func _key(code: Key) -> void:
 		event.pressed = pressed
 		root.push_input(event,true)
 
+func _enter_city_seed_text(scene: Node, input: String) -> void:
+	for pressed in [true,false]:
+		var select := InputEventKey.new()
+		select.keycode = KEY_A
+		select.physical_keycode = KEY_A
+		select.ctrl_pressed = true
+		select.pressed = pressed
+		root.push_input(select,true)
+	if input.is_empty(): _key(KEY_BACKSPACE)
+	for i in input.length():
+		for pressed in [true,false]:
+			var event := InputEventKey.new()
+			event.unicode = input.unicode_at(i)
+			event.pressed = pressed
+			root.push_input(event,true)
+	_need(scene.city_seed.text == input.substr(0,5),"Actual key entry lost seed: "+input)
+
+func _type_city_seed(scene: Node, input: String, preview: bool = true) -> void:
+	scene.city_seed.grab_focus()
+	_enter_city_seed_text(scene,input)
+	# No yielding between Tab and Enter. This reproduced the SpinBox bug.
+	_key(KEY_TAB)
+	_need(root.gui_get_focus_owner().text == "Preview layout seed","Preview control missing for typed seed.")
+	if preview: _key(KEY_ENTER)
+
 func _walk(scene: Node, direction: Vector3, ticks: int) -> void:
 	for i in ticks:
 		await physics_frame
@@ -186,18 +211,43 @@ func _test() -> void:
 	_need(root.gui_get_focus_owner().text == "City district directory and layout","City layout directory missing.")
 	_key(KEY_ENTER)
 	await process_frame
-	_need(scene.city_panel.visible and scene.city_seed.get_line_edit().has_focus(),"Layout editor was not keyboard accessible.")
+	_need(scene.city_panel.visible and scene.city_seed.has_focus(),"Layout editor was not keyboard accessible.")
 	_need(scene.city_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,"City layout editor extends beyond viewport.")
 	var first := _tints(city)
-	scene.city_seed.value = 231
-	_key(KEY_TAB)
-	_need(root.gui_get_focus_owner().text == "Preview layout seed","Preview control missing.")
-	_key(KEY_ENTER)
+	_type_city_seed(scene,"231")
 	var second := _tints(city)
 	_need(first != second and city.seed == 231 and not FileAccess.file_exists(save),"Seed preview did not stay session-only.")
-	city.preview_layout(city.DEFAULT_SEED)
+	_type_city_seed(scene,str(city.DEFAULT_SEED))
 	_need(_tints(city) == first,"Same seed did not reproduce the facade palette.")
-	city.preview_layout(231)
+	scene.city_seed.grab_focus()
+	for boundary in ["0","9999"]:
+		# Repeated direct Enter must leave focused field editable, no re-grab.
+		_enter_city_seed_text(scene,boundary)
+		_key(KEY_ENTER)
+		_need(scene.city_seed.has_focus(),"Repeated Enter lost seed focus.")
+		_need(city.seed == boundary.to_int() and not FileAccess.file_exists(save),"Valid seed boundary refused or persisted: "+boundary)
+	_type_city_seed(scene,"231")
+	_need(_tints(city) == second,"Typed seed did not reproduce the previous facade palette.")
+	_type_city_seed(scene,"232",false)
+	for i in 3: _key(KEY_TAB)
+	_need(scene.city_save.has_focus(),"Save not reachable from unpreviewed seed.")
+	_key(KEY_ENTER)
+	_need(scene.city_status.text.contains("Save refused") and city.seed == 231 and not FileAccess.file_exists(save),"Unpreviewed valid seed saved stale preview.")
+	for invalid in ["","-1","10000","99999999","12x","1.2","1+2"," 231"]:
+		_type_city_seed(scene,invalid)
+		_need(scene.city_status.text.contains("Invalid seed") and city.seed == 231 and _tints(city) == second,"Invalid seed changed preview: "+invalid)
+		for i in 3: _key(KEY_TAB)
+		_key(KEY_ENTER)
+		_need(scene.city_status.text.contains("Save refused") and not FileAccess.file_exists(save),"Invalid typed seed persisted stale layout.")
+	_type_city_seed(scene,"231")
+	# Actual compact layout remains focusable after long invalid/refusal status.
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		_need(root.get_visible_rect().encloses(scene.city_panel.get_global_rect()),"Layout panel clipped at "+str(size))
+		_need(root.get_visible_rect().encloses(scene.city_seed.get_global_rect()) and root.get_visible_rect().encloses(scene.city_save.get_global_rect()),"Layout seed or save clipped at "+str(size))
+	root.size = Vector2i(960,600)
 	_key(KEY_TAB)
 	_need(scene.city_decor.has_focus(),"Decor choice not reachable.")
 	# A selection is not a preview; explicit keyboard activation applies.
@@ -227,7 +277,9 @@ func _test() -> void:
 	var conflict := FileAccess.open(save,FileAccess.WRITE)
 	conflict.store_string(JSON.stringify({"version":2,"seed":231,"decor":"original"}))
 	conflict.close()
-	_need(not city.save_layout() and city.decode_layout(FileAccess.get_file_as_string(save)) == {"seed":231,"decor":"original"},"Same-seed different decoration was overwritten.")
+	scene.city_save.grab_focus()
+	_key(KEY_ENTER)
+	_need(scene.city_status.text.contains("Save refused") and city.decode_layout(FileAccess.get_file_as_string(save)) == {"seed":231,"decor":"original"},"Same-seed different decoration was overwritten by UI.")
 	conflict = FileAccess.open(save,FileAccess.WRITE)
 	conflict.store_string(JSON.stringify({"version":1,"seed":232}))
 	conflict.close()

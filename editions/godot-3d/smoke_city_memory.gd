@@ -16,8 +16,7 @@ func key(code: Key) -> void:
 		event.pressed = pressed
 		root.push_input(event,true)
 
-func type_seed(catalogue, input: String, preview: bool = true) -> void:
-	catalogue._seed.grab_focus()
+func _enter_retail_seed_text(catalogue, input: String) -> void:
 	for pressed in [true,false]:
 		var select := InputEventKey.new()
 		select.keycode = KEY_A
@@ -33,6 +32,10 @@ func type_seed(catalogue, input: String, preview: bool = true) -> void:
 			event.pressed = pressed
 			root.push_input(event,true)
 	need(catalogue._seed.text == input.substr(0,5),"Real key events did not enter exact seed: "+input)
+
+func type_seed(catalogue, input: String, preview: bool = true) -> void:
+	catalogue._seed.grab_focus()
+	_enter_retail_seed_text(catalogue,input)
 	key(KEY_TAB)
 	need(catalogue._preview.has_focus(),"Typed seed did not Tab to Preview.")
 	if preview: key(KEY_ENTER)
@@ -603,8 +606,12 @@ func _retail(scene: Node) -> void:
 	need(_retail_signature(city) == original,"Same seed did not reproduce prior shelves.")
 	type_seed(catalogue,"777")
 	need(_retail_signature(city) == seeded,"Preview seed not reproducible.")
+	catalogue._seed.grab_focus()
 	for boundary in ["0","9999"]:
-		type_seed(catalogue,boundary)
+		# Continue editing in the same focused field after direct Enter.
+		_enter_retail_seed_text(catalogue,boundary)
+		key(KEY_ENTER)
+		need(catalogue._seed.has_focus(),"Repeated Enter lost Retail seed focus.")
 		need(city.seed == boundary.to_int(),"Valid bounded seed refused: "+boundary)
 	type_seed(catalogue,"777")
 	type_seed(catalogue,"778",false)

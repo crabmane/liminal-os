@@ -56,6 +56,7 @@ func _ready() -> void:
 	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	board.add_child(explanation)
 	_seed = LineEdit.new()
+	_seed.keep_editing_on_text_submit = true
 	# Retain an invalid fifth-character sentinel, never truncate to a valid four-digit seed.
 	_seed.max_length = 5
 	_seed.accessibility_name = "Shared city and retail cosmetic seed (0 to 9999)"

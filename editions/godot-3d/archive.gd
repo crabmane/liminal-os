@@ -35,7 +35,7 @@ var active_room := "archive"
 var quarters: Node3D
 var city: Node3D
 var city_panel: VBoxContainer
-var city_seed: SpinBox
+var city_seed: LineEdit
 var city_decor: OptionButton
 var city_decor_preview: Button
 var city_status: Label
@@ -1445,17 +1445,17 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	guidance.text = "Registry unavailable; each annex closed. No kiosk routes." if city.registry.is_empty() else "Central and seven annexes built. No shared profiles, live presence or device telemetry."
 	city_panel.add_child(guidance)
-	city_seed = SpinBox.new()
-	city_seed.min_value = 0
-	city_seed.max_value = 9999
-	city_seed.step = 1
-	city_seed.prefix = "Layout seed "
+	city_seed = LineEdit.new()
+	city_seed.keep_editing_on_text_submit = true
+	# Five characters retain an invalid sentinel rather than truncating oversized input to a valid seed.
+	city_seed.max_length = 5
+	city_seed.placeholder_text = "Layout seed (0 to 9999)"
+	city_seed.accessibility_name = "City cosmetic layout seed (0 to 9999)"
+	city_seed.text_submitted.connect(func(_text: String) -> void: _preview_city_seed())
 	city_panel.add_child(city_seed)
 	var preview := Button.new()
 	preview.text = "Preview layout seed"
-	preview.pressed.connect(func() -> void:
-		city.preview_layout(int(city_seed.value))
-		city_status.text = "Preview seed %d. Not saved." % city.seed)
+	preview.pressed.connect(_preview_city_seed)
 	city_panel.add_child(preview)
 	var decor_row := HBoxContainer.new()
 	city_panel.add_child(decor_row)
@@ -1473,6 +1473,9 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	city_save = Button.new()
 	city_save.text = "Save current preview locally"
 	city_save.pressed.connect(func() -> void:
+		if _typed_city_seed() != city.seed:
+			city_status.text = "Save refused. Preview a valid entered seed first; existing layout unchanged."
+			return
 		if city.save_layout(): city_status.text = city.state_message
 		else: city_status.text = "Save refused. Prior layout and project data left alone.")
 	city_panel.add_child(city_save)
@@ -1483,13 +1486,30 @@ func _build_city_layout(hud: VBoxContainer) -> void:
 	close.text = "Return to mall directory"
 	close.pressed.connect(_close_city_layout)
 	city_panel.add_child(close)
-	var stops: Array[Control] = [listing,city_seed.get_line_edit(),preview,city_decor,city_decor_preview,city_save,close]
+	var stops: Array[Control] = [listing,city_seed,preview,city_decor,city_decor_preview,city_save,close]
 	for i in stops.size():
 		var following := stops[(i+1)%stops.size()]
 		stops[i].focus_next = stops[i].get_path_to(following)
 		following.focus_previous = following.get_path_to(stops[i])
 	background.hide()
 	city_panel.hide()
+
+func _typed_city_seed() -> int:
+	var raw := city_seed.text
+	if raw.is_empty() or raw.length() > 4: return -1
+	for i in raw.length():
+		if raw.unicode_at(i) < 48 or raw.unicode_at(i) > 57: return -1
+	return raw.to_int()
+
+func _preview_city_seed() -> void:
+	if not city_panel.visible: return
+	var value := _typed_city_seed()
+	if value < 0:
+		city_status.text = "Invalid seed. Enter 0 to 9999 using digits only; previous preview unchanged."
+		return
+	if city.preview_layout(value):
+		city_seed.text = str(city.seed)
+		city_status.text = "Preview seed %d. Not saved." % city.seed
 
 func _open_city_layout() -> void:
 	_suspend_city_overview()
@@ -1501,12 +1521,12 @@ func _open_city_layout() -> void:
 	if panel.visible: _close()
 	if card_panel.visible: _close_card()
 	if directory_panel.visible: _close_directory()
-	city_seed.value = city.seed
+	city_seed.text = str(city.seed)
 	city_decor.select(City.DECOR_OPTIONS.find(city.decor))
 	city_status.text = "%s Seed %d · %s." % [city.state_message,city.seed,City.DECOR_LABELS[city_decor.selected]]
 	city_panel.get_parent().show()
 	city_panel.show()
-	city_seed.get_line_edit().grab_focus()
+	city_seed.grab_focus()
 
 func _close_city_layout(to_directory: bool = true) -> void:
 	city_panel.hide()

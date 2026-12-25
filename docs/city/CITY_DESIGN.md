@@ -32,9 +32,10 @@ existing conventional menu route. Return through the doorway or choose
 an existing fast-travel destination. Escape closes panels.
 
 Open **City district directory and layout** to inspect the twelve
-registered districts. The initial slice offered Central alone; the later Memory notebook annex is also source-playable (see below). The ten remaining names are plainly marked planned/not built. Enter a seed (0–9999), select
-**Preview layout seed** to change facade palette, then **Save current
-preview locally** to persist that cosmetic choice. Five palettes cycle
+registered districts. The initial slice offered Central alone; the later Memory notebook annex is also source-playable (see below). The remaining planned districts are plainly marked planned/not built.
+Type an ASCII digit seed from 0 to 9999 and use **Preview layout seed** (or
+Enter) to change facade palette; invalid or changed-but-unpreviewed seed
+input refuses Save. Then **Save current preview locally** to persist that cosmetic choice. Five palettes cycle
 deterministically; the later courtyard adds seed-derived heights/tints. Choose a
 decorative layout and select **Preview props** to show/hide the original
 fixed street modules and skyline backdrops. Selecting an option alone
@@ -542,3 +543,26 @@ proof on a physical device.
 ## Beyond the Curtain: original Curtain Archive (registry v8)
 
 A second guarded Atrium shutter opens west at X−9/Z22, leading to a roofed plum-fabric theatre (X−43 to −23, Z14–30) with muted brass parallel geometric accents, quiet seating and actual wall and furniture collision. No borrowed set, characters, lore, sound or art. The signed personal reflection desk (-36,22; checked approach -36,23) opens by physical F, map/directory or conventional no-travel shortcut. A separate unencrypted 8 KiB UTF-8 personal journal (not sensitive storage) supports explicit save, in-session unsaved drafts and reopen. The fixed profile filename `curtain-journal-v1.txt` is not the existing Archive notebook, AI memory, task history or a synchronized cross-edition record. It does not execute text, contact providers, or alter privileges. Exact v8 registry mismatch seals both Atrium shutters and disables all annex routes; prior ten IDs/order/coordinates and v1/v2 layout unchanged. The fixed local path refuses symbolic links, but Godot cannot detect hardlink aliases or contain same-user filesystem races; see SECURITY.md.
+
+### Central and Retail actual repeated keyboard edit
+Independently reproduced the old Central SpinBox failure with real
+same-frame Ctrl+A/231/Tab/Preview: prior preview seed42. The corrected
+explicit bounded LineEdit validates digits 0–9999 and refuses Save
+unless the entered seed matches the real preview. Both Central and
+Retail now keep editing on TextSubmit, so repeated actual Ctrl+A/0/
+Enter/Ctrl+A/9999/Enter without refocus or frame yield changes the real
+preview each time. Invalid, oversized and unpreviewed values refuse;
+existing genuine save, reopen, migration, stale conflict, link and
+compact controls still pass. Final tested author source
+`ee37f0c6fcc6e6daf83f9ed1341cb998e4405c0b`, tree
+`397c5bb427fa05d429dfff9fb4b38251fbf63b9b`. Registry/geometry and
+v1/v2 file schema unchanged.
+
+Exact integrated local runtime `9d489508e455ce48d1c588a77eef239984b1e3c2`
+(tree `9fedfce9f02800910593b601fdc7d68431ea9068`) exported two clean
+runtime-only Godot 4.8 packs matching exactly: 525300 bytes,
+SHA-256 `15990d5431040e5fd860f1047ac1ced892e631a92b6fa2639f77efd388a63599`.
+Mounted in unrelated directory: exact v8 pin, runtime panel presence
+and test exclusion; two earlier panels, actual Retail repeated-key
+preview/save/reopen/stale refusal and separate Curtain journal
+walk/save/reopen all passed. Native graphics/installer remain unverified.
