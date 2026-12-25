@@ -316,7 +316,7 @@ func _build_ui() -> void:
 	overlay.add_child(operations_panel)
 	operations_panel.close_requested.connect(_close_operations)
 	retail_panel = RetailPanel.new()
-	retail_panel.bind(city)
+	retail_panel.bind(city,walker)
 	overlay.add_child(retail_panel)
 	retail_panel.close_requested.connect(_close_retail)
 	curtain_panel = CurtainPanel.new()
@@ -959,6 +959,8 @@ func _close_transit() -> void:
 func _close_session_review(tool: Control) -> void:
 	if tool == null or session_panel != tool: return
 	if tool.is_open(): tool.close()
+	# A panel with transactional preview must not disappear if rollback refused.
+	if tool.is_open(): return
 	session_panel = null
 	main_hud.show()
 	var entry := session_return_entry

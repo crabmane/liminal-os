@@ -27,6 +27,10 @@ A future extension must introduce another validated registry version,
 real typed application permission scopes, immutable operational
 identifiers and verified capability mapping; an arbitrary string
 cannot become a service. Persistence for the first spatial slice is
-a strict canonical v1 (seed and version) or v2 (seed, version and
-allowlisted decoration) JSON record at the same fixed path in the 3D
-profile; explicit save migrates v1 to v2, never automatically; it is not cross-edition writable state.
+a strict canonical v1 (seed and version), v2 (seed, version and
+allowlisted decoration) or v3 (v2 fields plus one allowlisted Retail furniture
+preset) JSON record at the same fixed path in the 3D profile. Legacy v1/v2
+loads default to the original aisle. An explicit save with the original
+room retains canonical v2 format; nondefault furniture alone opts into v3.
+Explicitly saving Original reverts to v2, retaining seed/decor. No automatic
+write or cross-edition writable state.

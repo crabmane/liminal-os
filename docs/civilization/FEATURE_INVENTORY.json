@@ -2335,7 +2335,7 @@
     {
       "id": "infinite_retail",
       "name": "Infinite Retail and physical storage",
-      "description": "Original deterministic retail layouts representing verified authorized storage and assets. Original physical mall-connected showroom and direct menu with four bundled licensed city sample asset hashes, explicit seeded cosmetic preview/save.",
+      "description": "Original deterministic retail layouts representing verified authorized storage and assets. Original physical mall-connected showroom and direct menu with four bundled licensed city sample asset hashes, explicit seeded cosmetic preview/save. Original fixed side-bay room furniture choices with actual collision, explicit preview/save/cancel and local v3 persistence (Original downgrades to v2).",
       "milestone": 5,
       "dependencies": [
         "world",
@@ -2351,16 +2351,17 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Fifteen actual Godot source processes passed; independent actual key input correction, bounded digits, same-size cached asset tamper refusal, persisted seed and stale layout restore; mounted two identical runtime-only PCK packs and actual route/reopen. Native graphical/device unverified.",
+      "testStatus": "Fifteen actual Godot source processes passed; independent actual key input correction, bounded digits, same-size cached asset tamper refusal, persisted seed and stale layout restore; mounted two identical runtime-only PCK packs and actual route/reopen. Native graphical/device unverified. Independently approved exact f288af2 actual F kiosk touch, ordinary counter-contact refusal, clear-edge rollback, abnormal movement fail-closed, restart v3/v2, legacy route and four hostile variants. Two real Godot4.8 mounted data packs 538704 bytes identical SHA0bbe503c7e5f22bec960e5f8762eeb5cfaa1c3f9fd03d271ea7090dd8d228f06; mounted actual Retail four stages and boundary/hostile tests, prior transit and imported assets. No native graphics.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "editions/godot-3d/city.gd",
         "editions/godot-3d/retail_panel.gd",
         "editions/godot-3d/city_assets.gd",
         "editions/godot-3d/smoke-city-memory.py",
-        "docs/city/CITY_DESIGN.md"
+        "docs/city/CITY_DESIGN.md",
+        "docs/city/RELEASE_READINESS.md"
       ],
-      "knownLimitations": "Bounded six shelf bays and four fixed bundled assets; no user filesystem enumeration, backups, project exports, freeform construction, infinite chunk streaming, optional survival or native graphical validation.",
+      "knownLimitations": "Bounded six shelf bays and four fixed bundled assets; no user filesystem enumeration, backups, project exports, freeform construction, infinite chunk streaming, optional survival or native graphical validation. Fixed owner furniture presets only; no arbitrary room construction, external files or imported storage, no survival or streaming.",
       "remainingWork": "Build bounded asset catalogue and seeded showroom first; add scoped document/backup operations and streaming independently.",
       "acceptanceCriteria": [
         {

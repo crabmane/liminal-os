@@ -135,6 +135,30 @@ func _test() -> void:
 		await _curtain_invalid(scene,OS.get_cmdline_user_args()[1])
 		_finish()
 		return
+	if "retail-custom-boundary" in OS.get_cmdline_user_args():
+		await _retail_custom_boundary(scene)
+		_finish()
+		return
+	if "retail-custom-original" in OS.get_cmdline_user_args():
+		await _retail_custom_original(scene)
+		_finish()
+		return
+	if "retail-custom-original-reopen" in OS.get_cmdline_user_args():
+		await _retail_custom_original_reopen(scene)
+		_finish()
+		return
+	if "retail-custom-invalid" in OS.get_cmdline_user_args():
+		await _retail_custom_invalid(scene)
+		_finish()
+		return
+	if "retail-custom" in OS.get_cmdline_user_args():
+		await _retail_custom(scene)
+		_finish()
+		return
+	if "retail-custom-reopen" in OS.get_cmdline_user_args():
+		await _retail_custom_reopen(scene)
+		_finish()
+		return
 	if "retail" in OS.get_cmdline_user_args():
 		await _retail(scene)
 		_finish()
@@ -682,6 +706,286 @@ func _retail(scene: Node) -> void:
 	key(KEY_ESCAPE)
 	need(scene.observer_request == null and scene.crew_live_request == null and not scene.update_checker.waiting,"Retail requested unrelated network.")
 	need(not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD),"Retail wrote unrelated profile.")
+
+func _room_collision(scene: Node, mode: String) -> void:
+	var city=scene.city
+	for preset in city.retail_furniture:
+		var entry: Dictionary=city.retail_furniture[preset]
+		need(entry.group.visible==(preset==mode),"Wrong visible Retail furniture set.")
+		for body in entry.bodies:
+			need(body.collision_layer==(1 if preset==mode else 0),"Wrong furniture collision layer.")
+			var point: Vector3=Vector3(body.global_position.x,0.9,body.global_position.z)
+			need(scene.walker.test_move(Transform3D(Basis.IDENTITY,point),Vector3.ZERO,null,0.001,true)==(preset==mode),"Actual furniture collision differs from preset.")
+	for i in range(9*2,35*2):
+		var point := Vector3(float(i)*0.5,0.9,22)
+		need(not scene.walker.test_move(Transform3D(Basis.IDENTITY,point),Vector3.ZERO,null,0.001,true),"Furniture blocked centerline at "+str(point))
+	for point in [Vector3(34,0.9,23),Vector3(35,0.9,23),city.RETAIL_START]:
+		need(not scene.walker.test_move(Transform3D(Basis.IDENTITY,point),Vector3.ZERO,null,0.001,true),"Furniture blocked existing desk approach.")
+
+func _retail_custom(scene: Node) -> void:
+	var city=scene.city
+	var catalogue=scene.retail_panel
+	var save: String="user://"+city.SAVE
+	need(city.retail_layout=="original" and not FileAccess.file_exists(save),"Unexpected nondefault furniture or preexisting layout.")
+	need(not city.preview_retail_layout("../asset",scene.walker.global_position) and not city.preview_retail_layout("display-counters",Vector3.INF),"Arbitrary preset or nonfinite visitor accepted.")
+	await physics_frame
+	_room_collision(scene,"original")
+	scene._open_directory()
+	scene._visit("atrium")
+	await walk(scene,Vector3.FORWARD,40)
+	await walk(scene,Vector3.RIGHT,730)
+	key(KEY_F)
+	need(catalogue.is_open() and scene.active_room=="retail" and city.retail_preview_ready(scene.walker),"Physical F contact with fixed catalogue did not allow safe Original rollback.")
+	need(not city._retail_rollback.clear,"Physical fixture did not exercise actual fixed kiosk contact.")
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		for control in [catalogue._choice,catalogue._report,catalogue._seed,catalogue._save,catalogue._room_choice,catalogue._room_preview,catalogue._room_cancel,catalogue._close_button,catalogue._status]:
+			need(root.get_visible_rect().encloses(control.get_global_rect()),"Retail furniture control clipped: "+str(size))
+	root.size=Vector2i(960,600)
+	catalogue._room_choice.grab_focus()
+	key(KEY_ENTER)
+	key(KEY_DOWN)
+	key(KEY_ENTER)
+	need(catalogue._room_choice.selected==1 and city.retail_layout=="original","Keyboard selection changed room without preview.")
+	catalogue._save.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._status.text.contains("Save refused") and not FileAccess.file_exists(save),"Unpreviewed furniture selection saved.")
+	catalogue._room_choice.grab_focus()
+	key(KEY_TAB)
+	need(catalogue._room_preview.has_focus(),"Room Preview not keyboard reachable.")
+	key(KEY_ENTER)
+	await physics_frame
+	await physics_frame
+	need(city.retail_layout=="display-counters" and not FileAccess.file_exists(save),"Room preview failed or wrote disk.")
+	_room_collision(scene,"display-counters")
+	key(KEY_TAB)
+	need(catalogue._room_cancel.has_focus(),"Room Cancel not keyboard accessible.")
+	key(KEY_ENTER)
+	await physics_frame
+	await physics_frame
+	need(city.retail_layout=="original" and catalogue._room_choice.selected==0 and not FileAccess.file_exists(save),"Cancel did not restore room.")
+	_room_collision(scene,"original")
+	# Close discards unsaved furniture; original seed/profile behavior unchanged.
+	catalogue._room_choice.select(2)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	await physics_frame
+	await physics_frame
+	_room_collision(scene,"quiet-seating")
+	key(KEY_ESCAPE)
+	await physics_frame
+	await physics_frame
+	need(city.retail_layout=="original" and not catalogue.is_open(),"Close did not cancel room preview.")
+	_room_collision(scene,"original")
+	# Move the actual visitor into a future counter footprint while original
+	# furniture is absent. Conventional preview must refuse, without movement.
+	scene._visit_city_approach(Vector3(30,0.9,19))
+	var before: Vector3=scene.walker.position
+	scene._open_directory()
+	scene._open_retail()
+	catalogue._room_choice.select(1)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._status.text.contains("refused") and city.retail_layout=="original" and scene.walker.position==before,"Preview intersected actual visitor.")
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE)
+	scene._open_directory()
+	scene._visit("archive")
+	var archive_pos: Vector3=scene.walker.position
+	scene._open_directory()
+	scene._open_retail()
+	catalogue._room_choice.select(2)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	await physics_frame
+	await physics_frame
+	need(scene.walker.position==archive_pos and city.retail_layout=="quiet-seating","Conventional preset moved visitor.")
+	_room_collision(scene,"quiet-seating")
+	catalogue._save.grab_focus()
+	key(KEY_ENTER)
+	need(city.saved_retail_layout=="quiet-seating" and city.decode_layout(FileAccess.get_file_as_string(save))=={"seed":42,"decor":"original","retail":"quiet-seating"} and FileAccess.get_file_as_string(save).contains('"version":3'),"Explicit v3 furniture save failed.")
+	key(KEY_ESCAPE)
+	need(scene.retail_entry.has_focus() and city.retail_layout=="quiet-seating","Saved furniture lost or modal return failed.")
+	# A nondefault room is also safely reversible when touching the fixed
+	# desk distant from every baseline furniture footprint.
+	scene._visit_retail()
+	await walk(scene,Vector3.FORWARD,20)
+	key(KEY_F)
+	need(catalogue.is_open() and not city._retail_rollback.clear and city.retail_preview_ready(scene.walker),"Active preset fixed-desk contact unnecessarily blocked safe rollback.")
+	catalogue._room_choice.select(1)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	need(city.retail_layout=="display-counters","Safe new preset refused at distant fixed desk.")
+	catalogue._room_cancel.grab_focus()
+	key(KEY_ENTER)
+	need(city.retail_layout=="quiet-seating","Safe baseline restoration failed at fixed desk contact.")
+	key(KEY_ESCAPE)
+	need(not catalogue.is_open() and FileAccess.get_file_as_string(save).contains('"retail":"quiet-seating"'),"Desk contact changed persisted room.")
+	need(not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD) and scene.observer_request==null and scene.crew_live_request==null and not scene.update_checker.waiting,"Furniture touched unrelated state.")
+
+func _retail_custom_reopen(scene: Node) -> void:
+	var city=scene.city
+	var catalogue=scene.retail_panel
+	var save: String="user://"+city.SAVE
+	need(city.retail_layout=="quiet-seating" and city.saved_retail_layout=="quiet-seating","V3 furniture did not reopen.")
+	await physics_frame
+	await physics_frame
+	_room_collision(scene,"quiet-seating")
+	scene._open_directory()
+	scene._open_retail()
+	need(catalogue._room_choice.selected==2 and catalogue._room_baseline=="quiet-seating","Reopened panel lost saved preset.")
+	catalogue._room_choice.select(1)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	await physics_frame
+	await physics_frame
+	_room_collision(scene,"display-counters")
+	var external := '{"decor":"original","retail":"quiet-seating","seed":999,"version":3}'
+	var file := FileAccess.open(save,FileAccess.WRITE)
+	file.store_string(external)
+	file.close()
+	catalogue._save.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._status.text.contains("Save refused") and FileAccess.get_file_as_string(save)==external,"Stale V3 overwritten.")
+	key(KEY_ESCAPE)
+	await physics_frame
+	await physics_frame
+	need(city.retail_layout=="quiet-seating","Failed save/close did not restore prior furniture.")
+	_room_collision(scene,"quiet-seating")
+
+func _retail_custom_boundary(scene: Node) -> void:
+	var city=scene.city
+	var catalogue=scene.retail_panel
+	var save: String="user://"+city.SAVE
+	var prior:=FileAccess.get_file_as_string(save)
+	need(city.retail_layout=="display-counters","Boundary fixture missing active counters.")
+	scene._open_directory()
+	scene._visit_retail()
+	await walk(scene,Vector3.LEFT,86)
+	await walk(scene,Vector3.FORWARD,80)
+	var origin: Vector3=scene.walker.global_position
+	need(origin.x>31.68 and origin.x<=31.75 and absf(origin.z-19)<0.1,"Could not walk to collision-clear counter boundary: "+str(origin))
+	need(not scene.walker.test_move(scene.walker.global_transform,Vector3.ZERO,null,0.001,true),"Boundary visitor physically overlaps original counter.")
+	scene._open_directory()
+	scene._open_retail()
+	need(city._retail_rollback.clear and city._retail_rollback.origin==origin,"Actual initial collision-clear snapshot absent.")
+	catalogue._room_choice.select(0)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	await physics_frame
+	await physics_frame
+	need(city.retail_layout=="original" and not city.preview_retail_layout("display-counters",origin),"Normal new placement margin unexpectedly weakened.")
+	catalogue._room_cancel.grab_focus()
+	key(KEY_ENTER)
+	need(city.retail_layout=="display-counters" and catalogue._status.text.contains("cancelled"),"Ordinary reachable counter boundary blocked Cancel.")
+	catalogue._room_choice.select(0)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	key(KEY_ESCAPE)
+	await physics_frame
+	await physics_frame
+	need(city.retail_layout=="display-counters" and not catalogue.is_open() and scene.walker.global_position==origin and scene.retail_entry.has_focus(),"Escape silently left unsaved furniture at reachable boundary.")
+	key(KEY_ENTER)
+	catalogue._room_choice.select(0)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	# Explicitly inject an abnormal movement the real modal prevents. The
+	# frozen-origin exception must not permit new overlap or hide rollback.
+	scene.walker.global_position=Vector3(30,0.9,19)
+	key(KEY_ESCAPE)
+	need(catalogue.is_open() and not scene.main_hud.visible and catalogue._status.text.contains("Close refused") and city.retail_layout=="original","Moved visitor bypassed rollback safety or silently hid panel.")
+	scene.walker.global_position=origin
+	key(KEY_ESCAPE)
+	await physics_frame
+	await physics_frame
+	need(not catalogue.is_open() and city.retail_layout=="display-counters" and scene.walker.global_position==origin and FileAccess.get_file_as_string(save)==prior,"Restored origin did not finish rollback or wrote file.")
+	# Walk right up to the actual solid's contact edge. Unlike the preceding
+	# boundary position, physics cannot establish a clear rollback baseline.
+	key(KEY_ESCAPE)
+	await walk(scene,Vector3.LEFT,5)
+	var contact: Vector3=scene.walker.global_position
+	need(absf(contact.x-31.68)<0.025 and absf(contact.z-19)<0.1 and scene.walker.test_move(scene.walker.global_transform,Vector3.ZERO,null,0.001,true),"Did not reach actual counter contact: "+str(contact))
+	scene._open_directory()
+	scene._open_retail()
+	need(not city.retail_preview_ready(scene.walker) and catalogue._status.text.contains("Move clear of furniture first"),"Contact baseline was treated as safely reversible.")
+	# Same already-active choice is harmless. New mode must refuse before
+	# removing the solid; Cancel/Escape can always close unchanged.
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	need(city.retail_layout=="display-counters","Same-mode preview at contact changed furniture.")
+	catalogue._room_choice.select(0)
+	key(KEY_ENTER)
+	need(catalogue._status.text.contains("Move clear of furniture first") and city.retail_layout=="display-counters","Contact allowed irreversible furniture preview.")
+	catalogue._save.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._status.text.contains("Save refused") and FileAccess.get_file_as_string(save)==prior,"Refused contact selection wrote layout.")
+	catalogue._room_cancel.grab_focus()
+	key(KEY_ENTER)
+	need(city.retail_layout=="display-counters" and catalogue._room_choice.selected==1,"Contact Cancel could not return unchanged.")
+	catalogue._room_choice.select(0)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	key(KEY_ESCAPE)
+	need(not catalogue.is_open() and scene.retail_entry.has_focus() and city.retail_layout=="display-counters" and scene.walker.global_position==contact and FileAccess.get_file_as_string(save)==prior,"Contact trapped modal or changed layout on Escape.")
+	key(KEY_ESCAPE)
+	await walk(scene,Vector3.RIGHT,5)
+	scene._open_directory()
+	scene._open_retail()
+	need(city.retail_preview_ready(scene.walker),"Moving clear did not restore ability to preview.")
+	catalogue._room_choice.select(0)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	need(city.retail_layout=="original","Safe preview remained disallowed after moving clear.")
+	key(KEY_ESCAPE)
+	need(not catalogue.is_open() and city.retail_layout=="display-counters" and FileAccess.get_file_as_string(save)==prior,"Clear visitor rollback failed.")
+
+func _retail_custom_original(scene: Node) -> void:
+	var city=scene.city
+	var catalogue=scene.retail_panel
+	var save: String="user://"+city.SAVE
+	need(city.seed==999 and city.retail_layout=="quiet-seating","External V3 state not loaded on explicit restart.")
+	scene._open_directory()
+	scene._open_retail()
+	catalogue._room_choice.select(0)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	await physics_frame
+	await physics_frame
+	_room_collision(scene,"original")
+	catalogue._save.grab_focus()
+	key(KEY_ENTER)
+	need(city.saved_retail_layout=="original" and city.saved_seed==999 and FileAccess.get_file_as_string(save)=='{"decor":"original","seed":999,"version":2}',"Explicit Original save failed to retain byte-compatible V2.")
+	key(KEY_ESCAPE)
+
+func _retail_custom_original_reopen(scene: Node) -> void:
+	need(scene.city.seed==999 and scene.city.retail_layout=="original" and scene.city.saved_retail_layout=="original","Original furniture V2 did not reopen.")
+	await physics_frame
+	await physics_frame
+	_room_collision(scene,"original")
+
+func _retail_custom_invalid(scene: Node) -> void:
+	var city=scene.city
+	var catalogue=scene.retail_panel
+	var save: String="user://"+city.SAVE
+	var prior := FileAccess.get_file_as_bytes(save)
+	need(city.layout_refused and city.retail_layout=="original","Hostile persisted room not refused.")
+	scene._open_directory()
+	scene._open_retail()
+	catalogue._room_choice.select(1)
+	catalogue._room_preview.grab_focus()
+	key(KEY_ENTER)
+	await physics_frame
+	await physics_frame
+	_room_collision(scene,"display-counters")
+	catalogue._save.grab_focus()
+	key(KEY_ENTER)
+	need(catalogue._status.text.contains("Save refused") and FileAccess.get_file_as_bytes(save)==prior,"Hostile V3 overwritten by room UI.")
+	key(KEY_ESCAPE)
+	await physics_frame
+	await physics_frame
+	_room_collision(scene,"original")
 
 func _retail_reopen(scene: Node) -> void:
 	var city = scene.city

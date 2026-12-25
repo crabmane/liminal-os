@@ -30,6 +30,8 @@ const GENERATION_VERSION := 1
 const CENTRAL_TRANSFER := Vector3(1,0.9,83)
 const COURTYARD_TRANSFER := Vector3(1,0.9,112)
 const DEFAULT_SEED := 42
+const RETAIL_LAYOUTS := ["original","display-counters","quiet-seating"]
+const RETAIL_LAYOUT_LABELS := ["Original aisle","Display counters","Quiet seating"]
 const DECOR_OPTIONS := ["original","quiet-plaza","open-skyline","minimal"]
 const DECOR_LABELS := ["Original street and skyline","Quiet plaza (no street props)","Open skyline (no backdrop props)","Minimal (no modular props)"]
 const PALETTE := ["#637574","#7b8078","#7f8e85","#898071","#536a6a"]
@@ -40,6 +42,10 @@ var seed := DEFAULT_SEED
 var saved_seed := DEFAULT_SEED
 var decor := "original"
 var saved_decor := "original"
+var retail_layout := "original"
+var saved_retail_layout := "original"
+var retail_furniture: Dictionary = {}
+var _retail_rollback: Dictionary = {}
 var loaded_bytes := PackedByteArray()
 var had_saved_layout := false
 var layout_refused := false
@@ -115,10 +121,14 @@ static func decode_layout(text: String) -> Dictionary:
 	if _keys(value,["version","seed"]) and _integer(value.version,1,1):
 		if text != JSON.stringify(normalized): return {}
 		return {"seed":normalized.seed,"decor":"original"}
-	if not _keys(value,["version","seed","decor"]) or not _integer(value.version,2,2) or not value.decor is String or not value.decor in DECOR_OPTIONS: return {}
-	normalized = {"version":2,"seed":int(value.seed),"decor":value.decor}
+	if _keys(value,["version","seed","decor"]) and _integer(value.version,2,2) and value.decor is String and value.decor in DECOR_OPTIONS:
+		normalized = {"version":2,"seed":int(value.seed),"decor":value.decor}
+		if text != JSON.stringify(normalized): return {}
+		return {"seed":normalized.seed,"decor":normalized.decor}
+	if not _keys(value,["version","seed","decor","retail"]) or not _integer(value.version,3,3) or not value.decor is String or not value.decor in DECOR_OPTIONS or not value.retail is String or not value.retail in RETAIL_LAYOUTS: return {}
+	normalized = {"version":3,"seed":int(value.seed),"decor":value.decor,"retail":value.retail}
 	if text != JSON.stringify(normalized): return {}
-	return {"seed":normalized.seed,"decor":normalized.decor}
+	return {"seed":normalized.seed,"decor":normalized.decor,"retail":normalized.retail}
 
 static func decode_seed(text: String) -> int:
 	var found := decode_layout(text)
@@ -180,6 +190,8 @@ func _load_layout() -> void:
 	saved_seed = seed
 	decor = found.decor
 	saved_decor = decor
+	retail_layout = found.get("retail","original")
+	saved_retail_layout = retail_layout
 	loaded_bytes = found.bytes
 	had_saved_layout = true
 	state_message = "Saved local layout loaded."
@@ -223,11 +235,11 @@ func save_layout() -> bool:
 	# Only an explicit menu action persists the bounded cosmetic layout.
 	# Godot's path operations are not an OS sandbox for same-user race attacks.
 	var dir := DirAccess.open("user://")
-	if not _integer(seed,0,9999) or not decor in DECOR_OPTIONS or not _prior_unchanged(dir): return false
+	if not _integer(seed,0,9999) or not decor in DECOR_OPTIONS or not retail_layout in RETAIL_LAYOUTS or not _prior_unchanged(dir): return false
 	var pending := SAVE + ".tmp"
 	if dir.file_exists(pending) or dir.dir_exists(pending) or dir.is_link(pending): return false
 	var path := "user://" + pending
-	var bytes := JSON.stringify({"version":2,"seed":seed,"decor":decor})
+	var bytes := JSON.stringify({"version":2,"seed":seed,"decor":decor}) if retail_layout == "original" else JSON.stringify({"version":3,"seed":seed,"decor":decor,"retail":retail_layout})
 	var file := FileAccess.open(path,FileAccess.WRITE)
 	if file == null: return false
 	file.store_string(bytes)
@@ -242,6 +254,7 @@ func save_layout() -> bool:
 	if FileAccess.get_file_as_string("user://" + SAVE) != bytes: return false
 	saved_seed = seed
 	saved_decor = decor
+	saved_retail_layout = retail_layout
 	loaded_bytes = bytes.to_utf8_buffer()
 	had_saved_layout = true
 	state_message = "Cosmetic layout saved locally. No operational state changed."
@@ -610,7 +623,95 @@ func _build_retail_annex() -> void:
 	_sign("ATRIUM RETURN",Vector3(23.24,3.3,22),0.005,PI/2)
 	_sign("BUNDLED CITY KIT · CATALOGUE",Vector3(42.65,3.22,22),0.006,-PI/2)
 	_sign("DECORATIVE SHELVES · NO USER STORAGE",Vector3(42.65,2.77,22),0.005,-PI/2)
+	_build_retail_furniture(hall)
+	_apply_retail_furniture()
 	_refresh_retail_palette()
+
+## Fixed side-bay sets keep the center aisle, existing shelves, entrance and
+## catalogue approach open. These are fictional furnishings, not inventory.
+func _build_retail_furniture(hall: Node3D) -> void:
+	var sets := Node3D.new()
+	sets.name = "RetailFurniturePresets"
+	hall.add_child(sets)
+	for mode in RETAIL_LAYOUTS:
+		if mode == "original": continue
+		var group := Node3D.new()
+		group.name = mode.replace("-","_")
+		sets.add_child(group)
+		var counters: bool = mode == "display-counters"
+		var dimensions := Vector3(2.8,1.1,0.9) if counters else Vector3(2.6,0.55,0.9)
+		var bodies: Array[StaticBody3D] = []
+		for i in range(2):
+			var at := Vector3(30.0 if i==0 else 39.0,dimensions.y*0.5,19.0 if (i==0)==counters else 25.0)
+			var mesh := _box(at,dimensions,Color("#81776b") if counters else Color("#5d756c"),true,false,group)
+			var body := mesh.get_parent() as StaticBody3D
+			body.name = "%s_%d" % [group.name,i]
+			bodies.append(body)
+			_box(at+Vector3(0,dimensions.y*0.5,0),Vector3(dimensions.x,0.08,dimensions.z),Color("#c8b594") if counters else Color("#9aab91"),false,false,group)
+		retail_furniture[mode] = {"group":group,"bodies":bodies,"size":dimensions}
+
+func _apply_retail_furniture() -> void:
+	for mode in retail_furniture:
+		var entry: Dictionary = retail_furniture[mode]
+		var active: bool = mode == retail_layout
+		entry.group.visible = active
+		for body in entry.bodies:
+			body.collision_layer = 1 if active else 0
+
+func _retail_candidate_clear(next: String, visitor_position: Vector3) -> bool:
+	if not next in RETAIL_LAYOUTS or not visitor_position.is_finite() or not kiosks.has(RETAIL_SERVICE): return false
+	if next != "original":
+		if not retail_furniture.has(next): return false
+		var candidate: Dictionary = retail_furniture[next]
+		# Conservative capsule clearance (radius .28m plus margin); never
+		# appear inside the actual visitor while a modal is open.
+		for body in candidate.bodies:
+			var size: Vector3 = candidate.size
+			var delta: Vector3 = visitor_position-body.global_position
+			if absf(delta.x) <= size.x*0.5+0.35 and absf(delta.z) <= size.z*0.5+0.35 and absf(delta.y) <= size.y*0.5+0.9:
+				return false
+	return true
+
+func preview_retail_layout(next: String, visitor_position: Vector3) -> bool:
+	if not _retail_candidate_clear(next,visitor_position): return false
+	retail_layout = next
+	_apply_retail_furniture()
+	return true
+
+## A rollback is narrower than a new preview: at modal opening capture the
+## actual previously clear visitor position and exact active furniture mode.
+## The normal modal freezes movement. A previously clear position close to an
+## existing solid may be inside the larger conservative NEW placement margin.
+func begin_retail_preview(visitor: CharacterBody3D) -> void:
+	_retail_rollback.clear()
+	if not is_instance_valid(visitor) or not kiosks.has(RETAIL_SERVICE) or not visitor.global_position.is_finite(): return
+	_retail_rollback = {
+		"visitor":weakref(visitor),"origin":visitor.global_position,"mode":retail_layout,
+		"clear":not visitor.test_move(visitor.global_transform,Vector3.ZERO,null,0.001,true)
+	}
+
+func retail_preview_ready(visitor: CharacterBody3D) -> bool:
+	if _retail_rollback.is_empty() or not is_instance_valid(visitor) or _retail_rollback.visitor.get_ref() != visitor or visitor.global_position != _retail_rollback.origin: return false
+	# A contact with unrelated fixed geometry (e.g. catalogue kiosk) is
+	# harmless when the same conservative furniture guard independently
+	# proves the baseline safe to restore; Original only removes props.
+	return _retail_rollback.clear or _retail_candidate_clear(_retail_rollback.mode,_retail_rollback.origin)
+
+func restore_retail_preview(visitor: CharacterBody3D) -> bool:
+	if _retail_rollback.is_empty() or not is_instance_valid(visitor) or _retail_rollback.visitor.get_ref() != visitor: return false
+	var baseline: String = _retail_rollback.mode
+	if not baseline in RETAIL_LAYOUTS or not kiosks.has(RETAIL_SERVICE): return false
+	if baseline == retail_layout: return true
+	if _retail_rollback.clear and visitor.global_position == _retail_rollback.origin:
+		# Only reinstate the previously active, observed-clear geometry at
+		# the same frozen position. Never bypass a NEW candidate's margin.
+		retail_layout = baseline
+		_apply_retail_furniture()
+		return true
+	return preview_retail_layout(baseline,visitor.global_position)
+
+func end_retail_preview(visitor: CharacterBody3D) -> void:
+	if not _retail_rollback.is_empty() and _retail_rollback.visitor.get_ref() == visitor: _retail_rollback.clear()
 
 func _refresh_retail_palette() -> void:
 	const RETAIL_PALETTE := ["#80938a","#949c7a","#79928e","#aa9483","#858b77"]

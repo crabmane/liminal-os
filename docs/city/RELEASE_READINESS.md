@@ -157,3 +157,43 @@ Retail v7 hands-on check: walk from Atrium through the east shutter; verify the 
 Curtain v8 hands-on check: walk west from Atrium, inspect original low-poly theatre, write a personal note and save explicitly, restart and reopen. Check compact layouts, keyboard, map/direct return, and confirm the Archive notebook and operational records remain unchanged. No cross-edition memory, live AI, or narrative-world completion claim.
 
 Transit v9 hands-on check: walk to the station from Central passage, choose each fixed local destination, watch the actual three-second wait and arrival, cancel on a later ride, verify unchanged visitor, old map routes and native keyboard/graphics. No real train service or saved journey claim.
+
+Retail room hands-on check: at the physical desk and from the conventional shortcut, preview Display counters and Quiet seating, inspect actual furniture/clear aisle, cancel with button and Close/Escape, save and restart, then explicitly save Original (preserved v2 format). Check collision refusal near candidate furniture, contrast and native graphics. This is not an inventory or procedural survival release.
+
+### Retail room customization scoped source/PCK evidence (2026-12-25)
+
+The independently approved exact author commit
+`f288af2538c6725239751e965602705fd3df85ae` (tree
+`15f78c32e28ad5e46714b425ceae009d0597a531`) adds two original
+fixed collision-enabled side-bay furnishing choices with existing
+Original default. The existing v9 logical registry and original asset
+identities remain byte-identical. The old local v1/v2 migration stays
+supported; nondefault room layout uses canonical v3, restoring Original
+writes v2. Preview/save/cancel remain explicit and stale/invalid
+persisted layouts fail closed. No operational files or permissions change.
+
+Independent testing reproduced two real ordinary walking rollback
+regressions in preceding candidates, not hypothetical teleports.
+The final source preserves a physical F approach touching the fixed
+catalogue kiosk, both empty and active preset; independently verified
+actual collision-clear counter edge Cancel/Escape restores known
+baseline, contact against existing counters refuses a changed preview
+before mutation, moving clear then permits it, and abnormal moved
+visitor leaves the modal visibly open until safe restore. Four hostile
+v3 records were rejected without byte changes. The whole legacy actual
+route/persistence `smoke-city.py` passed. Previous false-positive
+readiness refusal at unrelated fixed kiosk is corrected with a
+baseline-specific conservative dry-run proof; new-placement clearance
+was not weakened.
+
+Two clean Godot 4.8 export-pack runs of that exact source produced
+byte-identical 538,704-byte Linux x64 data packs, SHA-256
+`0bbe503c7e5f22bec960e5f8762eeb5cfaa1c3f9fd03d271ea7090dd8d228f06`.
+Actual mounted runtime verified immutable v9 registry, runtime-only
+resources, operations/research panels, prior timed Transit and real
+imported mesh probes, then four successive Retail stages validating
+exact v3→reopen→v2→reopen disk records, ordinary physical boundary
+rollback exact baseline bytes, and three hostile layout records
+untouched. This is real headless mounted script/PCK evidence,
+not a native graphical installation, FPS claim, full chunk streaming,
+survival, or verified shared file storage.

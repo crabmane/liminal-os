@@ -195,3 +195,34 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
     print(result.stdout,result.stderr)
     assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
     assert not list(folder.glob("*.txt")) and not (folder/"city-layout-v1.json").exists()
+
+    custom_env, folder=curtain_profile("retail-custom")
+    for stage,seed in (("retail-custom",42),("retail-custom-reopen",999)):
+        result=subprocess.run(command+["--",stage],env=custom_env,text=True,capture_output=True,timeout=100)
+        print(result.stdout,result.stderr)
+        assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+        assert json.loads((folder/"city-layout-v1.json").read_text())=={"version":3,"seed":seed,"decor":"original","retail":"quiet-seating"}
+        assert not (folder/"archive-preview-v1.txt").exists()
+
+    for stage in ("retail-custom-original","retail-custom-original-reopen"):
+        result=subprocess.run(command+["--",stage],env=custom_env,text=True,capture_output=True,timeout=100)
+        print(result.stdout,result.stderr)
+        assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+        assert (folder/"city-layout-v1.json").read_text()=='{"decor":"original","seed":999,"version":2}'
+    for i,hostile in enumerate((b'{"decor":"original","retail":"../path","seed":4,"version":3}', b'{"decor":"original","retail":false,"seed":4,"version":3}', b'{"decor":"original","retail":"quiet-seating","retail":"display-counters","seed":4,"version":3}')):
+        invalid_env, invalid_folder=curtain_profile("retail-custom-invalid-"+str(i))
+        invalid_file=invalid_folder/"city-layout-v1.json"
+        invalid_file.write_bytes(hostile)
+        result=subprocess.run(command+["--","retail-custom-invalid"],env=invalid_env,text=True,capture_output=True,timeout=100)
+        print(result.stdout,result.stderr)
+        assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+        assert invalid_file.read_bytes()==hostile
+
+    boundary_env,boundary_folder=curtain_profile("retail-custom-boundary")
+    boundary_file=boundary_folder/"city-layout-v1.json"
+    boundary_bytes=b'{"decor":"original","retail":"display-counters","seed":42,"version":3}'
+    boundary_file.write_bytes(boundary_bytes)
+    result=subprocess.run(command+["--","retail-custom-boundary"],env=boundary_env,text=True,capture_output=True,timeout=100)
+    print(result.stdout,result.stderr)
+    assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+    assert boundary_file.read_bytes()==boundary_bytes

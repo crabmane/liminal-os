@@ -20,12 +20,12 @@
     {
       "id": "customize-expand",
       "status": "partial",
-      "evidence": "Cosmetic palette and fixed decorative modules selected/previewed; first bounded deterministic courtyard; free-form construction unimplemented."
+      "evidence": "Cosmetic palette and fixed decorative modules selected/previewed; first bounded deterministic courtyard; free-form construction unimplemented. Two bounded Retail side-bay furniture sets preview/cancel/save, actual collision and visitor occupancy refusal; no arbitrary free-form edits."
     },
     {
       "id": "restart-layout",
       "status": "partial",
-      "evidence": "Bounded seed plus four decorative variants, explicit v1\u2192v2 profile migration; generated heights restore from existing seed; seed-controlled Retail shelf colors restore; complete building edits unimplemented."
+      "evidence": "Bounded seed plus four decorative variants, explicit v1\u2192v2 profile migration; generated heights restore from existing seed; seed-controlled Retail shelf colors restore; complete building edits unimplemented. V3 additively stores one allowlisted Retail preset; original saves retain v2, with restart and stale guard."
     },
     {
       "id": "operational-events",

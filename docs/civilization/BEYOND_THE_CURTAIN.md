@@ -683,3 +683,12 @@ four explicit local opt-in skipped, zero failed. This does not yet
 provide a native configuration chooser, desktop IPC or viewer.
 No actual Kick app, provider key/login, public forwarding endpoint,
 live subscription, account credentials or public deployment was used.
+
+On the exact integrated coordinator tree
+`4740cb99b1501521f2fbc6a64f6d49df66c43e93` (combined commit
+`1480323c0187a10c3c45b9e77259e27c3f0714ef`), official
+`npm test` reported 846 tests: 822 passed, 19 failed with the
+same restricted-host Discord AF_UNIX listen EPERM, five skips
+(four local opt-in cases verified by the independent 58/58 run and
+one Windows-only cancellation fixture). `npm run rehearse` exited 0.
+This is not a full green suite and does not replace the native gates.

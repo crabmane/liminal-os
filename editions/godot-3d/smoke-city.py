@@ -34,6 +34,11 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-") as temp:
                     b'{"decor":"minimal","decor":"original","seed":4,"version":2}',
                     b'{"decor":"minimal","seed":4.0,"version":2}',
                     b'{"decor":"minimal","seed":4,"version":3}',
+                    b'{"decor":"original","retail":"../path","seed":4,"version":3}',
+                    b'{"decor":"original","retail":false,"seed":4,"version":3}',
+                    b'{"decor":"original","retail":"quiet-seating","seed":4,"version":3,"x":1}',
+                    b'{"decor":"original","retail":"quiet-seating","retail":"display-counters","seed":4,"version":3}',
+                    b'{"decor":"original","retail":"quiet-seating","seed":4.0,"version":3}',
                     b'{"decor":false,"seed":4,"version":2}' ):
         save.write_bytes(invalid)
         run("refused")
