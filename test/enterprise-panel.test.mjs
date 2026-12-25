@@ -64,6 +64,12 @@ test('Nexus and Station desktop enter the real HQ panel; registry operations per
   await until(()=>panel.querySelector('.enterprise-headquarters'),'open real HQ');
   assert.match(panel.textContent,/Current organization/);
   assert.match(panel.textContent,/No organization change is pending/);
+  findButton('Automation Plant').click();
+  await until(()=>panel.querySelector('h2')?.textContent==='Automation Plant · agent workflows','HQ opens existing Automation Plant');
+  document.getElementById('desktop-open').click();
+  await until(()=>findButton('Executive Headquarters'),'HQ launcher');
+  findButton('Executive Headquarters').click();
+  await until(()=>panel.querySelector('.enterprise-headquarters'),'return to real HQ');
   document.querySelector('#enterprise-edit-name').value='Original Works';
   document.querySelector('#enterprise-edit-mission').value='Original mission';
   findButton('Save business profile').click();

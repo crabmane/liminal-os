@@ -1141,7 +1141,7 @@ let app;
     const s = await call('harnessState'), id = (name) => s.agents.find((a) => a.name === name)?.id;
     const project = s.projects.find((x) => x.name === 'Moon garden');
     const flow = await call('harnessWorkflowFromTemplate', { templateId: 'review-on-done', projectId: project.id, agentId: id('Moss') });
-    await call('harnessWorkflowSave', flow.id, { enabled: true });
+    await call('harnessWorkflowSave', flow.id, { enabled: true, reviewToken:flow.reviewToken });
     await call('harnessTaskCreate', { agentId: id('June'), projectId: project.id, title: 'File the directories', goal: 'File the old shop directories in the colony log.' });
     return { june: id('June'), moss: id('Moss'), flow: flow.id, tasks: s.tasks.length };
   }).catch((e) => ({ error: String(e) }));

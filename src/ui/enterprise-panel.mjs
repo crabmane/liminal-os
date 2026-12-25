@@ -28,7 +28,9 @@ export async function enterprisePanel({call,act,say,open,node,button,row,text,bo
     box(node('h3','Current organization'),text(active.name),
       node('h3','Next normal launch'),text(next.name),
       text(active.id===next.id?'No organization change is pending.':'Another organization is selected for the next launch. The current workspace remains unchanged. Finish running work before quitting normally.',true)),
-    row(button('Human Resources',()=>open('hr')),button('Memory Archive',()=>open('memory')),button('Command Mode',()=>open('command'))));
+    row(button('Human Resources',()=>open('hr')),button('Memory Archive',()=>open('memory')),button('Command Mode',()=>open('command'))),
+    row(button('Automation Plant',()=>open('automation'))),
+    text('Review and turn on recurring workflows in Automation Plant for this active world. Selecting the next organization never starts it.',true));
   function editor(record,heading,action,label) {
     const form=box(node('h3',heading));
     const controls=new Map();

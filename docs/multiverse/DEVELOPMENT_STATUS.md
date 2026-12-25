@@ -3397,3 +3397,38 @@ the Memory annex walkthrough/collision, notebook write, compact controls,
 draft continuity and route return rehearsal. Registry resource is included;
 the source rehearsal script is not shipped. No native executable launch,
 window rendering or device trust is proven by these packs.
+
+### Enterprise recurring workflow review and isolated operation
+
+The exact original source exposed a real automatic-start gap: direct
+creation with a schedule and no enabled flag returned `enabled=true`
+with a due time. A new failing regression captured it. The existing
+Harness now saves automatic routines off, disarms changed timing,
+trigger, project or executable graph, and requires a separate explicit
+arm bound to the current exact policy and profile fingerprint. Automatic
+policy revisions also prevent same-millisecond A→B→A or arm→disarm
+replay. CLI `workflow on` remains a deliberate local command; raw API
+and renderer arming compare reviewed fingerprints. Revocation does not
+require an active employee graph. Due-clock and run-row claims re-read
+under the existing SQLite writer transaction; failed start database
+writes roll back before skipping only an unchanged occurrence. No
+external rollback or expanded runtime permissions are inferred.
+
+HQ routes to the existing Automation Plant. Real source tests exercise
+the displayed schedule-off state and separate arm, two-controller
+disarm/claim interleave, unchanged policy save, stale/foreign review
+refusal, old-profile disarm, and a scripted (not AI) Alpha/Beta
+organization run: denial, a closed-profile missed interval, single
+catch-up at reopen, per-tool file approval, persisted result and
+revoke. No external provider, spending or new scheduler. Existing
+native acceptance provides the reviewed token for its explicit local
+fixture arm; the native journey itself is not newly run. Strict
+recurring-workflows and overall Enterprise acceptance remain partial.
+Runtime source `ed9fc6a`: full Node suite 645 total / 625 passed /
+one intended skip / 19 unchanged sandbox Discord AF_UNIX listen EPERM
+failures; offline rehearsal exit 0. Independent fresh archive reviewer
+passed 40/40 focused source tests. A final recovery assertion passes
+6/6 recovery tests and proves identical reviewed workflow row bytes/ID
+from another profile produce a different scope fingerprint and cannot
+arm the restored disabled workflow. No public release or native gate
+is claimed.

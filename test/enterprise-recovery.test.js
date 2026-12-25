@@ -76,7 +76,16 @@ test('selected-world organization backup through actual chooser/confirmation bou
     assert.deepEqual(worlds.active.summary().projects.map(p=>p.id),[f.project.id]);
     assert.ok(worlds.active.isPaused());assert.equal(worlds.active.jobs()[0].status,'cancelled');
     assert.equal(h.task(f.task.id).status,'cancelled');assert.equal(h.agent(f.staff.id).name,'Historian');
-    assert.equal(h.automation.list()[0].enabled,false);
+    const recoveredRoutine=h.automation.list()[0];
+    assert.equal(recoveredRoutine.enabled,false);
+    // Recovery intentionally keeps stable workflow IDs. Even the identical
+    // reviewed row cannot carry an arm fingerprint between profile scopes.
+    const reviewedRow=h.automation.row(recoveredRoutine.id);
+    assert.equal(f.h.automation.get(recoveredRoutine.id).id,recoveredRoutine.id);
+    const foreignToken=f.h.automation.reviewToken(reviewedRow);
+    assert.notEqual(foreignToken,recoveredRoutine.reviewToken);
+    assert.throws(()=>h.automation.update(recoveredRoutine.id,{enabled:true,reviewToken:foreignToken}),/review fingerprint missing or changed/);
+    assert.equal(h.automation.get(recoveredRoutine.id).enabled,false);
     assert.equal(h.get('SELECT status FROM workers').status,'revoked');
     assert.equal(h.get('SELECT COUNT(*) n FROM settings').n,0);assert.equal(h.dev.checks().length,0);
     assert.equal(h.memory.get(f.memory.id).body,'Owner datum');

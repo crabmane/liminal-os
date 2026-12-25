@@ -45,7 +45,7 @@
     {
       "id": "recurring_workflows",
       "state": "partial",
-      "evidence": "Existing schedules and automations; robust organization-scoped event triggers and recovery incomplete."
+      "evidence": "Existing Harness schedules now default off, disarm changed automatic policy and require separate exact reviewed profile/graph fingerprint; monotonic policy revision prevents same-millisecond replay, due-row claim and run database writes are atomic. HQ routes to actual Automation Plant. Real isolated organizations, missed interval single catch-up/reopen, denial, scripted write and workflow approvals, stale token/refusal and revocation tested; native and broader external event triggers remain unverified."
     },
     {
       "id": "inspect_memory",

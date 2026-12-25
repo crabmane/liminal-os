@@ -57,7 +57,8 @@ Commands
   workflow import --file F --project N | workflow export <name> --out F
   workflow start <name> [--input text]   (then: run)
   workflow approve|deny <run id> <step id> | workflow cancel <run id>
-  workflow on|off <name> | workflow delete <name>
+  workflow on <name> [--review TOKEN] | workflow off <name>
+  workflow delete <name>
   workflow schedule <name> --every MIN | --daily HH:MM | --none
                                   schedules and the task.done trigger fire while
                                   'run --watch' or 'serve' keeps the world running
@@ -103,7 +104,7 @@ const OPTIONS = {
   after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, 'observer-port': { type: 'string' }, 'crew-observer-port': { type: 'string' }, 'crew-observer-agent': { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
   priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
-  template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
+  template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, review: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
   timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
 };
@@ -315,7 +316,7 @@ function workflowCommand(h, sub, rest, o, out) {
     case 'new': {
       if (!o.template) throw Error('Use: workflow new --template T --project N --agent N [--name N]');
       const w = a.fromTemplate({ templateId: o.template, projectId: byName(h.projects(), o.project, 'project').id, agentId: byName(h.agents(), o.agent, 'agent').id, ...(o.name ? { name: o.name } : {}) });
-      out(`Created “${w.name}” (${w.steps.length} steps, ${w.enabled ? 'on' : 'off until you turn it on: workflow on'}).`);
+      out(`Created “${w.name}” (${w.steps.length} steps, ${w.enabled ? 'on' : 'off until review: workflow show, then workflow on'}).`);
       return 0;
     }
     case 'import': {
@@ -347,7 +348,7 @@ function workflowCommand(h, sub, rest, o, out) {
       return 0;
     }
     case 'cancel': { a.cancel(run(rest[0])); out('Cancelled the run and its open tasks.'); return 0; }
-    case 'on': case 'off': { const w = a.update(named(rest[0]).id, { enabled: sub === 'on' }); out(`“${w.name}” is ${sub}${w.nextRunAt ? `; next run ${when(w.nextRunAt)} UTC` : ''}.`); return 0; }
+    case 'on': case 'off': { const current=named(rest[0]); const w = a.update(current.id, { enabled: sub === 'on', ...(sub==='on' && current.reviewToken ? {reviewToken:o.review??current.reviewToken} : {}) }); out(`“${w.name}” is ${sub}${w.nextRunAt ? `; next run ${when(w.nextRunAt)} UTC` : ''}.`); return 0; }
     case 'delete': { const w = named(rest[0]); a.remove(w.id); out(`Deleted “${w.name}” and its run history.`); return 0; }
     case 'schedule': {
       const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : undefined;
@@ -616,6 +617,7 @@ async function smoke(o, out) {
 
 async function main(argv, out = console.log) {
   const { values: o, positionals: [cmd, sub, ...rest] } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
+  if (o.review !== undefined && !(cmd==='workflow'&&sub==='on')) throw Error('--review is available only with workflow on.');
   if (o['observer-port'] !== undefined && cmd !== 'serve') throw Error('--observer-port is available only with serve.');
   if ((o['crew-observer-port'] !== undefined || o['crew-observer-agent'] !== undefined) && cmd !== 'serve') throw Error('Crew observer is available only with serve.');
   if ((o['crew-observer-port'] === undefined) !== (o['crew-observer-agent'] === undefined)) throw Error('Provide both --crew-observer-port and --crew-observer-agent.');

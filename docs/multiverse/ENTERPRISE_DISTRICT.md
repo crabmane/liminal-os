@@ -963,3 +963,72 @@ the final additional malformed-path assertions: 640 total, 620 passed,
 one intended skip, 19 unchanged host Discord AF_UNIX EPERM failures.
 Offline rehearsal and diff whitespace check passed. No native package,
 external MCP client, external model or public release tested.
+
+### Reviewed recurring operations (Automation Plant)
+
+Executive HQ links directly to the existing Automation Plant in the
+currently open organization/world. This is the same persisted Harness
+workflow engine, not another scheduler. A manual workflow remains
+explicitly runnable even when its automatic starts are switched off.
+A newly created scheduled or task-completion workflow is saved off.
+Saving a changed schedule, trigger, project or executable graph on an
+automatic workflow disarms its future starts; re-saving an identical
+configuration preserves the existing enabled state and due clock. Existing
+already-armed workflows are not silently rewritten on upgrade.
+
+Review the saved workflow, then use **Turn on** separately. The desktop
+submits the exact reviewed policy fingerprint, checked against the
+current database row inside the existing writer transaction. The
+fingerprint is not a credential: it binds the profile, workflow,
+project, name, complete definition, timing/trigger, revision and state
+without revealing the profile path. Missing, stale or foreign fingerprints
+cannot arm an automatic workflow. Changes to automatic policy, name,
+arm or disarm advance its existing persisted version; even changes
+reverted in the same millisecond cannot resurrect a prior review.
+Manual-only workflows keep their existing graph-version behavior.
+Disarming is available even for a historical workflow referencing a
+former employee and does not cancel an already-started run; **Cancel
+this run** and **Stop All** keep their existing semantics.
+
+The existing local CLI `workflow on NAME` remains an explicit operator
+action and compares the exact freshly read named workflow. For a previously
+reviewed CLI view, `workflow show NAME` exposes its `reviewToken` and
+`workflow on NAME --review TOKEN` compares it instead. Local API clients
+must read the reviewed workflow, save any changes separately, and submit
+`{ "enabled": true, "reviewToken": "..." }` to the existing workflow
+update operation. A fingerprint is not permission to skip any task,
+tool, budget or provider review. It covers the workflow policy, not a
+snapshot of independently mutable model/agent/tool settings; those
+settings retain their existing checks. Do not use automated enablement
+to bypass review.
+
+A due-row candidate is rechecked under the SQLite writer lock before its
+clock is advanced and a run is begun; a concurrent disarm/change cannot
+authorize the stale scan. Clock and database run/step writes commit
+together. If a start fails, its partial database work is rolled back
+and only that unchanged due occurrence is consumed as a skip. This is
+database atomicity, not rollback of arbitrary external effects. Existing
+single-active-run, approval, missed-time coalescing and pause behavior
+remain; manual start/delete active-run checks now also execute under the
+same writer lock.
+
+The in-process source rehearsal used two real isolated organization
+profiles, next-launch selection without switching open work, an
+explicitly armed scheduled approval gate, first-run denial, closing and
+reopening the selected original profile three days later, one missed
+occurrence, denial of foreign workflow IDs, separate actual scripted
+file-write approval, final workflow review, and revocation. The local
+fixture wrote real bytes with zero model tokens and no API billing
+evidence; scripted output is not AI. Source tests also exercised a
+second real SQLite controller disarming between the scan and claim,
+rollback after an injected start failure, a former employee on a
+historical graph, exact policy review/ABA refusal, CLI/API and actual
+HQ/Automation Plant DOM controls. Native desktop tests, physical
+department parity, live providers and broader external event triggers
+remain outstanding; this criterion stays partial.
+
+Runtime focused independent checks: 40/40, full Node source: 645 total,
+625 pass, one intended skip, 19 unchanged host Discord socket permission
+failures. Offline rehearsal exit 0. Final recovery fingerprint assertion
+passed the six existing recovery tests. A source-only application test
+is not native or device validation.

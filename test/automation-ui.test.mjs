@@ -99,6 +99,10 @@ test('the Automation Plant makes a workflow, edits a station, runs it, approves,
   field('Minutes between runs', '30');
   await acted(() => btn('Save schedule').click(), 'schedule saved');
   assert.deepEqual(flow().schedule, { every: 30 });
+  assert.equal(flow().enabled, false, 'saving a new schedule does not arm it');
+  assert.match(document.getElementById('notice').textContent,/Turn on separately/);
+  await acted(() => btn('Turn on').click(), 'explicitly turned on');
+  assert.equal(flow().enabled, true);
   await acted(() => btn('Turn off').click(), 'turned off');
   assert.equal(flow().enabled, false);
   assert.ok(btn('Turn on'));
