@@ -38,13 +38,13 @@ test('normal owner window close is held for cleanup, duplicate quit does not rer
  assert.ok(release);s={active:false,pending:false,failed:false};release();await tick();
  assert.equal(warnings,0);assert.equal(waitingQuit,2);q.windowClose({preventDefault(){assert.fail('confirmed close held');}});
 });
-test('main bridge uses all three clears and one consent lane, world-scoped actions, exclusive Kick and actual quit barrier',()=>{
+test('main bridge uses all four clears and one consent lane, world-scoped actions, exclusive Kick and actual quit barrier',()=>{
  const main=fs.readFileSync(path.join(__dirname,'../src/desktop/main.js'),'utf8'),preload=fs.readFileSync(path.join(__dirname,'../src/desktop/preload.js'),'utf8');
  assert.match(main,/\.\.\.kick\.actions/);assert.match(main,/provider==='kick'\?broadcast\.exclusiveBlocked\(\)\|\|youtube\.exclusiveBlocked\(\)/);
  assert.match(main,/kick\.coexistenceBlocked\(\)\|\|/);assert.match(main,/createKickNativeConsent\(\{guard:broadcastGuard,dialog\}\)/);
- assert.match(main,/for\(const provider of \[broadcast,youtube,kick\]\)try\{provider\.clear\(\);\}/);
+ assert.match(main,/for\(const provider of \[obs,broadcast,youtube,kick\]\)try\{provider\.clear\(\);\}/);
  for(const event of ['closed','render-process-gone','did-start-navigation'])assert.ok(main.includes("'"+event+"',()=>{clearBroadcast();}"));
- assert.match(main,/win\.on\('close',event=>broadcastShutdown\.windowClose\(event\)\)/);assert.match(main,/app\.on\('before-quit',event=>broadcastShutdown\.beforeQuit\(event\)\)/);assert.match(main,/observe:\(\)=>observeBroadcastCleanup\(broadcast,youtube,kick\)/);
+ assert.match(main,/win\.on\('close',event=>broadcastShutdown\.windowClose\(event\)\)/);assert.match(main,/app\.on\('before-quit',event=>broadcastShutdown\.beforeQuit\(event\)\)/);assert.match(main,/observe:\(\)=>observeBroadcastCleanup\(broadcast,youtube,kick,obs\)/);
  assert.match(main,/blocked:provider=>!broadcastShutdown\.canBegin\(\)/);assert.match(main,/if\(!broadcastShutdown\.beforeQuit\(event\)\)return;/);
  assert.match(main,/buttons:owner\?\['Keep app open','Quit with cleanup unverified'\]/);
  assert.equal(main.match(/const rootActions=\[([^\]]*)\]/)[1].includes('broadcastKick'),false);assert.match(preload,/scopedCall:\(scope,name,\.\.\.args\)=>invoke\(scope,name,args\)/);

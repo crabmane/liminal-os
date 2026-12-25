@@ -164,6 +164,6 @@ function createObsOverlay(config={enabled:false},deps={}){
      }catch{bindingPending=false;cancelTimer(bindTimer);bindTimer=null;if(listening()===false&&sockets.size===0)closeConfirmed=true;else cleanupFailed=true;stop('failed');}
    });
  }
- return Object.freeze({start,update,status:()=>{if(state==='listening'&&!active())stop('stopped');return status();},stop:()=>stop(),clear:()=>stop()});
+ return Object.freeze({start,update,observe:status,status:()=>{if(state==='listening'&&!active())stop('stopped');return status();},stop:()=>stop(),clear:()=>stop()});
 }
 module.exports={createObsOverlay,VERSION,LIMITS};

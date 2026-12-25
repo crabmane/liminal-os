@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, session, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, shell, clipboard } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -37,6 +37,8 @@ const {sealedReceiptApi}=require('./sealed-receipt-api');
 const {createBroadcastSession}=require('./broadcast-session');
 const {createYouTubeSession}=require('./youtube-session');
 const {createKickSession}=require('./kick-session');
+const {createObsSession}=require('./obs-session');
+const {createObsNativeConsent}=require('./obs-native-consent');
 const {createKickNativeConsent}=require('./kick-native-consent');
 const {createBroadcastShutdown,observeBroadcastCleanup}=require('./broadcast-shutdown');
 const {createBroadcastConsentGuard}=require('./broadcast-consent-guard');
@@ -54,7 +56,7 @@ const modules=new Map();
 const mall=()=>worlds.active;
 const broadcastScope=()=>worlds&&win&&!win.isDestroyed()?{organizationId:ACTIVE_ORGANIZATION,worldId:worlds.activeId,instance:mall(),owner:win}:null;
 // Other-provider observations never invoke renderer Status/reconcile/cleanup.
-const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:provider=>!broadcastShutdown.canBegin()||(provider==='kick'?broadcast.exclusiveBlocked()||youtube.exclusiveBlocked():
+const broadcastGuard=createBroadcastConsentGuard({scope:broadcastScope,blocked:provider=>!broadcastShutdown.canBegin()||(provider==='obs'?false:provider==='kick'?broadcast.exclusiveBlocked()||youtube.exclusiveBlocked():
   kick.coexistenceBlocked()||(provider==='twitch'?youtube.coexistenceBlocked():broadcast.coexistenceBlocked()))});
 const broadcast=createBroadcastSession({
   scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('twitch'),
@@ -82,8 +84,10 @@ const youtube=createYouTubeSession({
   openBrowser:url=>broadcastGuard.open('youtube',()=>shell.openExternal(url))
 });
 const kick=createKickSession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('kick'),...createKickNativeConsent({guard:broadcastGuard,dialog})});
-const clearBroadcast=()=>{let failed=false;for(const provider of [broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
-const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick),quit:()=>app.quit(),
+const obs=createObsSession({scope:broadcastScope,canProceed:()=>broadcastGuard.canProceed('obs'),...createObsNativeConsent({guard:broadcastGuard,dialog,clipboard}),
+  observe:provider=>({twitch:broadcast,youtube,kick})[provider]?.observeConnection()??'unknown'});
+const clearBroadcast=()=>{let failed=false;for(const provider of [obs,broadcast,youtube,kick])try{provider.clear();}catch{failed=true;}if(failed)throw Error('Broadcast cleanup could not be verified.');};
+const broadcastShutdown=createBroadcastShutdown({clear:clearBroadcast,observe:()=>observeBroadcastCleanup(broadcast,youtube,kick,obs),quit:()=>app.quit(),
   warn:async()=>{
     const owner=win&&!win.isDestroyed()?win:null;
     const options={type:'warning',title:'Broadcast cleanup could not be verified',message:'A chat connection, local listener or remote Kick subscription may still need review.',
@@ -228,6 +232,7 @@ const api = {
   ...broadcast.actions,
   ...youtube.actions,
   ...kick.actions,
+  ...obs.actions,
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),

@@ -67,18 +67,18 @@ function fakeRequest(server,d){
 }
 test('manager actual production coordinator, exact native prepare/chooser/forwarding consent, opaque ticket and literal signed owner drain',async t=>{
  let approve=false;const f=fixture(t,{forward:()=>approve?{forwardingConfirmed:true,cleanupApproved:true}:{forwardingConfirmed:false,cleanupApproved:true}}),a=f.a;
- assert.equal(a.broadcastKickStatus().state,'idle');assert.equal(f.auth.calls.length,0);
+ assert.equal(a.broadcastKickStatus().state,'idle');assert.equal(f.manager.observeConnection(),'disconnected');assert.equal(f.auth.calls.length,0);
  for(const bad of [{...input,clientSecret:SECRET},{...input,broadcasterId:42},{...input,broadcasterId:'090'},{...input,broadcasterId:'9999999999999999'},{...input,routeId:'../../bad'}])await assert.rejects(a.broadcastKickBegin(bad));
  assert.throws(()=>a.broadcastKickStatus('extra'));
- const p=await a.broadcastKickBegin(input);assert.equal(p.state,'prepared');assert.deepEqual(f.confirms,[input]);assert.equal(f.chooses.length,1);
+ const p=await a.broadcastKickBegin(input);assert.equal(p.state,'prepared');assert.equal(f.manager.observeConnection(),'unknown');assert.deepEqual(f.confirms,[input]);assert.equal(f.chooses.length,1);
  assert.equal(f.auth.calls.length,2);assert.equal(f.key.calls.length,1);assert.equal(f.subscriptions.calls.length,0);safe(p,f.file);
  assert.equal(await fakeRequest(f.server,event(49152)),400);
  const no=await a.broadcastKickSubscribe(p.ticket);assert.equal(no.state,'prepared');assert.equal(no.busy,false);assert.equal(no.reason,'forwarding-not-confirmed');safe(no,f.file);
  assert.deepEqual(f.forwards,[{...input,localUrl:'http://127.0.0.1:49152/kick/relay-1'}]);assert.equal(f.subscriptions.calls.length,0);
  assert.throws(()=>a.broadcastKickSubscribe(p.ticket,{approved:true}));approve=true;
- const connected=await a.broadcastKickSubscribe(p.ticket);assert.equal(connected.state,'awaiting-delivery');assert.equal(connected.queuedEvents,null);safe(connected,f.file);
+ const connected=await a.broadcastKickSubscribe(p.ticket);assert.equal(connected.state,'awaiting-delivery');assert.equal(f.manager.observeConnection(),'unknown');assert.equal(connected.queuedEvents,null);safe(connected,f.file);
  assert.equal(f.subscriptions.calls.length,4);assert.equal(await fakeRequest(f.server,event(49152,2,'literal <img src=x> !lights')),204);
- const drained=a.broadcastKickDrain(p.ticket);assert.deepEqual(drained.events,[{text:'literal <img src=x> !lights',receivedAtMs:AT}]);assert.equal(drained.view.state,'receiving');safe(drained,f.file);
+ const drained=a.broadcastKickDrain(p.ticket);assert.deepEqual(drained.events,[{text:'literal <img src=x> !lights',receivedAtMs:AT}]);assert.equal(drained.view.state,'receiving');assert.equal(f.manager.observeConnection(),'live');safe(drained,f.file);
  assert.throws(()=>a.broadcastKickDrain('wrong-ticket'));const stopped=a.broadcastKickStop(p.ticket);assert.ok(['cleanup-pending','stopped'].includes(stopped.state));safe(stopped,f.file);
  await until(()=>!a.broadcastKickStatus().cleanupPending);assert.equal(a.broadcastKickStatus().state,'stopped');assert.equal(f.subscriptions.calls.filter(x=>x.options.method==='DELETE').length,1);
  assert.deepEqual(a.broadcastKickDrain(p.ticket).events,[]);

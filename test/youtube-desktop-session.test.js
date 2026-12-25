@@ -173,6 +173,6 @@ test('main-only native picker and exact browser input, world-scoped IPC and all 
  assert.match(src,/worldsArchive:\(id\)=>\{\s*[^\n]*clearBroadcast\(\)/);
  assert.match(src,/if\(value\)\{[^\n]*clearBroadcast\(\)[^\n]*hub\.stopAll\(\)/);
  for(const event of ['closed','render-process-gone','did-start-navigation'])assert.ok(src.includes("'"+event+"',()=>{clearBroadcast();}"));
- assert.match(src,/for\(const provider of \[broadcast,youtube,kick\]\)try\{provider\.clear\(\);\}/);assert.match(src,/app\.on\('before-quit',event=>broadcastShutdown\.beforeQuit\(event\)\)/);
+ assert.match(src,/for\(const provider of \[obs,broadcast,youtube,kick\]\)try\{provider\.clear\(\);\}/);assert.match(src,/app\.on\('before-quit',event=>broadcastShutdown\.beforeQuit\(event\)\)/);
  assert.equal(src.match(/const rootActions=\[([^\]]*)\]/)[1].includes('broadcastYouTube'),false);
 });

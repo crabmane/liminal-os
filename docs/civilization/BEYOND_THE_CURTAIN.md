@@ -928,3 +928,51 @@ unchanged restricted-host Discord AF_UNIX EPERM failures and six skips
 (five explicit real local opt-ins separately verified and one
 Windows-only). Offline CORE rehearsal exit0. Full suite not entirely
 green; native/public release evidence still required.
+
+### Actual native OBS Station source wiring
+
+The local [OBS desktop manager](OBS_DESKTOP_SESSION.md) now has
+a conventional Station Broadcast panel alongside the independent
+provider views. Explicit provider checkbox selection and separate
+native-approved start, status/claim, exact stop and native
+clipboard-copy approval are available. Only the trusted native
+callback synchronously consumes a one-use exact-scope capability
+and writes the clipboard after separate consent; no URL is returned
+to renderer. Switching chat view does not silently switch overlay
+scope. Provider state is a pure selected local observation only,
+not a provider request or channel broadcast/viewer metric.
+
+Initial independent source review identified an old three-service
+static test regression, a scope observation that mutated the old
+local listener, and stale YouTube reader status when wall clock
+froze. Corrected final author
+`4bd3047fdfa08390cac924c19bf554d09f0c7219` (tree
+`5754dadeeaf3894781faccf16b44d83bebf27061`) covers all four
+components in clear/quit exact static tests; OBS shutdown observation
+uses a pure overlay snapshot and never clears another listener
+as a side effect. YouTube Connected requires an actual successful
+verified read and both validated wall and monotonic receipt clocks
+within 60 seconds, no rollback or invalid/unknown clocks.
+No additional provider request is initiated by this observation.
+Twitch and Kick use actual verified reader/generation status,
+not assumed channel streaming. Overlay source is explicitly local
+and provider states separate; no private project/credential/chat data.
+
+Independent immutable **203/203** focused including actual localhost
+Station with injected native clipboard/consent, original three
+defects corrected, all previous provider/guard/cleanup and synchronous
+URL access/quit barriers. Independent actual synthetic YouTube wire
+one-poll probe checks frozen wall >60s elapsed, future wall >60s,
+wall and monotonic rollback all unknown; no extra provider requests.
+Root combined local selected tests 45/45. No actual desktop native
+clipboard/dialog, OBS/CEF application, live account or external
+provider/publication. Native Release/OBS real-world validation
+remain independent gates.
+
+Root exact combined `b0b384eb02e1f80a128d5d1dcaebd907afede047`
+(tree `5754dadeeaf3894781faccf16b44d83bebf27061`) official
+`npm test` 901 total, 876 passed, 19 unchanged restricted-host
+Discord AF_UNIX EPERM failures, six skips (five local opt-in
+fixtures independently passed, one Windows-only). Offline CORE
+`npm run rehearse` exited 0. No full suite green or native
+release claim.

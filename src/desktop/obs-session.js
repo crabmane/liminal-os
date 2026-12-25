@@ -28,12 +28,21 @@ function capability(raw){
  if(u.href!==raw||port<1||port>65535)throw fail();
  return raw;
 }
-function createObsSession({scope,confirmStart,confirmReveal,reveal,observe,overlayFactory=createObsOverlay,setTimer=setTimeout,clearTimer=clearTimeout}={}){
- if([scope,confirmStart,confirmReveal,reveal,observe,overlayFactory,setTimer,clearTimer].some(f=>typeof f!=='function'))throw fail();
+function createObsSession({scope,confirmStart,confirmReveal,reveal,observe,overlayFactory=createObsOverlay,setTimer=setTimeout,clearTimer=clearTimeout,canProceed=()=>true}={}){
+ if([scope,confirmStart,confirmReveal,reveal,observe,overlayFactory,setTimer,clearTimer,canProceed].some(f=>typeof f!=='function'))throw fail();
  let current=null,retiring=null,cleanupFailed=false,nativeBusy=false;
+ const permitted=()=>{try{return canProceed()===true;}catch{return false;}};
  function actual(){try{const s=scope();return validScope(s)?s:null;}catch{return null;}}
  function cleanup(){
    if(retiring)try{const r=retiring.status();if(r?.cleanupFailed!==false)cleanupFailed=true;if(closure(r))retiring=null;}catch{cleanupFailed=true;}
+ }
+ function observeCleanup(){
+   let pending=false,failed=cleanupFailed;
+   try{
+     if(retiring){const r=retiring.observe();pending=!closure(r);failed=failed||r?.cleanupFailed!==false;}
+     else if(current?.overlay){const r=current.overlay.observe();pending=r?.cleanupPending===true||r?.bindingPending===true;failed=failed||r?.cleanupFailed!==false;}
+   }catch{pending=true;failed=true;}
+   return {active:!!current?.live,pending,failed};
  }
  function idle(){cleanup();return {state:cleanupFailed||retiring?'cleanup-blocked':'idle',ticket:null,busy:false,providers:[],cleanupPending:!!retiring,cleanupFailed,reason:cleanupFailed?'cleanup-failed':null};}
  function finish(s,state,reason=null){
@@ -68,6 +77,7 @@ function createObsSession({scope,confirmStart,confirmReveal,reveal,observe,overl
  function slot(ticket){const s=current;if(!s||ticket!==s.ticket||!matches(s))throw fail();reconcile(s);if(!matches(s))throw fail();return s;}
  function refresh(s){
    if(!active(s)||s.state!=='listening')return;
+   if(!permitted()){finish(s,'stopped');return;}
    reconcile(s);if(!active(s))return;
    const providers={};
    for(const name of s.providers){
@@ -81,19 +91,20 @@ function createObsSession({scope,confirmStart,confirmReveal,reveal,observe,overl
    }catch{if(active(s))finish(s,'failed','source-failed');}
  }
  async function begin(input){
-   const providers=selection(input);status();if(cleanupFailed||retiring||current?.live||nativeBusy)throw fail();
+   const providers=selection(input);status();if(cleanupFailed||retiring||current?.live||nativeBusy||!permitted())throw fail();
    const a=actual();if(!a)throw fail();
    const s={scope:{...a},ticket:randomUUID(),providers,live:true,state:'confirming',reason:null,busy:true,overlay:null,url:null,timer:null};
    current=s;
    try{
      let approved;nativeBusy=true;try{approved=await confirmStart({providers:providers.slice()});}finally{nativeBusy=false;}
      if(!active(s))return idle();
-     if(approved!==true){finish(s,'cancelled','owner-cancelled');return view(s);}
-     s.state='binding';s.overlay=overlayFactory({enabled:true},{scope});if(!active(s))return current===s?view(s):idle();
+     if(approved!==true||!permitted()){finish(s,'cancelled','owner-cancelled');return view(s);}
+     s.state='binding';s.overlay=overlayFactory({enabled:true},{scope});if(!active(s))return current===s?view(s):idle();if(!permitted()){finish(s,'cancelled','owner-cancelled');return view(s);}
      // Constructed service is inert until exact owner approval; no status can
      // expose its capability or initiate any provider request.
      const r=await s.overlay.start({approved:true,providers:providers.slice()});
      if(!active(s))return current===s?view(s):idle();
+     if(!permitted()){finish(s,'cancelled','owner-cancelled');return view(s);}
      if(!exact(r,['url']))throw fail();s.url=capability(r.url);
      const v=s.overlay.status();if(v?.state!=='listening'||v.listenerOpen!==true||v.cleanupFailed!==false)throw fail();
      s.state='listening';refresh(s);
@@ -103,30 +114,31 @@ function createObsSession({scope,confirmStart,confirmReveal,reveal,observe,overl
  }
  async function nativeReveal(ticket){
    const s=slot(ticket);
-   if(!s.live||s.busy||s.state!=='listening'||!s.url||nativeBusy)return view(s);
-   s.busy=true;s.reason=null;nativeBusy=true;let mayTake=true;
+   if(!s.live||s.busy||s.state!=='listening'||!s.url||nativeBusy||!permitted())return view(s);
+   s.busy=true;s.reason=null;nativeBusy=true;let mayTake=true,took=false;
    try{
      const allowed=await confirmReveal({providers:s.providers.slice()});
      if(!active(s))return current===s?view(s):idle();
      reconcile(s);if(!active(s))return current===s?view(s):idle();
-     if(allowed===true){
+     if(allowed===true&&permitted()){
        // One-use accessor, invoked by trusted native code immediately before
        // showing/copying. A delayed callback cannot recover a stale URL.
        const takeUrl=()=>{
-         if(!mayTake||!active(s)||!s.busy||s.state!=='listening'||!s.url)throw fail();
+         if(!mayTake||!active(s)||!s.busy||s.state!=='listening'||!s.url||!permitted())throw fail();
          reconcile(s);if(!active(s)||!s.url)throw fail();
-         mayTake=false;return s.url;
+         mayTake=false;took=true;return s.url;
        };
        let result;try{result=reveal(takeUrl);}finally{mayTake=false;}
-       await result;
-     }
+       const copied=await result;
+       if(active(s)&&took&&copied===true&&permitted())s.reason='url-copied';
+     }else if(active(s))s.reason='owner-cancelled';
    }catch{if(active(s))s.reason='reveal-failed';}
    finally{mayTake=false;s.busy=false;nativeBusy=false;}
    return current===s?view(s):idle();
  }
  function stop(ticket){const s=slot(ticket);finish(s,'stopped');return view(s);}
  const arity=(a,n)=>{if(a.length!==n)throw fail();};
- return Object.freeze({clear,actions:Object.freeze({
+ return Object.freeze({clear,observeCleanup,actions:Object.freeze({
    broadcastObsStatus:(...a)=>{arity(a,0);return status();},
    broadcastObsBegin:(...a)=>{arity(a,1);return begin(a[0]);},
    broadcastObsReveal:(...a)=>{arity(a,1);return nativeReveal(a[0]);},

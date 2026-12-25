@@ -63,3 +63,12 @@ test('native URL accessor expires synchronously on callback return, even inside 
  const f=fixture({reveal:take=>{assert.match(take(),/^http:\/\/127\.0\.0\.1:/);assert.throws(()=>take());}});
  const ready=await f.a.broadcastObsBegin(selected);safe(await f.a.broadcastObsReveal(ready.ticket));f.manager.clear();
 });
+
+test('cleanup observation across stale scope is pure and does not close actual source or mutate manager',async()=>{
+ const f=fixture(),ready=await f.a.broadcastObsBegin(selected);
+ assert.equal(ready.state,'listening');assert.equal(f.server().listening,true);
+ f.change();assert.deepEqual(f.manager.observeCleanup(),{active:true,pending:false,failed:false});
+ assert.equal(f.overlay().observe().state,'listening');assert.equal(f.server().listening,true);
+ assert.equal(f.a.broadcastObsStatus().state,'idle');assert.equal(f.server().listening,false);
+ assert.deepEqual(f.manager.observeCleanup(),{active:false,pending:false,failed:false});
+});

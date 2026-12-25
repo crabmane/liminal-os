@@ -1,6 +1,7 @@
 import { createProviderFeed } from './broadcast-provider-feed.mjs';
 import { youtubeBroadcastPanel } from './youtube-broadcast-panel.mjs';
 import { kickBroadcastPanel } from './kick-broadcast-panel.mjs';
+import { obsBroadcastPanel } from './obs-broadcast-panel.mjs';
 // Optional Twitch receiver. The renderer never accepts credential material,
 // starts a session implicitly, or interprets chat as commands.
 const ACTIVATE='https://www.twitch.tv/activate';
@@ -174,7 +175,7 @@ function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
 export function broadcastPanel(ctx){
   const {node,button,row,text,registerCleanup}=ctx;
   const section=node('section',null,{'aria-label':'Broadcast District'}),host=node('div');
-  let selected=null,cleanups=[],disposed=false;
+  let selected=null,cleanups=[],disposed=false,overlayCleanup=null;
   const twitch=button('Twitch',()=>select('twitch'));
   const youtube=button('YouTube',()=>select('youtube'));
   const dual=button('Twitch + YouTube',()=>select('dual'));
@@ -204,7 +205,8 @@ export function broadcastPanel(ctx){
     }
     host.append(text('Dual view: independent chronological Twitch and YouTube streams, each with its own authorization, controls and temporary messages. Feed filters only hide that provider’s list; both sets of connection controls remain available. No cross-provider aggregation, metrics or storage.',true),filters,columns);
   }
-  registerCleanup?.(()=>{if(disposed)return;disposed=true;clearMode();});
+  registerCleanup?.(()=>{if(disposed)return;disposed=true;clearMode();overlayCleanup?.();overlayCleanup=null;});
   section.append(row(twitch,youtube,dual,kick),text('Changing view stops this workspace’s owned sessions and clears their displayed text. Dual mode does not automatically authorize, open or poll either provider. Kick is separate and requires both other providers to stop.',true),host);
+  section.append(obsBroadcastPanel({...ctx,registerCleanup:fn=>{if(disposed)fn();else overlayCleanup=fn;}}));
   select('twitch');return section;
 }

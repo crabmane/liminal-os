@@ -71,7 +71,7 @@ test('Station Broadcast explicit consent, real manager and synthetic wire lifecy
   await until(()=>!btn('Refresh connection status').disabled);
   assert.equal(f.http.calls[0].options.path,'/oauth2/validate');
   f.sockets[0].emit('message',f.welcome(),false);await flush();
-  assert.equal(f.a.broadcastTwitchStatus().state,'receiving');
+  assert.equal(f.manager.observeConnection(),'live');assert.equal(f.a.broadcastTwitchStatus().state,'receiving');
   btn('Refresh connection status').click();await until(()=>panel.textContent.includes('Receiving Twitch chat'));
   assert.doesNotMatch(panel.textContent,new RegExp(CODE));cleanDom();
   f.sockets[0].emit('message',f.event('<img src=x onerror=alert(1)> !lights'),false);

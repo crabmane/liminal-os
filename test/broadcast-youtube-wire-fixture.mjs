@@ -59,7 +59,7 @@ function fixture(t,{confirmation=async()=>true,picker,holdBind=false,holdExchang
      const actual=createYouTubeLoopbackCoordinator(cfg,{...deps,...clocks,createServer,request,setTimer:schedule,clearTimer:clear});
      return {...actual,stop:()=>{const result=actual.stop();if(cleanupFailure)throw Error(SECRET);return result;},start:async approval=>{const result=await actual.start(approval);if(result.authorizationUrl)privateUrl=new URL(result.authorizationUrl);return malformedUrl?{...result,authorizationUrl:'https://evil.test/'+SECRET}:result;}};
    },
-   readerFactory:(cfg,deps)=>{readerCount++;return createYouTubeReader(cfg,{...deps,...clocks,fetch:fetcher});},now:()=>wall,setTimer:schedule,clearTimer:clear});
+   readerFactory:(cfg,deps)=>{readerCount++;return createYouTubeReader(cfg,{...deps,...clocks,fetch:fetcher});},now:()=>wall,elapsedNow:()=>elapsed,setTimer:schedule,clearTimer:clear});
  function callback(aUrl=openUrl){
    const socket=new EventEmitter();Object.assign(socket,{remoteAddress:'127.0.0.1',localAddress:'127.0.0.1',localPort:PORT,destroyed:false,destroy(){if(!this.destroyed){this.destroyed=true;this.emit('close');}}});
    server.emit('connection',socket);const req=new EventEmitter();Object.assign(req,{socket,method:'GET',rawHeaders:['Host','127.0.0.1:'+PORT],complete:true,url:'/?'+new URLSearchParams({code:CODE,state:aUrl.searchParams.get('state')})});
@@ -69,7 +69,7 @@ function fixture(t,{confirmation=async()=>true,picker,holdBind=false,holdExchang
  t.after(()=>manager.clear());
  return {file,folder,a:manager.actions,manager,tokenCalls,fetchCalls,timers,releaseClose:err=>closeCallback?.(err),closePending:()=>typeof closeCallback==='function',server:()=>server,bind:()=>bind(),openUrl:()=>openUrl,privateUrl:()=>privateUrl,callback,
    confirms:()=>confirms,chooses:()=>chooses,opens:()=>opens,readers:()=>readerCount,change:changes=>{area={...area,...changes};},
-   advance:ms=>{wall+=ms;elapsed+=ms;},rows:x=>{rows=x;},page:x=>{nextPage=x;},releaseExchange:()=>heldResponse?.(),releasePoll:()=>heldPoll?.()};
+   advance:ms=>{wall+=ms;elapsed+=ms;},advanceWall:ms=>{wall+=ms;},advanceElapsed:ms=>{elapsed+=ms;},rows:x=>{rows=x;},page:x=>{nextPage=x;},releaseExchange:()=>heldResponse?.(),releasePoll:()=>heldPoll?.()};
 }
 
 export { fixture,safe,ID,SECRET,CODE,ACCESS,REFRESH,PORT,BASE,CHAT,selected,config,encoded,tick,dir,AUTH,TOKEN,SCOPE,ENDPOINT };

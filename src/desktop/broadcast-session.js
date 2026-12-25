@@ -37,6 +37,19 @@ function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceO
   // The Twitch transport stop invalidates its local generation and socket tracking;
   // this reports logical stop/failure, not observed physical WebSocket closure.
   function observeCleanup(){return {active:!!current?.live,pending:false,failed:coexistenceBlocked()};}
+  // Narrow, non-reconciling local connection observation for owner-approved
+  // overlay only. No chat access, provider operations, or stream-live claim.
+  function observeConnection(){
+    try{
+      if(cleanupBlocked)return 'unknown';
+      if(!current?.live)return 'disconnected';
+      if(!sameScope(current.scope,actual()))return 'unknown';
+      const v=current.coordinator?.status();
+      if(!v||v.cleanupFailed!==false)return 'unknown';
+      if(v.state==='receiving')return 'live';
+      return TERMINAL.has(v.state)?'disconnected':'unknown';
+    }catch{return 'unknown';}
+  }
   function idleView(){return {state:cleanupBlocked?'failed':'idle',ticket:null,busy:false,device:null,queuedEvents:0,gap:cleanupBlocked,reason:cleanupBlocked?'cleanup-failed':null};}
   function finish(slot,state,reason,gap=false){
     if(!slot.live)return;
@@ -174,6 +187,6 @@ function createBroadcastSession({scope,confirm,deviceFactory=createTwitchDeviceO
     broadcastTwitchDrain:(...a)=>{args(a,1);return drain(a[0]);},
     broadcastTwitchStop:(...a)=>{args(a,1);return stop(a[0]);}
   });
-  return Object.freeze({actions,clear,observeCleanup,coexistenceBlocked,exclusiveBlocked:()=>!!current?.live||coexistenceBlocked()});
+  return Object.freeze({actions,clear,observeCleanup,observeConnection,coexistenceBlocked,exclusiveBlocked:()=>!!current?.live||coexistenceBlocked()});
 }
 module.exports={createBroadcastSession};

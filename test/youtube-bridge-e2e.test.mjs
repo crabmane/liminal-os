@@ -69,16 +69,16 @@ test('Station YouTube route uses actual scoped manager with explicit Open, bound
   const url=f.openUrl();assert.equal(url.origin+url.pathname,AUTH);assert.equal(url.searchParams.get('client_id'),ID);assert.equal(url.searchParams.get('scope'),SCOPE);
   assert.equal(f.opens(),1);assert.equal(f.tokenCalls.length,0);assert.equal(btn('Poll YouTube live chat').disabled,true);cleanDom();
   const callback=f.callback();await tick();assert.equal(callback.res.status,200);assert.equal(f.readers(),1);assert.equal(f.tokenCalls.length,1);
-  assert.equal(f.fetchCalls.length,0);assert.equal(f.a.broadcastYouTubeStatus().state,'reading');
+  assert.equal(f.fetchCalls.length,0);assert.equal(f.a.broadcastYouTubeStatus().state,'reading');assert.equal(f.manager.observeConnection(),'unknown');
   btn('Refresh YouTube status').click();await until(()=>panel.textContent.includes('YouTube read-only session ready'));
   f.rows([...Array.from({length:100},(_,i)=>'fixture '+i),'<img src=x onerror=alert(1)> !dance']);
   btn('Poll YouTube live chat').click();await until(()=>panel.textContent.includes('Buffered local messages: 100'));
-  assert.equal(f.fetchCalls.length,1);assert.equal(new URL(f.fetchCalls[0].url).searchParams.get('liveChatId'),CHAT);
+  assert.equal(f.fetchCalls.length,1);assert.equal(f.manager.observeConnection(),'live');assert.equal(new URL(f.fetchCalls[0].url).searchParams.get('liveChatId'),CHAT);
   assert.equal(field('YouTube received text').children.length,0);assert.doesNotMatch(panel.textContent,/<img src=x/);
   btn('Read buffered YouTube messages').click();await until(()=>panel.textContent.includes('<img src=x onerror=alert(1)> !dance'));
   const history=field('YouTube received text');assert.equal(history.children.length,50);assert.equal(history.querySelector('img'),null);
   assert.match(history.textContent,new RegExp(new Date(BASE).toISOString().replace('.','\.')));assert.match(panel.textContent,/gap was reported/);
-  cleanDom();assert.equal(f.a.broadcastYouTubeStatus().queuedEvents,0);
+  cleanDom();assert.equal(f.a.broadcastYouTubeStatus().queuedEvents,0);f.advanceWall(-1);assert.equal(f.manager.observeConnection(),'unknown');f.advanceWall(1);assert.equal(f.manager.observeConnection(),'live');f.advanceElapsed(-1);assert.equal(f.manager.observeConnection(),'unknown');f.advanceElapsed(1);assert.equal(f.manager.observeConnection(),'live');f.advanceElapsed(60001);assert.equal(f.manager.observeConnection(),'unknown');assert.equal(f.fetchCalls.length,1);
   assert.deepEqual(broadcast().filter(c=>['broadcastYouTubeOpen','broadcastYouTubePoll','broadcastYouTubeDrain'].includes(c.name)).map(c=>c.args),[[ticket],[ticket],[ticket]]);
   // Switching provider is cleanup of exactly the owned session, not an
   // automatic Twitch connection or another chat request.

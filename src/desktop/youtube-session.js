@@ -2,6 +2,7 @@
 // Privileged, explicit one-session YouTube connection. Renderer receives only
 // status, opaque local ticket and bounded literal text; never paths or OAuth data.
 const {randomUUID}=require('node:crypto');
+const {performance}=require('node:perf_hooks');
 const {createYouTubeLoopbackCoordinator}=require('../core/youtube-loopback-coordinator');
 const {createYouTubeReader,LIMITS}=require('../core/youtube-live-reader');
 const {AUTH,SCOPE}=require('../core/youtube-desktop-oauth');
@@ -15,6 +16,7 @@ const validScope=x=>exact(x,['organizationId','worldId','instance','owner'])&&id
 const sameScope=(a,b)=>validScope(a)&&validScope(b)&&a.organizationId===b.organizationId&&a.worldId===b.worldId&&a.instance===b.instance&&a.owner===b.owner;
 const textOk=x=>typeof x==='string'&&x.length>0&&x.length<=500&&!/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\uFFFD]/u.test(x);
 const timeOk=x=>Number.isSafeInteger(x)&&x>=0&&x<=8640000000000000;
+const elapsedOk=x=>Number.isFinite(x)&&x>=0&&x<=Number.MAX_SAFE_INTEGER;
 const fail=()=>Error('The local YouTube session is unavailable or changed. Reopen Broadcast.');
 const CAP=100;
 const closureSettled=s=>s?.cleanupFailed===false&&s.closeConfirmed===true&&s.cleanupPending===false&&
@@ -28,8 +30,8 @@ function verifiedUrl(raw,clientId,secret){
     !/^[A-Za-z0-9_-]{43}$/.test(p.get('state')??'')||!/^[A-Za-z0-9_-]{43}$/.test(p.get('code_challenge')??''))throw fail();
   return u.href;
 }
-function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinatorFactory=createYouTubeLoopbackCoordinator,readerFactory=createYouTubeReader,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,canProceed=()=>true}={}){
-  if([scope,confirm,selectConfig,openBrowser,coordinatorFactory,readerFactory,now,setTimer,clearTimer,canProceed].some(f=>typeof f!=='function'))throw fail();
+function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinatorFactory=createYouTubeLoopbackCoordinator,readerFactory=createYouTubeReader,now=Date.now,elapsedNow=()=>performance.now(),setTimer=setTimeout,clearTimer=clearTimeout,canProceed=()=>true}={}){
+  if([scope,confirm,selectConfig,openBrowser,coordinatorFactory,readerFactory,now,elapsedNow,setTimer,clearTimer,canProceed].some(f=>typeof f!=='function'))throw fail();
   let current=null,retiring=null,cleanupBlocked=false;
   const permitted=()=>{try{return canProceed()===true;}catch{return false;}};
   function actual(){try{const s=scope();return validScope(s)?s:null;}catch{return null;}}
@@ -53,6 +55,19 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
     }catch{failed=true;pending=true;}
     return {active:!!current?.live,pending,failed};
   }
+  function observeConnection(){
+    try{
+      if(cleanupBlocked||retiring)return 'unknown';
+      const s=current;if(!s?.live)return 'disconnected';
+      if(!sameScope(s.scope,actual())||s.coordinator?.status()?.cleanupFailed!==false)return 'unknown';
+      if(s.state!=='reading'||!s.reader)return 'unknown';
+      if(s.reader.status().status!=='reading')return 'disconnected';
+      const stamp=now(),elapsed=elapsedNow(),receipt=s.lastVerifiedPoll;
+      // A successfully verified poll, even an empty page, establishes recent
+      // local reader contact. Authorization alone is not reader evidence.
+      return timeOk(stamp)&&elapsedOk(elapsed)&&timeOk(receipt?.wall)&&elapsedOk(receipt?.elapsed)&&stamp>=receipt.wall&&elapsed>=receipt.elapsed&&stamp-receipt.wall<=60000&&elapsed-receipt.elapsed<=60000?'live':'unknown';
+    }catch{return 'unknown';}
+  }
   function cleanupStatus(){
     if(retiring)try{const s=retiring.status();if(s.cleanupFailed===true)cleanupBlocked=true;
       if(closureSettled(s))retiring=null;
@@ -62,7 +77,7 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
   function finish(s,state,reason,gap=false){
     if(!s.live)return;
     s.live=false;s.state=state;s.reason=reason;s.gap=s.gap||gap;s.busy=false;
-    s.url=s.secret=s.guard=null;s.events.length=0;s.opened=false;
+    s.url=s.secret=s.guard=null;s.lastVerifiedPoll=null;s.events.length=0;s.opened=false;
     if(s.timer!==null){try{clearTimer(s.timer);}catch{cleanupBlocked=true;}s.timer=null;}
     try{s.reader?.stop();}catch{cleanupBlocked=true;}
     try{if(s.coordinator){retiring=s.coordinator;if(s.coordinator.stop()?.cleanupFailed===true)cleanupBlocked=true;}}catch{cleanupBlocked=true;}
@@ -111,7 +126,7 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
     status();cleanupStatus();if(cleanupBlocked||retiring||current?.live)throw fail();
     if(!permitted())return {...idle(),state:'cancelled',reason:'owner-cancelled'};
     const a=actual();if(!a)throw fail();
-    const s={scope:{...a},ticket:randomUUID(),selected:input.liveChatId,live:true,state:'confirming',reason:null,busy:true,events:[],gap:false,url:null,secret:null,guard:null,opened:false,coordinator:null,reader:null,timer:null};
+    const s={scope:{...a},ticket:randomUUID(),selected:input.liveChatId,live:true,state:'confirming',reason:null,busy:true,events:[],gap:false,url:null,secret:null,guard:null,opened:false,coordinator:null,reader:null,timer:null,lastVerifiedPoll:null};
     current=s;
     try{
       const approved=await confirm({liveChatId:s.selected});if(!active(s))return idle();
@@ -154,8 +169,10 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
           if(!exact(row,['id','publishedAt','text'])||!textOk(row.text)||[row.id,row.publishedAt,row.text].some(x=>typeof s.guard!=='function'||s.guard(x)))throw fail();
           projected.push({text:row.text,receivedAtMs:at});
         }
-        s.events.push(...projected);if(s.events.length>CAP){s.gap=true;s.events.splice(0,s.events.length-CAP);}
+        let elapsed;try{elapsed=elapsedNow();}catch{}
+        s.lastVerifiedPoll=elapsedOk(elapsed)?{wall:at,elapsed}:null;s.events.push(...projected);if(s.events.length>CAP){s.gap=true;s.events.splice(0,s.events.length-CAP);}
       }else if(result.status!=='waiting'&&result.status!=='reading'&&result.status!=='stopped')throw fail();
+      else if(result.reason==='bounded-retry'||result.status==='stopped')s.lastVerifiedPoll=null;
       reconcile(s);
     }catch{if(active(s))finish(s,'failed','event-projection-refused',true);}
     finally{s.busy=false;}
@@ -167,7 +184,7 @@ function createYouTubeSession({scope,confirm,selectConfig,openBrowser,coordinato
   }
   function stop(ticket){const s=slot(ticket);finish(s,'stopped',null);return view(s);}
   const arity=(a,n)=>{if(a.length!==n)throw fail();};
-  return Object.freeze({clear,observeCleanup,coexistenceBlocked,exclusiveBlocked:()=>!!current?.live||coexistenceBlocked(),actions:Object.freeze({
+  return Object.freeze({clear,observeCleanup,observeConnection,coexistenceBlocked,exclusiveBlocked:()=>!!current?.live||coexistenceBlocked(),actions:Object.freeze({
     broadcastYouTubeStatus:(...a)=>{arity(a,0);return status();},
     broadcastYouTubeBegin:(...a)=>{arity(a,1);return begin(a[0]);},
     broadcastYouTubeOpen:(...a)=>{arity(a,1);return open(a[0]);},

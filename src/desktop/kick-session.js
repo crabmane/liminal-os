@@ -55,6 +55,17 @@ function createKickSession({scope,confirmPrepare,selectConfig,confirmForwarding,
   }
   const coexistenceBlocked=()=>{const s=observeCleanup();return s.active||s.pending||s.failed;};
   function actual(){try{const s=scope();return validScope(s)?s:null;}catch{return null;}}
+  function observeConnection(){
+    try{
+      if(cleanupBlocked||retiring)return 'unknown';
+      if(!current?.live)return 'disconnected';
+      if(!sameScope(current.scope,actual())||!current.coordinator)return 'unknown';
+      const v=validateCoordView(current.coordinator.observeCleanup());
+      if(v.localCleanupFailed||v.remoteCleanupFailed||v.localCleanupPending||v.remoteCleanupPending)return 'unknown';
+      if(v.state==='receiving'&&v.localListenerOpen===true)return 'live';
+      return terminal(v.state)?'disconnected':'unknown';
+    }catch{return 'unknown';}
+  }
   function cleanupStatus(){
     if(!retiring)return {localListenerOpen:false,localCleanupPending:false,remoteCleanupPending:false,cleanupPending:false};
     try{
@@ -196,7 +207,7 @@ function createKickSession({scope,confirmPrepare,selectConfig,confirmForwarding,
   }
   function stop(ticket){const s=slot(ticket);finish(s,'stopped','owner-stop');return view(s);}
   const arity=(a,n)=>{if(a.length!==n)throw fail();};
-  return Object.freeze({clear,observeCleanup,coexistenceBlocked,actions:Object.freeze({
+  return Object.freeze({clear,observeCleanup,observeConnection,coexistenceBlocked,actions:Object.freeze({
     broadcastKickStatus:(...a)=>{arity(a,0);return status();},
     broadcastKickBegin:(...a)=>{arity(a,1);return begin(a[0]);},
     broadcastKickSubscribe:(...a)=>{arity(a,1);return subscribe(a[0]);},
