@@ -7,6 +7,10 @@ const SOURCE_LIMIT := 32768
 const QUERY_LIMIT := 240
 const MATCH_LIMIT := 24
 
+var review_heading := "Research · Local Evidence Review"
+var review_notice := "Paste plain text (32 KiB max). Only the entered session text is hashed, not an external file. Text matches are not fact verification. Nothing is saved or sent."
+var dismiss_text := "Close"
+
 var _source: TextEdit
 var _query: LineEdit
 var _results: TextEdit
@@ -26,7 +30,7 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	board.add_child(top)
 	var heading := Label.new()
-	heading.text = "Research · Local Evidence Review"
+	heading.text = review_heading
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
 	_reset = Button.new()
@@ -34,13 +38,13 @@ func _ready() -> void:
 	_reset.pressed.connect(_clear)
 	top.add_child(_reset)
 	_dismiss = Button.new()
-	_dismiss.text = "Close"
+	_dismiss.text = dismiss_text
 	_dismiss.pressed.connect(func() -> void:
 		close()
 		close_requested.emit())
 	top.add_child(_dismiss)
 	var notice := Label.new()
-	notice.text = "Paste plain text (32 KiB max). Only the entered session text is hashed, not an external file. Text matches are not fact verification. Nothing is saved or sent."
+	notice.text = review_notice
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	board.add_child(notice)
 	_source = TextEdit.new()

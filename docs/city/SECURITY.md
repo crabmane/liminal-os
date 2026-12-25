@@ -206,3 +206,25 @@ state, prior bytes and pending-file protections. Cancel or closing restores
 the prior session cosmetic values with the existing safe furniture rollback.
 No claim is made that the local profile guard is an OS sandbox against
 same-user races or that native clipboard selection/copy has been validated.
+
+
+Retail's catalogue also offers **Review pasted text**, available by physical
+Retail interaction or the conventional catalogue command without travel. It
+reuses the existing literal evidence reviewer with a separate session-only
+view, not a file chooser. The 32 KiB entered text and optional bounded
+240-byte literal query produce digest, UTF-8 byte/line counts and at most 24
+matching excerpts; these are not a digest of an external file or verified
+research. Invalid text/control characters and oversize sources are refused.
+Editing clears prior output before a new review; Back/Escape clears source,
+query, report, selection and undo storage in the application. It grants no
+filesystem, provider, network, indexing or persistence capability. The OS
+clipboard is not read programmatically or cleared by this control.
+
+Native file review is intentionally not enabled here: the existing 2D
+selected-document helper uses FileAccess after path/extension/link checks,
+but this Godot path cannot prove a regular file and atomically open it with
+no-follow semantics across supported systems. A FIFO/device or replaced
+parent path could invalidate the checks. Manually paste only text you
+intend to review. No automatic document discovery, read, import, upload or
+storage is implied. The catalogue's fixed bundled asset verification and
+separately guarded layout saving remain independent.

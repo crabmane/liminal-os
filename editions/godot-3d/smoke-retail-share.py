@@ -16,6 +16,9 @@ with tempfile.TemporaryDirectory(prefix="liminal-retail-share-") as temp:
         result=subprocess.run(command+["--",*args],env=env,text=True,capture_output=True,timeout=100)
         print(result.stdout,result.stderr)
         assert result.returncode==0 and "GODOT_3D_RETAIL_SHARE_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr and "ERROR:" not in result.stderr
+    env,document_save=profile("document")
+    run(env,"document")
+    assert not document_save.exists()
     env,save=profile("current")
     run(env)
     first=b'{"decor":"quiet-plaza","retail":"display-counters","seed":731,"version":3}'

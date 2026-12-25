@@ -59,7 +59,7 @@ func compact(panel: Control) -> void:
 		root.size=size
 		await process_frame
 		await process_frame
-		var controls: Array=[panel._share_export,panel._share_refresh,panel._share_input,panel._share_notice,panel._share_preview,panel._share_back] if panel.share_is_open() else [panel._share_button,panel._save,panel._room_cancel,panel._close_button,panel._status]
+		var controls: Array=[panel._share_export,panel._share_refresh,panel._share_input,panel._share_notice,panel._share_preview,panel._share_back] if panel.share_is_open() else [panel._share_button,panel._document_button,panel._save,panel._room_cancel,panel._close_button,panel._status]
 		for item in controls:
 			need(root.get_visible_rect().encloses(item.get_global_rect()),"Share/catalogue control clipped at "+str(size)+" "+str(item.get_global_rect()))
 	root.size=Vector2i(960,600)
@@ -77,6 +77,10 @@ func _test() -> void:
 	scene._visit_retail()
 	key(KEY_F)
 	need(panel.is_open() and panel._choice.has_focus(),"Existing actual Retail F route missing.")
+	if "document" in args:
+		await _document_test(scene,panel)
+		_finish()
+		return
 	if "reopen" in args:
 		need(state(city)==[731,"quiet-plaza","display-counters"] and FileAccess.get_file_as_string(path)==A,"Explicit saved v3 layout did not reopen.")
 		open_share(panel)
@@ -230,3 +234,74 @@ func _finish() -> void:
 	for fail in errors: printerr(fail)
 	if errors.is_empty(): print("GODOT_3D_RETAIL_SHARE_OK")
 	quit(0 if errors.is_empty() else 1)
+
+func _document_test(scene: Node,panel: Control) -> void:
+	var review: Control=panel._document_panel
+	var city_before:=state(scene.city)
+	var path: String="user://"+scene.city.SAVE
+	await compact(panel)
+	# Physical F opened the catalogue; old focus order is unchanged.
+	panel._share_button.grab_focus()
+	key(KEY_TAB)
+	need(panel._document_button.has_focus(),"Document review missing after old focus ring.")
+	key(KEY_ENTER)
+	need(panel.document_is_open() and not panel._catalogue_board.visible and review._source.has_focus(),"Actual document navigation/focus missing.")
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size=size
+		await process_frame
+		await process_frame
+		for item in [review._source,review._query,review._find,review._results,review._reset,review._dismiss]:
+			need(root.get_visible_rect().encloses(item.get_global_rect()),"Document control clipped at "+str(size)+" "+str(item.get_global_rect()))
+	# This is the actually entered text, not an opened file.
+	var fixture:="Inventory note: walnut\n../../private/secret.txt\nWalnut sample only"
+	type_text("Inventory note: walnut")
+	key(KEY_ENTER)
+	type_text("../../private/secret.txt")
+	key(KEY_ENTER)
+	type_text("Walnut sample only")
+	need(review._source.text==fixture,"Actual entered document changed.")
+	key(KEY_TAB)
+	need(review._query.has_focus(),"Literal query unreachable.")
+	type_text("walnut")
+	key(KEY_TAB)
+	need(review._find.has_focus(),"Review action unreachable.")
+	await process_frame
+	key(KEY_ENTER)
+	need(review._results.text.contains(fixture.sha256_text()) and review._results.text.contains("Line 1: Inventory note: walnut") and review._results.text.contains("Line 3: Walnut sample only") and not review._results.text.contains("Line 2:"),"Entered document digest or literal match incorrect.")
+	# Same-frame source edit/navigation must not expose a previous report.
+	review._source.grab_focus()
+	type_text("X")
+	key(KEY_TAB)
+	key(KEY_TAB)
+	key(KEY_TAB)
+	key(KEY_A,true)
+	need(review._results.has_focus() and review._results.text.is_empty() and not review._results.has_selection(),"A stale document report remained selectable.")
+	review._source.text="X".repeat(32769)
+	review._find.grab_focus();key(KEY_ENTER)
+	need(not review._results.text.contains("SHA-256"),"Oversized pasted source accepted.")
+	review._source.text="one"+String.chr(1564)+"two"
+	review._find.grab_focus();key(KEY_ENTER)
+	need(not review._results.text.contains("SHA-256"),"Unsafe bidi document accepted.")
+	key(KEY_ESCAPE)
+	need(not panel.document_is_open() and panel.is_open() and panel._document_button.has_focus(),"Escape did not restore catalogue focus.")
+	need(review._source.text.is_empty() and review._query.text.is_empty() and review._results.text.is_empty(),"Document retained after Escape.")
+	# Reopen, prove Back has the same scrub behavior.
+	key(KEY_ENTER)
+	need(review._source.has_focus() and not review._source.has_undo(),"Document source or undo retained on reopen.")
+	type_text("temporary note")
+	review._dismiss.grab_focus();key(KEY_ENTER)
+	need(not panel.document_is_open() and panel._document_button.has_focus() and review._source.text.is_empty() and review._results.text.is_empty(),"Back did not clear and restore focus.")
+	key(KEY_ESCAPE)
+	need(not panel.is_open(),"Close catalogue after document failed.")
+	# Conventional access from elsewhere through the existing no-travel catalogue.
+	scene._open_directory()
+	scene._visit_memory()
+	scene._open_directory()
+	var conventional_position: Vector3=scene.walker.global_position
+	need(scene.active_room=="memory","Conventional test did not leave Retail.")
+	scene.retail_entry.grab_focus();key(KEY_ENTER)
+	need(panel.is_open() and scene.walker.global_position==conventional_position,"Actual conventional catalogue keyboard route failed.")
+	panel._document_button.grab_focus();key(KEY_ENTER)
+	need(panel.document_is_open() and scene.walker.global_position==conventional_position,"Conventional no-travel document route missing.")
+	key(KEY_ESCAPE);key(KEY_ESCAPE)
+	need(not FileAccess.file_exists(path) and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD) and state(scene.city)==city_before,"Document review changed a saved or operational record.")

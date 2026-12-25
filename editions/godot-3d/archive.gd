@@ -624,6 +624,7 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			if session_panel==retail_panel and retail_panel.share_is_open(): retail_panel.close_share()
+			elif session_panel==retail_panel and retail_panel.document_is_open(): retail_panel.close_document()
 			else: _close_session_review(session_panel)
 		return
 	if city_overview.active() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:

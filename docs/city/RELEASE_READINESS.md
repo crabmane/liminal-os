@@ -443,3 +443,24 @@ existing file refusal and expected disk bytes, prior 13 navigation and
 legacy furniture stages. Explicit selectable text tested; no native
 clipboard device, unrestricted user-file access or full city customization
 claim. The shared physical Retail room layout is a bounded data-only slice.
+
+### Retail owner-pasted document review
+
+Independently approved `63cecdd6ca5ebf75a60473865ef2b90e749757dc`
+(tree `ecb162d5b495a066fbebc5d4a604916ea8c86ef8`) reuses the existing
+literal Research review component in the physical Retail showroom and
+conventional no-travel catalogue. Explicit pasted text only: exact UTF-8
+hash/bytes/line matches, bounded 32KiB input and literal search. Path-like
+text stays data, never a file lookup. Back/Escape clears text, query,
+results and undo; no profile writes, model, network, clipboard read or
+persistent document claim. Native selected path reading is deferred because
+portable regular-file and no-follow protections were not established.
+
+Independent Godot4.8 actual source six Retail profile processes plus
+original Research regression; root combined six share stages passed.
+Author two clean allowlisted runtime-only PCKs byte-identical, 679,720
+bytes each SHA-256
+`7f6e142515d82b2c9e5bad574951c846a5f2561166a1fccda72d50789dbe698f`.
+Actual mounted external smoke six Retail stages plus original Research,
+exact saved bytes/no document writes; runtime PCK contains no test sources.
+No native GUI, installer, clipboard or arbitrary file access validation.

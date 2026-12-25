@@ -5,9 +5,12 @@ signal close_requested
 signal expedition_requested
 
 const Assets = preload("res://city_assets.gd")
+const EvidenceReview = preload("res://research_panel.gd")
 const SHARE_LIMIT := 128
 const SHARE_OVERFLOW := "!"
 var _catalogue_board: VBoxContainer
+var _document_panel: Control
+var _document_button: Button
 var _share_board: VBoxContainer
 var _share_button: Button
 var _share_export: TextEdit
@@ -51,9 +54,17 @@ func _ready() -> void:
 	board.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	board.add_theme_constant_override("separation",8)
 	outer.add_child(board)
+	var title_row := HBoxContainer.new()
+	board.add_child(title_row)
 	var heading := Label.new()
 	heading.text = "Retail · Bundled City Kit"
-	board.add_child(heading)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(heading)
+	_document_button = Button.new()
+	_document_button.text = "Review pasted text"
+	_document_button.accessibility_name = "Review pasted plain text document (no file access)"
+	_document_button.pressed.connect(_open_document)
+	title_row.add_child(_document_button)
 	var notice := Label.new()
 	notice.text = "Fixed original design samples, not your files or cloud storage. Shelves are decorative. Verify a bundled sample or explicitly explore the separate bounded generated aisle."
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -131,7 +142,14 @@ func _ready() -> void:
 	_share_button.pressed.connect(_open_share)
 	exit_row.add_child(_share_button)
 	_build_share(outer)
-	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button]
+	_document_panel = EvidenceReview.new()
+	_document_panel.review_heading = "Retail · Document review"
+	_document_panel.review_notice = "Paste your chosen plain text (32 KiB max). Review the entered text, literal lines and SHA-256. This is not a file reader, storage or verified research. Nothing is saved or sent."
+	_document_panel.dismiss_text = "Back"
+	_document_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(_document_panel)
+	_document_panel.close_requested.connect(close_document)
+	var ring: Array[Control] = [_choice,_verify,_report,_seed,_preview,_save,_room_choice,_room_preview,_room_cancel,_close_button,_expedition_button,_share_button,_document_button]
 	for i in ring.size():
 		ring[i].focus_next = ring[i].get_path_to(ring[(i+1)%ring.size()])
 		ring[i].focus_previous = ring[i].get_path_to(ring[(i-1+ring.size())%ring.size()])
@@ -143,6 +161,7 @@ func open() -> void:
 	_import_prior.clear()
 	_set_import_lock(false)
 	_close_share(false)
+	_close_document(false)
 	_clear_report()
 	_choice.select(0)
 	_seed.text = str(_city.seed)
@@ -156,6 +175,7 @@ func open() -> void:
 	_choice.grab_focus()
 
 func close() -> void:
+	_close_document(false)
 	if is_open() and not _import_expected.is_empty():
 		if not _restore_import(): return
 	if is_open() and is_instance_valid(_city) and is_instance_valid(_visitor):
@@ -311,7 +331,7 @@ func share_is_open() -> bool:
 	return is_open() and _share_board.visible
 
 func _open_share() -> void:
-	if not is_open(): return
+	if not is_open() or document_is_open(): return
 	_clear_share_fields()
 	_catalogue_board.hide()
 	_share_board.show()
@@ -396,3 +416,20 @@ func _restore_import() -> bool:
 	_set_import_lock(false)
 	_status.text="Shared preview cancelled. Prior session seed, decoration and furniture restored; nothing saved."
 	return true
+
+func document_is_open() -> bool:
+	return is_open() and _document_panel.is_open()
+
+func _open_document() -> void:
+	if not is_open() or share_is_open() or document_is_open(): return
+	_catalogue_board.hide()
+	_document_panel.open()
+
+func close_document() -> void:
+	_close_document(true)
+
+func _close_document(focus: bool) -> void:
+	if not is_instance_valid(_document_panel): return
+	if _document_panel.is_open(): _document_panel.close()
+	if not share_is_open(): _catalogue_board.show()
+	if focus and is_open(): _document_button.grab_focus()
