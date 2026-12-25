@@ -192,3 +192,38 @@ Final integrated focused run: 27/27 passed. Full local 537 tests: 517 passed, on
 ### Conference backup safety follow-up
 
 The verified, checksummed fresh restore now retains bounded canonical owner conference plans on schema 10+ after validating existing project, optional department and every linked task against the restored authoritative database. Stale out-of-scope links or malformed records cause the whole plan to be omitted; other valid scopes survive. Over 100 candidate scope records disarms all conference plans. Revisions rotate, including empty plans. All existing execution, approval, permission, plugin, worker and schedule disarming remains intact. Source/backup bytes are unchanged. Focused conference/calendar/harness-backup tests: 16/16 passed, including 31 hostile alternatives and the scope cap. Native packaged and cross-edition recovery remain unverified. Strict acceptance remains one complete and seventeen partial.
+
+### Integrated candidate source checkpoint — 2026-12-25 UTC
+
+The agenda/Calendar, DreamNotes, verified HR acceptance, dispatch guards,
+conference planning and treasury work is synchronized on top of the current
+Update Center and seven-archive Godot distribution branch (`f41d3e1`). The
+three renderer merge conflicts were combined, not resolved by dropping one
+feature: Desktop retains both Calendar/DreamNotes and System Update Center;
+scoped draft calls remain bound to their mounted world, and passive updates
+preserve the editors and update checker. The original 49-file Hypernet scope
+remains unchanged. Combined source checks passed 30 focused tests (including
+both launcher and update flows) and the offline rehearsal. The entire local
+Node suite ran 557 tests: 537 passed, one designed skip, and 19 existing
+Discord AF_UNIX permission failures; no new failure was observed. No native
+packaged desktop test has been run on this integrated tree. This is a staged
+source integration, not a merged PR, verified final package, or release.
+
+### Enterprise progression recommendation in the existing HR terminal
+
+The existing HR performance card now shows ten rank recommendations, derived
+from the durable validated owner-accepted checked-task records already used by
+HR. Each distinct accepted task contributes 100 checked-work experience points;
+scripted and other checked tasks are counted separately. A recommendation is
+not a promotion, job title, model quality measure, or permission grant. It
+causes neither tasks nor additional events, and updates only from actual saved
+acceptance evidence. The exact same performance snapshot supplies the card and
+rank so a check acceptance cannot race two different counts. The owner can
+inspect a former employee's read-only history. The actual HR entry-point test
+clicked accept, checked the recomputed visible 100 points, and verified no new
+work or authority; the separate 13-real-check test covers rank thresholds,
+reopen, duplicate and forged event rejection, and tampered approval evidence.
+7/7 focused tests and the offline rehearsal passed; full 559 tests, 539 passed,
+one designed skip and 19 unchanged Discord AF_UNIX permission failures. This
+source checkpoint remains pending native UI and integration into the separately
+staged Enterprise HQ/Training Academy branch.

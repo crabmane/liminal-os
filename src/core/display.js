@@ -20,7 +20,7 @@ const CUES = Object.freeze(['approval', 'done', 'failed']);
 const DESKTOP_APP_IDS = Object.freeze([
   'command', 'office', 'automation', 'calendar', 'workflows', 'graphs', 'lab',
   'memory', 'notes', 'research', 'hr', 'staff', 'crew',
-  'server', 'market', 'relay', 'settings', 'maintenance',
+  'server', 'market', 'relay', 'settings', 'maintenance', 'updates',
   'worlds', 'layout', 'ecosystem', 'colony', 'case',
 ]);
 const validPins = value => Array.isArray(value) && value.length <= DESKTOP_APP_IDS.length

@@ -410,3 +410,9 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .dream-notes .dream-note-row button[aria-current="true"]{border-color:var(--cyan)}
 .dream-notes .dream-note-row p{margin:0;font-size:12px}
 .dream-notes .dream-notes-selection{color:var(--accent);overflow-wrap:anywhere;word-break:break-word}
+
+/* System Update Center displays bounded public metadata, not rendered web content. */
+.update-center .update-details{display:grid;gap:.35rem;min-width:0}
+.update-center .update-details p{overflow-wrap:anywhere;margin:.2rem 0}
+.update-center textarea[readonly]{display:block;width:100%;min-width:0;max-width:100%;background:var(--bg);color:var(--fg);font:12px var(--pixel);border:1px solid var(--edge);padding:6px;resize:vertical;overflow-wrap:anywhere}
+.update-center .update-release-notes{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto}

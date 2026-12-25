@@ -30,8 +30,7 @@ function rankForAcceptedCount(count) {
   };
 }
 
-function progressionView(h,agentId) {
-  const view=performanceView(h,agentId);
+function progressionFromView(view) {
   return {version:1,agentId:view.agentId,former:view.former,
     acceptedTotal:view.acceptedTotal,acceptedScriptedTotal:view.acceptedScriptedTotal,
     acceptedOtherTotal:view.acceptedOtherTotal,invalidRecords:view.invalidRecords,
@@ -40,4 +39,6 @@ function progressionView(h,agentId) {
     evidenceBasis:'Owner-accepted checked task history (scripted work distinguished; no model quality rating).'};
 }
 
-module.exports={POINTS_PER_ACCEPTED_TASK,RANKS,rankForAcceptedCount,progressionView};
+function progressionView(h,agentId) { return progressionFromView(performanceView(h,agentId)); }
+
+module.exports={POINTS_PER_ACCEPTED_TASK,RANKS,rankForAcceptedCount,progressionView,progressionFromView};

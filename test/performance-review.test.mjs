@@ -100,8 +100,14 @@ test('actual HR accepts one completed task tied to its approved passed file chec
   assert.match(card.textContent,/verified exact file/);
   assert.match(card.textContent,/Contains scripted steps \(not AI\)/);
   assert.equal(api.harnessPerformance(checked.id).acceptedTotal,0);
+  assert.match(panel.querySelector('[data-performance-agent="'+checked.id+'"]').textContent,/Recommended rank: Intern/);
+  assert.match(panel.querySelector('[data-performance-agent="'+checked.id+'"]').textContent,/0 verified-work experience points/);
   accept.click();
   await wait(()=>panel.querySelector('[data-performance-agent="'+checked.id+'"]')?.textContent.includes('1 owner-accepted checked task'),'saved actual review');
+  const rank=api.harnessPerformance(checked.id).progression;
+  assert.equal(rank.experiencePoints,100);assert.equal(rank.rankRecommendation,'Intern');
+  assert.equal(rank.acceptedScriptedTotal,1);assert.equal(rank.nextRank.acceptedTasksRemaining,1);
+  assert.match(panel.querySelector('[data-performance-agent="'+checked.id+'"]').textContent,/100 verified-work experience points/);
   const saved=performanceView(h,checked.id);
   assert.equal(saved.acceptedTotal,1);assert.equal(saved.accepted[0].taskId,work.id);assert.equal(saved.candidates.length,0);
   assert.throws(()=>acceptPerformance(h,request(c)),/already has an accepted review/);
