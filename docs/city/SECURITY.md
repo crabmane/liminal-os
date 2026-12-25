@@ -85,7 +85,7 @@ disposable project with tampered bundled bytes. Exact canonical byte and
 digest consistency are checked by the Node registry test.
 
 The two fixed transfer stops only open the existing map. Explicit travel
-is allowed to the fixed Central arrival, courtyard, or ten registered
+is allowed to the fixed Central arrival, courtyard, or eleven registered
 kiosk approaches and uses the existing obstruction query; no transport
 service, train ride, new authority, automatic polling, or persisted
 operational state. The optional atmosphere reads local system clock only
@@ -105,3 +105,5 @@ same-user path-race resistance, arbitrary external content imports,
 screen-reader compatibility, or final packaged distribution.
 
 Registry v7 adds only the fixed Retail sample aisle. Its Atrium shutter and all entry routes remain closed on any registry pin mismatch. Explicit catalogue verification resolves one of four fixed asset IDs, checks exact byte length and SHA-256 before presenting results (fresh bytes, not renderer cache), with no arbitrary paths, user files, import, network, plugin or storage authority. The existing explicit guarded cosmetic layout save is the only persistent action; it stores the seed and existing data-only decoration.
+
+Registry v8 adds only the fixed Curtain reflection approach. The exact same registry pin gates west-Atrium opening, physical desk, map and conventional shortcut. Only one fixed local personal reflection file (8 KiB valid UTF-8) is read/written. Existing invalid/symbolically linked/directory records, preexisting pending paths, oversized input and stale bytes refuse; write goes to guarded sibling, exact readback and prior state rechecked before rename. Draft retained on refusal. The journal is plain, unencrypted local text, not a credential vault or sensitive storage. Godot’s DirAccess.is_link detects symbolic links but cannot detect hardlink aliases: a same-user hardlink at the fixed path may expose its target’s bytes. The isolated Linux fixture proves atomic rename detaches the synthetic alias and does not modify the original file, not that hardlink reads or same-user races are prevented. Only use a trusted private local profile; no claimed OS sandbox, encryption, AI memory, process or network authority.

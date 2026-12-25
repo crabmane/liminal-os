@@ -19,7 +19,7 @@ exploration slice, not a newly registered operational district.
 | residential | Customizable owner spaces | Planned city district |
 | entertainment | Optional recreational spaces | Planned city district |
 | transit | Routes to worlds, stations, roads | Planned as an operational district; Central/courtyard fixed transfers exist but no train ride |
-| forgotten | Optional supernatural fiction | Planned; must not mutate operational data |
+| forgotten | Optional fictional exploration | Bounded original Curtain Archive west of Atrium, personal local reflection journal only; no hallucinated task or memory evidence |
 
 No district is marked functional on the basis of a name or decorative
 building. Existing standalone desktop functionality does not imply 3D

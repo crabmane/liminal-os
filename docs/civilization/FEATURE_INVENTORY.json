@@ -1148,7 +1148,7 @@
     {
       "id": "world",
       "name": "Persistent 3D city and stable district API",
-      "description": "Central plaza plus bounded Memory, Technology, Agent, Research, Enterprise and original Retail annexes with collision-aware paths and pinned stable twelve-district registry.",
+      "description": "Central plaza plus bounded Memory, Technology, Agent, Research, Enterprise, original Retail and Curtain annexes with collision-aware paths and pinned stable twelve-district registry.",
       "milestone": 5,
       "dependencies": [
         "core",
@@ -1163,7 +1163,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Actual source walk/reopen and five-coordinate tamper refusal, manual observer rehearsals, literal entered-source review and historical operations reports from two disposable organization scopes. Native graphical validation remains separate. Actual Retail route, keyboard-entered seed preview/save/restart, real bundled assets and sixth coordinate tamper tested at source level.",
+      "testStatus": "Actual source walk/reopen and five-coordinate tamper refusal, manual observer rehearsals, literal entered-source review and historical operations reports from two disposable organization scopes. Native graphical validation remains separate. Actual Retail route, keyboard-entered seed preview/save/restart, real bundled assets and sixth coordinate tamper tested at source level. Actual original Curtain journal walk, direct route, explicit save/reopen, stale conflict and seventh coordinate pin refusal; hostile storage fixtures independently tested.",
       "evidence": [
         "docs/city/CITY_STATUS.json",
         "docs/city/BUILDING_API.md",
@@ -1177,9 +1177,10 @@
         "editions/godot-3d/operations_panel.gd",
         "editions/godot-3d/smoke_operations_panel.gd",
         "editions/godot-3d/retail_panel.gd",
-        "editions/godot-3d/city_assets.gd"
+        "editions/godot-3d/city_assets.gd",
+        "editions/godot-3d/curtain_panel.gd"
       ],
-      "knownLimitations": "Seven bounded playable areas; five other district IDs planned. No full open-world city, live occupancy. Research/Enterprise session-only review and fixed Retail asset tool do not represent unrestricted storage or live business.",
+      "knownLimitations": "Eight bounded playable areas; four other district IDs planned. No full open-world city or live occupancy. Local review and personal journal are not live business, full storage or model memory.",
       "remainingWork": "Small physical tool-linked additions; seeded blocks/chunk streaming, collision, LOD, map/camera/world editor and persistent layout.",
       "acceptanceCriteria": [
         {
@@ -2267,7 +2268,7 @@
     {
       "id": "curtain_archive",
       "name": "Curtain Archive and Dream Council",
-      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools.",
+      "description": "Original reflection/decision review, Dream Council and scoped Archivist. Electron offers actual scoped task-receipt reflection from the Nexus and Station tools. Original Godot 3D optional theatre and distinct bounded local owner journal with explicit guarded save.",
       "milestone": 7,
       "dependencies": [
         "agents",
@@ -2276,7 +2277,8 @@
         "world"
       ],
       "supportedEditions": [
-        "Electron"
+        "Electron",
+        "Godot3D"
       ],
       "targetEditions": [
         "Electron",
@@ -2284,14 +2286,17 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run.",
+      "testStatus": "Independent 22/22 focused tests; eight malformed projection rows refused, valid task facts accepted, unopened/foreign/stale scopes refused, local unsaved reflection; integrated targeted 15/15. Native tests not run. Independent 24-process actual 3D source driver; exact final target walk/reopen, boundary/hostile storage, typed text and geometry. Mounted resource pack route/save/reopen; hardlink alias test documents non-sandbox boundary. Native graphical/device unverified.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/civilization/CURTAIN_ARCHIVE.md",
         "src/harness/retrospective.js",
-        "test/curtain-archive-ui.test.mjs"
+        "test/curtain-archive-ui.test.mjs",
+        "editions/godot-3d/curtain_panel.gd",
+        "editions/godot-3d/smoke-city-memory.py",
+        "docs/city/CITY_DESIGN.md"
       ],
-      "knownLimitations": "Read-only task evidence, only existing opened active-world Harness. No raw outputs, inference, private reasoning, persisted reflections, new physical room, memory retrieval or actual multi-agent council.",
+      "knownLimitations": "Electron read-only task evidence only existing opened Harness. Godot journal is unencrypted local owner note, separate from AI/project memory, no cross-edition writable authority, actual council/provider inference or semantic memory retrieval. Same-user hardlink aliases not detectable; no OS tenant sandbox.",
       "remainingWork": "Implement actual distinct reviewed reflection, bounded multi-agent roundtable, permitted memory evidence and accessible physical/conventional routes.",
       "acceptanceCriteria": [
         {

@@ -59,23 +59,25 @@ func _test() -> void:
 	await physics_frame
 	var city = scene.city
 	if "invalid" in OS.get_cmdline_user_args():
-		need(city.registry.is_empty() and city.kiosks.is_empty() and city.get_node_or_null("MemoryAnnex") == null and city.get_node_or_null("TechnologyAnnex") == null and city.get_node_or_null("AgentAnnex") == null and city.get_node_or_null("ResearchAnnex") == null and city.get_node_or_null("EnterpriseAnnex") == null and city.get_node_or_null("RetailAnnex") == null,"Tampered registry exposed annex or kiosk.")
+		need(city.registry.is_empty() and city.kiosks.is_empty() and city.get_node_or_null("MemoryAnnex") == null and city.get_node_or_null("TechnologyAnnex") == null and city.get_node_or_null("AgentAnnex") == null and city.get_node_or_null("ResearchAnnex") == null and city.get_node_or_null("EnterpriseAnnex") == null and city.get_node_or_null("RetailAnnex") == null and city.get_node_or_null("CurtainAnnex") == null,"Tampered registry exposed annex or kiosk.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(10,0.9,118)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened east courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-10,0.9,118)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened west courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-4,0.9,128)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened northern courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(6,0.9,128)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened research courtyard wall.")
 		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(9,0.9,22)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened Atrium retail bay.")
+		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-9,0.9,22)),Vector3.ZERO,null,0.001,true),"Tampered registry reopened Curtain bay.")
 		scene._open_directory()
 		var route: Button = scene.city_map_entry.get_parent().get_child(1)
 		need(route.disabled and route.text == "Visit Memory notebook annex","Invalid registry enabled direct annex route.")
-		var annex_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-4)
+		var annex_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-5)
 		var technology: Button = annex_row.get_child(0)
 		var agent: Button = annex_row.get_child(1)
 		need(agent.disabled and agent.text == "Visit Agent crew annex","Invalid registry enabled direct Agent route.")
 		need(technology.disabled and technology.text == "Visit Technology CORE annex","Invalid registry enabled direct Technology route.")
-		var research_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-3)
-		var enterprise_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-2)
-		var retail_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-1)
+		var research_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-4)
+		var enterprise_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-3)
+		var retail_row: Node = scene.directory_panel.get_child(scene.directory_panel.get_child_count()-2)
+		need(scene.curtain_entry.disabled and scene.curtain_entry.get_parent().get_child(0).disabled,"Tampered registry enabled Curtain route.")
 		need(retail_row.get_child(0).disabled and retail_row.get_child(1).disabled,"Tampered registry offered Retail access.")
 		need(enterprise_row.get_child(0).disabled and enterprise_row.get_child(1).disabled,"Tampered registry offered Enterprise access.")
 		need(research_row.get_child(0).disabled and research_row.get_child(1).disabled,"Tampered registry offered Research access.")
@@ -89,6 +91,8 @@ func _test() -> void:
 		scene._open_operations()
 		scene._visit_retail()
 		scene._open_retail()
+		scene._visit_curtain()
+		scene._open_curtain()
 		need(scene.walker.position == original and not scene.panel.visible,"Direct call bypassed missing registry.")
 		scene._open_city_layout()
 		need(scene.city_panel.get_child(2).text.contains("annex closed") and not scene.city_panel.get_child(2).text.contains("built"),"Invalid layout advertised an unavailable annex.")
@@ -99,11 +103,24 @@ func _test() -> void:
 		scene._travel_city_kiosk("research.evidence")
 		scene._travel_city_kiosk("enterprise.operations")
 		scene._travel_city_kiosk("commercial.assets")
-		need(not scene.city_map_buttons.has("memory.notebook") and not scene.city_map_buttons.has("technology.core") and not scene.city_map_buttons.has("agent.crew") and not scene.city_map_buttons.has("research.evidence") and not scene.city_map_buttons.has("enterprise.operations") and not scene.city_map_buttons.has("commercial.assets") and not scene.retail_panel.is_open() and not scene.research_panel.is_open() and not scene.operations_panel.is_open() and scene.walker.position == original and scene.city_map_text.text.contains("annex closed") and not scene.city_map_text.text.contains("Agent/Research north"),"Map allowed or advertised invalid annex shortcut.")
+		scene._travel_city_kiosk("forgotten.reflection")
+		need(not scene.city_map_buttons.has("forgotten.reflection") and not scene.curtain_panel.is_open() and not scene.city_map_buttons.has("memory.notebook") and not scene.city_map_buttons.has("technology.core") and not scene.city_map_buttons.has("agent.crew") and not scene.city_map_buttons.has("research.evidence") and not scene.city_map_buttons.has("enterprise.operations") and not scene.city_map_buttons.has("commercial.assets") and not scene.retail_panel.is_open() and not scene.research_panel.is_open() and not scene.operations_panel.is_open() and scene.walker.position == original and scene.city_map_text.text.contains("annex closed") and not scene.city_map_text.text.contains("Agent/Research north"),"Map allowed or advertised invalid annex shortcut.")
 		_finish()
 		return
 	if city.registry.is_empty():
-		need(false,"Canonical v7 registry unavailable.")
+		need(false,"Canonical v8 registry unavailable.")
+		_finish()
+		return
+	if "curtain" in OS.get_cmdline_user_args():
+		await _curtain(scene)
+		_finish()
+		return
+	if "curtain-reopen" in OS.get_cmdline_user_args():
+		await _curtain_reopen(scene)
+		_finish()
+		return
+	if "curtain-invalid" in OS.get_cmdline_user_args():
+		await _curtain_invalid(scene,OS.get_cmdline_user_args()[1])
 		_finish()
 		return
 	if "retail" in OS.get_cmdline_user_args():
@@ -187,6 +204,10 @@ func _test() -> void:
 		need(root.gui_get_focus_owner() is Button and root.gui_get_focus_owner().text == "Visit retail sample aisle" and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Retail directory shortcut missing or clipped at "+str(size))
 		key(KEY_TAB)
 		need(root.gui_get_focus_owner() == scene.retail_entry and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Direct catalogue shortcut missing or clipped at "+str(size))
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner().text == "Visit Curtain Archive" and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Curtain route clipped at "+str(size))
+		key(KEY_TAB)
+		need(scene.curtain_entry.has_focus() and root.get_visible_rect().encloses(scene.curtain_entry.get_global_rect()),"Curtain direct entry clipped.")
 		key(KEY_ESCAPE)
 		scene._open_city_map()
 		await process_frame
@@ -204,6 +225,8 @@ func _test() -> void:
 		need(root.gui_get_focus_owner() == scene.city_map_buttons["enterprise.operations"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Enterprise map shortcut missing or clipped at "+str(size))
 		key(KEY_TAB)
 		need(root.gui_get_focus_owner() == scene.city_map_buttons["commercial.assets"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Retail map shortcut missing or clipped at "+str(size))
+		key(KEY_TAB)
+		need(root.gui_get_focus_owner() == scene.city_map_buttons["forgotten.reflection"] and root.get_visible_rect().encloses(root.gui_get_focus_owner().get_global_rect()),"Curtain map route clipped.")
 		key(KEY_ESCAPE)
 		need(scene.city_map_entry.has_focus(),"Map Escape did not restore old directory shortcut.")
 		key(KEY_ESCAPE)
@@ -674,6 +697,133 @@ func _retail_tampered_asset(scene: Node) -> void:
 	need(not catalogue.Assets.verify_asset("CITY_HotelFacade").is_empty(),"Untouched bundled asset not verified.")
 	key(KEY_ESCAPE)
 	need(not FileAccess.file_exists("user://"+scene.city.SAVE),"Tamper inspection wrote layout.")
+
+func _curtain(scene: Node) -> void:
+	var city = scene.city
+	var journal = scene.curtain_panel
+	var path: String = "user://"+journal.JOURNAL
+	need(city.get_node_or_null("CurtainAnnex") != null,"Curtain geometry absent.")
+	scene._open_directory()
+	scene._visit("atrium")
+	await walk(scene,Vector3.FORWARD,40)
+	await walk(scene,Vector3.LEFT,730)
+	need(scene.active_room == "curtain" and scene.walker.position.x < -34.0 and absf(scene.walker.position.y-0.9)<0.01,"Physical walk to Curtain failed: "+str(scene.walker.position))
+	need(not scene.city_overview.available() and not scene.city_atmosphere.outside(),"Curtain hall falsely outdoors.")
+	for at in [Vector3(-36,0.9,22),Vector3(-43,0.9,22),Vector3(-16,0.9,20),Vector3(-9,0.9,16),Vector3(-31,0.9,27.5)]:
+		need(scene.walker.test_move(Transform3D(Basis.IDENTITY,at),Vector3.ZERO,null,0.001,true),"Curtain wall or furniture collision absent: "+str(at))
+	need(not scene.walker.test_move(Transform3D(Basis.IDENTITY,Vector3(-9,0.9,22)),Vector3.ZERO,null,0.001,true),"Curtain passage obstructed.")
+	key(KEY_F)
+	need(journal.is_open() and journal.editor.has_focus() and not scene.main_hud.visible and not FileAccess.file_exists(path),"Physical F or no implicit save failed.")
+	var visitor: Vector3 = scene.walker.position
+	scene._move(Vector3.RIGHT)
+	need(scene.walker.position == visitor,"Reflection did not lock movement.")
+	for size in [Vector2i(960,600),Vector2i(600,960)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		for control in [journal.editor,journal.status,journal.save_button,journal.close_button]:
+			need(root.get_visible_rect().encloses(control.get_global_rect()),"Reflection control clipped at "+str(size))
+	root.size = Vector2i(960,600)
+	var message := "Dream of an empty theatre."
+	for i in message.length():
+		for pressed in [true,false]:
+			var event := InputEventKey.new()
+			event.unicode = message.unicode_at(i)
+			event.pressed = pressed
+			root.push_input(event,true)
+	need(journal.editor.text == message,"Actual reflection key entry failed.")
+	await process_frame
+	key(KEY_TAB)
+	need(journal.save_button.has_focus(),"Reflection Save missing from focus ring.")
+	key(KEY_ENTER)
+	need(journal.status.text.contains("Saved local reflection") and FileAccess.get_file_as_string(path) == message,"Explicit journal save failed.")
+	journal.editor.text += " draft"
+	await process_frame
+	key(KEY_ESCAPE)
+	need(not journal.is_open() and scene.main_hud.visible and scene.directory_button.has_focus(),"Reflection Escape failed.")
+	key(KEY_F)
+	need(journal.editor.text == message+" draft" and FileAccess.get_file_as_string(path) == message,"Unsaved reflection not retained locally in session.")
+	journal.editor.text = message
+	key(KEY_ESCAPE)
+	await walk(scene,Vector3.RIGHT,550)
+	need(scene.active_room == "atrium" and scene.walker.position.x > -9.0,"Physical return from Curtain blocked.")
+	scene._open_directory()
+	for i in 21: key(KEY_TAB)
+	var before: Vector3 = scene.walker.position
+	scene._solid(city.CURTAIN_START,Vector3(0.8,1.6,0.8),Color.WHITE)
+	var obstacle: Node = scene.get_child(scene.get_child_count()-1)
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.directory_panel.visible and scene.walker.position == before and scene.directory_room.text.contains("obstructed"),"Occupied Curtain approach bypassed.")
+	obstacle.queue_free()
+	await process_frame
+	await physics_frame
+	await physics_frame
+	key(KEY_ENTER)
+	need(scene.active_room == "curtain" and scene.walker.position == city.CURTAIN_START,"Clear Curtain direct route refused.")
+	scene._open_city_map()
+	for i in 13: key(KEY_TAB)
+	key(KEY_ENTER)
+	need(scene.active_room == "curtain" and scene.walker.position == city.CURTAIN_START,"Curtain map route failed.")
+	scene._open_directory()
+	scene._visit("archive")
+	var archive_pos: Vector3 = scene.walker.position
+	scene._open_directory()
+	for i in 22: key(KEY_TAB)
+	need(scene.curtain_entry.has_focus(),"Conventional reflection entry inaccessible.")
+	key(KEY_ENTER)
+	need(journal.is_open() and journal.editor.text == message and scene.walker.position == archive_pos,"Conventional reflection altered visitor or text.")
+	journal.close_button.grab_focus()
+	key(KEY_ENTER)
+	need(scene.curtain_entry.has_focus() and scene.directory_panel.visible and not journal.is_open(),"Reflection close lost focus.")
+	key(KEY_ESCAPE)
+	need(scene.observer_request == null and scene.crew_live_request == null and not scene.update_checker.waiting and not FileAccess.file_exists(scene.NOTE) and not FileAccess.file_exists(scene.Traveler.CARD) and not FileAccess.file_exists("user://"+city.SAVE),"Reflection added unrelated operational, network or profile change.")
+
+func _curtain_reopen(scene: Node) -> void:
+	var journal = scene.curtain_panel
+	var path: String = "user://"+journal.JOURNAL
+	scene._open_directory()
+	scene._open_curtain()
+	need(journal.editor.text == "Dream of an empty theatre." and FileAccess.get_file_as_string(path) == journal.editor.text,"Reflection restart failed.")
+	journal.editor.text = "Another reflection."
+	await process_frame
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	file.store_string("External edit kept.")
+	file.close()
+	journal.save_button.grab_focus()
+	key(KEY_ENTER)
+	need(journal.status.text.contains("Save refused") and journal.editor.text == "Another reflection." and FileAccess.get_file_as_string(path) == "External edit kept.","Stale save changed file or lost draft.")
+
+func _curtain_invalid(scene: Node, kind: String) -> void:
+	var journal = scene.curtain_panel
+	scene._open_directory()
+	scene._open_curtain()
+	if kind == "pending":
+		need(journal.editor.editable and journal.editor.text.is_empty(),"Pending fixture changed initial journal.")
+		journal.editor.text = "Refused reflection"
+		await process_frame
+		journal.save_button.grab_focus()
+		key(KEY_ENTER)
+		need(journal.status.text.contains("Save refused") and not FileAccess.file_exists("user://"+journal.JOURNAL),"Pending path accepted.")
+	elif kind == "journal-hardlink":
+		# Known same-user alias limitation: the fixed path reads the inert
+		# fixture, but replacing it must not write through to the alias target.
+		need(journal.editor.editable and journal.editor.text == "Outside fixture unchanged.","Hardlink limitation fixture did not read its synthetic existing bytes.")
+		journal.editor.text = "Replacement reflection."
+		await process_frame
+		journal.save_button.grab_focus()
+		key(KEY_ENTER)
+		need(journal.status.text.contains("Saved local reflection") and FileAccess.get_file_as_string("user://"+journal.JOURNAL) == "Replacement reflection.","Hardlink alias was not replaced with ordinary saved reflection.")
+	elif kind == "oversize":
+		journal.editor.text = "é".repeat(4097)
+		await process_frame
+		journal.save_button.grab_focus()
+		key(KEY_ENTER)
+		need(journal.status.text.contains("Refused") and not FileAccess.file_exists("user://"+journal.JOURNAL),"Oversize journal saved.")
+	else:
+		need(not journal.editor.editable and journal.save_button.disabled and journal.status.text.contains("Save refused"),"Invalid journal path/content enabled Save.")
+		journal._save()
+	key(KEY_ESCAPE)
 
 func _finish() -> void:
 	for failure in failures: printerr(failure)

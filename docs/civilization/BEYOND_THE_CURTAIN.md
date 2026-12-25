@@ -205,3 +205,50 @@ checksums and native extraction verification. All three existing
 Electron packagers are source-only, so merely adding a dependency in
 development would not ship it. Nothing was installed, no lock files
 were changed, and no bounded WSS transport is claimed.
+
+### Actual Linux portable packaged-runtime rehearsal
+The exact staged source
+[15befda](https://github.com/crabmane/liminal-os/commit/15befda93866efe1825358cf7c7f3ae1e3b0d959),
+tree `a47ecad9c60f3c91f2fd35dcd19a915e89892c0f`, was packaged twice
+from clean copies using the official pinned Electron 45.6.1 Linux x64
+archive (verified SHA-256
+`c0970f342bf3d1483195437015f1bb0d319478f6c3d210d538ed21e4222f6a3c`
+before extraction). Both archives matched: 126238087 compressed bytes,
+SHA-256 `79fa552ace2649442780d2c4d0c7ea5ab9ae3027b4b73c160c7cb55473fd2928`.
+Both moved extracts passed manifests (233 listed files, 234 including
+manifest; extracted size 289300984 bytes). Each actual bundled Electron
+45.6.1 / Node 24.23.0 executable passed 39/39 original Twitch controller,
+HTTPS, YouTube, Kick and cosmetic proposal tests in isolated Run-As-Node
+mode. The first extract also passed both original Curtain Archive
+tests with actual disposable Harness records and simulated Linkedom DOM
+using dev dependency supplied only after archive manifest verification.
+Tests were not shipped in the package. No live credential, network,
+native GUI/installer, other OS or public release was exercised. No
+archive was published. This is exact portable Linux packaged backend
+evidence only; current stable candidate gates remain separate.
+
+### Original Curtain theatre and guarded personal journal
+The Godot 3D original plum-curtain/geometric theatre has a real owner-authored
+journal at a fixed local profile location, available from the world or
+conventional directory. An explicit save checks bounded UTF-8, reads and
+compares the previously observed record, stages a fixed temporary file,
+checks bytes and renames before readback. Stale changes, symbolic links,
+directories, malformed/oversized data and occupied temporary files refuse.
+A same-user hardlink alias is not detected by Godot; a synthetic test
+demonstrates a guarded rename detaches it and leaves outside bytes
+unchanged, not an OS-level filesystem isolation guarantee. Notes are
+unencrypted local records, not a vault for sensitive data or agent
+memory. Independent source 24-process driver, exact corrected 2D registry,
+actual typed text and note boundary/stale/navigation tests passed; the
+additional synthetic hardlink stage passed independently with the same-user outside bytes and inode preserved.
+No actual AI council, semantic memory bridge, shared authority or native
+graphical release is claimed.
+
+Using exact runtime source 66d6f9f/tree6eb9d197, two clean runtime-only
+3D Godot packs matched byte-for-byte: 524788 bytes, SHA-256
+`7ed843550f9124eb5057af93ad5d5f6af412bd68152d6730b588e54597f14758`.
+Mounted from an unrelated directory, v8 canonical pin and Curtain runtime
+were present; tests excluded, old two panels and actual journal walk/save/
+reopen passed, external changed text preserved and separate Archive note
+remained absent. The subsequent doc/test-only final correction 69c33f9
+does not change runtime. Data-pack/headless evidence only.

@@ -2,7 +2,7 @@ extends Node3D
 ## Fixed, offline spatial registry. Operational authority remains in existing
 ## Archive/CORE/Crew/Update tools. Decorative towers never imply activity.
 const REGISTRY := "res://city-layout.json"
-const REGISTRY_SHA256 := "7ade63992541fe3045f60d93391b81ca99e10c5d5c94cd5024048bca21ba1bcf"
+const REGISTRY_SHA256 := "33e6a57d16742d6243af6a502445d29176d33c7a2c83414329ee098a61a272f5"
 const REGISTRY_LIMIT := 8192
 const SAVE := "city-layout-v1.json"
 const START := Vector3(0,0.9,80)
@@ -22,6 +22,8 @@ const ENTERPRISE_START := Vector3(40,0.9,151)
 const ENTERPRISE_SERVICE := "operations-report"
 const RETAIL_START := Vector3(36,0.9,23)
 const RETAIL_SERVICE := "asset-catalogue"
+const CURTAIN_START := Vector3(-36,0.9,23)
+const CURTAIN_SERVICE := "reflection-journal"
 const GENERATION_VERSION := 1
 const CENTRAL_TRANSFER := Vector3(1,0.9,83)
 const COURTYARD_TRANSFER := Vector3(1,0.9,112)
@@ -66,17 +68,17 @@ static func decode_registry(text: String) -> Dictionary:
 	if pin.start(HashingContext.HASH_SHA256) != OK or pin.update(bytes) != OK or pin.finish().hex_encode() != REGISTRY_SHA256: return {}
 	var value: Variant = JSON.parse_string(text)
 	if not _keys(value,["version","id","coordinateSystem","defaultSeed","districts","buildings"]): return {}
-	if not _integer(value.version,7,7) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
-	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 10: return {}
+	if not _integer(value.version,8,8) or value.id != "liminal-infinite-city" or value.coordinateSystem != "godot-meters-xz" or value.defaultSeed != DEFAULT_SEED: return {}
+	if not value.districts is Array or value.districts.size() != 12 or not value.buildings is Array or value.buildings.size() != 11: return {}
 	var district_ids := {}
 	for d in value.districts:
 		if not _keys(d,["id","name","status"]) or not d.id is String or not d.id in ["central","enterprise","agent","research","memory","technology","creative","commercial","residential","entertainment","transit","forgotten"] or district_ids.has(d.id) or not _label_ok(d.name): return {}
-		if d.status != ("playable-source" if d.id in ["central","memory","technology","agent","research","enterprise","commercial"] else "planned"): return {}
+		if d.status != ("playable-source" if d.id in ["central","memory","technology","agent","research","enterprise","commercial","forgotten"] else "planned"): return {}
 		district_ids[d.id] = true
 	var services := {}
 	var positions := {}
 	for b in value.buildings:
-		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE] or services.has(b.service): return {}
+		if not _keys(b,["id","district","name","service","x","z"]) or not b.service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE,CURTAIN_SERVICE] or services.has(b.service): return {}
 		if not _label_ok(b.name): return {}
 		if b.service == MEMORY_SERVICE:
 			if b.id != "memory.notebook" or b.district != "memory" or b.x != MEMORY_START.x or b.z != MEMORY_START.z-1: return {}
@@ -90,6 +92,8 @@ static func decode_registry(text: String) -> Dictionary:
 			if b.id != "enterprise.operations" or b.district != "enterprise" or b.x != ENTERPRISE_START.x or b.z != ENTERPRISE_START.z-1: return {}
 		elif b.service == RETAIL_SERVICE:
 			if b.id != "commercial.assets" or b.district != "commercial" or b.x != RETAIL_START.x or b.z != RETAIL_START.z-1: return {}
+		elif b.service == CURTAIN_SERVICE:
+			if b.id != "forgotten.reflection" or b.district != "forgotten" or b.x != CURTAIN_START.x or b.z != CURTAIN_START.z-1: return {}
 		else:
 			if b.id != "central." + b.service or b.district != "central": return {}
 			if not _integer(b.x,-6,6) or not _integer(b.z,60,72) or not int(b.x) in [-6,6] or not int(b.z) in [60,72]: return {}
@@ -240,7 +244,7 @@ func save_layout() -> bool:
 	return true
 
 func interact_at(position: Vector3) -> String:
-	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE]:
+	for service in ROUTES+[MEMORY_SERVICE,TECHNOLOGY_SERVICE,AGENT_SERVICE,RESEARCH_SERVICE,ENTERPRISE_SERVICE,RETAIL_SERVICE,CURTAIN_SERVICE]:
 		if kiosks.has(service) and position.distance_to(kiosks[service]) < 2.1: return service
 	return ""
 
@@ -299,6 +303,7 @@ func _build() -> void:
 		_build_research_annex()
 		_build_enterprise_annex()
 		_build_retail_annex()
+		_build_curtain_annex()
 	_build_transfer_stops()
 	for i in range(8):
 		_box(Vector3(0,0.028,49.5+i*5),Vector3(0.12,0.056,1.2),Color("#949b91"))
@@ -317,7 +322,7 @@ func _build() -> void:
 		_box(Vector3(0,0.65,0),Vector3(1.4,1.3,0.52),Color("#394b49"),true,false,kiosk)
 		_box(Vector3(0,1.3,0.28),Vector3(1.20,0.48,0.06),Color("#8bb2a4"),false,true,kiosk)
 		_sign(building.name.to_upper(),at+Vector3(0,1.92,0.31),0.006)
-		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else ("PASTED COUNTS" if service == ENTERPRISE_SERVICE else ("BUNDLED KIT" if service == RETAIL_SERVICE else "READ ONLY"))))),at+Vector3(0,1.63,0.31),0.004)
+		_sign("F · "+("LOCAL NOTE" if service in ["archive",MEMORY_SERVICE,CURTAIN_SERVICE] else ("MANUAL METADATA" if service == "update" else ("PASTED TEXT" if service == RESEARCH_SERVICE else ("PASTED COUNTS" if service == ENTERPRISE_SERVICE else ("BUNDLED KIT" if service == RETAIL_SERVICE else "READ ONLY"))))),at+Vector3(0,1.63,0.31),0.004)
 		if service in ["crew",AGENT_SERVICE]:
 			var observation := Label3D.new()
 			observation.name = "CrewObservation"
@@ -666,3 +671,40 @@ func _box(at: Vector3, dimensions: Vector3, tint: Color, solid: bool = false, un
 		visual.position = at
 		parent.add_child(visual)
 	return visual
+
+## A bounded original fictional theatre, entirely separate from operational data.
+static func in_curtain_annex(position: Vector3) -> bool:
+	return position.is_finite() and position.y >= 0.0 and position.y <= 3.0 and ((position.x < -9.0 and position.x > -23.0 and absf(position.z-22.0) < 2.0) or (position.x <= -23.0 and position.x > -43.0 and absf(position.z-22.0) < 8.0))
+
+func _build_curtain_annex() -> void:
+	var hall := Node3D.new()
+	hall.name = "CurtainAnnex"
+	add_child(hall)
+	for area in [Vector3(-16,-0.15,22),Vector3(-33,-0.15,22)]:
+		var size := Vector3(14,0.3,4) if area.x == -16 else Vector3(20,0.3,16)
+		_box(area,size,Color("#344c4f"),true,false,hall)
+		_box(Vector3(area.x,4.1,22),Vector3(size.x,0.4,size.z),Color("#46353e"),true,false,hall)
+	for side in [-1,1]:
+		_box(Vector3(-16,2.1,22+side*2),Vector3(14,4.2,0.4),Color("#62555b"),true,false,hall)
+		_box(Vector3(-33,2.1,22+side*8),Vector3(20,4.2,0.4),Color("#5b3e54"),true,false,hall)
+		_box(Vector3(-23,2.1,22+side*5),Vector3(0.4,4.2,6),Color("#62555b"),true,false,hall)
+		# Vertical textured-looking folds, render-only and inside solid walls.
+		for i in range(20):
+			_box(Vector3(-23.5-i,2.05,22+side*7.65),Vector3(0.52,4.0,0.16),Color("#6b445e") if i%2==0 else Color("#4d3149"),false,false,hall)
+		# Brass and teal geometric parallel floor bands, not a copied set.
+		for j in range(8):
+			var tile := _box(Vector3(-25-j*2.2,0.012,22+side*3.3),Vector3(1.4,0.018,0.58),Color("#bca77a"),false,false,hall)
+			tile.rotation.y = side*PI/6
+		_box(Vector3(-31,0.45,22+side*5.5),Vector3(5,0.9,1.0),Color("#5c5363"),true,false,hall)
+	_box(Vector3(-43,2.1,22),Vector3(0.4,4.2,16),Color("#5b3e54"),true,false,hall)
+	for x in [-13.0,-19.0,-27.0,-33.0,-39.0]:
+		_box(Vector3(x,3.83,22),Vector3(1.2,0.14,0.38),Color("#d5b68b"),false,true,hall)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color("#d4b5a0")
+		lamp.light_energy = 0.7
+		lamp.omni_range = 7.0
+		lamp.position = Vector3(x,3.5,22)
+		hall.add_child(lamp)
+	_sign("CURTAIN ARCHIVE / REFLECTION",Vector3(-9.36,3.25,22),0.005,PI/2)
+	_sign("ATRIUM RETURN",Vector3(-23.24,3.3,22),0.005,-PI/2)
+	_sign("PERSONAL WRITING · FICTIONAL THEATRE",Vector3(-42.65,3.22,22),0.005,PI/2)

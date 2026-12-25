@@ -89,6 +89,7 @@ func _test() -> void:
 			"archive", "notebook": need(scene.panel.visible,"Local notebook F route missing.")
 			"core", "core-observer": need(scene.snapshot_panel.visible and scene.observer_request == null,"CORE F route performed unrequested work.")
 			"asset-catalogue": need(scene.retail_panel.is_open() and not scene.main_hud.visible, "Retail F route failed.")
+			"reflection-journal": need(scene.curtain_panel.is_open() and not scene.main_hud.visible, "Curtain F route failed.")
 			"operations-report": need(scene.operations_panel.is_open() and not scene.main_hud.visible, "Enterprise F route failed.")
 			"evidence-review": need(scene.research_panel.is_open() and not scene.main_hud.visible, "Research F route failed.")
 			"crew", "crew-workplace": need(scene.roster_panel.visible and scene.roster.is_empty(),"Crew F route invented presence.")

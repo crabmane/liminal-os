@@ -7,6 +7,7 @@ const OBSERVATION := Vector3(-3.7,0,9.4)
 const THRESHOLD := 5.0
 # Set by the host from the same validated City registry before entering tree.
 var retail_open := false
+var curtain_open := false
 
 func _ready() -> void:
 	# One continuous floor from the Archive doorway, inside solid perimeter walls.
@@ -15,23 +16,23 @@ func _ready() -> void:
 		_block(Vector3(side*5.2,2.5,27),Vector3(7.6,5,0.3),Color("#5e675e"))
 	_block(Vector3(0,4.0,27),Vector3(2.8,2.0,0.3),Color("#5e675e"))
 	for side in [-1,1]:
-		if side == 1 and retail_open:
+		if (side == 1 and retail_open) or (side == -1 and curtain_open):
 			# Third east bay at Z=22 is a real opening only in the pinned city.
-			_block(Vector3(9,2.5,12.5),Vector3(0.3,5,15),Color("#69736b"))
-			_block(Vector3(9,2.5,25.5),Vector3(0.3,5,3),Color("#69736b"))
+			_block(Vector3(side*9,2.5,12.5),Vector3(0.3,5,15),Color("#69736b"))
+			_block(Vector3(side*9,2.5,25.5),Vector3(0.3,5,3),Color("#69736b"))
 		else:
 			_block(Vector3(side*9,2.5,16),Vector3(0.3,5,22),Color("#69736b"))
 		_block(Vector3(side*7,2.5,5),Vector3(4,5,0.3),Color("#748079"))
 		# Recessed-looking shopfronts, with closed shutters and warm sign bands.
 		for i in range(3):
 			var z := 9.0 + i*6.5
-			var open_bay: bool = side == 1 and i == 2 and retail_open
+			var open_bay: bool = i == 2 and ((side == 1 and retail_open) or (side == -1 and curtain_open))
 			if not open_bay:
 				_block(Vector3(side*8.73,1.6,z),Vector3(0.20,3.1,4.3),Color("#354448"))
 				for slat in range(7):
 					_mesh(Vector3(side*8.57,0.45+slat*0.38,z),Vector3(0.06,0.035,4.1),Color("#637574"))
 			_mesh(Vector3(side*8.60,3.36,z),Vector3(0.22,0.40,4.3),Color("#bea984"),true)
-			if open_bay: _sign("RETAIL CATALOGUE",Vector3(8.48,3.36,z),0.004,-PI/2)
+			if open_bay: _sign("RETAIL CATALOGUE" if side == 1 else "CURTAIN ARCHIVE",Vector3(side*8.48,3.36,z),0.004,-side*PI/2)
 			_block(Vector3(side*6.0,2.45,z-2.7),Vector3(0.52,4.9,0.52),Color("#b1afa1"))
 			_mesh(Vector3(side*6.0,0.2,z-2.7),Vector3(0.69,0.4,0.69),Color("#4b625d"))
 			_mesh(Vector3(side*6.0,4.72,z-2.7),Vector3(0.72,0.35,0.72),Color("#4b625d"))

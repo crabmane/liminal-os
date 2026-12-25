@@ -153,3 +153,5 @@ execution, GUI, device installation, signing, or final merged-head proof.
 These remain partial, not a stable release.
 
 Retail v7 hands-on check: walk from Atrium through the east shutter; verify the signed desk and all four built-in asset hashes; preview a seed and explicitly save, return/reopen, verify the same shelf palette and previous Central tool routes. Inspect native graphics, compact layouts and keyboard accessibility; do not infer real inventory or marketplace support.
+
+Curtain v8 hands-on check: walk west from Atrium, inspect original low-poly theatre, write a personal note and save explicitly, restart and reopen. Check compact layouts, keyboard, map/direct return, and confirm the Archive notebook and operational records remain unchanged. No cross-edition memory, live AI, or narrative-world completion claim.

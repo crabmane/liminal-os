@@ -538,3 +538,7 @@ persisted seed777 and refused overwriting externally changed seed999.
 This is headless, same-method data-pack evidence, not graphical native
 launch, authenticated storage, full procedural streaming or performance
 proof on a physical device.
+
+## Beyond the Curtain: original Curtain Archive (registry v8)
+
+A second guarded Atrium shutter opens west at X−9/Z22, leading to a roofed plum-fabric theatre (X−43 to −23, Z14–30) with muted brass parallel geometric accents, quiet seating and actual wall and furniture collision. No borrowed set, characters, lore, sound or art. The signed personal reflection desk (-36,22; checked approach -36,23) opens by physical F, map/directory or conventional no-travel shortcut. A separate unencrypted 8 KiB UTF-8 personal journal (not sensitive storage) supports explicit save, in-session unsaved drafts and reopen. The fixed profile filename `curtain-journal-v1.txt` is not the existing Archive notebook, AI memory, task history or a synchronized cross-edition record. It does not execute text, contact providers, or alter privileges. Exact v8 registry mismatch seals both Atrium shutters and disables all annex routes; prior ten IDs/order/coordinates and v1/v2 layout unchanged. The fixed local path refuses symbolic links, but Godot cannot detect hardlink aliases or contain same-user filesystem races; see SECURITY.md.

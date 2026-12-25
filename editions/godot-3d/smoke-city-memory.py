@@ -107,7 +107,8 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
                          (b'"x": -4, "z": 152', b'"x": -5, "z": 152'),
                          (b'"x": 10, "z": 152', b'"x": 11, "z": 152'),
                          (b'"x": 40, "z": 150', b'"x": 41, "z": 150'),
-                         (b'"x": 36, "z": 22', b'"x": 37, "z": 22')):
+                         (b'"x": 36, "z": 22', b'"x": 37, "z": 22'),
+                         (b'"x": -36, "z": 22', b'"x": -37, "z": 22')):
         assert old in canonical
         registry.write_bytes(canonical.replace(old, changed))
         result = subprocess.run([sys.argv[1], "--headless", "--path", str(invalid), "--script",
@@ -143,3 +144,46 @@ with tempfile.TemporaryDirectory(prefix="liminal-city-memory-") as temp:
     print(result.stdout,result.stderr)
     assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
     assert note.read_text()=="Memory annex continuity."
+
+    # Personal reflection gets a fresh profile, never the Archive fixture.
+    def curtain_profile(name):
+        profile = base / name
+        for sub in ("data","config","cache"): (profile/sub).mkdir(parents=True)
+        folder = profile/"data"/"liminal-os-3d-preview"
+        folder.mkdir()
+        return dict(env,XDG_DATA_HOME=str(profile/"data"),XDG_CONFIG_HOME=str(profile/"config"),XDG_CACHE_HOME=str(profile/"cache")), folder
+    curtain_env, folder = curtain_profile("curtain")
+    for stage,expected in (("curtain","Dream of an empty theatre."),("curtain-reopen","External edit kept.")):
+        result=subprocess.run(command+["--",stage],env=curtain_env,text=True,capture_output=True,timeout=100)
+        print(result.stdout,result.stderr)
+        assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+        assert (folder/"curtain-journal-v1.txt").read_text()==expected
+        assert not (folder/"archive-preview-v1.txt").exists()
+    for kind in ("invalid-bytes","directory","pending","pending-link","journal-link","oversize","journal-hardlink"):
+        item_env, folder = curtain_profile("curtain-"+kind)
+        name = folder/"curtain-journal-v1.txt"
+        pending = folder/"curtain-journal-v1.txt.tmp"
+        outside = base/("outside-"+kind)
+        outside.write_text("Outside fixture unchanged.")
+        if kind=="invalid-bytes": name.write_bytes(b"\xff")
+        elif kind=="directory": name.mkdir()
+        elif kind=="pending": pending.write_text("Existing pending unchanged.")
+        elif kind=="pending-link": pending.symlink_to(outside)
+        elif kind=="journal-link": name.symlink_to(outside)
+        elif kind=="journal-hardlink":
+            # Godot DirAccess.is_link detects symlinks, not hardlink aliases.
+            # This deliberately uses only synthetic data inside the fixture.
+            os.link(outside,name)
+            assert os.path.samefile(outside,name)
+        result=subprocess.run(command+["--","curtain-invalid","pending" if kind=="pending-link" else kind],env=item_env,text=True,capture_output=True,timeout=100)
+        print(result.stdout,result.stderr)
+        assert result.returncode==0 and "GODOT_3D_CITY_MEMORY_OK" in result.stdout and "SCRIPT ERROR" not in result.stderr
+        assert outside.read_text()=="Outside fixture unchanged."
+        if kind=="invalid-bytes": assert name.read_bytes()==b"\xff"
+        elif kind=="directory": assert name.is_dir()
+        elif kind=="pending": assert pending.read_text()=="Existing pending unchanged." and not name.exists()
+        elif kind=="pending-link": assert pending.is_symlink() and not name.exists()
+        elif kind=="journal-link": assert name.is_symlink()
+        elif kind=="journal-hardlink":
+            assert name.read_text()=="Replacement reflection." and not os.path.samefile(outside,name)
+        else: assert not name.exists()
