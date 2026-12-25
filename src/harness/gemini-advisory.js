@@ -19,6 +19,24 @@ const keyOk=x=>typeof x==='string'&&/^[A-Za-z0-9_.~-]{16,256}$/.test(x);
 const count=x=>Number.isSafeInteger(x)&&x>=0&&x<=100000000;
 const textOk=x=>typeof x==='string'&&x.length>0&&x.length<=LIMITS.inputBytes&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\p{Cs}\uFFFD]/u.test(x);
 const FIXED='Return advisory text only. Do not request or attempt tool calls or external actions. Provide the answer or concise explanation, not private reasoning.';
+// Conservative common reversible encodings, not arbitrary obfuscation.
+// A valid key is already at least 16 ASCII characters; no tiny-key guesses.
+function containsSecret(value,key){
+ if(typeof value!=='string'||!keyOk(key))return false;
+ if(value.length>LIMITS.responseBytes)return true;
+ const b=Buffer.from(key),base64=b.toString('base64'),variants=[key,base64,base64.replace(/=+$/,''),b.toString('base64url')],hex=b.toString('hex');
+ let candidate=value;
+ for(let i=0;i<3;i++){
+   if(reflectsCredential(candidate,key)||variants.some(v=>candidate.includes(v))||candidate.toLowerCase().includes(hex))return true;
+   const next=candidate.replace(/%([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))
+     .replace(/\\u([0-9a-f]{4})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))
+     .replace(/\\x([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))
+     .replace(/&#x([0-9a-f]{1,4});/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))
+     .replace(/&#([0-9]{1,5});/g,(_,d)=>String.fromCharCode(Number(d)));
+   if(next===candidate)break;candidate=next;
+ }
+ return false;
+}
 function prepare(input){
  if(!exact(input,['approved','scope','messages','maxOutputTokens'])||input.approved!==true||!scopeOk(input.scope)||
     !Number.isSafeInteger(input.maxOutputTokens)||input.maxOutputTokens<1||input.maxOutputTokens>LIMITS.outputTokens||
@@ -62,7 +80,7 @@ function usage(v,max){
  return out;
 }
 function project(raw,key,max){
- if(reflectsCredential(raw,key))throw fail();const v=parseStrict(raw);
+ if(containsSecret(raw,key))throw fail();const v=parseStrict(raw);
  if(!exact(v,['candidates'],['usageMetadata','modelVersion','responseId','promptFeedback','createTime'])||
    !Array.isArray(v.candidates)||v.candidates.length!==1||v.promptFeedback?.blockReason)throw fail();
  const c=v.candidates[0];
@@ -74,10 +92,10 @@ function project(raw,key,max){
    if(!exact(p,['text'],['thought','thoughtSignature'])||!textOk(p.text)||
       (Object.hasOwn(p,'thought')&&typeof p.thought!=='boolean')||
       (Object.hasOwn(p,'thoughtSignature')&&(typeof p.thoughtSignature!=='string'||p.thoughtSignature.length>LIMITS.responseBytes)))throw fail();
-   if(reflectsCredential(p.text,key))throw fail();
+   if(containsSecret(p.text,key))throw fail();
    if(p.thought!==true)output.push(p.text);
  }
- const text=output.join('');if(!text.trim()||Buffer.byteLength(text)>LIMITS.outputBytes||reflectsCredential(text,key))throw fail();
+ const text=output.join('');if(!text.trim()||Buffer.byteLength(text)>LIMITS.outputBytes||containsSecret(text,key))throw fail();
  return {text,toolCalls:[],usage:usage(v.usageMetadata,max)};
 }
 function createGeminiAdvisory(config={enabled:false},{currentScope=()=>null,readEnv=name=>process.env[name],fetch:transport=globalThis.fetch,timeoutMs=LIMITS.timeoutMs,elapsedNow=()=>performance.now()}={}){
@@ -109,7 +127,8 @@ function createGeminiAdvisory(config={enabled:false},{currentScope=()=>null,read
      check();key=readEnv(keyEnv);check();
      if(!keyOk(key))throw fail();
      const url=ORIGIN+'/v1beta/models/'+model+':generateContent';
-     if(reflectsCredential(url,key)||reflectsCredential(request.body,key))throw fail();
+     const body=JSON.parse(request.body),texts=[body.systemInstruction.parts[0].text,...body.contents.map(c=>c.parts[0].text)];
+     if(containsSecret(url,key)||containsSecret(request.body,key)||texts.some(t=>containsSecret(t,key))||containsSecret(texts.join(''),key))throw fail();
      abortListener=cancel;signal?.addEventListener('abort',abortListener,{once:true});if(signal?.aborted)cancel();
      clock();timer=setTimeout(cancel,Math.max(1,Math.ceil(Math.min(timeoutMs-(last-started),timeoutMs-Number(realLast-realStarted)/1e6))));
      const operation=(async()=>{

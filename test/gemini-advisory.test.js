@@ -95,3 +95,13 @@ test('independent native hrtime refuses within-cap late valid response even with
  const f=createGeminiAdvisory(config,{currentScope:()=>scope,readEnv:()=>KEY,fetch:async()=>reply,elapsedNow:()=>0,timeoutMs:100});
  await assert.rejects(f.run(input));assert.equal(reads,1);assert.equal(cancelled,1);
 });
+
+test('common reversible credential encodings and split output are refused, never returned or sent as prompt',async()=>{
+ const b=Buffer.from(KEY),b64=b.toString('base64');
+ const variants=[b64,b64.replace(/=+$/,''),b.toString('base64url'),b.toString('hex').toUpperCase(),Array.from(KEY,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')).join(''),Array.from(KEY,c=>'\\x'+c.charCodeAt(0).toString(16)).join('')];
+ for(const encoded of variants){
+   const bad=fixture({reply:()=>response({...good,candidates:[{...good.candidates[0],content:{role:'model',parts:[{text:encoded.slice(0,Math.ceil(encoded.length/2))},{text:encoded.slice(Math.ceil(encoded.length/2))}]}}]})});
+   await assert.rejects(bad.adapter.run(input),e=>{assert.equal(e.message,'Gemini advisory request was refused or could not complete.');return true;});
+   const request=fixture();await assert.rejects(request.adapter.run({...input,messages:[{role:'user',content:encoded}]}));assert.equal(request.calls.length,0);
+ }
+});

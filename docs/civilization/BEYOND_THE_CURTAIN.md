@@ -1285,3 +1285,27 @@ tests. Official full `npm test` 970 total, 945 passed, 19
 unchanged restricted-host Discord AF_UNIX EPERM failures and
 six skips. Offline CORE rehearsal exit0. This is not a full
 green native/release result and no live model inference occurred.
+
+### Shared owner-reviewed advisory routing seam
+
+[Routing source](ADVISORY_PROVIDER_ROUTE.md) now shares the existing local
+Ollama/scripted, fixed Gemini and direct Anthropic no-tools adapters through
+one immutable selected-profile request. Review returns a nonsecret
+fingerprint. Any `run` attempt consumes that binding, even denial: stale,
+malformed or canceled requests cannot be retried using the previous review.
+Cloud routes additionally require explicit external consent and revalidate
+scope before and after named key lookup and before output projection.
+There is no automatic fallback, ordinary task execution or secret output.
+Gemini also refuses common reversible credential representations in the
+request and raw/assembled response. These bounded checks are not an
+arbitrary obfuscation detector.
+
+Independent reviewed author `c9dc73738727d03498f80c89b5086f234e4386f7`
+(tree `26972a0a4cb9cd446865f5296a03436977316f4e`): **27/27** exact
+router, Gemini and Anthropic cases, plus denial/reapproval with zero key
+lookup or transport, seven common reversible split-output encoding probes,
+and normal success. Root integrated exact tree and all four advisory
+families **47/47** passed. No actual provider call, key, cost or native
+selection is verified. This routing seam is not yet connected to the
+Council's native multi-provider selection; future caller must abort on
+actual scope/lifecycle changes rather than merely refusing stale output.
