@@ -1528,7 +1528,7 @@
     {
       "id": "home_controls",
       "name": "Authorized server and smart-home control",
-      "description": "Docker, Home Assistant, NAS, Raspberry Pi, Minecraft/game server and secure remote management are targeted integrations.",
+      "description": "Docker, Home Assistant, NAS, Raspberry Pi, Minecraft/game server and secure remote management are targeted integrations. Optional source-only Home Assistant reachability: separately approved fixed numeric loopback127.0.0.1:8123/api/ unauthenticated GET, exact documented response or generic auth-required; neither proves identity or authentication.",
       "milestone": 6,
       "dependencies": [
         "home_inventory",
@@ -1540,14 +1540,17 @@
         "Godot2D",
         "Godot3D"
       ],
-      "implementationStatus": "Not started",
-      "testStatus": "Not tested; target only",
+      "implementationStatus": "Partially implemented",
+      "testStatus": "Corrected0df61918 independently10/10 actual disposable local IPv4 HTTP including receipt expiry race and scope across every callback; root10/10 both with explicit TCP fixture opt-in. No actual Home Assistant service/credentials/native GUI.",
       "evidence": [
         "docs/WORKERS.md",
-        "docs/RASPBERRY-PI.md"
+        "docs/RASPBERRY-PI.md",
+        "src/core/home-assistant-reachability.js",
+        "test/home-assistant-reachability.test.js",
+        "docs/civilization/LOCAL_HOME_ASSISTANT_REACHABILITY.md"
       ],
-      "knownLimitations": "No verified control adapter inventory, device connections or distributed home inference.",
-      "remainingWork": "Implement documented read-only per-service health first; scoped explicit approval, dry run, bounded commands, audit and revoke before permitted controls.",
+      "knownLimitations": "No verified control adapter inventory, device connections or distributed home inference. Source only no user-facing native adapter, no controls or auth/device data; fixed configured port8123 (not current HA OS default80), no automatic discovery, retry or poll. An unauthenticated request may log failed login or contribute to configured IP ban; explicit consent required.",
+      "remainingWork": "Implement documented read-only per-service health first; scoped explicit approval, dry run, bounded commands, audit and revoke before permitted controls. Native separate review/explicit dispatch, scope/quit/cleanup and real owner-authorized configured service validation; no secret until explicitly approved.",
       "acceptanceCriteria": [
         {
           "id": "home_controls-1",
