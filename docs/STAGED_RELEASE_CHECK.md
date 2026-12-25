@@ -110,3 +110,22 @@ The Linux X11 packaged 3D rehearsal also drives the Crew Quarters route
 and empty roster on screen. Its actual source rehearsal passed including
 the explicit test-only marker, with no saved data mutation. The graphical
 run is still pending. These changes require new exact candidate artifacts.
+
+### Latest Enterprise runtime extracted-package tests
+
+Actual Linux x64 Electron archive from exact staged commit
+`f5d93c14fd259c0be3cbbd8e0d2f7413951f03ee` (tree
+`b3a754e727ee8b0299f238dd05d90e6a7d16e699`) was built twice using
+the checksum-verified official Electron 45.6.1 runtime. Both archives
+contained 211 manifest-verified files, 126193401 bytes and SHA-256
+`9205e9d388e05ed10b8aae30ca9395ad819972e25dd9a95006661d94a2d028aa`.
+Notices, line endings, per-file repeat and checksum verified before
+extracting. The bundled Electron binary in documented Node mode then
+ran 17 actual unmodified core regression tests copied into that
+disposable extracted app (marketing draft review, captions, CRM and
+Model Lab). All passed, including actual SRT file writes, stale draft
+refusal, isolated current-world scopes, backup policies, no queued
+dispatch and exclusive/no-overwrite behavior. These were real packaged
+code tests, not GUI tests or live model calls. Native Electron Windows,
+Linux ARM64 and macOS, interactive acceptance and final same-commit
+archive verification remain outstanding.
