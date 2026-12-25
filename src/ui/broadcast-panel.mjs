@@ -1,3 +1,4 @@
+import { youtubeBroadcastPanel } from './youtube-broadcast-panel.mjs';
 // Optional Twitch receiver. The renderer never accepts credential material,
 // starts a session implicitly, or interprets chat as commands.
 const ACTIVATE='https://www.twitch.tv/activate';
@@ -34,8 +35,8 @@ function safeView(v){
 function expectedTicket(next,prior){
   return next.ticket===prior||(next.ticket===null&&terminal.has(next.state));
 }
-export function broadcastPanel({call,node,button,row,text,box,registerCleanup}){
-  const section=node('section',null,{'aria-label':'Broadcast District'});
+function twitchBroadcastPanel({call,node,button,row,text,box,registerCleanup}){
+  const section=node('section',null,{'aria-label':'Twitch read-only panel'});
   const client=node('input',null,{type:'text',maxlength:80,'aria-label':'Public Twitch client ID',autocomplete:'off',spellcheck:false});
   const broadcaster=node('input',null,{type:'text',maxlength:25,inputmode:'numeric','aria-label':'Twitch broadcaster numeric ID',autocomplete:'off'});
   const reader=node('input',null,{type:'text',maxlength:25,inputmode:'numeric','aria-label':'Twitch read-as numeric user ID',autocomplete:'off'});
@@ -148,11 +149,31 @@ export function broadcastPanel({call,node,button,row,text,box,registerCleanup}){
   for(const f of [client,broadcaster,reader]){const edited=()=>{consent.checked=false;controls();};f.addEventListener('input',edited);f.addEventListener('change',edited);}
   consent.addEventListener('change',controls);consent.addEventListener('input',controls);
   section.append(node('h3','Broadcast District · Twitch read-only'),
-    text('Optional one-session connection to an explicitly selected Twitch chat. No posting, commands, AI, tools, summaries or stored history. YouTube and Kick live connections are not available here.',true),
+    text('Optional one-session connection to an explicitly selected Twitch chat. No posting, commands, AI, tools, summaries or stored history. YouTube is a separate selectable panel. Kick live connections are not available here.',true),
     text('Use the public client ID of your authorized Twitch application (not a client secret) and the exact numeric broadcaster and read-as user IDs.',true),
     node('label','Public Twitch client ID'),client,node('label','Broadcaster numeric ID'),broadcaster,node('label','Read-as numeric user ID'),reader,
     row(consent,text('I want to request read-only Twitch authorization for these IDs.')),row(begin,refresh,claim),status,authorization,row(poll,drain,stop),
     node('h4','Received Twitch text'),text('Only locally received text and UTC receipt times. At most 50 messages are shown, not the complete chat or an audience metric. Leaving or stopping clears this view.',true),
     history,row(clear));
   controls();return section;
+}
+
+// Only one provider panel is mounted at a time. Switching providers is a
+// deliberate detach: stop the old panel's owned ticket and discard its text.
+export function broadcastPanel(ctx){
+  const {node,button,row,text,registerCleanup}=ctx;
+  const section=node('section',null,{'aria-label':'Broadcast District'}),host=node('div');
+  let selected=null,cleanup=null,disposed=false;
+  const twitch=button('Twitch',()=>select('twitch'));
+  const youtube=button('YouTube',()=>select('youtube'));
+  function select(provider){
+    if(disposed||provider===selected)return;
+    cleanup?.();cleanup=null;host.replaceChildren();selected=provider;
+    twitch.setAttribute('aria-pressed',String(provider==='twitch'));youtube.setAttribute('aria-pressed',String(provider==='youtube'));
+    const child=provider==='twitch'?twitchBroadcastPanel:youtubeBroadcastPanel;
+    host.append(child({...ctx,registerCleanup:fn=>{if(disposed)fn();else cleanup=fn;}}));
+  }
+  registerCleanup?.(()=>{if(disposed)return;disposed=true;cleanup?.();cleanup=null;host.replaceChildren();});
+  section.append(row(twitch,youtube),text('Switching provider closes this panel’s owned session and clears its displayed text. Each provider has separate authorization and messages.',true),host);
+  select('twitch');return section;
 }

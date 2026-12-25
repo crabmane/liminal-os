@@ -1,6 +1,6 @@
 # Beyond the Curtain · Broadcast District (Electron)
 
-Open **Nexus → Broadcast District** or **Station desktop → Broadcast District**. Opening the panel does not authorize or connect an account. This screen is for a single optional, read-only Twitch session. It does not offer YouTube or Kick live account connections.
+Open **Nexus → Broadcast District** or **Station desktop → Broadcast District**. Opening the panel does not authorize or connect an account. This screen is for a single optional, read-only Twitch session. YouTube has a separate explicitly selected viewer panel (see [YouTube Broadcast UI](YOUTUBE_BROADCAST_UI.md)); Kick live account connection is not available.
 
 Enter the **public client ID** of your authorized Twitch application and the exact numeric broadcaster ID and read-as user ID. Do not enter a password, client secret, bearer or refresh token. Confirm the requested read-only scope and press Request Twitch device authorization. The privileged local controller owns the separate native authorization prompt, device exchange and validation; the renderer receives only scoped status and the public user code. Open the fixed official page `https://www.twitch.tv/activate` yourself in your trusted browser and enter the code there. The UI does not open an external browser or use an arbitrary supplied URL. Press Check authorization to poll when ready. The backend honors its own provider intervals and refuses unauthorized connection attempts.
 

@@ -121,6 +121,6 @@ test('main bridge includes narrow world-scoped operations and explicit cancel-de
  assert.match(main,/\.\.\.broadcast\.actions/);assert.match(main,/buttons:\['Cancel','Request read-only authorization'\],defaultId:0,cancelId:0/);
  assert.match(main,/worldsSwitch:\(id\)=>\{[^\n]*broadcast\.clear\(\)/);assert.match(main,/worldsArchive:\(id\)=>\{\s*[^\n]*broadcast\.clear\(\)/);
  assert.match(main,/if\(value\)\{[^\n]*broadcast\.clear\(\)[^\n]*hub\.stopAll\(\)/);
- assert.match(main,/win\.on\('closed',\(\)=>broadcast\.clear\(\)\)/);assert.match(main,/render-process-gone/);assert.match(main,/app\.on\('before-quit',\(\)=>broadcast\.clear\(\)\)/);
+ assert.match(main,/win\.on\('closed',\(\)=>\{broadcast\.clear\(\);youtube\.clear\(\);\}\)/);assert.match(main,/render-process-gone/);assert.match(main,/app\.on\('before-quit',\(\)=>\{broadcast\.clear\(\);youtube\.clear\(\);\}\)/);
  const rootActions=main.match(/const rootActions=\[([^\]]*)\]/)[1];assert.equal(rootActions.includes('broadcastTwitch'),false);
 });

@@ -5,7 +5,7 @@ const https=require('node:https');
 const {randomBytes,createHash,timingSafeEqual}=require('node:crypto');
 const {performance}=require('node:perf_hooks');
 const {TextDecoder}=require('node:util');
-const {reflectsCredential}=require('./credential-reflection');
+const {reflectsCredential,credentialFingerprintGuard}=require('./credential-reflection');
 const AUTH='https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN='https://oauth2.googleapis.com/token';
 const SCOPE='https://www.googleapis.com/auth/youtube.readonly';
@@ -43,8 +43,8 @@ function createYouTubeDesktopOAuth(config={enabled:false},deps={}){
   // the separately supplied secret, even as a selectively escaped value.
   if([clientId,...STATIC_PUBLIC].some(v=>reflectsCredential(v,clientSecret)))throw generic();
   const request=deps.request??https.request,wall=deps.wallNow??Date.now,elapsed=deps.elapsedNow??(()=>Math.floor(performance.now()));
-  const schedule=deps.setTimer??setTimeout,clear=deps.clearTimer??clearTimeout,onToken=deps.onToken;
-  if([request,wall,elapsed,schedule,clear].some(f=>typeof f!=='function')||(enabled&&typeof onToken!=='function'))throw generic();
+  const schedule=deps.setTimer??setTimeout,clear=deps.clearTimer??clearTimeout,onToken=deps.onToken,onGuard=deps.onGuard;
+  if([request,wall,elapsed,schedule,clear].some(f=>typeof f!=='function')||(enabled&&typeof onToken!=='function')||(onGuard!==undefined&&typeof onGuard!=='function'))throw generic();
   let state=enabled?'idle':'disabled',verifier=null,nonce=null,redirectUri=null,authority=null,deadlineWall=0,deadlineElapsed=0,lastWall=-1,lastElapsed=-1,expiryTimer,cancel=null;
   function clock(){
     const w=wall(),e=elapsed();
@@ -153,6 +153,9 @@ function createYouTubeDesktopOAuth(config={enabled:false},deps={}){
       if(expiresAtMs<=end.w||start.e+1000*data.expires_in<=end.e)throw generic();
       const receipt={accessToken:data.access_token,scopes:[SCOPE],expiresAtMs};
       if(reflectsCredential(JSON.stringify(receipt),clientSecret))throw generic();
+      // Optional trusted callback receives a one-way reflection matcher, not
+      // the consumed code/verifier/state/refresh token or raw client secret.
+      if(onGuard)onGuard(credentialFingerprintGuard([code,nonce,verifier,data.refresh_token,clientSecret]));
       terminal('authorized');
       // Only the trusted synchronous callback receives the access token; the
       // caller separately binds it to an explicitly selected chat. No refresh.

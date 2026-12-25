@@ -41,8 +41,8 @@ function callbackFacts(req,port){
 function createYouTubeLoopbackCoordinator(config={enabled:false},deps={}){
   if(!config||typeof config!=='object')throw generic();
   const clientId=config.clientId;
-  const makeServer=deps.createServer??http.createServer,schedule=deps.setTimer??setTimeout,clear=deps.clearTimer??clearTimeout,onToken=deps.onToken;
-  if(typeof makeServer!=='function'||typeof schedule!=='function'||typeof clear!=='function'||(config.enabled===true&&typeof onToken!=='function'))throw generic();
+  const makeServer=deps.createServer??http.createServer,schedule=deps.setTimer??setTimeout,clear=deps.clearTimer??clearTimeout,onToken=deps.onToken,canAccept=deps.canAccept??(()=>true);
+  if(typeof makeServer!=='function'||typeof schedule!=='function'||typeof clear!=='function'||typeof canAccept!=='function'||(config.enabled===true&&typeof onToken!=='function'))throw generic();
   let state=config.enabled?'ready':'disabled',server=null,port=null,timer=null,flushTimer=null,resolveStart=null,response=null,callbackSocket=null,cleanupFailed=false,bindingPending=false,closeIssued=false;
   const sockets=new Set();
   const helper=createYouTubeDesktopOAuth(config,{...deps,onToken:receipt=>{
@@ -102,6 +102,7 @@ function createYouTubeLoopbackCoordinator(config={enabled:false},deps={}){
     }
     response=res;callbackSocket=req?.socket;
     try{
+      if(canAccept()!==true)throw generic();
       const facts=callbackFacts(req,port);
       if(!sockets.has(callbackSocket))throw generic();
       state='receiving-callback';
@@ -114,7 +115,7 @@ function createYouTubeLoopbackCoordinator(config={enabled:false},deps={}){
       req.on('data',()=>{if(state==='receiving-callback')fail();});
       req.once('end',async()=>{
         if(state!=='receiving-callback')return;
-        if(req.complete!==true){fail();return;}
+        try{if(req.complete!==true||canAccept()!==true){fail();return;}}catch{fail();return;}
         state='exchanging';
         try{
           const r=await helper.acceptCallback(facts);

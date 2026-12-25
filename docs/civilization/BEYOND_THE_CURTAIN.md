@@ -500,3 +500,41 @@ focused tests and root29/29 passed using synthetic HTTPS fixtures. No
 registered app/token, real API mutation, public endpoint or relay
 deployment. Actual authorized relay mapping, app relationship and
 durable singleton/reconciliation are future requirements.
+
+### Actual optional YouTube desktop viewer source
+The [desktop session](../curtain/YOUTUBE_DESKTOP_SESSION.md) and
+[separate Broadcast viewer](YOUTUBE_BROADCAST_UI.md) implement one
+explicitly selected read-only YouTube live-chat session, separate from
+Twitch. Native main-only chooser reads a bounded strict Google Desktop
+configuration, rejects unexpected endpoints/shape, symlinks/hardlink
+file aliases or stale identity, never supplies the config path/client
+secret to renderers. The owner separately approves authorization and
+explicitly opens the validated fixed Google URL in the system browser;
+a correct-nonce early callback before Open refuses before token exchange.
+The private OAuth callback forms an exact selected-chat polling reader.
+Google granted account scope is broader than that read-only selected
+chat path; no actual identity/ownership/quota verification claimed.
+A single active provider, exact world/window/ticket lifecycle and
+terminal credential/queue cleanup are enforced; switching tabs stops
+only the owned session. No posting, AI, derived analytics, persistent
+chat or command dispatch. Literal bounded text and local receipt time.
+
+Independent review reproduced a provider-shaped pagination token
+reflecting the chosen native client secret in the next GET URL. The
+corrected source now holds a bounded private fingerprint matcher for
+consumed/unused OAuth materials, no raw unused values retained, max six
+pins, 8 KiB per checked value, up to two percent-decoding levels and
+64 candidate SHA confirmations across the checked value. Guarded before
+page cache/derived URLs/transport and projected fields; collision
+budget conservatively refuses. Original raw/selective/mixed/double
+reflections stopped before second request; independent39/39 and 300
+randomized matcher probes passed. Not arbitrary obfuscation detection
+or guaranteed JS process-memory zeroization. Separate renderer
+independent22/24 actual DOM tests and combined focused41/41 passed.
+The backend author full suite had796 tests, 776 passing, one intended
+skip, 19 unchanged restricted-host Discord EPERM; rehearsal0. All
+authorization, native file dialog/browser and provider responses in
+this desktop slice were controlled fixtures. No actual selected Google
+client/account, external browser/provider request or native graphical
+user test occurred. Earlier actual local TCP callback evidence remains
+separate.

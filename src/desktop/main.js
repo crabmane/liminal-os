@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, session, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -35,6 +35,7 @@ const {randomUUID}=require('node:crypto');
 const transfers=new Map();
 const {sealedReceiptApi}=require('./sealed-receipt-api');
 const {createBroadcastSession}=require('./broadcast-session');
+const {createYouTubeSession}=require('./youtube-session');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -47,16 +48,42 @@ let worker, activeLoopback, dispatchEpoch=0, chatAbort=null;
 let worlds, win, nightTimer;
 const modules=new Map();
 const mall=()=>worlds.active;
+let broadcastDialogOpen=false;
+const broadcastScope=()=>worlds&&win&&!win.isDestroyed()?{organizationId:ACTIVE_ORGANIZATION,worldId:worlds.activeId,instance:mall(),owner:win}:null;
+const broadcastActive=v=>!['idle','stopped','cancelled','expired','failed','denied','revoked','disconnected'].includes(v.state)||v.reason==='cleanup-failed';
+async function broadcastDialog(fn){
+  if(broadcastDialogOpen)throw Error('A Broadcast authorization dialog is already open.');
+  broadcastDialogOpen=true;try{return await fn();}finally{broadcastDialogOpen=false;}
+}
 const broadcast=createBroadcastSession({
-  scope:()=>worlds&&win&&!win.isDestroyed()?{organizationId:ACTIVE_ORGANIZATION,worldId:worlds.activeId,instance:mall(),owner:win}:null,
+  scope:broadcastScope,
   confirm:async selected=>{
+    if(broadcastActive(youtube.actions.broadcastYouTubeStatus()))return false;
     const owner=win;if(!owner||owner.isDestroyed())return false;
-    const choice=await dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only Twitch chat',
+    const choice=await broadcastDialog(()=>dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only Twitch chat',
       message:'Request a Twitch device authorization and connect to the selected chat only after you authorize?',
       detail:'Public client ID: '+selected.clientId+'\nBroadcaster ID: '+selected.broadcasterId+'\nRead-as user ID: '+selected.readAsUserId+'\nTwitch receives the public client ID at device authorization; you must manually open its official activation page and enter the public code. After you authorize, the app validates the selected user/client and read-only chat scope before connection. Chat exists only in this local workspace while connected. No writing, moderation, publishing, models, tools, automatic browser opening or credential storage. Stop or leaving this world disconnects the session.',
-      buttons:['Cancel','Request read-only authorization'],defaultId:0,cancelId:0,noLink:true});
+      buttons:['Cancel','Request read-only authorization'],defaultId:0,cancelId:0,noLink:true}));
     return choice.response===1&&win===owner&&!owner.isDestroyed();
   }
+});
+const youtube=createYouTubeSession({
+  scope:broadcastScope,
+  confirm:async selected=>{
+    if(broadcastActive(broadcast.actions.broadcastTwitchStatus()))return false;
+    const owner=win;if(!owner||owner.isDestroyed())return false;
+    const choice=await broadcastDialog(()=>dialog.showMessageBox(owner,{type:'question',title:'Authorize read-only YouTube chat',
+      message:'Choose a registered Google Desktop OAuth configuration and prepare a local authorization listener?',
+      detail:'Selected live chat ID: '+selected.liveChatId+'\nGoogle authorization requests the YouTube read-only account scope. Only this selected chat is queried by LIMINAL OS. You choose a local Desktop OAuth JSON, then separately choose to open the official Google page in your system browser. Chat is temporary in this workspace, manually read only. No posting, moderation, publishing, models, tools, background polling or saved credentials. Stop or leaving this world disconnects.',
+      buttons:['Cancel','Choose local Desktop OAuth configuration'],defaultId:0,cancelId:0,noLink:true}));
+    return choice.response===1&&win===owner&&!owner.isDestroyed();
+  },
+  selectConfig:async()=>{
+    const owner=win;if(!owner||owner.isDestroyed())return null;
+    const selected=await broadcastDialog(()=>dialog.showOpenDialog(owner,{title:'Choose your registered Google Desktop OAuth JSON',properties:['openFile'],filters:[{name:'Desktop OAuth configuration',extensions:['json']}]}));
+    return selected.canceled||win!==owner||owner.isDestroyed()||selected.filePaths.length!==1?null:selected.filePaths[0];
+  },
+  openBrowser:url=>shell.openExternal(url)
 });
 const sealedReceipts=sealedReceiptApi({
   scope:mall,
@@ -191,6 +218,7 @@ const api = {
   ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
   ...sealedReceipts.actions,
   ...broadcast.actions,
+  ...youtube.actions,
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
   presenceSet: (change) => presence.set(change),
@@ -207,7 +235,7 @@ const api = {
   choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
-    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();broadcast.clear();hub.stopAll();return worlds.stopAll();}
+    if(value){dispatchEpoch++;chatAbort?.abort();worker?.revokeAll();sealedReceipts.clear();broadcast.clear();youtube.clear();hub.stopAll();return worlds.stopAll();}
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
@@ -237,9 +265,9 @@ const api = {
   },
   worldsList:()=>worlds.list(),
   worldsCreate:(label)=>worlds.create(label),
-  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();broadcast.clear();const next=worlds.switch(id);tellPresence();return next;},
+  worldsSwitch:(id)=>{chatAbort?.abort();sealedReceipts.clear();broadcast.clear();youtube.clear();const next=worlds.switch(id);tellPresence();return next;},
   worldsArchive:(id)=>{
-    chatAbort?.abort();sealedReceipts.clear();broadcast.clear();hub.close(id);
+    chatAbort?.abort();sealedReceipts.clear();broadcast.clear();youtube.clear();hub.close(id);
     const next=worlds.archive(id), cache=modules.get(id);
     if(cache){cache.staff.close();cache.layout.close();cache.eco.close();cache.colony.close();modules.delete(id);}
     tellPresence();
@@ -615,9 +643,9 @@ else app.whenReady().then(() => {
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_detail, cb) => cb({ cancel: true }));
   win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, minHeight: 560, title: 'LIMINAL OS', icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#12191b', webPreferences: { zoomFactor: shown.scale / 100, preload: path.join(__dirname, 'preload.js'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
-  win.on('closed',()=>broadcast.clear());
-  win.webContents.on('render-process-gone',()=>broadcast.clear());
-  win.webContents.on('did-start-navigation',()=>broadcast.clear());
+  win.on('closed',()=>{broadcast.clear();youtube.clear();});
+  win.webContents.on('render-process-gone',()=>{broadcast.clear();youtube.clear();});
+  win.webContents.on('did-start-navigation',()=>{broadcast.clear();youtube.clear();});
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
@@ -646,10 +674,10 @@ else app.whenReady().then(() => {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
   win.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
 });
-app.on('window-all-closed', () => {broadcast.clear();app.quit();});
-app.on('before-quit',()=>broadcast.clear());
+app.on('window-all-closed', () => {broadcast.clear();youtube.clear();app.quit();});
+app.on('before-quit',()=>{broadcast.clear();youtube.clear();});
 app.on('will-quit', (event) => {
-  broadcast.clear();
+  broadcast.clear();youtube.clear();
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();

@@ -2383,7 +2383,7 @@
     {
       "id": "live_chat",
       "name": "Official multistream chat adapters",
-      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests. Separate bounded YouTube Live list polling and Kick signed webhook parser provide scoped read-only foundations without actual account connections. Exact bounded WebSocket library ws8.23.4 packaged with verified file integrity and license; live transport remains disabled/unwired. Actual optional privileged Twitch WSS coordinator implemented with pinned loader, fixed scoped HTTPS validation and bounded lifecycle. Optional isolated public-client Twitch Device Code request helper implements official read-only device grant without embedded secret. Actual Twitch optional one-session desktop authorization/read/stop path now wired to the privileged manager. Optional privileged YouTube installed-app OAuth PKCE helper implements official Google read-only authorization exchange; actual browser and listener coordinator not wired. Inert configured Kick relay intake routes and verifies signed raw payloads with shared replay, bounded streams and owner-only local projection. Optional actual IPv4 loopback coordinator for Desktop OAuth, single-use PKCE callback and listener closure. Inert fixed HTTPS Kick app-token subscription control with exact verified subscription ID and explicit same-token deletion.",
+      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests. Separate bounded YouTube Live list polling and Kick signed webhook parser provide scoped read-only foundations without actual account connections. Exact bounded WebSocket library ws8.23.4 packaged with verified file integrity and license; live transport remains disabled/unwired. Actual optional privileged Twitch WSS coordinator implemented with pinned loader, fixed scoped HTTPS validation and bounded lifecycle. Optional isolated public-client Twitch Device Code request helper implements official read-only device grant without embedded secret. Actual Twitch optional one-session desktop authorization/read/stop path now wired to the privileged manager. Optional privileged YouTube installed-app OAuth PKCE helper implements official Google read-only authorization exchange; actual browser and listener coordinator not wired. Inert configured Kick relay intake routes and verifies signed raw payloads with shared replay, bounded streams and owner-only local projection. Optional actual IPv4 loopback coordinator for Desktop OAuth, single-use PKCE callback and listener closure. Inert fixed HTTPS Kick app-token subscription control with exact verified subscription ID and explicit same-token deletion. Actual optional YouTube desktop authorization and manually polled selected-chat read-only path wired alongside Twitch, one active provider at a time.",
       "milestone": 4,
       "dependencies": [
         "mcp",
@@ -2399,7 +2399,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only. Independent YouTube 24/24 with reproduced credential reflection refused, Kick 13/13 and signed timestamp/duplicate key probes; official-shaped injected HTTPS and generated RSA fixtures, no actual provider connection. Independent 34/34 package/dependency tests; actual portable Linux extracted bundled Electron probe validates a normal Receiver frame and refuses announced over-limit frame; no socket/live auth. Independent 71/71 coordinator/packaging tests, reproduced raw/selective/double credential reflection and corrected refusal; actual extracted Linux bundled runtime pinned loader/optional-peer flags/default-off and frame-bound/reflection probes. Independent 34/34 device OAuth/HTTPS/EventSub/gate tests, fixed activation URI/code, conservative expiry/polling, bounded response, correlation/reflection, stop/late handling. No real client ID/device grant/account or network. Independent backend55 and UI29 tests, actual integrated focused34; adversarial stale prompt/ticket/cleanup and literal output, synthetic provider only. Actual Station DOM to real scoped manager and protocol helper bridge passed independently, synthetic HTTPS/WSS/time/confirm only. Independent 23/23 Google OAuth/reader/Twitch regression tests, native secret reflection reproduced and refused before authorization URL; no live browser/listener/account. Independent20/20 Kick relay/verifier/gate tests and actual concurrent signed-alias replay probe; actual generated key synthetic payloads, no public listener/deployment. Independent19/19 Google OAuth/reader/loopback fixtures and 2/2 real Linux local TCP smoke; concurrent local callback exactly one synthetic token exchange; no external account/HTTPS. Independent29/29 Kick subscription/relay/verifier/gate tests and root29/29; current official Swagger app/user scope behavior independently reviewed. Synthetic transport only.",
+      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only. Independent YouTube 24/24 with reproduced credential reflection refused, Kick 13/13 and signed timestamp/duplicate key probes; official-shaped injected HTTPS and generated RSA fixtures, no actual provider connection. Independent 34/34 package/dependency tests; actual portable Linux extracted bundled Electron probe validates a normal Receiver frame and refuses announced over-limit frame; no socket/live auth. Independent 71/71 coordinator/packaging tests, reproduced raw/selective/double credential reflection and corrected refusal; actual extracted Linux bundled runtime pinned loader/optional-peer flags/default-off and frame-bound/reflection probes. Independent 34/34 device OAuth/HTTPS/EventSub/gate tests, fixed activation URI/code, conservative expiry/polling, bounded response, correlation/reflection, stop/late handling. No real client ID/device grant/account or network. Independent backend55 and UI29 tests, actual integrated focused34; adversarial stale prompt/ticket/cleanup and literal output, synthetic provider only. Actual Station DOM to real scoped manager and protocol helper bridge passed independently, synthetic HTTPS/WSS/time/confirm only. Independent 23/23 Google OAuth/reader/Twitch regression tests, native secret reflection reproduced and refused before authorization URL; no live browser/listener/account. Independent20/20 Kick relay/verifier/gate tests and actual concurrent signed-alias replay probe; actual generated key synthetic payloads, no public listener/deployment. Independent19/19 Google OAuth/reader/loopback fixtures and 2/2 real Linux local TCP smoke; concurrent local callback exactly one synthetic token exchange; no external account/HTTPS. Independent29/29 Kick subscription/relay/verifier/gate tests and root29/29; current official Swagger app/user scope behavior independently reviewed. Synthetic transport only. Independent39/39 corrected YouTube manager focused plus credential reflection and 300 fingerprint probes; separate independent22/24 renderer tests; root integrated41 tests. Actual local listener earlier synthetic; no native file click/browser/live Google account.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/curtain/TWITCH_EVENTSUB_READER.md",
@@ -2441,9 +2441,13 @@
         "test/youtube-loopback-native.smoke.js",
         "docs/curtain/KICK_SUBSCRIPTION_FOUNDATION.md",
         "src/core/kick-subscriptions.js",
-        "test/kick-subscriptions.test.js"
+        "test/kick-subscriptions.test.js",
+        "docs/curtain/YOUTUBE_DESKTOP_SESSION.md",
+        "src/desktop/youtube-session.js",
+        "src/desktop/youtube-config.js",
+        "test/youtube-desktop-session.test.js"
       ],
-      "knownLimitations": "Twitch desktop path unconnected to real account. YouTube actual local OAuth callback, PKCE and reader need trusted native consent, system browser and selected-chat viewer. Kick inert signature, relay and app-token subscription control need approved app relationship, actual authenticated relay deployment, trusted routing/durable replay/key rotation and owner-approved live mutation. No provider live or native cross-platform connection evidence.",
+      "knownLimitations": "Twitch and YouTube optional Electron paths implemented, no actual authorized registered client/account or live chat. YouTube readonly account scope is broader than exact selected chat read path; user identity/ownership/quota not verified. Kick app subscription/relay core needs approved relay and live token binding, actual public deployment permission; native cross-platform connections unverified.",
       "remainingWork": "Implement each disabled-by-default provider with actual official payload validation, scoped secure credentials and consent; stop/reconnect and quotas.",
       "acceptanceCriteria": [
         {
@@ -2471,7 +2475,7 @@
     {
       "id": "broadcast_district",
       "name": "Broadcast District and controlled displays",
-      "description": "Physical broadcasting rooms, unified chat viewer, dashboard, configurable safe local OBS projection. Actual Electron conventional Nexus/Station Twitch read-only authorization/status/drain/stop panel; optional explicit managed session.",
+      "description": "Physical broadcasting rooms, unified chat viewer, dashboard, configurable safe local OBS projection. Actual Electron conventional Nexus/Station Twitch read-only authorization/status/drain/stop panel; optional explicit managed session. Separate default-off YouTube tab beside Twitch, with native config selection, explicit browser open and manually polled scoped literal text only.",
       "milestone": 7,
       "dependencies": [
         "live_chat",
@@ -2487,7 +2491,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent renderer29/29 and main backend55/55, root integrated focused34/34; all use controlled DOM/native-confirm/provider fixtures, no actual live network or native GUI. Independent actual Station DOM→production Broadcast manager→production protocol helpers integrated bridge31/31 focused, injected wire and synthetic native confirm; root30/30 targeted.",
+      "testStatus": "Independent renderer29/29 and main backend55/55, root integrated focused34/34; all use controlled DOM/native-confirm/provider fixtures, no actual live network or native GUI. Independent actual Station DOM→production Broadcast manager→production protocol helpers integrated bridge31/31 focused, injected wire and synthetic native confirm; root30/30 targeted. Independently reviewed YouTube UI22/24 and corrected backend39, root combined41 tests. DOM and provider/native action fixtures; real network only standalone local TCP coordinator tests with synthetic HTTPS.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/civilization/BROADCAST_DISTRICT.md",
@@ -2495,9 +2499,12 @@
         "test/broadcast-district-ui.test.mjs",
         "src/desktop/broadcast-session.js",
         "test/broadcast-session.test.js",
-        "test/broadcast-bridge-e2e.test.mjs"
+        "test/broadcast-bridge-e2e.test.mjs",
+        "docs/civilization/YOUTUBE_BROADCAST_UI.md",
+        "src/ui/youtube-broadcast-panel.mjs",
+        "test/youtube-broadcast-ui.test.mjs"
       ],
-      "knownLimitations": "One read-only selected Twitch session, transient bounded literal text and local receipt timestamps; no actual account connection, multiple live channels, YouTube/Kick UI, physical Godot room, OBS, avatars or analytics.",
+      "knownLimitations": "One active read-only Twitch or YouTube selected session, separate bounded transient literal text and local timestamps. No live account, native GUI, multi-channel simultaneous feeds, Kick UI, 3D physical broadcast room, OBS, avatars, analytics or persistent chat.",
       "remainingWork": "Build actual normalized view and physical projection only from approved connections; literal untrusted text; no false metrics.",
       "acceptanceCriteria": [
         {

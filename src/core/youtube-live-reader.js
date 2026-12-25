@@ -61,11 +61,16 @@ function createYouTubeReader(config={enabled:false},options={}){
     Reflect.ownKeys(config).some(k=>!['enabled','liveChatId'].includes(k))||typeof config.enabled!=='boolean'||
     (config.enabled&&!id(config.liveChatId)))throw Error('Explicit YouTube read-only chat selection and consent required.');
   const selected=config.liveChatId;
+  const privateGuard=options.privateGuard??(()=>false);
   const fetcher=options.fetch??globalThis.fetch,wall=options.wallNow??Date.now,elapsed=options.elapsedNow??(()=>Math.floor(performance.now()));
-  if(typeof fetcher!=='function'||typeof wall!=='function'||typeof elapsed!=='function')throw Error('Trusted transport and clocks required.');
+  if(typeof fetcher!=='function'||typeof wall!=='function'||typeof elapsed!=='function'||typeof privateGuard!=='function')throw Error('Trusted transport and clocks required.');
   let state=config.enabled?'ready':'disabled',reason=null,accessToken=null,expiresAt=-1,sessionWall=-1,sessionEnd=-1,nextDue=-1,page=null,lastWall=-1,lastElapsed=-1,polls=0,failures=0,flight=null;
   const messages=new Set(),pages=new Set();
   const active=()=>state==='reading';
+  // A privileged installed-app caller may additionally reject reflections of
+  // its own selected client credential. Never encode that credential into
+  // reader configuration or return it as diagnostic text.
+  const reflected=value=>{try{return reflectsCredential(value,accessToken)||privateGuard(value)!==false;}catch{return true;}};
   const status=()=>({status:state,...(reason?{reason}:{}),polls});
   function end(why){
     if(state==='disabled'||state==='stopped')return status();
@@ -89,7 +94,7 @@ function createYouTubeReader(config={enabled:false},options={}){
     // OAuth authentication, acquisition, refresh, or a broader access grant.
     if(!t||!exact(auth,['accessToken','scopes','expiresAtMs','liveChatId'])||auth.liveChatId!==selected||!token(auth.accessToken)||
       !Array.isArray(auth.scopes)||auth.scopes.length!==1||auth.scopes[0]!==READ_SCOPE||!whole(auth.expiresAtMs)||auth.expiresAtMs<=t.w)return end('authorization-required');
-    if(reflectsCredential(selected,auth.accessToken))return end('credential-reflection-refused');
+    if(reflectsCredential(selected,auth.accessToken)||reflected(selected))return end('credential-reflection-refused');
     accessToken=auth.accessToken;expiresAt=auth.expiresAtMs;sessionWall=t.w;sessionEnd=t.e+LIMITS.sessionMs;nextDue=t.e;state='reading';return status();
   }
   function retry(response,t){
@@ -115,7 +120,7 @@ function createYouTubeReader(config={enabled:false},options={}){
     if(polls>=LIMITS.polls)return end('session-poll-limit');
     const url=new URL(ENDPOINT);url.searchParams.set('part','id,snippet');url.searchParams.set('liveChatId',selected);url.searchParams.set('maxResults',String(LIMITS.items));
     if(page!==null)url.searchParams.set('pageToken',page);
-    if(reflectsCredential(selected,accessToken)||reflectsCredential(page,accessToken)||reflectsCredential(url.href,accessToken))return end('credential-reflection-refused');
+    if(reflected(selected)||reflected(page)||reflected(url.href))return end('credential-reflection-refused');
     polls++;
     const control=new AbortController();flight=control;
     let timer;
@@ -155,14 +160,14 @@ function createYouTubeReader(config={enabled:false},options={}){
       if(Object.hasOwn(data,'offlineAt'))return end(stamp(data.offlineAt)!==null?'live-chat-ended':'invalid-provider-response');
       if(!opaque(data.nextPageToken)||!whole(data.pollingIntervalMillis)||data.pollingIntervalMillis>LIMITS.maxDelayMs||
         !Array.isArray(data.items)||data.items.length>LIMITS.items)return end('invalid-provider-response');
-      if(reflectsCredential(data.nextPageToken,accessToken))return end('credential-reflection-refused');
+      if(reflected(data.nextPageToken))return end('credential-reflection-refused');
       if(pages.has(data.nextPageToken)||pages.size>=LIMITS.pageEntries)return end('page-replay-or-capacity');
       const received=[];
       // Validate exact chat scope on every item, including non-text events.
       for(const item of data.items){
         if(!object(item)||item.kind!=='youtube#liveChatMessage'||!eventId(item.id)||!object(item.snippet)||item.snippet.liveChatId!==selected||
           stamp(item.snippet.publishedAt)===null||typeof item.snippet.type!=='string')return end('foreign-or-invalid-message');
-        if([item.id,item.snippet.publishedAt,item.snippet.textMessageDetails?.messageText].some(v=>reflectsCredential(v,accessToken)))return end('credential-reflection-refused');
+        if([item.id,item.snippet.publishedAt,item.snippet.textMessageDetails?.messageText].some(reflected))return end('credential-reflection-refused');
         if(messages.has(item.id))continue;
         if(messages.size>=LIMITS.replayEntries)return end('message-replay-capacity');
         messages.add(item.id);
