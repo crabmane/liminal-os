@@ -169,3 +169,39 @@ actual mounted Retail route and persistence passed. See
 moved or deleted, no unlimited world streaming or survival simulation is
 claimed. The original catalogue is functional; broader secure storage,
 construction and performance goals remain open.
+
+### Separate YouTube and Kick foundations
+The [YouTube reader](YOUTUBE_LIVE_READER.md) uses the documented fixed
+read-only HTTPS list endpoint, scoped explicit in-memory bearer, bounded
+streamed response and per-session/page/message state, provider-minimum
+poll duration, rate/backoff caps and terminal access-loss handling. It
+returns only transient literal messages, no stored chat, model/gate,
+analytics or derived data. Independent testing reproduced a malformed
+pagination token reflecting the bearer into the request URL; correction
+refuses raw and encoded credential reflections in selected ID, paging,
+request URL and all returned fields before projection. Independent
+24/24 focused tests passed, including unchanged reproduction refusing
+the first response without a subsequent request. Encoded checks are
+bounded; not an arbitrary obfuscation detector. Actual provider OAuth,
+network, retention/deletion/moderation and native viewer remain unverified.
+
+The [Kick verifier](../multiverse/KICK_WEBHOOK_FOUNDATION.md) uses actual
+RSA SHA-256 PKCS#1 signature verification of the exact signed raw bytes,
+message ID and timestamp, strict UTF-8/JSON/header and size bounds,
+selected broadcaster and bounded replay state. Generated-key fixtures
+independently passed 13/13 focused tests and additional tampered timestamp
+/ duplicate-key cases. Kick subscription/type/version headers are not
+cryptographically bound by this signing format. A future authorized
+relay must independently map authenticated endpoint and owner scope,
+share replay protection across receivers, enforce pre-body and rate
+limits, and validate rotating public keys; header-only scope is not
+cryptographic subscription proof. No public listener or live webhook
+subscription was created.
+
+A [separate WSS packaging review](../curtain/WSS_PACKAGING_REVIEW.md)
+identifies a pinned candidate and its current advisory fixes, with
+required payload/fragment/chunk/pong caps and dependency notices,
+checksums and native extraction verification. All three existing
+Electron packagers are source-only, so merely adding a dependency in
+development would not ship it. Nothing was installed, no lock files
+were changed, and no bounded WSS transport is claimed.

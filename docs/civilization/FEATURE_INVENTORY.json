@@ -2372,7 +2372,7 @@
     {
       "id": "live_chat",
       "name": "Official multistream chat adapters",
-      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests.",
+      "description": "Separately authorized Twitch EventSub, YouTube Live and Kick official event adapters. Twitch injected transport controller implements the documented read-only protocol lifecycle without real account authentication or network connection. A separate fixed Node HTTPS helper implements token validation and correlated subscription requests. Separate bounded YouTube Live list polling and Kick signed webhook parser provide scoped read-only foundations without actual account connections.",
       "milestone": 4,
       "dependencies": [
         "mcp",
@@ -2386,7 +2386,7 @@
         "Godot3D"
       ],
       "implementationStatus": "Partially implemented",
-      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only.",
+      "testStatus": "Independent 17/17 focused protocol and gate tests plus actual offline core rehearsal. No real credentials, network connection or provider live testing. Independent 26/26 focused protocol/HTTPS/gate tests; three targeted cancellation/deadline probes; source fixtures only. Independent YouTube 24/24 with reproduced credential reflection refused, Kick 13/13 and signed timestamp/duplicate key probes; official-shaped injected HTTPS and generated RSA fixtures, no actual provider connection.",
       "evidence": [
         "docs/civilization/BEYOND_THE_CURTAIN.md",
         "docs/curtain/TWITCH_EVENTSUB_READER.md",
@@ -2394,9 +2394,16 @@
         "test/twitch-eventsub-reader.test.js",
         "docs/curtain/TWITCH_HTTPS_READER.md",
         "src/core/twitch-https-reader.js",
-        "test/twitch-https-reader.test.js"
+        "test/twitch-https-reader.test.js",
+        "docs/curtain/WSS_PACKAGING_REVIEW.md",
+        "docs/civilization/YOUTUBE_LIVE_READER.md",
+        "src/core/youtube-live-reader.js",
+        "test/youtube-live-reader.test.js",
+        "docs/multiverse/KICK_WEBHOOK_FOUNDATION.md",
+        "src/core/kick-webhook.js",
+        "test/kick-webhook.test.js"
       ],
-      "knownLimitations": "Bounded Node HTTPS helper exists, but no actual provider credentials/live request, bounded WSS transport or coordinator; no secure credential vault/approved Kick relay or live platform validation.",
+      "knownLimitations": "Actual bounded Twitch HTTPS helper and injected EventSub controller, bounded YouTube HTTPS polling, Kick raw body signature verifier exist but no actual account credentials, live requests or tested live connections. Twitch bounded WSS dependency/coordinator separate; Kick unsigned subscription header needs trusted relay/routing and shared replay; secure credential vault, UI and platform-native proof absent.",
       "remainingWork": "Implement each disabled-by-default provider with actual official payload validation, scoped secure credentials and consent; stop/reconnect and quotas.",
       "acceptanceCriteria": [
         {
